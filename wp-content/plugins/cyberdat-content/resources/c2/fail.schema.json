@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/fail.schema.json",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    }
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "cyberdat-content-fail-request/2.0"
+        },
+        "protocol": {
+          "const": "2.0"
+        },
+        "request_id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "identity": {
+          "$ref": "common.schema.json#/$defs/job_identity"
+        },
+        "failure_id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "failure": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "enum": [
+                "MODEL_UNAVAILABLE",
+                "MODEL_TIMEOUT",
+                "INVALID_MODEL_JSON",
+                "LOCAL_FACT_CHECK_FAILED",
+                "LOCAL_SCHEMA_FAILED",
+                "LOCAL_CREDENTIAL_CHECK_FAILED",
+                "CANCELLED",
+                "LOCAL_STORAGE_FULL"
+              ]
+            },
+            "stage": {
+              "enum": [
+                "plan",
+                "draft",
+                "verify",
+                "submitting"
+              ]
+            },
+            "retryable": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "code",
+            "stage",
+            "retryable"
+          ]
+        }
+      },
+      "required": [
+        "schema",
+        "protocol",
+        "request_id",
+        "identity",
+        "failure_id",
+        "failure"
+      ]
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "cyberdat-content-fail-response/2.0"
+        },
+        "protocol": {
+          "const": "2.0"
+        },
+        "request_id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "job_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "state": {
+          "const": "queued"
+        },
+        "attempts_used": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "disposition": {
+          "enum": [
+            "retry_scheduled",
+            "needs_human_review"
+          ]
+        },
+        "next_attempt_at": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/utc"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "idempotent": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema",
+        "protocol",
+        "request_id",
+        "job_id",
+        "state",
+        "attempts_used",
+        "disposition",
+        "next_attempt_at",
+        "idempotent"
+      ]
+    }
+  }
+}

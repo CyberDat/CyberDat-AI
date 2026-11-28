@@ -1,0 +1,18 @@
+{
+  "contract_commit": "5fd1701e694f3a1ef0840f33fe0854499cd13774",
+  "files": {
+    "brief.schema.json": "f283a40709cf899770d241a64ed7df4a806318c69a6c255789e7e1f1bc16591c",
+    "claim.schema.json": "4e9881327fa74f04bc1a6ab3a1a693950ea4fbfc63bfd455284eb23f6bffb8ab",
+    "common.schema.json": "86a95d5558aba9db7b27178a1f34745ad251066792fc92510395d4d108c52343",
+    "complete.schema.json": "e47911a6b35ca57151793e80bd584b06a2616b1118dc9c3b54564f8eed40f55e",
+    "document.schema.json": "93687d3db2980e6c3d22bbe836be94c4c393d5524ba37c7ca4af18d3dee598f0",
+    "error.schema.json": "b832cdf607cc6b50a6226943762f3cace620a40b6a8e4e7d1732ac7713781840",
+    "fail.schema.json": "47c16e785096919dfe5604ddf98acae39e4afe59d0def2b3451f142d2103b88f",
+    "heartbeat.schema.json": "2ae153ba8222cbe0e1cee4889460412cecd27ae95769b6b5fa6c14023fc0c3c8",
+    "job.schema.json": "b639814e1cb7a783a3b2cc463b0fb0999e2e6a224ab5d81db91dd12b7d4744bc",
+    "result.schema.json": "19fdd46b11f00fc401f50d89769c6118a1fa7b051b58f37b50c53c3a77775cfc",
+    "snapshot.schema.json": "90a18c3884877c3e8a8ae8ae3263db880304503cbe7a0ab37abbc92fb4f97ebe",
+    "status.schema.json": "38bd70001b78439bb064ad2ae64a6fe2254cb6ed302aa9dbc4b0fbccfcf3294c",
+    "caps.json": "e04617b725bb25d1412f0213e7cdd46b9ba8090cac8fde8fc8952e746e441521"
+  }
+}

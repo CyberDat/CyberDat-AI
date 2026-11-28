@@ -1,0 +1,74 @@
+<?php
+declare(strict_types=1);
+defined('ABSPATH') || exit;
+
+final class CDCA_C2_Snapshot {
+    public function __construct(private CDCA_C2_Schema $schema,private CDCA_C2_Facts $facts) {}
+    public static function pointer(stdClass $snapshot,string $pointer): string {
+        $v=$snapshot;
+        foreach(explode('/',substr($pointer,1)) as $part){$part=str_replace(['~1','~0'],['/','~'],$part);if(is_object($v)&&property_exists($v,$part)){$v=$v->{$part};}elseif(is_array($v)&&ctype_digit($part)&&array_key_exists((int)$part,$v)){$v=$v[(int)$part];}else{throw new CDCA_C2_Error('INPUT_CHANGED');}}
+        CDCA_C2_Error::need(is_string($v),'INPUT_CHANGED');return $v;
+    }
+    public function validate(stdClass $s,bool $fixture=false): void {
+        $this->schema->validate('snapshot.schema.json',$s);$sourceIds=[];$fragmentIds=[];$factIds=[];$fragments=0;
+        foreach($s->sources as $source){
+            CDCA_C2_Error::need(!isset($sourceIds[$source->id]),'INPUT_CHANGED');$sourceIds[$source->id]=true;
+            $fixtureAllowed=$fixture&&defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&PHP_SAPI==='cli';
+            CDCA_C2_Error::need($fixtureAllowed||cdca_public_url($source->url)!==null,'INPUT_CHANGED');
+            foreach($source->fragments as $f){CDCA_C2_Error::need(!isset($fragmentIds[$f->id]),'INPUT_CHANGED');$fragmentIds[$f->id]=$source->id;++$fragments;}
+        }
+        CDCA_C2_Error::need($fragments<=200,'JOB_TOO_LARGE');
+        foreach($s->fact_ledger as $fact){
+            CDCA_C2_Error::need(!isset($factIds[$fact->id]),'INPUT_CHANGED');$factIds[$fact->id]=true;
+            $literals=[];
+            foreach($fact->locations as $loc){
+                CDCA_C2_Error::need((bool)preg_match('~^/sources/([0-9]+)/~D',$loc->pointer,$m)&&isset($s->sources[(int)$m[1]])&&$s->sources[(int)$m[1]]->id===$loc->source_id,'INPUT_CHANGED');
+                $v=self::pointer($s,$loc->pointer);CDCA_C2_Error::need($loc->start>=0&&$loc->end>$loc->start&&$loc->end<=mb_strlen($v),'INPUT_CHANGED');$raw=mb_substr($v,$loc->start,$loc->end-$loc->start);
+                CDCA_C2_Error::need(CDCA_C2_Facts::canonical($fact->kind,$raw)===$fact->canonical,'INPUT_CHANGED');$literals[]=$raw;
+            }
+            foreach($fact->aliases as $alias){CDCA_C2_Error::need(CDCA_C2_Facts::canonical($fact->kind,$alias)===$fact->canonical,'INPUT_CHANGED');}
+        }
+    }
+    private static function timestamp(?string $s): ?string {
+        if($s===null||$s===''){return null;}
+        if(preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$/D',$s)){CDCA_C2_Facts::date($s);return $s;}
+        if(preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/D',$s)){$s=str_replace(' ','T',$s).'Z';CDCA_C2_Facts::date($s);return $s;}
+        // Do not manufacture midnight/timezone for day-only or unknown publication dates.
+        return null;
+    }
+    public function project(array $legacy,string $snapshotId,int $now,array $reviewedAnnotations=[]): stdClass {
+        CDCA_C2_Error::need(($legacy['schema']??'')==='cyberdat-content-brief/2'&&($legacy['sufficiency']['generation_allowed']??false)===true&&!($legacy['is_test']??true),'EVIDENCE_INSUFFICIENT');
+        $s=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-evidence/2.0','snapshot_id'=>$snapshotId,'created_at'=>gmdate('Y-m-d\TH:i:s\Z',$now),'sources'=>[],'fact_ledger'=>[],'facts_policy'=>'c2-facts/2','caps_revision'=>'c2-caps/1']);$sourceMap=[];$next=1;
+        foreach($legacy['evidence']['sources'] as $index=>$source){
+            $sid='S'.($index+1);$sourceMap[$source['id']]=$sid;$fs=[];
+            foreach($legacy['evidence']['fragments']??[] as $f){if($f['source_id']!==$source['id']){continue;}$kind=in_array($f['evidence_type'],['source_claim','cve_metadata','official_excerpt','abstract'],true)?$f['evidence_type']:'source_claim';$fs[]=CDCA_C2_JSON::object(['id'=>'E'.$next++,'text'=>$f['text'],'kind'=>$kind,'locator'=>$f['locator'],'verification'=>in_array($f['verification_status'],['unverified','source_reported','human_reviewed'],true)?$f['verification_status']:'unverified']);}
+            if(!$fs){$fs[]=CDCA_C2_JSON::object(['id'=>'E'.$next++,'text'=>$source['title'],'kind'=>'source_claim','locator'=>'metadata.title','verification'=>'unverified']);}
+            foreach(['published','source_updated'] as $field){if(!empty($source[$field])&&self::timestamp($source[$field])===null){$fs[]=CDCA_C2_JSON::object(['id'=>'E'.$next++,'text'=>$source[$field],'kind'=>'source_claim','locator'=>'metadata.'.$field.'.original_precision','verification'=>'unverified']);}}
+            $s->sources[]=CDCA_C2_JSON::object(['id'=>$sid,'url'=>$source['url'],'publisher'=>$source['publisher'],'title'=>$source['title'],'authors'=>$source['authors']??[],'published_at'=>self::timestamp($source['published']??null),'updated_at'=>self::timestamp($source['source_updated']??null),'content_sha256'=>$source['content_hash'],'content_level'=>$source['content']['level']??'metadata_only','content_truncated'=>$source['content']['content_truncated']??null,'license_note'=>$source['content']['license_or_usage_notes']??null,'fragments'=>$fs]);
+        }
+        $this->schema->validate('snapshot.schema.json',$s);
+        $ledger=[];$hints=[];
+        $add=static function(string $kind,string $canonical,string $raw,stdClass $location,?string $nameType=null)use(&$ledger): void {
+            $key=$kind."\0".$canonical;
+            if(!isset($ledger[$key])){$ledger[$key]=CDCA_C2_JSON::object(['id'=>'F'.(count($ledger)+1),'kind'=>$kind,'canonical'=>$canonical,'aliases'=>[$raw],'locations'=>[$location],'name_type'=>$nameType]);}
+            else{$f=$ledger[$key];if(!in_array($raw,$f->aliases,true)){$f->aliases[]=$raw;}$duplicate=false;foreach($f->locations as $l){if(CDCA_C2_JSON::hash($l)===CDCA_C2_JSON::hash($location)){$duplicate=true;break;}}if(!$duplicate){$f->locations[]=$location;}}
+        };
+        foreach($reviewedAnnotations as $a){
+            CDCA_C2_Error::need(is_array($a)&&isset($a['source_id'],$a['pointer'],$a['start'],$a['end'],$a['kind'])&&in_array($a['kind'],['name','number','date','version','cve'],true),'INVALID_SCHEMA');
+            $loc=CDCA_C2_JSON::object(array_intersect_key($a,array_flip(['source_id','pointer','start','end'])));$v=self::pointer($s,$loc->pointer);CDCA_C2_Error::need(is_int($loc->start)&&is_int($loc->end)&&$loc->start>=0&&$loc->end>$loc->start&&$loc->end<=mb_strlen($v),'INVALID_SCHEMA');$raw=mb_substr($v,$loc->start,$loc->end-$loc->start);$canonical=CDCA_C2_Facts::canonical($a['kind'],$raw);$nameType=$a['kind']==='name'?($a['name_type']??null):null;
+            $add($a['kind'],$canonical,$raw,$loc,$nameType);$hints[]=CDCA_C2_JSON::object(['id'=>'H'.count($hints),'kind'=>$a['kind'],'canonical'=>$canonical]);
+        }
+        foreach($s->sources as $i=>$source){
+            $pointers=['/sources/'.$i.'/publisher','/sources/'.$i.'/title'];foreach($source->authors as $j=>$author){$pointers[]='/sources/'.$i.'/authors/'.$j;}
+            foreach(['published_at','updated_at'] as $f){if($source->{$f}!==null){$pointers[]='/sources/'.$i.'/'.$f;}}
+            foreach($source->fragments as $j=>$fragment){$pointers[]='/sources/'.$i.'/fragments/'.$j.'/text';}
+            foreach($pointers as $pointer){$text=self::pointer($s,$pointer);foreach($this->facts->discover($text,$hints) as $f){$raw=mb_substr($text,$f['start'],$f['end']-$f['start']);$loc=CDCA_C2_JSON::object(['source_id'=>$source->id,'pointer'=>$pointer,'start'=>$f['start'],'end'=>$f['end']]);$add($f['kind'],$f['canonical'],$raw,$loc);
+                    if($f['kind']==='date'&&preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})/D',$f['canonical'],$d)){
+                        if(str_contains($f['canonical'],'T')){$dayLoc=clone $loc;$dayLoc->end=$dayLoc->start+10;$add('date',substr($f['canonical'],0,10),substr($raw,0,10),$dayLoc);}
+                        $position=mb_strpos($raw,$d[1]);if($position!==false){$yearLoc=clone $loc;$yearLoc->start+=$position;$yearLoc->end=$yearLoc->start+4;$add('date','year:'.$d[1],$d[1],$yearLoc);}
+                    }
+                }}
+        }
+        $s->fact_ledger=array_values($ledger);$this->validate($s,defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST);return $s;
+    }
+}

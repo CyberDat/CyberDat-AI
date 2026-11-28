@@ -1,0 +1,60 @@
+{
+  "revision": "c2-caps/1",
+  "unicode_version": "15.1.0",
+  "matching": "Exact case-sensitive entries. Marker context and matching ledger name aliases take precedence; see FACT-CHECK.md. This is not an ordinary-vocabulary allowlist.",
+  "acronyms": [
+    "API",
+    "HTTP",
+    "HTTPS",
+    "TLS",
+    "SQL",
+    "CVE",
+    "CWE",
+    "CVSS",
+    "RCE",
+    "XSS",
+    "CSRF",
+    "SSRF",
+    "DoS",
+    "DDoS",
+    "MFA",
+    "SSO",
+    "VPN",
+    "DNS",
+    "URL",
+    "JSON",
+    "XML",
+    "PoC",
+    "IoC",
+    "TTP",
+    "KEV",
+    "NVD",
+    "CISA"
+  ],
+  "weekdays": [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday"
+  ],
+  "months": [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December"
+  ],
+  "pronouns": [
+    "I"
+  ]
+}

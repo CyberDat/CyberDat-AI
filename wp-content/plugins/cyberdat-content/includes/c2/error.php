@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+defined('ABSPATH') || exit;
+
+final class CDCA_C2_Error extends RuntimeException {
+    public readonly int $http;
+    public readonly bool $retryable;
+    public function __construct(string $code) {
+        $groups = [
+            400 => ['INVALID_JSON','INVALID_SCHEMA'],
+            401 => ['AUTH_REQUIRED'],
+            403 => ['WORKER_FORBIDDEN','KEY_EXPIRED','KEY_REVOKED','KEY_EXPIRING'],
+            405 => ['METHOD_NOT_ALLOWED'],
+            409 => ['STALE_LEASE','INPUT_CHANGED','IDEMPOTENCY_CONFLICT','ACTIVE_JOB_EXISTS'],
+            413 => ['REQUEST_TOO_LARGE','JOB_TOO_LARGE','RESULT_TOO_LARGE'],
+            415 => ['UNSUPPORTED_MEDIA_TYPE'],
+            422 => ['EVIDENCE_INSUFFICIENT','FACT_NOT_IN_EVIDENCE','FACT_AMBIGUOUS','UNSUPPORTED_FACT_FORMAT','UNBOUND_FACT','UNKNOWN_NAME','ILLUSTRATION_DISABLED','MODEL_NOT_ALLOWED','INVALID_PROVENANCE','ACTIVE_CONTENT','CREDENTIAL_LIKE_TEXT'],
+            426 => ['UNSUPPORTED_PROTOCOL'],429 => ['RATE_LIMITED'],
+            503 => ['CAPACITY_UNAVAILABLE','DATABASE_UNAVAILABLE'],500 => ['INTERNAL_ERROR'],
+        ];
+        $status=500;
+        foreach ($groups as $s=>$codes) { if (in_array($code,$codes,true)) { $status=$s; break; } }
+        if ($status===500) { $code='INTERNAL_ERROR'; }
+        $this->http=$status; $this->retryable=in_array($status,[429,503],true);
+        parent::__construct($code);
+    }
+    public static function need(bool $ok,string $code): void { if (!$ok) { throw new self($code); } }
+    public function safeMessage(): string {
+        return match($this->http) {
+            400 => $this->getMessage()==='INVALID_JSON'?'Invalid JSON.':'Request does not match schema.',
+            401 => 'Authentication required.',403 => 'Worker access denied.',405 => 'POST required.',
+            409 => 'Job identity or state conflict.',413 => 'Payload exceeds limit.',
+            415 => 'UTF-8 JSON required.',422 => 'Content validation failed.',
+            426 => 'Unsupported protocol revision.',429 => 'Request rate limit reached.',
+            503 => 'Service temporarily unavailable.',default => 'Internal operation failed.',
+        };
+    }
+}
