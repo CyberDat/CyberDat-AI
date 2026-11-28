@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/error.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "cyberdat-content-error/2.0"
+    },
+    "protocol": {
+      "const": "2.0"
+    },
+    "request_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID_JSON",
+            "INVALID_SCHEMA",
+            "UNSUPPORTED_PROTOCOL",
+            "AUTH_REQUIRED",
+            "WORKER_FORBIDDEN",
+            "KEY_EXPIRED",
+            "KEY_REVOKED",
+            "KEY_EXPIRING",
+            "METHOD_NOT_ALLOWED",
+            "UNSUPPORTED_MEDIA_TYPE",
+            "REQUEST_TOO_LARGE",
+            "JOB_TOO_LARGE",
+            "RESULT_TOO_LARGE",
+            "STALE_LEASE",
+            "INPUT_CHANGED",
+            "IDEMPOTENCY_CONFLICT",
+            "ACTIVE_JOB_EXISTS",
+            "EVIDENCE_INSUFFICIENT",
+            "FACT_NOT_IN_EVIDENCE",
+            "FACT_AMBIGUOUS",
+            "UNSUPPORTED_FACT_FORMAT",
+            "UNBOUND_FACT",
+            "UNKNOWN_NAME",
+            "ILLUSTRATION_DISABLED",
+            "MODEL_NOT_ALLOWED",
+            "INVALID_PROVENANCE",
+            "ACTIVE_CONTENT",
+            "CREDENTIAL_LIKE_TEXT",
+            "RATE_LIMITED",
+            "CAPACITY_UNAVAILABLE",
+            "DATABASE_UNAVAILABLE",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "retry_after_seconds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 86400
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable",
+        "retry_after_seconds"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "enum": [
+                  "RATE_LIMITED",
+                  "CAPACITY_UNAVAILABLE",
+                  "DATABASE_UNAVAILABLE"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "retryable": {
+                "const": true
+              },
+              "retry_after_seconds": {
+                "type": "integer",
+                "minimum": 60,
+                "maximum": 86400
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "retryable": {
+                "const": false
+              },
+              "retry_after_seconds": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "protocol",
+    "request_id",
+    "error"
+  ]
+}

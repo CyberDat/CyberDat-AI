@@ -1,0 +1,895 @@
+{
+  "policy": "c2-facts/1",
+  "note": "Synthetic normative semantic vectors; value-level cases assume valid bindings unless testing bindings. Future checker must validate ledger canonicalization/locations first; these are not substitutes for complete snapshot schema instances. Semantic engine is not implemented in this docs-only change.",
+  "cases": [
+    {
+      "id": "N01",
+      "evidence": {
+        "kind": "number",
+        "canonical": "12|scalar",
+        "aliases": [
+          "12"
+        ],
+        "name_type": null
+      },
+      "output": "12",
+      "context": "value",
+      "expect": "PASS",
+      "reason": "exact scalar"
+    },
+    {
+      "id": "N02",
+      "evidence": {
+        "kind": "number",
+        "canonical": "12|scalar",
+        "aliases": [
+          "12"
+        ],
+        "name_type": null
+      },
+      "output": "twelve",
+      "context": "value",
+      "expect": "PASS",
+      "reason": "English integer"
+    },
+    {
+      "id": "N03",
+      "evidence": {
+        "kind": "number",
+        "canonical": "12|scalar",
+        "aliases": [
+          "12"
+        ],
+        "name_type": null
+      },
+      "output": "13",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "N04",
+      "evidence": {
+        "kind": "number",
+        "canonical": "12|scalar",
+        "aliases": [
+          "12"
+        ],
+        "name_type": null
+      },
+      "output": "12.00",
+      "context": "value",
+      "expect": "PASS",
+      "reason": "decimal canonical"
+    },
+    {
+      "id": "N05",
+      "evidence": {
+        "kind": "number",
+        "canonical": "12|scalar",
+        "aliases": [
+          "12"
+        ],
+        "name_type": null
+      },
+      "output": "12%",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "unit differs"
+    },
+    {
+      "id": "N06",
+      "evidence": {
+        "kind": "number",
+        "canonical": "12|scalar",
+        "aliases": [
+          "12"
+        ],
+        "name_type": null
+      },
+      "output": "１２",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "unsupported digits"
+    },
+    {
+      "id": "N07",
+      "evidence": {
+        "kind": "number",
+        "canonical": "12|scalar",
+        "aliases": [
+          "12"
+        ],
+        "name_type": null
+      },
+      "output": "012",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "leading zero"
+    },
+    {
+      "id": "N08",
+      "evidence": {
+        "kind": "number",
+        "canonical": "12|scalar",
+        "aliases": [
+          "12"
+        ],
+        "name_type": null
+      },
+      "output": "1.2e1",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "exponent unsupported"
+    },
+    {
+      "id": "N09",
+      "evidence": {
+        "kind": "number",
+        "canonical": "12|scalar",
+        "aliases": [
+          "12"
+        ],
+        "name_type": null
+      },
+      "output": "a dozen",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "unsupported quantity"
+    },
+    {
+      "id": "N10",
+      "evidence": {
+        "kind": "number",
+        "canonical": "12|scalar",
+        "aliases": [
+          "12"
+        ],
+        "name_type": null
+      },
+      "output": "24",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "derived number absent"
+    },
+    {
+      "id": "N11",
+      "evidence": {
+        "kind": "number",
+        "canonical": "12|scalar",
+        "aliases": [
+          "12"
+        ],
+        "name_type": null
+      },
+      "output": "twelfth",
+      "context": "value",
+      "expect": "PASS",
+      "reason": "ordinal same scalar"
+    },
+    {
+      "id": "N12",
+      "evidence": {
+        "kind": "number",
+        "canonical": "12|scalar",
+        "aliases": [
+          "12"
+        ],
+        "name_type": null
+      },
+      "output": "-12",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "sign matters"
+    },
+    {
+      "id": "N13",
+      "evidence": {
+        "kind": "number",
+        "canonical": "1000|scalar",
+        "aliases": [
+          "1,000"
+        ],
+        "name_type": null
+      },
+      "output": "1000",
+      "context": "value",
+      "expect": "PASS",
+      "reason": "grouping"
+    },
+    {
+      "id": "N14",
+      "evidence": {
+        "kind": "number",
+        "canonical": "1000|B",
+        "aliases": [
+          "1000 bytes"
+        ],
+        "name_type": null
+      },
+      "output": "1 KB",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "no unit scaling"
+    },
+    {
+      "id": "N15",
+      "evidence": {
+        "kind": "number",
+        "canonical": "12|USD",
+        "aliases": [
+          "USD 12"
+        ],
+        "name_type": null
+      },
+      "output": "$12.00",
+      "context": "value",
+      "expect": "PASS",
+      "reason": "currency canonical"
+    },
+    {
+      "id": "N16",
+      "evidence": {
+        "kind": "number",
+        "canonical": "0|scalar",
+        "aliases": [
+          "0"
+        ],
+        "name_type": null
+      },
+      "output": "-0",
+      "context": "value",
+      "expect": "PASS",
+      "reason": "zero canonical"
+    },
+    {
+      "id": "N17",
+      "evidence": {
+        "kind": "number",
+        "canonical": "1200000|scalar",
+        "aliases": [
+          "1,200,000"
+        ],
+        "name_type": null
+      },
+      "output": "one million two hundred thousand",
+      "context": "value",
+      "expect": "PASS",
+      "reason": "descending integer grammar"
+    },
+    {
+      "id": "N18",
+      "evidence": {
+        "kind": "number",
+        "canonical": "12|scalar",
+        "aliases": [
+          "12"
+        ],
+        "name_type": null
+      },
+      "output": "1,2",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "comma decimal forbidden"
+    },
+    {
+      "id": "D01",
+      "evidence": {
+        "kind": "date",
+        "canonical": "2026-11-25",
+        "aliases": [
+          "November 25, 2026"
+        ],
+        "name_type": null
+      },
+      "output": "2026-11-25",
+      "context": "value",
+      "expect": "PASS",
+      "reason": "calendar canonical"
+    },
+    {
+      "id": "D02",
+      "evidence": {
+        "kind": "date",
+        "canonical": "2026-11-25",
+        "aliases": [
+          "November 25, 2026"
+        ],
+        "name_type": null
+      },
+      "output": "November 25, 2026",
+      "context": "value",
+      "expect": "PASS",
+      "reason": "English month"
+    },
+    {
+      "id": "D03",
+      "evidence": {
+        "kind": "date",
+        "canonical": "2026-11-25",
+        "aliases": [
+          "November 25, 2026"
+        ],
+        "name_type": null
+      },
+      "output": "25 Nov 2026",
+      "context": "value",
+      "expect": "PASS",
+      "reason": "day-first English"
+    },
+    {
+      "id": "D04",
+      "evidence": {
+        "kind": "date",
+        "canonical": "2026-11-25",
+        "aliases": [
+          "November 25, 2026"
+        ],
+        "name_type": null
+      },
+      "output": "November 25th 2026",
+      "context": "value",
+      "expect": "PASS",
+      "reason": "valid ordinal suffix"
+    },
+    {
+      "id": "D05",
+      "evidence": {
+        "kind": "date",
+        "canonical": "2026-11-25",
+        "aliases": [
+          "November 25, 2026"
+        ],
+        "name_type": null
+      },
+      "output": "2026-11-26",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "new day"
+    },
+    {
+      "id": "D06",
+      "evidence": {
+        "kind": "date",
+        "canonical": "2026-11-25",
+        "aliases": [
+          "November 25, 2026"
+        ],
+        "name_type": null
+      },
+      "output": "11/25/2026",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "slash syntax forbidden"
+    },
+    {
+      "id": "D07",
+      "evidence": {
+        "kind": "date",
+        "canonical": "2026-11-25",
+        "aliases": [
+          "November 25, 2026"
+        ],
+        "name_type": null
+      },
+      "output": "yesterday",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "relative date forbidden"
+    },
+    {
+      "id": "D08",
+      "evidence": {
+        "kind": "date",
+        "canonical": "2026-11-25",
+        "aliases": [
+          "November 25, 2026"
+        ],
+        "name_type": null
+      },
+      "output": "November 25",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "missing year"
+    },
+    {
+      "id": "D09",
+      "evidence": {
+        "kind": "date",
+        "canonical": "2026-11-25",
+        "aliases": [
+          "November 25, 2026"
+        ],
+        "name_type": null
+      },
+      "output": "2026-02-30",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "invalid Gregorian day"
+    },
+    {
+      "id": "D10",
+      "evidence": {
+        "kind": "date",
+        "canonical": "2024-02-29",
+        "aliases": [
+          "2024-02-29"
+        ],
+        "name_type": null
+      },
+      "output": "February 29, 2024",
+      "context": "value",
+      "expect": "PASS",
+      "reason": "leap year"
+    },
+    {
+      "id": "D11",
+      "evidence": {
+        "kind": "date",
+        "canonical": "year:2026",
+        "aliases": [
+          "2026"
+        ],
+        "name_type": null
+      },
+      "output": "2026",
+      "context": "value",
+      "expect": "PASS",
+      "reason": "explicit year ledger entry"
+    },
+    {
+      "id": "V01",
+      "evidence": {
+        "kind": "version",
+        "canonical": "1.2",
+        "aliases": [
+          "1.2.0"
+        ],
+        "name_type": null
+      },
+      "output": "1.2",
+      "context": "version",
+      "expect": "PASS",
+      "reason": "trailing zero"
+    },
+    {
+      "id": "V02",
+      "evidence": {
+        "kind": "version",
+        "canonical": "1.2",
+        "aliases": [
+          "1.2.0"
+        ],
+        "name_type": null
+      },
+      "output": "v1.2.0",
+      "context": "version",
+      "expect": "PASS",
+      "reason": "prefix"
+    },
+    {
+      "id": "V03",
+      "evidence": {
+        "kind": "version",
+        "canonical": "1.2",
+        "aliases": [
+          "1.2.0"
+        ],
+        "name_type": null
+      },
+      "output": "1.2.1",
+      "context": "version",
+      "expect": "REJECT",
+      "reason": "different patch"
+    },
+    {
+      "id": "V04",
+      "evidence": {
+        "kind": "version",
+        "canonical": "1.2",
+        "aliases": [
+          "1.2.0"
+        ],
+        "name_type": null
+      },
+      "output": "1.02",
+      "context": "version",
+      "expect": "REJECT",
+      "reason": "leading zero"
+    },
+    {
+      "id": "V05",
+      "evidence": {
+        "kind": "version",
+        "canonical": "1.2",
+        "aliases": [
+          "1.2.0"
+        ],
+        "name_type": null
+      },
+      "output": "1",
+      "context": "version",
+      "expect": "REJECT",
+      "reason": "major-only not inferred"
+    },
+    {
+      "id": "V06",
+      "evidence": {
+        "kind": "version",
+        "canonical": "1.2",
+        "aliases": [
+          "1.2.0"
+        ],
+        "name_type": null
+      },
+      "output": "1.2-beta",
+      "context": "version",
+      "expect": "REJECT",
+      "reason": "suffix significant"
+    },
+    {
+      "id": "V07",
+      "evidence": {
+        "kind": "version",
+        "canonical": "1.2",
+        "aliases": [
+          "1.2.0"
+        ],
+        "name_type": null
+      },
+      "output": "1.2.0.0",
+      "context": "version",
+      "expect": "PASS",
+      "reason": "trailing components"
+    },
+    {
+      "id": "V08",
+      "evidence": {
+        "kind": "version",
+        "canonical": "1.0",
+        "aliases": [
+          "1.0.0"
+        ],
+        "name_type": null
+      },
+      "output": "1.0",
+      "context": "version",
+      "expect": "PASS",
+      "reason": "retain two components"
+    },
+    {
+      "id": "V09",
+      "evidence": {
+        "kind": "version",
+        "canonical": "1.2-beta.1",
+        "aliases": [
+          "v1.2-beta.1"
+        ],
+        "name_type": null
+      },
+      "output": "1.2-beta.2",
+      "context": "version",
+      "expect": "REJECT",
+      "reason": "suffix change"
+    },
+    {
+      "id": "C01",
+      "evidence": {
+        "kind": "cve",
+        "canonical": "CVE-2026-12345",
+        "aliases": [
+          "CVE-2026-12345"
+        ],
+        "name_type": null
+      },
+      "output": "CVE-2026-12345",
+      "context": "value",
+      "expect": "PASS",
+      "reason": "exact"
+    },
+    {
+      "id": "C02",
+      "evidence": {
+        "kind": "cve",
+        "canonical": "CVE-2026-12345",
+        "aliases": [
+          "CVE-2026-12345"
+        ],
+        "name_type": null
+      },
+      "output": "cve-2026-12345",
+      "context": "value",
+      "expect": "PASS",
+      "reason": "ASCII case"
+    },
+    {
+      "id": "C03",
+      "evidence": {
+        "kind": "cve",
+        "canonical": "CVE-2026-12345",
+        "aliases": [
+          "CVE-2026-12345"
+        ],
+        "name_type": null
+      },
+      "output": "CVE-2026-12346",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "new ID"
+    },
+    {
+      "id": "C04",
+      "evidence": {
+        "kind": "cve",
+        "canonical": "CVE-2026-12345",
+        "aliases": [
+          "CVE-2026-12345"
+        ],
+        "name_type": null
+      },
+      "output": "CVE-2026-123",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "malformed"
+    },
+    {
+      "id": "C05",
+      "evidence": {
+        "kind": "cve",
+        "canonical": "CVE-2026-12345",
+        "aliases": [
+          "CVE-2026-12345"
+        ],
+        "name_type": null
+      },
+      "output": "CVE-2026-012345",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "ID zeros significant"
+    },
+    {
+      "id": "C06",
+      "evidence": {
+        "kind": "cve",
+        "canonical": "CVE-2026-12345",
+        "aliases": [
+          "CVE-2026-12345"
+        ],
+        "name_type": null
+      },
+      "output": "CVE​-2026-12345",
+      "context": "value",
+      "expect": "REJECT",
+      "reason": "hidden control"
+    },
+    {
+      "id": "E01",
+      "evidence": {
+        "kind": "name",
+        "canonical": "northstar labs",
+        "aliases": [
+          "Northstar Labs"
+        ],
+        "name_type": "company"
+      },
+      "output": "Northstar Labs",
+      "context": "company",
+      "expect": "PASS",
+      "reason": "full alias"
+    },
+    {
+      "id": "E02",
+      "evidence": {
+        "kind": "name",
+        "canonical": "northstar labs",
+        "aliases": [
+          "Northstar Labs"
+        ],
+        "name_type": "company"
+      },
+      "output": "northstar labs",
+      "context": "company",
+      "expect": "PASS",
+      "reason": "ASCII case fold"
+    },
+    {
+      "id": "E03",
+      "evidence": {
+        "kind": "name",
+        "canonical": "northstar labs",
+        "aliases": [
+          "Northstar Labs"
+        ],
+        "name_type": "company"
+      },
+      "output": "Northstar",
+      "context": "company",
+      "expect": "REJECT",
+      "reason": "short name not evidenced"
+    },
+    {
+      "id": "E04",
+      "evidence": {
+        "kind": "name",
+        "canonical": "northstar labs",
+        "aliases": [
+          "Northstar Labs"
+        ],
+        "name_type": "company"
+      },
+      "output": "Northstar Group",
+      "context": "company",
+      "expect": "REJECT",
+      "reason": "new entity"
+    },
+    {
+      "id": "E05",
+      "evidence": {
+        "kind": "name",
+        "canonical": "northstar labs",
+        "aliases": [
+          "Northstar Labs"
+        ],
+        "name_type": "company"
+      },
+      "output": "Northstar Labs",
+      "context": "company",
+      "expect": "REJECT",
+      "reason": "non-ASCII separator not folded"
+    },
+    {
+      "id": "E06",
+      "evidence": {
+        "kind": "name",
+        "canonical": "clé labs",
+        "aliases": [
+          "Clé Labs"
+        ],
+        "name_type": "company"
+      },
+      "output": "Cle Labs",
+      "context": "company",
+      "expect": "REJECT",
+      "reason": "no accent removal"
+    },
+    {
+      "id": "E07",
+      "evidence": {
+        "kind": "name",
+        "canonical": "clé labs",
+        "aliases": [
+          "Clé Labs"
+        ],
+        "name_type": "company"
+      },
+      "output": "Clé Labs",
+      "context": "company",
+      "expect": "PASS",
+      "reason": "NFC"
+    },
+    {
+      "id": "E08",
+      "evidence": {
+        "kind": "name",
+        "canonical": "Élan labs",
+        "aliases": [
+          "Élan Labs"
+        ],
+        "name_type": "company"
+      },
+      "output": "élan Labs",
+      "context": "company",
+      "expect": "REJECT",
+      "reason": "Non-ASCII case is exact; no inferred alias"
+    },
+    {
+      "id": "E09",
+      "evidence": {
+        "kind": "name",
+        "canonical": "vectorgate",
+        "aliases": [
+          "VectorGate"
+        ],
+        "name_type": "product"
+      },
+      "output": "FixtureGate",
+      "context": "product",
+      "expect": "REJECT",
+      "reason": "new product"
+    }
+  ],
+  "boundary_cases": [
+    {
+      "id": "G01",
+      "output": "Review the advisory.",
+      "expect": "PASS",
+      "reason": "Only listed generic words"
+    },
+    {
+      "id": "G02",
+      "output": "UnlistedCorp advisory",
+      "expect": "REJECT",
+      "reason": "UNKNOWN_NAME"
+    },
+    {
+      "id": "G03",
+      "output": "The company Security Update released a product.",
+      "expect": "REJECT",
+      "reason": "named entity context requires ledger even for generic words"
+    },
+    {
+      "id": "A01",
+      "output": "1.2",
+      "ledger_kinds": [
+        "number",
+        "version"
+      ],
+      "expect": "REJECT",
+      "reason": "FACT_AMBIGUOUS without cue"
+    },
+    {
+      "id": "B01",
+      "field": "/summary",
+      "output": "12 affected deployments",
+      "bindings": [],
+      "expect": "REJECT",
+      "reason": "UNBOUND_FACT despite authorized quantity"
+    },
+    {
+      "id": "B02",
+      "field": "/title",
+      "output": "VectorGate",
+      "bindings": [
+        {
+          "start": 0,
+          "end": 10,
+          "fact_id": "F2"
+        },
+        {
+          "start": 0,
+          "end": 10,
+          "fact_id": "F2"
+        }
+      ],
+      "expect": "REJECT",
+      "reason": "duplicate binding"
+    },
+    {
+      "id": "B03",
+      "field": "/title",
+      "output": "VectorGate",
+      "bindings": [
+        {
+          "start": 0,
+          "end": 9,
+          "fact_id": "F2"
+        }
+      ],
+      "expect": "REJECT",
+      "reason": "wrong end offset"
+    },
+    {
+      "id": "H01",
+      "input": "{\"z\":1,\"a\":[2,1]}",
+      "JCS": "{\"a\":[2,1],\"z\":1}",
+      "expect": "PASS",
+      "reason": "sort object keys, preserve array order"
+    },
+    {
+      "id": "H02",
+      "output": "Clé",
+      "code_points": 3,
+      "utf8_bytes": 4,
+      "expect": "PASS",
+      "reason": "offsets use code points"
+    },
+    {
+      "id": "H03",
+      "output": "x😀y",
+      "code_points": 3,
+      "utf16_units": 4,
+      "expect": "PASS",
+      "reason": "astral offset vector, not authorized prose"
+    }
+  ]
+}

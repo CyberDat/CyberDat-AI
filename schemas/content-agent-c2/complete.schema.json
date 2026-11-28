@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/complete.schema.json",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    }
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "cyberdat-content-complete-request/2.0"
+        },
+        "protocol": {
+          "const": "2.0"
+        },
+        "request_id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "identity": {
+          "$ref": "common.schema.json#/$defs/job_identity"
+        },
+        "submission_id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "result": {
+          "$ref": "result.schema.json"
+        }
+      },
+      "required": [
+        "schema",
+        "protocol",
+        "request_id",
+        "identity",
+        "submission_id",
+        "result"
+      ]
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "cyberdat-content-complete-response/2.0"
+        },
+        "protocol": {
+          "const": "2.0"
+        },
+        "request_id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "job_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "submission_id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "result_sha256": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "state": {
+          "const": "draft_ready"
+        },
+        "idempotent": {
+          "type": "boolean"
+        },
+        "server_checks": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "policy": {
+              "const": "c2-facts/1"
+            },
+            "schema_valid": {
+              "const": true
+            },
+            "input_hash_match": {
+              "const": true
+            },
+            "facts_valid": {
+              "const": true
+            },
+            "no_active_content": {
+              "const": true
+            },
+            "credentials_absent": {
+              "const": true
+            },
+            "violations": {
+              "type": "array",
+              "maxItems": 0
+            }
+          },
+          "required": [
+            "policy",
+            "schema_valid",
+            "input_hash_match",
+            "facts_valid",
+            "no_active_content",
+            "credentials_absent",
+            "violations"
+          ]
+        }
+      },
+      "required": [
+        "schema",
+        "protocol",
+        "request_id",
+        "job_id",
+        "submission_id",
+        "version",
+        "result_sha256",
+        "state",
+        "idempotent",
+        "server_checks"
+      ]
+    }
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/brief.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "cyberdat-content-worker-brief/2.0"
+    },
+    "derived_from_schema": {
+      "const": "cyberdat-content-brief/2"
+    },
+    "language": {
+      "const": "en"
+    },
+    "article_type": {
+      "$ref": "common.schema.json#/$defs/article_type"
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "editorial_guidance": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000
+      },
+      "minItems": 1,
+      "maxItems": 10
+    },
+    "allowed_format": {
+      "enum": [
+        "news_brief",
+        "bounded_vulnerability_metadata_analysis",
+        "human_scoped_analysis"
+      ]
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "generation_allowed": {
+          "const": true
+        },
+        "human_review_required": {
+          "const": true
+        },
+        "scope_approved": {
+          "const": true
+        }
+      },
+      "required": [
+        "generation_allowed",
+        "human_review_required",
+        "scope_approved"
+      ]
+    },
+    "required_sections": {
+      "const": [
+        "confirmed_facts",
+        "technical_analysis",
+        "recommendations",
+        "uncertainties"
+      ]
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "no_tools": {
+          "const": true
+        },
+        "no_browsing": {
+          "const": true
+        },
+        "no_execution": {
+          "const": true
+        },
+        "no_automatic_publication": {
+          "const": true
+        },
+        "no_quotes": {
+          "const": true
+        },
+        "no_new_facts": {
+          "const": true
+        },
+        "illustration_enabled": {
+          "const": false
+        }
+      },
+      "required": [
+        "no_tools",
+        "no_browsing",
+        "no_execution",
+        "no_automatic_publication",
+        "no_quotes",
+        "no_new_facts",
+        "illustration_enabled"
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "derived_from_schema",
+    "language",
+    "article_type",
+    "subject",
+    "editorial_guidance",
+    "allowed_format",
+    "gate",
+    "required_sections",
+    "policy"
+  ]
+}
