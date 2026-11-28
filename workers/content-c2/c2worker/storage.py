@@ -53,10 +53,20 @@ class WindowsAcl:
         self.sid = _owner_sid()
 
     def make_private(self, path):
-        r = subprocess.run(['icacls', str(path), '/inheritance:r', '/grant:r', '*' + self.sid + ':(OI)(CI)F'],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if r.returncode != 0:
+        """Replace the DACL with exactly one protected ACE: owner full control, inherited by children."""
+        import ctypes
+        from ctypes import wintypes
+        advapi = ctypes.WinDLL('advapi32', use_last_error=True)
+        psd = ctypes.c_void_p()
+        sddl = 'D:PAI(A;OICI;FA;;;%s)' % self.sid
+        if not advapi.ConvertStringSecurityDescriptorToSecurityDescriptorW(wintypes.LPCWSTR(sddl), 1, ctypes.byref(psd), None):
             raise StorageError('PRIVATE_ACL')
+        try:
+            dacl_info = 0x00000004 | 0x80000000  # DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION
+            if not advapi.SetFileSecurityW(wintypes.LPCWSTR(str(path)), dacl_info, psd):
+                raise StorageError('PRIVATE_ACL')
+        finally:
+            ctypes.WinDLL('kernel32').LocalFree(psd)
 
     def verify_private(self, path):
         # icacls /save writes SDDL; exactly one ACE for the owner SID, protected (P) DACL
@@ -70,7 +80,9 @@ class WindowsAcl:
         if not m or m[1] != 'P':
             raise StorageError('INSECURE_ACL')
         aces = re.findall(r'\(([^)]*)\)', m[2])
-        if not aces or any(not a.startswith('A;') or not a.endswith(';' + self.sid) for a in aces):
+        # SDDL writes the built-in Administrator account (RID 500) as the alias LA
+        owner = {self.sid} | ({'LA'} if self.sid.endswith('-500') else set())
+        if not aces or any(not a.startswith('A;') or a.rsplit(';', 1)[-1] not in owner for a in aces):
             raise StorageError('INSECURE_ACL')
 
 
