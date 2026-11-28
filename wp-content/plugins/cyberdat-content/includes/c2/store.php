@@ -104,7 +104,10 @@ class CDCA_C2_Store extends CDCA_Store {
     private function saveReceipt(string $worker,string $op,string $id,stdClass $body,stdClass $ack,int $job,?int $ttl): void {
         $this->insert('c2_receipts',['receipt_key'=>hash('sha256',$worker.':'.$op.':'.$id),'worker_id'=>$worker,'operation'=>$op,'job_id'=>$job,'body_hash'=>CDCA_C2_JSON::hash($body),'ack'=>CDCA_C2_JSON::canonical($ack),'created'=>$this->now(),'expires_at'=>$ttl===null?null:$this->now()+$ttl]);
     }
-    private function input(array $m): stdClass {return json_decode($m['input_json'],false,32,JSON_THROW_ON_ERROR);}
+    private function input(array $m): stdClass {
+        try{$input=json_decode($m['input_json'],false,32,JSON_THROW_ON_ERROR);CDCA_C2_Error::need($input instanceof stdClass&&hash_equals($m['input_hash'],CDCA_C2_JSON::hash($input)),'INPUT_CHANGED');return $input;}
+        catch(JsonException $e){throw new CDCA_C2_Error('INPUT_CHANGED');}
+    }
     private function wireJob(array $j,array $m): stdClass {
         return CDCA_C2_JSON::object(['schema'=>'cyberdat-content-job/2.0','protocol'=>'2.0','input'=>$this->input($m),'input_sha256'=>$m['input_hash'],'lease'=>['lease_id'=>$m['lease_id'],'lease_token'=>$this->config->leaseToken($j['worker_id'],(int)$j['id'],$m['lease_id'],(int)$j['attempts'],$m['claim_id']),'attempt'=>(int)$j['attempts'],'issued_at'=>gmdate('Y-m-d\TH:i:s\Z',(int)$m['started']),'expires_at'=>gmdate('Y-m-d\TH:i:s\Z',(int)$j['lease_until']),'attempt_deadline'=>gmdate('Y-m-d\TH:i:s\Z',(int)$m['deadline']),'heartbeat_seconds'=>45]]);
     }
