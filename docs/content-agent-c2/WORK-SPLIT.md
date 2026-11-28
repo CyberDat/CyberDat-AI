@@ -15,14 +15,14 @@ Documents/schemas only in this branch; **nothing in this document authorizes imp
 
 1. Implement outbound-only polling/status/lease loop with one job and nonoverlapping requests. HTTPS trust/exact-origin/no-proxy/no-redirect rules, Basic plus token from Windows Credential Manager; no public Ollama port/tunnel.
 2. Validate job schema/hash/ledger/policy and local model/digest before inference. Call loopback Ollama using structured JSON format, pinned parameters and bounded3-stage pipeline; at most one approved fallback, no automatic downloads.
-3. Run identical deterministic c2-facts/1 and schemas before complete, independent of model “self-check”. Preserve source/span bindings. Invalid output goes to bounded fail, never to complete or WP posts.
+3. Run identical deterministic c2-facts/2 and schemas before complete, independent of model “self-check”. Preserve source/span bindings. Invalid output goes to bounded fail, never to complete or WP posts.
 4. Send actual per-call provenance/token availability; no raw prompts/responses to VPS. Implement encrypted/private crash-safe spool with stable submission, heartbeat during calls and final reconciliation after restart; no new generation after lost ack.
 5. Keep prompts/raw responses only on PC for30days from creation, automatic cleanup without age reset; secrets in vault never in artifacts. Fail safely on insecure ACL/storage, full disk, stale lease, revoked key or transport exhaustion.
 
 ## Shared mandatory tests (both sides, no changed expectations)
 
 * All cases in examples.schema-cases.json: valid=true accepted, valid=false rejected under draft2020-12 with formats asserted and no external schema retrieval. Six schema-valid/semantic-invalid vectors remain semantic failures; they must not be relabeled schema errors.
-* All examples.fact-cases.json: normalization, quantities/units, numeric words, version/date/CVE boundaries, full/unknown/Unicode names, ambiguity, unknown vocabulary, missing or overlapping span bindings. Neither side may broaden the glossary alone.
+* All examples.fact-cases.json: normalization, quantities/units, numeric words, version/date/CVE boundaries, full/unknown/Unicode names, ambiguity, ordinary vocabulary, unknown name candidates, missing or overlapping span bindings. Neither side may broaden c2-caps/1 or change candidate rules alone.
 * JCS/UTF-8 hash examples and no Unicode normalization during hashing; array order preserved. Correct code-point offsets around combining characters and emoji; astral characters cannot turn UTF-16 offsets into accepted wrong bindings.
 * Current/expired/revoked credentials, Basic-account path restriction, protocol/header mismatch, token rotation, pause/drain and idle heartbeat; no secrets in request logs or diagnostics.
 * Lease expiry/takeover, max attempts, same ID/same result ack, same ID/different result conflict, input change, lost ack, crash/restart, invalid schema/body/depth and429/Retry-After, DB rollback/concurrent claim in isolated VPS test DB.
@@ -59,4 +59,4 @@ Use **24 actual human-selected cards**, within the owner's20–30 range:12 suppo
 
 ## Remaining operational inputs
 
-No unresolved wire fields or arbitrary implementer choices are left for2.0. Before runtime, owner/operator must provide actual approved model digests, worker ID/credential delivery and permission to create the worker-only Basic account. VPS editorial-history retention beyond existing hard capacity remains an explicit future decision; this contract preserves history and stops safely at capacity. The narrow c2-facts/1 vocabulary/lexical semantics must be reviewed before the pilot; if the owner requires unlimited natural-language semantic guarantees, real generation must remain blocked. None of these inputs is fabricated here.
+No unresolved wire fields or arbitrary implementer choices are left for2.0. Before runtime, owner/operator must provide actual approved model digests, worker ID/credential delivery and permission to create the worker-only Basic account. VPS editorial-history retention beyond existing hard capacity remains an explicit future decision; this contract preserves history and stops safely at capacity. The owner-approved c2-facts/2 lexical/entity rules and c2-caps/1 must be implemented identically before the pilot; if the owner requires unlimited natural-language semantic guarantees, real generation must remain blocked. None of these inputs is fabricated here.

@@ -1,6 +1,6 @@
 {
-  "policy": "c2-facts/1",
-  "note": "Synthetic normative semantic vectors; value-level cases assume valid bindings unless testing bindings. Future checker must validate ledger canonicalization/locations first; these are not substitutes for complete snapshot schema instances. Semantic engine is not implemented in this docs-only change.",
+  "policy": "c2-facts/2",
+  "note": "Synthetic semantic vectors. Atomic number/date/version/CVE cases use their declared kind/context. Name/text cases scan the literal output as a complete field: context is metadata, not an inserted marker or prefix. Valid bindings are assumed for value-level recognized atoms unless a bindings test explicitly overrides them. Boundary H cases test hashing/offset properties, not acceptance of their strings as article prose.",
   "cases": [
     {
       "id": "N01",
@@ -704,8 +704,8 @@
       },
       "output": "Northstar",
       "context": "company",
-      "expect": "REJECT",
-      "reason": "short name not evidenced"
+      "expect": "PASS",
+      "reason": "Single unknown capital-initial word at field start; no internal capital, chain, marker or complete ledger alias."
     },
     {
       "id": "E04",
@@ -780,7 +780,7 @@
       "output": "élan Labs",
       "context": "company",
       "expect": "REJECT",
-      "reason": "Non-ASCII case is exact; no inferred alias"
+      "reason": "Non-ASCII lowercase prefix is ordinary, but Labs is an unevidenced capital-initial candidate mid-field; no inferred alias."
     },
     {
       "id": "E09",
@@ -803,19 +803,19 @@
       "id": "G01",
       "output": "Review the advisory.",
       "expect": "PASS",
-      "reason": "Only listed generic words"
+      "reason": "Single sentence-initial capital and ordinary lowercase vocabulary; no closed lexicon."
     },
     {
       "id": "G02",
       "output": "UnlistedCorp advisory",
       "expect": "REJECT",
-      "reason": "UNKNOWN_NAME"
+      "reason": "Internal uppercase in UnlistedCorp requires evidence in any position."
     },
     {
       "id": "G03",
       "output": "The company Security Update released a product.",
       "expect": "REJECT",
-      "reason": "named entity context requires ledger even for generic words"
+      "reason": "company marker plus unapproved capitalized name chain Security Update."
     },
     {
       "id": "A01",
@@ -890,6 +890,484 @@
       "utf16_units": 4,
       "expect": "PASS",
       "reason": "astral offset vector, not authorized prose"
+    }
+  ],
+  "new_cases": [
+    {
+      "id": "R01",
+      "output": "The service gracefully retries synchronization.",
+      "expect": "PASS",
+      "reason": "Ordinary lowercase vocabulary is open.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R02",
+      "output": "The patch mitigates cascading failures.",
+      "expect": "PASS",
+      "reason": "Lowercase verbs and nouns require no lexicon.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R03",
+      "output": "The advisory mentions Acme.",
+      "expect": "REJECT",
+      "reason": "Unknown capital-initial word mid-sentence.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R04",
+      "output": "FortiGate mitigates vulnerabilities.",
+      "expect": "REJECT",
+      "reason": "Internal capital in any position.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R05",
+      "output": "iOS requires patches.",
+      "expect": "REJECT",
+      "reason": "Internal capitals despite lowercase first letter.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R06",
+      "output": "Acme Security issued updates.",
+      "expect": "REJECT",
+      "reason": "Capitalized chain at sentence start requires full alias.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R07",
+      "output": "Security updates require review.",
+      "expect": "PASS",
+      "reason": "Single capital-initial word at sentence start.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R08",
+      "output": "by default the service retries.",
+      "expect": "PASS",
+      "reason": "by is no longer a marker.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R09",
+      "output": "The issue was fixed by updating configuration.",
+      "expect": "PASS",
+      "reason": "Lowercase updating and removed by marker.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R10",
+      "output": "The API uses JSON over HTTPS.",
+      "expect": "PASS",
+      "reason": "Exact c2-caps entries.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R11",
+      "output": "The SOC monitors traffic.",
+      "expect": "REJECT",
+      "reason": "Unlisted acronym has internal capitals.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R12",
+      "output": "@analyst shared findings.",
+      "expect": "REJECT",
+      "reason": "An at-handle is always a name candidate.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R13",
+      "output": "The company acme shared findings.",
+      "expect": "REJECT",
+      "reason": "Lowercase candidate after company still requires evidence.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R14",
+      "output": "The researcher Alice reported findings.",
+      "expect": "REJECT",
+      "reason": "researcher is a marker.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R15",
+      "output": "The model performs inference.",
+      "expect": "PASS",
+      "reason": "model is not a marker.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R16",
+      "output": "The HTTP API requires review.",
+      "expect": "PASS",
+      "reason": "Caps-exempt entries do not form a name chain.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R17",
+      "output": "The vendor API requires review.",
+      "expect": "REJECT",
+      "reason": "Marker priority overrides caps exemption.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R18",
+      "output": "The service named alpha runs locally.",
+      "expect": "REJECT",
+      "reason": "named marker requires a full alias.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R19",
+      "output": "The service called alpha runs locally.",
+      "expect": "REJECT",
+      "reason": "called marker requires a full alias.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R20",
+      "output": "The advisory appeared in May.",
+      "expect": "PASS",
+      "reason": "Standalone exact month exception, not a new full date.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R21",
+      "output": "The advisory appeared on Monday.",
+      "expect": "PASS",
+      "reason": "Exact weekday exception.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R22",
+      "output": "updates shipped. Security improves.",
+      "expect": "PASS",
+      "reason": "Period plus normalized space starts a sentence.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R23",
+      "output": "updates shipped.Security improves.",
+      "expect": "REJECT",
+      "reason": "No space after punctuation: no start exception.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R24",
+      "output": "updates shipped!\nSecurity improves.",
+      "expect": "PASS",
+      "reason": "Unchanged ASCII whitespace normalization makes a space.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R25",
+      "output": "updates shipped, Security improves.",
+      "expect": "REJECT",
+      "reason": "Comma does not start a sentence.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R26",
+      "output": "The person reviewed evidence.",
+      "expect": "PASS",
+      "reason": "Only the six owner-listed markers apply.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R27",
+      "output": "I reviewed evidence.",
+      "expect": "PASS",
+      "reason": "Explicit pronoun exception.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R28",
+      "output": "The service uses PoC and IoC.",
+      "expect": "PASS",
+      "reason": "Exact mixed-case caps entries.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R29",
+      "output": "The service uses Poc.",
+      "expect": "REJECT",
+      "reason": "No implicit caps-list spelling variants.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R30",
+      "output": "Arc of Hope shipped updates.",
+      "expect": "REJECT",
+      "reason": "Capitalized chain with a connector requires full alias.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R31",
+      "output": "lists updates and improves reliability.",
+      "expect": "PASS",
+      "reason": "The original blocking lowercase word lists is permitted.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R32",
+      "output": "The advisory appeared on May 25, 2026.",
+      "expect": "REJECT",
+      "reason": "Full date is checked before caps; May25 not in baseline evidence.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R33",
+      "output": "The API requires review.",
+      "expect": "REJECT",
+      "reason": "A known alias overrides caps and still needs a binding.",
+      "evaluation": "text",
+      "ledger": [
+        {
+          "id": "F900",
+          "kind": "name",
+          "canonical": "api",
+          "aliases": [
+            "API"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "R34",
+      "output": "The API requires review.",
+      "expect": "PASS",
+      "reason": "Known alias with a correct binding.",
+      "evaluation": "text",
+      "ledger": [
+        {
+          "id": "F900",
+          "kind": "name",
+          "canonical": "api",
+          "aliases": [
+            "API"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 4,
+          "end": 7,
+          "fact_id": "F900"
+        }
+      ]
+    },
+    {
+      "id": "R35",
+      "output": "The vendor API requires review.",
+      "expect": "PASS",
+      "reason": "Marked caps entry with evidenced alias and binding.",
+      "evaluation": "text",
+      "ledger": [
+        {
+          "id": "F900",
+          "kind": "name",
+          "canonical": "api",
+          "aliases": [
+            "API"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 11,
+          "end": 14,
+          "fact_id": "F900"
+        }
+      ]
+    },
+    {
+      "id": "R36",
+      "output": "northstar labs released updates.",
+      "expect": "REJECT",
+      "reason": "Known lowercase alias still needs a binding.",
+      "evaluation": "text",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "northstar labs",
+          "aliases": [
+            "Northstar Labs"
+          ],
+          "name_type": "company"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "R37",
+      "output": "Northstar reviewed evidence.",
+      "expect": "PASS",
+      "reason": "Owner sentence-start exception for an unknown single capital.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R38",
+      "output": "The advisory mentions Northstar.",
+      "expect": "REJECT",
+      "reason": "The same unknown capital mid-sentence requires evidence.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R39",
+      "output": "The advisory lists thirteen affected deployments.",
+      "expect": "REJECT",
+      "reason": "English number words remain protected facts.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R40",
+      "output": "The advisory lists twelve affected deployments.",
+      "expect": "PASS",
+      "reason": "Authorized scalar quantity in ordinary prose.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R41",
+      "output": "The advisory lists twelve percent.",
+      "expect": "REJECT",
+      "reason": "Unit remains part of the protected quantity.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R42",
+      "output": "The advisory lists several affected deployments.",
+      "expect": "REJECT",
+      "reason": "Unsupported approximate count remains forbidden.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R43",
+      "output": "The advisory changed yesterday.",
+      "expect": "REJECT",
+      "reason": "Relative dates remain forbidden.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R44",
+      "output": "The version is 1.2.1.",
+      "expect": "REJECT",
+      "reason": "New version remains forbidden.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R45",
+      "output": "The advisory includes CVE-2026-99999.",
+      "expect": "REJECT",
+      "reason": "New CVE remains forbidden.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R46",
+      "output": "The advisory uses version 1.2.",
+      "expect": "PASS",
+      "reason": "Authorized normalized version in ordinary prose.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R47",
+      "output": "The advisory appeared on 2026-11-26.",
+      "expect": "REJECT",
+      "reason": "New calendar day remains forbidden.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R48",
+      "output": "The advisory appeared on November 25, 2026.",
+      "expect": "PASS",
+      "reason": "Authorized date in ordinary prose.",
+      "evaluation": "text"
+    },
+    {
+      "id": "R49",
+      "output": "Clé Labs released updates.",
+      "expect": "PASS",
+      "reason": "NFC composition preserves original code-point binding interval.",
+      "evaluation": "text",
+      "ledger": [
+        {
+          "id": "F901",
+          "kind": "name",
+          "canonical": "clé labs",
+          "aliases": [
+            "Clé Labs"
+          ],
+          "name_type": "company"
+        }
+      ],
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 0,
+          "end": 9,
+          "fact_id": "F901"
+        }
+      ]
+    },
+    {
+      "id": "R50",
+      "output": "Nova😀 released updates.",
+      "expect": "PASS",
+      "reason": "Astral character counts as one original code point.",
+      "evaluation": "text",
+      "ledger": [
+        {
+          "id": "F901",
+          "kind": "name",
+          "canonical": "nova😀",
+          "aliases": [
+            "Nova😀"
+          ],
+          "name_type": "company"
+        }
+      ],
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 0,
+          "end": 5,
+          "fact_id": "F901"
+        }
+      ]
+    },
+    {
+      "id": "R51",
+      "output": "Nova😀 released updates.",
+      "expect": "REJECT",
+      "reason": "UTF-16 end offset is not a code-point interval.",
+      "evaluation": "text",
+      "ledger": [
+        {
+          "id": "F901",
+          "kind": "name",
+          "canonical": "nova😀",
+          "aliases": [
+            "Nova😀"
+          ],
+          "name_type": "company"
+        }
+      ],
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 0,
+          "end": 6,
+          "fact_id": "F901"
+        }
+      ]
     }
   ]
 }

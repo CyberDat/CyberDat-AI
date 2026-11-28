@@ -37,7 +37,7 @@
             },
             "facts_policies": {
               "const": [
-                "c2-facts/1"
+                "c2-facts/2"
               ]
             },
             "models": {

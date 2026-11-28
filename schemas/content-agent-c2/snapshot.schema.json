@@ -293,10 +293,10 @@
       "maxItems": 1000
     },
     "facts_policy": {
-      "const": "c2-facts/1"
+      "const": "c2-facts/2"
     },
-    "glossary_revision": {
-      "const": "c2-glossary/1"
+    "caps_revision": {
+      "const": "c2-caps/1"
     }
   },
   "required": [
@@ -306,6 +306,6 @@
     "sources",
     "fact_ledger",
     "facts_policy",
-    "glossary_revision"
+    "caps_revision"
   ]
 }
