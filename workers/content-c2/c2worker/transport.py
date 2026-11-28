@@ -1,0 +1,209 @@
+"""Outbound-only HTTPS client for the five v2 routes (PROTOCOL-v2 sections 1, 3, 8, 9).
+
+* exact origin; staging profile = https://staging.cyberdat.eu with CA + hostname verification, TLS >= 1.2
+* no proxy from the environment, no redirects (3xx = transport failure), Accept-Encoding identity
+* Basic (worker-only account) + X-CyberDat-Worker-Token from the Windows vault, never logged
+* one request at a time (lock), <= 20 requests/min client-side budget, 3 transport attempts x 20 s,
+  429/503 obey Retry-After (also > 60 s), same body + request_id on retries
+* responses: size <= 256000, strict JSON, schema of the route, request_id echo, protocol header
+"""
+import base64
+import http.client
+import re
+import ssl
+import threading
+import time
+import urllib.error
+import urllib.request
+from collections import deque
+
+from . import PROTOCOL
+from .jsonutil import JSONRejected, dumps_wire, loads_strict
+
+PREFIX = '/wp-json/cyberdat-content/v2'
+ROUTES = ('status', 'claim', 'heartbeat', 'complete', 'fail')
+STAGING_ORIGIN = 'https://staging.cyberdat.eu'
+MAX_BODY = 65000
+MAX_RESPONSE = 256000
+AUTH_CODES = {'AUTH_REQUIRED', 'WORKER_FORBIDDEN', 'KEY_EXPIRED', 'KEY_REVOKED'}
+
+
+class TransportError(Exception):
+    """Network/transport failure after bounded retries, or a 3xx. Retry later with the same body."""
+
+    def __init__(self, code):
+        super().__init__(code)
+        self.code = code
+
+
+class ApiError(Exception):
+    """Application (or edge) refusal with a safe code. Never contains a body excerpt."""
+
+    def __init__(self, status, code, retry_after=None):
+        super().__init__('%s %s' % (status, code))
+        self.status = status
+        self.code = code
+        self.retry_after = retry_after
+
+
+class AuthFailure(ApiError):
+    """401/403 credential problems: stop the worker, keep the spool, tell the operator."""
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise TransportError('REDIRECT_REFUSED')
+
+
+def check_origin(profile, origin):
+    if profile == 'staging':
+        if origin != STAGING_ORIGIN:
+            raise TransportError('ORIGIN_NOT_ALLOWED')
+    elif profile == 'local-mock':
+        if not re.fullmatch(r'http://127\.0\.0\.1:[0-9]{2,5}', origin):
+            raise TransportError('ORIGIN_NOT_ALLOWED')
+    else:
+        raise TransportError('PROFILE_NOT_ALLOWED')
+
+
+class Transport:
+    def __init__(self, profile, origin, worker_id, key_id, token, basic_user, basic_secret, schemas,
+                 sleep=time.sleep, monotonic=time.monotonic, timeout=20, max_attempts=3, rate_per_minute=20):
+        check_origin(profile, origin)
+        if not re.fullmatch(r'[a-z0-9-]{1,32}', worker_id):
+            raise TransportError('WORKER_ID')
+        if not re.fullmatch(r'[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}', key_id):
+            raise TransportError('KEY_ID')
+        if not re.fullmatch(r'[a-f0-9]{64}', token.reveal()):
+            raise TransportError('TOKEN_FORMAT')
+        self.origin = origin
+        self.worker_id = worker_id
+        self.key_id = key_id
+        self._token = token
+        self._basic = 'Basic ' + base64.b64encode((basic_user + ':' + basic_secret.reveal()).encode('utf-8')).decode('ascii')
+        self.schemas = schemas
+        self.sleep = sleep
+        self.monotonic = monotonic
+        self.timeout = timeout
+        self.max_attempts = max_attempts
+        self.rate = rate_per_minute
+        self._sent = deque()
+        self._lock = threading.Lock()
+        handlers = [urllib.request.ProxyHandler({}), _NoRedirect()]
+        if origin.startswith('https://'):
+            ctx = ssl.create_default_context()
+            ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+            ctx.check_hostname = True
+            ctx.verify_mode = ssl.CERT_REQUIRED
+            handlers.append(urllib.request.HTTPSHandler(context=ctx))
+        self.opener = urllib.request.build_opener(*handlers)
+        self.last_status = None
+
+    def secrets(self):
+        """Exact secret strings for the credential scan of a proposed result (never logged)."""
+        return [self._token.reveal(), self._basic[6:]]
+
+    def _rate_gate(self):
+        now = self.monotonic()
+        while self._sent and now - self._sent[0] >= 60:
+            self._sent.popleft()
+        if len(self._sent) >= self.rate:
+            self.sleep(60 - (now - self._sent[0]) + 0.05)
+            return self._rate_gate()
+        self._sent.append(self.monotonic())
+
+    def call(self, route, body, budget_seconds=None):
+        """POST body to the route. Returns the parsed, schema-valid response. Same body/request_id on every retry."""
+        if route not in ROUTES:
+            raise TransportError('ROUTE')
+        raw = dumps_wire(body)
+        if len(raw) > MAX_BODY:
+            raise ApiError(413, 'REQUEST_TOO_LARGE')
+        deadline = None if budget_seconds is None else self.monotonic() + budget_seconds
+        with self._lock:
+            last = 'TRANSPORT'
+            for attempt in range(self.max_attempts):
+                self._rate_gate()
+                req = urllib.request.Request(self.origin + PREFIX + '/' + route, data=raw, method='POST', headers={
+                    'Content-Type': 'application/json; charset=utf-8', 'Accept': 'application/json',
+                    'Accept-Encoding': 'identity', 'X-CyberDat-Protocol': PROTOCOL,
+                    'X-CyberDat-Worker-Id': self.worker_id, 'X-CyberDat-Key-Id': self.key_id,
+                    'X-CyberDat-Worker-Token': self._token.reveal(), 'Authorization': self._basic,
+                    'User-Agent': 'cyberdat-c2-worker'})
+                try:
+                    with self.opener.open(req, timeout=self.timeout) as resp:
+                        status, headers, data = resp.status, resp.headers, resp.read(MAX_RESPONSE + 1)
+                except urllib.error.HTTPError as e:
+                    status, headers = e.code, e.headers
+                    try:
+                        data = e.read(MAX_RESPONSE + 1)
+                    except Exception:
+                        data = b''
+                except TransportError:
+                    raise
+                except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, ssl.SSLError):
+                    last = 'TRANSPORT'
+                    if attempt + 1 < self.max_attempts:
+                        self._wait(2 ** (attempt + 1), deadline)
+                    continue
+                if 300 <= status < 400:
+                    raise TransportError('REDIRECT_REFUSED')
+                if status == 200:
+                    return self._accept(route, body, headers, data)
+                code, retry_after = self._error(status, headers, data)
+                if status in (429, 503):
+                    last = code
+                    if attempt + 1 < self.max_attempts and retry_after is not None:
+                        self._wait(retry_after, deadline)
+                        continue
+                    raise ApiError(status, code, retry_after)
+                if status in (502, 504) or (status >= 500 and code == 'HTTP_%d' % status):
+                    last = code
+                    if attempt + 1 < self.max_attempts:
+                        self._wait(2 ** (attempt + 1), deadline)
+                        continue
+                    raise TransportError(code)
+                if status in (401, 403) and (code in AUTH_CODES or code.startswith('HTTP_')):
+                    raise AuthFailure(status, code)
+                raise ApiError(status, code, retry_after)
+            raise TransportError(last)
+
+    def _wait(self, seconds, deadline):
+        if deadline is not None and self.monotonic() + seconds > deadline:
+            raise TransportError('RETRY_BUDGET')
+        self.sleep(seconds)
+
+    def _accept(self, route, body, headers, data):
+        if len(data) > MAX_RESPONSE:
+            raise TransportError('RESPONSE_TOO_LARGE')
+        if headers.get('X-CyberDat-Protocol') != PROTOCOL:
+            raise TransportError('RESPONSE_PROTOCOL')
+        if not (headers.get('Content-Type') or '').lower().startswith('application/json'):
+            raise TransportError('RESPONSE_TYPE')
+        try:
+            value = loads_strict(data)
+        except JSONRejected:
+            raise TransportError('RESPONSE_JSON')
+        if not self.schemas.is_valid(route + '.schema.json#/$defs/response', value):
+            raise TransportError('RESPONSE_SCHEMA')
+        if value['request_id'] != body['request_id']:
+            raise TransportError('RESPONSE_REQUEST_ID')
+        return value
+
+    def _error(self, status, headers, data):
+        """Safe code from an application error body; an edge/non-JSON body gives HTTP_<status>. Body never logged."""
+        retry = headers.get('Retry-After') if headers is not None else None
+        retry_after = int(retry) if retry and retry.isdigit() and 1 <= int(retry) <= 86400 else None
+        code = 'HTTP_%d' % status
+        if len(data) <= MAX_RESPONSE and headers is not None and (headers.get('Content-Type') or '').lower().startswith('application/json'):
+            try:
+                value = loads_strict(data)
+                if self.schemas.is_valid('error.schema.json', value):
+                    code = value['error']['code']
+                    if value['error']['retry_after_seconds'] is not None:
+                        retry_after = max(retry_after or 0, value['error']['retry_after_seconds'])
+            except JSONRejected:
+                pass
+        if status == 426:
+            code = 'UNSUPPORTED_PROTOCOL'
+        return code, retry_after

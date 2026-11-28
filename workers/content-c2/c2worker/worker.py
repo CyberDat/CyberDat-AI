@@ -1,0 +1,341 @@
+"""Worker loop for protocol 2.0 (PROTOCOL-v2 sections 3-5, 8, 10; WORK-SPLIT PC items 1-5).
+
+startup: journal cleanup -> spool reconciliation (resend the saved complete/fail, never regenerate) -> status
+idle: claim (fresh claim_id per logical claim) with a status at least every 60 s; obey control.mode and poll_after_seconds
+job: validate job + local model digests -> heartbeat thread every 45 s during all work -> plan/draft/verify ->
+     local checks (schemas + c2-facts/2 + c2-caps/1 + provenance + credentials) -> spool -> complete (or fail)
+"""
+import datetime
+import logging
+import threading
+import time
+import uuid
+
+from . import FACTS_POLICY, PROTOCOL, WORKER_VERSION, validate
+from .pipeline import Pipeline, PipelineFailed
+from .storage import StorageError
+from .transport import ApiError, AuthFailure, TransportError
+
+log = logging.getLogger('c2worker')
+MODELS = ['gemma4:31b', 'qwen3.8:27b']
+DEFINITIVE_STALE = {'STALE_LEASE', 'INPUT_CHANGED', 'IDEMPOTENCY_CONFLICT'}
+LOCAL_CHECK_TRUE = {'policy': FACTS_POLICY, 'schema_valid': True, 'input_hash_match': True, 'facts_valid': True,
+                    'no_active_content': True, 'credentials_absent': True, 'violations': []}
+SUBMIT_RESERVE = 45  # seconds kept before attempt_deadline for local checks and delivery
+
+
+class Stop(Exception):
+    def __init__(self, reason):
+        super().__init__(reason)
+        self.reason = reason
+
+
+def rid():
+    return str(uuid.uuid4())
+
+
+def parse_utc(s):
+    return datetime.datetime.strptime(s, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=datetime.timezone.utc).timestamp()
+
+
+class Heartbeat(threading.Thread):
+    """Renews the lease every 45 s while work runs. Any refusal or a missed renewal before expiry cancels the work."""
+
+    def __init__(self, worker, identity, expires_at, interval=45):
+        super().__init__(daemon=True)
+        self.w = worker
+        self.identity = identity
+        self.expires_local = worker.server_to_local(expires_at)
+        self.interval = interval
+        self.phase = 'plan'
+        self.stop_event = threading.Event()
+        self.cancel = threading.Event()
+        self.reason = None
+        self.count = 0
+
+    def run(self):
+        while not self.stop_event.wait(self.interval):
+            if self.w.clock() >= self.expires_local - 2:
+                self._abort('LEASE_EXPIRED_LOCALLY')
+                return
+            body = {'schema': 'cyberdat-content-heartbeat-request/2.0', 'protocol': PROTOCOL, 'request_id': rid(),
+                    'identity': self.identity, 'phase': self.phase}
+            try:
+                r = self.w.transport.call('heartbeat', body, budget_seconds=max(1, self.expires_local - self.w.clock() - 2))
+            except (ApiError, TransportError) as e:
+                if isinstance(e, TransportError) and self.w.clock() < self.expires_local - 5:
+                    continue  # try again on the next tick while the lease is still valid
+                self._abort(getattr(e, 'code', 'HEARTBEAT'), auth=isinstance(e, AuthFailure))
+                return
+            if r['lease_id'] != self.identity['lease_id']:
+                self._abort('LEASE_MISMATCH')
+                return
+            self.count += 1
+            self.expires_local = self.w.server_to_local(r['expires_at'])
+            self.w.observe_control(r['control'])
+
+    def _abort(self, reason, auth=False):
+        self.reason = reason
+        self.auth = auth
+        self.cancel.set()
+
+    def stop(self):
+        self.stop_event.set()
+        self.join(timeout=30)
+
+
+class Worker:
+    def __init__(self, transport, store, schemas, scanner, caps, ollama, clock=time.time, sleep=time.sleep,
+                 monotonic=time.monotonic, heartbeat_interval=45, idle_status_seconds=60):
+        self.transport = transport
+        self.store = store
+        self.schemas = schemas
+        self.scanner = scanner
+        self.caps = caps
+        self.ollama = ollama
+        self.clock = clock
+        self.sleep = sleep
+        self.monotonic = monotonic
+        self.heartbeat_interval = heartbeat_interval
+        self.idle_status_seconds = idle_status_seconds
+        self.control = {'mode': 'running', 'poll_after_seconds': 45, 'stop_after_current': False}
+        self.skew = 0.0
+        self.last_status = None
+        self.server_lease = None
+        self.events = []
+        self.claim_id = None
+
+    # ---------------------------------------------------------------- helpers
+    def event(self, kind, **kw):
+        rec = dict(kind=kind, **kw)
+        self.events.append(rec)
+        log.info('%s %s', kind, ' '.join('%s=%s' % kv for kv in sorted(kw.items())))
+
+    def server_to_local(self, utc):
+        return parse_utc(utc) - self.skew
+
+    def observe_control(self, control):
+        if control != self.control:
+            self.event('control', mode=control['mode'])
+        self.control = control
+
+    def capabilities(self):
+        return {'protocols': ['2.0'], 'facts_policies': [FACTS_POLICY], 'models': MODELS}
+
+    # ---------------------------------------------------------------- routes
+    def status(self, current_job_id=None):
+        body = {'schema': 'cyberdat-content-status-request/2.0', 'protocol': PROTOCOL, 'request_id': rid(),
+                'worker_version': WORKER_VERSION, 'capabilities': self.capabilities(), 'current_job_id': current_job_id}
+        r = self.transport.call('status', body)
+        self.skew = self.clock() - parse_utc(r['server_time'])
+        self.last_status = self.monotonic()
+        self.server_lease = r['current_lease']
+        self.observe_control(r['control'])
+        if abs(self.skew) > 120:
+            raise Stop('CLOCK_SKEW')
+        return r
+
+    def claim(self):
+        if self.claim_id is None:
+            self.claim_id = rid()
+            self._claim_request_id = rid()
+        body = {'schema': 'cyberdat-content-claim-request/2.0', 'protocol': PROTOCOL, 'request_id': self._claim_request_id,
+                'claim_id': self.claim_id, 'capabilities': self.capabilities()}
+        r = self.transport.call('claim', body)
+        self.claim_id = None  # the logical claim is answered; the next poll uses a new claim_id
+        self.observe_control(r['control'])
+        return r['job']
+
+    def submit(self, route, body):
+        """Spool first, then send. Resend the identical body until an ack or a definitive answer."""
+        self.store.put_pending(route, body)
+        return self.flush_pending()
+
+    def flush_pending(self):
+        pending = self.store.pending()
+        if pending is None:
+            return None
+        route, body = pending['route'], pending['body']
+        try:
+            ack = self.transport.call(route, body)
+        except AuthFailure:
+            raise
+        except ApiError as e:
+            if e.code in DEFINITIVE_STALE:
+                self.store.clear_pending()
+                self.event('pending_discarded', route=route, code=e.code)
+                return {'discarded': e.code}
+            if e.status == 422 and route == 'complete':
+                # the server rejected content the worker accepted: never resend it; report a bounded fail instead
+                self.store.clear_pending()
+                self.event('server_rejected_complete', code=e.code)
+                fail = self._fail_body(body['identity'], 'LOCAL_FACT_CHECK_FAILED', 'submitting', False)
+                self.store.put_pending('fail', fail)
+                return self.flush_pending()
+            raise
+        self.store.clear_pending()
+        self.event('ack', route=route, idempotent=ack.get('idempotent'), version=ack.get('version'),
+                   disposition=ack.get('disposition'))
+        return ack
+
+    def _fail_body(self, identity, code, stage, retryable):
+        return {'schema': 'cyberdat-content-fail-request/2.0', 'protocol': PROTOCOL, 'request_id': rid(),
+                'identity': identity, 'failure_id': rid(), 'failure': {'code': code, 'stage': stage, 'retryable': retryable}}
+
+    # ---------------------------------------------------------------- job
+    def run_job(self, job):
+        lease = job['lease']
+        identity = {'job_id': job['input']['job_id'], 'lease_id': lease['lease_id'], 'lease_token': lease['lease_token'],
+                    'attempt': lease['attempt'], 'input_sha256': job['input_sha256']}
+        self.store.put_active({'job_id': identity['job_id'], 'lease_id': identity['lease_id'],
+                               'attempt': identity['attempt'], 'claimed_at': int(self.clock())})
+        hb = Heartbeat(self, identity, lease['expires_at'], self.heartbeat_interval)
+        hb.start()
+        outcome = None
+        try:
+            try:
+                validate.validate_job(job, self.schemas, self.scanner)
+            except validate.Invalid as e:
+                self.event('job_invalid', code=e.code)
+                outcome = ('fail', self._fail_body(identity, 'LOCAL_SCHEMA_FAILED', 'plan', False))
+                return
+            try:
+                validate.check_local_digests(job, self.ollama.digests())
+            except (validate.Invalid, Exception) as e:
+                self.event('model_digest_mismatch', code=getattr(e, 'code', 'MODEL_UNAVAILABLE'))
+                outcome = ('fail', self._fail_body(identity, 'MODEL_UNAVAILABLE', 'plan', False))
+                return
+            deadline_local = self.server_to_local(lease['attempt_deadline']) - SUBMIT_RESERVE
+            deadline_mono = self.monotonic() + (deadline_local - self.clock())
+            pipe = Pipeline(self.ollama, self.store, self.scanner, self.caps, WORKER_VERSION, self.ollama.version(),
+                            clock=self.clock, monotonic=self.monotonic)
+
+            def set_phase(p):
+                hb.phase = p
+            try:
+                doc, prov, diag = pipe.run(job, deadline_mono, set_phase, hb.cancel)
+            except PipelineFailed as e:
+                if hb.cancel.is_set():
+                    raise Stop('LEASE_LOST_' + str(hb.reason)) if getattr(hb, 'auth', False) else _LeaseLost(hb.reason)
+                self.event('generation_failed', code=e.code, stage=e.stage, detail=_safe_detail(e.detail))
+                self.last_failure = e
+                outcome = ('fail', self._fail_body(identity, e.code, e.stage, e.retryable))
+                return
+            if hb.cancel.is_set():
+                raise _LeaseLost(hb.reason)
+            result = {'schema': 'cyberdat-content-result/2.0', 'input_sha256': job['input_sha256'],
+                      'evidence_sha256': job['input']['evidence_sha256'], 'document': doc, 'provenance': prov,
+                      'local_checks': dict(LOCAL_CHECK_TRUE)}
+            secrets = self.transport.secrets() + [lease['lease_token']]
+            try:
+                validate.validate_result(result, job, self.schemas, self.scanner, secrets)
+            except validate.Invalid as e:
+                self.event('local_check_failed', code=e.code)
+                outcome = ('fail', self._fail_body(identity, validate.to_fail_code(e.code), 'submitting', False))
+                return
+            body = {'schema': 'cyberdat-content-complete-request/2.0', 'protocol': PROTOCOL, 'request_id': rid(),
+                    'identity': identity, 'submission_id': rid(), 'result': result}
+            if not self.schemas.is_valid('complete.schema.json#/$defs/request', body):
+                outcome = ('fail', self._fail_body(identity, 'LOCAL_SCHEMA_FAILED', 'submitting', False))
+                return
+            self.last_result = {'diagnostics': diag, 'provenance': prov}
+            outcome = ('complete', body)
+        finally:
+            hb.stop()
+            if outcome is not None and not hb.cancel.is_set():
+                try:
+                    self.submit(*outcome)
+                except StorageError as e:
+                    if e.code == 'LOCAL_STORAGE_FULL':
+                        self.transport.call('fail', self._fail_body(identity, 'LOCAL_STORAGE_FULL', 'submitting', False))
+                    raise Stop(e.code)
+                finally:
+                    if self.store.pending() is None:
+                        self.store.clear_active()
+            elif hb.cancel.is_set():
+                self.store.clear_active()
+                self.event('work_discarded', reason=hb.reason)
+
+    # ---------------------------------------------------------------- loop
+    def startup(self):
+        removed = self.store.cleanup_journal()
+        self.event('journal_cleanup', removed=removed)
+        active = self.store.active()
+        self.status(active['job_id'] if active else None)
+        if self.store.pending() is not None:
+            self.event('spool_replay')
+            self.flush_pending()
+        if self.store.pending() is None:
+            self.store.clear_active()
+
+    def run(self, max_iterations=None, idle_stop=False):
+        self.startup()
+        it = 0
+        while max_iterations is None or it < max_iterations:
+            it += 1
+            self.store.cleanup_journal()
+            if self.store.pending() is not None:
+                try:
+                    self.flush_pending()
+                except TransportError:
+                    self.sleep(self.control['poll_after_seconds'])
+                    continue
+            mode = self.control['mode']
+            if mode == 'draining':
+                self.status(None)
+                raise Stop('DRAINED')
+            if self.server_lease is not None:
+                # a lease from before a restart that has no saved result: never regenerate it; wait for server expiry
+                self.sleep(self.control['poll_after_seconds'])
+                self.status(None)
+                continue
+            if mode == 'paused' or self.monotonic() - (self.last_status or 0) >= self.idle_status_seconds:
+                self.sleep(self.control['poll_after_seconds']) if mode == 'paused' else None
+                self.status(None)
+                if self.control['mode'] != 'running' or self.server_lease is not None:
+                    continue
+            try:
+                job = self.claim()
+            except ApiError as e:
+                if isinstance(e, AuthFailure):
+                    raise Stop('AUTH_' + e.code)
+                if e.code == 'KEY_EXPIRING':
+                    raise Stop('KEY_EXPIRING')
+                if e.code in ('RATE_LIMITED', 'CAPACITY_UNAVAILABLE', 'DATABASE_UNAVAILABLE'):
+                    self.sleep(e.retry_after or 60)
+                    continue
+                if e.code == 'ACTIVE_JOB_EXISTS':
+                    self.status(None)
+                    continue
+                raise Stop('CLAIM_' + e.code)
+            except TransportError:
+                self.sleep(self.control['poll_after_seconds'])
+                continue
+            if job is None:
+                if self.control['mode'] == 'draining':
+                    continue
+                if idle_stop:
+                    raise Stop('IDLE')
+                self.sleep(self.control['poll_after_seconds'])
+                continue
+            try:
+                self.run_job(job)
+            except _LeaseLost as e:
+                self.event('lease_lost', reason=str(e))
+            if self.control['mode'] == 'draining':
+                self.status(None)
+                raise Stop('DRAINED')
+
+
+class _LeaseLost(Exception):
+    pass
+
+
+def _safe_detail(detail):
+    """Only codes/fields for the local event log; no text."""
+    out = {}
+    if 'diagnostics' in detail:
+        out['codes'] = sorted({c for v in detail['diagnostics'].values() for _f, c in v})
+    if 'calls' in detail:
+        out['calls'] = [(c['stage'], c['model'], c['outcome']) for c in detail['calls']]
+    return out

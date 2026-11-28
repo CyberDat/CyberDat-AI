@@ -1,0 +1,11 @@
+{
+ "profile": "staging",
+ "origin": "https://staging.cyberdat.eu",
+ "worker_id": "OPERATOR-ASSIGNED-ID",
+ "key_id": "00000000-0000-4000-8000-OPERATOR0000",
+ "vault": {
+  "worker_token": "cyberdat-c2/worker-token",
+  "basic": "cyberdat-c2/staging-worker-basic"
+ },
+ "data_dir": null
+}

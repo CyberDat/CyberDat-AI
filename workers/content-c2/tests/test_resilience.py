@@ -1,0 +1,393 @@
+"""Lease, heartbeat, retries, restart with spool, lost ack, pause/drain, 429/503, revoke/401, storage and journal."""
+import copy
+import os
+import time
+import unittest
+
+from helpers import SCANNER, SCHEMAS, WINDOWS, Env, FakeOllama, cycle_input, make_store, run_until_stop
+
+from c2worker import storage, validate
+from c2worker.transport import ApiError, AuthFailure, Transport, TransportError
+from c2worker.vault import Secret
+from c2worker.worker import Stop
+
+
+class Lease(unittest.TestCase):
+    def test_heartbeats_during_long_generation(self):
+        env = Env(ollama=FakeOllama(delay=0.7), heartbeat_interval=0.25)
+        try:
+            self.assertEqual(run_until_stop(env.worker), 'IDLE')
+            hb = [x for x in env.mock.log if x[0] == 'heartbeat' and x[1] == 200]
+            self.assertGreaterEqual(len(hb), 4)
+            self.assertEqual(env.mock.jobs[1]['state'], 'draft_ready')
+        finally:
+            env.close()
+
+    def test_lease_expiry_discards_work_and_server_recovers(self):
+        env = Env(ollama=FakeOllama(delay=1.0), heartbeat_interval=0.2)
+        try:
+            orig = env.mock.route_heartbeat
+
+            def expire_then(body):
+                for j in env.mock.jobs.values():  # the lease (180 s) has passed on the server
+                    if j['lease']:
+                        j['lease']['expires'] = env.mock.now() - 1
+                return orig(body)
+            env.mock.route_heartbeat = expire_then
+            reason = run_until_stop(env.worker, iterations=2)
+            self.assertIn(reason, ('IDLE', 'ITERATIONS'))
+            self.assertIn('work_discarded', [e['kind'] for e in env.worker.events])
+            self.assertEqual([x for x in env.mock.log if x[0] == 'complete'], [])
+            self.assertIsNone(env.store.pending())
+            # next claim recovers the expired lease: attempt 1 used, retry scheduled after 120 s
+            env.mock.route_heartbeat = orig
+            env.mock._recover()
+            j = env.mock.jobs[1]
+            self.assertEqual((j['state'], j['attempts']), ('queued', 1))
+            self.assertAlmostEqual(j['next_attempt_at'] - env.mock.now(), 120, delta=5)
+        finally:
+            env.close()
+
+    def test_three_attempts_then_needs_human_review(self):
+        env = Env(ollama=FakeOllama(fail={('gemma4:31b', 'plan'): 'unavailable', ('qwen3.8:27b', 'plan'): 'unavailable'}))
+        try:
+            delays = []
+            for n in range(3):
+                job = env.worker.claim()
+                self.assertIsNotNone(job, n)
+                self.assertEqual(job['lease']['attempt'], n + 1)
+                env.worker.run_job(job)
+                j = env.mock.jobs[1]
+                if j['next_attempt_at']:
+                    delays.append(round(j['next_attempt_at'] - env.mock.now()))
+                    env.mock.offset += 4000
+            j = env.mock.jobs[1]
+            self.assertEqual((j['attempts'], j['disposition'], j['next_attempt_at']), (3, 'needs_human_review', None))
+            self.assertEqual(j['fails'], ['MODEL_UNAVAILABLE'] * 3)
+            self.assertEqual([d // 10 * 10 for d in delays], [120, 240])
+            self.assertIsNone(env.worker.claim())
+            # one fallback per attempt, no mixed pipeline: primary plan then backup plan
+            self.assertEqual(env.ollama.calls[:2], [('gemma4:31b', 'plan'), ('qwen3.8:27b', 'plan')])
+        finally:
+            env.close()
+
+    def test_fallback_success_records_reason(self):
+        env = Env(ollama=FakeOllama(fail={('gemma4:31b', 'draft'): 'timeout'}))
+        try:
+            self.assertEqual(run_until_stop(env.worker), 'IDLE')
+            prov = env.mock.jobs[1]['versions'][0]['provenance']
+            self.assertEqual(prov['model'], 'qwen3.8:27b')
+            self.assertEqual(prov['fallback_reason'], 'primary_timeout')
+            self.assertEqual([(c['model'], c['stage'], c['outcome']) for c in prov['calls']],
+                             [('gemma4:31b', 'plan', 'ok'), ('gemma4:31b', 'draft', 'timeout'),
+                              ('qwen3.8:27b', 'plan', 'ok'), ('qwen3.8:27b', 'draft', 'ok'), ('qwen3.8:27b', 'verify', 'ok')])
+            self.assertEqual(prov['tokens']['unavailable_reason'], 'not_reported')  # the timed-out call has no counters
+        finally:
+            env.close()
+
+    def test_wrong_local_digest_fails_before_any_call(self):
+        env = Env(ollama=FakeOllama(digests={'gemma4:31b': 'sha256:' + 'ab' * 32, 'qwen3.8:27b': 'sha256:' + 'cd' * 32}))
+        try:
+            job = env.worker.claim()
+            env.worker.run_job(job)
+            self.assertEqual(env.ollama.calls, [])
+            self.assertEqual(env.mock.jobs[1]['fails'], ['MODEL_UNAVAILABLE'])
+        finally:
+            env.close()
+
+    def test_unsupported_fact_is_never_completed(self):
+        env = Env(ollama=FakeOllama(verify_text={'summary': 'Northstar Labs released VectorGate version 1.3 to 13 deployments.'}))
+        try:
+            run_until_stop(env.worker)
+            j = env.mock.jobs[1]
+            self.assertEqual(j['versions'], [])
+            self.assertEqual((j['fails'], j['disposition']), (['LOCAL_FACT_CHECK_FAILED'], 'needs_human_review'))
+            # the draft-stage findings were handed to the verify call
+            self.assertEqual([c[1] for c in env.ollama.calls], ['plan', 'draft', 'verify'])
+        finally:
+            env.close()
+
+
+class Restart(unittest.TestCase):
+    def test_crash_after_spool_resends_same_submission(self):
+        env = Env()
+        try:
+            env.mock.drop_ack['complete'] = 3  # every transport attempt loses its ack  # server commits, connection dies before the ack
+            with self.assertRaises(TransportError):
+                env.worker.run_job(env.worker.claim())
+            pending = env.store.pending()
+            self.assertEqual(pending['route'], 'complete')
+            calls_before = len(env.ollama.calls)
+            # "restart": a new worker process over the same data directory
+            w2 = env.new_worker()
+            self.assertEqual(run_until_stop(w2), 'IDLE')
+            self.assertEqual(len(env.ollama.calls), calls_before)  # no new generation after a lost ack
+            j = env.mock.jobs[1]
+            self.assertEqual(len(j['versions']), 1)
+            self.assertIn({'kind': 'ack', 'route': 'complete', 'idempotent': True, 'version': 1, 'disposition': None},
+                          w2.events)
+            self.assertIsNone(env.store.pending())
+            self.assertIsNone(env.store.active())
+        finally:
+            env.close()
+
+    def test_restart_with_live_lease_and_no_result_waits(self):
+        env = Env()
+        try:
+            job = env.worker.claim()
+            env.store.put_active({'job_id': 1, 'lease_id': job['lease']['lease_id'], 'attempt': 1, 'claimed_at': 0})
+            w2 = env.new_worker()
+            w2.startup()
+            self.assertIsNotNone(w2.server_lease)
+            env.mock.jobs[1]['lease']['expires'] = env.mock.now() - 1  # lease expires on the server
+            run_until_stop(w2, iterations=4)
+            self.assertEqual(env.mock.jobs[1]['attempts'], 1)  # expired attempt counted; nothing regenerated early
+        finally:
+            env.close()
+
+    def test_stale_spool_is_discarded(self):
+        env = Env()
+        try:
+            job = env.worker.claim()
+            ident = {'job_id': 1, 'lease_id': job['lease']['lease_id'], 'lease_token': job['lease']['lease_token'],
+                     'attempt': 1, 'input_sha256': job['input_sha256']}
+            env.store.put_pending('fail', env.worker._fail_body(ident, 'MODEL_TIMEOUT', 'draft', True))
+            env.mock.jobs[1]['lease']['expires'] = env.mock.now() - 1
+            env.mock._recover()
+            res = env.worker.flush_pending()
+            self.assertEqual(res, {'discarded': 'STALE_LEASE'})
+            self.assertIsNone(env.store.pending())
+        finally:
+            env.close()
+
+
+class Control(unittest.TestCase):
+    def test_pause_no_claim(self):
+        env = Env()
+        try:
+            env.mock.control = {'mode': 'paused', 'poll_after_seconds': 30, 'stop_after_current': False}
+            run_until_stop(env.worker, iterations=3)
+            self.assertEqual([x for x in env.mock.log if x[0] == 'claim'], [])
+            self.assertEqual(env.mock.jobs[1]['state'], 'queued')
+            self.assertIn(30, env.sleeps)
+        finally:
+            env.close()
+
+    def test_drain_finishes_current_then_stops(self):
+        env = Env(jobs=(1, 2), ollama=FakeOllama(delay=0.6), heartbeat_interval=0.2)
+        try:
+            orig = env.mock.route_heartbeat
+
+            def drain(body):
+                env.mock.control = {'mode': 'draining', 'poll_after_seconds': 30, 'stop_after_current': True}
+                return orig(body)
+            env.mock.route_heartbeat = drain
+            self.assertEqual(run_until_stop(env.worker), 'DRAINED')
+            self.assertEqual(env.mock.jobs[1]['state'], 'draft_ready')
+            self.assertEqual(env.mock.jobs[2]['state'], 'queued')
+        finally:
+            env.close()
+
+    def test_idle_drain_stops_after_status(self):
+        env = Env(jobs=())
+        try:
+            env.mock.control = {'mode': 'draining', 'poll_after_seconds': 30, 'stop_after_current': True}
+            self.assertEqual(run_until_stop(env.worker), 'DRAINED')
+        finally:
+            env.close()
+
+
+class Transport429(unittest.TestCase):
+    def test_429_waits_retry_after_and_keeps_request_id(self):
+        env = Env()
+        try:
+            seen = []
+            orig = env.mock.route_status
+
+            def rec(body):
+                seen.append(body['request_id'])
+                return orig(body)
+            env.mock.route_status = rec
+            env.mock.inject = [('status', 429)]
+            env.worker.status()
+            self.assertIn(60, env.sleeps)
+            self.assertEqual(len(seen), 1)
+            env.mock.inject = [('*', 429)] * 3
+            with self.assertRaises(ApiError) as cm:
+                env.worker.status()
+            self.assertEqual((cm.exception.status, cm.exception.code, cm.exception.retry_after), (429, 'RATE_LIMITED', 60))
+        finally:
+            env.close()
+
+    def test_503_long_retry_after_is_obeyed(self):
+        env = Env()
+        try:
+            orig = env.mock._error
+
+            def long_retry(code, req_id, extra=None):
+                st, h, b = orig(code, req_id, extra)
+                if code == 'CAPACITY_UNAVAILABLE':
+                    h['Retry-After'] = '600'
+                    b = b.replace(b'"retry_after_seconds":60', b'"retry_after_seconds":600')
+                return st, h, b
+            env.mock._error = long_retry
+            env.mock.inject = [('status', 503)]
+            env.worker.status()
+            self.assertIn(600, env.sleeps)
+        finally:
+            env.close()
+
+    def test_client_rate_budget(self):
+        env = Env()
+        try:
+            t = env.transport
+            start = time.time()
+            fake_now = [start]
+            t.monotonic = lambda: fake_now[0]
+            t.sleep = lambda s: fake_now.__setitem__(0, fake_now[0] + s)
+            env.mock.base_clock = lambda: fake_now[0]
+            env.worker.clock = lambda: fake_now[0]
+            for _ in range(25):
+                env.worker.status()
+            self.assertGreaterEqual(fake_now[0] - start, 59)
+            self.assertFalse([x for x in env.mock.log if x[2] == 'RATE_LIMITED'])
+        finally:
+            env.close()
+
+
+class Credentials(unittest.TestCase):
+    def test_revoked_token_stops_and_keeps_spool(self):
+        env = Env()
+        try:
+            env.mock.drop_ack['complete'] = 3  # every transport attempt loses its ack
+            with self.assertRaises(TransportError):
+                env.worker.run_job(env.worker.claim())
+            env.mock.revoked = True
+            w2 = env.new_worker()
+            with self.assertRaises(AuthFailure) as cm:
+                w2.startup()
+            self.assertEqual(cm.exception.code, 'KEY_REVOKED')
+            self.assertIsNotNone(env.store.pending())  # kept for the operator; never sent elsewhere
+        finally:
+            env.close()
+
+    def test_edge_401_non_json(self):
+        env = Env()
+        try:
+            env.mock.inject = [('status', 401)]
+            with self.assertRaises(AuthFailure) as cm:
+                env.worker.status()
+            self.assertEqual(cm.exception.code, 'HTTP_401')
+            bad = env.make_transport(token=__import__('secrets').token_hex(32))
+            with self.assertRaises(AuthFailure) as cm:
+                bad.call('status', {'schema': 'cyberdat-content-status-request/2.0', 'protocol': '2.0',
+                                    'request_id': '00000000-0000-4000-8000-000000000999', 'worker_version': 'x',
+                                    'capabilities': env.worker.capabilities(), 'current_job_id': None})
+            self.assertEqual(cm.exception.code, 'WORKER_FORBIDDEN')
+        finally:
+            env.close()
+
+    def test_key_expiring_blocks_claim(self):
+        env = Env()
+        try:
+            env.mock.key_expires = env.mock.now() + 600
+            self.assertEqual(run_until_stop(env.worker), 'KEY_EXPIRING')
+            self.assertEqual(env.mock.jobs[1]['state'], 'queued')
+        finally:
+            env.close()
+
+    def test_secrets_not_in_errors_repr_or_spool(self):
+        env = Env()
+        try:
+            self.assertNotIn(env.token, repr(Secret(env.token)))
+            env.mock.drop_ack['complete'] = 3  # every transport attempt loses its ack
+            with self.assertRaises(TransportError) as cm:
+                env.worker.run_job(env.worker.claim())
+            self.assertNotIn(env.token, str(cm.exception))
+            raw = env.store.spool_file.read_bytes()
+            self.assertNotIn(env.token.encode(), raw)
+            self.assertNotIn(env.basic_secret.encode(), raw)
+            for p in env.store.root.rglob('*'):
+                if p.is_file():
+                    self.assertNotIn(env.token.encode(), p.read_bytes())
+        finally:
+            env.close()
+
+    def test_credential_like_result_is_rejected_locally(self):
+        env = Env(ollama=FakeOllama(verify_text={'uncertainties': 'Further analysis requires evidence. Bearer ' + 'x' * 20}))
+        try:
+            run_until_stop(env.worker)
+            self.assertEqual(env.mock.jobs[1]['fails'], ['LOCAL_CREDENTIAL_CHECK_FAILED'])
+        finally:
+            env.close()
+
+    def test_origin_and_proxy_rules(self):
+        tok, sec = Secret('a' * 64), Secret('b')
+        for prof, origin in [('staging', 'https://staging.cyberdat.eu.evil.invalid'), ('staging', 'http://staging.cyberdat.eu'),
+                             ('local-mock', 'http://0.0.0.0:8080'), ('production', 'https://cyberdat.eu')]:
+            with self.assertRaises(TransportError):
+                Transport(prof, origin, 'pc-1', '00000000-0000-4000-8000-000000000001', tok, 'u', sec, SCHEMAS)
+        os.environ['HTTP_PROXY'] = os.environ['HTTPS_PROXY'] = 'http://127.0.0.1:9'
+        try:
+            env = Env()
+            try:
+                env.worker.status()  # still direct: environment proxies are ignored
+            finally:
+                env.close()
+        finally:
+            del os.environ['HTTP_PROXY'], os.environ['HTTPS_PROXY']
+
+
+class Storage(unittest.TestCase):
+    def test_journal_30_days_by_creation_time(self):
+        now = [1_800_000_000.0]
+        st = make_store(clock=lambda: now[0])
+        name = st.journal(7, 1, 1, 'plan', {'messages': [], 'raw_response': 'x'})
+        p = st.root / 'journal' / name
+        copy_path = st.root / 'journal' / (name + '.copy')
+        copy_path.write_bytes(p.read_bytes())
+        os.utime(p, None)  # touching mtime does not refresh retention
+        now[0] += 30 * 86400 - 1
+        self.assertEqual(st.cleanup_journal(), 0)
+        now[0] += 1
+        self.assertEqual(st.cleanup_journal(), 1)
+        self.assertFalse(p.exists())
+        copy_path.unlink()
+
+    def test_storage_full(self):
+        st = make_store()
+        st.min_free = 1 << 62
+        with self.assertRaises(storage.StorageError) as cm:
+            st.put_pending('fail', {'x': 1})
+        self.assertEqual(cm.exception.code, 'LOCAL_STORAGE_FULL')
+
+    @unittest.skipUnless(WINDOWS, 'Windows ACL/DPAPI')
+    def test_insecure_acl_refused_and_dpapi_encrypts(self):
+        import subprocess
+        st = make_store()
+        st.put_pending('fail', {'marker': 'plain-marker-text'})
+        self.assertNotIn(b'plain-marker-text', st.spool_file.read_bytes())
+        subprocess.run(['icacls', str(st.root), '/grant', '*S-1-5-32-545:R'], stdout=subprocess.DEVNULL, check=True)
+        with self.assertRaises(storage.StorageError) as cm:
+            storage.Store(st.root)
+        self.assertEqual(cm.exception.code, 'INSECURE_ACL')
+
+
+class Validation(unittest.TestCase):
+    def test_changed_snapshot_is_input_changed(self):
+        job = {'schema': 'cyberdat-content-job/2.0', 'protocol': '2.0', 'input': cycle_input(), 'input_sha256': '',
+               'lease': {'lease_id': '00000000-0000-4000-8000-000000000003', 'lease_token': '0' * 64, 'attempt': 1,
+                         'issued_at': '2026-11-28T15:00:00Z', 'expires_at': '2026-11-28T15:03:00Z',
+                         'attempt_deadline': '2026-11-28T15:15:00Z', 'heartbeat_seconds': 45}}
+        from c2worker.jsonutil import sha256_jcs
+        bad = copy.deepcopy(job)
+        bad['input']['evidence_snapshot']['fact_ledger'][4]['locations'][0]['end'] = 91  # ledger no longer matches text
+        bad['input']['evidence_sha256'] = sha256_jcs(bad['input']['evidence_snapshot'])
+        bad['input_sha256'] = sha256_jcs(bad['input'])
+        with self.assertRaises(validate.Invalid) as cm:
+            validate.validate_job(bad, SCHEMAS, SCANNER)
+        self.assertEqual(cm.exception.code, 'INPUT_CHANGED')
+
+
+if __name__ == '__main__':
+    unittest.main()
