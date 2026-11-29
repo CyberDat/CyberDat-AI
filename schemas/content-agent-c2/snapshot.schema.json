@@ -182,6 +182,7 @@
               "date",
               "version",
               "cve",
+              "cwe",
               "name"
             ]
           },
@@ -293,10 +294,10 @@
       "maxItems": 1000
     },
     "facts_policy": {
-      "const": "c2-facts/2"
+      "const": "c2-facts/3"
     },
     "caps_revision": {
-      "const": "c2-caps/1"
+      "const": "c2-caps/2"
     }
   },
   "required": [

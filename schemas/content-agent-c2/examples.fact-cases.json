@@ -1,5 +1,5 @@
 {
-  "policy": "c2-facts/2",
+  "policy": "c2-facts/3",
   "note": "Synthetic semantic vectors. Atomic number/date/version/CVE cases use their declared kind/context. Name/text cases scan the literal output as a complete field: context is metadata, not an inserted marker or prefix. Valid bindings are assumed for value-level recognized atoms unless a bindings test explicitly overrides them. Boundary H cases test hashing/offset properties, not acceptance of their strings as article prose.",
   "cases": [
     {
@@ -1368,6 +1368,1432 @@
           "fact_id": "F901"
         }
       ]
+    },
+    {
+      "id": "P3-CWE01",
+      "evaluation": "text",
+      "output": "The weakness is CWE-22.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "cwe",
+          "canonical": "CWE-22",
+          "aliases": [
+            "CWE-22"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "Whole CWE atom from evidence, full binding.",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 16,
+          "end": 22,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-CWE02",
+      "evaluation": "text",
+      "output": "The weakness is cwe-22.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "cwe",
+          "canonical": "CWE-22",
+          "aliases": [
+            "CWE-22"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "ASCII case-insensitive identifier.",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 16,
+          "end": 22,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-CWE03",
+      "evaluation": "text",
+      "output": "The weakness is CWE-23.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "cwe",
+          "canonical": "CWE-22",
+          "aliases": [
+            "CWE-22"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "FACT_NOT_IN_EVIDENCE",
+      "reason": ""
+    },
+    {
+      "id": "P3-CWE04",
+      "evaluation": "text",
+      "output": "The weakness is CWE-22.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "FACT_NOT_IN_EVIDENCE",
+      "reason": ""
+    },
+    {
+      "id": "P3-CWE05",
+      "evaluation": "text",
+      "output": "The weakness is CWE-22.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "cwe",
+          "canonical": "CWE-22",
+          "aliases": [
+            "CWE-22"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNBOUND_FACT",
+      "reason": "",
+      "bindings": []
+    },
+    {
+      "id": "P3-CWE06",
+      "evaluation": "text",
+      "output": "The weakness is CWE-22.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "cwe",
+          "canonical": "CWE-22",
+          "aliases": [
+            "CWE-22"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNBOUND_FACT",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 16,
+          "end": 21,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-CWE07",
+      "evaluation": "text",
+      "output": "CWE-22x applies.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "cwe",
+          "canonical": "CWE-22",
+          "aliases": [
+            "CWE-22"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNSUPPORTED_FACT_FORMAT",
+      "reason": ""
+    },
+    {
+      "id": "P3-CWE08",
+      "evaluation": "text",
+      "output": "CWE-22_ applies.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "cwe",
+          "canonical": "CWE-22",
+          "aliases": [
+            "CWE-22"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNSUPPORTED_FACT_FORMAT",
+      "reason": ""
+    },
+    {
+      "id": "P3-CWE09",
+      "evaluation": "text",
+      "output": "CWE-٢٢ applies.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "cwe",
+          "canonical": "CWE-22",
+          "aliases": [
+            "CWE-22"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNSUPPORTED_FACT_FORMAT",
+      "reason": ""
+    },
+    {
+      "id": "P3-CWE10",
+      "evaluation": "text",
+      "output": "CWE-022 applies.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "cwe",
+          "canonical": "CWE-22",
+          "aliases": [
+            "CWE-22"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "FACT_NOT_IN_EVIDENCE",
+      "reason": "Do not remove leading ID digits."
+    },
+    {
+      "id": "P3-CWE11",
+      "evaluation": "text",
+      "output": "CWE-022 applies.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "cwe",
+          "canonical": "CWE-022",
+          "aliases": [
+            "CWE-022"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 0,
+          "end": 7,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-CWE12",
+      "evaluation": "text",
+      "output": "éCWE-22 applies.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "cwe",
+          "canonical": "CWE-22",
+          "aliases": [
+            "CWE-22"
+          ],
+          "name_type": null
+        },
+        {
+          "id": "F911",
+          "kind": "number",
+          "canonical": "22|scalar",
+          "aliases": [
+            "22"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "No CWE extraction adjacent to a Unicode letter."
+    },
+    {
+      "id": "P3-SEC01",
+      "evaluation": "text",
+      "output": "A second issue exists.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "2|scalar",
+          "aliases": [
+            "second"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "Second without preceding number is ordinal 2 scalar.",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 2,
+          "end": 8,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-SEC02",
+      "evaluation": "text",
+      "output": "A second issue exists.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "FACT_NOT_IN_EVIDENCE",
+      "reason": ""
+    },
+    {
+      "id": "P3-SEC03",
+      "evaluation": "text",
+      "output": "It took 5 second.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "5|s",
+          "aliases": [
+            "5 seconds"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 8,
+          "end": 16,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-SEC04",
+      "evaluation": "text",
+      "output": "It took 5 seconds.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "5|s",
+          "aliases": [
+            "5 seconds"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 8,
+          "end": 17,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-SEC05",
+      "evaluation": "text",
+      "output": "It took 5 s.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "5|s",
+          "aliases": [
+            "5 seconds"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 8,
+          "end": 11,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-SEC06",
+      "evaluation": "text",
+      "output": "It took five seconds.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "5|s",
+          "aliases": [
+            "5 seconds"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 8,
+          "end": 20,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-SEC07",
+      "evaluation": "text",
+      "output": "It took 5 seconds.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "5|scalar",
+          "aliases": [
+            "5"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "FACT_NOT_IN_EVIDENCE",
+      "reason": ""
+    },
+    {
+      "id": "P3-SEC08",
+      "evaluation": "text",
+      "output": "A second issue exists.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "2|s",
+          "aliases": [
+            "2 seconds"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "FACT_NOT_IN_EVIDENCE",
+      "reason": ""
+    },
+    {
+      "id": "P3-SEC09",
+      "evaluation": "text",
+      "output": "It took 5 secondly.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "5|scalar",
+          "aliases": [
+            "5"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "secondly is not a time unit prefix.",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 8,
+          "end": 9,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-SEC10",
+      "evaluation": "text",
+      "output": "Several seconds passed.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNSUPPORTED_FACT_FORMAT",
+      "reason": "Approximate several remains unsupported."
+    },
+    {
+      "id": "P3-SEC11",
+      "evaluation": "text",
+      "output": "The seconds passed.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "Bare plural seconds is ordinary lowercase vocabulary."
+    },
+    {
+      "id": "P3-THE01",
+      "evaluation": "text",
+      "output": "The Quillstack Foundation issued an advisory.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "name",
+          "canonical": "quillstack foundation",
+          "aliases": [
+            "Quillstack Foundation"
+          ],
+          "name_type": "company"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 4,
+          "end": 25,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-THE02",
+      "evaluation": "text",
+      "output": "The Quillstack Foundation issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": ""
+    },
+    {
+      "id": "P3-THE03",
+      "evaluation": "text",
+      "output": "The Quillstack issued an advisory.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "name",
+          "canonical": "quillstack",
+          "aliases": [
+            "Quillstack"
+          ],
+          "name_type": "company"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 4,
+          "end": 14,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-THE04",
+      "evaluation": "text",
+      "output": "The Quillstack issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Single word after article is not sentence-initial."
+    },
+    {
+      "id": "P3-THE05",
+      "evaluation": "text",
+      "output": "Review it. The Quillstack Foundation issued an advisory.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "name",
+          "canonical": "quillstack foundation",
+          "aliases": [
+            "Quillstack Foundation"
+          ],
+          "name_type": "company"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 15,
+          "end": 36,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-THE06",
+      "evaluation": "text",
+      "output": "The advisory is ready.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": ""
+    },
+    {
+      "id": "P3-THE07",
+      "evaluation": "text",
+      "output": "The SSH endpoint is ready.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": ""
+    },
+    {
+      "id": "P3-THE08",
+      "evaluation": "text",
+      "output": "The Quillstack Foundation issued an advisory.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "name",
+          "canonical": "the quillstack foundation",
+          "aliases": [
+            "The Quillstack Foundation"
+          ],
+          "name_type": "company"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "Known whole alias priority over article stripping.",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 0,
+          "end": 25,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-THE09",
+      "evaluation": "text",
+      "output": "The company The Quillstack Foundation issued an advisory.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "name",
+          "canonical": "quillstack foundation",
+          "aliases": [
+            "Quillstack Foundation"
+          ],
+          "name_type": "company"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Do not strip The after a marker in mid-sentence."
+    },
+    {
+      "id": "P3-THE10",
+      "evaluation": "text",
+      "output": "Review The Quillstack Foundation now.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "name",
+          "canonical": "quillstack foundation",
+          "aliases": [
+            "Quillstack Foundation"
+          ],
+          "name_type": "company"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Do not strip The mid-sentence."
+    },
+    {
+      "id": "P3-THE11",
+      "evaluation": "text",
+      "output": "the Quillstack Foundation issued an advisory.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "name",
+          "canonical": "quillstack foundation",
+          "aliases": [
+            "Quillstack Foundation"
+          ],
+          "name_type": "company"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "Existing lowercase article behavior unchanged.",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 4,
+          "end": 25,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-THE12",
+      "evaluation": "text",
+      "output": "The Quillstack Foundation issued an advisory.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "name",
+          "canonical": "quillstack foundation",
+          "aliases": [
+            "Quillstack Foundation"
+          ],
+          "name_type": "company"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNBOUND_FACT",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 0,
+          "end": 24,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-UNIT01",
+      "evaluation": "text",
+      "output": "The advisory lists 12 servers.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "12|scalar",
+          "aliases": [
+            "12"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "s prefix of servers is not a unit.",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 19,
+          "end": 21,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-UNIT02",
+      "evaluation": "text",
+      "output": "The advisory lists 12 systems and 12 sites.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "12|scalar",
+          "aliases": [
+            "12"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 19,
+          "end": 21,
+          "fact_id": "F910"
+        },
+        {
+          "field": "/text",
+          "start": 34,
+          "end": 36,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-UNIT03",
+      "evaluation": "text",
+      "output": "The change is 30 percentage points.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "30|scalar",
+          "aliases": [
+            "30"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "percentage is not percent.",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 14,
+          "end": 16,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-UNIT04",
+      "evaluation": "text",
+      "output": "The change is 30 percentage points.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "30|percent",
+          "aliases": [
+            "30%"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "FACT_NOT_IN_EVIDENCE",
+      "reason": "30 percent cannot authorize 30 scalar."
+    },
+    {
+      "id": "P3-UNIT05",
+      "evaluation": "text",
+      "output": "The latency is 12 milliseconds.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "12|ms",
+          "aliases": [
+            "12 ms"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 15,
+          "end": 30,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-UNIT06",
+      "evaluation": "text",
+      "output": "The count is 12 millisecondsx.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "12|scalar",
+          "aliases": [
+            "12"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 13,
+          "end": 15,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-UNIT07",
+      "evaluation": "text",
+      "output": "The size is 12 KB.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "12|KB",
+          "aliases": [
+            "12 KB"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 12,
+          "end": 17,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-UNIT08",
+      "evaluation": "text",
+      "output": "The count is twelve servers.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "12|scalar",
+          "aliases": [
+            "12"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 13,
+          "end": 19,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-UNIT09",
+      "evaluation": "text",
+      "output": "The change is thirty percentage points.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "30|scalar",
+          "aliases": [
+            "30"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 14,
+          "end": 20,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-UNIT10",
+      "evaluation": "text",
+      "output": "The latency is 12 ms.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "12|scalar",
+          "aliases": [
+            "12"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "FACT_NOT_IN_EVIDENCE",
+      "reason": ""
+    },
+    {
+      "id": "P3-UNIT11",
+      "evaluation": "text",
+      "output": "The change is 30 percent.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "number",
+          "canonical": "30|percent",
+          "aliases": [
+            "30%"
+          ],
+          "name_type": null
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 14,
+          "end": 24,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-CAP-SSH",
+      "evaluation": "text",
+      "output": "Use SSH safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-SSH",
+      "evaluation": "text",
+      "output": "The vendor SSH issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-SAML",
+      "evaluation": "text",
+      "output": "Use SAML safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-SAML",
+      "evaluation": "text",
+      "output": "The vendor SAML issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-REST",
+      "evaluation": "text",
+      "output": "Use REST safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-REST",
+      "evaluation": "text",
+      "output": "The vendor REST issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-OAuth",
+      "evaluation": "text",
+      "output": "Use OAuth safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-OAuth",
+      "evaluation": "text",
+      "output": "The vendor OAuth issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-LDAP",
+      "evaluation": "text",
+      "output": "Use LDAP safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-LDAP",
+      "evaluation": "text",
+      "output": "The vendor LDAP issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-RDP",
+      "evaluation": "text",
+      "output": "Use RDP safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-RDP",
+      "evaluation": "text",
+      "output": "The vendor RDP issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-SMB",
+      "evaluation": "text",
+      "output": "Use SMB safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-SMB",
+      "evaluation": "text",
+      "output": "The vendor SMB issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-FTP",
+      "evaluation": "text",
+      "output": "Use FTP safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-FTP",
+      "evaluation": "text",
+      "output": "The vendor FTP issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-SFTP",
+      "evaluation": "text",
+      "output": "Use SFTP safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-SFTP",
+      "evaluation": "text",
+      "output": "The vendor SFTP issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-SSL",
+      "evaluation": "text",
+      "output": "Use SSL safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-SSL",
+      "evaluation": "text",
+      "output": "The vendor SSL issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-IP",
+      "evaluation": "text",
+      "output": "Use IP safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-IP",
+      "evaluation": "text",
+      "output": "The vendor IP issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-TCP",
+      "evaluation": "text",
+      "output": "Use TCP safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-TCP",
+      "evaluation": "text",
+      "output": "The vendor TCP issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-UDP",
+      "evaluation": "text",
+      "output": "Use UDP safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-UDP",
+      "evaluation": "text",
+      "output": "The vendor UDP issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-OS",
+      "evaluation": "text",
+      "output": "Use OS safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-OS",
+      "evaluation": "text",
+      "output": "The vendor OS issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-VM",
+      "evaluation": "text",
+      "output": "Use VM safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-VM",
+      "evaluation": "text",
+      "output": "The vendor VM issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-LLM",
+      "evaluation": "text",
+      "output": "Use LLM safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-LLM",
+      "evaluation": "text",
+      "output": "The vendor LLM issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-AI",
+      "evaluation": "text",
+      "output": "Use AI safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-AI",
+      "evaluation": "text",
+      "output": "The vendor AI issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-CPU",
+      "evaluation": "text",
+      "output": "Use CPU safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "New exact c2-caps/2 exemption, outside marker/alias context."
+    },
+    {
+      "id": "P3-MARK-CPU",
+      "evaluation": "text",
+      "output": "The vendor CPU issued an advisory.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Marker priority over caps exemption."
+    },
+    {
+      "id": "P3-CAP-ALIAS",
+      "evaluation": "text",
+      "output": "Use SSH safely.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "name",
+          "canonical": "ssh",
+          "aliases": [
+            "SSH"
+          ],
+          "name_type": "company"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNBOUND_FACT",
+      "reason": "",
+      "bindings": []
+    },
+    {
+      "id": "P3-CAP-ALIAS-BOUND",
+      "evaluation": "text",
+      "output": "Use SSH safely.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "name",
+          "canonical": "ssh",
+          "aliases": [
+            "SSH"
+          ],
+          "name_type": "company"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 4,
+          "end": 7,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-CAP-MARK-BOUND",
+      "evaluation": "text",
+      "output": "The vendor SSH issued an advisory.",
+      "ledger": [
+        {
+          "id": "F910",
+          "kind": "name",
+          "canonical": "ssh",
+          "aliases": [
+            "SSH"
+          ],
+          "name_type": "company"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 11,
+          "end": 14,
+          "fact_id": "F910"
+        }
+      ]
+    },
+    {
+      "id": "P3-CAP-CASE",
+      "evaluation": "text",
+      "output": "Use Oauth safely.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "Exact OAuth exemption does not authorize Oauth."
+    },
+    {
+      "id": "P3-CAP-UNLISTED",
+      "evaluation": "text",
+      "output": "Use SOC safely.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "reason": "No unapproved caps expansion."
     }
   ]
 }
