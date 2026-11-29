@@ -1,5 +1,5 @@
 {
-  "revision": "c2-caps/1",
+  "revision": "c2-caps/2",
   "unicode_version": "15.1.0",
   "matching": "Exact case-sensitive entries. Marker context and matching ledger name aliases take precedence; see FACT-CHECK.md. This is not an ordinary-vocabulary allowlist.",
   "acronyms": [
@@ -29,7 +29,25 @@
     "TTP",
     "KEV",
     "NVD",
-    "CISA"
+    "CISA",
+    "SSH",
+    "SAML",
+    "REST",
+    "OAuth",
+    "LDAP",
+    "RDP",
+    "SMB",
+    "FTP",
+    "SFTP",
+    "SSL",
+    "IP",
+    "TCP",
+    "UDP",
+    "OS",
+    "VM",
+    "LLM",
+    "AI",
+    "CPU"
   ],
   "weekdays": [
     "Monday",

@@ -82,7 +82,7 @@
           "additionalProperties": false,
           "properties": {
             "policy": {
-              "const": "c2-facts/2"
+              "const": "c2-facts/3"
             },
             "schema_valid": {
               "const": true

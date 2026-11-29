@@ -10,7 +10,7 @@
         "2.0"
       ],
       "facts_policies": [
-        "c2-facts/2"
+        "c2-facts/3"
       ],
       "models": [
         "gemma4:31b",
@@ -27,7 +27,7 @@
     "supported_protocols": [
       "2.0"
     ],
-    "facts_policy": "c2-facts/2",
+    "facts_policy": "c2-facts/3",
     "control": {
       "mode": "running",
       "poll_after_seconds": 45,
@@ -47,7 +47,7 @@
         "2.0"
       ],
       "facts_policies": [
-        "c2-facts/2"
+        "c2-facts/3"
       ],
       "models": [
         "gemma4:31b",
@@ -233,10 +233,10 @@
               ]
             }
           ],
-          "facts_policy": "c2-facts/2",
-          "caps_revision": "c2-caps/1"
+          "facts_policy": "c2-facts/3",
+          "caps_revision": "c2-caps/2"
         },
-        "evidence_sha256": "3f5c4bf55dc81a199041fd53f4fb9ee3d283a715d77bbc27bd3a89d3066a6874",
+        "evidence_sha256": "06a3cd92751d5cecb07cc7e48c829271328e843bfd61ef2027cf41478c1f023c",
         "generation": {
           "allowed_models": [
             {
@@ -265,7 +265,7 @@
           ]
         }
       },
-      "input_sha256": "788d9d0fa72252b1aa6d246e9b327d070c39876335f41bedf2d10d07fff39b0c",
+      "input_sha256": "ef940e38d35915314d66f88e16b45f4815a01ff8adc7dc01c70a12bef5cf720f",
       "lease": {
         "lease_id": "00000000-0000-4000-8000-000000000003",
         "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -286,7 +286,7 @@
       "lease_id": "00000000-0000-4000-8000-000000000003",
       "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
       "attempt": 1,
-      "input_sha256": "788d9d0fa72252b1aa6d246e9b327d070c39876335f41bedf2d10d07fff39b0c"
+      "input_sha256": "ef940e38d35915314d66f88e16b45f4815a01ff8adc7dc01c70a12bef5cf720f"
     },
     "phase": "draft"
   },
@@ -312,13 +312,13 @@
       "lease_id": "00000000-0000-4000-8000-000000000003",
       "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
       "attempt": 1,
-      "input_sha256": "788d9d0fa72252b1aa6d246e9b327d070c39876335f41bedf2d10d07fff39b0c"
+      "input_sha256": "ef940e38d35915314d66f88e16b45f4815a01ff8adc7dc01c70a12bef5cf720f"
     },
     "submission_id": "00000000-0000-4000-8000-000000000005",
     "result": {
       "schema": "cyberdat-content-result/2.0",
-      "input_sha256": "788d9d0fa72252b1aa6d246e9b327d070c39876335f41bedf2d10d07fff39b0c",
-      "evidence_sha256": "3f5c4bf55dc81a199041fd53f4fb9ee3d283a715d77bbc27bd3a89d3066a6874",
+      "input_sha256": "ef940e38d35915314d66f88e16b45f4815a01ff8adc7dc01c70a12bef5cf720f",
+      "evidence_sha256": "06a3cd92751d5cecb07cc7e48c829271328e843bfd61ef2027cf41478c1f023c",
       "document": {
         "title": "VectorGate advisory",
         "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -495,7 +495,7 @@
         }
       },
       "local_checks": {
-        "policy": "c2-facts/2",
+        "policy": "c2-facts/3",
         "schema_valid": true,
         "input_hash_match": true,
         "facts_valid": true,
@@ -512,11 +512,11 @@
     "job_id": 1,
     "submission_id": "00000000-0000-4000-8000-000000000005",
     "version": 1,
-    "result_sha256": "4613a18807f3c136f27d55dd825302c6a87eca116954f385766dd6b7f52524c5",
+    "result_sha256": "4cada690197912bb3b191cd5d3b5ffca08a7b8b953388f064a0571172d92e948",
     "state": "draft_ready",
     "idempotent": false,
     "server_checks": {
-      "policy": "c2-facts/2",
+      "policy": "c2-facts/3",
       "schema_valid": true,
       "input_hash_match": true,
       "facts_valid": true,
