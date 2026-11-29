@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/claim.schema.json",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    }
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "cyberdat-content-claim-request/2.0"
+        },
+        "protocol": {
+          "const": "2.0"
+        },
+        "request_id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "claim_id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "protocols": {
+              "const": [
+                "2.0"
+              ]
+            },
+            "facts_policies": {
+              "const": [
+                "c2-facts/3"
+              ]
+            },
+            "models": {
+              "type": "array",
+              "items": {
+                "$ref": "common.schema.json#/$defs/model"
+              },
+              "minItems": 1,
+              "maxItems": 2,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "protocols",
+            "facts_policies",
+            "models"
+          ]
+        }
+      },
+      "required": [
+        "schema",
+        "protocol",
+        "request_id",
+        "claim_id",
+        "capabilities"
+      ]
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "cyberdat-content-claim-response/2.0"
+        },
+        "protocol": {
+          "const": "2.0"
+        },
+        "request_id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "control": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "running",
+                "paused",
+                "draining"
+              ]
+            },
+            "poll_after_seconds": {
+              "$ref": "common.schema.json#/$defs/poll"
+            },
+            "stop_after_current": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "mode",
+            "poll_after_seconds",
+            "stop_after_current"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "mode": {
+                    "const": "draining"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "stop_after_current": {
+                    "const": true
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "stop_after_current": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "job": {
+          "anyOf": [
+            {
+              "$ref": "job.schema.json"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema",
+        "protocol",
+        "request_id",
+        "control",
+        "job"
+      ]
+    }
+  }
+}

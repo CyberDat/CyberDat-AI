@@ -1,0 +1,15 @@
+{
+  "note": "Owner-approved installation values 2026-11-29. Not a live configuration; fixture digests remain synthetic.",
+  "models": [
+    {
+      "name": "gemma4:31b",
+      "digest": "sha256:17ba34c06c801ba22f6047bab21ced9429c6d43e0e42ecf339b0f3e5a61e8d97",
+      "priority": 1
+    },
+    {
+      "name": "qwen3.8:27b",
+      "digest": "sha256:aaee06c39dcf2437cde036998d960e1fc1494b8191be7cc9657d01e509097813",
+      "priority": 2
+    }
+  ]
+}

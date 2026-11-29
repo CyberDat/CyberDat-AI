@@ -1,0 +1,40 @@
+<?php
+declare(strict_types=1);
+defined('ABSPATH') || exit;
+
+final class CDCA_C2_Schema {
+    private object $validator;
+    private array $ids=[];
+    public readonly string $directory;
+    public function __construct(?string $directory=null) {
+        $autoload=dirname(__DIR__,2).'/vendor/autoload.php';
+        CDCA_C2_Error::need(is_file($autoload),'CAPACITY_UNAVAILABLE');require_once $autoload;
+        $this->directory=$directory??dirname(__DIR__,2).'/resources/c2';
+        $schemas=[];
+        foreach(glob($this->directory.'/*.schema.json') as $file){$s=json_decode(file_get_contents($file),false,32,JSON_THROW_ON_ERROR);$schemas[$s->{'$id'}]=$s;$this->ids[basename($file)]=$s->{'$id'};}
+        CDCA_C2_Error::need(count($schemas)===12,'CAPACITY_UNAVAILABLE');
+        $resolver=new class(array_keys($schemas)) extends \Opis\JsonSchema\Resolvers\SchemaResolver {
+            public function __construct(private array $known) {}
+            public function resolve(\Opis\JsonSchema\Uri $uri) {
+                if(!in_array(explode('#',(string)$uri,2)[0],$this->known,true)){return null;}
+                return parent::resolve($uri);
+            }
+        };
+        foreach($schemas as $s){$resolver->registerRaw($s);}
+        $options=['allowFormats'=>true,'allowFilters'=>false,'allowMappers'=>false,'allowTemplates'=>false,'allowGlobals'=>false,'allowDefaults'=>false,'allowSlots'=>false,'allowKeywordValidators'=>false,'allowPragmas'=>false,'allowDataKeyword'=>false];
+        $loader=new \Opis\JsonSchema\SchemaLoader(new \Opis\JsonSchema\Parsers\SchemaParser([],$options),$resolver,false);
+        $this->validator=new \Opis\JsonSchema\Validator($loader);
+    }
+    public function validate(string $name,mixed $value): void {
+        [$file,$fragment]=array_pad(explode('#',$name,2),2,'');
+        CDCA_C2_Error::need(isset($this->ids[$file]),'INVALID_SCHEMA');
+        try{$ok=$this->validator->validate($value,$this->ids[$file].($fragment!==''?'#'.$fragment:''))->isValid();}
+        catch(Throwable $e){throw new CDCA_C2_Error('INVALID_SCHEMA');}
+        CDCA_C2_Error::need($ok,'INVALID_SCHEMA');
+    }
+    public function caps(): array {
+        $v=json_decode(file_get_contents($this->directory.'/caps.json'),true,32,JSON_THROW_ON_ERROR);
+        CDCA_C2_Error::need($v['revision']==='c2-caps/2','CAPACITY_UNAVAILABLE');
+        return array_merge($v['acronyms'],$v['weekdays'],$v['months'],$v['pronouns']);
+    }
+}

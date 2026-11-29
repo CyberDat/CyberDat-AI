@@ -1,0 +1,66 @@
+<?php
+declare(strict_types=1);
+defined('ABSPATH') || exit;
+
+/** No unvalidated document is returned to the persistence layer. */
+final class CDCA_C2_Result {
+    public static function validate(stdClass $r,stdClass $input,string $inputHash,CDCA_C2_Schema $schema,CDCA_C2_Facts $facts,int $now,array $secrets=[]): stdClass {
+        $schema->validate('result.schema.json',$r);
+        CDCA_C2_Error::need(hash_equals($inputHash,$r->input_sha256)&&hash_equals($input->evidence_sha256,$r->evidence_sha256)&&hash_equals(CDCA_C2_JSON::hash($input->evidence_snapshot),$input->evidence_sha256),'INPUT_CHANGED');
+        CDCA_C2_Error::need($input->brief->gate->generation_allowed===true&&$input->brief->gate->scope_approved===true,'EVIDENCE_INSUFFICIENT');
+        self::provenance($r->provenance,$input->generation,$now);
+        $doc=$r->document;
+        CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($doc))<=60000,'RESULT_TOO_LARGE');
+        CDCA_C2_Error::need(!str_contains($doc->title,"\n")&&!str_contains($doc->title,"\t"),'ACTIVE_CONTENT');
+        CDCA_C2_Error::need(($doc->illustration_prompt??null)===null,'ILLUSTRATION_DISABLED');
+        // Inspect all result strings, including telemetry; never put a match into an exception.
+        $visit=static function($v)use(&$visit,$secrets): void {
+            if(is_string($v)){
+                foreach($secrets as $s){CDCA_C2_Error::need(!is_string($s)||$s===''||!str_contains($v,$s),'CREDENTIAL_LIKE_TEXT');}
+                CDCA_C2_Error::need(!preg_match('/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|\bBearer\s+\S+/iu',$v),'CREDENTIAL_LIKE_TEXT');
+            }elseif(is_array($v)||is_object($v)){foreach($v as $x){$visit($x);}}
+        };
+        $visit($r);
+        $facts->checkDocument($doc,$input->evidence_snapshot->fact_ledger);
+        $sources=[];$fragments=[];
+        foreach($input->evidence_snapshot->sources as $s){$sources[$s->id]=$s;foreach($s->fragments as $f){$fragments[$f->id]=$s->id;}}
+        $used=[];
+        foreach($doc->sources as $s){
+            CDCA_C2_Error::need(isset($sources[$s->source_id])&&!isset($used[$s->source_id]),'UNBOUND_FACT');$used[$s->source_id]=true;
+            foreach($s->fragment_ids as $id){CDCA_C2_Error::need(($fragments[$id]??null)===$s->source_id,'UNBOUND_FACT');}
+        }
+        $ledger=[];foreach($input->evidence_snapshot->fact_ledger as $f){$ledger[$f->id]=$f;}
+        foreach($doc->fact_bindings as $b){
+            CDCA_C2_Error::need(isset($ledger[$b->fact_id]),'UNBOUND_FACT');
+            $supported=false;foreach($ledger[$b->fact_id]->locations as $location){if(isset($used[$location->source_id])){$supported=true;break;}}CDCA_C2_Error::need($supported,'UNBOUND_FACT');
+        }
+        return CDCA_C2_JSON::object(['policy'=>'c2-facts/3','schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
+    }
+    private static function provenance(stdClass $p,stdClass $g,int $now): void {
+        $models=[];foreach($g->allowed_models as $m){$models[$m->name]=$m;}
+        CDCA_C2_Error::need(isset($models[$p->model])&&hash_equals($models[$p->model]->digest,$p->model_digest),'MODEL_NOT_ALLOWED');
+        CDCA_C2_Error::need(CDCA_C2_JSON::canonical($p->parameters)===CDCA_C2_JSON::canonical($g->parameters),'INVALID_PROVENANCE');
+        $start=strtotime($p->started_at);$end=strtotime($p->completed_at);
+        CDCA_C2_Error::need($start!==false&&$end!==false&&$start<=$end&&abs(($end-$start)*1000-$p->duration_ms)<=5000&&abs($now-$end)<=300,'INVALID_PROVENANCE');
+        $calls=$p->calls;$last=array_slice($calls,-3);$duration=0;$tin=0;$tout=0;$known=true;
+        foreach($calls as $i=>$c){
+            CDCA_C2_Error::need($c->index===$i+1&&isset($models[$c->model])&&hash_equals($models[$c->model]->digest,$c->model_digest)&&CDCA_C2_JSON::canonical($c->parameters)===CDCA_C2_JSON::canonical($g->parameters),'INVALID_PROVENANCE');
+            $duration+=$c->duration_ms;
+            if($c->tokens->input===null){$known=false;}else{
+                CDCA_C2_Error::need($c->tokens->input<=$g->parameters->num_ctx&&$c->tokens->output<=$g->parameters->max_output_tokens,'INVALID_PROVENANCE');$tin+=$c->tokens->input;$tout+=$c->tokens->output;
+            }
+        }
+        foreach(['plan','draft','verify'] as $i=>$stage){$c=$last[$i];CDCA_C2_Error::need($c->stage===$stage&&$c->outcome==='ok'&&$c->model===$p->model&&$c->model_digest===$p->model_digest,'INVALID_PROVENANCE');}
+        $primary=$g->allowed_models[0]->name;$backup=$g->allowed_models[1]->name;
+        if($p->model===$primary){CDCA_C2_Error::need(count($calls)===3&&$p->fallback_reason===null,'INVALID_PROVENANCE');}
+        else{
+            CDCA_C2_Error::need($p->model===$backup&&count($calls)>3&&$p->fallback_reason!==null,'INVALID_PROVENANCE');
+            $prior=array_slice($calls,0,-3);$stages=['plan','draft','verify'];
+            foreach($prior as $i=>$c){CDCA_C2_Error::need($c->model===$primary&&$c->stage===$stages[$i]&&($i===count($prior)-1||$c->outcome==='ok'),'INVALID_PROVENANCE');}
+            $reason=['primary_unavailable'=>'unavailable','primary_timeout'=>'timeout','primary_invalid_json'=>'invalid_json'];
+            CDCA_C2_Error::need(end($prior)->outcome===($reason[$p->fallback_reason]??null),'INVALID_PROVENANCE');
+        }
+        CDCA_C2_Error::need($duration<=$p->duration_ms+1000,'INVALID_PROVENANCE');
+        CDCA_C2_Error::need($known?($p->tokens->input===$tin&&$p->tokens->output===$tout&&$p->tokens->unavailable_reason===null):($p->tokens->input===null&&$p->tokens->output===null&&$p->tokens->unavailable_reason==='not_reported'),'INVALID_PROVENANCE');
+    }
+}
