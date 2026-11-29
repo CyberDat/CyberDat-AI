@@ -1,23 +1,23 @@
 {
- "contract_commit": "5fd1701e694f3a1ef0840f33fe0854499cd13774",
- "contract_tree": "bdbdaa2580062010dc0421f92c997fee7af403cd",
+ "contract_commit": "23a1089599bbb4f0a0355b62fab5dc0cd8d4704f",
+ "contract_tree": "7a7b777515f2cc1e8e359259679397a336485c1d",
  "note": "sha256 of the LF blobs at the contract commit; files are compared after CRLF->LF",
  "files": {
   "brief.schema.json": "f283a40709cf899770d241a64ed7df4a806318c69a6c255789e7e1f1bc16591c",
-  "caps.json": "e04617b725bb25d1412f0213e7cdd46b9ba8090cac8fde8fc8952e746e441521",
-  "claim.schema.json": "4e9881327fa74f04bc1a6ab3a1a693950ea4fbfc63bfd455284eb23f6bffb8ab",
+  "caps.json": "5d00baeca3f6549f41ae7e289865256baf7e9a5e5266737f1c24da171b3bc619",
+  "claim.schema.json": "d33005123d602c0023c911f10f5f77d6e1b254d126416c504d91deb158b062b1",
   "common.schema.json": "86a95d5558aba9db7b27178a1f34745ad251066792fc92510395d4d108c52343",
-  "complete.schema.json": "e47911a6b35ca57151793e80bd584b06a2616b1118dc9c3b54564f8eed40f55e",
+  "complete.schema.json": "0fdbebd48c7a7c94d7fd06b4cd040fed5126fa63493f7ceff1f47827a379c1db",
   "document.schema.json": "93687d3db2980e6c3d22bbe836be94c4c393d5524ba37c7ca4af18d3dee598f0",
   "error.schema.json": "b832cdf607cc6b50a6226943762f3cace620a40b6a8e4e7d1732ac7713781840",
-  "examples.cycle.json": "cf44def01f9d9f5440e763b4d3b41ce67c57ab2161b612c5555fcb5c364f5967",
-  "examples.fact-cases.json": "5483044c0f1f3e59c8bdea24b8f065d09e6a64781d7ae612d91d2a9f2d62d70e",
-  "examples.schema-cases.json": "41fcf987039d2c65f13d22c671ed0d8a71a2df611bf09da3f542466af10955dc",
+  "examples.cycle.json": "7872c9591ab515d91b60c125c3a03dbf2f17b51dc37bb3b1fcf4ace09e8be9dc",
+  "examples.fact-cases.json": "e1bdaacff3298bc456228cc136cd3b287bc644b3f3082d8f01012084bc345685",
+  "examples.schema-cases.json": "5e8af421970e0aaa3ff821db45d9dc6fef7a972ce8c10c6387605bc3214000b5",
   "fail.schema.json": "47c16e785096919dfe5604ddf98acae39e4afe59d0def2b3451f142d2103b88f",
   "heartbeat.schema.json": "2ae153ba8222cbe0e1cee4889460412cecd27ae95769b6b5fa6c14023fc0c3c8",
   "job.schema.json": "b639814e1cb7a783a3b2cc463b0fb0999e2e6a224ab5d81db91dd12b7d4744bc",
-  "result.schema.json": "19fdd46b11f00fc401f50d89769c6118a1fa7b051b58f37b50c53c3a77775cfc",
-  "snapshot.schema.json": "90a18c3884877c3e8a8ae8ae3263db880304503cbe7a0ab37abbc92fb4f97ebe",
-  "status.schema.json": "38bd70001b78439bb064ad2ae64a6fe2254cb6ed302aa9dbc4b0fbccfcf3294c"
+  "result.schema.json": "29f9c8126e2c2a51c768511a10ef4c4ba37a0d19071a4f82f8d637d1ce3a0d6c",
+  "snapshot.schema.json": "0fd6e1960af20c8fcf4423b9ac9c471c4defdb5b92eab79997100696c87a81a6",
+  "status.schema.json": "69329d7b98fb968ea342ad837a3ab6c3ec4e46c83b2ff02eaae2ea0be0780f2d"
  }
 }

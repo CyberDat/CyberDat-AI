@@ -1,7 +1,7 @@
 """Prompt templates, revision c2-prompts/1. Fixed text; only the job's brief/evidence/ledger are inserted.
 
 Evidence is serialized JSON inside a delimited block, with < and > escaped so that no source text can close the
-block; it is declared untrusted data. The writing rules mirror c2-facts/2 + c2-caps/1 so that the model can comply;
+block; it is declared untrusted data. The writing rules mirror c2-facts/3 + c2-caps/2 so that the model can comply;
 the deterministic checker, not the model, decides acceptance.
 """
 import json
@@ -44,11 +44,11 @@ def rules(ledger, caps):
     return '\n'.join([
         'WRITING RULES (an automatic checker rejects the whole draft if any rule is broken):',
         '1. English only. Use only information stated in the EVIDENCE. Do not add background knowledge, history, exploit status, attackers, victims, impact numbers or vendor statements that are not in the EVIDENCE.',
-        '2. Numbers, dates, years, versions and CVE IDs: use only these exact values: ' + vals + '. Copy them exactly. Never calculate, round, convert, count or estimate. Write no other digits at all.',
+        '2. Numbers, dates, years, versions, CVE and CWE IDs: use only these exact values: ' + vals + '. Copy them exactly. Never calculate, round, convert, count or estimate. Write no other digits at all.',
         '3. Do not use number words or ordinals (zero, one, two, three, ten, hundred, first, second, third and so on), and not half, quarter, dozen, several, millions. Write "a single", "an", "another", "the initial", "previously unknown" instead. Never write zero-day or one-click. No relative dates such as today, yesterday, tomorrow, last week, next month.',
         '4. Names of people, organisations, products and projects: use only these exact names, always in full: ' + (', '.join(names) or 'none') + '. Never shorten a name and never invent one.',
-        '5. Capital letters: write every sentence, the title and the summary in sentence case. Inside a sentence a capitalised word is allowed only if it is one of the allowed names or exactly one of: ' + ', '.join(capslist) + '. After a colon or a dash continue in lowercase. Do not use any other acronym or brand-like spelling. Never write plural or modified acronyms such as APIs, CVEs, URLs, IoCs; write API endpoints, CVE entries, URL paths, indicators of compromise. Any other acronym (for example SAML, REST, SSH, OAuth) must be described in plain lowercase words (single sign-on login, web interface, remote shell). Never write CWE numbers.',
-        '5a. Consecutive capitalised words are read as one name. Never put a capitalised word directly in front of an allowed name: do not start a sentence with The, This, A, An, Its or similar followed directly by a name. Start the sentence with the name itself, or rephrase (for example: In its advisory, the supplier ...; According to the report, Name ...). Inside a sentence, write the in lowercase before a name.',
+        '5. Capital letters: write every sentence, the title and the summary in sentence case. Inside a sentence a capitalised word is allowed only if it is one of the allowed names or exactly one of: ' + ', '.join(capslist) + '. After a colon or a dash continue in lowercase. Do not use any other acronym or brand-like spelling. Never write plural or modified acronyms such as APIs, CVEs, URLs, IoCs; write API endpoints, CVE entries, URL paths, indicators of compromise. Do not use any acronym outside that list.',
+        '5a. Consecutive capitalised words are read as one name. Apart from a sentence-initial The, do not put a capitalised word directly in front of an allowed name.',
         '6. Never use the words ' + _BAN_MARKERS + ' in any form or case. Write the supplier, the software, the project, the organisation, the analysts instead.',
         '7. No quotation marks, no links or web addresses, no HTML, no Markdown (no #, **, backticks, numbered lists). In recommendations you may use lines starting with "- ".',
         '8. Do not quote the sources word for word; paraphrase. Attribute claims to the source (for example: according to the advisory).',

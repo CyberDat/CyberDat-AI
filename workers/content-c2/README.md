@@ -1,7 +1,7 @@
 # Content Agent C2 worker (PC side)
 
 Implements the PC part of `docs/content-agent-c2/WORK-SPLIT.md` against contract commit
-`5fd1701e694f3a1ef0840f33fe0854499cd13774` (protocol 2.0, facts policy c2-facts/2, caps c2-caps/1, prompts c2-prompts/1).
+`23a1089599bbb4f0a0355b62fab5dc0cd8d4704f` (protocol 2.0, facts policy c2-facts/3, caps c2-caps/2, prompts c2-prompts/1).
 Not connected to any VPS. The staging profile exists but needs owner-provisioned credentials (below).
 
 ## Layout
@@ -10,11 +10,11 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 |---|---|
 | `c2worker/jsonutil.py` | strict JSON (no BOM, duplicate names, NaN, surrogates, depth > 32), RFC 8785 JCS, hashes |
 | `c2worker/schemas.py` | local draft 2020-12 registry, asserted formats, schema files pinned to the contract commit (`contract-pin.json`) |
-| `c2worker/facts.py` | c2-facts/2 scanner (Unicode 15.1, NFC comparison copy with code-point map, ASCII folding, caps, markers); builds fact bindings |
+| `c2worker/facts.py` | c2-facts/3 scanner (Unicode 15.1, NFC comparison copy with code-point map, ASCII folding, caps, markers); builds fact bindings |
 | `c2worker/validate.py` | job checks (hashes, ledger re-verification, invariants) and result checks (model policy, provenance, credentials, facts, references) |
 | `c2worker/transport.py` | outbound HTTPS client for the five routes: exact origin, no proxy/redirect, TLS >= 1.2, retries, 429/503 Retry-After, 20/min |
 | `c2worker/ollama.py` | loopback-only Ollama (127.0.0.1:11434), structured JSON via `format`, no pull, one model in VRAM |
-| `c2worker/prompts.py` | c2-prompts/1: rules mirroring c2-facts/2, evidence as escaped untrusted JSON block |
+| `c2worker/prompts.py` | c2-prompts/1: rules mirroring c2-facts/3, evidence as escaped untrusted JSON block |
 | `c2worker/pipeline.py` | plan -> draft -> verify, at most one fallback restart on the backup, provenance per call |
 | `c2worker/worker.py` | status/claim loop, heartbeat thread (45 s), pause/drain, spool replay, failure handling |
 | `c2worker/storage.py`, `vault.py` | owner-only ACL, DPAPI-encrypted spool and 30-day journal, Windows Credential Manager (read only) |

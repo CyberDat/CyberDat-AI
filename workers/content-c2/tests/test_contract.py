@@ -13,7 +13,7 @@ from c2worker import facts, validate, vectors
 from c2worker.jsonutil import JSONRejected, jcs, loads_strict, sha256_jcs
 
 REPO = Path(__file__).resolve().parents[3]
-REFERENCE_SHA256 = 'f3dd7272b153460e0fde3235c9272b6b1aadb04f7ccae3861e81c690da578b86'
+REFERENCE_SHA256 = '91fe7e1d6fbba24b987720c83ab2d709d38b9e68b1b4dbc2c2034dfa531383c6'
 CYCLE_REFS = {'status': 'status.schema.json#/$defs/request', 'status_response': 'status.schema.json#/$defs/response',
               'claim': 'claim.schema.json#/$defs/request', 'claim_response': 'claim.schema.json#/$defs/response',
               'heartbeat': 'heartbeat.schema.json#/$defs/request', 'heartbeat_response': 'heartbeat.schema.json#/$defs/response',
@@ -21,7 +21,7 @@ CYCLE_REFS = {'status': 'status.schema.json#/$defs/request', 'status_response': 
 
 
 def reference_output():
-    doc = (REPO / 'docs/content-agent-c2/FACTS2-REVIEW.md').read_text(encoding='utf-8').replace('\r\n', '\n')
+    doc = (REPO / 'docs/content-agent-c2/FACTS3-REVIEW.md').read_text(encoding='utf-8').replace('\r\n', '\n')
     code = doc.split('```python\n', 1)[1].split('\n```', 1)[0] + '\n'
     assert hashlib.sha256(code.encode('utf-8')).hexdigest() == REFERENCE_SHA256, 'reference script changed'
     with tempfile.TemporaryDirectory() as d:
@@ -43,9 +43,9 @@ class SchemaCases(unittest.TestCase):
     def test_cycle_8_messages_and_hashes(self):
         self.assertEqual(sum(SCHEMAS.is_valid(ref, CYCLE[k]) for k, ref in CYCLE_REFS.items()), 8)
         job = CYCLE['claim_response']['job']
-        self.assertEqual(sha256_jcs(job['input']['evidence_snapshot']), '3f5c4bf55dc81a199041fd53f4fb9ee3d283a715d77bbc27bd3a89d3066a6874')
-        self.assertEqual(sha256_jcs(job['input']), '788d9d0fa72252b1aa6d246e9b327d070c39876335f41bedf2d10d07fff39b0c')
-        self.assertEqual(sha256_jcs(CYCLE['complete']['result']), '4613a18807f3c136f27d55dd825302c6a87eca116954f385766dd6b7f52524c5')
+        self.assertEqual(sha256_jcs(job['input']['evidence_snapshot']), '06a3cd92751d5cecb07cc7e48c829271328e843bfd61ef2027cf41478c1f023c')
+        self.assertEqual(sha256_jcs(job['input']), 'ef940e38d35915314d66f88e16b45f4815a01ff8adc7dc01c70a12bef5cf720f')
+        self.assertEqual(sha256_jcs(CYCLE['complete']['result']), '4cada690197912bb3b191cd5d3b5ffca08a7b8b953388f064a0571172d92e948')
         self.assertTrue(validate.validate_job(job, SCHEMAS, SCANNER))
         self.assertTrue(validate.validate_result(CYCLE['complete']['result'], job, SCHEMAS, SCANNER))
 
@@ -68,7 +68,7 @@ class SchemaCases(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             for p in Path(SCHEMAS.dir).iterdir():
                 Path(d, p.name).write_bytes(p.read_bytes())
-            Path(d, 'caps.json').write_bytes(Path(d, 'caps.json').read_bytes().replace(b'"CISA"', b'"CISA", "SOC"'))
+            Path(d, 'caps.json').write_bytes(Path(d, 'caps.json').read_bytes().replace(b'"CPU"', b'"CPU", "SOC"'))
             with self.assertRaises(S.ContractMismatch):
                 S.verify_pin(d)
 
@@ -80,12 +80,12 @@ class FactVectors(unittest.TestCase):
 
     def test_reference_itself(self):
         self.assertEqual(self.ref['Unicode'], '15.1.0')
-        self.assertEqual(self.ref['vector_matches'], 114)
+        self.assertEqual(self.ref['vector_matches'], 201)
 
-    def test_114_equal_to_reference(self):
+    def test_201_equal_to_reference(self):
         mine = {r['id']: (r['actual'], r['code']) for r in vectors.evaluate_all(SCHEMAS.dir)}
         ref = {r['id']: (r['actual'], r['code']) for r in self.ref['vectors']}
-        self.assertEqual(len(mine), 114)
+        self.assertEqual(len(mine), 201)
         self.assertEqual(mine, ref)
         expected = {r['id']: r['expected'] for r in self.ref['vectors']}
         self.assertEqual({k: v[0] for k, v in mine.items()}, expected)
@@ -108,7 +108,7 @@ class FactVectors(unittest.TestCase):
             checked += len(facts.article_fields(d))
         self.assertEqual(checked, 30)
 
-    def test_caps_94_checks(self):
+    def test_caps_130_checks(self):
         ledger = CYCLE['claim_response']['job']['input']['evidence_snapshot']['fact_ledger']
         n = 0
         for cap in sorted(CAPS):
@@ -118,7 +118,7 @@ class FactVectors(unittest.TestCase):
                 SCANNER.check_field('The vendor ' + cap + ' requires review.', ledger)
             self.assertEqual(cm.exception.code, 'UNKNOWN_NAME')
             n += 1
-        self.assertEqual(n, 94)
+        self.assertEqual(n, 130)
 
 
 class JsonRules(unittest.TestCase):

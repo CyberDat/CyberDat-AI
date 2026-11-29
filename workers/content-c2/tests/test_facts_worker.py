@@ -64,11 +64,25 @@ class Behaviour(unittest.TestCase):
         self.assertEqual(code('The vendor Northstar Labs released a fix.'), 'PASS')
         self.assertEqual(code('The supplier released a fix.'), 'PASS')
 
+    def test_facts3_rules(self):
+        cwe = LEDGER + [{'id': 'F30', 'kind': 'cwe', 'canonical': 'CWE-22', 'aliases': ['CWE-22'], 'name_type': None},
+                        {'id': 'F31', 'kind': 'number', 'canonical': '2|scalar', 'aliases': ['second'], 'name_type': None},
+                        {'id': 'F32', 'kind': 'number', 'canonical': '5|s', 'aliases': ['5 seconds'], 'name_type': None},
+                        {'id': 'F33', 'kind': 'name', 'canonical': 'quillstack foundation', 'aliases': ['Quillstack Foundation'], 'name_type': 'company'}]
+        self.assertEqual(code('The weakness is CWE-22.'), 'FACT_NOT_IN_EVIDENCE')   # CWE is a protected atom now
+        self.assertEqual(code('The weakness is CWE-22.', cwe), 'PASS')
+        self.assertEqual(code('CWE-22x applies.', cwe), 'UNSUPPORTED_FACT_FORMAT')
+        self.assertEqual(code('A second issue exists.'), 'FACT_NOT_IN_EVIDENCE')   # ordinal 2 without a preceding number
+        self.assertEqual(code('A second issue exists.', cwe), 'PASS')
+        self.assertEqual(code('It took 5 seconds.', cwe), 'PASS')
+        self.assertEqual(code('It took five seconds.', cwe), 'PASS')
+        self.assertEqual(code('The seconds passed.'), 'PASS')
+        self.assertEqual(code('The Quillstack Foundation reports it.', cwe), 'PASS')  # leading The outside the name
+        self.assertEqual(code('The Quillstack reports it.', cwe), 'UNKNOWN_NAME')
+        self.assertEqual(code('Use SAML, REST and OAuth over SSH.'), 'PASS')
+        self.assertEqual(code('Use Oauth.'), 'UNKNOWN_NAME')
+
     def test_documented_contract_limitations(self):
-        # CWE identifiers are not a protected kind: the digits after the hyphen are never accepted
-        self.assertEqual(code('The weakness is CWE-22.'), 'UNSUPPORTED_FACT_FORMAT')
-        # ordinal "second" collides with the unit word "second(s)"
-        self.assertEqual(code('A second issue exists.'), 'UNSUPPORTED_FACT_FORMAT')
         # number words are protected quantities
         self.assertEqual(code('This is a zero-day flaw.'), 'FACT_NOT_IN_EVIDENCE')
         self.assertEqual(code('One request is enough.'), 'FACT_NOT_IN_EVIDENCE')

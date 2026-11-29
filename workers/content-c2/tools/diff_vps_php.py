@@ -1,4 +1,4 @@
-"""Differential check: this worker's c2-facts/2 checker vs the VPS PHP checker on the same inputs.
+"""Differential check: this worker's c2-facts/3 checker vs the VPS PHP checker on the same inputs.
 
   python tools/diff_vps_php.py <dir with VPS error.php, unicode.php, facts.php, data/unicode-15.1.json> [extra.json ...]
 

@@ -1,4 +1,4 @@
-"""c2-facts/2 with c2-caps/1: deterministic protected-fact membership (docs/content-agent-c2/FACT-CHECK.md).
+"""c2-facts/3 with c2-caps/2: deterministic protected-fact membership (docs/content-agent-c2/FACT-CHECK.md).
 
 Same normative rules as the VPS. Unicode 15.1.0 (Python 3.13 unicodedata) is required; NFC on a comparison copy with a
 map back to original code points; ASCII-only case folding; no NER model, no dictionary, no fuzzy matching.
@@ -12,7 +12,7 @@ import unicodedata as U
 from pathlib import Path
 
 if U.unidata_version != '15.1.0':  # pragma: no cover - environment guard
-    raise ImportError('c2-facts/2 requires Unicode 15.1.0 (Python 3.13); found ' + U.unidata_version)
+    raise ImportError('c2-facts/3 requires Unicode 15.1.0 (Python 3.13); found ' + U.unidata_version)
 
 MARKERS = frozenset({'named', 'called', 'vendor', 'company', 'product', 'researcher'})
 CONNECTORS = frozenset({'of', 'the', 'and'})
@@ -29,20 +29,21 @@ MONTH_NUM = {m: i + 1 for i, m in enumerate(MONTHS)}
 MONTH_NUM.update({m[:3]: i + 1 for i, m in enumerate(MONTHS)})
 
 _MONTH_RE = '(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)'
-_UNIT_WORDS = '(?:percent|usd|eur|gbp|milliseconds?|ms|seconds?|s|minutes?|hours?|bytes?|kb|mb|gb)'
-# Patterns run on the ASCII-folded comparison copy. A unit word must end at a word boundary, otherwise the quantity is
-# the bare number and the following word is ordinary text ("12 servers" is 12|scalar, not "12 s" + "ervers").
+# Word units after a digit quantity (matched on the folded copy) and after a number-word phrase (case-sensitive).
+# A unit is only ever a whole following word: "12 servers" is 12|scalar and "servers" is scanned as ordinary text.
+_UNITS_FOLDED = frozenset('percent usd eur gbp millisecond milliseconds ms second seconds s minute minutes hour hours byte bytes kb mb gb'.split())
+_UNITS_EXACT = frozenset('USD EUR GBP millisecond milliseconds ms second seconds s minute minutes hour hours byte bytes KB MB GB'.split())
+# Patterns run on the ASCII-folded comparison copy.
 _PATTERNS = [
     ('cve', re.compile(r'cve-[0-9]{4}-[0-9]{4,}')),
+    ('cwe', re.compile(r'cwe-[0-9]+')),
     ('date', re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}(?:t[0-9]{2}:[0-9]{2}:[0-9]{2}z)?')),
     ('date', re.compile(_MONTH_RE + r'\.? [0-9]{1,2}(?:st|nd|rd|th)?,? [0-9]{4}')),
     ('date', re.compile(r'[0-9]{1,2}(?:st|nd|rd|th)? ' + _MONTH_RE + r'\.? [0-9]{4}')),
     ('dot', re.compile(r'v?[0-9]+(?:\.[0-9]+)+(?:[-+][a-z0-9]+(?:[.-][a-z0-9]+)*)?')),
-    ('number', re.compile(r'(?:[$€£]|(?:usd|eur|gbp) )?[+-]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?'
-                          r'(?:%|(?: ' + _UNIT_WORDS + r'(?![\w])))?')),
+    ('number', re.compile(r'(?:[$€£]|(?:usd|eur|gbp) )?[+-]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?%?')),
 ]
 _RELATIVE = re.compile(r'(?<![A-Za-z0-9_])(?:today|yesterday|tomorrow|last week|next month|several|millions|half|quarter|dozen)(?![A-Za-z0-9_])')
-_WORD_TAIL_UNIT = re.compile(r'(?:%| (?:USD|EUR|GBP|milliseconds?|ms|seconds?|s|minutes?|hours?|bytes?|KB|MB|GB))(?![\w])')
 _ACTIVE = re.compile(r'<\s*[a-z/!]|https?://|\[[^\]]*\]\(|```|["“”]', re.IGNORECASE)
 
 
@@ -60,11 +61,11 @@ def _need(ok, code='UNSUPPORTED_FACT_FORMAT'):
 
 def load_caps(schema_dir):
     data = json.loads(Path(schema_dir, 'caps.json').read_text(encoding='utf-8'))
-    _need(data.get('revision') == 'c2-caps/1' and data.get('unicode_version') == '15.1.0', 'INPUT_CHANGED')
+    _need(data.get('revision') == 'c2-caps/2' and data.get('unicode_version') == '15.1.0', 'INPUT_CHANGED')
     caps = []
     for key in ('acronyms', 'weekdays', 'months', 'pronouns'):
         caps += data[key]
-    _need(len(caps) == 47 and len(set(caps)) == 47, 'INPUT_CHANGED')
+    _need(len(caps) == 65 and len(set(caps)) == 65, 'INPUT_CHANGED')
     return frozenset(caps)
 
 
@@ -135,6 +136,16 @@ def norm(s):
 
 def alias_key(s):
     return fold(norm(s))
+
+
+def _unit_after(s, end, units):
+    """Length of ' <unit>' at s[end:] if the whole following word is in units, else 0."""
+    if end >= len(s) or s[end] != ' ':
+        return 0
+    z = end + 1
+    while z < len(s) and is_word(s[z]):
+        z += 1
+    return z - end if z > end + 1 and s[end + 1:z] in units else 0
 
 
 def _boundary(s, a, b):
@@ -215,7 +226,7 @@ def _words_number(s):
 
 
 _DEC = re.compile(r'([+-]?)(0|[1-9][0-9]*|[1-9][0-9]{0,2}(?:,[0-9]{3})+)(?:\.([0-9]+))?')
-_UNIT_SUFFIX = re.compile(r'(.*?)\s*(%|percent|USD|EUR|GBP|milliseconds?|ms|seconds?|s|minutes?|hours?|bytes?|KB|MB|GB)', re.S)
+_UNIT_SUFFIX = re.compile(r'(.+?)(?: +(percent|USD|EUR|GBP|milliseconds?|ms|seconds?|s|minutes?|hours?|bytes?|KB|MB|GB)| *(%))', re.S)
 
 
 def canon_number(raw):
@@ -232,7 +243,7 @@ def canon_number(raw):
     m = _UNIT_SUFFIX.fullmatch(s)
     if m:
         _need(unit == 'scalar')
-        s, u = m[1].strip(), m[2]
+        s, u = m[1].strip(), m[2] or m[3]
         if u in ('%', 'percent'):
             unit = 'percent'
         elif u.startswith('millisecond') or u == 'ms':
@@ -320,6 +331,11 @@ def canon_cve(raw):
     return ''.join(chr(ord(c) - 32) if 'a' <= c <= 'z' else c for c in raw)
 
 
+def canon_cwe(raw):
+    _need(re.fullmatch(r'cwe-[0-9]+', fold(raw)) is not None)
+    return ''.join(chr(ord(c) - 32) if 'a' <= c <= 'z' else c for c in raw)
+
+
 def canonical(kind, value):
     if kind == 'number':
         return canon_number(value)
@@ -329,6 +345,8 @@ def canonical(kind, value):
         return canon_version(value)
     if kind == 'cve':
         return canon_cve(value)
+    if kind == 'cwe':
+        return canon_cwe(value)
     if kind == 'name':
         return alias_key(value)
     raise FactRejected('UNSUPPORTED_FACT_FORMAT')
@@ -354,6 +372,8 @@ class Scanner:
             for m in pat.finditer(folded):
                 a, b = m.start(), m.end()
                 if _boundary(s, a, b) and not (a > 0 and s[a - 1] == '@'):
+                    if kind == 'number' and not s[b - 1] == '%':
+                        b += _unit_after(folded, b, _UNITS_FOLDED)
                     cands.append((a, b, kind, s[a:b], rank))
         cands.sort(key=lambda x: (x[0], -(x[1] - x[0]), x[4]))
         out, end = [], -1
@@ -402,6 +422,8 @@ class Scanner:
                     w = fold(ts[j][2])
                     if not _ws(gap) and gap != '-':
                         break
+                    if w == 'second':  # after a number "second" is the time unit, never part of the number phrase
+                        break
                     if w == 'and':
                         if j + 1 >= len(ts) or fold(ts[j + 1][2]) not in NUMWORDS:
                             break
@@ -412,9 +434,9 @@ class Scanner:
                 if j < len(ts) and ts[j][2] == 'percent' and _ws(s[z:ts[j][0]]):
                     z = ts[j][1]
                     j += 1
-                m = _WORD_TAIL_UNIT.match(s, z)
-                if m:
-                    z = m.end()
+                tail = 1 if s[z:z + 1] == '%' and (z + 1 == len(s) or not is_word(s[z + 1])) else _unit_after(s, z, _UNITS_EXACT)
+                if tail:
+                    z += tail
                     while j < len(ts) and ts[j][0] < z:
                         j += 1
                 if a > 0 and s[a - 1] in '-+' and (a == 1 or not is_word(s[a - 2])):
@@ -430,7 +452,7 @@ class Scanner:
                 i = max(i + 1, j)
         return out
 
-    # names, marker context and c2-caps/1
+    # names, marker context and c2-caps/2
     def _names(self, s, ledger, protected, fail):
         ts = tokens(s)
         folded = fold(s)
@@ -463,6 +485,14 @@ class Scanner:
                     continue
                 marked = i > 0 and fold(ts[i - 1][2]) in MARKERS and _ws(s[ts[i - 1][1]:a])
                 hit = match_at(a)
+                prefix = s[:a]
+                at_start = prefix.strip(' ') == '' or re.search(r'[.!?] +$', prefix) is not None
+                if w == 'The' and at_start and not marked and hit is None and i + 1 < len(ts):
+                    na, _nb, nw = ts[i + 1]
+                    gap = s[b:na]
+                    if gap and gap.strip(' ') == '' and _initial(nw) and nw not in self.caps:
+                        i += 1  # sentence-initial article outside the following name candidate (c2-facts/3)
+                        continue
                 if w in self.caps and not marked and hit is None:
                     i += 1
                     continue
@@ -602,7 +632,7 @@ def article_fields(doc):
 
 
 def check_document(scanner, doc, ledger):
-    """Full c2-facts/2 document check in the shared order. Raises FactRejected with a single safe code."""
+    """Full c2-facts/3 document check in the shared order. Raises FactRejected with a single safe code."""
     if doc.get('illustration_prompt') is not None:
         raise FactRejected('ILLUSTRATION_DISABLED')
     fields = article_fields(doc)

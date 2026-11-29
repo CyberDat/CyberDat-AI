@@ -3,7 +3,7 @@
 startup: journal cleanup -> spool reconciliation (resend the saved complete/fail, never regenerate) -> status
 idle: claim (fresh claim_id per logical claim) with a status at least every 60 s; obey control.mode and poll_after_seconds
 job: validate job + local model digests -> heartbeat thread every 45 s during all work -> plan/draft/verify ->
-     local checks (schemas + c2-facts/2 + c2-caps/1 + provenance + credentials) -> spool -> complete (or fail)
+     local checks (schemas + c2-facts/3 + c2-caps/2 + provenance + credentials) -> spool -> complete (or fail)
 """
 import datetime
 import logging

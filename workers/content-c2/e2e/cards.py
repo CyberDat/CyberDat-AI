@@ -144,7 +144,7 @@ def build_input(card, job_id, scanner, pins, created_at='2026-11-28T15:00:00Z'):
         ledger.append({'id': 'F%d' % (n + 1), 'kind': f['kind'], 'canonical': f['canonical'], 'aliases': f['aliases'],
                        'name_type': f['name_type'] if f['kind'] == 'name' else None, 'locations': f['locations']})
     snapshot = {'schema': 'cyberdat-content-evidence/2.0', 'snapshot_id': str(uuid.UUID(int=job_id)), 'created_at': created_at,
-                'sources': sources, 'fact_ledger': ledger, 'facts_policy': 'c2-facts/2', 'caps_revision': 'c2-caps/1'}
+                'sources': sources, 'fact_ledger': ledger, 'facts_policy': 'c2-facts/3', 'caps_revision': 'c2-caps/2'}
     brief = {'schema': 'cyberdat-content-worker-brief/2.0', 'derived_from_schema': 'cyberdat-content-brief/2', 'language': 'en',
              'article_type': card['type'], 'subject': card['subject'], 'editorial_guidance': card['guidance'],
              'allowed_format': card['format'],

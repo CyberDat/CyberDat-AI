@@ -123,7 +123,7 @@ class MockVPS:
     def route_status(self, body):
         a = self._active()
         return {'schema': 'cyberdat-content-status-response/2.0', 'protocol': '2.0', 'request_id': body['request_id'],
-                'server_time': utc(self.now()), 'supported_protocols': ['2.0'], 'facts_policy': 'c2-facts/2',
+                'server_time': utc(self.now()), 'supported_protocols': ['2.0'], 'facts_policy': 'c2-facts/3',
                 'control': dict(self.control), 'worker_last_seen': utc(self.now()), 'key_expires_at': utc(self.key_expires),
                 'current_lease': None if a is None else {'job_id': a['input']['job_id'], 'lease_id': a['lease']['lease_id'], 'expires_at': utc(a['lease']['expires'])}}
 
@@ -203,7 +203,7 @@ class MockVPS:
         ack = {'schema': 'cyberdat-content-complete-response/2.0', 'protocol': '2.0', 'request_id': body['request_id'],
                'job_id': ident['job_id'], 'submission_id': sub, 'version': len(j['versions']), 'result_sha256': rhash,
                'state': 'draft_ready', 'idempotent': False,
-               'server_checks': {'policy': 'c2-facts/2', 'schema_valid': True, 'input_hash_match': True, 'facts_valid': True,
+               'server_checks': {'policy': 'c2-facts/3', 'schema_valid': True, 'input_hash_match': True, 'facts_valid': True,
                                  'no_active_content': True, 'credentials_absent': True, 'violations': []}}
         j['submissions'][sub] = {'result_sha256': rhash, 'identity': ident, 'ack': ack}
         return ack
@@ -308,7 +308,7 @@ class MockVPS:
             h['Retry-After'] = str(retry)
         if code == 'UNSUPPORTED_PROTOCOL':
             h['X-CyberDat-Supported-Protocols'] = '2.0'
-            h['X-CyberDat-Supported-Facts-Policies'] = 'c2-facts/2'
+            h['X-CyberDat-Supported-Facts-Policies'] = 'c2-facts/3'
         h.update(extra or {})
         self.log.append(('error', st, code))
         return st, h, dumps_wire(body)
