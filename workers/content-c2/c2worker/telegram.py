@@ -126,15 +126,87 @@ def queue_url(origin):
     return origin.rstrip('/') + '/wp-admin/admin.php?page=cyberdat-content'
 
 
+def _pointer_text(snapshot, pointer):
+    p = pointer.split('/')
+    try:
+        src = snapshot['sources'][int(p[2])]
+        if p[3] in ('title', 'publisher'):
+            return src[p[3]] or ''
+        if p[3] == 'authors':
+            return src['authors'][int(p[4])]
+        if p[3] == 'fragments':
+            return src['fragments'][int(p[4])]['text']
+    except (IndexError, KeyError, ValueError):
+        pass
+    return ''
+
+
+def _segment(text, a, b):
+    """The line and sentence around [a, b): from the previous newline or sentence end to the next one."""
+    starts = [m.end() for m in re.finditer(r'\n|[.!?](?=\s)', text[:a])]
+    m = re.search(r'\n|[.!?](?=\s|$)', text[b:])
+    return (starts[-1] if starts else 0), (b + m.start() if m else len(text))
+
+
+def _fold(s):
+    return ' '.join(s.lower().split())
+
+
+def _contains(outer, inner):
+    return re.search(r'(?<!\w)' + re.escape(_fold(inner)) + r'(?!\w)', _fold(outer)) is not None
+
+
 def job_facts(job):
-    """CVE / vendor / product names from the frozen fact ledger (display aliases), for the message only."""
-    ledger = job['input']['evidence_snapshot']['fact_ledger']
+    """The job's MAIN CVE and its vendor and product (display aliases from the frozen ledger), for the message only.
+    A snapshot may be a digest naming several CVEs and suppliers (for example a catalog announcement); only the subject
+    of the job is shown. Main CVE: the CVE named in the brief subject, else the CVE cited by most sources (then the
+    earliest). Names, by the first level that has one per type: named in the subject; in the line/sentence of a main
+    CVE location; in the whole string of such a location; in a source title. Nested names collapse to the longest."""
+    inp = job['input']
+    snap = inp['evidence_snapshot']
+    ledger = snap['fact_ledger']
+    subject = str((inp.get('brief') or {}).get('subject') or '')
 
     def shown(f):
         return clean((f.get('aliases') or [f['canonical']])[0], 60)
-    return {'cve': [shown(f) for f in ledger if f['kind'] == 'cve'][:3],
-            'vendor': [shown(f) for f in ledger if f['kind'] == 'name' and f.get('name_type') == 'company'][:3],
-            'product': [shown(f) for f in ledger if f['kind'] == 'name' and f.get('name_type') == 'product'][:3]}
+    cves = [f for f in ledger if f['kind'] == 'cve']
+    main = [f for f in cves if f['canonical'].upper() in subject.upper()]
+    if not main and cves:
+        def order(f):
+            locs = f.get('locations') or []
+            return (-len({l['source_id'] for l in locs}), min((l['pointer'], l['start']) for l in locs) if locs else ('~', 0))
+        main = [sorted(cves, key=order)[0]]
+    main = main[:1]
+    names = [f for f in ledger if f['kind'] == 'name' and f.get('name_type') in ('company', 'product')]
+
+    def located_in(spans):
+        return [f for f in names if any(l['pointer'] == p and a <= l['start'] and l['end'] <= b
+                                        for l in f.get('locations') or [] for p, a, b in spans)]
+    cve_locs = [l for f in main for l in f.get('locations') or []]
+    sentence, whole = [], []
+    for l in cve_locs:
+        text = _pointer_text(snap, l['pointer'])
+        a, b = _segment(text, l['start'], l['end'])
+        sentence.append((l['pointer'], a, b))
+        whole.append((l['pointer'], 0, len(text)))
+    titles = [('/sources/%d/title' % i, 0, len(s.get('title') or '')) for i, s in enumerate(snap['sources'])]
+    levels = [[f for f in names if any(_contains(subject, a) for a in f['aliases'])],
+              located_in(sentence), located_in(whole), located_in(titles)]
+    chosen = {}
+    for kind, ntype in (('vendor', 'company'), ('product', 'product')):
+        for level in levels:
+            got = []
+            for f in level:
+                if f.get('name_type') == ntype and shown(f) not in got:
+                    got.append(shown(f))
+            if got:
+                break
+        got = sorted(got, key=lambda x: (-len(x), x))
+        chosen[kind] = [x for i, x in enumerate(got) if not any(_contains(y, x) for y in got[:i])][:2]
+    if not chosen['vendor'] and chosen['product']:   # the supplier written in front of the product name
+        chosen['vendor'] = sorted({shown(f) for f in names if f.get('name_type') == 'company'
+                                   and any(_fold(p).startswith(_fold(shown(f)) + ' ') for p in chosen['product'])})[:1]
+    return {'cve': [shown(f) for f in main], 'vendor': chosen['vendor'], 'product': chosen['product']}
 
 
 def draft_message(job_id, version, title, facts, model, duration_ms, url):

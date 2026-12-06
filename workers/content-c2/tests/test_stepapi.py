@@ -9,6 +9,7 @@ import urllib.request
 
 from helpers import CYCLE, SCHEMAS, SCANNER, CAPS, Env, FakeOllama  # noqa: F401
 
+from c2worker import facts
 from c2worker.stepapi import StepRunner, StepServer
 from c2worker.vault import MemoryVault
 from c2worker.worker import Worker
@@ -250,9 +251,6 @@ class StepFailures(unittest.TestCase):
         self.assertEqual(self.s('fail', job_id=1)[1]['code'], 'MODEL_UNAVAILABLE')
         self.assertEqual(self.env.ollama.calls, [])
 
-
-if __name__ == '__main__':
-    unittest.main()
 
 
 class N8nWorkflow(unittest.TestCase):
@@ -506,3 +504,72 @@ class TelegramClient(unittest.TestCase):
         self.assertEqual(telegram.clean('a‮b\nc\x00d'), 'ab cd')
         with self.assertRaises(telegram.TelegramError):
             telegram.Telegram(Secret(TOKEN)).send('x')                       # no chat id configured
+
+
+def digest_input(job_id=1, subject='CVE-2099-55502'):
+    """The example job plus a catalog-style digest fragment naming three CVEs with three suppliers/products; the job's
+    subject is one of them (as a VPS digest job for a single CVE)."""
+    import copy
+    from c2worker.jsonutil import sha256_jcs
+    inp = copy.deepcopy(CYCLE['claim_response']['job']['input'])
+    inp['job_id'] = job_id
+    inp['brief']['subject'] = subject
+    snap = inp['evidence_snapshot']
+    lines = [('CVE-2099-55501', 'Corvid Networks', 'Brightlane R7'), ('CVE-2099-55502', 'Acmeflow Systems', 'Acmeflow Gateway'),
+             ('CVE-2099-55503', 'Quillstack Labs', 'Quillstack Forms')]
+    text = '\n'.join('%s %s %s flaw' % x for x in lines)
+    snap['sources'][0]['fragments'].append({'id': 'E2', 'kind': 'source_claim', 'locator': 'synthetic digest',
+                                            'verification': 'human_reviewed', 'text': text})
+    ptr = '/sources/0/fragments/1/text'
+    n = len(snap['fact_ledger'])
+    for cve, vendor, product in lines:
+        for raw, kind, ntype in ((cve, 'cve', None), (vendor, 'name', 'company'), (product, 'name', 'product')):
+            a = text.index(raw)
+            n += 1
+            snap['fact_ledger'].append({'id': 'F%d' % n, 'kind': kind, 'canonical': cve if kind == 'cve' else facts.alias_key(raw),
+                                        'aliases': [raw], 'name_type': ntype,
+                                        'locations': [{'source_id': 'S1', 'pointer': ptr, 'start': a, 'end': a + len(raw)}]})
+    inp['evidence_sha256'] = sha256_jcs(snap)
+    return inp
+
+
+class NotifyMainCve(unittest.TestCase):
+    """A digest snapshot (several CVEs and suppliers): the message names only the job's main CVE, vendor and product."""
+
+    def test_digest_job_message_shows_only_the_main_cve(self):
+        from c2worker import telegram
+        from c2worker.telegram import Telegram
+        from c2worker.vault import Secret
+        inp = digest_input(1)
+        self.assertEqual(telegram.job_facts({'input': inp}),
+                         {'cve': ['CVE-2099-55502'], 'vendor': ['Acmeflow Systems'], 'product': ['Acmeflow Gateway']})
+        env = Env(jobs=(), job_inputs=[inp])
+        tg = FakeTelegram()
+        s = Steps(env)
+        try:
+            s.runner.notifier = Telegram(Secret(TOKEN), 6522563059, base=tg.base, timeout=2)
+            s.runner.queue_link = 'https://staging.example/wp-admin/admin.php?page=cyberdat-content'
+            s.runner.startup()
+            self.assertEqual(s('claim')[1]['job_id'], 1)
+            s('generate', job_id=1)
+            self.assertEqual(s('verify', job_id=1)[1]['verdict'], 'PASS')
+            self.assertEqual(s('submit', job_id=1)[1]['status'], 'sent')
+            self.assertEqual(s('notify', job_id=1)[1]['status'], 'sent')
+        finally:
+            s.close()
+            env.close()
+            tg.close()
+        text = tg.sent[0]['text']
+        self.assertIn('CVE: CVE-2099-55502 · Вендор: Acmeflow Systems · Продукт: Acmeflow Gateway', text)
+        for other in ('CVE-2099-55501', 'CVE-2099-55503', 'CVE-2026-12345', 'Corvid Networks', 'Quillstack', 'Northstar Labs', 'VectorGate'):
+            self.assertNotIn(other, text.split('\n')[1], other)
+
+    def test_main_cve_without_subject_is_the_most_cited(self):
+        from c2worker import telegram
+        inp = digest_input(1, subject='VectorGate advisory')
+        self.assertEqual(telegram.job_facts({'input': inp}),
+                         {'cve': ['CVE-2026-12345'], 'vendor': ['Northstar Labs'], 'product': ['VectorGate']})
+
+
+if __name__ == '__main__':
+    unittest.main()
