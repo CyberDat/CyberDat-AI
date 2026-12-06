@@ -85,7 +85,11 @@
         "confirmed_facts",
         "technical_analysis",
         "recommendations",
-        "uncertainties"
+        "uncertainties",
+        "what_happened",
+        "in_practice",
+        "who_is_affected",
+        "what_to_do"
       ]
     },
     "fact_binding": {
@@ -94,7 +98,7 @@
       "properties": {
         "field": {
           "type": "string",
-          "pattern": "^/(title|summary|sections/[0-3]/body|illustration_prompt)$"
+          "pattern": "^/(title|summary|sections/[0-4]/body|illustration_prompt)$"
         },
         "start": {
           "type": "integer",

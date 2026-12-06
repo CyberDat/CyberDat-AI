@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "cyberdat-content-result/2.0"
+      "const": "cyberdat-content-result/2.1"
     },
     "input_sha256": {
       "$ref": "common.schema.json#/$defs/sha256"
@@ -295,7 +295,7 @@
       "additionalProperties": false,
       "properties": {
         "policy": {
-          "const": "c2-facts/4"
+          "const": "c2-facts/5"
         },
         "schema_valid": {
           "const": true

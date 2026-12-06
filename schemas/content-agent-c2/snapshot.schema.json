@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "cyberdat-content-evidence/2.0"
+      "const": "cyberdat-content-evidence/2.1"
     },
     "snapshot_id": {
       "$ref": "common.schema.json#/$defs/uuid"
@@ -146,6 +146,25 @@
             },
             "minItems": 1,
             "maxItems": 30
+          },
+          "role": {
+            "enum": [
+              "cisa_kev",
+              "nvd",
+              "vendor_advisory",
+              "other_official",
+              "secondary"
+            ]
+          },
+          "vendor_bulletin": {
+            "anyOf": [
+              {
+                "$ref": "evidence-v21.schema.json#/$defs/vendor_bulletin"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -160,7 +179,43 @@
           "content_level",
           "content_truncated",
           "license_note",
-          "fragments"
+          "fragments",
+          "role",
+          "vendor_bulletin"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "role": {
+                  "const": "vendor_advisory"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "vendor_bulletin": {
+                  "$ref": "evidence-v21.schema.json#/$defs/vendor_bulletin"
+                },
+                "content_truncated": {
+                  "const": false
+                },
+                "content_level": {
+                  "enum": [
+                    "summary",
+                    "full_text"
+                  ]
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "vendor_bulletin": {
+                  "type": "null"
+                }
+              }
+            }
+          }
         ]
       },
       "minItems": 1,
@@ -214,7 +269,7 @@
                 "pointer": {
                   "type": "string",
                   "format": "json-pointer",
-                  "pattern": "^/sources/[0-9]+/(title|publisher|authors/[0-9]+|published_at|updated_at|fragments/[0-9]+/text)$"
+                  "pattern": "^/sources/[0-9]+/fragments/[0-9]+/text$"
                 },
                 "start": {
                   "type": "integer",
@@ -294,10 +349,21 @@
       "maxItems": 1000
     },
     "facts_policy": {
-      "const": "c2-facts/4"
+      "const": "c2-facts/5"
     },
     "caps_revision": {
       "const": "c2-caps/2"
+    },
+    "scope": {
+      "$ref": "evidence-v21.schema.json#/$defs/scope"
+    },
+    "reference_links": {
+      "type": "array",
+      "items": {
+        "$ref": "evidence-v21.schema.json#/$defs/reference_link"
+      },
+      "minItems": 0,
+      "maxItems": 100
     }
   },
   "required": [
@@ -307,6 +373,8 @@
     "sources",
     "fact_ledger",
     "facts_policy",
-    "caps_revision"
+    "caps_revision",
+    "scope",
+    "reference_links"
   ]
 }

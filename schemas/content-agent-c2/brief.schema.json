@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "cyberdat-content-worker-brief/2.0"
+      "const": "cyberdat-content-worker-brief/2.1"
     },
     "derived_from_schema": {
       "const": "cyberdat-content-brief/2"
@@ -34,6 +34,7 @@
     "allowed_format": {
       "enum": [
         "news_brief",
+        "news_explained",
         "bounded_vulnerability_metadata_analysis",
         "human_scoped_analysis"
       ]
@@ -59,11 +60,20 @@
       ]
     },
     "required_sections": {
-      "const": [
-        "confirmed_facts",
-        "technical_analysis",
-        "recommendations",
-        "uncertainties"
+      "enum": [
+        [
+          "confirmed_facts",
+          "technical_analysis",
+          "recommendations",
+          "uncertainties"
+        ],
+        [
+          "what_happened",
+          "in_practice",
+          "who_is_affected",
+          "what_to_do",
+          "uncertainties"
+        ]
       ]
     },
     "policy": {
@@ -101,6 +111,16 @@
         "no_new_facts",
         "illustration_enabled"
       ]
+    },
+    "target": {
+      "anyOf": [
+        {
+          "$ref": "evidence-v21.schema.json#/$defs/target"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "required": [
@@ -113,6 +133,68 @@
     "allowed_format",
     "gate",
     "required_sections",
-    "policy"
+    "policy",
+    "target"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "allowed_format": {
+            "const": "news_explained"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "article_type": {
+            "const": "news"
+          },
+          "target": {
+            "$ref": "evidence-v21.schema.json#/$defs/target"
+          },
+          "required_sections": {
+            "const": [
+              "what_happened",
+              "in_practice",
+              "who_is_affected",
+              "what_to_do",
+              "uncertainties"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "required_sections": {
+            "const": [
+              "confirmed_facts",
+              "technical_analysis",
+              "recommendations",
+              "uncertainties"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "article_type": {
+            "enum": [
+              "news",
+              "vulnerability"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "$ref": "evidence-v21.schema.json#/$defs/target"
+          }
+        }
+      }
+    }
   ]
 }

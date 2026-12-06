@@ -4,7 +4,7 @@ Documents/schemas only in this branch; **nothing in this document authorizes imp
 
 ## Codex — VPS, estimated2–4 working days after approval
 
-1. Implement five v2 routes and explicit2.0 negotiation without changing v1/mock behavior. Consume these schemas with offline references and asserted formats; enforce duplicate names, byte/depth/text limits before expensive work.
+1. Implement five v2 routes and explicit2.1 negotiation without changing v1/mock behavior. Consume these schemas with offline references and asserted formats; enforce duplicate names, byte/depth/text limits before expensive work.
 2. Add operator-managed scoped verifier metadata,90-day rotation/revoke, separate Basic worker account and exact path scope. No shared admin credential or staging HTTP exception. Exercise revocation/commit ordering; do not weaken staging safety.
 3. Project existing brief/2 into versioned worker brief; freeze evidence/source/enrichment hashes and validated facts ledger. Preserve sufficient-scope gate and human selection; unsupported deep-analysis jobs remain blocked.
 4. Reuse transaction/unique/lease primitives with additive v2 execution/block-reason/ack/provenance data. Implement one-job-per-worker,180/45/900 lease, max3 attempts, bounded expiry recovery, pause/drain and truthful needs-review UI. Do not overwrite immutable v1 history.
@@ -15,7 +15,7 @@ Documents/schemas only in this branch; **nothing in this document authorizes imp
 
 1. Implement outbound-only polling/status/lease loop with one job and nonoverlapping requests. HTTPS trust/exact-origin/no-proxy/no-redirect rules, Basic plus token from Windows Credential Manager; no public Ollama port/tunnel.
 2. Validate job schema/hash/ledger/policy and local model/digest before inference. Call loopback Ollama using structured JSON format, pinned parameters and bounded3-stage pipeline; at most one approved fallback, no automatic downloads.
-3. Run identical deterministic c2-facts/4 and schemas before complete, independent of model “self-check”. Preserve source/span bindings. Invalid output goes to bounded fail, never to complete or WP posts.
+3. Run identical deterministic c2-facts/5 and schemas before complete, independent of model “self-check”. Preserve source/span bindings. Invalid output goes to bounded fail, never to complete or WP posts.
 4. Send actual per-call provenance/token availability; no raw prompts/responses to VPS. Implement encrypted/private crash-safe spool with stable submission, heartbeat during calls and final reconciliation after restart; no new generation after lost ack.
 5. Keep prompts/raw responses only on PC for30days from creation, automatic cleanup without age reset; secrets in vault never in artifacts. Fail safely on insecure ACL/storage, full disk, stale lease, revoked key or transport exhaustion.
 
@@ -46,7 +46,7 @@ Documents/schemas only in this branch; **nothing in this document authorizes imp
 
 All `includes/` rows are relative to wp-content/plugins/cyberdat-content/. Current claim restricts is_test=1 (store.php:35–37) and quality requires mock (contracts.php:28). Real C2 must use separate v2 eligibility/quality, not remove these v1 safeguards. Additive execution/block metadata is needed; existing four queue tables and two evidence tables do not already implement every v2 field. Document sections project to a new versioned real document, never replace old document JSON. No general architecture rewrite or Research schema change is implied.
 
-## Joint pilot — later separate permission
+## Historical v2.0 joint-pilot plan — not batch-2 authorization
 
 Use **24 actual human-selected cards**, within the owner's20–30 range:12 supported news and12 supported bounded vulnerability briefs, diverse publishers and evidence lengths. If24 genuinely sufficient cards are unavailable, stop as PARTIAL instead of bypassing gate or inventing data. Do not force paper/threat/AI deep analysis past the present gate. A separate wider-scope acceptance can follow improved evidence support.
 
@@ -59,4 +59,17 @@ Use **24 actual human-selected cards**, within the owner's20–30 range:12 suppo
 
 ## Remaining operational inputs
 
-No unresolved wire fields or arbitrary implementer choices are left for2.0. Before runtime, owner/operator must provide actual approved model digests, worker ID/credential delivery and permission to create the worker-only Basic account. VPS editorial-history retention beyond existing hard capacity remains an explicit future decision; this contract preserves history and stops safely at capacity. The owner-approved c2-facts/4 lexical/entity rules and c2-caps/2 must be implemented identically before the pilot; if the owner requires unlimited natural-language semantic guarantees, real generation must remain blocked. None of these inputs is fabricated here.
+No unresolved wire fields or arbitrary implementer choices are left for2.0. Before runtime, owner/operator must provide actual approved model digests, worker ID/credential delivery and permission to create the worker-only Basic account. VPS editorial-history retention beyond existing hard capacity remains an explicit future decision; this contract preserves history and stops safely at capacity. The owner-approved c2-facts/5 lexical/entity rules and c2-caps/2 must be implemented identically before the pilot; if the owner requires unlimited natural-language semantic guarantees, real generation must remain blocked. None of these inputs is fabricated here.
+
+
+## v2.1 / batch-2 superseding work split — review only
+
+The old 24-card pilot above is historical planning, not authorization for batch2. No new task, claim, model call or deployment follows automatically from this document. The owner/planner first review this contract.
+
+Codex VPS: C2-only pre-freeze scoped evidence/audit, safe KEV/NVD links, bounded allowlisted vendor enrichment, pinned detector integration, recomputed gate/offsets/hashes, source-role attribution checks, schemas and all-field c2-facts/5. Reuse existing queue/transactions/auth/lease/idempotency and human approval. No Research collector or DB change, no Tools/theme/staging-safety modification. Any necessary runtime dependency/network permission requires a separately approved implementation/deployment plan.
+
+Claude Code PC: 2.1/c2-facts/5 negotiation, new schema registry, lead + five-section explained template, mandatory prompt attribution, illustrative label with no new facts, complete field/binding validation, no browsing, honest references and notifications derived from the target (not every ledger entity). Preserve proven credentials/heartbeat/provenance/spool behavior.
+
+Research/ChatGPT: optional separate future source-structure/metadata improvements only; never filter the shared Research index down to one article or alter collector schedules for C2. Owner reviews target associations, vendor-domain additions (notably www.drupal.org), both implementations, later installation and an explicitly sized next pilot. No dates/effort promise is inferred from old C2 estimates for the enrichment adapters.
+
+Shared future acceptance: all290 facts, schema-positive/negative cases, both eight-message cycles/hashes, scope and retrieval decision tables; real detector parity on a pinned artifact; isolated source parsers/SSRF/redirect/timeout/size failures; multilingual/multi-CVE structured inputs; no foreign fact or annotation in ledger; exact source offsets and job hashes; no model-supplied evidence expansion; negative attribution and in_practice checks; old v1/C2 regressions. Real-source retrieval and article-quality acceptance remain UNVERIFIED in this documents-only task.
