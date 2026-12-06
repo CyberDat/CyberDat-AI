@@ -17,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import FACTS_POLICY, WORKER_VERSION, facts
+from . import FACTS_POLICY, PROTOCOL, WORKER_VERSION, facts
 from .ollama import Ollama
 from .schemas import Schemas
 from .storage import Store, StorageError
@@ -215,8 +215,8 @@ def cmd_run(a):
 def refused(e):
     """One line for a VPS refusal at startup (no traceback)."""
     if e.code == 'UNSUPPORTED_PROTOCOL':
-        return ('VPS %s UNSUPPORTED_PROTOCOL: the VPS does not offer protocol 2.0 with %s; install the VPS version of the '
-                'same contract before starting this worker' % (e.status, FACTS_POLICY))
+        return ('VPS %s UNSUPPORTED_PROTOCOL: the VPS does not offer protocol %s with %s; install the VPS version of the '
+                'same contract before starting this worker' % (e.status, PROTOCOL, FACTS_POLICY))
     return 'VPS %s %s' % (e.status, e.code)
 
 
@@ -240,6 +240,14 @@ def cmd_serve(a):
     runner = StepRunner(w, notifier=notifier, queue_link=queue_url(c['origin']))
     try:
         runner.startup()
+    except ApiError as e:
+        if e.code != 'UNSUPPORTED_PROTOCOL':
+            print('STOPPED: ' + refused(e))
+            return 2
+        # the VPS is not on this contract yet: keep the local step API up so that n8n gets a clear error (and Telegram
+        # via notify_error); nothing is claimed; startup is retried before the next VPS step
+        runner.needs_startup = True
+        print('WAITING: ' + refused(e))
     except Stop as e:
         print('STOPPED: ' + e.reason)
         return 2

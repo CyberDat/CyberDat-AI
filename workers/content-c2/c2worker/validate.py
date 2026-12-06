@@ -5,8 +5,9 @@ Check order: input/hash integrity -> source/gate -> model/provenance -> text saf
 """
 import datetime
 import re
+import urllib.parse
 
-from . import facts
+from . import attribution, facts
 from .jsonutil import jcs_bytes, sha256_jcs
 
 JOB_LIMIT = 240000
@@ -73,6 +74,21 @@ def verify_snapshot(snap, scanner):
             need(located, 'INPUT_CHANGED')
         except facts.FactRejected:
             raise Invalid('INPUT_CHANGED')
+    links = snap['reference_links']
+    need(len({r['id'] for r in links}) == len(links), 'INPUT_CHANGED')
+    by_id = {s['id']: s for s in srcs}
+    for r in links:
+        # a reference link is a pointer, never evidence: only a received link names its bulletin source (same host)
+        need(r['source_id'] in by_id, 'INPUT_CHANGED')
+        if r['retrieval'] == 'received':
+            b = by_id.get(r['bulletin_source_id'])
+            need(b is not None and b['role'] == 'vendor_advisory' and b['vendor_bulletin'] is not None, 'INPUT_CHANGED')
+            need(urllib.parse.urlsplit(b['vendor_bulletin']['final_url']).hostname == urllib.parse.urlsplit(r['url']).hostname, 'INPUT_CHANGED')
+        else:
+            need(r['bulletin_source_id'] is None, 'INPUT_CHANGED')
+    for f in ledger:
+        for loc in f['locations']:   # v2.1: facts come only from topic-selected fragments
+            need(re.fullmatch(r'/sources/[0-9]+/fragments/[0-9]+/text', loc['pointer']) is not None, 'INPUT_CHANGED')
     return True
 
 
@@ -84,6 +100,11 @@ def validate_job(job, schemas, scanner):
     need(sha256_jcs(inp) == job['input_sha256'], 'INPUT_CHANGED')
     verify_snapshot(inp['evidence_snapshot'], scanner)
     need(job['lease']['attempt'] >= 1, 'INVALID_SCHEMA')
+    brief, snap = inp['brief'], inp['evidence_snapshot']
+    # v2.1: the target keys select evidence; brief and snapshot scope must name the same target
+    need(brief['target'] == snap['scope']['target'], 'INPUT_CHANGED')
+    if brief['allowed_format'] == 'news_explained':
+        need(brief['article_type'] == 'news' and any(s['role'] == 'vendor_advisory' for s in snap['sources']), 'EVIDENCE_INSUFFICIENT')
     # subject/guidance are instructions; their factual values must already be in the snapshot ledger
     ledger = inp['evidence_snapshot']['fact_ledger']
     for text in [inp['brief']['subject']] + inp['brief']['editorial_guidance']:
@@ -178,12 +199,24 @@ def validate_result(result, job, schemas, scanner, secrets=()):
     check_provenance(result['provenance'], job)
     need('\n' not in doc['title'] and '\t' not in doc['title'], 'ACTIVE_CONTENT')
     need(credentials_absent(result, secrets), 'CREDENTIAL_LIKE_TEXT')
+    brief = inp['brief']
+    need(doc['format'] == brief['allowed_format'], 'EVIDENCE_INSUFFICIENT')
+    need([s['id'] for s in doc['sections']] == brief['required_sections'], 'EVIDENCE_INSUFFICIENT')
     try:
         facts.check_document(scanner, doc, inp['evidence_snapshot']['fact_ledger'])
     except facts.FactRejected as e:
         raise Invalid(e.code)
     check_references(doc, inp['evidence_snapshot'])
+    try:
+        attribution.check(doc, inp['evidence_snapshot'])
+    except attribution.AttributionRejected:
+        raise Invalid('EVIDENCE_INSUFFICIENT_ATTRIBUTION')
     return True
+
+
+def wire_code(code):
+    """Local code -> contract error code (EVIDENCE_INSUFFICIENT_ATTRIBUTION is the local name of a failed attribution)."""
+    return 'EVIDENCE_INSUFFICIENT' if code == 'EVIDENCE_INSUFFICIENT_ATTRIBUTION' else code
 
 
 def to_fail_code(code):

@@ -40,8 +40,9 @@ def cmd_mock(a):
         import cards
         from c2worker.ollama import Ollama
         pins = {m: d for m, d in Ollama().digests().items() if m in ('gemma4:31b', 'qwen3.8:27b')}
-        for i, card in enumerate(cards.CARDS[:a.count]):
-            mock.add_job(cards.build_input(card, i + 1, helpers.SCANNER, pins))
+        built = [x for x in (cards.build_input(c, i + 1, helpers.SCANNER, pins) for i, c in enumerate(cards.CARDS)) if x]
+        for inp in built[:a.count]:
+            mock.add_job(inp)
     else:
         for jid in range(1, a.count + 1):
             mock.add_job(helpers.cycle_input(jid))

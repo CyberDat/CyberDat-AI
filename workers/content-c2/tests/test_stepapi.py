@@ -529,6 +529,10 @@ def digest_input(job_id=1, subject='CVE-2099-55502'):
             snap['fact_ledger'].append({'id': 'F%d' % n, 'kind': kind, 'canonical': cve if kind == 'cve' else facts.alias_key(raw),
                                         'aliases': [raw], 'name_type': ntype,
                                         'locations': [{'source_id': 'S1', 'pointer': ptr, 'start': a, 'end': a + len(raw)}]})
+    if subject.startswith('CVE-'):
+        # v2.1: the reviewed target of the job (brief.target == snapshot.scope.target)
+        target = {'cve': subject, 'product': 'Acmeflow Gateway', 'vendor': 'Acmeflow Systems'}
+        inp['brief']['target'] = snap['scope']['target'] = target
     inp['evidence_sha256'] = sha256_jcs(snap)
     return inp
 
@@ -542,7 +546,8 @@ class NotifyMainCve(unittest.TestCase):
         from c2worker.vault import Secret
         inp = digest_input(1)
         self.assertEqual(telegram.job_facts({'input': inp}),
-                         {'cve': ['CVE-2099-55502'], 'vendor': ['Acmeflow Systems'], 'product': ['Acmeflow Gateway']})
+                         {'cve': ['CVE-2099-55502'], 'vendor': ['Acmeflow Systems'], 'product': ['Acmeflow Gateway'],
+                          'format': 'news_brief', 'link_only': 0})
         env = Env(jobs=(), job_inputs=[inp])
         tg = FakeTelegram()
         s = Steps(env)
@@ -567,6 +572,7 @@ class NotifyMainCve(unittest.TestCase):
     def test_main_cve_without_subject_is_the_most_cited(self):
         from c2worker import telegram
         inp = digest_input(1, subject='VectorGate advisory')
+        inp['brief']['target'] = None      # a job without a v2.1 target (older contract): ledger fallback
         self.assertEqual(telegram.job_facts({'input': inp}),
                          {'cve': ['CVE-2026-12345'], 'vendor': ['Northstar Labs'], 'product': ['VectorGate']})
 

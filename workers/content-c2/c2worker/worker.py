@@ -1,9 +1,9 @@
-"""Worker loop for protocol 2.0 (PROTOCOL-v2 sections 3-5, 8, 10; WORK-SPLIT PC items 1-5).
+"""Worker loop for protocol 2.1 (PROTOCOL-v2 sections 3-5, 8, 10; WORK-SPLIT PC items 1-5).
 
 startup: journal cleanup -> spool reconciliation (resend the saved complete/fail, never regenerate) -> status
 idle: claim (fresh claim_id per logical claim) with a status at least every 60 s; obey control.mode and poll_after_seconds
 job: validate job + local model digests -> heartbeat thread every 45 s during all work -> plan/draft/verify ->
-     local checks (schemas + c2-facts/4 + c2-caps/2 + provenance + credentials) -> spool -> complete (or fail)
+     local checks (schemas + c2-facts/5 + c2-caps/2 + provenance + credentials) -> spool -> complete (or fail)
 """
 import datetime
 import logging
@@ -58,7 +58,7 @@ class Heartbeat(threading.Thread):
             if self.w.clock() >= self.expires_local - 2:
                 self._abort('LEASE_EXPIRED_LOCALLY')
                 return
-            body = {'schema': 'cyberdat-content-heartbeat-request/2.0', 'protocol': PROTOCOL, 'request_id': rid(),
+            body = {'schema': 'cyberdat-content-heartbeat-request/2.1', 'protocol': PROTOCOL, 'request_id': rid(),
                     'identity': self.identity, 'phase': self.phase}
             try:
                 r = self.w.transport.call('heartbeat', body, budget_seconds=max(1, self.expires_local - self.w.clock() - 2))
@@ -120,11 +120,11 @@ class Worker:
         self.control = control
 
     def capabilities(self):
-        return {'protocols': ['2.0'], 'facts_policies': [FACTS_POLICY], 'models': MODELS}
+        return {'protocols': [PROTOCOL], 'facts_policies': [FACTS_POLICY], 'models': MODELS}
 
     # ---------------------------------------------------------------- routes
     def status(self, current_job_id=None):
-        body = {'schema': 'cyberdat-content-status-request/2.0', 'protocol': PROTOCOL, 'request_id': rid(),
+        body = {'schema': 'cyberdat-content-status-request/2.1', 'protocol': PROTOCOL, 'request_id': rid(),
                 'worker_version': WORKER_VERSION, 'capabilities': self.capabilities(), 'current_job_id': current_job_id}
         r = self.transport.call('status', body)
         self.skew = self.clock() - parse_utc(r['server_time'])
@@ -139,7 +139,7 @@ class Worker:
         if self.claim_id is None:
             self.claim_id = rid()
             self._claim_request_id = rid()
-        body = {'schema': 'cyberdat-content-claim-request/2.0', 'protocol': PROTOCOL, 'request_id': self._claim_request_id,
+        body = {'schema': 'cyberdat-content-claim-request/2.1', 'protocol': PROTOCOL, 'request_id': self._claim_request_id,
                 'claim_id': self.claim_id, 'capabilities': self.capabilities()}
         r = self.transport.call('claim', body)
         self.claim_id = None  # the logical claim is answered; the next poll uses a new claim_id
@@ -179,7 +179,7 @@ class Worker:
         return ack
 
     def _fail_body(self, identity, code, stage, retryable):
-        return {'schema': 'cyberdat-content-fail-request/2.0', 'protocol': PROTOCOL, 'request_id': rid(),
+        return {'schema': 'cyberdat-content-fail-request/2.1', 'protocol': PROTOCOL, 'request_id': rid(),
                 'identity': identity, 'failure_id': rid(), 'failure': {'code': code, 'stage': stage, 'retryable': retryable}}
 
     # ---------------------------------------------------------------- job phases
@@ -236,8 +236,8 @@ class Worker:
         return ('generated', (doc, prov, diag))
 
     def local_checks(self, job, identity, doc, prov, diag):
-        """Schemas + c2-facts/4 + provenance + credentials on the proposed result. Returns ('complete'|'fail', body)."""
-        result = {'schema': 'cyberdat-content-result/2.0', 'input_sha256': job['input_sha256'],
+        """Schemas + c2-facts/5 + provenance + credentials on the proposed result. Returns ('complete'|'fail', body)."""
+        result = {'schema': 'cyberdat-content-result/2.1', 'input_sha256': job['input_sha256'],
                   'evidence_sha256': job['input']['evidence_sha256'], 'document': doc, 'provenance': prov,
                   'local_checks': dict(LOCAL_CHECK_TRUE)}
         secrets = self.transport.secrets() + [job['lease']['lease_token']]
@@ -246,7 +246,7 @@ class Worker:
         except validate.Invalid as e:
             self.event('local_check_failed', code=e.code)
             return ('fail', self._fail_body(identity, validate.to_fail_code(e.code), 'submitting', False))
-        body = {'schema': 'cyberdat-content-complete-request/2.0', 'protocol': PROTOCOL, 'request_id': rid(),
+        body = {'schema': 'cyberdat-content-complete-request/2.1', 'protocol': PROTOCOL, 'request_id': rid(),
                 'identity': identity, 'submission_id': rid(), 'result': result}
         if not self.schemas.is_valid('complete.schema.json#/$defs/request', body):
             return ('fail', self._fail_body(identity, 'LOCAL_SCHEMA_FAILED', 'submitting', False))

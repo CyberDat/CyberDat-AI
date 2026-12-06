@@ -1,9 +1,12 @@
 # Content Agent C2 worker (PC side)
 
 Implements the PC part of `docs/content-agent-c2/WORK-SPLIT.md` against contract commit
-`3a485d743bbcfe3ebc8438f906d5664129cf2c78` (protocol 2.0, facts policy c2-facts/4, caps c2-caps/2, prompts c2-prompts/1).
-A VPS that still offers only c2-facts/3 is refused (fail closed); the prompt text is revision 2 under the wire value c2-prompts/1,
-which is a const of the contract.
+`ff68453142f2f4f77b9017ac72202da31b5e263c` (protocol 2.1, facts policy c2-facts/5, caps c2-caps/2, prompts c2-prompts/1,
+vendor domains c2-vendor-domains/2). A VPS that offers only protocol 2.0 / c2-facts/4 is refused (fail closed; `serve` keeps
+running and prints `WAITING` until the VPS offers 2.1); the prompt text is revision 3 under the wire value c2-prompts/1, which
+is a const of the contract.
+The vendor host allowlist and the Microsoft JSON adapter are VPS enrichment (per-environment configuration); the worker does
+not fetch anything and does not re-apply the host list (the contract's own explained cycle uses `example.invalid`).
 Not connected to any VPS. The staging profile exists but needs owner-provisioned credentials (below).
 
 ## Layout
@@ -12,11 +15,12 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 |---|---|
 | `c2worker/jsonutil.py` | strict JSON (no BOM, duplicate names, NaN, surrogates, depth > 32), RFC 8785 JCS, hashes |
 | `c2worker/schemas.py` | local draft 2020-12 registry, asserted formats, schema files pinned to the contract commit (`contract-pin.json`) |
-| `c2worker/facts.py` | c2-facts/4 scanner (Unicode 15.1, NFC comparison copy with code-point map, ASCII folding; longest ledger alias first, no glued names, then chains, caps, markers); builds fact bindings |
-| `c2worker/validate.py` | job checks (hashes, ledger re-verification, invariants) and result checks (model policy, provenance, credentials, facts, references) |
+| `c2worker/facts.py` | c2-facts/5 scanner (Unicode 15.1; list prefixes `- `, `* `, `N. ` are syntax, replaced by a same-length sentinel before the NFC comparison copy with code-point map; ASCII folding; longest ledger alias first, no glued names, then chains, caps, markers); builds fact bindings |
+| `c2worker/validate.py` | job checks (hashes, ledger re-verification, fragment-only ledger, reference links, brief target = scope target, gate) and result checks (model policy, provenance, credentials, facts, references, format and sections of the brief, attributions) |
+| `c2worker/attribution.py` | v2.1 claim attribution built by code: exploitation -> CISA KEV, affected versions / fix / workaround -> received vendor bulletin, description -> NVD or bulletin; a lexical guard (not semantic entailment), failures are `EVIDENCE_INSUFFICIENT` on the wire |
 | `c2worker/transport.py` | outbound HTTPS client for the five routes: exact origin, no proxy/redirect, TLS >= 1.2, retries, 429/503 Retry-After, 20/min |
 | `c2worker/ollama.py` | loopback-only Ollama (127.0.0.1:11434), structured JSON via `format`, no pull, one model in VRAM |
-| `c2worker/prompts.py` | c2-prompts/1, text revision 2: rules mirroring c2-facts/4, sources cited by type (checked phrases), no glued names or retold titles, UNKNOWN_NAME findings with the whole chain and matching ledger names; evidence as escaped untrusted JSON block |
+| `c2worker/prompts.py` | c2-prompts/1, text revision 3: news_brief and news_explained ("Illustration: " label, the six frozen guidance lines verbatim), rules mirroring c2-facts/5 (list items), sources cited by role at most once per section (no "according to" in every line), versions only from the bulletin; verify findings name the cause (marker, verb + name at line start, glued name, unlisted acronym, chain); evidence as escaped untrusted JSON block (fragments only) |
 | `c2worker/pipeline.py` | plan -> draft -> verify, at most one fallback restart on the backup, provenance per call |
 | `c2worker/worker.py` | status/claim loop, heartbeat thread (45 s), pause/drain, spool replay, failure handling; job phases (begin, check, generate, local checks, finish) shared by both modes |
 | `c2worker/telegram.py` | outbound-only Telegram Bot API (sendMessage; one getUpdates for the chat id); token from the vault, never logged |
@@ -24,7 +28,7 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `c2worker/storage.py`, `vault.py` | owner-only ACL, DPAPI-encrypted spool and 30-day journal, Windows Credential Manager (read only) |
 | `c2mock/server.py` | local mock of the VPS routes (127.0.0.1) for tests |
 | `tests/` | contract vectors, full cycle, resilience, checker behaviour (`python -X utf8 -B -m unittest discover -s tests`) |
-| `e2e/` | synthetic cards (five base, five long-name c2-facts/4) and the end-to-end runner with real Ollama: `run_e2e.py <out> [base\|facts4] [frozen-input.json ...]`; a frozen job input exported locally is re-projected with the c2-facts/4 name completion (outputs only outside the repository) |
+| `e2e/` | synthetic v2.1 cards (five base, five long-name) and the end-to-end runner with real Ollama: `run_e2e.py <out> [base\|facts4\|spec.json] [frozen-input.json ...]`; a local card spec (for example pilot evidence plus synthetic bulletin fixtures) builds news_explained / news_brief jobs (outputs only outside the repository) |
 | `tools/diff_vps_php.py` | differential check against the VPS PHP checker (run in the pinned offline PHP image) |
 | `n8n/content-c2.workflow.json`, `n8n/README.md` | n8n scenario (import) and the owner's instructions (Russian) |
 | `e2e/n8n_harness.py` | test bench for the n8n scenario: mock VPS with a control port + worker in step mode |

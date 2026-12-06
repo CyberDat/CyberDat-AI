@@ -122,8 +122,8 @@ class MockVPS:
     # ---------------------------------------------------------------- routes
     def route_status(self, body):
         a = self._active()
-        return {'schema': 'cyberdat-content-status-response/2.0', 'protocol': '2.0', 'request_id': body['request_id'],
-                'server_time': utc(self.now()), 'supported_protocols': ['2.0'], 'facts_policy': 'c2-facts/4',
+        return {'schema': 'cyberdat-content-status-response/2.1', 'protocol': '2.1', 'request_id': body['request_id'],
+                'server_time': utc(self.now()), 'supported_protocols': ['2.1'], 'facts_policy': 'c2-facts/5',
                 'control': dict(self.control), 'worker_last_seen': utc(self.now()), 'key_expires_at': utc(self.key_expires),
                 'current_lease': None if a is None else {'job_id': a['input']['job_id'], 'lease_id': a['lease']['lease_id'], 'expires_at': utc(a['lease']['expires'])}}
 
@@ -144,7 +144,7 @@ class MockVPS:
         self._recover()
         if self._active():
             raise Refuse('ACTIVE_JOB_EXISTS')
-        resp = {'schema': 'cyberdat-content-claim-response/2.0', 'protocol': '2.0', 'request_id': body['request_id'],
+        resp = {'schema': 'cyberdat-content-claim-response/2.1', 'protocol': '2.1', 'request_id': body['request_id'],
                 'control': dict(self.control), 'job': None}
         chosen = None
         if self.control['mode'] == 'running':
@@ -158,7 +158,7 @@ class MockVPS:
             lease = {'lease_id': str(__import__('uuid').uuid4()), 'token': pysecrets.token_hex(32), 'attempt': chosen['attempts'] + 1,
                      'issued': now, 'expires': now + 180, 'deadline': now + 900}
             chosen['lease'], chosen['state'] = lease, 'processing'
-            resp['job'] = {'schema': 'cyberdat-content-job/2.0', 'protocol': '2.0', 'input': chosen['input'],
+            resp['job'] = {'schema': 'cyberdat-content-job/2.1', 'protocol': '2.1', 'input': chosen['input'],
                            'input_sha256': chosen['input_sha256'],
                            'lease': {'lease_id': lease['lease_id'], 'lease_token': lease['token'], 'attempt': lease['attempt'],
                                      'issued_at': utc(now), 'expires_at': utc(lease['expires']),
@@ -172,7 +172,7 @@ class MockVPS:
         j = self._identity_job(body['identity'])
         ls = j['lease']
         ls['expires'] = min(self.now() + 180, ls['deadline'])
-        resp = {'schema': 'cyberdat-content-heartbeat-response/2.0', 'protocol': '2.0', 'request_id': body['request_id'],
+        resp = {'schema': 'cyberdat-content-heartbeat-response/2.1', 'protocol': '2.1', 'request_id': body['request_id'],
                 'lease_id': ls['lease_id'], 'expires_at': utc(ls['expires']), 'attempt_deadline': utc(ls['deadline']),
                 'control': dict(self.control)}
         self.hb_receipts[body['request_id']] = resp
@@ -192,7 +192,8 @@ class MockVPS:
         try:
             validate.validate_result(body['result'], job, self.schemas, self.scanner, [self._token, j['lease']['token']])
         except validate.Invalid as e:
-            raise Refuse(e.code if e.code in CONTENT_CODES or e.code in STATUS else 'INVALID_SCHEMA')
+            code = validate.wire_code(e.code)
+            raise Refuse(code if code in CONTENT_CODES or code in STATUS else 'INVALID_SCHEMA')
         received = self.now()
         if abs(validate.parse_utc(body['result']['provenance']['completed_at']).timestamp() - received) > 300:
             raise Refuse('INVALID_PROVENANCE')
@@ -200,10 +201,10 @@ class MockVPS:
             raise Refuse('CAPACITY_UNAVAILABLE')
         j['versions'].append({'result_sha256': rhash, 'document': body['result']['document'], 'provenance': body['result']['provenance']})
         j['state'], j['lease'], j['attempts'] = 'draft_ready', None, ident['attempt']
-        ack = {'schema': 'cyberdat-content-complete-response/2.0', 'protocol': '2.0', 'request_id': body['request_id'],
+        ack = {'schema': 'cyberdat-content-complete-response/2.1', 'protocol': '2.1', 'request_id': body['request_id'],
                'job_id': ident['job_id'], 'submission_id': sub, 'version': len(j['versions']), 'result_sha256': rhash,
                'state': 'draft_ready', 'idempotent': False,
-               'server_checks': {'policy': 'c2-facts/4', 'schema_valid': True, 'input_hash_match': True, 'facts_valid': True,
+               'server_checks': {'policy': 'c2-facts/5', 'schema_valid': True, 'input_hash_match': True, 'facts_valid': True,
                                  'no_active_content': True, 'credentials_absent': True, 'violations': []}}
         j['submissions'][sub] = {'result_sha256': rhash, 'identity': ident, 'ack': ack}
         return ack
@@ -227,7 +228,7 @@ class MockVPS:
         else:
             j['disposition'], j['next_attempt_at'] = 'needs_human_review', None
             disp, nxt = 'needs_human_review', None
-        ack = {'schema': 'cyberdat-content-fail-response/2.0', 'protocol': '2.0', 'request_id': body['request_id'],
+        ack = {'schema': 'cyberdat-content-fail-response/2.1', 'protocol': '2.1', 'request_id': body['request_id'],
                'job_id': ident['job_id'], 'state': 'queued', 'attempts_used': n, 'disposition': disp,
                'next_attempt_at': nxt, 'idempotent': False}
         j['failures'][fid] = {'hash': fhash, 'ack': ack}
@@ -264,7 +265,7 @@ class MockVPS:
                 return self._error('RATE_LIMITED', None)
             if len(raw) > 65000:
                 return self._error('REQUEST_TOO_LARGE', None)
-            if headers.get('X-CyberDat-Protocol') != '2.0':
+            if headers.get('X-CyberDat-Protocol') != '2.1':
                 return self._error('UNSUPPORTED_PROTOCOL', None)
             ctype = (headers.get('Content-Type') or '').lower().replace(' ', '')
             if ctype not in ('application/json', 'application/json;charset=utf-8'):
@@ -274,7 +275,7 @@ class MockVPS:
             except JSONRejected:
                 return self._error('INVALID_JSON', None)
             req_id = body.get('request_id') if isinstance(body, dict) and isinstance(body.get('request_id'), str) else None
-            if isinstance(body, dict) and body.get('protocol') != '2.0':
+            if isinstance(body, dict) and body.get('protocol') != '2.1':
                 return self._error('UNSUPPORTED_PROTOCOL', None)
             if not self.schemas.is_valid(route + '.schema.json#/$defs/request', body):
                 return self._error('INVALID_SCHEMA', None)
@@ -291,7 +292,7 @@ class MockVPS:
 
     def _headers(self):
         return {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
-                'X-Robots-Tag': 'noindex, nofollow', 'X-CyberDat-Protocol': '2.0'}
+                'X-Robots-Tag': 'noindex, nofollow', 'X-CyberDat-Protocol': '2.1'}
 
     def _edge401(self):
         self.log.append(('edge', 401, 'AUTH_REQUIRED'))
@@ -300,15 +301,15 @@ class MockVPS:
     def _error(self, code, req_id, extra=None):
         st = STATUS.get(code, 422)
         retry = 60 if code in ('RATE_LIMITED', 'CAPACITY_UNAVAILABLE', 'DATABASE_UNAVAILABLE') else None
-        body = {'schema': 'cyberdat-content-error/2.0', 'protocol': '2.0', 'request_id': req_id,
+        body = {'schema': 'cyberdat-content-error/2.1', 'protocol': '2.1', 'request_id': req_id,
                 'error': {'code': code, 'message': MESSAGES.get(code, 'Content validation failed.'),
                           'retryable': retry is not None, 'retry_after_seconds': retry}}
         h = self._headers()
         if retry:
             h['Retry-After'] = str(retry)
         if code == 'UNSUPPORTED_PROTOCOL':
-            h['X-CyberDat-Supported-Protocols'] = '2.0'
-            h['X-CyberDat-Supported-Facts-Policies'] = 'c2-facts/4'
+            h['X-CyberDat-Supported-Protocols'] = '2.1'
+            h['X-CyberDat-Supported-Facts-Policies'] = 'c2-facts/5'
         h.update(extra or {})
         self.log.append(('error', st, code))
         return st, h, dumps_wire(body)

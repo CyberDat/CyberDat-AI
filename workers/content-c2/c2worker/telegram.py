@@ -157,13 +157,21 @@ def _contains(outer, inner):
 
 
 def job_facts(job):
-    """The job's MAIN CVE and its vendor and product (display aliases from the frozen ledger), for the message only.
+    """The job's MAIN CVE and its vendor and product, for the message only. v2.1 jobs: brief.target (and the format and
+    the number of reference links whose text was not retrieved). Older jobs without a target: display aliases from
+    the frozen ledger as follows.
     A snapshot may be a digest naming several CVEs and suppliers (for example a catalog announcement); only the subject
     of the job is shown. Main CVE: the CVE named in the brief subject, else the CVE cited by most sources (then the
     earliest). Names, by the first level that has one per type: named in the subject; in the line/sentence of a main
     CVE location; in the whole string of such a location; in a source title. Nested names collapse to the longest."""
     inp = job['input']
     snap = inp['evidence_snapshot']
+    target = (inp.get('brief') or {}).get('target')
+    if target:
+        # C2 v2.1: the reviewed target (brief.target == snapshot.scope.target) is the subject of the job
+        return {'cve': [clean(target['cve'], 60)], 'vendor': [clean(target['vendor'], 60)] if target.get('vendor') else [],
+                'product': [clean(target['product'], 60)], 'format': inp['brief'].get('allowed_format'),
+                'link_only': sum(1 for r in snap.get('reference_links') or [] if r.get('retrieval') != 'received')}
     ledger = snap['fact_ledger']
     subject = str((inp.get('brief') or {}).get('subject') or '')
 
@@ -212,9 +220,13 @@ def job_facts(job):
 def draft_message(job_id, version, title, facts, model, duration_ms, url):
     def j(xs):
         return ', '.join(xs) if xs else '—'
+    fmt = {'news_explained': 'новость с объяснением', 'news_brief': 'краткая новость'}.get(facts.get('format'))
+    links = facts.get('link_only') or 0
     return '\n'.join([
         '✅ Черновик готов: ' + clean(title, 200),
-        'CVE: %s · Вендор: %s · Продукт: %s' % (j(facts['cve']), j(facts['vendor']), j(facts['product'])),
+        'CVE: %s · Вендор: %s · Продукт: %s' % (j(facts['cve']), j(facts['vendor']), j(facts['product']))]
+        + (['Формат: %s' % fmt] if fmt else [])
+        + (['Ссылки без текста (не прочитаны): %d' % links] if links else []) + [
         'Проверка фактов: PASS',
         'Модель: %s · генерация %.0f с' % (clean(model or '—', 40), (duration_ms or 0) / 1000),
         'Задание #%s · версия %s' % (job_id, version if version is not None else '—'),

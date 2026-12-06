@@ -1,4 +1,4 @@
-"""Evaluate examples.fact-cases.json with this worker's checker (same case dispatch as the FACTS2-REVIEW harness)."""
+"""Evaluate examples.fact-cases.json with this worker's checker (same case dispatch as the FACTS5-REVIEW harness; lexical policy only, wire=False)."""
 import json
 from pathlib import Path
 
@@ -36,7 +36,7 @@ def evaluate_case(scanner, case, schema_dir):
         ledger = case.get('ledger', _default_ledger(schema_dir))
         if 'evidence' in case:
             ledger = [dict({'id': 'FV', 'kind': 'name'}, **case['evidence'])]
-        scanner.check_field(case['output'], ledger, case.get('bindings'), case.get('field', '/text'))
+        scanner.check_field(case['output'], ledger, case.get('bindings'), case.get('field', '/text'), wire=False)
         return 'PASS', None
     except facts.FactRejected as e:
         return 'REJECT', e.code

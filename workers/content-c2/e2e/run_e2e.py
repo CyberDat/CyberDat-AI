@@ -1,9 +1,10 @@
 """End-to-end run: real loopback Ollama (pinned local digests) against the local mock VPS.
 
-  python e2e/run_e2e.py <output dir outside the repository> [base|facts4] [frozen-job-input.json ...]
+  python e2e/run_e2e.py <output dir outside the repository> [base|facts4|spec] [cards.local.json ...]
 
-base = the five synthetic cards; facts4 = the five long-name cards (c2-facts/4). Each frozen-job-input.json (a job
-input exported locally, never committed) is added re-projected for c2-facts/4 (cards.facts4_input): same evidence.
+base = the synthetic cards with a CVE target; facts4 = the five long-name cards; spec = only the cards in the given
+local JSON files (a list of cards in the cards.py structure, kept outside the repository, e.g. pilot-like cards with
+synthetic bulletin fixtures). All inputs are C2 v2.1 (cards.build_input).
 
 Writes to the output directory only: summary.json, results.csv, rejections.csv (rule codes + excerpts, local),
 drafts/<job>.md (accepted synthetic drafts), fields.json (all final article fields, for tools/diff_vps_php.py),
@@ -24,9 +25,9 @@ sys.path.insert(0, str(ROOT / 'e2e'))
 
 import cards  # noqa: E402
 from c2mock.server import MockVPS  # noqa: E402
-from c2worker import facts, prompts  # noqa: E402
+from c2worker import facts  # noqa: E402
 from c2worker.ollama import Ollama  # noqa: E402
-from c2worker.pipeline import _clean  # noqa: E402
+from c2worker.pipeline import draft_doc  # noqa: E402
 from c2worker.schemas import Schemas  # noqa: E402
 from c2worker.storage import Store  # noqa: E402
 from c2worker.transport import Transport  # noqa: E402
@@ -59,14 +60,16 @@ def main(out, card_set='base', frozen=()):
     worker_id, key_id, token, user, basic = 'pc-e2e', str(uuid.uuid4()), secrets.token_hex(32), 'c2-worker-e2e', secrets.token_urlsafe(18)
     mock = MockVPS(schemas, scanner, worker_id, key_id, token, user, basic)
     inputs, jobs = {}, []
-    for i, card in enumerate(cards.CARDS if card_set == 'base' else cards.CARDS_FACTS4):
-        inputs[i + 1] = cards.build_input(card, i + 1, scanner, pins)
-        jobs.append((i + 1, card['type'], card['subject']))
+    chosen = {'base': cards.CARDS, 'facts4': cards.CARDS_FACTS4, 'spec': []}[card_set]
     for path in frozen:
+        chosen = chosen + json.loads(Path(path).read_text(encoding='utf-8'))
+    for card in chosen:
         jid = len(jobs) + 1
-        inputs[jid] = cards.facts4_input(json.loads(Path(path).read_text(encoding='utf-8')), jid, scanner)
-        b = inputs[jid]['brief']
-        jobs.append((jid, b['article_type'], b['subject'] + ' (frozen evidence, c2-facts/4 ledger)'))
+        inp = cards.build_input(card, jid, scanner, pins)
+        if inp is None:
+            continue          # no CVE target: not a v2.1 news/vulnerability job
+        inputs[jid] = inp
+        jobs.append((jid, card['type'] + '/' + card['format'], card['subject']))
     for jid in sorted(inputs):
         mock.add_job(inputs[jid])
     origin = mock.serve()
@@ -95,8 +98,10 @@ def main(out, card_set='base', frozen=()):
         after_draft = sorted({c for _f, c in (res or {}).get('diagnostics', {}).get('after_draft', [])} |
                              {c for _f, c in (fail.detail.get('diagnostics', {}).get('after_draft', []) if fail else [])})
         final = fail.detail.get('findings', []) if fail else []
-        for field, off, code, excerpt in final:
+        for item in final:
+            field, off, code, excerpt = item[:4]
             rej.append({'job': jid, 'field': field, 'offset': off, 'code': code, 'excerpt': excerpt,
+                        'cause': item[4] if len(item) > 4 else None,
                         'plural_acronym': bool(code == 'UNKNOWN_NAME' and PLURAL_ACRONYM.match(excerpt or ''))})
         calls = prov['calls'] if prov else (fail.detail.get('calls', []) if fail else [])
         rows.append({'job': jid, 'type': ctype, 'subject': subject, 'state': j['state'],
@@ -111,7 +116,10 @@ def main(out, card_set='base', frozen=()):
             md = ['# ' + d['title'], '', d['summary'], '']
             for s in d['sections']:
                 md += ['## ' + s['id'], '', s['body'], '']
-            md += ['---', 'sources: ' + json.dumps(d['sources']), 'bindings: %d' % len(d['fact_bindings']),
+            md += ['---', 'format: ' + d['format'], 'sources: ' + json.dumps(d['sources']),
+                   'attributions: ' + json.dumps([(a['field'], a['claim'], a['source_id'], a['fragment_ids']) for a in d['attributions']]),
+                   'reference links without text: %d' % sum(1 for r in inputs[jid]['evidence_snapshot']['reference_links'] if r['retrieval'] != 'received'),
+                   'bindings: %d' % len(d['fact_bindings']),
                    'model: %s %s' % (prov['model'], prov['model_digest'])]
             (out / 'drafts' / ('job-%d.md' % jid)).write_text('\n'.join(md), encoding='utf-8')
             for f, t in facts.article_fields(d):
@@ -130,8 +138,10 @@ def main(out, card_set='base', frozen=()):
                     v = json.loads(rec['raw_response'])
                 except (TypeError, ValueError):
                     continue
-                doc = {'title': _clean(v['title'], True), 'summary': _clean(v['summary']),
-                       'sections': [{'id': s, 'body': _clean(v[s])} for s in prompts.SECTION_IDS]}
+                try:
+                    doc = draft_doc(v, inputs[jid]['brief'], inputs[jid]['evidence_snapshot']['fact_ledger'])
+                except (KeyError, TypeError):
+                    continue
                 for f, t in facts.article_fields(doc):
                     fields_dump.append({'id': 'J%d%s-rejected' % (jid, f.replace('/', '_')), 'text': t,
                                         'ledger': inputs[jid]['evidence_snapshot']['fact_ledger']})
@@ -140,7 +150,7 @@ def main(out, card_set='base', frozen=()):
         wr.writeheader()
         wr.writerows(rows)
     with open(out / 'rejections.csv', 'w', newline='', encoding='utf-8') as fh:
-        wr = csv.DictWriter(fh, fieldnames=['job', 'field', 'offset', 'code', 'excerpt', 'plural_acronym'])
+        wr = csv.DictWriter(fh, fieldnames=['job', 'field', 'offset', 'code', 'excerpt', 'cause', 'plural_acronym'])
         wr.writeheader()
         wr.writerows(rej)
     (out / 'fields.json').write_text(json.dumps(fields_dump, ensure_ascii=False, indent=1), encoding='utf-8')

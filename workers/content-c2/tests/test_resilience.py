@@ -280,7 +280,7 @@ class Credentials(unittest.TestCase):
             self.assertEqual(cm.exception.code, 'HTTP_401')
             bad = env.make_transport(token=__import__('secrets').token_hex(32))
             with self.assertRaises(AuthFailure) as cm:
-                bad.call('status', {'schema': 'cyberdat-content-status-request/2.0', 'protocol': '2.0',
+                bad.call('status', {'schema': 'cyberdat-content-status-request/2.1', 'protocol': '2.1',
                                     'request_id': '00000000-0000-4000-8000-000000000999', 'worker_version': 'x',
                                     'capabilities': env.worker.capabilities(), 'current_job_id': None})
             self.assertEqual(cm.exception.code, 'WORKER_FORBIDDEN')
@@ -375,7 +375,7 @@ class Storage(unittest.TestCase):
 
 class Validation(unittest.TestCase):
     def test_changed_snapshot_is_input_changed(self):
-        job = {'schema': 'cyberdat-content-job/2.0', 'protocol': '2.0', 'input': cycle_input(), 'input_sha256': '',
+        job = {'schema': 'cyberdat-content-job/2.1', 'protocol': '2.1', 'input': cycle_input(), 'input_sha256': '',
                'lease': {'lease_id': '00000000-0000-4000-8000-000000000003', 'lease_token': '0' * 64, 'attempt': 1,
                          'issued_at': '2026-11-28T15:00:00Z', 'expires_at': '2026-11-28T15:03:00Z',
                          'attempt_deadline': '2026-11-28T15:15:00Z', 'heartbeat_seconds': 45}}

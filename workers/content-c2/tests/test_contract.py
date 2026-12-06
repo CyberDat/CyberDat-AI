@@ -1,4 +1,5 @@
-"""Shared mandatory contract vectors (WORK-SPLIT): schema cases, cycle, hashes, semantic negatives, 245 fact vectors (c2-facts/4)."""
+"""Shared mandatory contract vectors (WORK-SPLIT v2.1): 79 schema cases, both 8-message cycles with their hashes,
+semantic negatives, 290 fact vectors (c2-facts/5) against the FACTS5-REVIEW reference, attribution decision vectors."""
 import hashlib
 import json
 import subprocess
@@ -9,20 +10,27 @@ from pathlib import Path
 
 from helpers import CAPS, CYCLE, SCANNER, SCHEMAS, cycle_input  # noqa: F401
 
-from c2worker import facts, validate, vectors
+from c2worker import attribution, facts, validate, vectors
 from c2worker.jsonutil import JSONRejected, jcs, loads_strict, sha256_jcs
 
 REPO = Path(__file__).resolve().parents[3]
-REFERENCE_SHA256 = '49c2a8c5747b76cf52558e456e5e309ec28028b957032512f8e68f042b7ce5a3'
+REFERENCE_SHA256 = '01cdca48bb8227a402deb393344f13a0e6bab3a01d3c96bafb4cc146eca79e2c'      # reference-facts5.py
+EVIDENCE_REFERENCE_SHA256 = 'bcefc7347f59f5e44856b1f9230c8093052c4ce03423022de4971d4e24c206c4'  # DOMAINS2-REVIEW decisions
+MSRC_REFERENCE_SHA256 = 'ec1663ef38ba98ae48307dc1ed2c80ad9e56e4037c578cdb05187ae23ee88cf3'      # DOMAINS2-REVIEW msrc()
+EXPLAINED = json.loads(Path(SCHEMAS.dir, 'examples.explained-cycle.json').read_text(encoding='utf-8'))
 CYCLE_REFS = {'status': 'status.schema.json#/$defs/request', 'status_response': 'status.schema.json#/$defs/response',
               'claim': 'claim.schema.json#/$defs/request', 'claim_response': 'claim.schema.json#/$defs/response',
               'heartbeat': 'heartbeat.schema.json#/$defs/request', 'heartbeat_response': 'heartbeat.schema.json#/$defs/response',
               'complete': 'complete.schema.json#/$defs/request', 'complete_response': 'complete.schema.json#/$defs/response'}
 
 
+def reference_blocks(name='FACTS5-REVIEW.md'):
+    doc = (REPO / 'docs/content-agent-c2' / name).read_text(encoding='utf-8').replace('\r\n', '\n')
+    return [b.split('\n```', 1)[0] + '\n' for b in doc.split('```python\n')[1:]]
+
+
 def reference_output():
-    doc = (REPO / 'docs/content-agent-c2/FACTS4-REVIEW.md').read_text(encoding='utf-8').replace('\r\n', '\n')
-    code = doc.split('```python\n', 1)[1].split('\n```', 1)[0] + '\n'
+    code = reference_blocks()[0]
     assert hashlib.sha256(code.encode('utf-8')).hexdigest() == REFERENCE_SHA256, 'reference script changed'
     with tempfile.TemporaryDirectory() as d:
         p = Path(d, 'reference.py')
@@ -32,22 +40,31 @@ def reference_output():
 
 
 class SchemaCases(unittest.TestCase):
-    def test_65_schema_cases(self):
+    def test_79_schema_cases(self):
         cases = json.loads(Path(SCHEMAS.dir, 'examples.schema-cases.json').read_text(encoding='utf-8'))['cases']
         valid = [c for c in cases if c['valid']]
         invalid = [c for c in cases if not c['valid']]
-        self.assertEqual((len(valid), len(invalid)), (20, 45))
-        self.assertEqual(sum(SCHEMAS.is_valid(c['schema'], c['instance']) for c in valid), 20)
-        self.assertEqual(sum(not SCHEMAS.is_valid(c['schema'], c['instance']) for c in invalid), 45)
+        self.assertEqual((len(valid), len(invalid)), (23, 56))
+        self.assertEqual([c['id'] for c in valid if not SCHEMAS.is_valid(c['schema'], c['instance'])], [])
+        self.assertEqual([c['id'] for c in invalid if SCHEMAS.is_valid(c['schema'], c['instance'])], [])
+
+    def _cycle(self, cycle, hashes):
+        self.assertEqual(sum(SCHEMAS.is_valid(ref, cycle[k]) for k, ref in CYCLE_REFS.items()), 8)
+        job = cycle['claim_response']['job']
+        got = (sha256_jcs(job['input']['evidence_snapshot']), sha256_jcs(job['input']), sha256_jcs(cycle['complete']['result']))
+        self.assertEqual(got, hashes)
+        # the hashes stored inside the messages agree with the recomputation
+        self.assertEqual((job['input']['evidence_sha256'], job['input_sha256'], cycle['complete_response']['result_sha256']), got)
+        self.assertTrue(validate.validate_job(job, SCHEMAS, SCANNER))
+        self.assertTrue(validate.validate_result(cycle['complete']['result'], job, SCHEMAS, SCANNER))
 
     def test_cycle_8_messages_and_hashes(self):
-        self.assertEqual(sum(SCHEMAS.is_valid(ref, CYCLE[k]) for k, ref in CYCLE_REFS.items()), 8)
-        job = CYCLE['claim_response']['job']
-        self.assertEqual(sha256_jcs(job['input']['evidence_snapshot']), '554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842')
-        self.assertEqual(sha256_jcs(job['input']), 'cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2')
-        self.assertEqual(sha256_jcs(CYCLE['complete']['result']), 'dd09db876cfd00b4f03309b197b42c8a1eb37eebfecdb037f2668686c3c5c73b')
-        self.assertTrue(validate.validate_job(job, SCHEMAS, SCANNER))
-        self.assertTrue(validate.validate_result(CYCLE['complete']['result'], job, SCHEMAS, SCANNER))
+        self._cycle(CYCLE, ('3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc', '05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c',
+                                    'e89c1f156a5812df642895fb6779255112cf960c10d4dddfe94a21532e9c215b'))
+
+    def test_explained_cycle_8_messages_and_hashes(self):
+        self._cycle(EXPLAINED, ('2bbfe2611734c50e106e7d71866bdb8012326a4165f14308638f1e24b578553b', '451f26c28baea17a13174e808c9c2795900013a60eddd7aacfbf3f13c11ba17e',
+                                       '04468f6248290a52f70ed612c0fa38689e293082779db014f9bf92709f4d2499'))
 
     def test_six_semantic_negatives_keep_their_codes(self):
         data = json.loads(Path(SCHEMAS.dir, 'examples.schema-cases.json').read_text(encoding='utf-8'))
@@ -59,7 +76,11 @@ class SchemaCases(unittest.TestCase):
                 if c['schema'] == 'job.schema.json':
                     validate.validate_job(c['instance'], SCHEMAS, SCANNER)
                 else:
-                    validate.validate_result(c['instance'], job, SCHEMAS, SCANNER)
+                    # contract 6e2bae8 keeps these result instances bound to the v2.0 cycle hashes (cc6933e8.../554ad218...);
+                    # the identity check is satisfied by pointing the job at them, so the later semantic step is tested
+                    j = json.loads(json.dumps(job))
+                    j['input_sha256'], j['input']['evidence_sha256'] = c['instance']['input_sha256'], c['instance']['evidence_sha256']
+                    validate.validate_result(c['instance'], j, SCHEMAS, SCANNER)
             got[c['id']] = cm.exception.code
         self.assertEqual(got, {c['id']: c['semantic_code'] for c in data['semantic_cases']})
 
@@ -80,23 +101,26 @@ class FactVectors(unittest.TestCase):
 
     def test_reference_itself(self):
         self.assertEqual(self.ref['Unicode'], '15.1.0')
-        self.assertEqual(self.ref['vector_matches'], 245)
+        self.assertEqual(self.ref['vector_matches'], 290)
+        self.assertEqual(self.ref['FAIL'], [])
 
-    def test_245_equal_to_reference(self):
+    def test_290_equal_to_reference(self):
         mine = {r['id']: (r['actual'], r['code']) for r in vectors.evaluate_all(SCHEMAS.dir)}
         ref = {r['id']: (r['actual'], r['code']) for r in self.ref['vectors']}
-        self.assertEqual(len(mine), 245)
+        self.assertEqual(len(mine), 290)
         self.assertEqual(mine, ref)
         expected = {r['id']: r['expected'] for r in self.ref['vectors']}
         self.assertEqual({k: v[0] for k, v in mine.items()}, expected)
 
     def test_cycle_fields_and_positive_documents(self):
+        ref = {c['field']: c['protected_atoms'] for c in self.ref['cycle_fields']}
         ledger = CYCLE['claim_response']['job']['input']['evidence_snapshot']['fact_ledger']
         doc = CYCLE['complete']['result']['document']
-        counts = [len(SCANNER.check_field(t, ledger, doc['fact_bindings'], f)) for f, t in facts.article_fields(doc)]
-        self.assertEqual(counts, [1, 4, 6, 0, 0, 0])
+        counts = {f: len(SCANNER.check_field(t, ledger, doc['fact_bindings'], f)) for f, t in facts.article_fields(doc)}
+        self.assertEqual(counts, ref)
         cases = json.loads(Path(SCHEMAS.dir, 'examples.schema-cases.json').read_text(encoding='utf-8'))['cases']
-        checked = 0
+        explained_ledger = EXPLAINED['claim_response']['job']['input']['evidence_snapshot']['fact_ledger']
+        checked = {}
         for c in cases:
             if not c['valid']:
                 continue
@@ -104,9 +128,19 @@ class FactVectors(unittest.TestCase):
             d = inst if c['schema'] == 'document.schema.json' else inst.get('result', inst).get('document')
             if d is None:
                 continue
-            facts.check_document(SCANNER, d, ledger)
-            checked += len(facts.article_fields(d))
-        self.assertEqual(checked, 30)
+            facts.check_document(SCANNER, d, explained_ledger if c['id'] == 'v21-explained-document' else ledger)
+            checked[c['id']] = len(facts.article_fields(d))
+        self.assertEqual(checked, {r['id']: r['fields'] for r in self.ref['schema_positive_documents']})
+        self.assertEqual(sum(checked.values()), 37)
+
+    def test_frozen_guidance_lines_pass(self):
+        from c2worker import prompts
+        ledger = CYCLE['claim_response']['job']['input']['evidence_snapshot']['fact_ledger']
+        doc = (REPO / 'docs/content-agent-c2/NEWS-FORMATS-v2.1.md').read_text(encoding='utf-8')
+        lines = [ln[2:] for ln in doc.split('## Frozen-guidance wording', 1)[1].splitlines() if ln.startswith('- ')]
+        self.assertEqual(lines, prompts.FROZEN_GUIDANCE)
+        for ln in lines:
+            SCANNER.check_field(ln, ledger)
 
     def test_caps_130_checks(self):
         ledger = CYCLE['claim_response']['job']['input']['evidence_snapshot']['fact_ledger']
@@ -119,6 +153,49 @@ class FactVectors(unittest.TestCase):
             self.assertEqual(cm.exception.code, 'UNKNOWN_NAME')
             n += 1
         self.assertEqual(n, 130)
+
+
+class AttributionVectors(unittest.TestCase):
+    """examples.evidence-cases.json (c2-vendor-domains/2: 54 cases) against the DOMAINS2-REVIEW reference (FACTS5 is
+    historical for these); its 18 attribution vectors have the worker's role table and outcome. MSRC JSON 15 cases."""
+
+    def test_role_table_and_18_vectors(self):
+        code = reference_blocks('DOMAINS2-REVIEW.md')[0]
+        self.assertEqual(hashlib.sha256(code.encode('utf-8')).hexdigest(), EVIDENCE_REFERENCE_SHA256)
+        ns = {}
+        exec(compile(code, 'reference-evidence21.py', 'exec'), ns)
+        cases = json.loads(Path(SCHEMAS.dir, 'examples.evidence-cases.json').read_text(encoding='utf-8'))['cases']
+        self.assertEqual(sum(ns['evaluate'](c) == c['expected'] for c in cases), 54)
+        self.assertEqual(len(cases), 54)
+        att = [c for c in cases if c['operation'] == 'attribution']
+        self.assertEqual(len(att), 18)
+        for c in att:
+            v = c['input']
+            mine = 'PASS' if (v['source_in_snapshot'] and v['fragment_cited'] and v['target_scope']
+                              and v['role'] in attribution.ROLES[v['claim']]
+                              and (v['role'] != 'cisa_kev' or v['active_kev'])
+                              and (v['role'] != 'vendor_advisory' or v['vendor_text_received'])
+                              and v['explicit_passage']) else 'REJECT'
+            self.assertEqual(mine, c['expected'], c['id'])
+
+    def test_msrc_15_cases(self):
+        code = reference_blocks('DOMAINS2-REVIEW.md')[1]
+        self.assertEqual(hashlib.sha256(code.encode('utf-8')).hexdigest(), MSRC_REFERENCE_SHA256)
+        ns = {}
+        exec(compile(code, 'reference-msrc.py', 'exec'), ns)
+        cases = json.loads(Path(SCHEMAS.dir, 'examples.msrc-cases.json').read_text(encoding='utf-8'))['cases']
+        self.assertEqual(len(cases), 15)
+        for c in cases:
+            self.assertEqual(ns['msrc'](c['document'], c['target_cve'], c['target_product']), c['expected'], c['id'])
+
+    def test_explained_cycle_attributions_check(self):
+        inp = EXPLAINED['claim_response']['job']['input']
+        doc = EXPLAINED['complete']['result']['document']
+        self.assertTrue(attribution.check(doc, inp['evidence_snapshot']))
+        bad = json.loads(json.dumps(doc))
+        bad['attributions'][0]['claim'] = 'exploitation'      # a vendor bulletin cannot carry exploitation
+        with self.assertRaises(attribution.AttributionRejected):
+            attribution.check(bad, inp['evidence_snapshot'])
 
 
 class JsonRules(unittest.TestCase):

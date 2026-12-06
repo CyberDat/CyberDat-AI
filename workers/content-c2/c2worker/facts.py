@@ -1,4 +1,4 @@
-"""c2-facts/4 with c2-caps/2: deterministic protected-fact membership (docs/content-agent-c2/FACT-CHECK.md).
+"""c2-facts/5 with c2-caps/2: deterministic protected-fact membership (docs/content-agent-c2/FACT-CHECK.md).
 
 Same normative rules as the VPS. Unicode 15.1.0 (Python 3.13 unicodedata) is required; NFC on a comparison copy with a
 map back to original code points; ASCII-only case folding; no NER model, no dictionary, no fuzzy matching.
@@ -12,7 +12,7 @@ import unicodedata as U
 from pathlib import Path
 
 if U.unidata_version != '15.1.0':  # pragma: no cover - environment guard
-    raise ImportError('c2-facts/4 requires Unicode 15.1.0 (Python 3.13); found ' + U.unidata_version)
+    raise ImportError('c2-facts/5 requires Unicode 15.1.0 (Python 3.13); found ' + U.unidata_version)
 
 MARKERS = frozenset({'named', 'called', 'vendor', 'company', 'product', 'researcher'})
 CONNECTORS = frozenset({'of', 'the', 'and'})
@@ -86,11 +86,14 @@ def _ws(s):
     return bool(s) and all(c in ' \t\r\n' or U.category(c)[0] == 'Z' for c in s)
 
 
-def assert_text(s):
-    """Text safety before facts: no unassigned/surrogate/private/format/control (except LF, tab); no active markup."""
+def assert_text(s, wire=True):
+    """Text safety before facts: no unassigned/surrogate/private/format/control (except LF, tab); no active markup.
+    wire=False only for the lexical contract vectors (P5-CRLF): CR is then scanner whitespace as in the reference;
+    a submitted body containing CR is still rejected here by the LF-only wire text policy."""
+    allowed = '\n\t' if wire else '\n\t\r'
     for c in s:
         cat = U.category(c)
-        if cat in ('Cn', 'Cs', 'Co', 'Cf') or (cat == 'Cc' and c not in '\n\t'):
+        if cat in ('Cn', 'Cs', 'Co', 'Cf') or (cat == 'Cc' and c not in allowed):
             raise FactRejected('UNSUPPORTED_FACT_FORMAT')
     if _ACTIVE.search(s):
         raise FactRejected('ACTIVE_CONTENT')
@@ -128,6 +131,25 @@ def comparison(raw):
             out.append(c)
             spans.append((start, i))
     return ''.join(out), spans
+
+
+_LIST_PREFIX = re.compile(r'(?m)^[ \t]*(?:[-*] |[1-9][0-9]*\. )')
+
+
+def list_source(raw):
+    """c2-facts/5 rule 3: an ASCII list prefix at field start or right after LF ('- ', '* ', '12. ', optional leading
+    spaces/tabs) is syntax, recognized BEFORE whitespace normalization. Same length as raw, so every code-point offset
+    is preserved: the first prefix character becomes a private '.' sentinel and the rest spaces, which makes the item
+    content a sentence start, ends any name chain across items and keeps marker digits out of the quantity scan.
+    Only the scanner's comparison copy sees this; stored text is never changed. A lone CR starts no item."""
+    if '-' not in raw and '*' not in raw and '.' not in raw:
+        return raw
+    chars = list(raw)
+    for m in _LIST_PREFIX.finditer(raw):
+        chars[m.start()] = '.'
+        for i in range(m.start() + 1, m.end()):
+            chars[i] = ' '
+    return ''.join(chars)
 
 
 def norm(s):
@@ -486,7 +508,7 @@ class Scanner:
                 marked = i > 0 and fold(ts[i - 1][2]) in MARKERS and _ws(s[ts[i - 1][1]:a])
                 hit = match_at(a)
                 if hit is not None:
-                    # c2-facts/4 rule 1: the longest complete ledger alias wins before chains and caps exceptions; its
+                    # c2-facts/4+ rule 1: the longest complete ledger alias wins before chains and caps exceptions; its
                     # inner words (also caps-listed ones such as API) are consumed once with one full-span binding.
                     end, ids = hit
                     j = i + 1
@@ -516,7 +538,7 @@ class Scanner:
                     na, _nb, nw = ts[i + 1]
                     gap = s[b:na]
                     if gap and gap.strip(' ') == '' and _initial(nw) and nw not in self.caps:
-                        i += 1  # sentence-initial article outside the following name candidate (c2-facts/4)
+                        i += 1  # sentence-initial article outside the following name candidate (also at a list item start)
                         continue
                 if w in self.caps and not marked and hit is None:
                     i += 1
@@ -561,11 +583,11 @@ class Scanner:
                 i += 1
         return out
 
-    def scan(self, raw, ledger):
+    def scan(self, raw, ledger, wire=True):
         """Return (spans, failures). spans: [(start, end, kind, [fact ids])] for supported atoms, original offsets.
         failures: [(offset, code)] sorted by offset then code."""
-        assert_text(raw)
-        s, mp = comparison(raw)
+        assert_text(raw, wire)
+        s, mp = comparison(list_source(raw))
         failures = []
         spans = self._numerical(s, ledger, lambda off, code: failures.append((off, code)))
         spans += self._names(s, ledger, spans, lambda off, code: failures.append((off, code)))
@@ -585,8 +607,8 @@ class Scanner:
             raise FactRejected(sorted(failures)[0][1], sorted(failures)[0][0])
         return [{'start': mp[a][0], 'end': mp[b - 1][1], 'kind': kind, 'canonical': v} for a, b, kind, _ids, v in spans]
 
-    def check_field(self, text, ledger, bindings=None, field='/text'):
-        spans, failures = self.scan(text, ledger)
+    def check_field(self, text, ledger, bindings=None, field='/text', wire=True):
+        spans, failures = self.scan(text, ledger, wire)
         if bindings is None:
             if failures:
                 raise FactRejected(failures[0][1], failures[0][0])
@@ -603,7 +625,9 @@ class Scanner:
             failures.sort()
             raise FactRejected(failures[0][1], failures[0][0])
         last = -1
-        for _idx, bd in mine:
+        # bounded nonoverlapping spans; array order is not significant (examples.explained-cycle.json lists a later span
+        # first and the FACTS5 reference compares sorted lists)
+        for bd in sorted((bd for _idx, bd in mine), key=lambda x: (x['start'], x['end'])):
             _need(bd['start'] >= last and bd['end'] > bd['start'] and bd['end'] <= len(text), 'UNBOUND_FACT')
             last = bd['end']
         _need(sorted(used) == sorted(idx for idx, _ in mine), 'UNBOUND_FACT')
@@ -623,6 +647,7 @@ class Scanner:
         except FactRejected as e:
             return [(0, e.code, '')]
         _spans, failures = self.scan(text, ledger)
+        src = list_source(text)   # list prefixes read as sentence ends, as in the scanner
         out, seen = [], set()
         for off, code in failures:
             end = off
@@ -634,9 +659,9 @@ class Scanner:
                 if m:
                     end = max(end, off + len(m.group(0)))
                 # and backwards over the capitalised words glued in front (Microsoft Azure API + Management)
-                back = re.search(r"(?:(?<![\w])[A-Z][\w]*[ ](?:(?:of|the|and)[ ])?){1,5}$", text[:off])
+                back = re.search(r"(?:(?<![\w])[A-Z][\w]*[ ](?:(?:of|the|and)[ ])?){1,5}$", src[:off])
                 if back:
-                    lead = re.match(r"(?:The[ ])?", back.group(0)).end() if back.start() == 0 or re.search(r"[.!?][ ]+$", text[:back.start()]) else 0
+                    lead = re.match(r"(?:The[ ])?", back.group(0)).end() if back.start() == 0 or re.search(r"[.!?][ ]+$", src[:back.start()]) else 0
                     off = back.start() + lead
             excerpt = text[off:max(end, off + 1)].rstrip('.,')
             key = (code, excerpt)
@@ -656,7 +681,7 @@ def article_fields(doc):
 
 
 def check_document(scanner, doc, ledger):
-    """Full c2-facts/4 document check in the shared order. Raises FactRejected with a single safe code."""
+    """Full c2-facts/5 document check (title, lead/summary and every section of the chosen format) in the shared order. Raises FactRejected with a single safe code."""
     if doc.get('illustration_prompt') is not None:
         raise FactRejected('ILLUSTRATION_DISABLED')
     fields = article_fields(doc)

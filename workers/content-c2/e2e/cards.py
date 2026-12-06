@@ -1,4 +1,4 @@
-"""Five SYNTHETIC evidence cards (fictional organisations/products, reserved example.invalid URLs, CVE year 2099).
+"""SYNTHETIC evidence cards for C2 v2.1 (fragments-only ledger, source roles, target, scope) — five base cards (fictional organisations/products, reserved example.invalid URLs, CVE year 2099).
 
 The ledger is built by code from the authorized source fields (numbers/dates/versions/CVE via the scanner's discover
 mode) plus a reviewed list of names per card, i.e. the step the VPS/editor performs before a job is queued.
@@ -215,47 +215,54 @@ def complete_names(sources, located):
     return out
 
 
-def facts4_input(frozen_input, job_id, scanner):
-    """A frozen job input (for example a staging job exported locally) re-projected for c2-facts/4: same sources, the
-    same reviewed names plus their overlapping unions; job id renumbered for the mock. Evidence text is unchanged."""
-    import copy
-    inp = copy.deepcopy(frozen_input)
-    snap = inp['evidence_snapshot']
-    ledger = snap['fact_ledger']
-    located = [(l, f['name_type']) for f in ledger if f['kind'] == 'name' for l in f['locations']]
-    for loc, ntype in complete_names(snap['sources'], located):
-        raw = _pointer_text(snap['sources'][int(loc['pointer'].split('/')[2])], loc['pointer'])[loc['start']:loc['end']]
-        key = facts.alias_key(raw)
-        same = [f for f in ledger if f['kind'] == 'name' and f['canonical'] == key]
-        if same:
-            f = same[0]
-            if raw not in f['aliases']:
-                f['aliases'].append(raw)
-            if loc not in f['locations']:
-                f['locations'].append(loc)
-        else:
-            ledger.append({'id': 'F%d' % (max(int(f['id'][1:]) for f in ledger) + 1), 'kind': 'name', 'canonical': key,
-                           'aliases': [raw], 'name_type': ntype, 'locations': [loc]})
-    snap['facts_policy'] = 'c2-facts/4'
-    inp['job_id'] = job_id
-    inp['evidence_sha256'] = sha256_jcs(snap)
-    return inp
-
-
 def _content_hash(text):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
+DETECTOR = {'engine_version': '1.0.5', 'rules_revision': '2026-11-14.1',
+            'artifact_sha256': '05794e544b7a1185858afbae4d9d3945968c983f8dbaaafce16039f9fa226c8a', 'decision': 'clear', 'finding_count': 0}
+BRIEF_SECTIONS = ['confirmed_facts', 'technical_analysis', 'recommendations', 'uncertainties']
+EXPLAINED_SECTIONS = ['what_happened', 'in_practice', 'who_is_affected', 'what_to_do', 'uncertainties']
+
+
+def derive_target(card, ledger):
+    """Fixture shortcut for the reviewed v2.1 target: the card's explicit target, else the first CVE in the selected
+    fragments, the longest product name and the first company name (None for a card without a CVE)."""
+    if card.get('target'):
+        return dict(card['target'])
+    cves = [f['canonical'] for f in ledger if f['kind'] == 'cve']
+    products = sorted((a for f in ledger if f['kind'] == 'name' and f['name_type'] == 'product' for a in f['aliases']), key=lambda a: (-len(a), a))
+    companies = [a for f in ledger if f['kind'] == 'name' and f['name_type'] == 'company' for a in f['aliases']]
+    if not cves or not products:
+        return None
+    return {'cve': cves[0], 'product': products[0], 'vendor': companies[0] if companies else None}
+
+
 def build_input(card, job_id, scanner, pins, created_at='2026-11-28T15:00:00Z'):
+    """A C2 v2.1 job input from a card. As EVIDENCE-v2.1 requires, the ledger is built ONLY from the selected
+    fragments[].text (publisher/title/dates are provenance). Sources carry a role; a vendor_advisory source carries
+    synthetic vendor_bulletin provenance (clear detector metadata is a fixture, not a scan). Returns None for a card
+    that has no CVE target (non-CVE news formats are not enabled in v2.1)."""
     sources = []
     for i, s in enumerate(card['sources']):
         frags = [{'id': 'E%d' % (len([f for x in sources for f in x['fragments']]) + k + 1), 'text': t, 'kind': kind,
-                  'locator': 'synthetic paragraph %d' % (k + 1), 'verification': 'human_reviewed'}
+                  'locator': s.get('locator', 'synthetic paragraph %d') % (k + 1) if '%d' in s.get('locator', '%d') else s['locator'],
+                  'verification': 'human_reviewed'}
                  for k, (kind, t) in enumerate(s['fragments'])]
-        sources.append({'id': 'S%d' % (i + 1), 'url': s['url'], 'publisher': s['publisher'], 'title': s['title'],
-                        'authors': s.get('authors', []), 'published_at': s['published_at'], 'updated_at': None,
-                        'content_sha256': _content_hash(' '.join(t for _k, t in s['fragments'])), 'content_level': 'summary',
-                        'content_truncated': False, 'license_note': 'Synthetic fixture only', 'fragments': frags})
+        role = s.get('role', 'other_official')
+        text = ' '.join(t for _k, t in s['fragments'])
+        src = {'id': 'S%d' % (i + 1), 'url': s['url'], 'publisher': s['publisher'], 'title': s['title'],
+               'authors': s.get('authors', []), 'published_at': s['published_at'], 'updated_at': None,
+               'content_sha256': _content_hash(text), 'content_level': 'full_text' if role == 'vendor_advisory' else 'summary',
+               'content_truncated': False, 'license_note': s.get('license_note', 'Synthetic fixture only'), 'fragments': frags,
+               'role': role, 'vendor_bulletin': None}
+        if role == 'vendor_advisory':
+            b = s['bulletin']
+            src['vendor_bulletin'] = {'advisory_id': b['advisory_id'], 'retrieved_at': created_at, 'final_url': b.get('final_url', s['url']),
+                                      'response_sha256': _content_hash('response:' + text), 'text_sha256': _content_hash(text),
+                                      'extractor_revision': 'c2-vendor-text/1', 'domain_policy_revision': 'c2-vendor-domains/2',
+                                      'detector': dict(DETECTOR)}
+        sources.append(src)
     hints = [{'id': 'H%d' % n, 'kind': kind, 'canonical': facts.canonical(kind, raw), 'aliases': [raw], 'name_type': None}
              for n, (raw, kind) in enumerate(card['hints'].items())]
     found = {}
@@ -267,20 +274,16 @@ def build_input(card, job_id, scanner, pins, created_at='2026-11-28T15:00:00Z'):
         if len(f['locations']) < 20:
             f['locations'].append({'source_id': src_id, 'pointer': pointer, 'start': a, 'end': b})
     for i, s in enumerate(sources):
-        fields = [('/sources/%d/title' % i, s['title']), ('/sources/%d/publisher' % i, s['publisher'])]
-        fields += [('/sources/%d/authors/%d' % (i, k), a) for k, a in enumerate(s['authors'])]
-        fields += [('/sources/%d/fragments/%d/text' % (i, k), f['text']) for k, f in enumerate(s['fragments'])]
-        for pointer, text in fields:
+        for k, fr in enumerate(s['fragments']):
+            pointer, text = '/sources/%d/fragments/%d/text' % (i, k), fr['text']
             for atom in scanner.discover(text, hints):
                 add(atom['kind'], atom['canonical'], text[atom['start']:atom['end']], s['id'], pointer, atom['start'], atom['end'])
             for alias, ntype in card['names']:
                 start = text.find(alias)
                 while start >= 0:
-                    add('name', facts.alias_key(alias), alias, s['id'], pointer, start, start + len(alias), ntype)
+                    if facts._boundary(text, start, start + len(alias)):
+                        add('name', facts.alias_key(alias), alias, s['id'], pointer, start, start + len(alias), ntype)
                     start = text.find(alias, start + 1)
-        ts = s['published_at']
-        add('date', facts.canonical('date', ts), ts, s['id'], '/sources/%d/published_at' % i, 0, len(ts))
-        add('date', facts.canonical('date', ts[:10]), ts[:10], s['id'], '/sources/%d/published_at' % i, 0, 10)
     for loc, ntype in complete_names(sources, [(l, f['name_type']) for f in list(found.values()) if f['kind'] == 'name'
                                                for l in f['locations']]):
         i = int(loc['pointer'].split('/')[2])
@@ -290,15 +293,27 @@ def build_input(card, job_id, scanner, pins, created_at='2026-11-28T15:00:00Z'):
     for n, f in enumerate(found.values()):
         ledger.append({'id': 'F%d' % (n + 1), 'kind': f['kind'], 'canonical': f['canonical'], 'aliases': f['aliases'],
                        'name_type': f['name_type'] if f['kind'] == 'name' else None, 'locations': f['locations']})
-    snapshot = {'schema': 'cyberdat-content-evidence/2.0', 'snapshot_id': str(uuid.UUID(int=job_id)), 'created_at': created_at,
-                'sources': sources, 'fact_ledger': ledger, 'facts_policy': 'c2-facts/4', 'caps_revision': 'c2-caps/2'}
-    brief = {'schema': 'cyberdat-content-worker-brief/2.0', 'derived_from_schema': 'cyberdat-content-brief/2', 'language': 'en',
+    target = derive_target(card, ledger)
+    if target is None:
+        return None
+    links = []
+    for n, r in enumerate(card.get('links', [])):
+        links.append({'id': 'R%d' % (n + 1), 'source_id': 'S%d' % (r['source'] + 1), 'origin': r['origin'], 'url': r['url'],
+                      'retrieval': r['retrieval'], 'bulletin_source_id': 'S%d' % (r['bulletin'] + 1) if r.get('bulletin') is not None else None})
+    audit = {'policy': 'c2-evidence-scope/1', 'target': target, 'sources': [s['content_sha256'] for s in sources], 'fixture': True}
+    snapshot = {'schema': 'cyberdat-content-evidence/2.1', 'snapshot_id': str(uuid.UUID(int=job_id)), 'created_at': created_at,
+                'sources': sources, 'fact_ledger': ledger, 'facts_policy': 'c2-facts/5', 'caps_revision': 'c2-caps/2',
+                'scope': {'policy': 'c2-evidence-scope/1', 'target': target, 'audit_sha256': sha256_jcs(audit)},
+                'reference_links': links}
+    explained = card['format'] == 'news_explained'
+    brief = {'schema': 'cyberdat-content-worker-brief/2.1', 'derived_from_schema': 'cyberdat-content-brief/2', 'language': 'en',
              'article_type': card['type'], 'subject': card['subject'], 'editorial_guidance': card['guidance'],
              'allowed_format': card['format'],
              'gate': {'generation_allowed': True, 'human_review_required': True, 'scope_approved': True},
-             'required_sections': ['confirmed_facts', 'technical_analysis', 'recommendations', 'uncertainties'],
+             'required_sections': list(EXPLAINED_SECTIONS if explained else BRIEF_SECTIONS),
              'policy': {'no_tools': True, 'no_browsing': True, 'no_execution': True, 'no_automatic_publication': True,
-                        'no_quotes': True, 'no_new_facts': True, 'illustration_enabled': False}}
+                        'no_quotes': True, 'no_new_facts': True, 'illustration_enabled': False},
+             'target': target}
     return {'job_id': job_id, 'revision': 1, 'brief': brief, 'evidence_snapshot': snapshot, 'evidence_sha256': sha256_jcs(snapshot),
             'generation': {'allowed_models': [{'name': 'gemma4:31b', 'digest': pins['gemma4:31b'], 'priority': 1},
                                               {'name': 'qwen3.8:27b', 'digest': pins['qwen3.8:27b'], 'priority': 2}],

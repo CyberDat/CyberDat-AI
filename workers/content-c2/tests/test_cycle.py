@@ -121,7 +121,7 @@ class FullCycle(unittest.TestCase):
                     c.close()
             body = dumps_wire(CYCLE['status'])
             st, h, _ = raw('POST', '/wp-json/cyberdat-content/v2/status', body, dict(hdr, **{'X-CyberDat-Protocol': '1.0'}))
-            self.assertEqual((st, h.get('X-CyberDat-Supported-Protocols')), (426, '2.0'))
+            self.assertEqual((st, h.get('X-CyberDat-Supported-Protocols')), (426, '2.1'))
             st, h, _ = raw('GET', '/wp-json/cyberdat-content/v2/status', None, dict(hdr, **{'X-CyberDat-Protocol': PROTOCOL}))
             self.assertEqual((st, h.get('Allow')), (405, 'POST'))
             st, _h, _ = raw('POST', '/wp-json/cyberdat-content/v2/status/', body, dict(hdr, **{'X-CyberDat-Protocol': PROTOCOL}))

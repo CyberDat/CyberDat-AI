@@ -198,7 +198,7 @@
           "name": "C2 worker — локальный ключ"
         }
       },
-      "notes": "Схемы, c2-facts/3, c2-caps/2, provenance, секреты",
+      "notes": "Схемы, c2-facts/5 (пункты списка), атрибуции и формат v2.1, c2-caps/2, provenance, секреты",
       "notesInFlow": true,
       "onError": "continueErrorOutput"
     },

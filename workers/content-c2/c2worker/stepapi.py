@@ -64,6 +64,7 @@ EXPLAIN = {
     'VPS_UNREACHABLE': 'VPS не ответил; результат сохранён в spool, запустите сценарий снова — уйдёт тот же запрос',
     'LOCAL_AUTH_REQUIRED': 'неверный локальный ключ в учётных данных n8n',
     'HOST_OR_ORIGIN_REFUSED': 'запрос не с разрешённого адреса',
+    'VPS_UNSUPPORTED_PROTOCOL': 'VPS не предлагает протокол 2.1 с c2-facts/5 (426); worker ничего не берёт, пока на VPS не установлена версия того же контракта',
 }
 
 
@@ -105,6 +106,7 @@ class StepRunner:
         self.queue_link = queue_link        # admin queue page on the VPS, shown in the message
         self.last_error = None              # last failed step (notify_error); in memory only
         self.error_sent = {}                # (step, code, job_id) -> time of the last error message
+        self.needs_startup = False          # startup was refused by the VPS (426): retried before the next VPS step
 
     # ---------------------------------------------------------------- state
     def _rec(self, job_id=None):
@@ -330,7 +332,7 @@ class StepRunner:
         ledger = job['input']['evidence_snapshot']['fact_ledger']
         if route == 'complete':
             v = {'verdict': 'PASS', 'code': None, 'stage': 'verify', 'fact_bindings': len(g['doc']['fact_bindings']),
-                 'ledger_facts': len(ledger), 'checks': ['schema', 'input_hash', 'facts c2-facts/4', 'caps c2-caps/2',
+                 'ledger_facts': len(ledger), 'checks': ['schema', 'input_hash', 'facts c2-facts/5', 'caps c2-caps/2',
                                                          'provenance', 'credentials', 'active_content']}
         else:
             v = {'verdict': 'FAIL', 'code': req['failure']['code'], 'stage': 'verify', 'ledger_facts': len(ledger)}
@@ -477,6 +479,10 @@ class StepRunner:
         try:
             if self.halted and name not in ('status',) + self.NOTIFY_STEPS:
                 raise StepError(503, 'WORKER_HALTED', {'why': self.halted})
+            if self.needs_startup and name not in self.NOTIFY_STEPS:
+                with self.lock:
+                    self.startup()          # spool replay and lease reconciliation first, as at a normal start
+                    self.needs_startup = False
             if name == 'generate':
                 out = self.step_generate(body)
             else:
