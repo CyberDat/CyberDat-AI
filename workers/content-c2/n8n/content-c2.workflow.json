@@ -62,7 +62,8 @@
         }
       },
       "notes": "Режим очереди VPS, разница часов, задание в работе",
-      "notesInFlow": true
+      "notesInFlow": true,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -92,7 +93,8 @@
         }
       },
       "notes": "Повтор не берёт второе задание",
-      "notesInFlow": true
+      "notesInFlow": true,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -166,7 +168,8 @@
         }
       },
       "notes": "plan → draft → verify на локальной модели; до 15 мин",
-      "notesInFlow": true
+      "notesInFlow": true,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -196,7 +199,8 @@
         }
       },
       "notes": "Схемы, c2-facts/3, c2-caps/2, provenance, секреты",
-      "notesInFlow": true
+      "notesInFlow": true,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -273,7 +277,8 @@
         }
       },
       "notes": "Повтор отправляет тот же запрос (тот же submission_id)",
-      "notesInFlow": true
+      "notesInFlow": true,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -303,7 +308,8 @@
         }
       },
       "notes": "Код отказа из проверки; повтор — тот же failure_id",
-      "notesInFlow": true
+      "notesInFlow": true,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -366,8 +372,8 @@
     {
       "parameters": {
         "width": 940,
-        "height": 290,
-        "content": "## Content Agent C2 — генерация статьи по шагам\nn8n — пульт и витрина, вся логика в worker на этом ПК (протокол, проверка фактов, ключи, spool).\n\n**Перед запуском:** в PowerShell запущен `python -X utf8 -m c2worker serve --config <config>` (слушает 127.0.0.1:8765; n8n в Docker видит его как host.docker.internal:8765).\n\n**Ключ:** учётные данные n8n «C2 worker — локальный ключ» (Header Auth, Authorization: Bearer …) — значение кладёт в буфер команда `python -m c2worker step-secret`. Токен worker и Basic VPS в n8n НЕ хранятся.\n\n**Ошибка шага** видна в Executions с кодом. Запустите сценарий ещё раз: каждый шаг продолжит то же задание без дубля.\n\n**Telegram:** блоки 6a/6b просят worker отправить уведомление (токен бота — только в хранилище Windows, только исходящие запросы). Утверждение черновика — в админке WordPress."
+        "height": 310,
+        "content": "## Content Agent C2 — генерация статьи по шагам\nn8n — пульт и витрина, вся логика в worker на этом ПК (протокол, проверка фактов, ключи, spool).\n\n**Перед запуском:** в PowerShell запущен `python -X utf8 -m c2worker serve --config <config>` (слушает 127.0.0.1:8765; n8n в Docker видит его как host.docker.internal:8765).\n\n**Ключ:** учётные данные n8n «C2 worker — локальный ключ» (Header Auth, Authorization: Bearer …) — значение кладёт в буфер команда `python -m c2worker step-secret`. Токен worker и Basic VPS в n8n НЕ хранятся.\n\n**Ошибка шага** видна в Executions с кодом; блок 7 присылает код в Telegram (одна и та же ошибка — не чаще раза в 6 ч). Запустите сценарий ещё раз: каждый шаг продолжит то же задание без дубля.\n\n**Telegram:** блоки 6a/6b просят worker отправить уведомление (токен бота — только в хранилище Windows, только исходящие запросы). Утверждение черновика — в админке WordPress."
       },
       "id": "2ef3baa0-21f0-51b7-87a0-78e4e494077a",
       "name": "Инструкция",
@@ -439,6 +445,52 @@
       "notes": "Сообщение владельцу через worker (токен бота — в хранилище Windows). Сбой Telegram не ломает задание",
       "notesInFlow": true,
       "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8765/v1/notify_error",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "a6e517b1-ebb1-57f5-8890-476bb7a9fddd",
+      "name": "7. Уведомление об ошибке (Telegram)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        620
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "c2WorkerLocalKey",
+          "name": "C2 worker — локальный ключ"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Любой шаг 1–5b с ошибкой: worker шлёт владельцу код ошибки (токен бота — в хранилище Windows). Повтор той же ошибки — не чаще раза в 6 ч.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ $json.error_message || ($json.error && $json.error.message) || 'Шаг сценария завершился ошибкой' }}"
+      },
+      "id": "f4f3e646-c387-5316-b6cf-0bb4ba5632d8",
+      "name": "Стоп: ошибка шага",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        620
+      ],
+      "notes": "Запуск остаётся красным в Executions, причина — код шага",
+      "notesInFlow": true
     }
   ],
   "connections": {
@@ -472,6 +524,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "7. Уведомление об ошибке (Telegram)",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -480,6 +539,13 @@
         [
           {
             "node": "Есть задание?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "7. Уведомление об ошибке (Telegram)",
             "type": "main",
             "index": 0
           }
@@ -512,6 +578,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "7. Уведомление об ошибке (Telegram)",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -520,6 +593,13 @@
         [
           {
             "node": "Проверка пройдена?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "7. Уведомление об ошибке (Telegram)",
             "type": "main",
             "index": 0
           }
@@ -563,6 +643,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "7. Уведомление об ошибке (Telegram)",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -571,6 +658,13 @@
         [
           {
             "node": "6b. Уведомление в Telegram (отказ)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "7. Уведомление об ошибке (Telegram)",
             "type": "main",
             "index": 0
           }
@@ -593,6 +687,17 @@
         [
           {
             "node": "Итог: отказ отправлен",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7. Уведомление об ошибке (Telegram)": {
+      "main": [
+        [
+          {
+            "node": "Стоп: ошибка шага",
             "type": "main",
             "index": 0
           }

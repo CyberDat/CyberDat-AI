@@ -156,3 +156,12 @@ def failure_message(job_id, code, stage, disposition, url):
         'Код: %s%s' % (clean(code or '—', 60), (' (этап %s)' % clean(stage, 20)) if stage else ''),
         'Решение VPS: %s' % clean(disposition or '—', 40),
         'Очередь: %s' % url])
+
+
+def error_message(job_id, step, code, explanation, url):
+    """A step of the scenario ended with an error (no submit/fail ack). Code and the fixed explanation only."""
+    return '\n'.join([
+        '⚠️ Ошибка шага %s%s' % (clean(step or '—', 20), (' · задание #%s' % job_id) if job_id is not None else ''),
+        'Код: %s' % clean(code or '—', 60),
+        clean(explanation or '', 300),
+        'Очередь: %s' % url])

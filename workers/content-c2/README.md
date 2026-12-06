@@ -56,6 +56,7 @@ leave the worker. Requests with a browser `Origin` or another `Host` are refused
 | `verify` | `Worker.local_checks` -> PASS (complete prepared) / FAIL (fail prepared, code) | returns the saved verdict |
 | `submit` / `fail` | `finish_job` -> spool -> send; then `flush_pending` | resends the saved body (same submission_id / failure_id) until an ack |
 | `notify` | Telegram message after the ack (draft or failure); problems answer `notify_failed`, never fail the job | a sent message is not repeated |
+| `notify_error` | n8n error branch: Telegram message with the step and code of the last step error this process recorded (nothing from the request is used); generic `NO_WORKER_CODE` without one | same step+code+job at most once in 6 h |
 
 Responses are summaries (status, duration, job id, attempt, model, fact counts, rule codes), never evidence or article
 text. A restart of `serve` resumes a job that already has a result (heartbeat resumes while the server lease is live);

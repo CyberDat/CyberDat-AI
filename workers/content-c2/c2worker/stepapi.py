@@ -1,6 +1,7 @@
 """Step mode for n8n: a local HTTP interface (127.0.0.1 only) that runs one worker phase per request.
 
   POST /v1/status | /v1/claim | /v1/generate | /v1/verify | /v1/submit | /v1/fail      body: {"job_id": N} (JSON)
+  POST /v1/notify {"job_id": N} (after the ack) | /v1/notify_error {} (n8n error branch)   Telegram, outbound only
   Authorization: Bearer <local secret, read from the Windows Credential Manager at start>
 
 Every step calls the existing Worker phases (worker.py: status, claim, begin_job, check_job, generate, local_checks,
@@ -32,6 +33,8 @@ log = logging.getLogger('c2worker.step')
 LIVE = ('claimed', 'generating', 'generated', 'checked', 'submitting')
 MAX_REQUEST = 4096
 DEFAULT_PORT = 8765
+ERROR_FRESH_SECONDS = 600           # notify_error uses a step error recorded at most this long ago
+ERROR_REPEAT_SECONDS = 6 * 3600     # the same step+code+job is sent to Telegram at most once in this time
 
 
 class StepError(Exception):
@@ -100,6 +103,8 @@ class StepRunner:
         self.generate_wait = generate_wait
         self.notifier = notifier            # telegram.Telegram or None (notify then answers 'skipped')
         self.queue_link = queue_link        # admin queue page on the VPS, shown in the message
+        self.last_error = None              # last failed step (notify_error); in memory only
+        self.error_sent = {}                # (step, code, job_id) -> time of the last error message
 
     # ---------------------------------------------------------------- state
     def _rec(self, job_id=None):
@@ -403,8 +408,9 @@ class StepRunner:
                                           telegram.job_facts(rec['job']), gen.get('model'), gen.get('duration_ms'),
                                           self.queue_link)
         else:
-            text = telegram.failure_message(jid, ack.get('code'), (rec.get('verify') or {}).get('stage'),
-                                            ack.get('disposition'), self.queue_link)
+            # the model stage (plan/draft/verify) when generation failed, otherwise the step that decided the failure
+            stage = gen.get('stage') if gen.get('status') == 'failed' else (rec.get('verify') or {}).get('stage')
+            text = telegram.failure_message(jid, ack.get('code'), stage, ack.get('disposition'), self.queue_link)
         try:
             self.notifier.send(text)
         except telegram.TelegramError as e:
@@ -415,13 +421,61 @@ class StepRunner:
         self.w.event('notified', job_id=jid, route=ack['route'])
         return dict(base, status='sent', kind='draft' if ack['route'] == 'complete' else 'failure', repeated=False)
 
-    STEPS = ('status', 'claim', 'generate', 'verify', 'submit', 'fail', 'notify')
+    def _remember_error(self, name, code, detail):
+        """The last failed step, for notify_error. Only the step name, the code, the HTTP status of a VPS refusal and
+        the local job id are kept; nothing from the request of n8n is used in the message."""
+        try:
+            rec = self.store.step()
+        except StorageError:
+            rec = None
+        self.last_error = {'step': name, 'code': code, 'http': (detail or {}).get('http') if isinstance(detail, dict) else None,
+                           'job_id': rec['job']['input']['job_id'] if rec else None, 'at': self.w.clock(), 'notified': False}
+
+    def step_notify_error(self, _body):
+        """Telegram message after a step of the scenario ended with an error (n8n error branch). Uses the error this
+        process recorded in the last ERROR_FRESH_SECONDS; without one (n8n timeout, worker restarted) a generic notice.
+        The same step+code+job is sent at most once per ERROR_REPEAT_SECONDS, so a scheduled run that fails every
+        30 minutes does not flood the chat. Never an HTTP error itself (n8n keeps going to its Stop and Error)."""
+        now = self.w.clock()
+        e = self.last_error
+        if e is not None and now - e['at'] <= ERROR_FRESH_SECONDS:
+            step, code, jid = e['step'], e['code'], e['job_id']
+            text = explain(code, {'http': e['http']})
+            if e['notified']:
+                return {'error_step': step, 'error_code': code, 'job_id': jid, 'error_message': text,
+                        'status': 'already_sent', 'repeated': True}
+        else:
+            e = None
+            step, code, jid = 'n8n', 'NO_WORKER_CODE', None
+            text = 'NO_WORKER_CODE: шаг завершился ошибкой без кода worker (таймаут n8n или worker перезапускался); смотрите Executions в n8n'
+        base = {'error_step': step, 'error_code': code, 'job_id': jid, 'error_message': text}
+        key = (step, code, jid)
+        last = self.error_sent.get(key)
+        if last is not None and now - last < ERROR_REPEAT_SECONDS:
+            if e is not None:
+                e['notified'] = True
+            return dict(base, status='suppressed_repeat', repeated=True)
+        if self.notifier is None or self.notifier.chat_id is None:
+            return dict(base, status='skipped', reason='telegram_not_configured', repeated=False)
+        try:
+            self.notifier.send(telegram.error_message(jid, step, code, text, self.queue_link))
+        except telegram.TelegramError as err:
+            self.w.event('notify_failed', job_id=jid, code=err.code)
+            return dict(base, status='notify_failed', code=err.code, repeated=False)
+        if e is not None:
+            e['notified'] = True
+        self.error_sent[key] = now
+        self.w.event('notified', job_id=jid, route='error', code=code)
+        return dict(base, status='sent', kind='error', repeated=False)
+
+    STEPS = ('status', 'claim', 'generate', 'verify', 'submit', 'fail', 'notify', 'notify_error')
+    NOTIFY_STEPS = ('notify', 'notify_error')
 
     def run_step(self, name, body):
         """Returns (http_status, response dict). Errors keep a safe code and a reason; never a secret or text."""
         t0 = time.monotonic()
         try:
-            if self.halted and name != 'status':
+            if self.halted and name not in ('status',) + self.NOTIFY_STEPS:
                 raise StepError(503, 'WORKER_HALTED', {'why': self.halted})
             if name == 'generate':
                 out = self.step_generate(body)
@@ -444,6 +498,8 @@ class StepRunner:
             self.halted = e.reason
             status, out = 503, {'status': 'error', 'error': {'code': 'WORKER_STOPPED', 'detail': {'why': e.reason}}}
         if status != 200:
+            if name not in self.NOTIFY_STEPS:
+                self._remember_error(name, out['error']['code'], out['error']['detail'])
             out = with_message(out)
         out = dict(out, step=name, duration_ms=int((time.monotonic() - t0) * 1000))
         log.info('step %s -> %s %s %s', name, status, out.get('status'), (out.get('error') or {}).get('code', ''))

@@ -2,6 +2,7 @@
 import json
 import secrets
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -277,8 +278,18 @@ class N8nWorkflow(unittest.TestCase):
         self.assertEqual([x['node'] for x in c['Проверка пройдена?']['main'][1]], ['5b. Сообщить об отказе (fail)'])
         self.assertEqual([x['node'] for x in c['5a. Отправить статью (complete)']['main'][0]], ['6a. Уведомление в Telegram (готово)'])
         self.assertEqual([x['node'] for x in c['5b. Сообщить об отказе (fail)']['main'][0]], ['6b. Уведомление в Telegram (отказ)'])
-        for n in ('6a. Уведомление в Telegram (готово)', '6b. Уведомление в Telegram (отказ)'):
+        for n in ('6a. Уведомление в Telegram (готово)', '6b. Уведомление в Telegram (отказ)', '7. Уведомление об ошибке (Telegram)'):
             self.assertEqual(by[n]['onError'], 'continueRegularOutput')
+        # every ending: success -> 6a, fact-check failure -> 6b, an error in any step 1-5b -> 7 -> Stop and Error (red)
+        for n in ('1. Статус очереди', '2. Взять задание (claim)', '3. Генерация (Ollama)', '4. Проверка фактов',
+                  '5a. Отправить статью (complete)', '5b. Сообщить об отказе (fail)'):
+            self.assertEqual(by[n]['onError'], 'continueErrorOutput', n)
+            self.assertEqual([x['node'] for x in c[n]['main'][1]], ['7. Уведомление об ошибке (Telegram)'], n)
+        self.assertEqual(by['7. Уведомление об ошибке (Telegram)']['parameters']['jsonBody'], '{}')   # nothing from n8n
+        self.assertEqual([x['node'] for x in c['7. Уведомление об ошибке (Telegram)']['main'][0]], ['Стоп: ошибка шага'])
+        self.assertEqual(by['Стоп: ошибка шага']['type'], 'n8n-nodes-base.stopAndError')
+        targets = {x['node'] for v in c.values() for outs in v['main'] for x in outs}
+        self.assertEqual(set(by) - targets, {'Запуск вручную', 'По расписанию (каждые 30 мин)', 'Инструкция'})
         self.assertFalse([n for n in wf['nodes'] if 'telegram' in n['type'].lower()])   # no n8n Telegram node/trigger
         raw = json.dumps(wf, ensure_ascii=False)
         for bad in ('X-CyberDat-Worker-Token', 'staging.cyberdat.eu', 'executeCommand'):
@@ -386,7 +397,7 @@ class Notify(unittest.TestCase):
         self.assertEqual((st, r['status'], r['kind']), (200, 'sent', 'failure'))
         text = self.tg.sent[0]['text']
         self.assertTrue(text.startswith('❌ Отказ: задание #1'))
-        self.assertIn('Код: LOCAL_FACT_CHECK_FAILED', text)
+        self.assertIn('Код: LOCAL_FACT_CHECK_FAILED (этап verify)', text)    # the model stage, not the step name
         self.assertIn('needs_human_review', text)
         self.assertNotIn('9.9.9', text)
 
@@ -415,6 +426,64 @@ class Notify(unittest.TestCase):
         self.s.runner.notifier = None
         self.cycle('submit')
         self.assertEqual(self.s('notify', job_id=1)[1]['status'], 'skipped')
+        self.env.mock.revoked = True
+        self.s('status')
+        self.assertEqual(self.s('notify_error')[1]['status'], 'skipped')
+
+    # ---- n8n error branch: any step 1-5b ended with an error
+    def test_error_403_then_halted_then_repeat_is_suppressed(self):
+        self.make()
+        self.env.mock.revoked = True
+        self.assertEqual(self.s('claim')[0], 502)
+        st, r = self.s('notify_error')
+        self.assertEqual((st, r['status'], r['kind'], r['error_step'], r['error_code']), (200, 'sent', 'error', 'claim', 'VPS_KEY_REVOKED'))
+        text = self.tg.sent[0]['text']
+        self.assertTrue(text.startswith('⚠️ Ошибка шага claim'))
+        self.assertIn('Код: VPS_KEY_REVOKED', text)
+        self.assertIn('VPS отказал в доступе (403)', text)
+        self.assertIn('admin.php?page=cyberdat-content', text)
+        self.assertEqual(self.s('notify_error')[1]['status'], 'already_sent')          # same run, no second message
+        self.assertEqual(self.s('claim')[1]['error']['code'], 'WORKER_HALTED')          # next scheduled run
+        self.assertEqual(self.s('notify_error')[1]['status'], 'sent')                  # halted: notify still allowed
+        self.assertIn('Код: WORKER_HALTED', self.tg.sent[1]['text'])
+        self.s('claim')                                                                # and again 30 min later
+        self.assertEqual(self.s('notify_error')[1]['status'], 'suppressed_repeat')
+        self.assertEqual(len(self.tg.sent), 2)
+        self.s.runner.w.clock = lambda t=time.time() + 6 * 3600 + 5: t                 # 6 h later it is sent again
+        self.s('claim')
+        self.assertEqual(self.s('notify_error')[1]['status'], 'sent')
+        self.assertEqual(len(self.tg.sent), 3)
+
+    def test_error_401_and_unreachable_in_a_job(self):
+        self.make()
+        self.env.mock.inject.append(('status', 401))
+        self.s('status')
+        st, r = self.s('notify_error')
+        self.assertEqual((r['error_step'], r['error_code'], r['job_id']), ('status', 'VPS_HTTP_401', None))
+        self.assertIn('(401)', self.tg.sent[0]['text'])
+        self.s.runner.halted = None
+        self.env.mock.drop_ack['complete'] = 3
+        self.cycle('submit')                                                           # VPS_UNREACHABLE on submit
+        st, r = self.s('notify_error')
+        self.assertEqual((r['status'], r['error_step'], r['error_code'], r['job_id']), ('sent', 'submit', 'VPS_UNREACHABLE', 1))
+        self.assertTrue(self.tg.sent[1]['text'].startswith('⚠️ Ошибка шага submit · задание #1'))
+        for m in self.tg.sent:
+            self.assertNotIn(TOKEN, m['text'])
+            self.assertNotIn('parse_mode', m)
+
+    def test_error_without_worker_code_and_telegram_down(self):
+        self.make()
+        st, r = self.s.raw('/v1/claim', headers={'Authorization': 'Bearer wrong'})
+        self.assertEqual(st, 401)                     # unauthenticated requests never become the reported error
+        st, r = self.s('notify_error')
+        self.assertEqual((st, r['status'], r['error_code']), (200, 'sent', 'NO_WORKER_CODE'))
+        self.assertIn('Executions', self.tg.sent[0]['text'])
+        self.assertEqual(self.s('notify_error')[1]['status'], 'suppressed_repeat')
+        self.env.mock.inject.append(('status', 401))
+        self.s('status')
+        self.s.runner.notifier.base = closed_port_base()
+        st, r = self.s('notify_error')
+        self.assertEqual((st, r['status'], r['code']), (200, 'notify_failed', 'UNREACHABLE'))
 
 
 class TelegramClient(unittest.TestCase):
