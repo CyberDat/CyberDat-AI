@@ -295,7 +295,7 @@
       "additionalProperties": false,
       "properties": {
         "policy": {
-          "const": "c2-facts/3"
+          "const": "c2-facts/4"
         },
         "schema_valid": {
           "const": true
