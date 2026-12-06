@@ -1,6 +1,62 @@
 <?php
 defined('ABSPATH') || exit;
 function cdca_admin_authorize($nonce){cdca_need(cdca_stage()&&current_user_can('manage_options'),'content_forbidden');cdca_need(is_string($nonce)&&wp_verify_nonce($nonce,'cdca_content'),'content_nonce');}
+
+/** Read the immutable input belonging to THIS saved version, never today's brief/latest snapshot. */
+function cdca_admin_version_snapshot($store,$job_id,$quality){
+ if(!class_exists('CDCA_C2_JSON',false)){return null;}
+ $input_hash=$quality['input_sha256']??'';$evidence_hash=$quality['evidence_sha256']??'';
+ if(!is_string($input_hash)||!is_string($evidence_hash)||!preg_match('/^[a-f0-9]{64}$/D',$input_hash)||!preg_match('/^[a-f0-9]{64}$/D',$evidence_hash)){return null;}
+ $row=$store->db->get_row($store->db->prepare("SELECT input_json,input_hash FROM {$store->p}c2_snapshots WHERE job_id=%d AND input_hash=%s ORDER BY revision DESC LIMIT 1",$job_id,$input_hash),ARRAY_A);
+ if($store->db->last_error||!$row){return null;}
+ try{
+  $input=CDCA_C2_JSON::decode($row['input_json']);
+  if(($input->job_id??null)!==(int)$job_id||!isset($input->evidence_snapshot)||!hash_equals($input_hash,CDCA_C2_JSON::hash($input))||!hash_equals($evidence_hash,CDCA_C2_JSON::hash($input->evidence_snapshot))){return null;}
+  return json_decode(CDCA_C2_JSON::canonical($input->evidence_snapshot),true);
+ }catch(Throwable $e){return null;}
+}
+
+/** Plain text only: no Markdown, HTML, auto-links, filters, source fetches or writes. */
+function cdca_admin_draft_text($text){
+ echo '<div class="cdca-draft-text" style="white-space:pre-wrap;overflow-wrap:anywhere">'.esc_html(is_string($text)?$text:'').'</div>';
+}
+function cdca_admin_draft_version($store,$job_id,$version,$open=false){
+ $document=json_decode($version['document'],true);$quality=json_decode($version['quality'],true);
+ $document=is_array($document)?$document:[];$quality=is_array($quality)?$quality:[];$mock=(int)$version['is_mock']!==0;
+ echo '<details class="cdca-draft-version"'.($open&&!$mock?' open':'').'><summary>'.($mock?'TEST MOCK version ':'C2 draft version ').esc_html($version['version']).' · '.esc_html(gmdate('c',(int)$version['created'])).'</summary>';
+ if(!$mock){
+  echo '<article class="cdca-draft" translate="no" style="white-space:pre-wrap;overflow-wrap:anywhere"><h3>'.esc_html($document['title']??'').'</h3><h4>Summary</h4>';
+  cdca_admin_draft_text($document['summary']??'');
+  $labels=['confirmed_facts'=>'Confirmed facts','technical_analysis'=>'Technical analysis','recommendations'=>'Recommendations','uncertainties'=>'Uncertainties'];
+  foreach($document['sections']??[] as $section){echo '<section><h4>'.esc_html($labels[$section['id']??'']??($section['id']??'Section')).'</h4>';cdca_admin_draft_text($section['body']??'');echo '</section>';}
+  echo '<h4>Sources · frozen evidence</h4>';$snapshot=cdca_admin_version_snapshot($store,$job_id,$quality);$sources=[];
+  foreach($snapshot['sources']??[] as $source){$sources[$source['id']]=$source;}
+  if($snapshot===null){echo '<p>Frozen evidence for this version is unavailable or failed its integrity check. Current evidence is not substituted.</p>';}
+  echo '<ol>';
+  foreach($document['sources']??[] as $reference){
+   $id=$reference['source_id']??'';echo '<li><strong>'.esc_html($id).'</strong>';
+   if(isset($sources[$id])){
+    $source=$sources[$id];cdca_admin_draft_text($source['title']??'');cdca_admin_draft_text($source['publisher']??'');cdca_admin_draft_text($source['url']??'');
+    echo '<p>'.esc_html('Published: '.($source['published_at']??'unknown').' · Updated: '.($source['updated_at']??'unknown')).'</p>';
+   }else{echo '<p>Source unavailable in this version’s frozen evidence.</p>';}
+   echo '<p>'.esc_html('Evidence fragments: '.implode(', ',$reference['fragment_ids']??[])).'</p></li>';
+  }
+  echo '</ol><h4>Server fact check</h4>';$checks=$quality['server_checks']??[];
+  $result=($checks['facts_valid']??null)===true?'PASS':((($checks['facts_valid']??null)===false)?'FAIL':'UNVERIFIED');
+  echo '<p>'.esc_html($result.' · Policy: '.($checks['policy']??'unknown')).'</p><p>Evidence membership is not proof of factual truth. Human review is required.</p>';
+  $provenance=$quality['provenance']??[];echo '<h4>Generation provenance</h4><dl>';
+  foreach(['model'=>'Model','model_digest'=>'Model digest','started_at'=>'Started (UTC)','completed_at'=>'Completed (UTC)','duration_ms'=>'Duration (ms)'] as $key=>$label){
+   $value=$provenance[$key]??null;echo '<dt>'.esc_html($label).'</dt><dd>'.esc_html(is_scalar($value)?(string)$value:'unknown').'</dd>';
+  }
+  echo '</dl></article>';
+ }
+ echo '<details class="cdca-draft-technical" translate="no"><summary>Technical JSON · document and quality</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'.esc_html(json_encode(['document'=>$document,'quality'=>$quality],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE)).'</pre></details></details>';
+}
+function cdca_admin_decision_select($status){
+ echo '<label>Human decision <select name="status" required><option value="" selected>— Select a decision —</option>';
+ foreach(cdca_statuses() as $key=>$label){if(cdca_transition($status,$key)){echo '<option value="'.esc_attr($key).'">'.esc_html($label).'</option>';}}
+ echo '</select></label>';
+}
 function cdca_admin_hooks(){
  // Research registers the parent at priority 10; bind this submenu afterwards.
  add_action('admin_menu',static function(){add_submenu_page('cyberdat-research','Content Queue','Content Queue','manage_options','cyberdat-content','cdca_admin_page');},20);
@@ -24,8 +80,8 @@ function cdca_admin_page(){
   cdca_admin_evidence($j);
   if($j['status']==='processing'&&(int)$j['lease_until']<time()){echo '<p>Worker lease expired; next worker claim will recover with bounded retry.</p>';}
   foreach($brief['evidence']['sources'] as $source){echo '<p><a target="_blank" rel="noopener noreferrer" href="'.esc_url($source['url']).'">'.esc_html($source['id'].' · '.$source['publisher'].' · '.$source['published']).'</a></p>';}
-  $versions=$s->db->get_results($s->db->prepare("SELECT version,document,quality,created,is_mock FROM {$s->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 10",$id),ARRAY_A);foreach($versions as $version){echo '<details><summary>'.((int)$version['is_mock']?'TEST MOCK version ':'C2 draft version ').esc_html($version['version']).' · '.esc_html(gmdate('c',(int)$version['created'])).'</summary><pre style="white-space:pre-wrap">'.esc_html(json_encode(['document'=>json_decode($version['document'],true),'quality'=>json_decode($version['quality'],true)],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)).'</pre></details>';}
-  echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_content"><input type="hidden" name="operation" value="transition"><input type="hidden" name="id" value="'.esc_attr($id).'"><input type="hidden" name="revision" value="'.esc_attr($j['revision']).'">';wp_nonce_field('cdca_content');echo '<label>Human decision <select name="status">';foreach(cdca_statuses() as $k=>$label){if(cdca_transition($j['status'],$k)){echo '<option value="'.esc_attr($k).'">'.esc_html($label).'</option>';}}echo '</select></label> <button class="button">Save decision</button></form>';
+  $versions=$s->db->get_results($s->db->prepare("SELECT version,document,quality,created,is_mock FROM {$s->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 10",$id),ARRAY_A);foreach($versions as $i=>$version){cdca_admin_draft_version($s,$id,$version,$i===0&&$j['status']==='draft_ready');}
+  echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_content"><input type="hidden" name="operation" value="transition"><input type="hidden" name="id" value="'.esc_attr($id).'"><input type="hidden" name="revision" value="'.esc_attr($j['revision']).'">';wp_nonce_field('cdca_content');cdca_admin_decision_select($j['status']);echo ' <button class="button">Save decision</button></form>';
   $events=$s->db->get_results($s->db->prepare("SELECT action,old_status,new_status,actor,created FROM {$s->p}events WHERE job_id=%d ORDER BY id DESC LIMIT 20",$id),ARRAY_A);echo '<details><summary>Recent processing history (20 entries)</summary><ul>';foreach($events as $event){echo '<li>'.esc_html(gmdate('c',(int)$event['created']).' · '.$event['action'].' · '.$event['old_status'].' → '.$event['new_status'].' · '.$event['actor']).'</li>';}echo '</ul></details></section>';
  }
  $agents=$s->db->get_results("SELECT worker_id,last_seen FROM {$s->p}agents ORDER BY worker_id LIMIT 10",ARRAY_A);foreach($agents as $a){echo '<p>'.esc_html('Worker '.$a['worker_id'].' · Last authenticated request '.gmdate('c',(int)$a['last_seen'])).'</p>';}
