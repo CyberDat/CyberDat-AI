@@ -44,6 +44,7 @@ jobs:
           curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 https://raw.githubusercontent.com/WordPress/WordPress/7.1.4/wp-admin/includes/upgrade.php -o /tmp/cyberdat-c2-ci/wp-upgrade.php
           echo '0d1d0e6e9c135452641b5a518ba41f6907e67ac668d27d5e38690f53e846527e  /tmp/cyberdat-c2-ci/wp-upgrade.php' | sha256sum --check
           CDCA_C2_TEST_WP_UPGRADE=/tmp/cyberdat-c2-ci/wp-upgrade.php php tests/content-c2-migrations.test.php
+          php tests/content-c2-templates.test.php
           php tests/content-c2-store.test.php
           php tests/content-c2-concurrency.test.php
           php tests/content-c2-v1-database.test.php

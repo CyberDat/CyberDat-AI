@@ -6,7 +6,7 @@ function cdca_json($v){return json_encode($v,JSON_UNESCAPED_SLASHES|JSON_UNESCAP
 function cdca_hash($v){return hash('sha256',cdca_json($v));}
 function cdca_templates(){return ['news'=>'Cybersecurity News','threat'=>'Threat Intelligence Analysis','vulnerability'=>'Vulnerability Analysis','paper'=>'Scientific Research Review','ai'=>'AI Security Analysis'];}
 function cdca_template_guidance($template){return [
- 'news'=>['Establish what happened and source/event dates.','Distinguish allegations, vendor statements and confirmed facts.'],
+ 'news'=>['Establish what happened and source/event dates.','Distinguish allegations, statements from vendors and confirmed facts.'],
  'threat'=>['State actor/campaign attribution confidence and observed behavior.','Distinguish evidence from inference and explain defensive relevance.'],
  'vulnerability'=>['Preserve affected versions, CVE and CVSS version/metric source.','Separate KEV confirmation, exploitation reports and untested mitigation.'],
  'paper'=>['Explain question, method, findings and reproducibility limits.','State preprint/peer-review status without inventing validation.'],
