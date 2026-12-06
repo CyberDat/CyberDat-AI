@@ -101,7 +101,7 @@ Entries are exact, without implied variants, inflections, punctuation, weekday/m
 
 Exact error selection within facts: fields are visited title, summary, sections0…3, then future illustration_prompt; offsets ascend within a field. At an atom first check supported format, then ambiguity, name membership, other fact membership, and only then binding validity. Thus a genuinely new quantity produces FACT_NOT_IN_EVIDENCE even if its binding is also missing; a known value with no binding produces UNBOUND_FACT. After atom traversal, leftover/duplicate bindings and reference consistency are checked. This order overrides the general protocol tie-breaker and is shared by both implementations.
 
-JSON Schema does not implement this scanner, semantic name classification, ledger extraction, hashing, span membership or truth evaluation. The JSON vectors here specify future implementation acceptance; this documentation-only change validates vector shapes, not an as-yet unwritten checker. Both implementations must pass identical semantic vectors before any real pilot.
+JSON Schema does not implement this scanner, semantic name classification, ledger extraction, hashing, span membership or truth evaluation. The JSON vectors specify implementation acceptance. FACTS4-REVIEW.md records execution of an independent semantic reference against every vector and full-cycle prose field; schema-shape validation alone is insufficient. Both implementations must pass identical semantic vectors before any real pilot.
 
 ## 6. Required pass/reject examples
 
