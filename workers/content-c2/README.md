@@ -16,12 +16,15 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `c2worker/ollama.py` | loopback-only Ollama (127.0.0.1:11434), structured JSON via `format`, no pull, one model in VRAM |
 | `c2worker/prompts.py` | c2-prompts/1: rules mirroring c2-facts/3, evidence as escaped untrusted JSON block |
 | `c2worker/pipeline.py` | plan -> draft -> verify, at most one fallback restart on the backup, provenance per call |
-| `c2worker/worker.py` | status/claim loop, heartbeat thread (45 s), pause/drain, spool replay, failure handling |
+| `c2worker/worker.py` | status/claim loop, heartbeat thread (45 s), pause/drain, spool replay, failure handling; job phases (begin, check, generate, local checks, finish) shared by both modes |
+| `c2worker/stepapi.py` | step mode for n8n: local HTTP API on 127.0.0.1 (status, claim, generate, verify, submit, fail) over the same phases; state in the spool |
 | `c2worker/storage.py`, `vault.py` | owner-only ACL, DPAPI-encrypted spool and 30-day journal, Windows Credential Manager (read only) |
 | `c2mock/server.py` | local mock of the VPS routes (127.0.0.1) for tests |
 | `tests/` | contract vectors, full cycle, resilience, checker behaviour (`python -X utf8 -B -m unittest discover -s tests`) |
 | `e2e/` | five synthetic cards and the end-to-end runner with real Ollama (outputs only outside the repository) |
 | `tools/diff_vps_php.py` | differential check against the VPS PHP checker (run in the pinned offline PHP image) |
+| `n8n/content-c2.workflow.json`, `n8n/README.md` | n8n scenario (import) and the owner's instructions (Russian) |
+| `e2e/n8n_harness.py` | test bench for the n8n scenario: mock VPS with a control port + worker in step mode |
 
 ## Chosen behaviour (where the contract leaves a choice to the worker)
 
@@ -36,6 +39,28 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 * **Server 422 on a locally accepted draft:** the draft is not resent; a bounded `fail` (`LOCAL_FACT_CHECK_FAILED`) follows.
 * **Clock:** refuses to work if the local clock differs from server_time by more than 120 s.
 
+## Step mode for n8n (`serve`)
+
+`python -X utf8 -m c2worker serve --config <config>` keeps the worker logic in this process and exposes one step per
+request on `http://127.0.0.1:<step_port>/v1/<step>` (default 8765; n8n in Docker reaches it as `host.docker.internal`).
+Every request needs `Authorization: Bearer <local secret>`; the secret is created by `step-secret` in the Windows
+Credential Manager (`vault.step_api`) and pasted into an n8n Header Auth credential. The VPS token and Basic account never
+leave the worker. Requests with a browser `Origin` or another `Host` are refused.
+
+| Step | Calls | Repeat after a failure |
+|---|---|---|
+| `status` | `Worker.status` | harmless |
+| `claim` | `Worker.status`, `Worker.claim`, `begin_job` (heartbeat starts), `check_job` | returns the held job; no second claim |
+| `generate` | `Worker.generate` (plan -> draft -> verify, fallback) | returns the saved summary; a repeat while running waits for the same run |
+| `verify` | `Worker.local_checks` -> PASS (complete prepared) / FAIL (fail prepared, code) | returns the saved verdict |
+| `submit` / `fail` | `finish_job` -> spool -> send; then `flush_pending` | resends the saved body (same submission_id / failure_id) until an ack |
+
+Responses are summaries (status, duration, job id, attempt, model, fact counts, rule codes), never evidence or article
+text. A restart of `serve` resumes a job that already has a result (heartbeat resumes while the server lease is live);
+a job without a result is not regenerated: `claim` answers `LEASE_ABANDONED_AFTER_RESTART` until the server lease
+expires. A 401/403 from the VPS halts the step mode (`WORKER_HALTED`) until the operator restarts it; the spool is kept.
+Run either `run` or `serve`, not both at once (they share the spool and the worker identity).
+
 ## Connecting to the VPS (owner steps, not done)
 
 1. Operator provisions on the VPS: worker id, key id (UUID), 256-bit token verifier (90-day expiry), the separate worker-only
@@ -46,6 +71,7 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
    `cmdkey /generic:cyberdat-c2/worker-token /user:<worker id> /pass` and
    `cmdkey /generic:cyberdat-c2/staging-worker-basic /user:<basic user> /pass`.
 3. Copy `config.example.json` to `%LOCALAPPDATA%\CyberDat\content-c2\config.json`; fill in worker id and key id only.
+   For the n8n step mode also run `python -X utf8 -m c2worker step-secret --config <config>` (see `n8n/README.md`).
 4. `py -V:3.13 -m venv %USERPROFILE%\.cyberdat-c2-venv` and `pip install -r requirements.txt` (Python 3.13 is required).
 5. `python -X utf8 -m c2worker check --config <config>` must print PASS (vault entries present, Ollama loopback only, ACL).
 6. Only after the VPS side is installed and the pilot is approved: `python -X utf8 -m c2worker run --config <config>`.

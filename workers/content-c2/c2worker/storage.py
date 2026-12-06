@@ -3,6 +3,7 @@
 Layout under the data directory (default %LOCALAPPDATA%\\CyberDat\\content-c2):
   spool/pending.bin   one schema-valid pending complete/fail request (encrypted), removed after ack or definitive stale
   spool/active.bin    minimal identity of the job in progress (encrypted), for status after a restart
+  spool/step.bin      step mode only: the claimed job, its generated result and the prepared outcome (encrypted)
   journal/<created_unix>-<job>-a<attempt>-c<index>-<stage>.bin   prompts + raw model responses (encrypted), local only
 The journal creation time is part of the file name and of the encrypted record; copying or retrying never refreshes it.
 """
@@ -179,6 +180,19 @@ class Store:
     def clear_active(self):
         if self.active_file.exists():
             self.active_file.unlink()
+
+    # ---------------------------------------------------------------- step mode (stepapi.py)
+    # The claimed job, its generated document and the prepared outcome, so that a step can be repeated after a failure.
+    def put_step(self, record):
+        self._write(self.root / 'spool' / 'step.bin', record, _ENTROPY_SPOOL)
+
+    def step(self):
+        return self._read(self.root / 'spool' / 'step.bin', _ENTROPY_SPOOL)
+
+    def clear_step(self):
+        p = self.root / 'spool' / 'step.bin'
+        if p.exists():
+            p.unlink()
 
     # ---------------------------------------------------------------- journal (prompts, raw responses)
     def journal(self, job_id, attempt, index, stage, record):

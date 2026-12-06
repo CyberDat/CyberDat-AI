@@ -1,0 +1,502 @@
+"""Step mode for n8n: a local HTTP interface (127.0.0.1 only) that runs one worker phase per request.
+
+  POST /v1/status | /v1/claim | /v1/generate | /v1/verify | /v1/submit | /v1/fail      body: {"job_id": N} (JSON)
+  Authorization: Bearer <local secret, read from the Windows Credential Manager at start>
+
+Every step calls the existing Worker phases (worker.py: status, claim, begin_job, check_job, generate, local_checks,
+finish_job/flush_pending); nothing of the protocol, the fact checker, the keys or the spool is copied here.
+The job between steps lives in the encrypted spool (spool/step.bin beside pending.bin and active.bin), so any step
+can be repeated after a failure without a duplicate:
+  * claim while a job is held returns that job (no second claim);
+  * generate / verify after they finished return the saved summary; a repeat while generate runs waits for that run;
+  * submit / fail resend the saved request byte-identically (same submission_id / failure_id) until an ack.
+After a restart of this process: a job with a saved result continues (the heartbeat resumes while the server lease is
+live); a job without a result is not regenerated (same rule as the run mode) and the server lease is left to expire.
+Responses carry a summary only: status, duration, job id, attempt, model, fact counts and codes. Never evidence or text.
+"""
+import hashlib
+import hmac
+import http.server
+import json
+import logging
+import threading
+import time
+
+from .jsonutil import JSONRejected, loads_strict
+from .storage import StorageError
+from .transport import ApiError, AuthFailure, TransportError
+from .worker import Heartbeat, Stop, Worker, _LeaseLost
+
+log = logging.getLogger('c2worker.step')
+LIVE = ('claimed', 'generating', 'generated', 'checked', 'submitting')
+MAX_REQUEST = 4096
+DEFAULT_PORT = 8765
+
+
+class StepError(Exception):
+    def __init__(self, http_status, code, detail=None):
+        super().__init__(code)
+        self.http_status = http_status
+        self.code = code
+        self.detail = detail
+
+
+# Shown by n8n as the error description of the failed step (code first, then what the owner can do).
+EXPLAIN = {
+    'NO_JOB': 'нет взятого задания, начните с claim',
+    'JOB_MISMATCH': 'job_id не совпадает с заданием в работе',
+    'STEP_ORDER': 'шаг вызван не по порядку',
+    'VERDICT_MISMATCH': 'вердикт проверки не позволяет этот шаг',
+    'FAIL_CODE_MISMATCH': 'код отказа не совпадает с кодом проверки',
+    'ALREADY_SENT_OTHER': 'по заданию уже отправлен другой итог',
+    'JOB_CLOSED': 'задание уже закрыто',
+    'LEASE_LOST': 'аренда задания потеряна, работа отброшена; VPS сам вернёт задание в очередь',
+    'LEASE_ABANDONED_AFTER_RESTART': 'worker перезапускался во время генерации; повторно не генерирует, ждёт, пока VPS снимет аренду (до 3 мин), затем запустите сценарий снова',
+    'SERVER_LEASE_ACTIVE': 'на VPS ещё действует аренда этого worker; запустите позже',
+    'PENDING_SUBMISSION': 'есть неотправленный результат; запустите сценарий снова, он будет отправлен тем же запросом',
+    'GENERATION_STILL_RUNNING': 'генерация ещё идёт; повтор шага дождётся той же генерации',
+    'WORKER_HALTED': 'worker остановлен после отказа доступа или расхождения часов; нужен оператор и перезапуск worker',
+    'WORKER_STOPPED': 'worker остановлен',
+    'VPS_UNREACHABLE': 'VPS не ответил; результат сохранён в spool, запустите сценарий снова — уйдёт тот же запрос',
+    'LOCAL_AUTH_REQUIRED': 'неверный локальный ключ в учётных данных n8n',
+    'HOST_OR_ORIGIN_REFUSED': 'запрос не с разрешённого адреса',
+}
+
+
+def explain(code, detail):
+    if code in EXPLAIN:
+        return '%s: %s' % (code, EXPLAIN[code])
+    if code.startswith('VPS_'):
+        http_status = (detail or {}).get('http')
+        if http_status in (401, 403):
+            return '%s: VPS отказал в доступе (%s); проверьте токен worker и Basic-учётку, неотправленный результат сохранён' % (code, http_status)
+        return '%s: отказ VPS (%s)' % (code, http_status)
+    return code
+
+
+def with_message(out):
+    """The explanation goes first at the top level and inside "error": n8n shows the first message-like key it finds."""
+    text = explain(out['error']['code'], out['error']['detail'])
+    return dict({'message': text}, **dict(out, error=dict({'message': text}, **out['error'])))
+
+
+def _codes(pairs):
+    """[(field, code)] -> {code: count}; field names and codes only, never text."""
+    out = {}
+    for _field, code in pairs or []:
+        out[code] = out.get(code, 0) + 1
+    return dict(sorted(out.items()))
+
+
+class StepRunner:
+    def __init__(self, worker, generate_wait=1800):
+        self.w = worker
+        self.store = worker.store
+        self.lock = threading.RLock()       # one step at a time; generation itself runs in its own thread
+        self.hb = None                      # heartbeat of the held job (in this process)
+        self.gen_thread = None
+        self.halted = None
+        self.generate_wait = generate_wait
+
+    # ---------------------------------------------------------------- state
+    def _rec(self, job_id=None):
+        rec = self.store.step()
+        if rec is None or rec['state'] not in LIVE + ('done', 'abandoned', 'lost'):
+            raise StepError(409, 'NO_JOB')
+        if job_id is not None and rec['job']['input']['job_id'] != job_id:
+            raise StepError(409, 'JOB_MISMATCH')
+        return rec
+
+    def _save(self, rec):
+        self.store.put_step(rec)
+
+    def _base(self, rec):
+        job = rec['job']
+        return {'job_id': job['input']['job_id'], 'attempt': job['lease']['attempt'], 'state': rec['state']}
+
+    def _lose(self, rec, reason):
+        """The lease is gone: drop the work (as the run mode does) and keep only the summary."""
+        if self.hb is not None:
+            self.hb.stop()
+            self.hb = None
+        self.store.clear_active()
+        rec['state'] = 'lost'
+        rec['lost_reason'] = reason
+        self._save(rec)
+        self.w.event('work_discarded', reason=reason)
+        raise StepError(409, 'LEASE_LOST', {'why': reason})
+
+    def _check_lease(self, rec):
+        if self.hb is not None and self.hb.cancel.is_set():
+            if getattr(self.hb, 'auth', False):
+                self.halted = 'AUTH_' + str(self.hb.reason)
+            self._lose(rec, str(self.hb.reason))
+        if self.hb is None and rec['state'] in ('claimed', 'generating', 'generated', 'checked'):
+            self._lose(rec, 'NO_HEARTBEAT')
+
+    # ---------------------------------------------------------------- startup
+    def startup(self):
+        """Journal cleanup, status, spool replay (worker logic), then reconcile the step record with the server lease."""
+        self.store.cleanup_journal()
+        rec = self.store.step()
+        live = rec is not None and rec['state'] in LIVE
+        self.w.status(rec['job']['input']['job_id'] if live else None)
+        if self.store.pending() is not None:
+            self.w.event('spool_replay')
+            try:
+                ack = self.w.flush_pending()
+            except TransportError:
+                ack = None
+            if ack is not None and live and rec['state'] == 'submitting':
+                self._done(rec, rec['outcome'][0], ack)
+                return
+        if not live:
+            if self.store.pending() is None:
+                self.store.clear_active()
+            return
+        lease = self.w.server_lease
+        ours = lease is not None and lease['job_id'] == rec['job']['input']['job_id'] and lease['lease_id'] == rec['job']['lease']['lease_id']
+        if rec['state'] == 'submitting':
+            return  # the saved request is resent by the next submit/fail step
+        if not ours:
+            rec['state'], rec['lost_reason'] = 'lost', 'LEASE_GONE_AFTER_RESTART'
+            self.store.clear_active()
+            self._save(rec)
+        elif rec['state'] in ('claimed', 'generating'):
+            # no saved result: never regenerate after a restart; the server recovers the lease when it expires
+            rec['state'] = 'abandoned'
+            self._save(rec)
+            self.w.event('restart_without_result', job_id=rec['job']['input']['job_id'])
+        else:
+            ident = Worker.identity_of(rec['job'])
+            self.hb = Heartbeat(self.w, ident, lease['expires_at'], self.w.heartbeat_interval)
+            self.hb.start()
+            self.w.event('heartbeat_resumed', job_id=ident['job_id'])
+
+    # ---------------------------------------------------------------- steps
+    def step_status(self, _body):
+        rec = self.store.step()
+        live = rec is not None and rec['state'] in LIVE
+        r = self.w.status(rec['job']['input']['job_id'] if live else None)
+        out = {'status': 'ok', 'mode': r['control']['mode'], 'poll_after_seconds': r['control']['poll_after_seconds'],
+               'server_lease_job_id': (r['current_lease'] or {}).get('job_id'), 'clock_skew_seconds': round(self.w.skew, 1),
+               'local_job': self._base(rec) if rec else None, 'pending_submission': self.store.pending() is not None,
+               'halted': self.halted}
+        return out
+
+    def step_claim(self, _body):
+        rec = self.store.step()
+        if rec is not None and rec['state'] in LIVE:
+            return dict(self._claim_summary(rec), status='claimed', repeated=True)
+        if self.store.pending() is not None:
+            self.w.flush_pending()
+            if self.store.pending() is not None:
+                raise StepError(409, 'PENDING_SUBMISSION')
+        r = self.w.status(None)
+        if rec is not None and rec['state'] == 'abandoned':
+            lease = r['current_lease']
+            if lease is not None and lease['lease_id'] == rec['job']['lease']['lease_id']:
+                raise StepError(409, 'LEASE_ABANDONED_AFTER_RESTART', {'job_id': lease['job_id'], 'expires_at': lease['expires_at']})
+        if rec is not None:
+            self.store.clear_step()
+            self.store.clear_active()
+        mode = r['control']['mode']
+        if mode != 'running':
+            return {'status': 'no_job', 'reason': mode, 'poll_after_seconds': r['control']['poll_after_seconds']}
+        if r['current_lease'] is not None:
+            raise StepError(409, 'SERVER_LEASE_ACTIVE', {'job_id': r['current_lease']['job_id'], 'expires_at': r['current_lease']['expires_at']})
+        job = self.w.claim()
+        if job is None:
+            return {'status': 'no_job', 'reason': self.w.control['mode'] if self.w.control['mode'] != 'running' else 'queue_empty',
+                    'poll_after_seconds': self.w.control['poll_after_seconds']}
+        rec = {'job': job, 'state': 'claimed', 'claimed_at': int(self.w.clock())}
+        self._save(rec)
+        ident, self.hb = self.w.begin_job(job)
+        outcome = self.w.check_job(job, ident)
+        if outcome is not None:
+            rec.update(state='checked', verdict='FAIL', code=outcome[1]['failure']['code'], outcome=list(outcome),
+                       verify={'verdict': 'FAIL', 'code': outcome[1]['failure']['code'], 'stage': 'claim'})
+            self._save(rec)
+        return dict(self._claim_summary(rec), status='claimed', repeated=False)
+
+    def _claim_summary(self, rec):
+        inp = rec['job']['input']
+        snap = inp['evidence_snapshot']
+        return dict(self._base(rec), lease_expires_at=rec['job']['lease']['expires_at'],
+                    attempt_deadline=rec['job']['lease']['attempt_deadline'],
+                    models=[m['name'] for m in inp['generation']['allowed_models']],
+                    sources=len(snap['sources']), ledger_facts=len(snap['fact_ledger']),
+                    precheck=rec.get('verify', {}).get('code') or 'OK')
+
+    def step_generate(self, body):
+        jid = body.get('job_id')
+        with self.lock:
+            rec = self._rec(jid)
+            if rec['state'] in ('generated', 'checked', 'submitting', 'done') and 'generation' in rec:
+                return dict(rec['generation'], status=rec['generation']['status'], repeated=True, **self._base(rec))
+            if rec['state'] == 'checked':      # failed before generation (job or model digests)
+                return dict(self._base(rec), status='not_run', code=rec['code'], repeated=True)
+            if rec['state'] == 'abandoned':
+                raise StepError(409, 'LEASE_ABANDONED_AFTER_RESTART')
+            if rec['state'] in ('lost', 'done'):
+                raise StepError(409, 'JOB_CLOSED', {'state': rec['state']})
+            t = self.gen_thread
+            repeated = t is not None and t.is_alive()
+            if not repeated:
+                self._check_lease(rec)
+                rec['state'] = 'generating'
+                self._save(rec)
+                t = threading.Thread(target=self._generate, args=(rec,), daemon=True)
+                self.gen_thread = t
+                t.start()
+        t.join(self.generate_wait)
+        if t.is_alive():
+            raise StepError(504, 'GENERATION_STILL_RUNNING')
+        rec = self._rec(jid)
+        if 'generation' not in rec:
+            raise StepError(409, 'LEASE_LOST', {'why': rec.get('lost_reason')}) if rec['state'] == 'lost' \
+                else StepError(500, rec.get('error') or 'GENERATION_ERROR')
+        return dict(rec['generation'], repeated=repeated, **self._base(rec))
+
+    def _generate(self, rec):
+        job = rec['job']
+        ident = Worker.identity_of(job)
+        t0 = time.monotonic()
+        self.w.last_failure = None
+        try:
+            out = self.w.generate(job, ident, self.hb)
+        except _LeaseLost as e:
+            try:
+                self._lose(rec, str(e))
+            except StepError:
+                pass
+            return
+        except Stop as e:
+            self.halted = e.reason
+            try:
+                self._lose(rec, e.reason)
+            except StepError:
+                pass
+            return
+        except Exception as e:  # unexpected: keep the job claimed so the step can be repeated
+            log.exception('generation error')
+            rec['state'], rec['error'] = 'claimed', 'GENERATION_ERROR_' + type(e).__name__
+            self._save(rec)
+            return
+        ms = int((time.monotonic() - t0) * 1000)
+        if out[0] == 'generated':
+            doc, prov, diag = out[1]
+            rec['generated'] = {'doc': doc, 'prov': prov, 'diag': {k: [list(x) for x in v] for k, v in diag.items()}}
+            rec['generation'] = {'status': 'generated', 'duration_ms': ms, 'model': prov['model'],
+                                 'fallback_reason': prov['fallback_reason'], 'calls': len(prov['calls']),
+                                 'tokens': prov['tokens'], 'fact_bindings': len(doc['fact_bindings']),
+                                 'sources_used': len(doc['sources']), 'sections': len(doc['sections']),
+                                 'codes_after_draft': _codes(diag.get('after_draft')), 'codes_final': {}}
+            rec['state'] = 'generated'
+        else:
+            body = out[1]
+            fail = self.w.last_failure
+            detail = fail.detail if fail is not None else {}
+            calls = detail.get('calls', [])
+            diag = detail.get('diagnostics', {})
+            rec['generation'] = {'status': 'failed', 'duration_ms': ms, 'code': body['failure']['code'],
+                                 'stage': body['failure']['stage'], 'model': calls[-1]['model'] if calls else None,
+                                 'calls': len(calls), 'codes_after_draft': _codes(diag.get('after_draft')),
+                                 'codes_final': _codes(diag.get('final'))}
+            rec.update(state='checked', verdict='FAIL', code=body['failure']['code'], outcome=['fail', body],
+                       verify={'verdict': 'FAIL', 'code': body['failure']['code'], 'stage': 'generate',
+                               'codes_final': rec['generation']['codes_final']})
+        self._save(rec)
+
+    def step_verify(self, body):
+        rec = self._rec(body.get('job_id'))
+        if rec['state'] in ('checked', 'submitting', 'done') and 'verify' in rec:
+            return dict(rec['verify'], status=rec['verify']['verdict'].lower(), repeated=True, **self._base(rec))
+        if rec['state'] != 'generated':
+            raise StepError(409, 'STEP_ORDER', {'state': rec['state'], 'expected': 'generated'})
+        self._check_lease(rec)
+        g = rec['generated']
+        job = rec['job']
+        route, req = self.w.local_checks(job, Worker.identity_of(job), g['doc'], g['prov'], g['diag'])
+        ledger = job['input']['evidence_snapshot']['fact_ledger']
+        if route == 'complete':
+            v = {'verdict': 'PASS', 'code': None, 'stage': 'verify', 'fact_bindings': len(g['doc']['fact_bindings']),
+                 'ledger_facts': len(ledger), 'checks': ['schema', 'input_hash', 'facts c2-facts/3', 'caps c2-caps/2',
+                                                         'provenance', 'credentials', 'active_content']}
+        else:
+            v = {'verdict': 'FAIL', 'code': req['failure']['code'], 'stage': 'verify', 'ledger_facts': len(ledger)}
+        rec.update(state='checked', verdict=v['verdict'], code=v['code'], outcome=[route, req], verify=v)
+        rec.pop('generated', None)   # the prepared request now holds the document
+        self._save(rec)
+        return dict(v, status=v['verdict'].lower(), repeated=False, **self._base(rec))
+
+    def step_submit(self, body):
+        return self._send(body, 'complete')
+
+    def step_fail(self, body):
+        return self._send(body, 'fail')
+
+    def _send(self, body, route):
+        rec = self._rec(body.get('job_id'))
+        if rec['state'] == 'done':
+            if rec['ack']['route'] != route:
+                raise StepError(409, 'ALREADY_SENT_OTHER', {'route': rec['ack']['route']})
+            return dict(rec['ack'], status='sent', repeated=True, **self._base(rec))
+        if rec['state'] not in ('checked', 'submitting'):
+            raise StepError(409, 'STEP_ORDER', {'state': rec['state'], 'expected': 'checked'})
+        if rec['outcome'][0] != route:
+            raise StepError(409, 'VERDICT_MISMATCH', {'verdict': rec['verdict'], 'code': rec.get('code')})
+        if route == 'fail' and body.get('code') not in (None, rec['code']):
+            raise StepError(409, 'FAIL_CODE_MISMATCH', {'code': rec['code']})
+        repeated = rec['state'] == 'submitting'
+        if not repeated:
+            self._check_lease(rec)
+            rec['state'] = 'submitting'
+            self._save(rec)
+            ident = Worker.identity_of(rec['job'])
+            hb, self.hb = self.hb, None
+            ack = self.w.finish_job(ident, hb, tuple(rec['outcome']))
+        else:
+            if self.store.pending() is None:
+                return self._done(rec, route, {'disposition': 'acknowledged_before_restart'}, repeated=True)
+            ack = self.w.flush_pending()
+            if self.store.pending() is None:
+                self.store.clear_active()
+        if ack is None:   # finish_job sends nothing when the heartbeat lost the lease in the meantime
+            self._lose(rec, 'LEASE_LOST_BEFORE_SUBMIT')
+        if 'discarded' in ack:
+            rec['state'], rec['lost_reason'] = 'lost', ack['discarded']
+            self._save(rec)
+            raise StepError(409, 'VPS_' + ack['discarded'])
+        return self._done(rec, route, ack, repeated)
+
+    def _done(self, rec, route, ack, repeated=False):
+        summary = {'route': route, 'version': ack.get('version'), 'idempotent': ack.get('idempotent'),
+                   'server_state': ack.get('state'), 'disposition': ack.get('disposition'),
+                   'attempts_used': ack.get('attempts_used'), 'next_attempt_at': ack.get('next_attempt_at'),
+                   'code': rec.get('code') if route == 'fail' else None}
+        rec.update(state='done', ack=summary)
+        rec.pop('outcome', None)
+        self._save(rec)
+        return dict(summary, status='sent', repeated=repeated, **self._base(rec))
+
+    # ---------------------------------------------------------------- dispatch
+    STEPS = ('status', 'claim', 'generate', 'verify', 'submit', 'fail')
+
+    def run_step(self, name, body):
+        """Returns (http_status, response dict). Errors keep a safe code and a reason; never a secret or text."""
+        t0 = time.monotonic()
+        try:
+            if self.halted and name != 'status':
+                raise StepError(503, 'WORKER_HALTED', {'why': self.halted})
+            if name == 'generate':
+                out = self.step_generate(body)
+            else:
+                with self.lock:
+                    out = getattr(self, 'step_' + name)(body)
+            status = 200
+        except StepError as e:
+            status, out = e.http_status, {'status': 'error', 'error': {'code': e.code, 'detail': e.detail}}
+        except AuthFailure as e:
+            self.halted = 'AUTH_' + e.code
+            status, out = 502, {'status': 'error', 'error': {'code': 'VPS_' + e.code, 'detail': {'http': e.status, 'action': 'operator: check the worker token / Basic account; pending result kept'}}}
+        except ApiError as e:
+            status, out = 502, {'status': 'error', 'error': {'code': 'VPS_' + e.code, 'detail': {'http': e.status, 'retry_after': e.retry_after}}}
+        except TransportError as e:
+            status, out = 504, {'status': 'error', 'error': {'code': 'VPS_UNREACHABLE', 'detail': {'why': e.code, 'pending_kept': self.store.pending() is not None}}}
+        except StorageError as e:
+            status, out = 507, {'status': 'error', 'error': {'code': e.code, 'detail': None}}
+        except Stop as e:
+            self.halted = e.reason
+            status, out = 503, {'status': 'error', 'error': {'code': 'WORKER_STOPPED', 'detail': {'why': e.reason}}}
+        if status != 200:
+            out = with_message(out)
+        out = dict(out, step=name, duration_ms=int((time.monotonic() - t0) * 1000))
+        log.info('step %s -> %s %s %s', name, status, out.get('status'), (out.get('error') or {}).get('code', ''))
+        return status, out
+
+
+class StepServer:
+    """127.0.0.1-only HTTP front of a StepRunner. Bearer secret (constant-time), Host allow-list, no browser origins."""
+
+    def __init__(self, runner, secret, port=DEFAULT_PORT):
+        value = secret.reveal()
+        if len(value) < 32:
+            raise ValueError('STEP_SECRET_TOO_SHORT')
+        self._digest = hashlib.sha256(('Bearer ' + value).encode('utf-8')).digest()
+        self.runner = runner
+        self.port = port
+        self.httpd = None
+
+    def authorized(self, header):
+        return hmac.compare_digest(hashlib.sha256((header or '').encode('utf-8')).digest(), self._digest)
+
+    def handle(self, method, path, headers, raw):
+        hosts = {'127.0.0.1:%d' % self.port, 'localhost:%d' % self.port, 'host.docker.internal:%d' % self.port}
+        if headers.get('Host') not in hosts or headers.get('Origin'):
+            return 403, {'status': 'error', 'error': {'code': 'HOST_OR_ORIGIN_REFUSED', 'detail': None}}
+        if not self.authorized(headers.get('Authorization')):
+            return 401, {'status': 'error', 'error': {'code': 'LOCAL_AUTH_REQUIRED', 'detail': None}}
+        name = path[len('/v1/'):] if path.startswith('/v1/') else None
+        if name not in StepRunner.STEPS:
+            return 404, {'status': 'error', 'error': {'code': 'NO_SUCH_STEP', 'detail': {'steps': list(StepRunner.STEPS)}}}
+        if method != 'POST':
+            return 405, {'status': 'error', 'error': {'code': 'POST_REQUIRED', 'detail': None}}
+        if len(raw) > MAX_REQUEST:
+            return 413, {'status': 'error', 'error': {'code': 'REQUEST_TOO_LARGE', 'detail': None}}
+        try:
+            body = loads_strict(raw) if raw.strip() else {}
+        except JSONRejected:
+            return 400, {'status': 'error', 'error': {'code': 'INVALID_JSON', 'detail': None}}
+        if not isinstance(body, dict) or set(body) - {'job_id', 'code'} or \
+                ('job_id' in body and (not isinstance(body['job_id'], int) or isinstance(body['job_id'], bool))) or \
+                ('code' in body and not (body['code'] is None or isinstance(body['code'], str) and len(body['code']) <= 64)):
+            return 400, {'status': 'error', 'error': {'code': 'INVALID_REQUEST', 'detail': {'allowed': ['job_id', 'code']}}}
+        if name in ('generate', 'verify', 'submit', 'fail') and 'job_id' not in body:
+            return 400, {'status': 'error', 'error': {'code': 'JOB_ID_REQUIRED', 'detail': None}}
+        return self.runner.run_step(name, body)
+
+    def respond(self, method, path, headers, raw):
+        status, out = self.handle(method, path, headers, raw)
+        if status != 200 and 'message' not in out:
+            out = with_message(out)
+        return status, out
+
+    def serve(self, block=True):
+        srv = self
+
+        class H(http.server.BaseHTTPRequestHandler):
+            protocol_version = 'HTTP/1.1'
+            server_version = 'c2worker-step'
+            sys_version = ''
+
+            def _go(self):
+                n = int(self.headers.get('Content-Length') or 0)
+                raw = self.rfile.read(min(n, MAX_REQUEST + 1)) if n else b''
+                status, out = srv.respond(self.command, self.path, self.headers, raw)
+                data = json.dumps(out, ensure_ascii=False).encode('utf-8')
+                self.send_response(status)
+                self.send_header('Content-Type', 'application/json; charset=utf-8')
+                self.send_header('Cache-Control', 'no-store')
+                self.send_header('Content-Length', str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            do_POST = do_GET = do_PUT = do_DELETE = _go
+
+            def log_message(self, *a):
+                pass
+
+        self.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', self.port), H)
+        self.httpd.daemon_threads = True
+        self.port = self.httpd.server_address[1]
+        if block:
+            self.httpd.serve_forever()
+        else:
+            threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        return 'http://127.0.0.1:%d' % self.port
+
+    def shutdown(self):
+        if self.httpd:
+            self.httpd.shutdown()
+            self.httpd.server_close()

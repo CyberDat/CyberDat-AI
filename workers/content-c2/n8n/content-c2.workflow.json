@@ -1,0 +1,521 @@
+{
+  "name": "Content C2 — статья по шагам (worker на ПК)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "7404a87c-a6e8-52c9-9c99-1dcbfc82fb1b",
+      "name": "Запуск вручную",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "id": "dd5c7276-a718-55b1-9bc7-5888dbe4785d",
+      "name": "По расписанию (каждые 30 мин)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        400
+      ],
+      "notes": "Срабатывает только после Publish (публикации) сценария",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8765/v1/status",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "4b21b9bc-2668-5949-be10-56f96fb7887b",
+      "name": "1. Статус очереди",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "c2WorkerLocalKey",
+          "name": "C2 worker — локальный ключ"
+        }
+      },
+      "notes": "Режим очереди VPS, разница часов, задание в работе",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8765/v1/claim",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "5221cc7b-9d58-5d05-a021-84bbd4b01bcf",
+      "name": "2. Взять задание (claim)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "c2WorkerLocalKey",
+          "name": "C2 worker — локальный ключ"
+        }
+      },
+      "notes": "Повтор не берёт второе задание",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f40f7e6a-4770-5ce7-946a-833dd6136e22",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "claimed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "abdcfe4c-2f85-5cef-9f32-6a95130d9db1",
+      "name": "Есть задание?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6fddc573-064c-52aa-9234-3d150f71fb88",
+      "name": "Нет задания — стоп",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        960,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8765/v1/generate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ job_id: $('2. Взять задание (claim)').item.json.job_id }) }}",
+        "options": {
+          "timeout": 1500000
+        }
+      },
+      "id": "015de8be-a583-5b07-ade7-6e952376f387",
+      "name": "3. Генерация (Ollama)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "c2WorkerLocalKey",
+          "name": "C2 worker — локальный ключ"
+        }
+      },
+      "notes": "plan → draft → verify на локальной модели; до 15 мин",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8765/v1/verify",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ job_id: $('2. Взять задание (claim)').item.json.job_id }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "44d3f4b4-ea0b-549b-b1da-029295db4325",
+      "name": "4. Проверка фактов",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "c2WorkerLocalKey",
+          "name": "C2 worker — локальный ключ"
+        }
+      },
+      "notes": "Схемы, c2-facts/3, c2-caps/2, provenance, секреты",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7be2edbf-a3ac-5f3c-a43f-a49e4339af70",
+              "leftValue": "={{ $json.verdict }}",
+              "rightValue": "PASS",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ef64a851-7c4f-563a-b645-8aa8bf9bea2d",
+      "name": "Проверка пройдена?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        200
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "56b8dd1a-a655-5417-a3f7-4a8a72cd69dd",
+      "name": "Иллюстрация FLUX (заглушка)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        100
+      ],
+      "disabled": true,
+      "notes": "Место для будущего шага FLUX. Отключено: сейчас illustration_prompt = null, иллюстрации запрещены контрактом C2.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8765/v1/submit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ job_id: $('2. Взять задание (claim)').item.json.job_id }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "d989dcb4-a52a-51d7-9d67-a9a969acdb5b",
+      "name": "5a. Отправить статью (complete)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "c2WorkerLocalKey",
+          "name": "C2 worker — локальный ключ"
+        }
+      },
+      "notes": "Повтор отправляет тот же запрос (тот же submission_id)",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8765/v1/fail",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ job_id: $('2. Взять задание (claim)').item.json.job_id, code: $('4. Проверка фактов').item.json.code }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "f780e18e-a408-583f-a4a5-f31979882bf4",
+      "name": "5b. Сообщить об отказе (fail)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        320
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "c2WorkerLocalKey",
+          "name": "C2 worker — локальный ключ"
+        }
+      },
+      "notes": "Код отказа из проверки; повтор — тот же failure_id",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "566edb8a-d6ef-561f-86cc-039c10bd27a1",
+              "name": "итог",
+              "value": "=Статья по заданию {{ $json.job_id }} отправлена на VPS: версия {{ $json.version }}, состояние {{ $json.server_state }}{{ $json.repeated ? \" (повтор, без дубля)\" : \"\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "af5cb158-30aa-5b58-a6cc-623fc6a2e5d5",
+      "name": "Итог: статья отправлена",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2160,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fbfff5fe-eb3e-5c5c-a199-0fa39abc7495",
+              "name": "итог",
+              "value": "=Задание {{ $json.job_id }}: отказ {{ $json.code }} отправлен, решение VPS: {{ $json.disposition }}{{ $json.repeated ? \" (повтор, без дубля)\" : \"\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "62b58122-4530-5eaa-a961-779be2f15641",
+      "name": "Итог: отказ отправлен",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1920,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "width": 940,
+        "height": 250,
+        "content": "## Content Agent C2 — генерация статьи по шагам\nn8n — пульт и витрина, вся логика в worker на этом ПК (протокол, проверка фактов, ключи, spool).\n\n**Перед запуском:** в PowerShell запущен `python -X utf8 -m c2worker serve --config <config>` (слушает 127.0.0.1:8765; n8n в Docker видит его как host.docker.internal:8765).\n\n**Ключ:** учётные данные n8n «C2 worker — локальный ключ» (Header Auth, Authorization: Bearer …) — значение кладёт в буфер команда `python -m c2worker step-secret`. Токен worker и Basic VPS в n8n НЕ хранятся.\n\n**Ошибка шага** видна в Executions с кодом. Запустите сценарий ещё раз: каждый шаг продолжит то же задание без дубля."
+      },
+      "id": "2ef3baa0-21f0-51b7-87a0-78e4e494077a",
+      "name": "Инструкция",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -40
+      ]
+    }
+  ],
+  "connections": {
+    "Запуск вручную": {
+      "main": [
+        [
+          {
+            "node": "1. Статус очереди",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "По расписанию (каждые 30 мин)": {
+      "main": [
+        [
+          {
+            "node": "1. Статус очереди",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. Статус очереди": {
+      "main": [
+        [
+          {
+            "node": "2. Взять задание (claim)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Взять задание (claim)": {
+      "main": [
+        [
+          {
+            "node": "Есть задание?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Есть задание?": {
+      "main": [
+        [
+          {
+            "node": "3. Генерация (Ollama)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Нет задания — стоп",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Генерация (Ollama)": {
+      "main": [
+        [
+          {
+            "node": "4. Проверка фактов",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Проверка фактов": {
+      "main": [
+        [
+          {
+            "node": "Проверка пройдена?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Проверка пройдена?": {
+      "main": [
+        [
+          {
+            "node": "Иллюстрация FLUX (заглушка)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "5b. Сообщить об отказе (fail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Иллюстрация FLUX (заглушка)": {
+      "main": [
+        [
+          {
+            "node": "5a. Отправить статью (complete)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5a. Отправить статью (complete)": {
+      "main": [
+        [
+          {
+            "node": "Итог: статья отправлена",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5b. Сообщить об отказе (fail)": {
+      "main": [
+        [
+          {
+            "node": "Итог: отказ отправлен",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": true,
+    "timezone": "Europe/Berlin"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

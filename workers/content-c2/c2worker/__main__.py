@@ -1,8 +1,12 @@
-"""CLI: python -m c2worker {digests|check|run} [--config PATH]
+"""CLI: python -m c2worker {digests|check|run|serve|step-secret} [--config PATH]
 
 The configuration file holds no secrets: only origin, worker id, key id (not secret) and the Windows Credential
 Manager target names. Output never contains credential values, prompts or model responses.
+  run          automatic mode: status/claim loop until stopped
+  serve        step mode for n8n: local HTTP interface on 127.0.0.1:<step_port> (stepapi.py), same worker logic
+  step-secret  create the local step-API secret in the Windows vault and copy it to the clipboard (never printed)
 """
+import secrets as pysecrets
 import argparse
 import json
 import logging
@@ -16,18 +20,22 @@ from .ollama import Ollama
 from .schemas import Schemas
 from .storage import Store, StorageError
 from .transport import AuthFailure, Transport, TransportError, check_origin
-from .vault import VaultError, WindowsVault
+from .stepapi import StepRunner, StepServer
+from .vault import Secret, VaultError, WindowsVault
 from .worker import MODELS, Stop, Worker
 
-CONFIG_KEYS = {'profile', 'origin', 'worker_id', 'key_id', 'vault', 'data_dir'}
+CONFIG_KEYS = {'profile', 'origin', 'worker_id', 'key_id', 'vault', 'data_dir', 'step_port'}
+VAULT_KEYS = {'worker_token', 'basic'}
 
 
 def load_config(path):
     c = json.loads(Path(path).read_text(encoding='utf-8'))
     if set(c) - CONFIG_KEYS or not {'profile', 'origin', 'worker_id', 'key_id', 'vault'} <= set(c):
         raise SystemExit('BLOCKED: config keys must be exactly %s' % sorted(CONFIG_KEYS))
-    if set(c['vault']) != {'worker_token', 'basic'} or not all(re.fullmatch(r'[A-Za-z0-9_./:-]{1,120}', v) for v in c['vault'].values()):
-        raise SystemExit('BLOCKED: vault must name the targets worker_token and basic (names only, no values)')
+    if not VAULT_KEYS <= set(c['vault']) <= VAULT_KEYS | {'step_api'} or not all(re.fullmatch(r'[A-Za-z0-9_./:-]{1,120}', v) for v in c['vault'].values()):
+        raise SystemExit('BLOCKED: vault must name the targets worker_token, basic (and step_api for serve); names only')
+    if not isinstance(c.get('step_port', 8765), int) or not 1024 <= c.get('step_port', 8765) <= 65535:
+        raise SystemExit('BLOCKED: step_port must be an integer 1024-65535')
     if c['profile'] != 'staging':
         raise SystemExit('BLOCKED: only the staging profile reads the Windows vault')
     check_origin(c['profile'], c['origin'])
@@ -84,25 +92,39 @@ def cmd_check(a):
     return 0 if ok else 1
 
 
-def cmd_run(a):
-    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
-    c = load_config(a.config)
+def build_worker(c):
+    """The one place that assembles the worker (used by run and serve). Returns (worker, None) or (None, reason)."""
     lo, _ = ollama_loopback_only()
     if not lo:
-        print('BLOCKED: Ollama is reachable beyond 127.0.0.1')
-        return 1
+        return None, 'Ollama is reachable beyond 127.0.0.1'
     v = WindowsVault()
     try:
         _u, token = v.read(c['vault']['worker_token'])
         basic_user, basic_secret = v.read(c['vault']['basic'])
     except VaultError as e:
-        print('BLOCKED: vault ' + e.code)
-        return 1
+        return None, 'vault ' + e.code
     schemas = Schemas()
     caps = facts.load_caps(schemas.dir)
     scanner = facts.Scanner(caps)
     t = Transport(c['profile'], c['origin'], c['worker_id'], c['key_id'], token, basic_user, basic_secret, schemas)
-    w = Worker(t, Store(c.get('data_dir')), schemas, scanner, caps, Ollama())
+    return Worker(t, Store(c.get('data_dir')), schemas, scanner, caps, Ollama()), None
+
+
+def unload_models():
+    for m in MODELS:
+        try:
+            Ollama().unload(m)
+        except Exception:
+            pass
+
+
+def cmd_run(a):
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
+    c = load_config(a.config)
+    w, why = build_worker(c)
+    if w is None:
+        print('BLOCKED: ' + why)
+        return 1
     try:
         w.run(max_iterations=1 if a.once else None)
     except Stop as e:
@@ -114,11 +136,67 @@ def cmd_run(a):
         print('STOPPED: ' + e.code)
         return 2
     finally:
-        for m in MODELS:
-            try:
-                Ollama().unload(m)
-            except Exception:
-                pass
+        unload_models()
+    return 0
+
+
+def cmd_serve(a):
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(name)s %(message)s')
+    c = load_config(a.config)
+    if 'step_api' not in c['vault']:
+        print('BLOCKED: config vault.step_api (target name of the local step secret) is required for serve')
+        return 1
+    try:
+        _u, step_secret = WindowsVault().read(c['vault']['step_api'])
+    except VaultError as e:
+        print('BLOCKED: vault step_api ' + e.code + ' (create it with: python -m c2worker step-secret --config ...)')
+        return 1
+    w, why = build_worker(c)
+    if w is None:
+        print('BLOCKED: ' + why)
+        return 1
+    runner = StepRunner(w)
+    try:
+        runner.startup()
+    except Stop as e:
+        print('STOPPED: ' + e.reason)
+        return 2
+    except AuthFailure as e:
+        print('STOPPED: credential problem %s; pending result kept; operator action required' % e.code)
+        return 2
+    except (TransportError, StorageError) as e:
+        print('STOPPED: ' + e.code)
+        return 2
+    server = StepServer(runner, step_secret, c.get('step_port', 8765))
+    print('step mode on http://127.0.0.1:%d (n8n: http://host.docker.internal:%d); Ctrl+C stops' % (server.port, server.port))
+    try:
+        server.serve()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        unload_models()
+    return 0
+
+
+def cmd_step_secret(a):
+    c = load_config(a.config)
+    target = c['vault'].get('step_api')
+    if not target:
+        print('BLOCKED: config vault.step_api is missing')
+        return 1
+    v = WindowsVault()
+    try:
+        v.read(target)
+        if not a.rotate:
+            print('vault %s already exists; use --rotate to replace it (then update the n8n credential)' % target)
+            return 1
+    except VaultError:
+        pass
+    secret = Secret(pysecrets.token_urlsafe(36))
+    v.write(target, 'n8n', secret)
+    subprocess.run(['clip'], input=('Bearer ' + secret.reveal()).encode('utf-16-le'), check=True)
+    print('vault %s written; the header value "Bearer <secret>" is on the clipboard (paste it into the n8n credential, '
+          'then copy something else to clear the clipboard)' % target)
     return 0
 
 
@@ -131,8 +209,14 @@ def main(argv=None):
     pr = sub.add_parser('run')
     pr.add_argument('--config', required=True)
     pr.add_argument('--once', action='store_true')
+    ps = sub.add_parser('serve')
+    ps.add_argument('--config', required=True)
+    pk = sub.add_parser('step-secret')
+    pk.add_argument('--config', required=True)
+    pk.add_argument('--rotate', action='store_true')
     a = p.parse_args(argv)
-    return {'digests': cmd_digests, 'check': cmd_check, 'run': cmd_run}[a.cmd](a) or 0
+    return {'digests': cmd_digests, 'check': cmd_check, 'run': cmd_run, 'serve': cmd_serve,
+            'step-secret': cmd_step_secret}[a.cmd](a) or 0
 
 
 if __name__ == '__main__':

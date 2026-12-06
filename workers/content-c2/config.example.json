@@ -5,7 +5,9 @@
  "key_id": "00000000-0000-4000-8000-OPERATOR0000",
  "vault": {
   "worker_token": "cyberdat-c2/worker-token",
-  "basic": "cyberdat-c2/staging-worker-basic"
+  "basic": "cyberdat-c2/staging-worker-basic",
+  "step_api": "cyberdat-c2/step-api"
  },
+ "step_port": 8765,
  "data_dir": null
 }

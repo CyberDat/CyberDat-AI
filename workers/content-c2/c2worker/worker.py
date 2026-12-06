@@ -182,79 +182,106 @@ class Worker:
         return {'schema': 'cyberdat-content-fail-request/2.0', 'protocol': PROTOCOL, 'request_id': rid(),
                 'identity': identity, 'failure_id': rid(), 'failure': {'code': code, 'stage': stage, 'retryable': retryable}}
 
-    # ---------------------------------------------------------------- job
-    def run_job(self, job):
+    # ---------------------------------------------------------------- job phases
+    # run_job() chains these phases in one call; the step mode (stepapi.py) calls the same phases one HTTP step at a time.
+    @staticmethod
+    def identity_of(job):
         lease = job['lease']
-        identity = {'job_id': job['input']['job_id'], 'lease_id': lease['lease_id'], 'lease_token': lease['lease_token'],
-                    'attempt': lease['attempt'], 'input_sha256': job['input_sha256']}
+        return {'job_id': job['input']['job_id'], 'lease_id': lease['lease_id'], 'lease_token': lease['lease_token'],
+                'attempt': lease['attempt'], 'input_sha256': job['input_sha256']}
+
+    def begin_job(self, job, expires_at=None):
+        """Record the active job and start the heartbeat thread. Returns (identity, heartbeat)."""
+        identity = self.identity_of(job)
         self.store.put_active({'job_id': identity['job_id'], 'lease_id': identity['lease_id'],
                                'attempt': identity['attempt'], 'claimed_at': int(self.clock())})
-        hb = Heartbeat(self, identity, lease['expires_at'], self.heartbeat_interval)
+        hb = Heartbeat(self, identity, expires_at or job['lease']['expires_at'], self.heartbeat_interval)
         hb.start()
+        return identity, hb
+
+    def check_job(self, job, identity):
+        """Job validation and local model digests. Returns a ('fail', body) outcome or None when the job is usable."""
+        try:
+            validate.validate_job(job, self.schemas, self.scanner)
+        except validate.Invalid as e:
+            self.event('job_invalid', code=e.code)
+            return ('fail', self._fail_body(identity, 'LOCAL_SCHEMA_FAILED', 'plan', False))
+        try:
+            validate.check_local_digests(job, self.ollama.digests())
+        except (validate.Invalid, Exception) as e:
+            self.event('model_digest_mismatch', code=getattr(e, 'code', 'MODEL_UNAVAILABLE'))
+            return ('fail', self._fail_body(identity, 'MODEL_UNAVAILABLE', 'plan', False))
+        return None
+
+    def generate(self, job, identity, hb):
+        """plan -> draft -> verify. Returns ('generated', (doc, provenance, diagnostics)) or a ('fail', body) outcome.
+        Raises _LeaseLost (or Stop for a credential refusal) when the heartbeat lost the lease."""
+        deadline_local = self.server_to_local(job['lease']['attempt_deadline']) - SUBMIT_RESERVE
+        deadline_mono = self.monotonic() + (deadline_local - self.clock())
+        pipe = Pipeline(self.ollama, self.store, self.scanner, self.caps, WORKER_VERSION, self.ollama.version(),
+                        clock=self.clock, monotonic=self.monotonic)
+
+        def set_phase(p):
+            hb.phase = p
+        try:
+            doc, prov, diag = pipe.run(job, deadline_mono, set_phase, hb.cancel)
+        except PipelineFailed as e:
+            if hb.cancel.is_set():
+                raise Stop('LEASE_LOST_' + str(hb.reason)) if getattr(hb, 'auth', False) else _LeaseLost(hb.reason)
+            self.event('generation_failed', code=e.code, stage=e.stage, detail=_safe_detail(e.detail))
+            self.last_failure = e
+            return ('fail', self._fail_body(identity, e.code, e.stage, e.retryable))
+        if hb.cancel.is_set():
+            raise _LeaseLost(hb.reason)
+        return ('generated', (doc, prov, diag))
+
+    def local_checks(self, job, identity, doc, prov, diag):
+        """Schemas + c2-facts/3 + provenance + credentials on the proposed result. Returns ('complete'|'fail', body)."""
+        result = {'schema': 'cyberdat-content-result/2.0', 'input_sha256': job['input_sha256'],
+                  'evidence_sha256': job['input']['evidence_sha256'], 'document': doc, 'provenance': prov,
+                  'local_checks': dict(LOCAL_CHECK_TRUE)}
+        secrets = self.transport.secrets() + [job['lease']['lease_token']]
+        try:
+            validate.validate_result(result, job, self.schemas, self.scanner, secrets)
+        except validate.Invalid as e:
+            self.event('local_check_failed', code=e.code)
+            return ('fail', self._fail_body(identity, validate.to_fail_code(e.code), 'submitting', False))
+        body = {'schema': 'cyberdat-content-complete-request/2.0', 'protocol': PROTOCOL, 'request_id': rid(),
+                'identity': identity, 'submission_id': rid(), 'result': result}
+        if not self.schemas.is_valid('complete.schema.json#/$defs/request', body):
+            return ('fail', self._fail_body(identity, 'LOCAL_SCHEMA_FAILED', 'submitting', False))
+        self.last_result = {'diagnostics': diag, 'provenance': prov}
+        return ('complete', body)
+
+    def finish_job(self, identity, hb, outcome):
+        """Stop the heartbeat, then spool + send the outcome (or discard the work if the lease was lost)."""
+        hb.stop()
+        if outcome is not None and not hb.cancel.is_set():
+            try:
+                return self.submit(*outcome)
+            except StorageError as e:
+                if e.code == 'LOCAL_STORAGE_FULL':
+                    self.transport.call('fail', self._fail_body(identity, 'LOCAL_STORAGE_FULL', 'submitting', False))
+                raise Stop(e.code)
+            finally:
+                if self.store.pending() is None:
+                    self.store.clear_active()
+        elif hb.cancel.is_set():
+            self.store.clear_active()
+            self.event('work_discarded', reason=hb.reason)
+        return None
+
+    def run_job(self, job):
+        identity, hb = self.begin_job(job)
         outcome = None
         try:
-            try:
-                validate.validate_job(job, self.schemas, self.scanner)
-            except validate.Invalid as e:
-                self.event('job_invalid', code=e.code)
-                outcome = ('fail', self._fail_body(identity, 'LOCAL_SCHEMA_FAILED', 'plan', False))
-                return
-            try:
-                validate.check_local_digests(job, self.ollama.digests())
-            except (validate.Invalid, Exception) as e:
-                self.event('model_digest_mismatch', code=getattr(e, 'code', 'MODEL_UNAVAILABLE'))
-                outcome = ('fail', self._fail_body(identity, 'MODEL_UNAVAILABLE', 'plan', False))
-                return
-            deadline_local = self.server_to_local(lease['attempt_deadline']) - SUBMIT_RESERVE
-            deadline_mono = self.monotonic() + (deadline_local - self.clock())
-            pipe = Pipeline(self.ollama, self.store, self.scanner, self.caps, WORKER_VERSION, self.ollama.version(),
-                            clock=self.clock, monotonic=self.monotonic)
-
-            def set_phase(p):
-                hb.phase = p
-            try:
-                doc, prov, diag = pipe.run(job, deadline_mono, set_phase, hb.cancel)
-            except PipelineFailed as e:
-                if hb.cancel.is_set():
-                    raise Stop('LEASE_LOST_' + str(hb.reason)) if getattr(hb, 'auth', False) else _LeaseLost(hb.reason)
-                self.event('generation_failed', code=e.code, stage=e.stage, detail=_safe_detail(e.detail))
-                self.last_failure = e
-                outcome = ('fail', self._fail_body(identity, e.code, e.stage, e.retryable))
-                return
-            if hb.cancel.is_set():
-                raise _LeaseLost(hb.reason)
-            result = {'schema': 'cyberdat-content-result/2.0', 'input_sha256': job['input_sha256'],
-                      'evidence_sha256': job['input']['evidence_sha256'], 'document': doc, 'provenance': prov,
-                      'local_checks': dict(LOCAL_CHECK_TRUE)}
-            secrets = self.transport.secrets() + [lease['lease_token']]
-            try:
-                validate.validate_result(result, job, self.schemas, self.scanner, secrets)
-            except validate.Invalid as e:
-                self.event('local_check_failed', code=e.code)
-                outcome = ('fail', self._fail_body(identity, validate.to_fail_code(e.code), 'submitting', False))
-                return
-            body = {'schema': 'cyberdat-content-complete-request/2.0', 'protocol': PROTOCOL, 'request_id': rid(),
-                    'identity': identity, 'submission_id': rid(), 'result': result}
-            if not self.schemas.is_valid('complete.schema.json#/$defs/request', body):
-                outcome = ('fail', self._fail_body(identity, 'LOCAL_SCHEMA_FAILED', 'submitting', False))
-                return
-            self.last_result = {'diagnostics': diag, 'provenance': prov}
-            outcome = ('complete', body)
+            outcome = self.check_job(job, identity)
+            if outcome is None:
+                outcome = self.generate(job, identity, hb)
+                if outcome[0] == 'generated':
+                    outcome = self.local_checks(job, identity, *outcome[1])
         finally:
-            hb.stop()
-            if outcome is not None and not hb.cancel.is_set():
-                try:
-                    self.submit(*outcome)
-                except StorageError as e:
-                    if e.code == 'LOCAL_STORAGE_FULL':
-                        self.transport.call('fail', self._fail_body(identity, 'LOCAL_STORAGE_FULL', 'submitting', False))
-                    raise Stop(e.code)
-                finally:
-                    if self.store.pending() is None:
-                        self.store.clear_active()
-            elif hb.cancel.is_set():
-                self.store.clear_active()
-                self.event('work_discarded', reason=hb.reason)
+            self.finish_job(identity, hb, outcome)
 
     # ---------------------------------------------------------------- loop
     def startup(self):

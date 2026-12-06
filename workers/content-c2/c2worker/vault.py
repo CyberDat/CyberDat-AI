@@ -1,6 +1,8 @@
-"""Secrets: Windows Credential Manager (read-only) and DPAPI user-scope encryption. Nothing here creates credentials.
+"""Secrets: Windows Credential Manager and DPAPI user-scope encryption.
 
-The configuration holds only the names (targets) of the generic credentials; the owner creates them with cmdkey.
+The configuration holds only the names (targets) of the generic credentials. The VPS credentials (worker token, Basic)
+are created by the owner with cmdkey and only read here. The one value this code may write is the local step-API
+secret (stepapi.py), on the owner's explicit `step-secret` command; it never leaves this PC except into n8n by paste.
 Secret values never enter logs, exceptions, repr() or files.
 """
 import ctypes
@@ -43,6 +45,12 @@ class MemoryVault:
         user, secret = self.entries[target]
         return user, Secret(secret)
 
+    def write(self, target, user, secret):
+        self.entries[target] = (user, secret.reveal())
+
+    def delete(self, target):
+        self.entries.pop(target, None)
+
 
 if sys.platform == 'win32':
     from ctypes import wintypes
@@ -66,6 +74,10 @@ if sys.platform == 'win32':
     _advapi.CredReadW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.POINTER(ctypes.POINTER(_CREDENTIALW))]
     _advapi.CredReadW.restype = wintypes.BOOL
     _advapi.CredFree.argtypes = [ctypes.c_void_p]
+    _advapi.CredWriteW.argtypes = [ctypes.POINTER(_CREDENTIALW), wintypes.DWORD]
+    _advapi.CredWriteW.restype = wintypes.BOOL
+    _advapi.CredDeleteW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD]
+    _advapi.CredDeleteW.restype = wintypes.BOOL
     _crypt.CryptProtectData.argtypes = [ctypes.POINTER(_BLOB), wintypes.LPCWSTR, ctypes.POINTER(_BLOB), ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(_BLOB)]
     _crypt.CryptProtectData.restype = wintypes.BOOL
     _crypt.CryptUnprotectData.argtypes = [ctypes.POINTER(_BLOB), ctypes.c_void_p, ctypes.POINTER(_BLOB), ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(_BLOB)]
@@ -91,6 +103,25 @@ if sys.platform == 'win32':
             except UnicodeDecodeError:
                 raise VaultError('CREDENTIAL_FORMAT')
             return user, Secret(value)
+
+        def write(self, target, user, secret):
+            """Generic credential, persisted for the local machine/user (CRED_PERSIST_LOCAL_MACHINE)."""
+            blob = secret.reveal().encode('utf-16-le')
+            buf = (ctypes.c_ubyte * len(blob)).from_buffer_copy(blob)
+            c = _CREDENTIALW()
+            c.Type = _CRED_TYPE_GENERIC
+            c.TargetName = target
+            c.UserName = user
+            c.CredentialBlobSize = len(blob)
+            c.CredentialBlob = ctypes.cast(buf, ctypes.POINTER(ctypes.c_ubyte))
+            c.Persist = 2
+            if not _advapi.CredWriteW(ctypes.byref(c), 0):
+                raise VaultError('CREDENTIAL_WRITE_FAILED')
+
+        def delete(self, target):
+            if not _advapi.CredDeleteW(target, _CRED_TYPE_GENERIC, 0):
+                if ctypes.get_last_error() != 1168:
+                    raise VaultError('CREDENTIAL_DELETE_FAILED')
 
     def _blob(data):
         buf = ctypes.create_string_buffer(data, len(data))
