@@ -80,6 +80,9 @@ def cmd_check(a):
                 v.read(target)
                 print('vault %s (%s): present' % (k, target))
             except VaultError as e:
+                if k == 'step_api':   # only serve needs it; created by step-secret
+                    print('vault %s (%s): %s (create with step-secret before serve)' % (k, target, e.code))
+                    continue
                 print('vault %s (%s): %s' % (k, target, e.code))
                 ok = False
         try:
@@ -88,8 +91,68 @@ def cmd_check(a):
         except StorageError as e:
             print('private storage: %s' % e.code)
             ok = False
+        if a.status and ok:
+            ok &= check_server(c)
+    elif a.status:
+        print('--status needs --config')
+        ok = False
     print('PASS' if ok else 'BLOCKED')
     return 0 if ok else 1
+
+
+def tls_info(origin):
+    """One TLS handshake with the same rules as the transport (CA + hostname, TLS >= 1.2); no HTTP request."""
+    import socket
+    import ssl
+    from urllib.parse import urlsplit
+    host = urlsplit(origin).hostname
+    ctx = ssl.create_default_context()
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    with socket.create_connection((host, 443), timeout=20) as raw:
+        with ctx.wrap_socket(raw, server_hostname=host) as s:
+            cert = s.getpeercert()
+            subj = dict(x[0] for x in cert.get('subject', ()))
+            issuer = dict(x[0] for x in cert.get('issuer', ()))
+            return '%s %s, certificate CN=%s, issuer %s, valid until %s' % (
+                s.version(), s.cipher()[0], subj.get('commonName'), issuer.get('organizationName') or issuer.get('commonName'),
+                cert.get('notAfter'))
+
+
+def check_server(c):
+    """One /status call (no claim): proves TLS, the Basic account and the worker token. Never prints a secret."""
+    from .transport import ApiError
+    try:
+        print('tls: ' + tls_info(c['origin']))
+    except Exception as e:
+        print('tls: FAIL %s' % type(e).__name__)
+        return False
+    try:
+        w, why = build_worker(c)
+    except TransportError as e:   # e.g. TOKEN_FORMAT: vault "worker_token" is not 64 hex characters
+        print('status: BLOCKED %s' % e.code)
+        return False
+    if w is None:
+        print('status: BLOCKED ' + why)
+        return False
+    try:
+        r = w.status(None)
+    except AuthFailure as e:
+        hint = {401: 'the Basic account (vault "basic") was refused at the edge',
+                403: 'the worker token / key (vault "worker_token", key_id, worker_id) was refused'}.get(e.status, 'credential refused')
+        print('status: FAIL HTTP %s %s -> %s' % (e.status, e.code, hint))
+        return False
+    except Stop as e:
+        print('status: STOP %s' % e.reason)
+        return False
+    except (ApiError, TransportError) as e:
+        print('status: FAIL %s' % getattr(e, 'code', type(e).__name__))
+        return False
+    print('status: HTTP 200, protocol %s, facts_policy %s, mode %s, poll_after %ss, stop_after_current %s' % (
+        r['protocol'], r['facts_policy'], r['control']['mode'], r['control']['poll_after_seconds'],
+        r['control']['stop_after_current']))
+    print('status: server_time %s (clock skew %.1f s), key_expires_at %s, current_lease %s, supported %s' % (
+        r['server_time'], w.skew, r['key_expires_at'], r['current_lease'], r['supported_protocols']))
+    return True
 
 
 def build_worker(c):
@@ -206,6 +269,7 @@ def main(argv=None):
     sub.add_parser('digests')
     pc = sub.add_parser('check')
     pc.add_argument('--config')
+    pc.add_argument('--status', action='store_true', help='also one TLS handshake and one /status call (no claim)')
     pr = sub.add_parser('run')
     pr.add_argument('--config', required=True)
     pr.add_argument('--once', action='store_true')

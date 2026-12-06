@@ -74,4 +74,6 @@ Run either `run` or `serve`, not both at once (they share the spool and the work
    For the n8n step mode also run `python -X utf8 -m c2worker step-secret --config <config>` (see `n8n/README.md`).
 4. `py -V:3.13 -m venv %USERPROFILE%\.cyberdat-c2-venv` and `pip install -r requirements.txt` (Python 3.13 is required).
 5. `python -X utf8 -m c2worker check --config <config>` must print PASS (vault entries present, Ollama loopback only, ACL).
+   `check --config <config> --status` adds one TLS handshake and one `/status` call (no claim): it proves TLS, the Basic
+   account and the worker token; a 401 points at the Basic entry, a 403 at the worker token / key id.
 6. Only after the VPS side is installed and the pilot is approved: `python -X utf8 -m c2worker run --config <config>`.
