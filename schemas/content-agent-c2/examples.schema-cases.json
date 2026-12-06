@@ -757,7 +757,7 @@
             },
             "reference_links": []
           },
-          "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+          "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
           "generation": {
             "allowed_models": [
               {
@@ -786,7 +786,7 @@
             ]
           }
         },
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
         "lease": {
           "lease_id": "00000000-0000-4000-8000-000000000003",
           "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -991,7 +991,7 @@
             },
             "reference_links": []
           },
-          "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+          "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
           "generation": {
             "allowed_models": [
               {
@@ -1020,7 +1020,7 @@
             ]
           }
         },
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
         "lease": {
           "lease_id": "00000000-0000-4000-8000-000000000003",
           "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -1587,8 +1587,8 @@
       "valid": true,
       "instance": {
         "schema": "cyberdat-content-result/2.1",
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-        "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+        "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
         "document": {
           "title": "VectorGate advisory",
           "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -1783,8 +1783,8 @@
       "valid": false,
       "instance": {
         "schema": "cyberdat-content-result/2.1",
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-        "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+        "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
         "document": {
           "title": "VectorGate advisory",
           "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -2440,7 +2440,7 @@
               },
               "reference_links": []
             },
-            "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+            "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
             "generation": {
               "allowed_models": [
                 {
@@ -2469,7 +2469,7 @@
               ]
             }
           },
-          "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
+          "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
           "lease": {
             "lease_id": "00000000-0000-4000-8000-000000000003",
             "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -2684,7 +2684,7 @@
               },
               "reference_links": []
             },
-            "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+            "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
             "generation": {
               "allowed_models": [
                 {
@@ -2713,7 +2713,7 @@
               ]
             }
           },
-          "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
+          "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
           "lease": {
             "lease_id": "00000000-0000-4000-8000-000000000003",
             "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -2928,7 +2928,7 @@
               },
               "reference_links": []
             },
-            "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+            "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
             "generation": {
               "allowed_models": [
                 {
@@ -2957,7 +2957,7 @@
               ]
             }
           },
-          "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
+          "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
           "lease": {
             "lease_id": "00000000-0000-4000-8000-000000000003",
             "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -3091,13 +3091,13 @@
           "lease_id": "00000000-0000-4000-8000-000000000003",
           "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
           "attempt": 1,
-          "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2"
+          "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c"
         },
         "submission_id": "00000000-0000-4000-8000-000000000005",
         "result": {
           "schema": "cyberdat-content-result/2.1",
-          "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-          "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+          "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+          "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
           "document": {
             "title": "VectorGate advisory",
             "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -3300,13 +3300,13 @@
           "lease_id": "00000000-0000-4000-8000-000000000003",
           "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
           "attempt": 1,
-          "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2"
+          "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c"
         },
         "submission_id": "00000000-0000-4000-8000-000000000005",
         "result": {
           "schema": "cyberdat-content-result/2.1",
-          "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-          "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+          "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+          "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
           "document": {
             "title": "VectorGate advisory",
             "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -3514,8 +3514,8 @@
         "submission_id": "00000000-0000-4000-8000-000000000005",
         "result": {
           "schema": "cyberdat-content-result/2.1",
-          "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-          "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+          "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+          "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
           "document": {
             "title": "VectorGate advisory",
             "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -4092,8 +4092,8 @@
       "valid": false,
       "instance": {
         "schema": "cyberdat-content-result/2.1",
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-        "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+        "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
         "document": {
           "title": "VectorGate advisory",
           "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -4288,8 +4288,8 @@
       "valid": false,
       "instance": {
         "schema": "cyberdat-content-result/2.1",
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-        "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+        "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
         "document": {
           "title": "VectorGate advisory",
           "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -4671,7 +4671,7 @@
             },
             "reference_links": []
           },
-          "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+          "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
           "generation": {
             "allowed_models": [
               {
@@ -4700,7 +4700,7 @@
             ]
           }
         },
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
         "lease": {
           "lease_id": "00000000-0000-4000-8000-000000000003",
           "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -4975,8 +4975,8 @@
       "valid": false,
       "instance": {
         "schema": "cyberdat-content-result/2.1",
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-        "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+        "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
         "document": {
           "title": "VectorGate advisory",
           "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -5171,8 +5171,8 @@
       "valid": false,
       "instance": {
         "schema": "cyberdat-content-result/2.1",
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-        "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+        "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
         "document": {
           "title": "VectorGate advisory",
           "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -5368,8 +5368,8 @@
       "valid": false,
       "instance": {
         "schema": "cyberdat-content-result/2.1",
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-        "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+        "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
         "document": {
           "title": "VectorGate advisory",
           "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -5652,8 +5652,8 @@
       "valid": true,
       "instance": {
         "schema": "cyberdat-content-result/2.1",
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-        "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+        "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
         "document": {
           "title": "VectorGate advisory",
           "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -5848,8 +5848,8 @@
       "valid": true,
       "instance": {
         "schema": "cyberdat-content-result/2.1",
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-        "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+        "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
         "document": {
           "title": "VectorGate advisory",
           "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -6271,7 +6271,7 @@
             },
             "reference_links": []
           },
-          "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+          "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
           "generation": {
             "allowed_models": [
               {
@@ -6300,7 +6300,7 @@
             ]
           }
         },
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
+        "input_sha256": "bde7d52e3cf3c261d639ad8d93545f5f5c67a00eb50e755ffc4f55ee274839b7",
         "lease": {
           "lease_id": "00000000-0000-4000-8000-000000000003",
           "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -6369,15 +6369,15 @@
           },
           {
             "field": "/sections/2/body",
-            "start": 19,
-            "end": 24,
-            "fact_id": "F3"
-          },
-          {
-            "field": "/sections/2/body",
             "start": 0,
             "end": 10,
             "fact_id": "F2"
+          },
+          {
+            "field": "/sections/2/body",
+            "start": 19,
+            "end": 24,
+            "fact_id": "F3"
           }
         ],
         "format": "news_explained",
@@ -6650,7 +6650,7 @@
             },
             "reference_links": []
           },
-          "evidence_sha256": "03a42a3cc1cc0c84c33d9fcc8b494b13f1e8148779474af707fc4040f016a850",
+          "evidence_sha256": "2bbfe2611734c50e106e7d71866bdb8012326a4165f14308638f1e24b578553b",
           "generation": {
             "allowed_models": [
               {
@@ -6679,7 +6679,7 @@
             ]
           }
         },
-        "input_sha256": "00dd81cd91a8036194458cd5ceafb0832e546a07bf3b42be5b197d1fae51bfcf",
+        "input_sha256": "451f26c28baea17a13174e808c9c2795900013a60eddd7aacfbf3f13c11ba17e",
         "lease": {
           "lease_id": "00000000-0000-4000-8000-000000000003",
           "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -7061,7 +7061,7 @@
             },
             "reference_links": []
           },
-          "evidence_sha256": "d9d323f8114a62466074ccbe0c6749c30442f2766aa48c2d20e1e688ef421a67",
+          "evidence_sha256": "c59b8f04a7a9082aea3a79ad0c09af439d4ea3c89099dd489faed5355890c9df",
           "generation": {
             "allowed_models": [
               {
@@ -7090,7 +7090,7 @@
             ]
           }
         },
-        "input_sha256": "97e4ce5e607a01370fc40402555ce0542dca63be2417512f5a3309ea51a79746",
+        "input_sha256": "76eecacdcc173f78f51870c0d6091e678c4f5e35cb40f5f61a93659654de92ed",
         "lease": {
           "lease_id": "00000000-0000-4000-8000-000000000003",
           "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -7307,7 +7307,7 @@
             },
             "reference_links": []
           },
-          "evidence_sha256": "d9d323f8114a62466074ccbe0c6749c30442f2766aa48c2d20e1e688ef421a67",
+          "evidence_sha256": "b6ccc679377681f675a6a99a8f7ab9bd47df15d96006a1c3f3711851760d7632",
           "generation": {
             "allowed_models": [
               {
@@ -7336,7 +7336,7 @@
             ]
           }
         },
-        "input_sha256": "97e4ce5e607a01370fc40402555ce0542dca63be2417512f5a3309ea51a79746",
+        "input_sha256": "862bc9e996df762c6caa2f97c35762ffbf851627ab0c8ad26c278c50822903a4",
         "lease": {
           "lease_id": "00000000-0000-4000-8000-000000000003",
           "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -7556,7 +7556,7 @@
             },
             "reference_links": []
           },
-          "evidence_sha256": "d9d323f8114a62466074ccbe0c6749c30442f2766aa48c2d20e1e688ef421a67",
+          "evidence_sha256": "b6ccc679377681f675a6a99a8f7ab9bd47df15d96006a1c3f3711851760d7632",
           "generation": {
             "allowed_models": [
               {
@@ -7585,7 +7585,7 @@
             ]
           }
         },
-        "input_sha256": "97e4ce5e607a01370fc40402555ce0542dca63be2417512f5a3309ea51a79746",
+        "input_sha256": "78a3407b73d3f3f368e2338e08a4082fe0b0490bf0a712e1789422383c5aee6a",
         "lease": {
           "lease_id": "00000000-0000-4000-8000-000000000003",
           "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -7806,7 +7806,7 @@
             },
             "reference_links": []
           },
-          "evidence_sha256": "d9d323f8114a62466074ccbe0c6749c30442f2766aa48c2d20e1e688ef421a67",
+          "evidence_sha256": "519b3baa3bdb528af1c11c00fb9ba1ddab4026b5a09da864c47ed9af65fac55c",
           "generation": {
             "allowed_models": [
               {
@@ -7835,7 +7835,7 @@
             ]
           }
         },
-        "input_sha256": "97e4ce5e607a01370fc40402555ce0542dca63be2417512f5a3309ea51a79746",
+        "input_sha256": "04eb8b9553a298c77147cc1533c92067b09ec9e2b10d34a8a2724a096228d8e4",
         "lease": {
           "lease_id": "00000000-0000-4000-8000-000000000003",
           "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -8049,7 +8049,7 @@
             },
             "reference_links": []
           },
-          "evidence_sha256": "d9d323f8114a62466074ccbe0c6749c30442f2766aa48c2d20e1e688ef421a67",
+          "evidence_sha256": "bfab95f865fea5596fc2e59d1744f9bb50b0e0083f7c8b98344d6bff1bcf42eb",
           "generation": {
             "allowed_models": [
               {
@@ -8078,7 +8078,7 @@
             ]
           }
         },
-        "input_sha256": "97e4ce5e607a01370fc40402555ce0542dca63be2417512f5a3309ea51a79746",
+        "input_sha256": "c04c0960f642f1b633a9b9aa050c7888fd452e305e6bfcba8c955dad1c10ef0b",
         "lease": {
           "lease_id": "00000000-0000-4000-8000-000000000003",
           "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -8299,7 +8299,7 @@
             },
             "reference_links": []
           },
-          "evidence_sha256": "d9d323f8114a62466074ccbe0c6749c30442f2766aa48c2d20e1e688ef421a67",
+          "evidence_sha256": "956099e95b75c05221dd8714fe51e127ba6275e4f3920b6573441611272e3980",
           "generation": {
             "allowed_models": [
               {
@@ -8328,7 +8328,7 @@
             ]
           }
         },
-        "input_sha256": "97e4ce5e607a01370fc40402555ce0542dca63be2417512f5a3309ea51a79746",
+        "input_sha256": "eb86b6c818edd0186fd43d17cb6ce61a7bffdecd758369d327a7d8184ca70437",
         "lease": {
           "lease_id": "00000000-0000-4000-8000-000000000003",
           "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -8549,7 +8549,7 @@
             },
             "reference_links": []
           },
-          "evidence_sha256": "d9d323f8114a62466074ccbe0c6749c30442f2766aa48c2d20e1e688ef421a67",
+          "evidence_sha256": "ba7f8bac6937e77b6e47c68809279e5caa3ad172448f86a3166e48f145e3b334",
           "generation": {
             "allowed_models": [
               {
@@ -8578,7 +8578,7 @@
             ]
           }
         },
-        "input_sha256": "97e4ce5e607a01370fc40402555ce0542dca63be2417512f5a3309ea51a79746",
+        "input_sha256": "3d857aee02e30b7964819bf4f84585fe7430d7eeb904895b84da9e63d9183b39",
         "lease": {
           "lease_id": "00000000-0000-4000-8000-000000000003",
           "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -9243,8 +9243,8 @@
       "semantic_code": "MODEL_NOT_ALLOWED",
       "instance": {
         "schema": "cyberdat-content-result/2.1",
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-        "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+        "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
         "document": {
           "title": "VectorGate advisory",
           "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -9440,8 +9440,8 @@
       "semantic_code": "ILLUSTRATION_DISABLED",
       "instance": {
         "schema": "cyberdat-content-result/2.1",
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-        "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+        "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
         "document": {
           "title": "VectorGate advisory",
           "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -9638,8 +9638,8 @@
       "semantic_code": "FACT_NOT_IN_EVIDENCE",
       "instance": {
         "schema": "cyberdat-content-result/2.1",
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-        "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+        "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
         "document": {
           "title": "VectorGate advisory",
           "summary": "CVE-2026-99999",
@@ -9835,8 +9835,8 @@
       "semantic_code": "UNKNOWN_NAME",
       "instance": {
         "schema": "cyberdat-content-result/2.1",
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-        "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+        "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
         "document": {
           "title": "UnlistedCorp advisory",
           "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -10032,8 +10032,8 @@
       "semantic_code": "FACT_NOT_IN_EVIDENCE",
       "instance": {
         "schema": "cyberdat-content-result/2.1",
-        "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-        "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+        "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+        "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
         "document": {
           "title": "VectorGate advisory",
           "summary": "13 affected deployments",
