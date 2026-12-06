@@ -1,6 +1,6 @@
 # C2 VPS implementation — review and future installation
 
-Implementation notes, not an amendment to the normative contract. Parent: `23a1089599bbb4f0a0355b62fab5dc0cd8d4704f`, tree `7a7b777515f2cc1e8e359259679397a336485c1d`. Protocol `2.0`, facts `c2-facts/3`, caps `c2-caps/2`. The normative documents, schemas, examples and expectations at that parent are unchanged.
+Implementation notes, not an amendment to the normative contract. VPS parent: `20bbcca72e229257c0f8cf7f9fb7efdece82eb5c`, retaining the approved template correction above `218300725b644355be1691368920aadca96fd872`. Normative contract: `3a485d743bbcfe3ebc8438f906d5664129cf2c78`, tree `46db4f5baf4a6b7839571c5ea766d262faa8a0b8`. Protocol `2.0`, facts `c2-facts/4`, caps `c2-caps/2`.
 
 ## Boundary and reused v1
 
@@ -43,7 +43,7 @@ The generated Unicode category ranges come from [UnicodeData 15.1](https://www.u
 ## Verification and reproducibility
 
 * `php tests/content-c2-contract.test.php`: normative 20 positive/45 negative schema cases, 8 cycle messages, 6 schema-valid semantic rejections, immutable resource hashes, Unicode/JCS/malformed-body and result mutation checks.
-* `python3 tests/content-c2-reference.test.py`: extracts the **unchanged** reference script from `FACTS3-REVIEW.md`, executes it under Unicode 15.1 and compares all 201 PHP decisions **and codes**; checks reference cycle, positive documents and caps/marker precedence too. It does not substitute the PHP implementation's expectations for the reference.
+* `python3 tests/content-c2-reference.test.py`: extracts the **unchanged** reference script from `FACTS4-REVIEW.md`, executes it under Unicode 15.1 and compares all 245 PHP decisions **and codes**; checks reference cycle, positive documents and caps/marker precedence too. It does not substitute the PHP implementation's expectations for the reference.
 * `CDCA_C2_TEST_SOCKET=<explicit isolated socket> php tests/content-c2-store.test.php`: real InnoDB lease/replay/retry/revoke/rate/rollback, 422 no-text persistence, oversize/nonstarvation and worker storage isolation.
 * Same socket + `php tests/content-c2-concurrency.test.php`: competing PHP claims and both commit/revoke serial orders.
 * Same socket + `php tests/content-c2-v1-database.test.php`: unchanged original 25-check queue regression with in-memory authority fixtures and disposable SQL tables. It is not a live WordPress/authentication test.
@@ -76,3 +76,10 @@ Code/isolated checks do not demonstrate real Nginx Basic path scope, installed W
 This branch starts at the new published contract, then ports the prior VPS implementation without rewriting its old branch/history. All original v1/C2 tests are retained with policy/resource pins updated; 87 newly frozen contract vectors are additive. Word units require a whole-word boundary before their optional match can consume input, so s in servers and percent in percentage no longer hide a valid scalar. Bare second remains ordinal; following a quantity it is the time unit. CWE discovery, canonicalization, schema kind and source-bound ledger/result validation are supported. Leading sentence-initial The and the 18 new exact caps exceptions follow the revised contract; alias/marker priority is unchanged.
 
 No facts/2 snapshot/receipt or accepted draft is silently rewritten. A future deployment must drain/reconcile any old-policy work and freeze reviewed new revisions under facts/3 before enabling new claims. Wire protocol stays 2.0, but facts/1 or facts/2 peers are incompatible and receive 426. All tokens/accounts and live configuration remain uncreated/unchanged.
+
+## c2-facts/4 change, not installed
+
+- Complete ledger aliases are consumed before fallback name-chain/caps logic, including internal abbreviations. One whole-span binding is required; component bindings cannot stand in for it. Fabricated compounds remain UNKNOWN_NAME.
+- Snapshot construction retains exact full reviewed names and component names. Overlapping reviewed company/product spans in one source string produce their exact source-bound union; disjoint fields/sources and person/product combinations never create a new alias. No unconstrained NER or concatenation of separate names.
+- 245 fact vectors equal the independent reference, with all original 201 vectors unchanged; 22 additional complete-name projection/server-validation checks pass. Existing C2 125 checks, isolated SQL/concurrency/migration and v1 regressions remain mandatory in CI.
+- Installed code, job 2, its frozen snapshot/ledger, queue pause and staging database/configuration are NOT changed by this branch-only task. Policy-3 peers/snapshots fail closed under policy 4. A future separately authorized installation must coordinate the worker policy upgrade and decide explicitly how to handle existing frozen jobs; this patch does not silently refreeze them. No generation or publication is authorized here.

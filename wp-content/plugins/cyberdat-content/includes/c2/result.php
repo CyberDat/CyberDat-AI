@@ -34,7 +34,7 @@ final class CDCA_C2_Result {
             CDCA_C2_Error::need(isset($ledger[$b->fact_id]),'UNBOUND_FACT');
             $supported=false;foreach($ledger[$b->fact_id]->locations as $location){if(isset($used[$location->source_id])){$supported=true;break;}}CDCA_C2_Error::need($supported,'UNBOUND_FACT');
         }
-        return CDCA_C2_JSON::object(['policy'=>'c2-facts/3','schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
+        return CDCA_C2_JSON::object(['policy'=>'c2-facts/4','schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
     }
     private static function provenance(stdClass $p,stdClass $g,int $now): void {
         $models=[];foreach($g->allowed_models as $m){$models[$m->name]=$m;}

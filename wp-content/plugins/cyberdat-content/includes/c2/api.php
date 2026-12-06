@@ -23,9 +23,9 @@ final class CDCA_C2_API {
             if(isset($body->request_id)&&is_string($body->request_id)&&preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D',$body->request_id)){$id=$body->request_id;}
             CDCA_C2_Error::need(($body->protocol??null)==='2.0','UNSUPPORTED_PROTOCOL');
             if(isset($body->capabilities)&&is_object($body->capabilities)&&is_array($body->capabilities->protocols??null)&&is_array($body->capabilities->facts_policies??null)){
-                CDCA_C2_Error::need(in_array('2.0',$body->capabilities->protocols??[],true)&&in_array('c2-facts/3',$body->capabilities->facts_policies??[],true),'UNSUPPORTED_PROTOCOL');
+                CDCA_C2_Error::need(in_array('2.0',$body->capabilities->protocols??[],true)&&in_array('c2-facts/4',$body->capabilities->facts_policies??[],true),'UNSUPPORTED_PROTOCOL');
             }
-            if(isset($body->result->local_checks->policy)){CDCA_C2_Error::need($body->result->local_checks->policy==='c2-facts/3','UNSUPPORTED_PROTOCOL');}
+            if(isset($body->result->local_checks->policy)){CDCA_C2_Error::need($body->result->local_checks->policy==='c2-facts/4','UNSUPPORTED_PROTOCOL');}
             $this->store->schema->validate($action.'.schema.json#/$defs/request',$body);
             $validated=true;
             $answer=$this->store->runAuthenticated($worker,$key,$token,function($k)use($action,$worker,$body,$id){$answer=match($action){
@@ -46,7 +46,7 @@ final class CDCA_C2_API {
                 try{$this->store->runAuthenticated($worker,$key,$token,fn()=>$this->store->rejectionV2($worker,$body->identity,$e->getMessage()),false);}catch(Throwable $auditFailure){error_log('CyberDat Content C2: rejection audit unavailable.');}
             }
             $headers=self::headers();if($e->retryable){$headers['Retry-After']='60';}if($e->http===405){$headers['Allow']='POST';}
-            if($e->http===426){$headers['X-CyberDat-Supported-Protocols']='2.0';$headers['X-CyberDat-Supported-Facts-Policies']='c2-facts/3';}
+            if($e->http===426){$headers['X-CyberDat-Supported-Protocols']='2.0';$headers['X-CyberDat-Supported-Facts-Policies']='c2-facts/4';}
             $body=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-error/2.0','protocol'=>'2.0','request_id'=>$id,'error'=>['code'=>$e->getMessage(),'message'=>$e->safeMessage(),'retryable'=>$e->retryable,'retry_after_seconds'=>$e->retryable?60:null]]);
             return ['status'=>$e->http,'headers'=>$headers,'body'=>$body];
         }

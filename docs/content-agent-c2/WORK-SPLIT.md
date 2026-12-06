@@ -15,7 +15,7 @@ Documents/schemas only in this branch; **nothing in this document authorizes imp
 
 1. Implement outbound-only polling/status/lease loop with one job and nonoverlapping requests. HTTPS trust/exact-origin/no-proxy/no-redirect rules, Basic plus token from Windows Credential Manager; no public Ollama port/tunnel.
 2. Validate job schema/hash/ledger/policy and local model/digest before inference. Call loopback Ollama using structured JSON format, pinned parameters and bounded3-stage pipeline; at most one approved fallback, no automatic downloads.
-3. Run identical deterministic c2-facts/3 and schemas before complete, independent of model “self-check”. Preserve source/span bindings. Invalid output goes to bounded fail, never to complete or WP posts.
+3. Run identical deterministic c2-facts/4 and schemas before complete, independent of model “self-check”. Preserve source/span bindings. Invalid output goes to bounded fail, never to complete or WP posts.
 4. Send actual per-call provenance/token availability; no raw prompts/responses to VPS. Implement encrypted/private crash-safe spool with stable submission, heartbeat during calls and final reconciliation after restart; no new generation after lost ack.
 5. Keep prompts/raw responses only on PC for30days from creation, automatic cleanup without age reset; secrets in vault never in artifacts. Fail safely on insecure ACL/storage, full disk, stale lease, revoked key or transport exhaustion.
 
@@ -59,4 +59,4 @@ Use **24 actual human-selected cards**, within the owner's20–30 range:12 suppo
 
 ## Remaining operational inputs
 
-No unresolved wire fields or arbitrary implementer choices are left for2.0. Before runtime, owner/operator must provide actual approved model digests, worker ID/credential delivery and permission to create the worker-only Basic account. VPS editorial-history retention beyond existing hard capacity remains an explicit future decision; this contract preserves history and stops safely at capacity. The owner-approved c2-facts/3 lexical/entity rules and c2-caps/2 must be implemented identically before the pilot; if the owner requires unlimited natural-language semantic guarantees, real generation must remain blocked. None of these inputs is fabricated here.
+No unresolved wire fields or arbitrary implementer choices are left for2.0. Before runtime, owner/operator must provide actual approved model digests, worker ID/credential delivery and permission to create the worker-only Basic account. VPS editorial-history retention beyond existing hard capacity remains an explicit future decision; this contract preserves history and stops safely at capacity. The owner-approved c2-facts/4 lexical/entity rules and c2-caps/2 must be implemented identically before the pilot; if the owner requires unlimited natural-language semantic guarantees, real generation must remain blocked. None of these inputs is fabricated here.

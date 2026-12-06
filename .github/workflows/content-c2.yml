@@ -27,6 +27,7 @@ jobs:
           set -euo pipefail
           find wp-content/plugins/cyberdat-content -path '*/vendor' -prune -o -name '*.php' -print0 | xargs -0 -n 1 php -l
           php tests/content-c2-contract.test.php
+          php tests/content-c2-full-names.test.php
           python tests/content-c2-reference.test.py
           php tests/content-contract.test.php
           php tests/content-evidence.test.php

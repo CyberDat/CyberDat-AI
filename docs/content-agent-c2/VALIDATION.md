@@ -1,11 +1,9 @@
-# c2-facts/3 validation — 29 November 2026
+# c2-facts/4 validation — 6 December 2026
 
-Parent contract: `5fd1701e694f3a1ef0840f33fe0854499cd13774`. Only docs/content-agent-c2 and schemas/content-agent-c2 change in this contract commit. No live changes, model generation, token/account creation or installation.
+Parent: 23a1089599bbb4f0a0355b62fab5dc0cd8d4704f. Only documentation and schemas change in the contract branch. Version remains protocol 2.0, now requiring c2-facts/4 and the unchanged c2-caps/2; policy-3 peers fail closed.
 
-Executed: Draft 2020-12 with format assertions and a closed local registry: 12 schemas valid, 20 valid messages accepted, 45 invalid messages rejected, 8 cycle messages valid; three dependent JCS hashes correct. Reference: 201/201 vectors, original 114 decisions unchanged plus 87 newly authored cases with explicit codes; six cycle fields, five positive documents and all 65 caps entries/130 priority properties pass.
+Executed checks: 12 Draft 2020-12 schemas valid; 20 valid examples accepted; 45 invalid examples rejected; 8 cycle messages valid; three JCS hashes verified. Independent reference: 245/245 fact vectors, all 201 old decisions unchanged, six cycle fields and five positive documents PASS, 130 caps/marker properties PASS. FACTS4-REVIEW.md contains all 44 new vectors, hashes and the exact executed script.
 
-FACTS3-REVIEW.md contains the exact executed reference, every new vector/result, frozen SHA256 and hash transitions. CWE is additive kind cwe, with evidence and a full-span binding. Protocol remains 2.0 but policy c2-facts/3/c2-caps/2 is mandatory; old-policy peers fail closed. Other fact rules, human approval and transport protections remain.
+Full names must be supported by reviewed exact evidence spans. Overlapping aliases remain available; the longest full match is consumed and bound once. Separately evidenced names do not authorize a fabricated compound. Human editorial approval remains mandatory. This does not claim semantic truth or universal name recognition.
 
-Publication: GitHub API, ordinary update of feat/content-agent-c2-contract from the exact parent, no force; compare complete local/remote tree before updating the ref. Gitleaks default rules scan new files and commit range, no new allowlist. All examples are synthetic; model digests in examples remain nonfunctional fixtures.
-
-After this contract passes, the separately authorized VPS code continues in feat/content-agent-c2-vps-3 from the published contract commit. The older VPS branch is preserved. Installed HTTP/Basic Auth, actual model use and pilot quality remain outside this task.
+No installed code, database, queue, evidence snapshot or settings changed. VPS implementation is a separate commit and is not installed by this task.

@@ -103,6 +103,21 @@ final class CDCA_C2_Facts {
         for($i=0;$i<count($ts);){[$a,$b,$w]=$ts[$i];try{if($covered($a,$b)){++$i;continue;}
             $marked=$i>0&&in_array(self::fold($ts[$i-1][2]),self::MARKERS,true)&&self::whitespace(mb_substr($s,$ts[$i-1][1],$a-$ts[$i-1][1]));
             $hit=self::matchAt($s,$a,$as,$cs);
+            // Policy 4: a complete ledger alias wins BEFORE fallback chain/caps logic.
+            if($hit!==null){
+                $j=$i+1;while($j<count($ts)&&$ts[$j][0]<$hit[0]){++$j;}
+                $k=$j;
+                if($k<count($ts)&&self::whitespace(mb_substr($s,$hit[0],$ts[$k][0]-$hit[0]))){
+                    if(in_array(self::fold($ts[$k][2]),['of','the','and'],true)){
+                        ++$k;if($k>=count($ts)||!self::whitespace(mb_substr($s,$ts[$k-1][1],$ts[$k][0]-$ts[$k-1][1]))){$k=count($ts);}
+                    }
+                    if($k<count($ts)){
+                        $nextHit=self::matchAt($s,$ts[$k][0],$as,$cs);
+                        self::need($nextHit===null&&!(self::initial($ts[$k][2])&&!in_array($ts[$k][2],$this->caps,true)),'UNKNOWN_NAME');
+                    }
+                }
+                $out[]=[$a,$hit[0],'name',$hit[1]];$i=$j;continue;
+            }
             $articlePrefix=mb_substr($s,0,$a);$articleStart=trim($articlePrefix)===''||(bool)preg_match('/[.!?] +$/D',$articlePrefix);
             if($w==='The'&&$articleStart&&!$marked&&$hit===null&&isset($ts[$i+1])){[$na,$nb,$nw]=$ts[$i+1];$gap=mb_substr($s,$b,$na-$b);if($gap!==''&&trim($gap,' ')===''&&self::initial($nw)&&!in_array($nw,$this->caps,true)){++$i;continue;}}
             if(in_array($w,$this->caps,true)&&!$marked&&$hit===null){++$i;continue;}
@@ -116,7 +131,6 @@ final class CDCA_C2_Facts {
                 }
             }
             if($count>=2){$whole=self::matchAt($s,$a,$as,$cs,$end);self::need($whole!==null,'UNKNOWN_NAME');$out[]=[$a,$end,'name',$whole[1]];$i=$j;continue;}
-            if($hit!==null){$out[]=[$a,$hit[0],'name',$hit[1]];++$i;while($i<count($ts)&&$ts[$i][0]<$hit[0]){++$i;}continue;}
             $prefix=mb_substr($s,0,$a);$start=trim($prefix)===''||(bool)preg_match('/[.!?] +$/D',$prefix);
             if($marked||str_starts_with($w,'@')||self::internal($w)||(self::initial($w)&&!$start)){self::fail('UNKNOWN_NAME');}
             $letters=[];foreach(CDCA_C2_Unicode::chars($w) as $c){$cat=CDCA_C2_Unicode::category($c);if($cat[0]==='L'){$letters[]=$cat;}elseif($cat[0]!=='M'){self::fail();}}

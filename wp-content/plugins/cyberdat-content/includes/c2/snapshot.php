@@ -29,6 +29,40 @@ final class CDCA_C2_Snapshot {
             foreach($fact->aliases as $alias){CDCA_C2_Error::need(CDCA_C2_Facts::canonical($fact->kind,$alias)===$fact->canonical,'INPUT_CHANGED');}
         }
     }
+    /** Complete only genuinely overlapping reviewed company/product spans in one source string.
+     * Disjoint spans, different sources/fields and person annotations never create a new alias.
+     * Originals remain available; the exact union is another source-bound fact, not inferred prose.
+     */
+    private static function completeNames(stdClass $snapshot,array $annotations): array {
+        $groups=[];
+        foreach($annotations as $a){
+            if(!is_array($a)||($a['kind']??null)!=='name'||!in_array($a['name_type']??null,['company','product'],true)){continue;}
+            CDCA_C2_Error::need(isset($a['source_id'],$a['pointer'],$a['start'],$a['end'])&&is_int($a['start'])&&is_int($a['end']),'INVALID_SCHEMA');
+            $v=self::pointer($snapshot,$a['pointer']);
+            CDCA_C2_Error::need($a['start']>=0&&$a['end']>$a['start']&&$a['end']<=mb_strlen($v),'INVALID_SCHEMA');
+            $groups[$a['source_id']."\0".$a['pointer']][]=$a;
+        }
+        foreach($groups as $spans){
+            usort($spans,static fn($a,$b)=>$a['start']<=>$b['start']?:$b['end']<=>$a['end']);
+            $current=null;$members=0;
+            $flush=static function()use(&$current,&$members,&$annotations,$snapshot): void {
+                if($current!==null&&$members>1){
+                    $v=self::pointer($snapshot,$current['pointer']);$a=$current['start'];$b=$current['end'];
+                    CDCA_C2_Error::need(($a===0||!CDCA_C2_Unicode::word(mb_substr($v,$a-1,1)))&&($b===mb_strlen($v)||!CDCA_C2_Unicode::word(mb_substr($v,$b,1))),'INVALID_SCHEMA');
+                    $annotations[]=$current;
+                }
+            };
+            foreach($spans as $span){
+                if($current!==null&&$span['start']<$current['end']){
+                    $current['end']=max($current['end'],$span['end']);
+                    if($span['name_type']==='product'){$current['name_type']='product';}
+                    ++$members;
+                }else{$flush();$current=$span;$members=1;}
+            }
+            $flush();
+        }
+        return $annotations;
+    }
     private static function timestamp(?string $s): ?string {
         if($s===null||$s===''){return null;}
         if(preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$/D',$s)){CDCA_C2_Facts::date($s);return $s;}
@@ -38,7 +72,7 @@ final class CDCA_C2_Snapshot {
     }
     public function project(array $legacy,string $snapshotId,int $now,array $reviewedAnnotations=[]): stdClass {
         CDCA_C2_Error::need(($legacy['schema']??'')==='cyberdat-content-brief/2'&&($legacy['sufficiency']['generation_allowed']??false)===true&&!($legacy['is_test']??true),'EVIDENCE_INSUFFICIENT');
-        $s=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-evidence/2.0','snapshot_id'=>$snapshotId,'created_at'=>gmdate('Y-m-d\TH:i:s\Z',$now),'sources'=>[],'fact_ledger'=>[],'facts_policy'=>'c2-facts/3','caps_revision'=>'c2-caps/2']);$sourceMap=[];$next=1;
+        $s=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-evidence/2.0','snapshot_id'=>$snapshotId,'created_at'=>gmdate('Y-m-d\TH:i:s\Z',$now),'sources'=>[],'fact_ledger'=>[],'facts_policy'=>'c2-facts/4','caps_revision'=>'c2-caps/2']);$sourceMap=[];$next=1;
         foreach($legacy['evidence']['sources'] as $index=>$source){
             $sid='S'.($index+1);$sourceMap[$source['id']]=$sid;$fs=[];
             foreach($legacy['evidence']['fragments']??[] as $f){if($f['source_id']!==$source['id']){continue;}$kind=in_array($f['evidence_type'],['source_claim','cve_metadata','official_excerpt','abstract'],true)?$f['evidence_type']:'source_claim';$fs[]=CDCA_C2_JSON::object(['id'=>'E'.$next++,'text'=>$f['text'],'kind'=>$kind,'locator'=>$f['locator'],'verification'=>in_array($f['verification_status'],['unverified','source_reported','human_reviewed'],true)?$f['verification_status']:'unverified']);}
@@ -53,6 +87,7 @@ final class CDCA_C2_Snapshot {
             if(!isset($ledger[$key])){$ledger[$key]=CDCA_C2_JSON::object(['id'=>'F'.(count($ledger)+1),'kind'=>$kind,'canonical'=>$canonical,'aliases'=>[$raw],'locations'=>[$location],'name_type'=>$nameType]);}
             else{$f=$ledger[$key];if(!in_array($raw,$f->aliases,true)){$f->aliases[]=$raw;}$duplicate=false;foreach($f->locations as $l){if(CDCA_C2_JSON::hash($l)===CDCA_C2_JSON::hash($location)){$duplicate=true;break;}}if(!$duplicate){$f->locations[]=$location;}}
         };
+        $reviewedAnnotations=self::completeNames($s,$reviewedAnnotations);
         foreach($reviewedAnnotations as $a){
             CDCA_C2_Error::need(is_array($a)&&isset($a['source_id'],$a['pointer'],$a['start'],$a['end'],$a['kind'])&&in_array($a['kind'],['name','number','date','version','cve','cwe'],true),'INVALID_SCHEMA');
             $loc=CDCA_C2_JSON::object(array_intersect_key($a,array_flip(['source_id','pointer','start','end'])));$v=self::pointer($s,$loc->pointer);CDCA_C2_Error::need(is_int($loc->start)&&is_int($loc->end)&&$loc->start>=0&&$loc->end>$loc->start&&$loc->end<=mb_strlen($v),'INVALID_SCHEMA');$raw=mb_substr($v,$loc->start,$loc->end-$loc->start);$canonical=CDCA_C2_Facts::canonical($a['kind'],$raw);$nameType=$a['kind']==='name'?($a['name_type']??null):null;
