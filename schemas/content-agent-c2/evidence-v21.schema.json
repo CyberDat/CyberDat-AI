@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/evidence-v21.schema.json",
+  "$defs": {
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cve": {
+          "type": "string",
+          "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$"
+        },
+        "product": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "vendor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "cve",
+        "product",
+        "vendor"
+      ]
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "policy": {
+          "const": "c2-evidence-scope/1"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "evidence-v21.schema.json#/$defs/target"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "audit_sha256": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        }
+      },
+      "required": [
+        "policy",
+        "target",
+        "audit_sha256"
+      ]
+    },
+    "vendor_bulletin": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "advisory_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "retrieved_at": {
+          "$ref": "common.schema.json#/$defs/utc"
+        },
+        "final_url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "pattern": "^https://[^/?#@]+(?:[/?#].*)?$"
+        },
+        "response_sha256": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "text_sha256": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "extractor_revision": {
+          "const": "c2-vendor-text/1"
+        },
+        "domain_policy_revision": {
+          "const": "c2-vendor-domains/1"
+        },
+        "detector": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "engine_version": {
+              "const": "1.0.5"
+            },
+            "rules_revision": {
+              "const": "2026-11-14.1"
+            },
+            "artifact_sha256": {
+              "const": "05794e544b7a1185858afbae4d9d3945968c983f8dbaaafce16039f9fa226c8a"
+            },
+            "decision": {
+              "const": "clear"
+            },
+            "finding_count": {
+              "const": 0
+            }
+          },
+          "required": [
+            "engine_version",
+            "rules_revision",
+            "artifact_sha256",
+            "decision",
+            "finding_count"
+          ]
+        }
+      },
+      "required": [
+        "advisory_id",
+        "retrieved_at",
+        "final_url",
+        "response_sha256",
+        "text_sha256",
+        "extractor_revision",
+        "domain_policy_revision",
+        "detector"
+      ]
+    },
+    "reference_link": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^R[1-9][0-9]{0,3}$"
+        },
+        "source_id": {
+          "$ref": "common.schema.json#/$defs/source_id"
+        },
+        "origin": {
+          "enum": [
+            "kev_notes",
+            "nvd_references"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "pattern": "^https://[^/?#@]+(?:[/?#].*)?$"
+        },
+        "retrieval": {
+          "enum": [
+            "link_only",
+            "received",
+            "failed",
+            "rejected"
+          ]
+        },
+        "bulletin_source_id": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/source_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "source_id",
+        "origin",
+        "url",
+        "retrieval",
+        "bulletin_source_id"
+      ]
+    },
+    "detector": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "engine_version": {
+          "const": "1.0.5"
+        },
+        "rules_revision": {
+          "const": "2026-11-14.1"
+        },
+        "artifact_sha256": {
+          "const": "05794e544b7a1185858afbae4d9d3945968c983f8dbaaafce16039f9fa226c8a"
+        },
+        "decision": {
+          "const": "clear"
+        },
+        "finding_count": {
+          "const": 0
+        }
+      },
+      "required": [
+        "engine_version",
+        "rules_revision",
+        "artifact_sha256",
+        "decision",
+        "finding_count"
+      ]
+    }
+  }
+}

@@ -5,10 +5,10 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "cyberdat-content-job/2.0"
+      "const": "cyberdat-content-job/2.1"
     },
     "protocol": {
-      "const": "2.0"
+      "const": "2.1"
     },
     "input": {
       "type": "object",
@@ -229,6 +229,48 @@
                         ]
                       }
                     }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "input": {
+            "properties": {
+              "brief": {
+                "properties": {
+                  "allowed_format": {
+                    "const": "news_explained"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "properties": {
+              "evidence_snapshot": {
+                "properties": {
+                  "sources": {
+                    "contains": {
+                      "properties": {
+                        "role": {
+                          "const": "vendor_advisory"
+                        }
+                      },
+                      "required": [
+                        "role"
+                      ]
+                    },
+                    "minContains": 1
                   }
                 }
               }

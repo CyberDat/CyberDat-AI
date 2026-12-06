@@ -15,81 +15,184 @@
       "maxLength": 2000
     },
     "sections": {
-      "type": "array",
-      "items": false,
-      "minItems": 4,
-      "maxItems": 4,
-      "prefixItems": [
+      "oneOf": [
         {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "id": {
-              "const": "confirmed_facts"
+          "type": "array",
+          "items": false,
+          "minItems": 4,
+          "maxItems": 4,
+          "prefixItems": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "const": "confirmed_facts"
+                },
+                "body": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16000
+                }
+              },
+              "required": [
+                "id",
+                "body"
+              ]
             },
-            "body": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 16000
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "const": "technical_analysis"
+                },
+                "body": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16000
+                }
+              },
+              "required": [
+                "id",
+                "body"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "const": "recommendations"
+                },
+                "body": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16000
+                }
+              },
+              "required": [
+                "id",
+                "body"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "const": "uncertainties"
+                },
+                "body": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16000
+                }
+              },
+              "required": [
+                "id",
+                "body"
+              ]
             }
-          },
-          "required": [
-            "id",
-            "body"
           ]
         },
         {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "id": {
-              "const": "technical_analysis"
+          "type": "array",
+          "items": false,
+          "minItems": 5,
+          "maxItems": 5,
+          "prefixItems": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "const": "what_happened"
+                },
+                "body": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16000
+                }
+              },
+              "required": [
+                "id",
+                "body"
+              ]
             },
-            "body": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 16000
-            }
-          },
-          "required": [
-            "id",
-            "body"
-          ]
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "id": {
-              "const": "recommendations"
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "const": "in_practice"
+                },
+                "body": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16000,
+                  "pattern": "^Illustration: "
+                }
+              },
+              "required": [
+                "id",
+                "body"
+              ]
             },
-            "body": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 16000
-            }
-          },
-          "required": [
-            "id",
-            "body"
-          ]
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "id": {
-              "const": "uncertainties"
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "const": "who_is_affected"
+                },
+                "body": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16000
+                }
+              },
+              "required": [
+                "id",
+                "body"
+              ]
             },
-            "body": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 16000
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "const": "what_to_do"
+                },
+                "body": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16000
+                }
+              },
+              "required": [
+                "id",
+                "body"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "const": "uncertainties"
+                },
+                "body": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16000
+                }
+              },
+              "required": [
+                "id",
+                "body"
+              ]
             }
-          },
-          "required": [
-            "id",
-            "body"
           ]
         }
       ]
@@ -140,6 +243,56 @@
           "type": "null"
         }
       ]
+    },
+    "format": {
+      "enum": [
+        "news_brief",
+        "news_explained",
+        "bounded_vulnerability_metadata_analysis",
+        "human_scoped_analysis"
+      ]
+    },
+    "attributions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "pattern": "^/(title|summary|sections/[0-4]/body)$"
+          },
+          "claim": {
+            "enum": [
+              "exploitation",
+              "affected_versions",
+              "fix",
+              "workaround",
+              "vulnerability_description"
+            ]
+          },
+          "source_id": {
+            "$ref": "common.schema.json#/$defs/source_id"
+          },
+          "fragment_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/fragment_id"
+            },
+            "minItems": 1,
+            "maxItems": 30,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "field",
+          "claim",
+          "source_id",
+          "fragment_ids"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 100
     }
   },
   "required": [
@@ -147,6 +300,206 @@
     "summary",
     "sections",
     "sources",
-    "fact_bindings"
+    "fact_bindings",
+    "format",
+    "attributions"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "format": {
+            "const": "news_explained"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "sections": {
+            "type": "array",
+            "items": false,
+            "minItems": 5,
+            "maxItems": 5,
+            "prefixItems": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "what_happened"
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16000
+                  }
+                },
+                "required": [
+                  "id",
+                  "body"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "in_practice"
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16000,
+                    "pattern": "^Illustration: "
+                  }
+                },
+                "required": [
+                  "id",
+                  "body"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "who_is_affected"
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16000
+                  }
+                },
+                "required": [
+                  "id",
+                  "body"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "what_to_do"
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16000
+                  }
+                },
+                "required": [
+                  "id",
+                  "body"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "uncertainties"
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16000
+                  }
+                },
+                "required": [
+                  "id",
+                  "body"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "sections": {
+            "type": "array",
+            "items": false,
+            "minItems": 4,
+            "maxItems": 4,
+            "prefixItems": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "confirmed_facts"
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16000
+                  }
+                },
+                "required": [
+                  "id",
+                  "body"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "technical_analysis"
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16000
+                  }
+                },
+                "required": [
+                  "id",
+                  "body"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "recommendations"
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16000
+                  }
+                },
+                "required": [
+                  "id",
+                  "body"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "uncertainties"
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16000
+                  }
+                },
+                "required": [
+                  "id",
+                  "body"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
   ]
 }

@@ -15,10 +15,10 @@
       "additionalProperties": false,
       "properties": {
         "schema": {
-          "const": "cyberdat-content-fail-request/2.0"
+          "const": "cyberdat-content-fail-request/2.1"
         },
         "protocol": {
-          "const": "2.0"
+          "const": "2.1"
         },
         "request_id": {
           "$ref": "common.schema.json#/$defs/uuid"
@@ -78,10 +78,10 @@
       "additionalProperties": false,
       "properties": {
         "schema": {
-          "const": "cyberdat-content-fail-response/2.0"
+          "const": "cyberdat-content-fail-response/2.1"
         },
         "protocol": {
-          "const": "2.0"
+          "const": "2.1"
         },
         "request_id": {
           "$ref": "common.schema.json#/$defs/uuid"

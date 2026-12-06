@@ -5,10 +5,10 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "cyberdat-content-error/2.0"
+      "const": "cyberdat-content-error/2.1"
     },
     "protocol": {
-      "const": "2.0"
+      "const": "2.1"
     },
     "request_id": {
       "anyOf": [
