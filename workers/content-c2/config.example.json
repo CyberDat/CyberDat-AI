@@ -6,8 +6,10 @@
  "vault": {
   "worker_token": "cyberdat-c2/worker-token",
   "basic": "cyberdat-c2/staging-worker-basic",
-  "step_api": "cyberdat-c2/step-api"
+  "step_api": "cyberdat-c2/step-api",
+  "telegram_bot": "cyberdat-c2/telegram-bot"
  },
  "step_port": 8765,
- "data_dir": null
+ "data_dir": null,
+ "telegram_chat_id": null
 }

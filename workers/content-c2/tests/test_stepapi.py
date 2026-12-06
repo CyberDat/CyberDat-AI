@@ -263,7 +263,7 @@ class N8nWorkflow(unittest.TestCase):
         by = {n['name']: n for n in wf['nodes']}
         http = [n for n in wf['nodes'] if n['type'] == 'n8n-nodes-base.httpRequest']
         self.assertEqual(sorted(n['parameters']['url'].rsplit('/', 1)[1] for n in http),
-                         sorted(StepRunner.STEPS))
+                         sorted(StepRunner.STEPS + ('notify',)))       # notify twice: after submit and after fail
         for n in http:
             self.assertTrue(n['parameters']['url'].startswith('http://host.docker.internal:8765/v1/'))
             self.assertEqual(n['parameters']['authentication'], 'genericCredentialType')
@@ -275,8 +275,165 @@ class N8nWorkflow(unittest.TestCase):
         self.assertEqual([x['node'] for x in c['Есть задание?']['main'][1]], ['Нет задания — стоп'])
         self.assertEqual([x['node'] for x in c['Проверка пройдена?']['main'][0]], ['Иллюстрация FLUX (заглушка)'])
         self.assertEqual([x['node'] for x in c['Проверка пройдена?']['main'][1]], ['5b. Сообщить об отказе (fail)'])
+        self.assertEqual([x['node'] for x in c['5a. Отправить статью (complete)']['main'][0]], ['6a. Уведомление в Telegram (готово)'])
+        self.assertEqual([x['node'] for x in c['5b. Сообщить об отказе (fail)']['main'][0]], ['6b. Уведомление в Telegram (отказ)'])
+        for n in ('6a. Уведомление в Telegram (готово)', '6b. Уведомление в Telegram (отказ)'):
+            self.assertEqual(by[n]['onError'], 'continueRegularOutput')
+        self.assertFalse([n for n in wf['nodes'] if 'telegram' in n['type'].lower()])   # no n8n Telegram node/trigger
         raw = json.dumps(wf, ensure_ascii=False)
         for bad in ('X-CyberDat-Worker-Token', 'staging.cyberdat.eu', 'executeCommand'):
             self.assertNotIn(bad, raw)
         import re
         self.assertIsNone(re.search(r'(Bearer|Basic) [A-Za-z0-9+/=_-]{16,}', raw))   # no credential value
+
+
+class FakeTelegram:
+    """Bot API stand-in on 127.0.0.1: records sendMessage calls; can answer with an error."""
+
+    def __init__(self):
+        import http.server
+        self.sent, self.paths, self.fail = [], [], None
+        tg = self
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                tg.paths.append(self.path)
+                if tg.fail:
+                    data, code = json.dumps({'ok': False, 'error_code': tg.fail, 'description': 'x'}).encode(), tg.fail
+                else:
+                    tg.sent.append(body)
+                    data, code = json.dumps({'ok': True, 'result': {'message_id': len(tg.sent)}}).encode(), 200
+                self.send_response(code)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def log_message(self, *a):
+                pass
+        self.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.base = 'http://127.0.0.1:%d' % self.httpd.server_address[1]
+
+    def close(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+TOKEN = '123456789:' + 'A' * 35
+
+
+def closed_port_base():
+    import socket
+    with socket.socket() as so:            # a port that was free a moment ago: nothing listens there
+        so.bind(('127.0.0.1', 0))
+        return 'http://127.0.0.1:%d' % so.getsockname()[1]
+
+
+class Notify(unittest.TestCase):
+    def make(self, telegram_up=True, **kw):
+        from c2worker.telegram import Telegram
+        from c2worker.vault import Secret
+        self.env = Env(**kw)
+        self.tg = FakeTelegram()
+        base = self.tg.base if telegram_up else closed_port_base()
+        self.s = Steps(self.env)
+        self.s.runner.notifier = Telegram(Secret(TOKEN), 6522563059, base=base, timeout=2)
+        self.s.runner.queue_link = 'https://staging.example/wp-admin/admin.php?page=cyberdat-content'
+        self.s.runner.startup()
+
+    def tearDown(self):
+        self.s.close()
+        self.env.close()
+        self.tg.close()
+
+    def cycle(self, route):
+        self.s('claim')
+        self.s('generate', job_id=1)
+        self.s('verify', job_id=1)
+        return self.s(route, job_id=1)
+
+    def test_draft_message(self):
+        self.make()
+        self.assertEqual(self.s('notify', job_id=1)[1]['error']['code'], 'NO_JOB')
+        self.s('claim')
+        self.assertEqual(self.s('notify', job_id=1)[1]['error']['code'], 'STEP_ORDER')   # only after the ack
+        self.s('generate', job_id=1)
+        self.s('verify', job_id=1)
+        self.s('submit', job_id=1)
+        st, r = self.s('notify', job_id=1)
+        self.assertEqual((st, r['status'], r['kind']), (200, 'sent', 'draft'))
+        self.assertEqual(len(self.tg.sent), 1)
+        msg = self.tg.sent[0]
+        self.assertEqual(msg['chat_id'], 6522563059)
+        self.assertNotIn('parse_mode', msg)
+        text = msg['text']
+        self.assertTrue(text.startswith('✅ Черновик готов: ' + DOC['title']))
+        for part in ('CVE: CVE-2026-12345', 'Вендор: Northstar Labs', 'Продукт: VectorGate', 'Проверка фактов: PASS',
+                     'Модель: gemma4:31b', 'Задание #1 · версия 1', 'admin.php?page=cyberdat-content'):
+            self.assertIn(part, text)
+        for sec in DOC['sections']:
+            self.assertNotIn(sec['body'][:40], text)                  # no article text
+        self.assertNotIn(DOC['summary'][:40], text)
+        st, r = self.s('notify', job_id=1)
+        self.assertEqual((r['status'], len(self.tg.sent)), ('already_sent', 1))   # a repeat sends nothing
+
+    def test_failure_message(self):
+        self.make(ollama=FakeOllama(verify_text={'title': 'Quillstack 9.9.9 fixes 77 flaws'}))
+        self.cycle('fail')
+        st, r = self.s('notify', job_id=1)
+        self.assertEqual((st, r['status'], r['kind']), (200, 'sent', 'failure'))
+        text = self.tg.sent[0]['text']
+        self.assertTrue(text.startswith('❌ Отказ: задание #1'))
+        self.assertIn('Код: LOCAL_FACT_CHECK_FAILED', text)
+        self.assertIn('needs_human_review', text)
+        self.assertNotIn('9.9.9', text)
+
+    def test_telegram_unreachable_does_not_break_the_job(self):
+        self.make(telegram_up=False)
+        st, a = self.cycle('submit')
+        self.assertEqual((st, a['status']), (200, 'sent'))
+        st, r = self.s('notify', job_id=1)
+        self.assertEqual((st, r['status'], r['code']), (200, 'notify_failed', 'UNREACHABLE'))
+        self.assertEqual(self.env.mock.jobs[1]['state'], 'draft_ready')
+        self.assertIn('notify_failed', [e['kind'] for e in self.s.runner.w.events])
+
+    def test_telegram_api_error_and_token_never_leaks(self):
+        self.make()
+        self.tg.fail = 401
+        self.cycle('submit')
+        st, r = self.s('notify', job_id=1)
+        self.assertEqual((st, r['status'], r['code']), (200, 'notify_failed', 'API_401'))
+        self.assertNotIn(TOKEN, json.dumps(r))
+        self.assertNotIn(TOKEN, json.dumps(self.s.runner.w.events))
+        self.tg.fail = None
+        self.assertEqual(self.s('notify', job_id=1)[1]['status'], 'sent')    # retry after a failure is allowed
+
+    def test_not_configured_is_skipped(self):
+        self.make()
+        self.s.runner.notifier = None
+        self.cycle('submit')
+        self.assertEqual(self.s('notify', job_id=1)[1]['status'], 'skipped')
+
+
+class TelegramClient(unittest.TestCase):
+    def test_rules(self):
+        from c2worker import telegram
+        from c2worker.vault import Secret
+        for bad in ('nope', '123:short', TOKEN + ' '):
+            with self.assertRaises(telegram.TelegramError):
+                telegram.Telegram(Secret(bad))
+        with self.assertRaises(telegram.TelegramError) as cm:
+            telegram.Telegram(Secret(TOKEN), base='https://evil.example')
+        self.assertEqual(cm.exception.code, 'BASE_NOT_ALLOWED')
+        t = telegram.Telegram(Secret(TOKEN), 1, base=closed_port_base(), timeout=1)
+        self.assertNotIn(TOKEN, repr(t))
+        with self.assertRaises(telegram.TelegramError) as cm:
+            t.send('x')
+        self.assertEqual(cm.exception.code, 'UNREACHABLE')
+        self.assertIsNone(cm.exception.__cause__)
+        self.assertNotIn(TOKEN, str(cm.exception))
+        self.assertEqual(telegram.clean('a‮b\nc\x00d'), 'ab cd')
+        with self.assertRaises(telegram.TelegramError):
+            telegram.Telegram(Secret(TOKEN)).send('x')                       # no chat id configured

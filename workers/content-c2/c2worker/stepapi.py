@@ -25,6 +25,7 @@ import time
 from .jsonutil import JSONRejected, loads_strict
 from .storage import StorageError
 from .transport import ApiError, AuthFailure, TransportError
+from . import telegram
 from .worker import Heartbeat, Stop, Worker, _LeaseLost
 
 log = logging.getLogger('c2worker.step')
@@ -89,7 +90,7 @@ def _codes(pairs):
 
 
 class StepRunner:
-    def __init__(self, worker, generate_wait=1800):
+    def __init__(self, worker, generate_wait=1800, notifier=None, queue_link=None):
         self.w = worker
         self.store = worker.store
         self.lock = threading.RLock()       # one step at a time; generation itself runs in its own thread
@@ -97,6 +98,8 @@ class StepRunner:
         self.gen_thread = None
         self.halted = None
         self.generate_wait = generate_wait
+        self.notifier = notifier            # telegram.Telegram or None (notify then answers 'skipped')
+        self.queue_link = queue_link        # admin queue page on the VPS, shown in the message
 
     # ---------------------------------------------------------------- state
     def _rec(self, job_id=None):
@@ -209,7 +212,7 @@ class StepRunner:
         if job is None:
             return {'status': 'no_job', 'reason': self.w.control['mode'] if self.w.control['mode'] != 'running' else 'queue_empty',
                     'poll_after_seconds': self.w.control['poll_after_seconds']}
-        rec = {'job': job, 'state': 'claimed', 'claimed_at': int(self.w.clock())}
+        rec = {'job': job, 'state': 'claimed', 'claimed_at': int(self.w.clock()), 'facts': telegram.job_facts(job)}
         self._save(rec)
         ident, self.hb = self.w.begin_job(job)
         outcome = self.w.check_job(job, ident)
@@ -293,6 +296,7 @@ class StepRunner:
                                  'sources_used': len(doc['sources']), 'sections': len(doc['sections']),
                                  'codes_after_draft': _codes(diag.get('after_draft')), 'codes_final': {}}
             rec['state'] = 'generated'
+            rec['title'] = doc['title']     # for the notification only; not part of any step summary
         else:
             body = out[1]
             fail = self.w.last_failure
@@ -381,7 +385,37 @@ class StepRunner:
         return dict(summary, status='sent', repeated=repeated, **self._base(rec))
 
     # ---------------------------------------------------------------- dispatch
-    STEPS = ('status', 'claim', 'generate', 'verify', 'submit', 'fail')
+    def step_notify(self, body):
+        """Telegram message after submit/fail was acknowledged. Never fails the job: problems are logged and answered
+        with status notify_failed / skipped (HTTP 200). A repeat after a sent message sends nothing."""
+        rec = self._rec(body.get('job_id'))
+        if rec['state'] != 'done':
+            raise StepError(409, 'STEP_ORDER', {'state': rec['state'], 'expected': 'done'})
+        base = self._base(rec)
+        if rec.get('notified'):
+            return dict(base, status='already_sent', repeated=True)
+        if self.notifier is None or self.notifier.chat_id is None:
+            return dict(base, status='skipped', reason='telegram_not_configured', repeated=False)
+        ack, gen = rec['ack'], rec.get('generation') or {}
+        jid = base['job_id']
+        if ack['route'] == 'complete':
+            text = telegram.draft_message(jid, ack.get('version'), rec.get('title') or '—', rec.get('facts') or
+                                          telegram.job_facts(rec['job']), gen.get('model'), gen.get('duration_ms'),
+                                          self.queue_link)
+        else:
+            text = telegram.failure_message(jid, ack.get('code'), (rec.get('verify') or {}).get('stage'),
+                                            ack.get('disposition'), self.queue_link)
+        try:
+            self.notifier.send(text)
+        except telegram.TelegramError as e:
+            self.w.event('notify_failed', job_id=jid, code=e.code)
+            return dict(base, status='notify_failed', code=e.code, repeated=False)
+        rec['notified'] = True
+        self._save(rec)
+        self.w.event('notified', job_id=jid, route=ack['route'])
+        return dict(base, status='sent', kind='draft' if ack['route'] == 'complete' else 'failure', repeated=False)
+
+    STEPS = ('status', 'claim', 'generate', 'verify', 'submit', 'fail', 'notify')
 
     def run_step(self, name, body):
         """Returns (http_status, response dict). Errors keep a safe code and a reason; never a secret or text."""
@@ -452,7 +486,7 @@ class StepServer:
                 ('job_id' in body and (not isinstance(body['job_id'], int) or isinstance(body['job_id'], bool))) or \
                 ('code' in body and not (body['code'] is None or isinstance(body['code'], str) and len(body['code']) <= 64)):
             return 400, {'status': 'error', 'error': {'code': 'INVALID_REQUEST', 'detail': {'allowed': ['job_id', 'code']}}}
-        if name in ('generate', 'verify', 'submit', 'fail') and 'job_id' not in body:
+        if name in ('generate', 'verify', 'submit', 'fail', 'notify') and 'job_id' not in body:
             return 400, {'status': 'error', 'error': {'code': 'JOB_ID_REQUIRED', 'detail': None}}
         return self.runner.run_step(name, body)
 

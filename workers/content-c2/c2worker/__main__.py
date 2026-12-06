@@ -5,6 +5,8 @@ Manager target names. Output never contains credential values, prompts or model 
   run          automatic mode: status/claim loop until stopped
   serve        step mode for n8n: local HTTP interface on 127.0.0.1:<step_port> (stepapi.py), same worker logic
   step-secret  create the local step-API secret in the Windows vault and copy it to the clipboard (never printed)
+  telegram-chat  one getUpdates call: find the private chat that sent /start to the bot, save its id (--save)
+  telegram-test  send one test message to the saved chat
 """
 import secrets as pysecrets
 import argparse
@@ -21,10 +23,11 @@ from .schemas import Schemas
 from .storage import Store, StorageError
 from .transport import AuthFailure, Transport, TransportError, check_origin
 from .stepapi import StepRunner, StepServer
+from .telegram import Telegram, TelegramError, queue_url
 from .vault import Secret, VaultError, WindowsVault
 from .worker import MODELS, Stop, Worker
 
-CONFIG_KEYS = {'profile', 'origin', 'worker_id', 'key_id', 'vault', 'data_dir', 'step_port'}
+CONFIG_KEYS = {'profile', 'origin', 'worker_id', 'key_id', 'vault', 'data_dir', 'step_port', 'telegram_chat_id'}
 VAULT_KEYS = {'worker_token', 'basic'}
 
 
@@ -32,10 +35,13 @@ def load_config(path):
     c = json.loads(Path(path).read_text(encoding='utf-8'))
     if set(c) - CONFIG_KEYS or not {'profile', 'origin', 'worker_id', 'key_id', 'vault'} <= set(c):
         raise SystemExit('BLOCKED: config keys must be exactly %s' % sorted(CONFIG_KEYS))
-    if not VAULT_KEYS <= set(c['vault']) <= VAULT_KEYS | {'step_api'} or not all(re.fullmatch(r'[A-Za-z0-9_./:-]{1,120}', v) for v in c['vault'].values()):
+    if not VAULT_KEYS <= set(c['vault']) <= VAULT_KEYS | {'step_api', 'telegram_bot'} or not all(re.fullmatch(r'[A-Za-z0-9_./:-]{1,120}', v) for v in c['vault'].values()):
         raise SystemExit('BLOCKED: vault must name the targets worker_token, basic (and step_api for serve); names only')
     if not isinstance(c.get('step_port', 8765), int) or not 1024 <= c.get('step_port', 8765) <= 65535:
         raise SystemExit('BLOCKED: step_port must be an integer 1024-65535')
+    chat = c.get('telegram_chat_id')
+    if chat is not None and (not isinstance(chat, int) or isinstance(chat, bool)):
+        raise SystemExit('BLOCKED: telegram_chat_id must be an integer (from telegram-chat --save)')
     if c['profile'] != 'staging':
         raise SystemExit('BLOCKED: only the staging profile reads the Windows vault')
     check_origin(c['profile'], c['origin'])
@@ -80,8 +86,8 @@ def cmd_check(a):
                 v.read(target)
                 print('vault %s (%s): present' % (k, target))
             except VaultError as e:
-                if k == 'step_api':   # only serve needs it; created by step-secret
-                    print('vault %s (%s): %s (create with step-secret before serve)' % (k, target, e.code))
+                if k in ('step_api', 'telegram_bot'):   # optional: serve / notifications only
+                    print('vault %s (%s): %s (optional)' % (k, target, e.code))
                     continue
                 print('vault %s (%s): %s' % (k, target, e.code))
                 ok = False
@@ -218,7 +224,9 @@ def cmd_serve(a):
     if w is None:
         print('BLOCKED: ' + why)
         return 1
-    runner = StepRunner(w)
+    notifier, why = build_notifier(c)
+    print('telegram notifications: ' + ('on (chat %s)' % notifier.chat_id if notifier else 'off (%s)' % why))
+    runner = StepRunner(w, notifier=notifier, queue_link=queue_url(c['origin']))
     try:
         runner.startup()
     except Stop as e:
@@ -238,6 +246,76 @@ def cmd_serve(a):
         pass
     finally:
         unload_models()
+    return 0
+
+
+def build_notifier(c):
+    """Telegram client when both the vault entry and the chat id are configured; otherwise (None, reason)."""
+    target = c['vault'].get('telegram_bot')
+    if not target:
+        return None, 'vault.telegram_bot not set'
+    if c.get('telegram_chat_id') is None:
+        return None, 'telegram_chat_id not set (telegram-chat --save)'
+    try:
+        _u, token = WindowsVault().read(target)
+        return Telegram(token, c['telegram_chat_id']), None
+    except (VaultError, TelegramError) as e:
+        return None, e.code
+
+
+def telegram_client(c):
+    target = c['vault'].get('telegram_bot')
+    if not target:
+        raise SystemExit('BLOCKED: config vault.telegram_bot is missing')
+    try:
+        _u, token = WindowsVault().read(target)
+        return Telegram(token, c.get('telegram_chat_id'))
+    except (VaultError, TelegramError) as e:
+        raise SystemExit('BLOCKED: telegram token %s (cmdkey /generic:%s /user:bot /pass)' % (e.code, target))
+
+
+def cmd_telegram_chat(a):
+    c = load_config(a.config)
+    t = telegram_client(c)
+    try:
+        chats, last = t.start_chats()
+    except TelegramError as e:
+        print('BLOCKED: getUpdates %s' % e.code)
+        return 1
+    if not chats:
+        print('no /start found: write /start to the bot in Telegram, then run this again')
+        return 1
+    for cid, name in chats.items():
+        print('chat %s (%s) sent /start' % (cid, name or '-'))
+    if len(chats) != 1:
+        print('more than one chat sent /start: not saved; nothing will be sent to any of them')
+        return 1
+    cid = next(iter(chats))
+    if not a.save:
+        print('run again with --save to store chat %s in the config' % cid)
+        return 0
+    raw = json.loads(Path(a.config).read_text(encoding='utf-8'))
+    raw['telegram_chat_id'] = cid
+    Path(a.config).write_text(json.dumps(raw, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    t.confirm(last)
+    t.send('Бот CyberDat подключён: сюда будут приходить уведомления о черновиках Content Agent. '
+           'Утверждение — только в админке WordPress.', chat_id=cid)
+    print('saved telegram_chat_id=%s in the config; confirmation message sent' % cid)
+    return 0
+
+
+def cmd_telegram_test(a):
+    c = load_config(a.config)
+    t = telegram_client(c)
+    if t.chat_id is None:
+        print('BLOCKED: telegram_chat_id not set (telegram-chat --save)')
+        return 1
+    try:
+        t.send(a.text)
+    except TelegramError as e:
+        print('FAIL: sendMessage %s' % e.code)
+        return 1
+    print('sent to chat %s' % t.chat_id)
     return 0
 
 
@@ -278,9 +356,16 @@ def main(argv=None):
     pk = sub.add_parser('step-secret')
     pk.add_argument('--config', required=True)
     pk.add_argument('--rotate', action='store_true')
+    pt = sub.add_parser('telegram-chat')
+    pt.add_argument('--config', required=True)
+    pt.add_argument('--save', action='store_true')
+    pm = sub.add_parser('telegram-test')
+    pm.add_argument('--config', required=True)
+    pm.add_argument('--text', default='тест уведомлений CyberDat')
     a = p.parse_args(argv)
     return {'digests': cmd_digests, 'check': cmd_check, 'run': cmd_run, 'serve': cmd_serve,
-            'step-secret': cmd_step_secret}[a.cmd](a) or 0
+            'step-secret': cmd_step_secret, 'telegram-chat': cmd_telegram_chat,
+            'telegram-test': cmd_telegram_test}[a.cmd](a) or 0
 
 
 if __name__ == '__main__':
