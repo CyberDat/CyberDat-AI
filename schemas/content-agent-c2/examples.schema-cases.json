@@ -6522,7 +6522,7 @@
                   "response_sha256": "47cf95a907856f16a442171bd470518a3d1bdcaf06c8c833fbceb6b0d68e0248",
                   "text_sha256": "ffdd74721b66e2ceba3ebbad760e40b5e02a7dc9a778459e98ed36be1a668b63",
                   "extractor_revision": "c2-vendor-text/1",
-                  "domain_policy_revision": "c2-vendor-domains/1",
+                  "domain_policy_revision": "c2-vendor-domains/2",
                   "detector": {
                     "engine_version": "1.0.5",
                     "rules_revision": "2026-11-14.1",
@@ -6729,7 +6729,7 @@
               "response_sha256": "47cf95a907856f16a442171bd470518a3d1bdcaf06c8c833fbceb6b0d68e0248",
               "text_sha256": "ffdd74721b66e2ceba3ebbad760e40b5e02a7dc9a778459e98ed36be1a668b63",
               "extractor_revision": "c2-vendor-text/1",
-              "domain_policy_revision": "c2-vendor-domains/1",
+              "domain_policy_revision": "c2-vendor-domains/2",
               "detector": {
                 "engine_version": "1.0.5",
                 "rules_revision": "2026-11-14.1",
@@ -7179,7 +7179,7 @@
                   "response_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
                   "text_sha256": "07d27c7c71e09e6d8721b9d12329f46316ec77d68032274e2794c45a26a8dea3",
                   "extractor_revision": "c2-vendor-text/1",
-                  "domain_policy_revision": "c2-vendor-domains/1",
+                  "domain_policy_revision": "c2-vendor-domains/2",
                   "detector": {
                     "engine_version": "1.0.5",
                     "rules_revision": "2026-11-14.1",
@@ -7428,7 +7428,7 @@
                   "response_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
                   "text_sha256": "07d27c7c71e09e6d8721b9d12329f46316ec77d68032274e2794c45a26a8dea3",
                   "extractor_revision": "c2-vendor-text/1",
-                  "domain_policy_revision": "c2-vendor-domains/1",
+                  "domain_policy_revision": "c2-vendor-domains/2",
                   "detector": {
                     "engine_version": "1.0.5",
                     "rules_revision": "2026-11-14.1",
@@ -7678,7 +7678,7 @@
                   "response_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
                   "text_sha256": "07d27c7c71e09e6d8721b9d12329f46316ec77d68032274e2794c45a26a8dea3",
                   "extractor_revision": "c2-vendor-text/1",
-                  "domain_policy_revision": "c2-vendor-domains/1",
+                  "domain_policy_revision": "c2-vendor-domains/2",
                   "detector": {
                     "engine_version": "1.0.5",
                     "rules_revision": "2026-11-14.1",
@@ -7928,7 +7928,7 @@
                   "response_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
                   "text_sha256": "07d27c7c71e09e6d8721b9d12329f46316ec77d68032274e2794c45a26a8dea3",
                   "extractor_revision": "c2-vendor-text/1",
-                  "domain_policy_revision": "c2-vendor-domains/1"
+                  "domain_policy_revision": "c2-vendor-domains/2"
                 }
               }
             ],
@@ -8171,7 +8171,7 @@
                   "response_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
                   "text_sha256": "07d27c7c71e09e6d8721b9d12329f46316ec77d68032274e2794c45a26a8dea3",
                   "extractor_revision": "c2-vendor-text/1",
-                  "domain_policy_revision": "c2-vendor-domains/1",
+                  "domain_policy_revision": "c2-vendor-domains/2",
                   "detector": {
                     "engine_version": "1.0.5",
                     "rules_revision": "2026-11-14.1",
@@ -8421,7 +8421,7 @@
                   "response_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
                   "text_sha256": "07d27c7c71e09e6d8721b9d12329f46316ec77d68032274e2794c45a26a8dea3",
                   "extractor_revision": "c2-vendor-text/1",
-                  "domain_policy_revision": "c2-vendor-domains/1",
+                  "domain_policy_revision": "c2-vendor-domains/2",
                   "detector": {
                     "engine_version": "1.0.5",
                     "rules_revision": "2026-11-14.1",
@@ -8730,7 +8730,7 @@
               "response_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
               "text_sha256": "07d27c7c71e09e6d8721b9d12329f46316ec77d68032274e2794c45a26a8dea3",
               "extractor_revision": "c2-vendor-text/1",
-              "domain_policy_revision": "c2-vendor-domains/1",
+              "domain_policy_revision": "c2-vendor-domains/2",
               "detector": {
                 "engine_version": "1.0.5",
                 "rules_revision": "2026-11-14.1",

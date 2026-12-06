@@ -876,7 +876,7 @@
       "input": {
         "url": "https://msrc.microsoft.com/advisory"
       },
-      "expected": "received"
+      "expected": "link_only"
     },
     {
       "id": "R21-ALLOW-drupal.org",
@@ -908,7 +908,7 @@
       "input": {
         "url": "https://www.drupal.org/advisory"
       },
-      "expected": "HOST_NOT_ALLOWED"
+      "expected": "received"
     },
     {
       "id": "R21-SUBDOMAIN",
@@ -930,7 +930,7 @@
       "id": "R21-CROSS-REDIRECT",
       "operation": "retrieval",
       "input": {
-        "url": "https://msrc.microsoft.com/advisory",
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
         "redirects": [
           "https://drupal.org/advisory"
         ]
@@ -941,9 +941,9 @@
       "id": "R21-SAME-REDIRECT",
       "operation": "retrieval",
       "input": {
-        "url": "https://msrc.microsoft.com/advisory",
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
         "redirects": [
-          "https://msrc.microsoft.com/updated"
+          "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345"
         ]
       },
       "expected": "received"
@@ -952,7 +952,7 @@
       "id": "R21-PRIVATE-DNS",
       "operation": "retrieval",
       "input": {
-        "url": "https://msrc.microsoft.com/advisory",
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
         "public_dns": false
       },
       "expected": "SSRF_BLOCKED"
@@ -961,7 +961,7 @@
       "id": "R21-ROBOTS",
       "operation": "retrieval",
       "input": {
-        "url": "https://msrc.microsoft.com/advisory",
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
         "robots_allowed": false
       },
       "expected": "ROBOTS_DENIED"
@@ -970,7 +970,7 @@
       "id": "R21-OVERSIZE",
       "operation": "retrieval",
       "input": {
-        "url": "https://msrc.microsoft.com/advisory",
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
         "bytes": 2097153
       },
       "expected": "RESPONSE_TOO_LARGE"
@@ -979,7 +979,7 @@
       "id": "R21-TIMEOUT",
       "operation": "retrieval",
       "input": {
-        "url": "https://msrc.microsoft.com/advisory",
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
         "seconds": 16
       },
       "expected": "REQUEST_TIMEOUT"
@@ -988,7 +988,7 @@
       "id": "R21-HTTP200-EMPTY",
       "operation": "retrieval",
       "input": {
-        "url": "https://msrc.microsoft.com/advisory",
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
         "text_available": false
       },
       "expected": "TEXT_UNAVAILABLE"
@@ -997,7 +997,7 @@
       "id": "R21-HTTP503",
       "operation": "retrieval",
       "input": {
-        "url": "https://msrc.microsoft.com/advisory",
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
         "http": 503
       },
       "expected": "HTTP_ERROR"
@@ -1006,7 +1006,7 @@
       "id": "R21-WRONG-ADVISORY",
       "operation": "retrieval",
       "input": {
-        "url": "https://msrc.microsoft.com/advisory",
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
         "identity": false
       },
       "expected": "SOURCE_IDENTITY_CONFLICT"
@@ -1015,7 +1015,7 @@
       "id": "R21-TRUNCATED",
       "operation": "retrieval",
       "input": {
-        "url": "https://msrc.microsoft.com/advisory",
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
         "truncated": true
       },
       "expected": "SOURCE_TRUNCATED"
@@ -1024,7 +1024,7 @@
       "id": "R21-NO-DETECTOR",
       "operation": "retrieval",
       "input": {
-        "url": "https://msrc.microsoft.com/advisory",
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
         "detector_available": false
       },
       "expected": "DETECTOR_UNAVAILABLE"
@@ -1033,7 +1033,7 @@
       "id": "R21-LOW-FINDING",
       "operation": "retrieval",
       "input": {
-        "url": "https://msrc.microsoft.com/advisory",
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
         "findings": 1
       },
       "expected": "INJECTION_FINDING"
@@ -1042,7 +1042,7 @@
       "id": "R21-TRUNCATED-FINDINGS",
       "operation": "retrieval",
       "input": {
-        "url": "https://msrc.microsoft.com/advisory",
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
         "findings_truncated": true
       },
       "expected": "INJECTION_FINDING"
@@ -1382,6 +1382,23 @@
         "explicit_passage": true
       },
       "expected": "REJECT"
+    },
+    {
+      "id": "R22-ALLOW-www.drupal.org",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://www.drupal.org/advisory"
+      },
+      "expected": "received"
+    },
+    {
+      "id": "R22-ALLOW-api.msrc.microsoft.com",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://api.msrc.microsoft.com/advisory"
+      },
+      "expected": "received"
     }
-  ]
+  ],
+  "domain_policy": "c2-vendor-domains/2"
 }

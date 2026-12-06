@@ -141,7 +141,7 @@
                 "response_sha256": "47cf95a907856f16a442171bd470518a3d1bdcaf06c8c833fbceb6b0d68e0248",
                 "text_sha256": "ffdd74721b66e2ceba3ebbad760e40b5e02a7dc9a778459e98ed36be1a668b63",
                 "extractor_revision": "c2-vendor-text/1",
-                "domain_policy_revision": "c2-vendor-domains/1",
+                "domain_policy_revision": "c2-vendor-domains/2",
                 "detector": {
                   "engine_version": "1.0.5",
                   "rules_revision": "2026-11-14.1",
@@ -269,7 +269,7 @@
           },
           "reference_links": []
         },
-        "evidence_sha256": "03a42a3cc1cc0c84c33d9fcc8b494b13f1e8148779474af707fc4040f016a850",
+        "evidence_sha256": "2bbfe2611734c50e106e7d71866bdb8012326a4165f14308638f1e24b578553b",
         "generation": {
           "allowed_models": [
             {
@@ -298,7 +298,7 @@
           ]
         }
       },
-      "input_sha256": "00dd81cd91a8036194458cd5ceafb0832e546a07bf3b42be5b197d1fae51bfcf",
+      "input_sha256": "451f26c28baea17a13174e808c9c2795900013a60eddd7aacfbf3f13c11ba17e",
       "lease": {
         "lease_id": "00000000-0000-4000-8000-000000000003",
         "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -319,7 +319,7 @@
       "lease_id": "00000000-0000-4000-8000-000000000003",
       "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
       "attempt": 1,
-      "input_sha256": "00dd81cd91a8036194458cd5ceafb0832e546a07bf3b42be5b197d1fae51bfcf"
+      "input_sha256": "451f26c28baea17a13174e808c9c2795900013a60eddd7aacfbf3f13c11ba17e"
     },
     "phase": "draft"
   },
@@ -345,13 +345,13 @@
       "lease_id": "00000000-0000-4000-8000-000000000003",
       "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
       "attempt": 1,
-      "input_sha256": "00dd81cd91a8036194458cd5ceafb0832e546a07bf3b42be5b197d1fae51bfcf"
+      "input_sha256": "451f26c28baea17a13174e808c9c2795900013a60eddd7aacfbf3f13c11ba17e"
     },
     "submission_id": "00000000-0000-4000-8000-000000000005",
     "result": {
       "schema": "cyberdat-content-result/2.1",
-      "input_sha256": "00dd81cd91a8036194458cd5ceafb0832e546a07bf3b42be5b197d1fae51bfcf",
-      "evidence_sha256": "03a42a3cc1cc0c84c33d9fcc8b494b13f1e8148779474af707fc4040f016a850",
+      "input_sha256": "451f26c28baea17a13174e808c9c2795900013a60eddd7aacfbf3f13c11ba17e",
+      "evidence_sha256": "2bbfe2611734c50e106e7d71866bdb8012326a4165f14308638f1e24b578553b",
       "document": {
         "title": "VectorGate vulnerability requires an update",
         "summary": "An issue affects VectorGate installations. The bulletin recommends an update.",
@@ -572,7 +572,7 @@
     "job_id": 1,
     "submission_id": "00000000-0000-4000-8000-000000000005",
     "version": 1,
-    "result_sha256": "7c84bf575db48c6c9782b4c0505c7ad718b4e17065fc23d4aa57d87700144084",
+    "result_sha256": "04468f6248290a52f70ed612c0fa38689e293082779db014f9bf92709f4d2499",
     "state": "draft_ready",
     "idempotent": false,
     "server_checks": {

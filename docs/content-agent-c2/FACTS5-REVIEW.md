@@ -1,5 +1,7 @@
 # C2 v2.1 / c2-facts/5 — independent reference review
 
+Historical frozen review at6e2bae8d. The domain/transport supplement DOMAINS2-REVIEW.md supersedes only domain-policy data, affected retrieval vectors and dependent hashes; all290 lexical vectors and caps stay unchanged.
+
 6 December 2026. Parent `3a485d743bbcfe3ebc8438f906d5664129cf2c78`, branch feat/content-agent-c2-contract. Only docs/content-agent-c2 and schemas/content-agent-c2 change. No application/worker/Tools code, staging, SQL, config, queue, snapshot, credential, service or model changes. Existing installed v2.0/c2-facts/4 is untouched.
 
 ## Executed results and limits

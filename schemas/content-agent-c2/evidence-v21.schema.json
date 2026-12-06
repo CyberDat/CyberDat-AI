@@ -89,7 +89,7 @@
           "const": "c2-vendor-text/1"
         },
         "domain_policy_revision": {
-          "const": "c2-vendor-domains/1"
+          "const": "c2-vendor-domains/2"
         },
         "detector": {
           "type": "object",
