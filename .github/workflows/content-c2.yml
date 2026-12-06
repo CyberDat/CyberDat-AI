@@ -17,6 +17,13 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
+      - name: Pinned WordPress source for isolated preview API tests
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: WordPress/WordPress
+          ref: db96f5eaa77a8d3e8eec8923a518fa2326f0d46a
+          path: .c2-wordpress
+          persist-credentials: false
       - name: Install isolated runner dependencies
         run: |
           sudo apt-get update -qq
@@ -35,6 +42,7 @@ jobs:
       - name: Isolated SQL and competing processes
         env:
           CDCA_C2_TEST_SOCKET: /tmp/cyberdat-c2-ci/mysql.sock
+          CDCA_C2_TEST_WP_ROOT: ${{ github.workspace }}/.c2-wordpress
         run: |
           set -euo pipefail
           mkdir -m 700 /tmp/cyberdat-c2-ci
@@ -47,6 +55,7 @@ jobs:
           CDCA_C2_TEST_WP_UPGRADE=/tmp/cyberdat-c2-ci/wp-upgrade.php php tests/content-c2-migrations.test.php
           php tests/content-c2-templates.test.php
           php tests/content-c2-editor.test.php
+          php tests/content-c2-wp-preview.test.php
           php tests/content-c2-store.test.php
           php tests/content-c2-concurrency.test.php
           php tests/content-c2-v1-database.test.php

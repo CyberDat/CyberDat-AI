@@ -1,0 +1,104 @@
+<?php
+/** Editor-only WordPress drafts, never a worker or publication interface. No schema changes. */
+defined('ABSPATH') || exit;
+function cdca_preview_can_edit(){return current_user_can('edit_posts')&&current_user_can('edit_others_posts');}
+function cdca_preview_nonce_action($id,$version){return 'cdca_c2_preview_'.$id.'_'.$version;}
+function cdca_preview_text($text){
+ // Entities keep model text out of HTML, shortcode and auto-embed parsers too.
+ return str_replace(['[',']',':'],['&#91;','&#93;','&#58;'],esc_html((string)$text));
+}
+function cdca_preview_category($template){
+ $mapping=get_option('cdca_c2_preview_categories',['news'=>'threat-intelligence','threat'=>'threat-intelligence','vulnerability'=>'threat-intelligence','paper'=>'cybersecurity-fundamentals','ai'=>'ai-security']);
+ cdca_need(is_array($mapping)&&isset($mapping[$template])&&is_string($mapping[$template]),'preview_category_missing');
+ $term=get_term_by('slug',$mapping[$template],'category');cdca_need($term&&!is_wp_error($term),'preview_category_missing');return (int)$term->term_id;
+}
+function cdca_preview_owned($post_id){return get_post_meta($post_id,'_cdca_c2_preview',true)==='1';}
+function cdca_preview_meta_caps($caps,$cap,$user_id,$args){
+ if(in_array($cap,['read_post','edit_post','delete_post'],true)&&!empty($args[0])&&cdca_preview_owned((int)$args[0])){
+  $user=get_userdata($user_id);if(!$user||!user_can($user,'edit_posts')||!user_can($user,'edit_others_posts')){return ['do_not_allow'];}
+ }
+ return $caps;
+}
+function cdca_preview_linked($store,$job_id){
+ return $store->db->get_results($store->db->prepare("SELECT DISTINCT p.ID,p.post_status,p.post_type FROM {$store->db->posts} p JOIN {$store->db->postmeta} m ON m.post_id=p.ID WHERE m.meta_key='_cdca_c2_job_id' AND m.meta_value=%s ORDER BY p.ID LIMIT 2",(string)$job_id),ARRAY_A);
+}
+function cdca_preview_content($document,$snapshot){
+ $html='<p class="cdca-ai-draft-warning"><strong>AI-assisted draft — not reviewed</strong></p><p>'.nl2br(cdca_preview_text($document['summary'])).'</p>';
+ $labels=['confirmed_facts'=>'Confirmed facts','technical_analysis'=>'Technical analysis','recommendations'=>'Recommendations','uncertainties'=>'Uncertainties'];
+ foreach($document['sections'] as $section){cdca_need(isset($labels[$section['id']]),'preview_section');$html.='<h2>'.$labels[$section['id']].'</h2><p>'.nl2br(cdca_preview_text($section['body'])).'</p>';}
+ $sources=[];foreach($snapshot['sources'] as $source){$sources[$source['id']]=$source;}
+ $html.='<h2>Sources</h2><ol>';
+ foreach($document['sources'] as $reference){
+  $source=$sources[$reference['source_id']]??null;cdca_need($source!==null,'preview_source_missing');$url=esc_url($source['url'],['https']);cdca_need($url!=='','preview_source_url');
+  $html.='<li><a href="'.$url.'" rel="noopener noreferrer">'.cdca_preview_text($source['title']).'</a> — '.cdca_preview_text($source['publisher']).'</li>';
+ }
+ return $html.'</ol>';
+}
+function cdca_preview_create($id,$version,$nonce){
+ cdca_need(cdca_stage()&&cdca_preview_can_edit(),'preview_forbidden');
+ cdca_need(is_int($id)&&$id>0&&is_int($version)&&$version>0&&is_string($nonce)&&wp_verify_nonce($nonce,cdca_preview_nonce_action($id,$version)),'preview_nonce');
+ $store=new CDCA_Store();$guard='cdca_preview_'.substr(hash('sha256',$store->p.':'.$id),0,32);$post_id=0;$category=0;
+ cdca_need((int)$store->db->get_var($store->db->prepare('SELECT GET_LOCK(%s,0)',$guard))===1,'preview_busy');
+ try{
+  return $store->tx(function()use($id,$version,$store,&$post_id,&$category){
+   $job=$store->read($id,true);cdca_need(!(int)$job['is_test']&&in_array($job['status'],['draft_ready','in_review'],true),'preview_job_not_reviewable');
+   $saved=$store->db->get_row($store->db->prepare("SELECT * FROM {$store->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 1 FOR UPDATE",$id),ARRAY_A);
+   cdca_need($saved&&!(int)$saved['is_mock']&&(int)$saved['version']===$version,'preview_stale_version');
+   $document=json_decode($saved['document'],true);$quality=json_decode($saved['quality'],true);
+   cdca_need(is_array($document)&&($quality['server_checks']['facts_valid']??null)===true,'preview_unverified_draft');
+   cdca_need(class_exists('CDCA_C2_JSON',false)&&hash_equals($saved['document_hash'],CDCA_C2_JSON::hash(CDCA_C2_JSON::object($document))),'preview_document_changed');
+   $snapshot=cdca_admin_version_snapshot($store,$id,$quality);cdca_need($snapshot!==null,'preview_snapshot_missing');$category=cdca_preview_category($job['template']);
+   $links=cdca_preview_linked($store,$id);cdca_need(count($links)<=1,'preview_duplicate_links');
+   if($links){$post_id=(int)$links[0]['ID'];cdca_need(cdca_preview_owned($post_id)&&$links[0]['post_type']==='post'&&in_array($links[0]['post_status'],['draft','trash'],true)&&current_user_can('edit_post',$post_id),'preview_link_not_editable');}
+   $data=['post_type'=>'post','post_status'=>'draft','post_title'=>cdca_preview_text($document['title']),'post_content'=>cdca_preview_content($document,$snapshot),'post_excerpt'=>cdca_preview_text($document['summary']),'post_category'=>[$category],'comment_status'=>'closed','ping_status'=>'closed','post_password'=>'',
+    'meta_input'=>['_cdca_c2_preview'=>'1','_cdca_c2_job_id'=>(string)$id,'_cdca_c2_version'=>(string)$version,'_cdca_c2_document_hash'=>$saved['document_hash']]];
+   if($post_id){$data['ID']=$post_id;}else{$data['post_author']=get_current_user_id();}
+   $created=wp_insert_post(wp_slash($data),true);cdca_need(!is_wp_error($created)&&$created>0,'preview_post_write');$post_id=(int)$created;
+   cdca_need(get_post_status($post_id)==='draft'&&cdca_preview_owned($post_id)&&get_post_meta($post_id,'_cdca_c2_job_id',true)===(string)$id&&get_post_meta($post_id,'_cdca_c2_version',true)===(string)$version,'preview_post_integrity');
+   $store->event($id,'c2_wp_preview_saved',$job['status'],$job['status'],'user:'.get_current_user_id());
+   return ['post_id'=>$post_id,'job_id'=>$id,'version'=>$version,'status'=>'draft','url'=>get_preview_post_link($post_id)];
+  });
+ }catch(Throwable $error){if($post_id){clean_post_cache($post_id);}if($category){clean_term_cache($category,'category');}throw $error;}
+ finally{$store->db->get_var($store->db->prepare('SELECT RELEASE_LOCK(%s)',$guard));}
+}
+/** Global fence for these marked preview posts, including direct WordPress publish/schedule attempts. */
+function cdca_preview_draft_only($data,$postarr){
+ $marked=(string)($postarr['meta_input']['_cdca_c2_preview']??'')==='1';$id=(int)($postarr['ID']??0);
+ if($marked||($id&&cdca_preview_owned($id))){$data['post_type']='post';if(($data['post_status']??'')!=='trash'){$data['post_status']='draft';}}
+ return $data;
+}
+function cdca_preview_reconcile($job_id,$store=null){
+ $store=$store??new CDCA_Store();$status=$store->db->get_var($store->db->prepare("SELECT status FROM {$store->p}jobs WHERE id=%d",$job_id));
+ if($status!==null&&$status!=='rejected'){return;}
+ foreach(cdca_preview_linked($store,$job_id) as $post){
+  $id=(int)$post['ID'];cdca_need(cdca_preview_owned($id)&&$post['post_type']==='post'&&in_array($post['post_status'],['draft','trash'],true),'preview_link_integrity');
+  if($post['post_status']==='trash'){continue;}
+  if(defined('EMPTY_TRASH_DAYS')&&EMPTY_TRASH_DAYS>0){$result=wp_trash_post($id);}
+  else{update_post_meta($id,'_wp_trash_meta_status','draft');update_post_meta($id,'_wp_trash_meta_time',time());$result=wp_update_post(['ID'=>$id,'post_status'=>'trash'],true);}
+  cdca_need($result&&!is_wp_error($result)&&get_post_status($id)==='trash','preview_trash_failed');
+ }
+}
+function cdca_preview_guard(){
+ $id=(int)(get_queried_object_id()?:get_query_var('p'));if(!$id||!cdca_preview_owned($id)){return;}
+ nocache_headers();
+ if(!cdca_preview_can_edit()){wp_die('Preview unavailable.','Preview',['response'=>404]);}
+ $job_id=(int)get_post_meta($id,'_cdca_c2_job_id',true);$store=new CDCA_Store();$state=$store->db->get_var($store->db->prepare("SELECT status FROM {$store->p}jobs WHERE id=%d",$job_id));
+ if($state===null||$state==='rejected'){cdca_preview_reconcile($job_id,$store);wp_die('Preview unavailable.','Preview',['response'=>404]);}
+ if(get_post_status($id)!=='draft'||!in_array($state,['draft_ready','in_review'],true)||!current_user_can('edit_post',$id)){wp_die('Preview unavailable.','Preview',['response'=>404]);}
+}
+function cdca_preview_controls($store,$id,$version){
+ if(!cdca_preview_can_edit()||(int)$version['is_mock']){return;}$job=$store->read($id);
+ if(!in_array($job['status'],['draft_ready','in_review'],true)||(int)$store->db->get_var($store->db->prepare("SELECT MAX(version) FROM {$store->p}versions WHERE job_id=%d",$id))!==(int)$version['version']){return;}
+ echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_c2_preview"><input type="hidden" name="id" value="'.esc_attr($id).'"><input type="hidden" name="version" value="'.esc_attr($version['version']).'">';wp_nonce_field(cdca_preview_nonce_action($id,(int)$version['version']));echo '<button class="button">Preview as WordPress draft</button><p>Creates or refreshes one linked draft from this saved version. Does not publish.</p></form>';
+ $links=cdca_preview_linked($store,$id);
+ if(count($links)===1&&$links[0]['post_status']==='draft'&&cdca_preview_owned((int)$links[0]['ID'])&&(int)get_post_meta((int)$links[0]['ID'],'_cdca_c2_version',true)===(int)$version['version']){echo '<p><a target="_blank" rel="noopener noreferrer" href="'.esc_url(get_preview_post_link((int)$links[0]['ID'])).'">Открыть предпросмотр</a></p>';}
+}
+function cdca_preview_hooks(){
+ add_filter('map_meta_cap','cdca_preview_meta_caps',10,4);
+ add_filter('wp_insert_post_data','cdca_preview_draft_only',PHP_INT_MAX,2);
+ add_action('template_redirect','cdca_preview_guard',0);
+ add_action('admin_post_cdca_c2_preview',static function(){
+  try{$v=wp_unslash($_POST);cdca_need(preg_match('/^[1-9]\d{0,9}$/D',$v['id']??'')&&preg_match('/^[1-9]\d{0,9}$/D',$v['version']??''),'preview_input');$result=cdca_preview_create((int)$v['id'],(int)$v['version'],$v['_wpnonce']??'');wp_safe_redirect($result['url']);exit;}
+  catch(Throwable $e){wp_die(esc_html($e instanceof CDCA_Error?$e->getMessage():'Preview operation failed.'),'Content Queue',['response'=>409]);}
+ });
+}
