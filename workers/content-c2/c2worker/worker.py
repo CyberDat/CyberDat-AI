@@ -3,7 +3,7 @@
 startup: journal cleanup -> spool reconciliation (resend the saved complete/fail, never regenerate) -> status
 idle: claim (fresh claim_id per logical claim) with a status at least every 60 s; obey control.mode and poll_after_seconds
 job: validate job + local model digests -> heartbeat thread every 45 s during all work -> plan/draft/verify ->
-     local checks (schemas + c2-facts/3 + c2-caps/2 + provenance + credentials) -> spool -> complete (or fail)
+     local checks (schemas + c2-facts/4 + c2-caps/2 + provenance + credentials) -> spool -> complete (or fail)
 """
 import datetime
 import logging
@@ -236,7 +236,7 @@ class Worker:
         return ('generated', (doc, prov, diag))
 
     def local_checks(self, job, identity, doc, prov, diag):
-        """Schemas + c2-facts/3 + provenance + credentials on the proposed result. Returns ('complete'|'fail', body)."""
+        """Schemas + c2-facts/4 + provenance + credentials on the proposed result. Returns ('complete'|'fail', body)."""
         result = {'schema': 'cyberdat-content-result/2.0', 'input_sha256': job['input_sha256'],
                   'evidence_sha256': job['input']['evidence_sha256'], 'document': doc, 'provenance': prov,
                   'local_checks': dict(LOCAL_CHECK_TRUE)}

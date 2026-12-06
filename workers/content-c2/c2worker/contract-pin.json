@@ -1,23 +1,23 @@
 {
- "contract_commit": "23a1089599bbb4f0a0355b62fab5dc0cd8d4704f",
- "contract_tree": "7a7b777515f2cc1e8e359259679397a336485c1d",
+ "contract_commit": "3a485d743bbcfe3ebc8438f906d5664129cf2c78",
+ "contract_tree": "46db4f5baf4a6b7839571c5ea766d262faa8a0b8",
  "note": "sha256 of the LF blobs at the contract commit; files are compared after CRLF->LF",
  "files": {
   "brief.schema.json": "f283a40709cf899770d241a64ed7df4a806318c69a6c255789e7e1f1bc16591c",
   "caps.json": "5d00baeca3f6549f41ae7e289865256baf7e9a5e5266737f1c24da171b3bc619",
-  "claim.schema.json": "d33005123d602c0023c911f10f5f77d6e1b254d126416c504d91deb158b062b1",
+  "claim.schema.json": "0cab64ecf3ed17c598320f3493b549a5d28e2b2f1b4fe7e82240abc0e1b7c785",
   "common.schema.json": "86a95d5558aba9db7b27178a1f34745ad251066792fc92510395d4d108c52343",
-  "complete.schema.json": "0fdbebd48c7a7c94d7fd06b4cd040fed5126fa63493f7ceff1f47827a379c1db",
+  "complete.schema.json": "48f371ddd939e4d6b251ee43cdae5da1306f201fd3de6640ea08b2c11c1b6858",
   "document.schema.json": "93687d3db2980e6c3d22bbe836be94c4c393d5524ba37c7ca4af18d3dee598f0",
   "error.schema.json": "b832cdf607cc6b50a6226943762f3cace620a40b6a8e4e7d1732ac7713781840",
-  "examples.cycle.json": "7872c9591ab515d91b60c125c3a03dbf2f17b51dc37bb3b1fcf4ace09e8be9dc",
-  "examples.fact-cases.json": "e1bdaacff3298bc456228cc136cd3b287bc644b3f3082d8f01012084bc345685",
-  "examples.schema-cases.json": "5e8af421970e0aaa3ff821db45d9dc6fef7a972ce8c10c6387605bc3214000b5",
+  "examples.cycle.json": "bdc325c5273da44b16556ce62b3cf2a611c25038da0314e8b33db1e52e872765",
+  "examples.fact-cases.json": "cfd64505a2648c449d1d3f45172033f977ad8b23ef77a771ea57bd5a950dcd20",
+  "examples.schema-cases.json": "9463e3525142d2d9db5cf660a132f564f10be974d6f5ce16109a1a0fb2fba8ec",
   "fail.schema.json": "47c16e785096919dfe5604ddf98acae39e4afe59d0def2b3451f142d2103b88f",
   "heartbeat.schema.json": "2ae153ba8222cbe0e1cee4889460412cecd27ae95769b6b5fa6c14023fc0c3c8",
   "job.schema.json": "b639814e1cb7a783a3b2cc463b0fb0999e2e6a224ab5d81db91dd12b7d4744bc",
-  "result.schema.json": "29f9c8126e2c2a51c768511a10ef4c4ba37a0d19071a4f82f8d637d1ce3a0d6c",
-  "snapshot.schema.json": "0fd6e1960af20c8fcf4423b9ac9c471c4defdb5b92eab79997100696c87a81a6",
-  "status.schema.json": "69329d7b98fb968ea342ad837a3ab6c3ec4e46c83b2ff02eaae2ea0be0780f2d"
+  "result.schema.json": "a3db3373d9f7cd8670b43d8d7f4da4a7cefef143926988a1d6bc1cd24097580c",
+  "snapshot.schema.json": "a9437c29cae140c076cc5d5b188b4a4172531dae2825f756e473dbc32fc2102e",
+  "status.schema.json": "b66520293bbbb3146f79fd12be6c33c55725de936aa0f8d5d2107e085774777c"
  }
 }

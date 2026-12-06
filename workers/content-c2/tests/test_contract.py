@@ -1,4 +1,4 @@
-"""Shared mandatory contract vectors (WORK-SPLIT): schema cases, cycle, hashes, semantic negatives, 114 fact vectors."""
+"""Shared mandatory contract vectors (WORK-SPLIT): schema cases, cycle, hashes, semantic negatives, 245 fact vectors (c2-facts/4)."""
 import hashlib
 import json
 import subprocess
@@ -13,7 +13,7 @@ from c2worker import facts, validate, vectors
 from c2worker.jsonutil import JSONRejected, jcs, loads_strict, sha256_jcs
 
 REPO = Path(__file__).resolve().parents[3]
-REFERENCE_SHA256 = '91fe7e1d6fbba24b987720c83ab2d709d38b9e68b1b4dbc2c2034dfa531383c6'
+REFERENCE_SHA256 = '49c2a8c5747b76cf52558e456e5e309ec28028b957032512f8e68f042b7ce5a3'
 CYCLE_REFS = {'status': 'status.schema.json#/$defs/request', 'status_response': 'status.schema.json#/$defs/response',
               'claim': 'claim.schema.json#/$defs/request', 'claim_response': 'claim.schema.json#/$defs/response',
               'heartbeat': 'heartbeat.schema.json#/$defs/request', 'heartbeat_response': 'heartbeat.schema.json#/$defs/response',
@@ -21,7 +21,7 @@ CYCLE_REFS = {'status': 'status.schema.json#/$defs/request', 'status_response': 
 
 
 def reference_output():
-    doc = (REPO / 'docs/content-agent-c2/FACTS3-REVIEW.md').read_text(encoding='utf-8').replace('\r\n', '\n')
+    doc = (REPO / 'docs/content-agent-c2/FACTS4-REVIEW.md').read_text(encoding='utf-8').replace('\r\n', '\n')
     code = doc.split('```python\n', 1)[1].split('\n```', 1)[0] + '\n'
     assert hashlib.sha256(code.encode('utf-8')).hexdigest() == REFERENCE_SHA256, 'reference script changed'
     with tempfile.TemporaryDirectory() as d:
@@ -43,9 +43,9 @@ class SchemaCases(unittest.TestCase):
     def test_cycle_8_messages_and_hashes(self):
         self.assertEqual(sum(SCHEMAS.is_valid(ref, CYCLE[k]) for k, ref in CYCLE_REFS.items()), 8)
         job = CYCLE['claim_response']['job']
-        self.assertEqual(sha256_jcs(job['input']['evidence_snapshot']), '06a3cd92751d5cecb07cc7e48c829271328e843bfd61ef2027cf41478c1f023c')
-        self.assertEqual(sha256_jcs(job['input']), 'ef940e38d35915314d66f88e16b45f4815a01ff8adc7dc01c70a12bef5cf720f')
-        self.assertEqual(sha256_jcs(CYCLE['complete']['result']), '4cada690197912bb3b191cd5d3b5ffca08a7b8b953388f064a0571172d92e948')
+        self.assertEqual(sha256_jcs(job['input']['evidence_snapshot']), '554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842')
+        self.assertEqual(sha256_jcs(job['input']), 'cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2')
+        self.assertEqual(sha256_jcs(CYCLE['complete']['result']), 'dd09db876cfd00b4f03309b197b42c8a1eb37eebfecdb037f2668686c3c5c73b')
         self.assertTrue(validate.validate_job(job, SCHEMAS, SCANNER))
         self.assertTrue(validate.validate_result(CYCLE['complete']['result'], job, SCHEMAS, SCANNER))
 
@@ -80,12 +80,12 @@ class FactVectors(unittest.TestCase):
 
     def test_reference_itself(self):
         self.assertEqual(self.ref['Unicode'], '15.1.0')
-        self.assertEqual(self.ref['vector_matches'], 201)
+        self.assertEqual(self.ref['vector_matches'], 245)
 
-    def test_201_equal_to_reference(self):
+    def test_245_equal_to_reference(self):
         mine = {r['id']: (r['actual'], r['code']) for r in vectors.evaluate_all(SCHEMAS.dir)}
         ref = {r['id']: (r['actual'], r['code']) for r in self.ref['vectors']}
-        self.assertEqual(len(mine), 201)
+        self.assertEqual(len(mine), 245)
         self.assertEqual(mine, ref)
         expected = {r['id']: r['expected'] for r in self.ref['vectors']}
         self.assertEqual({k: v[0] for k, v in mine.items()}, expected)

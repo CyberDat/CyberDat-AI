@@ -330,7 +330,7 @@ class StepRunner:
         ledger = job['input']['evidence_snapshot']['fact_ledger']
         if route == 'complete':
             v = {'verdict': 'PASS', 'code': None, 'stage': 'verify', 'fact_bindings': len(g['doc']['fact_bindings']),
-                 'ledger_facts': len(ledger), 'checks': ['schema', 'input_hash', 'facts c2-facts/3', 'caps c2-caps/2',
+                 'ledger_facts': len(ledger), 'checks': ['schema', 'input_hash', 'facts c2-facts/4', 'caps c2-caps/2',
                                                          'provenance', 'credentials', 'active_content']}
         else:
             v = {'verdict': 'FAIL', 'code': req['failure']['code'], 'stage': 'verify', 'ledger_facts': len(ledger)}

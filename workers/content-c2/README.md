@@ -1,7 +1,9 @@
 # Content Agent C2 worker (PC side)
 
 Implements the PC part of `docs/content-agent-c2/WORK-SPLIT.md` against contract commit
-`23a1089599bbb4f0a0355b62fab5dc0cd8d4704f` (protocol 2.0, facts policy c2-facts/3, caps c2-caps/2, prompts c2-prompts/1).
+`3a485d743bbcfe3ebc8438f906d5664129cf2c78` (protocol 2.0, facts policy c2-facts/4, caps c2-caps/2, prompts c2-prompts/1).
+A VPS that still offers only c2-facts/3 is refused (fail closed); the prompt text is revision 2 under the wire value c2-prompts/1,
+which is a const of the contract.
 Not connected to any VPS. The staging profile exists but needs owner-provisioned credentials (below).
 
 ## Layout
@@ -10,11 +12,11 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 |---|---|
 | `c2worker/jsonutil.py` | strict JSON (no BOM, duplicate names, NaN, surrogates, depth > 32), RFC 8785 JCS, hashes |
 | `c2worker/schemas.py` | local draft 2020-12 registry, asserted formats, schema files pinned to the contract commit (`contract-pin.json`) |
-| `c2worker/facts.py` | c2-facts/3 scanner (Unicode 15.1, NFC comparison copy with code-point map, ASCII folding, caps, markers); builds fact bindings |
+| `c2worker/facts.py` | c2-facts/4 scanner (Unicode 15.1, NFC comparison copy with code-point map, ASCII folding; longest ledger alias first, no glued names, then chains, caps, markers); builds fact bindings |
 | `c2worker/validate.py` | job checks (hashes, ledger re-verification, invariants) and result checks (model policy, provenance, credentials, facts, references) |
 | `c2worker/transport.py` | outbound HTTPS client for the five routes: exact origin, no proxy/redirect, TLS >= 1.2, retries, 429/503 Retry-After, 20/min |
 | `c2worker/ollama.py` | loopback-only Ollama (127.0.0.1:11434), structured JSON via `format`, no pull, one model in VRAM |
-| `c2worker/prompts.py` | c2-prompts/1: rules mirroring c2-facts/3, evidence as escaped untrusted JSON block |
+| `c2worker/prompts.py` | c2-prompts/1, text revision 2: rules mirroring c2-facts/4, sources cited by type (checked phrases), no glued names or retold titles, UNKNOWN_NAME findings with the whole chain and matching ledger names; evidence as escaped untrusted JSON block |
 | `c2worker/pipeline.py` | plan -> draft -> verify, at most one fallback restart on the backup, provenance per call |
 | `c2worker/worker.py` | status/claim loop, heartbeat thread (45 s), pause/drain, spool replay, failure handling; job phases (begin, check, generate, local checks, finish) shared by both modes |
 | `c2worker/telegram.py` | outbound-only Telegram Bot API (sendMessage; one getUpdates for the chat id); token from the vault, never logged |
@@ -22,7 +24,7 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `c2worker/storage.py`, `vault.py` | owner-only ACL, DPAPI-encrypted spool and 30-day journal, Windows Credential Manager (read only) |
 | `c2mock/server.py` | local mock of the VPS routes (127.0.0.1) for tests |
 | `tests/` | contract vectors, full cycle, resilience, checker behaviour (`python -X utf8 -B -m unittest discover -s tests`) |
-| `e2e/` | five synthetic cards and the end-to-end runner with real Ollama (outputs only outside the repository) |
+| `e2e/` | synthetic cards (five base, five long-name c2-facts/4) and the end-to-end runner with real Ollama: `run_e2e.py <out> [base\|facts4] [frozen-input.json ...]`; a frozen job input exported locally is re-projected with the c2-facts/4 name completion (outputs only outside the repository) |
 | `tools/diff_vps_php.py` | differential check against the VPS PHP checker (run in the pinned offline PHP image) |
 | `n8n/content-c2.workflow.json`, `n8n/README.md` | n8n scenario (import) and the owner's instructions (Russian) |
 | `e2e/n8n_harness.py` | test bench for the n8n scenario: mock VPS with a control port + worker in step mode |

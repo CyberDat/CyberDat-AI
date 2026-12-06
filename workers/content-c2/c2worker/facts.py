@@ -1,4 +1,4 @@
-"""c2-facts/3 with c2-caps/2: deterministic protected-fact membership (docs/content-agent-c2/FACT-CHECK.md).
+"""c2-facts/4 with c2-caps/2: deterministic protected-fact membership (docs/content-agent-c2/FACT-CHECK.md).
 
 Same normative rules as the VPS. Unicode 15.1.0 (Python 3.13 unicodedata) is required; NFC on a comparison copy with a
 map back to original code points; ASCII-only case folding; no NER model, no dictionary, no fuzzy matching.
@@ -12,7 +12,7 @@ import unicodedata as U
 from pathlib import Path
 
 if U.unidata_version != '15.1.0':  # pragma: no cover - environment guard
-    raise ImportError('c2-facts/3 requires Unicode 15.1.0 (Python 3.13); found ' + U.unidata_version)
+    raise ImportError('c2-facts/4 requires Unicode 15.1.0 (Python 3.13); found ' + U.unidata_version)
 
 MARKERS = frozenset({'named', 'called', 'vendor', 'company', 'product', 'researcher'})
 CONNECTORS = frozenset({'of', 'the', 'and'})
@@ -485,13 +485,38 @@ class Scanner:
                     continue
                 marked = i > 0 and fold(ts[i - 1][2]) in MARKERS and _ws(s[ts[i - 1][1]:a])
                 hit = match_at(a)
+                if hit is not None:
+                    # c2-facts/4 rule 1: the longest complete ledger alias wins before chains and caps exceptions; its
+                    # inner words (also caps-listed ones such as API) are consumed once with one full-span binding.
+                    end, ids = hit
+                    j = i + 1
+                    while j < len(ts) and ts[j][0] < end:
+                        j += 1
+                    # no stitched compound: an adjoining name continuation (whitespace, optionally one connector)
+                    # must itself be covered by a longer alias, which the longest match would have selected
+                    k = j
+                    glued = False
+                    if k < len(ts) and _ws(s[end:ts[k][0]]):
+                        if fold(ts[k][2]) in CONNECTORS:
+                            k += 1
+                            if k >= len(ts) or not _ws(s[ts[k - 1][1]:ts[k][0]]):
+                                k = len(ts)
+                        if k < len(ts):
+                            following = ts[k][2]
+                            glued = match_at(ts[k][0]) is not None or (_initial(following) and following not in self.caps)
+                    if glued:
+                        fail(a, 'UNKNOWN_NAME')
+                    else:
+                        out.append((a, end, 'name', ids, None))
+                    i = j
+                    continue
                 prefix = s[:a]
                 at_start = prefix.strip(' ') == '' or re.search(r'[.!?] +$', prefix) is not None
                 if w == 'The' and at_start and not marked and hit is None and i + 1 < len(ts):
                     na, _nb, nw = ts[i + 1]
                     gap = s[b:na]
                     if gap and gap.strip(' ') == '' and _initial(nw) and nw not in self.caps:
-                        i += 1  # sentence-initial article outside the following name candidate (c2-facts/3)
+                        i += 1  # sentence-initial article outside the following name candidate (c2-facts/4)
                         continue
                 if w in self.caps and not marked and hit is None:
                     i += 1
@@ -516,12 +541,6 @@ class Scanner:
                     _need(whole is not None, 'UNKNOWN_NAME')
                     out.append((a, end, 'name', whole[1], None))
                     i = j
-                    continue
-                if hit is not None:
-                    out.append((a, hit[0], 'name', hit[1], None))
-                    i += 1
-                    while i < len(ts) and ts[i][0] < hit[0]:
-                        i += 1
                     continue
                 prefix = s[:a]
                 start = prefix.strip(' ') == '' or re.search(r'[.!?] +$', prefix) is not None
@@ -614,6 +633,11 @@ class Scanner:
                 m = re.match(r"[^\W\d_][\w]*(?:[ ](?:(?:of|the|and)[ ])?[A-Z][\w]*){0,5}", text[off:])
                 if m:
                     end = max(end, off + len(m.group(0)))
+                # and backwards over the capitalised words glued in front (Microsoft Azure API + Management)
+                back = re.search(r"(?:(?<![\w])[A-Z][\w]*[ ](?:(?:of|the|and)[ ])?){1,5}$", text[:off])
+                if back:
+                    lead = re.match(r"(?:The[ ])?", back.group(0)).end() if back.start() == 0 or re.search(r"[.!?][ ]+$", text[:back.start()]) else 0
+                    off = back.start() + lead
             excerpt = text[off:max(end, off + 1)].rstrip('.,')
             key = (code, excerpt)
             if any(o < off < o + len(e) and c == code for o, c, e in out):
@@ -632,7 +656,7 @@ def article_fields(doc):
 
 
 def check_document(scanner, doc, ledger):
-    """Full c2-facts/3 document check in the shared order. Raises FactRejected with a single safe code."""
+    """Full c2-facts/4 document check in the shared order. Raises FactRejected with a single safe code."""
     if doc.get('illustration_prompt') is not None:
         raise FactRejected('ILLUSTRATION_DISABLED')
     fields = article_fields(doc)

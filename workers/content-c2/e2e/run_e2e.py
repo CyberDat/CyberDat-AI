@@ -1,6 +1,9 @@
-"""End-to-end run on the five synthetic cards: real loopback Ollama (pinned local digests) against the local mock VPS.
+"""End-to-end run: real loopback Ollama (pinned local digests) against the local mock VPS.
 
-  python e2e/run_e2e.py <output dir outside the repository>
+  python e2e/run_e2e.py <output dir outside the repository> [base|facts4] [frozen-job-input.json ...]
+
+base = the five synthetic cards; facts4 = the five long-name cards (c2-facts/4). Each frozen-job-input.json (a job
+input exported locally, never committed) is added re-projected for c2-facts/4 (cards.facts4_input): same evidence.
 
 Writes to the output directory only: summary.json, results.csv, rejections.csv (rule codes + excerpts, local),
 drafts/<job>.md (accepted synthetic drafts), fields.json (all final article fields, for tools/diff_vps_php.py),
@@ -45,7 +48,7 @@ class RecordingWorker(Worker):
                                  'attempt': job['lease']['attempt']}
 
 
-def main(out):
+def main(out, card_set='base', frozen=()):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     schemas = Schemas()
@@ -55,10 +58,17 @@ def main(out):
     pins = {m: d for m, d in ollama.digests().items() if m in ('gemma4:31b', 'qwen3.8:27b')}
     worker_id, key_id, token, user, basic = 'pc-e2e', str(uuid.uuid4()), secrets.token_hex(32), 'c2-worker-e2e', secrets.token_urlsafe(18)
     mock = MockVPS(schemas, scanner, worker_id, key_id, token, user, basic)
-    inputs = {}
-    for i, card in enumerate(cards.CARDS):
+    inputs, jobs = {}, []
+    for i, card in enumerate(cards.CARDS if card_set == 'base' else cards.CARDS_FACTS4):
         inputs[i + 1] = cards.build_input(card, i + 1, scanner, pins)
-        mock.add_job(inputs[i + 1])
+        jobs.append((i + 1, card['type'], card['subject']))
+    for path in frozen:
+        jid = len(jobs) + 1
+        inputs[jid] = cards.facts4_input(json.loads(Path(path).read_text(encoding='utf-8')), jid, scanner)
+        b = inputs[jid]['brief']
+        jobs.append((jid, b['article_type'], b['subject'] + ' (frozen evidence, c2-facts/4 ledger)'))
+    for jid in sorted(inputs):
+        mock.add_job(inputs[jid])
     origin = mock.serve()
     transport = Transport('local-mock', origin, worker_id, key_id, Secret(token), user, Secret(basic), schemas)
     store = Store(out / 'data')
@@ -67,7 +77,7 @@ def main(out):
     w.control['poll_after_seconds'] = 30
     t0 = time.time()
     try:
-        w.run(max_iterations=12, idle_stop=True)
+        w.run(max_iterations=2 * len(jobs) + 2, idle_stop=True)
         stop = 'ITERATIONS'
     except Stop as e:
         stop = e.reason
@@ -77,7 +87,7 @@ def main(out):
             ollama.unload(m)
     rows, rej, fields_dump = [], [], []
     (out / 'drafts').mkdir(exist_ok=True)
-    for jid, card in enumerate(cards.CARDS, 1):
+    for jid, ctype, subject in jobs:
         j = mock.jobs[jid]
         info = w.per_job.get(jid, {})
         res, fail = info.get('result'), info.get('failure')
@@ -89,7 +99,7 @@ def main(out):
             rej.append({'job': jid, 'field': field, 'offset': off, 'code': code, 'excerpt': excerpt,
                         'plural_acronym': bool(code == 'UNKNOWN_NAME' and PLURAL_ACRONYM.match(excerpt or ''))})
         calls = prov['calls'] if prov else (fail.detail.get('calls', []) if fail else [])
-        rows.append({'job': jid, 'type': card['type'], 'subject': card['subject'], 'state': j['state'],
+        rows.append({'job': jid, 'type': ctype, 'subject': subject, 'state': j['state'],
                      'accepted_by_mock': bool(j['versions']), 'fail_codes': ' '.join(j['fails']),
                      'model': prov['model'] if prov else (calls[-1]['model'] if calls else ''),
                      'calls': len(calls), 'duration_s': round(prov['duration_ms'] / 1000, 1) if prov else '',
@@ -147,4 +157,4 @@ def main(out):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else 'base', sys.argv[3:])

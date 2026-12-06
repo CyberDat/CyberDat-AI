@@ -17,11 +17,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import WORKER_VERSION, facts
+from . import FACTS_POLICY, WORKER_VERSION, facts
 from .ollama import Ollama
 from .schemas import Schemas
 from .storage import Store, StorageError
-from .transport import AuthFailure, Transport, TransportError, check_origin
+from .transport import ApiError, AuthFailure, Transport, TransportError, check_origin
 from .stepapi import StepRunner, StepServer
 from .telegram import Telegram, TelegramError, queue_url
 from .vault import Secret, VaultError, WindowsVault
@@ -201,12 +201,23 @@ def cmd_run(a):
     except AuthFailure as e:
         print('STOPPED: credential problem %s; pending result kept; operator action required' % e.code)
         return 2
+    except ApiError as e:
+        print('STOPPED: ' + refused(e))
+        return 2
     except (TransportError, StorageError) as e:
         print('STOPPED: ' + e.code)
         return 2
     finally:
         unload_models()
     return 0
+
+
+def refused(e):
+    """One line for a VPS refusal at startup (no traceback)."""
+    if e.code == 'UNSUPPORTED_PROTOCOL':
+        return ('VPS %s UNSUPPORTED_PROTOCOL: the VPS does not offer protocol 2.0 with %s; install the VPS version of the '
+                'same contract before starting this worker' % (e.status, FACTS_POLICY))
+    return 'VPS %s %s' % (e.status, e.code)
 
 
 def cmd_serve(a):
@@ -234,6 +245,9 @@ def cmd_serve(a):
         return 2
     except AuthFailure as e:
         print('STOPPED: credential problem %s; pending result kept; operator action required' % e.code)
+        return 2
+    except ApiError as e:
+        print('STOPPED: ' + refused(e))
         return 2
     except (TransportError, StorageError) as e:
         print('STOPPED: ' + e.code)
