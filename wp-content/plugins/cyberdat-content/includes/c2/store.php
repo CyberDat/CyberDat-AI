@@ -21,13 +21,79 @@ class CDCA_C2_Store extends CDCA_Store {
     }
     public static function c2Schemas(string $p,string $charset): array {
         return [
-            "CREATE TABLE {$p}c2_workers (worker_id varchar(32) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, disabled tinyint NOT NULL DEFAULT 0, blocked varchar(32) NOT NULL DEFAULT '', updated bigint NOT NULL) ENGINE=InnoDB $charset",
-            "CREATE TABLE {$p}c2_keys (key_id char(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, worker_id varchar(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, verifier char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL, scopes varchar(160) NOT NULL, issued_at bigint NOT NULL, expires_at bigint NOT NULL, revoked_at bigint NOT NULL DEFAULT 0, actor varchar(64) NOT NULL, KEY worker (worker_id)) ENGINE=InnoDB $charset",
-            "CREATE TABLE {$p}c2_control (id int PRIMARY KEY, mode varchar(10) NOT NULL, revision int NOT NULL DEFAULT 1, updated bigint NOT NULL) ENGINE=InnoDB $charset",
-            "CREATE TABLE {$p}c2_jobs (job_id bigint unsigned PRIMARY KEY, snapshot_revision int NOT NULL, parent_revision int NOT NULL, blocked varchar(64) NOT NULL DEFAULT '', lease_id char(36) NOT NULL DEFAULT '', claim_id char(36) NOT NULL DEFAULT '', started bigint NOT NULL DEFAULT 0, deadline bigint NOT NULL DEFAULT 0) ENGINE=InnoDB $charset",
-            "CREATE TABLE {$p}c2_snapshots (job_id bigint unsigned NOT NULL, revision int NOT NULL, input_json longtext NOT NULL, input_hash char(64) NOT NULL, source_hash char(64) NOT NULL, brief_hash char(64) NOT NULL, legacy_brief longtext NOT NULL, created bigint NOT NULL, actor varchar(64) NOT NULL, PRIMARY KEY(job_id,revision)) ENGINE=InnoDB $charset",
-            "CREATE TABLE {$p}c2_attempts (lease_id char(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, job_id bigint unsigned NOT NULL, snapshot_revision int NOT NULL, attempt int NOT NULL, worker_id varchar(32) NOT NULL, started bigint NOT NULL, closed bigint NOT NULL DEFAULT 0, outcome varchar(64) NOT NULL DEFAULT '', UNIQUE KEY attempt (job_id,snapshot_revision,attempt)) ENGINE=InnoDB $charset",
-            "CREATE TABLE {$p}c2_receipts (receipt_key char(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, worker_id varchar(32) NOT NULL, operation varchar(12) NOT NULL, job_id bigint unsigned NOT NULL DEFAULT 0, body_hash char(64) NOT NULL, ack longtext NOT NULL, created bigint NOT NULL, expires_at bigint NULL, KEY expiry (expires_at)) ENGINE=InnoDB $charset",
+            "CREATE TABLE {$p}c2_workers (
+                worker_id varchar(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+                disabled tinyint(4) NOT NULL DEFAULT 0,
+                blocked varchar(32) NOT NULL DEFAULT '',
+                updated bigint(20) NOT NULL,
+                PRIMARY KEY  (worker_id)
+            ) ENGINE=InnoDB $charset",
+            "CREATE TABLE {$p}c2_keys (
+                key_id char(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+                worker_id varchar(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+                verifier char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+                scopes varchar(160) NOT NULL,
+                issued_at bigint(20) NOT NULL,
+                expires_at bigint(20) NOT NULL,
+                revoked_at bigint(20) NOT NULL DEFAULT 0,
+                actor varchar(64) NOT NULL,
+                KEY worker (worker_id),
+                PRIMARY KEY  (key_id)
+            ) ENGINE=InnoDB $charset",
+            "CREATE TABLE {$p}c2_control (
+                id int(11) NOT NULL,
+                mode varchar(10) NOT NULL,
+                revision int(11) NOT NULL DEFAULT 1,
+                updated bigint(20) NOT NULL,
+                PRIMARY KEY  (id)
+            ) ENGINE=InnoDB $charset",
+            "CREATE TABLE {$p}c2_jobs (
+                job_id bigint(20) unsigned NOT NULL,
+                snapshot_revision int(11) NOT NULL,
+                parent_revision int(11) NOT NULL,
+                blocked varchar(64) NOT NULL DEFAULT '',
+                lease_id char(36) NOT NULL DEFAULT '',
+                claim_id char(36) NOT NULL DEFAULT '',
+                started bigint(20) NOT NULL DEFAULT 0,
+                deadline bigint(20) NOT NULL DEFAULT 0,
+                PRIMARY KEY  (job_id)
+            ) ENGINE=InnoDB $charset",
+            "CREATE TABLE {$p}c2_snapshots (
+                job_id bigint(20) unsigned NOT NULL,
+                revision int(11) NOT NULL,
+                input_json longtext NOT NULL,
+                input_hash char(64) NOT NULL,
+                source_hash char(64) NOT NULL,
+                brief_hash char(64) NOT NULL,
+                legacy_brief longtext NOT NULL,
+                created bigint(20) NOT NULL,
+                actor varchar(64) NOT NULL,
+                PRIMARY KEY  (job_id,revision)
+            ) ENGINE=InnoDB $charset",
+            "CREATE TABLE {$p}c2_attempts (
+                lease_id char(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+                job_id bigint(20) unsigned NOT NULL,
+                snapshot_revision int(11) NOT NULL,
+                attempt int(11) NOT NULL,
+                worker_id varchar(32) NOT NULL,
+                started bigint(20) NOT NULL,
+                closed bigint(20) NOT NULL DEFAULT 0,
+                outcome varchar(64) NOT NULL DEFAULT '',
+                UNIQUE KEY attempt (job_id,snapshot_revision,attempt),
+                PRIMARY KEY  (lease_id)
+            ) ENGINE=InnoDB $charset",
+            "CREATE TABLE {$p}c2_receipts (
+                receipt_key char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+                worker_id varchar(32) NOT NULL,
+                operation varchar(12) NOT NULL,
+                job_id bigint(20) unsigned NOT NULL DEFAULT 0,
+                body_hash char(64) NOT NULL,
+                ack longtext NOT NULL,
+                created bigint(20) NOT NULL,
+                expires_at bigint(20) NULL,
+                KEY expiry (expires_at),
+                PRIMARY KEY  (receipt_key)
+            ) ENGINE=InnoDB $charset",
         ];
     }
     private function quiet(callable $f): mixed {$old=$this->db->suppress_errors(true);try{return $f();}finally{$this->db->suppress_errors($old);}}

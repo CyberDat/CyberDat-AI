@@ -1,0 +1,667 @@
+{
+  "charset": "DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci",
+  "tables": {
+    "workers": {
+      "columns": [
+        {
+          "Field": "worker_id",
+          "Type": "varchar(32)",
+          "Collation": "ascii_bin",
+          "Null": "NO",
+          "Key": "PRI",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "disabled",
+          "Type": "tinyint(4)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": "0",
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "blocked",
+          "Type": "varchar(32)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": "",
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "updated",
+          "Type": "bigint(20)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Non_unique": "0",
+          "Key_name": "PRIMARY",
+          "Seq_in_index": "1",
+          "Column_name": "worker_id",
+          "Collation": "A",
+          "Sub_part": null,
+          "Null": "",
+          "Index_type": "BTREE"
+        }
+      ]
+    },
+    "keys": {
+      "columns": [
+        {
+          "Field": "key_id",
+          "Type": "char(36)",
+          "Collation": "ascii_bin",
+          "Null": "NO",
+          "Key": "PRI",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "worker_id",
+          "Type": "varchar(32)",
+          "Collation": "ascii_bin",
+          "Null": "NO",
+          "Key": "MUL",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "verifier",
+          "Type": "char(64)",
+          "Collation": "ascii_bin",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "scopes",
+          "Type": "varchar(160)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "issued_at",
+          "Type": "bigint(20)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "expires_at",
+          "Type": "bigint(20)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "revoked_at",
+          "Type": "bigint(20)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": "0",
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "actor",
+          "Type": "varchar(64)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Non_unique": "0",
+          "Key_name": "PRIMARY",
+          "Seq_in_index": "1",
+          "Column_name": "key_id",
+          "Collation": "A",
+          "Sub_part": null,
+          "Null": "",
+          "Index_type": "BTREE"
+        },
+        {
+          "Non_unique": "1",
+          "Key_name": "worker",
+          "Seq_in_index": "1",
+          "Column_name": "worker_id",
+          "Collation": "A",
+          "Sub_part": null,
+          "Null": "",
+          "Index_type": "BTREE"
+        }
+      ]
+    },
+    "control": {
+      "columns": [
+        {
+          "Field": "id",
+          "Type": "int(11)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "PRI",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "mode",
+          "Type": "varchar(10)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "revision",
+          "Type": "int(11)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": "1",
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "updated",
+          "Type": "bigint(20)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Non_unique": "0",
+          "Key_name": "PRIMARY",
+          "Seq_in_index": "1",
+          "Column_name": "id",
+          "Collation": "A",
+          "Sub_part": null,
+          "Null": "",
+          "Index_type": "BTREE"
+        }
+      ]
+    },
+    "jobs": {
+      "columns": [
+        {
+          "Field": "job_id",
+          "Type": "bigint(20) unsigned",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "PRI",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "snapshot_revision",
+          "Type": "int(11)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "parent_revision",
+          "Type": "int(11)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "blocked",
+          "Type": "varchar(64)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": "",
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "lease_id",
+          "Type": "char(36)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": "",
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "claim_id",
+          "Type": "char(36)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": "",
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "started",
+          "Type": "bigint(20)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": "0",
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "deadline",
+          "Type": "bigint(20)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": "0",
+          "Extra": "",
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Non_unique": "0",
+          "Key_name": "PRIMARY",
+          "Seq_in_index": "1",
+          "Column_name": "job_id",
+          "Collation": "A",
+          "Sub_part": null,
+          "Null": "",
+          "Index_type": "BTREE"
+        }
+      ]
+    },
+    "snapshots": {
+      "columns": [
+        {
+          "Field": "job_id",
+          "Type": "bigint(20) unsigned",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "PRI",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "revision",
+          "Type": "int(11)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "PRI",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "input_json",
+          "Type": "longtext",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "input_hash",
+          "Type": "char(64)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "source_hash",
+          "Type": "char(64)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "brief_hash",
+          "Type": "char(64)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "legacy_brief",
+          "Type": "longtext",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "created",
+          "Type": "bigint(20)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "actor",
+          "Type": "varchar(64)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Non_unique": "0",
+          "Key_name": "PRIMARY",
+          "Seq_in_index": "1",
+          "Column_name": "job_id",
+          "Collation": "A",
+          "Sub_part": null,
+          "Null": "",
+          "Index_type": "BTREE"
+        },
+        {
+          "Non_unique": "0",
+          "Key_name": "PRIMARY",
+          "Seq_in_index": "2",
+          "Column_name": "revision",
+          "Collation": "A",
+          "Sub_part": null,
+          "Null": "",
+          "Index_type": "BTREE"
+        }
+      ]
+    },
+    "attempts": {
+      "columns": [
+        {
+          "Field": "lease_id",
+          "Type": "char(36)",
+          "Collation": "ascii_bin",
+          "Null": "NO",
+          "Key": "PRI",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "job_id",
+          "Type": "bigint(20) unsigned",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "MUL",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "snapshot_revision",
+          "Type": "int(11)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "attempt",
+          "Type": "int(11)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "worker_id",
+          "Type": "varchar(32)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "started",
+          "Type": "bigint(20)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "closed",
+          "Type": "bigint(20)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": "0",
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "outcome",
+          "Type": "varchar(64)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": "",
+          "Extra": "",
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Non_unique": "0",
+          "Key_name": "PRIMARY",
+          "Seq_in_index": "1",
+          "Column_name": "lease_id",
+          "Collation": "A",
+          "Sub_part": null,
+          "Null": "",
+          "Index_type": "BTREE"
+        },
+        {
+          "Non_unique": "0",
+          "Key_name": "attempt",
+          "Seq_in_index": "1",
+          "Column_name": "job_id",
+          "Collation": "A",
+          "Sub_part": null,
+          "Null": "",
+          "Index_type": "BTREE"
+        },
+        {
+          "Non_unique": "0",
+          "Key_name": "attempt",
+          "Seq_in_index": "2",
+          "Column_name": "snapshot_revision",
+          "Collation": "A",
+          "Sub_part": null,
+          "Null": "",
+          "Index_type": "BTREE"
+        },
+        {
+          "Non_unique": "0",
+          "Key_name": "attempt",
+          "Seq_in_index": "3",
+          "Column_name": "attempt",
+          "Collation": "A",
+          "Sub_part": null,
+          "Null": "",
+          "Index_type": "BTREE"
+        }
+      ]
+    },
+    "receipts": {
+      "columns": [
+        {
+          "Field": "receipt_key",
+          "Type": "char(64)",
+          "Collation": "ascii_bin",
+          "Null": "NO",
+          "Key": "PRI",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "worker_id",
+          "Type": "varchar(32)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "operation",
+          "Type": "varchar(12)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "job_id",
+          "Type": "bigint(20) unsigned",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": "0",
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "body_hash",
+          "Type": "char(64)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "ack",
+          "Type": "longtext",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "created",
+          "Type": "bigint(20)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "expires_at",
+          "Type": "bigint(20)",
+          "Collation": null,
+          "Null": "YES",
+          "Key": "MUL",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Non_unique": "0",
+          "Key_name": "PRIMARY",
+          "Seq_in_index": "1",
+          "Column_name": "receipt_key",
+          "Collation": "A",
+          "Sub_part": null,
+          "Null": "",
+          "Index_type": "BTREE"
+        },
+        {
+          "Non_unique": "1",
+          "Key_name": "expiry",
+          "Seq_in_index": "1",
+          "Column_name": "expires_at",
+          "Collation": "A",
+          "Sub_part": null,
+          "Null": "YES",
+          "Index_type": "BTREE"
+        }
+      ]
+    }
+  }
+}
