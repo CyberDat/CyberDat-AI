@@ -1,5 +1,5 @@
 {
-  "policy": "c2-facts/3",
+  "policy": "c2-facts/4",
   "note": "Synthetic semantic vectors. Atomic number/date/version/CVE cases use their declared kind/context. Name/text cases scan the literal output as a complete field: context is metadata, not an inserted marker or prefix. Valid bindings are assumed for value-level recognized atoms unless a bindings test explicitly overrides them. Boundary H cases test hashing/offset properties, not acceptance of their strings as article prose.",
   "cases": [
     {
@@ -2794,6 +2794,1474 @@
       "expect": "REJECT",
       "expected_code": "UNKNOWN_NAME",
       "reason": "No unapproved caps expansion."
+    },
+    {
+      "id": "P4-FIELD0",
+      "evaluation": "text",
+      "output": "review Microsoft Azure API Management now.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/title",
+      "reason": "Longest complete evidence alias is one bound fact in every prose field.",
+      "bindings": [
+        {
+          "field": "/title",
+          "start": 7,
+          "end": 37,
+          "fact_id": "F3"
+        }
+      ]
+    },
+    {
+      "id": "P4-FIELD1",
+      "evaluation": "text",
+      "output": "review Microsoft Azure API Management now.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/summary",
+      "reason": "Longest complete evidence alias is one bound fact in every prose field.",
+      "bindings": [
+        {
+          "field": "/summary",
+          "start": 7,
+          "end": 37,
+          "fact_id": "F3"
+        }
+      ]
+    },
+    {
+      "id": "P4-FIELD2",
+      "evaluation": "text",
+      "output": "review Microsoft Azure API Management now.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/sections/0/body",
+      "reason": "Longest complete evidence alias is one bound fact in every prose field.",
+      "bindings": [
+        {
+          "field": "/sections/0/body",
+          "start": 7,
+          "end": 37,
+          "fact_id": "F3"
+        }
+      ]
+    },
+    {
+      "id": "P4-FIELD3",
+      "evaluation": "text",
+      "output": "review Microsoft Azure API Management now.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/sections/1/body",
+      "reason": "Longest complete evidence alias is one bound fact in every prose field.",
+      "bindings": [
+        {
+          "field": "/sections/1/body",
+          "start": 7,
+          "end": 37,
+          "fact_id": "F3"
+        }
+      ]
+    },
+    {
+      "id": "P4-FIELD4",
+      "evaluation": "text",
+      "output": "review Microsoft Azure API Management now.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/sections/2/body",
+      "reason": "Longest complete evidence alias is one bound fact in every prose field.",
+      "bindings": [
+        {
+          "field": "/sections/2/body",
+          "start": 7,
+          "end": 37,
+          "fact_id": "F3"
+        }
+      ]
+    },
+    {
+      "id": "P4-FIELD5",
+      "evaluation": "text",
+      "output": "review Microsoft Azure API Management now.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/sections/3/body",
+      "reason": "Longest complete evidence alias is one bound fact in every prose field.",
+      "bindings": [
+        {
+          "field": "/sections/3/body",
+          "start": 7,
+          "end": 37,
+          "fact_id": "F3"
+        }
+      ]
+    },
+    {
+      "id": "P4-START",
+      "evaluation": "text",
+      "output": "Microsoft Azure API Management requires review.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 0,
+          "end": 30,
+          "fact_id": "F3"
+        }
+      ]
+    },
+    {
+      "id": "P4-SENTENCE",
+      "evaluation": "text",
+      "output": "review it. Microsoft Azure API Management requires review.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 11,
+          "end": 41,
+          "fact_id": "F3"
+        }
+      ]
+    },
+    {
+      "id": "P4-ARTICLE",
+      "evaluation": "text",
+      "output": "The Microsoft Azure API Management requires review.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 4,
+          "end": 34,
+          "fact_id": "F3"
+        }
+      ]
+    },
+    {
+      "id": "P4-MARKER",
+      "evaluation": "text",
+      "output": "The product Microsoft Azure API Management requires review.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 12,
+          "end": 42,
+          "fact_id": "F3"
+        }
+      ]
+    },
+    {
+      "id": "P4-LOWER",
+      "evaluation": "text",
+      "output": "review microsoft azure api management now.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 7,
+          "end": 37,
+          "fact_id": "F3"
+        }
+      ]
+    },
+    {
+      "id": "P4-WHITESPACE",
+      "evaluation": "text",
+      "output": "review Microsoft\tAzure\nAPI Management now.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 7,
+          "end": 37,
+          "fact_id": "F3"
+        }
+      ]
+    },
+    {
+      "id": "P4-ORDER",
+      "evaluation": "text",
+      "output": "review Microsoft Azure API Management now.",
+      "ledger": [
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 7,
+          "end": 37,
+          "fact_id": "F3"
+        }
+      ]
+    },
+    {
+      "id": "P4-MISSING-FULL",
+      "evaluation": "text",
+      "output": "review Microsoft Azure API Management now.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "field": "/text",
+      "reason": ""
+    },
+    {
+      "id": "P4-MISSING-ALL",
+      "evaluation": "text",
+      "output": "review Microsoft Azure API Management now.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "field": "/text",
+      "reason": ""
+    },
+    {
+      "id": "P4-NO-BINDING",
+      "evaluation": "text",
+      "output": "review Microsoft Azure API Management now.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNBOUND_FACT",
+      "field": "/text",
+      "reason": "",
+      "bindings": []
+    },
+    {
+      "id": "P4-SHORT-BINDING",
+      "evaluation": "text",
+      "output": "review Microsoft Azure API Management now.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNBOUND_FACT",
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 7,
+          "end": 22,
+          "fact_id": "F1"
+        }
+      ]
+    },
+    {
+      "id": "P4-INNER-BINDINGS",
+      "evaluation": "text",
+      "output": "review Microsoft Azure API Management now.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNBOUND_FACT",
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 7,
+          "end": 22,
+          "fact_id": "F1"
+        },
+        {
+          "field": "/text",
+          "start": 17,
+          "end": 37,
+          "fact_id": "F2"
+        }
+      ]
+    },
+    {
+      "id": "P4-WRONG-ID",
+      "evaluation": "text",
+      "output": "review Microsoft Azure API Management now.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNBOUND_FACT",
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 7,
+          "end": 37,
+          "fact_id": "F2"
+        }
+      ]
+    },
+    {
+      "id": "P4-BOUNDARY",
+      "evaluation": "text",
+      "output": "review Microsoft Azure API ManagementX now.",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "microsoft azure",
+          "aliases": [
+            "Microsoft Azure"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "azure api management",
+          "aliases": [
+            "Azure API Management"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F3",
+          "kind": "name",
+          "canonical": "microsoft azure api management",
+          "aliases": [
+            "Microsoft Azure API Management"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "field": "/text",
+      "reason": ""
+    },
+    {
+      "id": "P4-PRODUCT0-MID",
+      "evaluation": "text",
+      "output": "review Cisco IOS XE now.",
+      "ledger": [
+        {
+          "id": "F10",
+          "kind": "name",
+          "canonical": "cisco ios xe",
+          "aliases": [
+            "Cisco IOS XE"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 7,
+          "end": 19,
+          "fact_id": "F10"
+        }
+      ]
+    },
+    {
+      "id": "P4-PRODUCT0-START",
+      "evaluation": "text",
+      "output": "Cisco IOS XE requires review.",
+      "ledger": [
+        {
+          "id": "F10",
+          "kind": "name",
+          "canonical": "cisco ios xe",
+          "aliases": [
+            "Cisco IOS XE"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 0,
+          "end": 12,
+          "fact_id": "F10"
+        }
+      ]
+    },
+    {
+      "id": "P4-PRODUCT0-MARKER",
+      "evaluation": "text",
+      "output": "The product Cisco IOS XE requires review.",
+      "ledger": [
+        {
+          "id": "F10",
+          "kind": "name",
+          "canonical": "cisco ios xe",
+          "aliases": [
+            "Cisco IOS XE"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 12,
+          "end": 24,
+          "fact_id": "F10"
+        }
+      ]
+    },
+    {
+      "id": "P4-PRODUCT0-ABSENT",
+      "evaluation": "text",
+      "output": "review Cisco IOS XE now.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "field": "/text",
+      "reason": ""
+    },
+    {
+      "id": "P4-PRODUCT0-UNBOUND",
+      "evaluation": "text",
+      "output": "review Cisco IOS XE now.",
+      "ledger": [
+        {
+          "id": "F10",
+          "kind": "name",
+          "canonical": "cisco ios xe",
+          "aliases": [
+            "Cisco IOS XE"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNBOUND_FACT",
+      "field": "/text",
+      "reason": "",
+      "bindings": []
+    },
+    {
+      "id": "P4-PRODUCT1-MID",
+      "evaluation": "text",
+      "output": "review Fortinet FortiOS SSL VPN now.",
+      "ledger": [
+        {
+          "id": "F10",
+          "kind": "name",
+          "canonical": "fortinet fortios ssl vpn",
+          "aliases": [
+            "Fortinet FortiOS SSL VPN"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 7,
+          "end": 31,
+          "fact_id": "F10"
+        }
+      ]
+    },
+    {
+      "id": "P4-PRODUCT1-START",
+      "evaluation": "text",
+      "output": "Fortinet FortiOS SSL VPN requires review.",
+      "ledger": [
+        {
+          "id": "F10",
+          "kind": "name",
+          "canonical": "fortinet fortios ssl vpn",
+          "aliases": [
+            "Fortinet FortiOS SSL VPN"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 0,
+          "end": 24,
+          "fact_id": "F10"
+        }
+      ]
+    },
+    {
+      "id": "P4-PRODUCT1-MARKER",
+      "evaluation": "text",
+      "output": "The product Fortinet FortiOS SSL VPN requires review.",
+      "ledger": [
+        {
+          "id": "F10",
+          "kind": "name",
+          "canonical": "fortinet fortios ssl vpn",
+          "aliases": [
+            "Fortinet FortiOS SSL VPN"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 12,
+          "end": 36,
+          "fact_id": "F10"
+        }
+      ]
+    },
+    {
+      "id": "P4-PRODUCT1-ABSENT",
+      "evaluation": "text",
+      "output": "review Fortinet FortiOS SSL VPN now.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "field": "/text",
+      "reason": ""
+    },
+    {
+      "id": "P4-PRODUCT1-UNBOUND",
+      "evaluation": "text",
+      "output": "review Fortinet FortiOS SSL VPN now.",
+      "ledger": [
+        {
+          "id": "F10",
+          "kind": "name",
+          "canonical": "fortinet fortios ssl vpn",
+          "aliases": [
+            "Fortinet FortiOS SSL VPN"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNBOUND_FACT",
+      "field": "/text",
+      "reason": "",
+      "bindings": []
+    },
+    {
+      "id": "P4-PRODUCT2-MID",
+      "evaluation": "text",
+      "output": "review VMware ESXi now.",
+      "ledger": [
+        {
+          "id": "F10",
+          "kind": "name",
+          "canonical": "vmware esxi",
+          "aliases": [
+            "VMware ESXi"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 7,
+          "end": 18,
+          "fact_id": "F10"
+        }
+      ]
+    },
+    {
+      "id": "P4-PRODUCT2-START",
+      "evaluation": "text",
+      "output": "VMware ESXi requires review.",
+      "ledger": [
+        {
+          "id": "F10",
+          "kind": "name",
+          "canonical": "vmware esxi",
+          "aliases": [
+            "VMware ESXi"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 0,
+          "end": 11,
+          "fact_id": "F10"
+        }
+      ]
+    },
+    {
+      "id": "P4-PRODUCT2-MARKER",
+      "evaluation": "text",
+      "output": "The product VMware ESXi requires review.",
+      "ledger": [
+        {
+          "id": "F10",
+          "kind": "name",
+          "canonical": "vmware esxi",
+          "aliases": [
+            "VMware ESXi"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 12,
+          "end": 23,
+          "fact_id": "F10"
+        }
+      ]
+    },
+    {
+      "id": "P4-PRODUCT2-ABSENT",
+      "evaluation": "text",
+      "output": "review VMware ESXi now.",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "field": "/text",
+      "reason": ""
+    },
+    {
+      "id": "P4-PRODUCT2-UNBOUND",
+      "evaluation": "text",
+      "output": "review VMware ESXi now.",
+      "ledger": [
+        {
+          "id": "F10",
+          "kind": "name",
+          "canonical": "vmware esxi",
+          "aliases": [
+            "VMware ESXi"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNBOUND_FACT",
+      "field": "/text",
+      "reason": "",
+      "bindings": []
+    },
+    {
+      "id": "P4-GLUE",
+      "evaluation": "text",
+      "output": "review Quillstack Labs VectorGate now.",
+      "ledger": [
+        {
+          "id": "F20",
+          "kind": "name",
+          "canonical": "quillstack labs",
+          "aliases": [
+            "Quillstack Labs"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F21",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "field": "/text",
+      "reason": ""
+    },
+    {
+      "id": "P4-GLUE-LOWER",
+      "evaluation": "text",
+      "output": "review quillstack labs vectorgate now.",
+      "ledger": [
+        {
+          "id": "F20",
+          "kind": "name",
+          "canonical": "quillstack labs",
+          "aliases": [
+            "Quillstack Labs"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F21",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "field": "/text",
+      "reason": ""
+    },
+    {
+      "id": "P4-GLUE-CONNECTOR",
+      "evaluation": "text",
+      "output": "review Quillstack Labs and VectorGate now.",
+      "ledger": [
+        {
+          "id": "F20",
+          "kind": "name",
+          "canonical": "quillstack labs",
+          "aliases": [
+            "Quillstack Labs"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F21",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "field": "/text",
+      "reason": ""
+    },
+    {
+      "id": "P4-GLUE-WHOLE",
+      "evaluation": "text",
+      "output": "review Quillstack Labs VectorGate now.",
+      "ledger": [
+        {
+          "id": "F20",
+          "kind": "name",
+          "canonical": "quillstack labs",
+          "aliases": [
+            "Quillstack Labs"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F21",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F22",
+          "kind": "name",
+          "canonical": "quillstack labs vectorgate",
+          "aliases": [
+            "Quillstack Labs VectorGate"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 7,
+          "end": 33,
+          "fact_id": "F22"
+        }
+      ]
+    },
+    {
+      "id": "P4-SEPARATE",
+      "evaluation": "text",
+      "output": "review Quillstack Labs, VectorGate now.",
+      "ledger": [
+        {
+          "id": "F20",
+          "kind": "name",
+          "canonical": "quillstack labs",
+          "aliases": [
+            "Quillstack Labs"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F21",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 7,
+          "end": 22,
+          "fact_id": "F20"
+        },
+        {
+          "field": "/text",
+          "start": 24,
+          "end": 34,
+          "fact_id": "F21"
+        }
+      ]
+    },
+    {
+      "id": "P4-CAPS-ALIAS",
+      "evaluation": "text",
+      "output": "Use HTTP API safely.",
+      "ledger": [
+        {
+          "id": "F30",
+          "kind": "name",
+          "canonical": "http api",
+          "aliases": [
+            "HTTP API"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 4,
+          "end": 12,
+          "fact_id": "F30"
+        }
+      ]
+    },
+    {
+      "id": "P4-CAPS-ALIAS-UNBOUND",
+      "evaluation": "text",
+      "output": "Use HTTP API safely.",
+      "ledger": [
+        {
+          "id": "F30",
+          "kind": "name",
+          "canonical": "http api",
+          "aliases": [
+            "HTTP API"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNBOUND_FACT",
+      "field": "/text",
+      "reason": "",
+      "bindings": []
+    },
+    {
+      "id": "P4-CAPS-ORDINARY",
+      "evaluation": "text",
+      "output": "Use HTTP API safely.",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null,
+      "field": "/text",
+      "reason": "",
+      "bindings": []
+    },
+    {
+      "id": "P4-PREFIX-UNKNOWN",
+      "evaluation": "text",
+      "output": "review Quillstack Labs Unknown now.",
+      "ledger": [
+        {
+          "id": "F20",
+          "kind": "name",
+          "canonical": "quillstack labs",
+          "aliases": [
+            "Quillstack Labs"
+          ],
+          "name_type": "product"
+        },
+        {
+          "id": "F21",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME",
+      "field": "/text",
+      "reason": ""
     }
   ]
 }
