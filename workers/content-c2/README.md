@@ -17,6 +17,7 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `c2worker/prompts.py` | c2-prompts/1: rules mirroring c2-facts/3, evidence as escaped untrusted JSON block |
 | `c2worker/pipeline.py` | plan -> draft -> verify, at most one fallback restart on the backup, provenance per call |
 | `c2worker/worker.py` | status/claim loop, heartbeat thread (45 s), pause/drain, spool replay, failure handling; job phases (begin, check, generate, local checks, finish) shared by both modes |
+| `c2worker/telegram.py` | outbound-only Telegram Bot API (sendMessage; one getUpdates for the chat id); token from the vault, never logged |
 | `c2worker/stepapi.py` | step mode for n8n: local HTTP API on 127.0.0.1 (status, claim, generate, verify, submit, fail) over the same phases; state in the spool |
 | `c2worker/storage.py`, `vault.py` | owner-only ACL, DPAPI-encrypted spool and 30-day journal, Windows Credential Manager (read only) |
 | `c2mock/server.py` | local mock of the VPS routes (127.0.0.1) for tests |
@@ -54,6 +55,7 @@ leave the worker. Requests with a browser `Origin` or another `Host` are refused
 | `generate` | `Worker.generate` (plan -> draft -> verify, fallback) | returns the saved summary; a repeat while running waits for the same run |
 | `verify` | `Worker.local_checks` -> PASS (complete prepared) / FAIL (fail prepared, code) | returns the saved verdict |
 | `submit` / `fail` | `finish_job` -> spool -> send; then `flush_pending` | resends the saved body (same submission_id / failure_id) until an ack |
+| `notify` | Telegram message after the ack (draft or failure); problems answer `notify_failed`, never fail the job | a sent message is not repeated |
 
 Responses are summaries (status, duration, job id, attempt, model, fact counts, rule codes), never evidence or article
 text. A restart of `serve` resumes a job that already has a result (heartbeat resumes while the server lease is live);
