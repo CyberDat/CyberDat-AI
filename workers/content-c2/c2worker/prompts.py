@@ -19,7 +19,7 @@ c2-facts/5 + c2-caps/2 so that the model can comply; the deterministic checker, 
 import json
 import re
 
-from . import facts
+from . import attribution, facts
 
 REVISION = 'c2-prompts/1'
 TEXT_REVISION = 3
@@ -102,10 +102,14 @@ def rules(ledger, caps, snapshot=None):
     names, values, capslist = allowed_lists(ledger, caps, snapshot)
     vals = '; '.join('%s: %s' % (k, ', '.join(v)) for k, v in sorted(values.items())) or 'none'
     roles = {s.get('role') for s in snapshot['sources']} if snapshot is not None else set()
-    exploit = ('Write that the flaw is exploited or known exploited only as stated by the CISA KEV record, and say that the CISA KEV entry lists it.'
-               if 'cisa_kev' in roles else
-               'There is no CISA KEV record in the evidence: do not write about exploitation at all (no exploited, exploitation, in the wild, attacks); never claim that it is not exploited.')
-    vendor = ('Affected versions, the fix and any workaround come only from the bulletin (the source whose role is the retrieved supplier bulletin). Mention a workaround or mitigation only if the bulletin text states one.'
+    stated = snapshot is not None and bool(attribution.states(snapshot, 'exploitation'))
+    if stated:
+        exploit = 'Write that the flaw is exploited or known exploited only as stated by the CISA KEV record, and say that the CISA KEV entry lists it.'
+    elif 'cisa_kev' in roles:
+        exploit = ('The CISA KEV record in the evidence does not state exploitation in its text: do not write about exploitation at all (no exploited, exploitation, in the wild, attacks); never claim that it is not exploited.')
+    else:
+        exploit = 'There is no CISA KEV record in the evidence: do not write about exploitation at all (no exploited, exploitation, in the wild, attacks); never claim that it is not exploited.'
+    vendor = ('Affected versions, the fix and any workaround come only from the bulletin (the source whose role is the retrieved supplier bulletin). Mention a workaround only if the bulletin text states one, and never call a mitigation a workaround.'
               if 'vendor_advisory' in roles else
               'There is no supplier bulletin in the evidence: do not state affected versions, a fixed version, a workaround or a mitigation; say in uncertainties that the bulletin text of the supplier was not available.')
     return '\n'.join([

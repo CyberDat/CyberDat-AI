@@ -625,9 +625,8 @@ class Scanner:
             failures.sort()
             raise FactRejected(failures[0][1], failures[0][0])
         last = -1
-        # bounded nonoverlapping spans; array order is not significant (examples.explained-cycle.json lists a later span
-        # first and the FACTS5 reference compares sorted lists)
-        for bd in sorted((bd for _idx, bd in mine), key=lambda x: (x['start'], x['end'])):
+        # bounded nonoverlapping spans in original start order within the field (contract ae67f89 / PHP validator)
+        for _idx, bd in mine:
             _need(bd['start'] >= last and bd['end'] > bd['start'] and bd['end'] <= len(text), 'UNBOUND_FACT')
             last = bd['end']
         _need(sorted(used) == sorted(idx for idx, _ in mine), 'UNBOUND_FACT')

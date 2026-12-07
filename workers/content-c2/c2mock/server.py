@@ -199,7 +199,8 @@ class MockVPS:
             raise Refuse('INVALID_PROVENANCE')
         if len(j['versions']) >= 10:
             raise Refuse('CAPACITY_UNAVAILABLE')
-        j['versions'].append({'result_sha256': rhash, 'document': body['result']['document'], 'provenance': body['result']['provenance']})
+        j['versions'].append({'result_sha256': rhash, 'document': body['result']['document'], 'provenance': body['result']['provenance'],
+                            'result': body['result']})
         j['state'], j['lease'], j['attempts'] = 'draft_ready', None, ident['attempt']
         ack = {'schema': 'cyberdat-content-complete-response/2.1', 'protocol': '2.1', 'request_id': body['request_id'],
                'job_id': ident['job_id'], 'submission_id': sub, 'version': len(j['versions']), 'result_sha256': rhash,

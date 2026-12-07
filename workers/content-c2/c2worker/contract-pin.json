@@ -1,6 +1,6 @@
 {
- "contract_commit": "ff68453142f2f4f77b9017ac72202da31b5e263c",
- "contract_tree": "65455184352561b4858ef0a081df73220b05f6cb",
+ "contract_commit": "ae67f893a28b3085c3dbc72fa33b9e437d852617",
+ "contract_tree": "8ac3db38b17258dad248248875fd38d86255a322",
  "note": "sha256 of the LF blobs at the contract commit; files are compared after CRLF->LF",
  "files": {
   "brief.schema.json": "044521e3aa6f5477e2998a8226659a76e5f2d1978f7edc1c08275f986b98ba67",
@@ -13,10 +13,10 @@
   "evidence-v21.schema.json": "7164c1844b7517499b9cc9bc7e6b8d6860ba7b4a94f76add4a6b33f13f809f9a",
   "examples.cycle.json": "e2f4942ba3b9a5e564a9a541b8872ca4fc196cdcb31e919169357af61ee59b97",
   "examples.evidence-cases.json": "f276295ee7b231d1d8420a9b5d9f33a29c1eb64949cf43c3bbeedc13b35fd193",
-  "examples.explained-cycle.json": "bd17389f44b7c5b9bb603b5d07e920608fa22b9e60786067af894ce545d655fd",
+  "examples.explained-cycle.json": "3131997aac9c9c3b09f93f209c0c609ba678f14fca1a9586ed11c68b6363215c",
   "examples.fact-cases.json": "a80c3c1d36650588281860f6fbd517a8d20c6931dcff428df535191f27b9b4ca",
   "examples.msrc-cases.json": "0710792b2d3708b8a32748782f2efce98e2ef3d68242139613a38c51ddd0df9e",
-  "examples.schema-cases.json": "4beb74f48e2a271c517eb8bd072dd81bf74bfa50dc77ac2303904e59b61e0a64",
+  "examples.schema-cases.json": "04a19787b03ffd9421a214b26236f839a6704334d2755ece4275da597b422eeb",
   "fail.schema.json": "bc0652b29cb9dd0f04a90c6462b02f770a0b7d3e32aae2f94ccff5c766cc7a6b",
   "heartbeat.schema.json": "b478a104dff677f0d4a5d9b9ebcff601b3081776028e9af307ece12ab51d9318",
   "job.schema.json": "ce2ea0d999ad3084c56df6659a25d341cc7a93ea242d41df0d028d846cb937bf",

@@ -154,6 +154,10 @@ def main(out, card_set='base', frozen=()):
         wr.writeheader()
         wr.writerows(rej)
     (out / 'fields.json').write_text(json.dumps(fields_dump, ensure_ascii=False, indent=1), encoding='utf-8')
+    # accepted exchanges (job input + complete result) for an offline VPS-side cross-check of the whole result
+    exchange = [{'job_id': jid, 'input': mock.jobs[jid]['input'], 'input_sha256': mock.jobs[jid]['input_sha256'], 'result': v['result']}
+                for jid, _t, _s in jobs for v in mock.jobs[jid]['versions']]
+    (out / 'exchange.json').write_text(json.dumps(exchange, ensure_ascii=False, indent=1), encoding='utf-8')
     summary = {'stop': stop, 'wall_seconds': round(time.time() - t0), 'pins': pins, 'jobs': rows,
                'accepted': sum(r['accepted_by_mock'] for r in rows), 'rejected': sum(not r['accepted_by_mock'] for r in rows),
                'rejection_codes': {c: sum(1 for r in rej if r['code'] == c) for c in sorted({r['code'] for r in rej})},

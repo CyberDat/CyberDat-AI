@@ -64,7 +64,7 @@ class SchemaCases(unittest.TestCase):
 
     def test_explained_cycle_8_messages_and_hashes(self):
         self._cycle(EXPLAINED, ('2bbfe2611734c50e106e7d71866bdb8012326a4165f14308638f1e24b578553b', '451f26c28baea17a13174e808c9c2795900013a60eddd7aacfbf3f13c11ba17e',
-                                       '04468f6248290a52f70ed612c0fa38689e293082779db014f9bf92709f4d2499'))
+                                       'e2628123911ece92fa1119cb760772bb57cddd30d9f90285bdce9f2c8efcd362'))
 
     def test_six_semantic_negatives_keep_their_codes(self):
         data = json.loads(Path(SCHEMAS.dir, 'examples.schema-cases.json').read_text(encoding='utf-8'))
@@ -76,11 +76,10 @@ class SchemaCases(unittest.TestCase):
                 if c['schema'] == 'job.schema.json':
                     validate.validate_job(c['instance'], SCHEMAS, SCANNER)
                 else:
-                    # contract 6e2bae8 keeps these result instances bound to the v2.0 cycle hashes (cc6933e8.../554ad218...);
-                    # the identity check is satisfied by pointing the job at them, so the later semantic step is tested
-                    j = json.loads(json.dumps(job))
-                    j['input_sha256'], j['input']['evidence_sha256'] = c['instance']['input_sha256'], c['instance']['evidence_sha256']
-                    validate.validate_result(c['instance'], j, SCHEMAS, SCANNER)
+                    # contract ae67f89: the result instances carry the current cycle's own input/evidence hashes (no rebinding)
+                    self.assertEqual((c['instance']['input_sha256'], c['instance']['evidence_sha256']),
+                                     (job['input_sha256'], job['input']['evidence_sha256']), c['id'])
+                    validate.validate_result(c['instance'], job, SCHEMAS, SCANNER)
             got[c['id']] = cm.exception.code
         self.assertEqual(got, {c['id']: c['semantic_code'] for c in data['semantic_cases']})
 
@@ -187,6 +186,50 @@ class AttributionVectors(unittest.TestCase):
         self.assertEqual(len(cases), 15)
         for c in cases:
             self.assertEqual(ns['msrc'](c['document'], c['target_cve'], c['target_product']), c['expected'], c['id'])
+
+    def test_explicit_passage_rules_as_vps(self):
+        """Same lexical explicit-passage test as VPS Result::validate (feat/content-agent-c2-vps-21)."""
+        inp = EXPLAINED['claim_response']['job']['input']
+        snap = inp['evidence_snapshot']
+        doc = EXPLAINED['complete']['result']['document']
+        # a KEV record whose text does not state exploitation supports no exploitation sentence
+        kev = json.loads(json.dumps(snap))
+        kev['sources'].append({**json.loads(json.dumps(snap['sources'][0])), 'id': 'S2', 'role': 'cisa_kev', 'vendor_bulletin': None,
+                               'fragments': [{**snap['sources'][0]['fragments'][0], 'id': 'E2', 'locator': 'research.payload.summary',
+                                              'text': 'VectorGate contains an input validation flaw.'}]})
+        d = json.loads(json.dumps(doc))
+        d['sections'][0]['body'] = 'The bulletin describes an issue in VectorGate that is exploited.'
+        with self.assertRaises(attribution.AttributionRejected) as cm:
+            attribution.build(d, kev)
+        self.assertEqual(cm.exception.code, 'EXPLOITATION_WITHOUT_KEV')
+        kev['sources'][1]['fragments'][0]['text'] = 'VectorGate is listed as known exploited.'
+        entries, _cite = attribution.build(d, kev)
+        self.assertIn(('/sections/0/body', 'exploitation', 'S2'), [(a['field'], a['claim'], a['source_id']) for a in entries])
+        # an entry whose cited passage does not state its claim is rejected (E1 says nothing about a workaround)
+        bad = json.loads(json.dumps(doc))
+        bad['attributions'].append({'field': '/sections/3/body', 'claim': 'workaround', 'source_id': 'S1', 'fragment_ids': ['E1']})
+        with self.assertRaises(attribution.AttributionRejected) as cm:
+            attribution.check(bad, snap)
+        self.assertEqual(cm.exception.code, 'ATTRIBUTION_PASSAGE')
+        # news_explained needs what_happened / who_is_affected / what_to_do entries
+        bad = json.loads(json.dumps(doc))
+        bad['attributions'] = [a for a in bad['attributions'] if a['field'] != '/sections/3/body']
+        with self.assertRaises(attribution.AttributionRejected) as cm:
+            attribution.check(bad, snap)
+        self.assertEqual(cm.exception.code, 'ATTRIBUTION_SECTION_MISSING')
+
+    def test_explained_bindings_must_be_in_start_order(self):
+        inp = EXPLAINED['claim_response']['job']['input']
+        doc = EXPLAINED['complete']['result']['document']
+        ledger = inp['evidence_snapshot']['fact_ledger']
+        field = '/sections/2/body'
+        text = doc['sections'][2]['body']
+        SCANNER.check_field(text, ledger, doc['fact_bindings'], field)
+        swapped = [b for b in doc['fact_bindings'] if b['field'] != field] + \
+            list(reversed([b for b in doc['fact_bindings'] if b['field'] == field]))
+        with self.assertRaises(facts.FactRejected) as cm:
+            SCANNER.check_field(text, ledger, swapped, field)
+        self.assertEqual(cm.exception.code, 'UNBOUND_FACT')
 
     def test_explained_cycle_attributions_check(self):
         inp = EXPLAINED['claim_response']['job']['input']

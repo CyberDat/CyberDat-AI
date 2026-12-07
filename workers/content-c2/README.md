@@ -1,7 +1,7 @@
 # Content Agent C2 worker (PC side)
 
 Implements the PC part of `docs/content-agent-c2/WORK-SPLIT.md` against contract commit
-`ff68453142f2f4f77b9017ac72202da31b5e263c` (protocol 2.1, facts policy c2-facts/5, caps c2-caps/2, prompts c2-prompts/1,
+`ae67f893a28b3085c3dbc72fa33b9e437d852617` (protocol 2.1, facts policy c2-facts/5, caps c2-caps/2, prompts c2-prompts/1,
 vendor domains c2-vendor-domains/2). A VPS that offers only protocol 2.0 / c2-facts/4 is refused (fail closed; `serve` keeps
 running and prints `WAITING` until the VPS offers 2.1); the prompt text is revision 3 under the wire value c2-prompts/1, which
 is a const of the contract.
@@ -17,7 +17,7 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `c2worker/schemas.py` | local draft 2020-12 registry, asserted formats, schema files pinned to the contract commit (`contract-pin.json`) |
 | `c2worker/facts.py` | c2-facts/5 scanner (Unicode 15.1; list prefixes `- `, `* `, `N. ` are syntax, replaced by a same-length sentinel before the NFC comparison copy with code-point map; ASCII folding; longest ledger alias first, no glued names, then chains, caps, markers); builds fact bindings |
 | `c2worker/validate.py` | job checks (hashes, ledger re-verification, fragment-only ledger, reference links, brief target = scope target, gate) and result checks (model policy, provenance, credentials, facts, references, format and sections of the brief, attributions) |
-| `c2worker/attribution.py` | v2.1 claim attribution built by code: exploitation -> CISA KEV, affected versions / fix / workaround -> received vendor bulletin, description -> NVD or bulletin; a lexical guard (not semantic entailment), failures are `EVIDENCE_INSUFFICIENT` on the wire |
+| `c2worker/attribution.py` | v2.1 claim attribution built by code: exploitation -> CISA KEV, affected versions / fix / workaround -> received vendor bulletin, description -> NVD or bulletin; every entry cites a passage that states its claim (the same lexical explicit-passage test as the VPS, "locator text"; a KEV record without such a passage supports no exploitation sentence); news_explained needs what_happened / who_is_affected / what_to_do entries; a lexical guard (not semantic entailment), failures are `EVIDENCE_INSUFFICIENT` on the wire |
 | `c2worker/transport.py` | outbound HTTPS client for the five routes: exact origin, no proxy/redirect, TLS >= 1.2, retries, 429/503 Retry-After, 20/min |
 | `c2worker/ollama.py` | loopback-only Ollama (127.0.0.1:11434), structured JSON via `format`, no pull, one model in VRAM |
 | `c2worker/prompts.py` | c2-prompts/1, text revision 3: news_brief and news_explained ("Illustration: " label, the six frozen guidance lines verbatim), rules mirroring c2-facts/5 (list items), sources cited by role at most once per section (no "according to" in every line), versions only from the bulletin; verify findings name the cause (marker, verb + name at line start, glued name, unlisted acronym, chain); evidence as escaped untrusted JSON block (fragments only) |
