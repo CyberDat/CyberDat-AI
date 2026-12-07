@@ -1,0 +1,1490 @@
+{
+  "protocol": "2.2",
+  "cases": [
+    {
+      "id": "explained-document",
+      "schema": "document.schema.json",
+      "valid": true,
+      "base_ref": "example.explained.json#/document",
+      "patch": []
+    },
+    {
+      "id": "explained-snapshot",
+      "schema": "snapshot.schema.json",
+      "valid": true,
+      "base_ref": "example.explained.json#/snapshot",
+      "patch": []
+    },
+    {
+      "id": "explained-cycle-status",
+      "schema": "status.schema.json#/$defs/request",
+      "valid": true,
+      "base_ref": "example.explained-cycle.json#/status",
+      "patch": []
+    },
+    {
+      "id": "explained-cycle-status_response",
+      "schema": "status.schema.json#/$defs/response",
+      "valid": true,
+      "base_ref": "example.explained-cycle.json#/status_response",
+      "patch": []
+    },
+    {
+      "id": "explained-cycle-claim",
+      "schema": "claim.schema.json#/$defs/request",
+      "valid": true,
+      "base_ref": "example.explained-cycle.json#/claim",
+      "patch": []
+    },
+    {
+      "id": "explained-cycle-claim_response",
+      "schema": "claim.schema.json#/$defs/response",
+      "valid": true,
+      "base_ref": "example.explained-cycle.json#/claim_response",
+      "patch": []
+    },
+    {
+      "id": "explained-cycle-heartbeat",
+      "schema": "heartbeat.schema.json#/$defs/request",
+      "valid": true,
+      "base_ref": "example.explained-cycle.json#/heartbeat",
+      "patch": []
+    },
+    {
+      "id": "explained-cycle-heartbeat_response",
+      "schema": "heartbeat.schema.json#/$defs/response",
+      "valid": true,
+      "base_ref": "example.explained-cycle.json#/heartbeat_response",
+      "patch": []
+    },
+    {
+      "id": "explained-cycle-complete",
+      "schema": "complete.schema.json#/$defs/request",
+      "valid": true,
+      "base_ref": "example.explained-cycle.json#/complete",
+      "patch": []
+    },
+    {
+      "id": "explained-cycle-complete_response",
+      "schema": "complete.schema.json#/$defs/response",
+      "valid": true,
+      "base_ref": "example.explained-cycle.json#/complete_response",
+      "patch": []
+    },
+    {
+      "id": "brief-document",
+      "schema": "document.schema.json",
+      "valid": true,
+      "base_ref": "example.brief.json#/document",
+      "patch": []
+    },
+    {
+      "id": "brief-snapshot",
+      "schema": "snapshot.schema.json",
+      "valid": true,
+      "base_ref": "example.brief.json#/snapshot",
+      "patch": []
+    },
+    {
+      "id": "brief-cycle-status",
+      "schema": "status.schema.json#/$defs/request",
+      "valid": true,
+      "base_ref": "example.brief-cycle.json#/status",
+      "patch": []
+    },
+    {
+      "id": "brief-cycle-status_response",
+      "schema": "status.schema.json#/$defs/response",
+      "valid": true,
+      "base_ref": "example.brief-cycle.json#/status_response",
+      "patch": []
+    },
+    {
+      "id": "brief-cycle-claim",
+      "schema": "claim.schema.json#/$defs/request",
+      "valid": true,
+      "base_ref": "example.brief-cycle.json#/claim",
+      "patch": []
+    },
+    {
+      "id": "brief-cycle-claim_response",
+      "schema": "claim.schema.json#/$defs/response",
+      "valid": true,
+      "base_ref": "example.brief-cycle.json#/claim_response",
+      "patch": []
+    },
+    {
+      "id": "brief-cycle-heartbeat",
+      "schema": "heartbeat.schema.json#/$defs/request",
+      "valid": true,
+      "base_ref": "example.brief-cycle.json#/heartbeat",
+      "patch": []
+    },
+    {
+      "id": "brief-cycle-heartbeat_response",
+      "schema": "heartbeat.schema.json#/$defs/response",
+      "valid": true,
+      "base_ref": "example.brief-cycle.json#/heartbeat_response",
+      "patch": []
+    },
+    {
+      "id": "brief-cycle-complete",
+      "schema": "complete.schema.json#/$defs/request",
+      "valid": true,
+      "base_ref": "example.brief-cycle.json#/complete",
+      "patch": []
+    },
+    {
+      "id": "brief-cycle-complete_response",
+      "schema": "complete.schema.json#/$defs/response",
+      "valid": true,
+      "base_ref": "example.brief-cycle.json#/complete_response",
+      "patch": []
+    },
+    {
+      "id": "context-drupal-core",
+      "schema": "context.schema.json",
+      "valid": true,
+      "base_ref": "../contexts/drupal-core.json",
+      "patch": []
+    },
+    {
+      "id": "context-xen-orchestra",
+      "schema": "context.schema.json",
+      "valid": true,
+      "base_ref": "../contexts/xen-orchestra.json",
+      "patch": []
+    },
+    {
+      "id": "context-azure-api-management",
+      "schema": "context.schema.json",
+      "valid": true,
+      "base_ref": "../contexts/azure-api-management.json",
+      "patch": []
+    },
+    {
+      "id": "missing-schema",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/schema"
+        }
+      ]
+    },
+    {
+      "id": "missing-format",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/format"
+        }
+      ]
+    },
+    {
+      "id": "missing-headline_hook",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/headline_hook"
+        }
+      ]
+    },
+    {
+      "id": "missing-dek",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/dek"
+        }
+      ]
+    },
+    {
+      "id": "missing-tldr",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/tldr"
+        }
+      ]
+    },
+    {
+      "id": "missing-key_facts",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/key_facts"
+        }
+      ]
+    },
+    {
+      "id": "missing-what_happened",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/what_happened"
+        }
+      ]
+    },
+    {
+      "id": "missing-how_to_check",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/how_to_check"
+        }
+      ]
+    },
+    {
+      "id": "missing-what_to_do",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/what_to_do"
+        }
+      ]
+    },
+    {
+      "id": "missing-unknowns",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/unknowns"
+        }
+      ]
+    },
+    {
+      "id": "missing-about_product",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/about_product"
+        }
+      ]
+    },
+    {
+      "id": "missing-sources",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/sources"
+        }
+      ]
+    },
+    {
+      "id": "missing-cover",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/cover"
+        }
+      ]
+    },
+    {
+      "id": "missing-fact_bindings",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/fact_bindings"
+        }
+      ]
+    },
+    {
+      "id": "missing-attributions",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/attributions"
+        }
+      ]
+    },
+    {
+      "id": "missing-attack_steps",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/attack_steps"
+        }
+      ]
+    },
+    {
+      "id": "missing-affected_table",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/affected_table"
+        }
+      ]
+    },
+    {
+      "id": "headline-111",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/headline_hook",
+          "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ]
+    },
+    {
+      "id": "cover-hook-41",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/cover/hook",
+          "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ]
+    },
+    {
+      "id": "cover-line-41",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/cover/scene_lines",
+          "value": [
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "An update closes the exposed path"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cover-six-lines",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/cover/scene_lines",
+          "value": [
+            "short",
+            "short",
+            "short",
+            "short",
+            "short",
+            "short"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cover-no-lines",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/cover/scene_lines",
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "tldr-two",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/tldr",
+          "value": [
+            "short",
+            "short"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tldr-four",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/tldr",
+          "value": [
+            "short",
+            "short",
+            "short",
+            "short"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "attack-two",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/attack_steps",
+          "value": [
+            {
+              "support_id": "AT1",
+              "title": "Request reaches the console",
+              "text": "An unauthenticated request reaches the console [2]."
+            },
+            {
+              "support_id": "AT2",
+              "title": "Check accepts the request",
+              "text": "The authorization check accepts malformed input [2]."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "attack-six",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/attack_steps",
+          "value": [
+            {
+              "support_id": "AT1",
+              "title": "Request reaches the console",
+              "text": "An unauthenticated request reaches the console [2]."
+            },
+            {
+              "support_id": "AT2",
+              "title": "Check accepts the request",
+              "text": "The authorization check accepts malformed input [2]."
+            },
+            {
+              "support_id": "AT3",
+              "title": "Control reaches managed hosts",
+              "text": "The accepted request gives control of managed hosts [2]."
+            },
+            {
+              "support_id": "AT1",
+              "title": "Request reaches the console",
+              "text": "An unauthenticated request reaches the console [2]."
+            },
+            {
+              "support_id": "AT2",
+              "title": "Check accepts the request",
+              "text": "The authorization check accepts malformed input [2]."
+            },
+            {
+              "support_id": "AT3",
+              "title": "Control reaches managed hosts",
+              "text": "The accepted request gives control of managed hosts [2]."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unknown-unbounded",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/unknowns",
+          "value": [
+            "No attacks happened."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "status-invalid",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/key_facts/status",
+          "value": "safe"
+        }
+      ]
+    },
+    {
+      "id": "cve-malformed",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/key_facts/cve",
+          "value": "CVE-123"
+        }
+      ]
+    },
+    {
+      "id": "cwe-malformed",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/key_facts/cwe",
+          "value": [
+            "CWE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "how-empty",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/how_to_check",
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "how-nine",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/how_to_check",
+          "value": [
+            {
+              "support_id": "HC1",
+              "text": "Read the console's About page to find the installed server and web versions [4]."
+            },
+            {
+              "support_id": "HC2",
+              "text": "Compare the installed server release with the affected versions [2]."
+            },
+            {
+              "support_id": "HC1",
+              "text": "Read the console's About page to find the installed server and web versions [4]."
+            },
+            {
+              "support_id": "HC2",
+              "text": "Compare the installed server release with the affected versions [2]."
+            },
+            {
+              "support_id": "HC1",
+              "text": "Read the console's About page to find the installed server and web versions [4]."
+            },
+            {
+              "support_id": "HC2",
+              "text": "Compare the installed server release with the affected versions [2]."
+            },
+            {
+              "support_id": "HC1",
+              "text": "Read the console's About page to find the installed server and web versions [4]."
+            },
+            {
+              "support_id": "HC2",
+              "text": "Compare the installed server release with the affected versions [2]."
+            },
+            {
+              "support_id": "HC1",
+              "text": "Read the console's About page to find the installed server and web versions [4]."
+            },
+            {
+              "support_id": "HC2",
+              "text": "Compare the installed server release with the affected versions [2]."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "paragraphs-one",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/what_happened",
+          "value": [
+            "Active exploitation can put managed hosts under an attacker's control [1][2]."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "paragraphs-four",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/what_happened",
+          "value": [
+            "Active exploitation can put managed hosts under an attacker's control [1][2].",
+            "A malformed request can bypass the expected authorization check in the console [2].",
+            "Active exploitation can put managed hosts under an attacker's control [1][2].",
+            "A malformed request can bypass the expected authorization check in the console [2]."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "old-location-binding",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/fact_bindings",
+          "value": [
+            {
+              "field": "/key_facts/cve",
+              "start": 0,
+              "end": 14,
+              "fact_id": "F2"
+            },
+            {
+              "field": "/key_facts/product",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 3
+            },
+            {
+              "field": "/key_facts/fixed_in/0",
+              "start": 0,
+              "end": 5,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/key_facts/fixed_in/1",
+              "start": 0,
+              "end": 6,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/key_facts/cwe/0",
+              "start": 0,
+              "end": 7,
+              "fact_id": "F6",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/0/component",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 1
+            },
+            {
+              "field": "/affected_table/0/vulnerable",
+              "start": 7,
+              "end": 12,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/0/fixed",
+              "start": 0,
+              "end": 5,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/1/component",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 1
+            },
+            {
+              "field": "/affected_table/1/vulnerable",
+              "start": 7,
+              "end": 13,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/1/fixed",
+              "start": 0,
+              "end": 6,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/how_to_check/0/text",
+              "start": 19,
+              "end": 24,
+              "fact_id": "F16",
+              "location_index": 0
+            },
+            {
+              "field": "/about_product",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 4
+            },
+            {
+              "field": "/about_product",
+              "start": 52,
+              "end": 58,
+              "fact_id": "F10",
+              "location_index": 0
+            },
+            {
+              "field": "/about_product",
+              "start": 79,
+              "end": 84,
+              "fact_id": "F11",
+              "location_index": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "old-format",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/format",
+          "value": "bounded_vulnerability_metadata_analysis"
+        }
+      ]
+    },
+    {
+      "id": "old-title",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/title",
+          "value": "bad"
+        }
+      ]
+    },
+    {
+      "id": "old-in-practice",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/in_practice",
+          "value": "Illustration: pretend"
+        }
+      ]
+    },
+    {
+      "id": "raw-image-url",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/image_url",
+          "value": "https://example.invalid/a.png"
+        }
+      ]
+    },
+    {
+      "id": "raw-html",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.explained.json#/document",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/html",
+          "value": "<script>synthetic</script>"
+        }
+      ]
+    },
+    {
+      "id": "brief-attack-forbidden",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.brief.json#/document",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/attack_steps",
+          "value": [
+            {
+              "support_id": "AT1",
+              "title": "Request reaches the console",
+              "text": "An unauthenticated request reaches the console [2]."
+            },
+            {
+              "support_id": "AT2",
+              "title": "Check accepts the request",
+              "text": "The authorization check accepts malformed input [2]."
+            },
+            {
+              "support_id": "AT3",
+              "title": "Control reaches managed hosts",
+              "text": "The accepted request gives control of managed hosts [2]."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "brief-table-forbidden",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.brief.json#/document",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/affected_table",
+          "value": [
+            {
+              "component": "Xen Orchestra (stable)",
+              "vulnerable": "before 6.9.2",
+              "fixed": "6.9.2",
+              "support_id": "AR1"
+            },
+            {
+              "component": "Xen Orchestra (latest)",
+              "vulnerable": "before 6.10.1",
+              "fixed": "6.10.1",
+              "support_id": "AR2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cloud-template-not-exact",
+      "schema": "document.schema.json",
+      "valid": false,
+      "base_ref": "example.brief.json#/document",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/what_to_do",
+          "value": [
+            {
+              "kind": "cloud_action_unknown",
+              "support_id": null,
+              "text": "Microsoft says no action is needed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "error-code-CONTEXT_REQUIRED",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "CONTEXT_REQUIRED"
+        }
+      ]
+    },
+    {
+      "id": "error-code-CONTEXT_INTEGRITY",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "CONTEXT_INTEGRITY"
+        }
+      ]
+    },
+    {
+      "id": "error-code-CONTEXT_PRODUCT_MISMATCH",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "CONTEXT_PRODUCT_MISMATCH"
+        }
+      ]
+    },
+    {
+      "id": "error-code-CONTEXT_SCOPE_DENIED",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "CONTEXT_SCOPE_DENIED"
+        }
+      ]
+    },
+    {
+      "id": "error-code-CITATION_NUMBERING",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "CITATION_NUMBERING"
+        }
+      ]
+    },
+    {
+      "id": "error-code-CITATION_UNKNOWN",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "CITATION_UNKNOWN"
+        }
+      ]
+    },
+    {
+      "id": "error-code-CITATION_SYNTAX",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "CITATION_SYNTAX"
+        }
+      ]
+    },
+    {
+      "id": "error-code-CITATION_UNBOUND",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "CITATION_UNBOUND"
+        }
+      ]
+    },
+    {
+      "id": "error-code-COVER_CITATION_IN_TEXT",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "COVER_CITATION_IN_TEXT"
+        }
+      ]
+    },
+    {
+      "id": "error-code-BINDING_ON_CITATION",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "BINDING_ON_CITATION"
+        }
+      ]
+    },
+    {
+      "id": "error-code-FIELD_TEXT_INVALID",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "FIELD_TEXT_INVALID"
+        }
+      ]
+    },
+    {
+      "id": "error-code-STYLE_HEADLINE",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "STYLE_HEADLINE"
+        }
+      ]
+    },
+    {
+      "id": "error-code-STYLE_NOW",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "STYLE_NOW"
+        }
+      ]
+    },
+    {
+      "id": "error-code-STYLE_DEK",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "STYLE_DEK"
+        }
+      ]
+    },
+    {
+      "id": "error-code-STYLE_REPEATED_ATTRIBUTION",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "STYLE_REPEATED_ATTRIBUTION"
+        }
+      ]
+    },
+    {
+      "id": "error-code-STYLE_SUPPLIER",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "STYLE_SUPPLIER"
+        }
+      ]
+    },
+    {
+      "id": "error-code-STYLE_HYPOTHETICAL",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "STYLE_HYPOTHETICAL"
+        }
+      ]
+    },
+    {
+      "id": "error-code-STYLE_EMPTY_PHRASE",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "STYLE_EMPTY_PHRASE"
+        }
+      ]
+    },
+    {
+      "id": "error-code-STYLE_UNKNOWN_WORLD_ASSERTION",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "STYLE_UNKNOWN_WORLD_ASSERTION"
+        }
+      ]
+    },
+    {
+      "id": "error-code-FORMAT_GATE",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "FORMAT_GATE"
+        }
+      ]
+    },
+    {
+      "id": "error-code-COVER_HINT_UNSUPPORTED",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "COVER_HINT_UNSUPPORTED"
+        }
+      ]
+    },
+    {
+      "id": "error-code-TARGET_MISMATCH",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "TARGET_MISMATCH"
+        }
+      ]
+    },
+    {
+      "id": "error-code-KEY_FACT_STATUS_MISMATCH",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "KEY_FACT_STATUS_MISMATCH"
+        }
+      ]
+    },
+    {
+      "id": "error-code-KEY_FACT_PRODUCT_MISMATCH",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "KEY_FACT_PRODUCT_MISMATCH"
+        }
+      ]
+    },
+    {
+      "id": "error-code-KEY_FACT_CWE_MISMATCH",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "KEY_FACT_CWE_MISMATCH"
+        }
+      ]
+    },
+    {
+      "id": "error-code-ATTRIBUTION_FIELD",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "ATTRIBUTION_FIELD"
+        }
+      ]
+    },
+    {
+      "id": "error-code-ATTRIBUTION_ROLE",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "ATTRIBUTION_ROLE"
+        }
+      ]
+    },
+    {
+      "id": "error-code-ATTRIBUTION_MISSING",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "ATTRIBUTION_MISSING"
+        }
+      ]
+    },
+    {
+      "id": "error-code-SUPPORT_UNKNOWN",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "SUPPORT_UNKNOWN"
+        }
+      ]
+    },
+    {
+      "id": "error-code-ATTACK_STEP_UNSUPPORTED",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "ATTACK_STEP_UNSUPPORTED"
+        }
+      ]
+    },
+    {
+      "id": "error-code-AFFECTED_ROW_NOT_LITERAL",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "AFFECTED_ROW_NOT_LITERAL"
+        }
+      ]
+    },
+    {
+      "id": "error-code-FIX_SUMMARY_NOT_LITERAL",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "FIX_SUMMARY_NOT_LITERAL"
+        }
+      ]
+    },
+    {
+      "id": "error-code-CLOUD_ACTION_UNSUPPORTED",
+      "schema": "error.schema.json",
+      "valid": true,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "CLOUD_ACTION_UNSUPPORTED"
+        }
+      ]
+    },
+    {
+      "id": "unknown-error-code",
+      "schema": "error.schema.json",
+      "valid": false,
+      "base_ref": "example.error.json",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/error/code",
+          "value": "UNREVIEWED_CODE"
+        }
+      ]
+    },
+    {
+      "id": "status-missing-context_revision",
+      "schema": "status.schema.json#/$defs/response",
+      "valid": false,
+      "base_ref": "example.explained-cycle.json#/status_response",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/context_revision"
+        }
+      ]
+    },
+    {
+      "id": "status-wrong-context_revision",
+      "schema": "status.schema.json#/$defs/response",
+      "valid": false,
+      "base_ref": "example.explained-cycle.json#/status_response",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/context_revision",
+          "value": "unsupported"
+        }
+      ]
+    },
+    {
+      "id": "status-missing-document_revision",
+      "schema": "status.schema.json#/$defs/response",
+      "valid": false,
+      "base_ref": "example.explained-cycle.json#/status_response",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/document_revision"
+        }
+      ]
+    },
+    {
+      "id": "status-wrong-document_revision",
+      "schema": "status.schema.json#/$defs/response",
+      "valid": false,
+      "base_ref": "example.explained-cycle.json#/status_response",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/document_revision",
+          "value": "unsupported"
+        }
+      ]
+    },
+    {
+      "id": "status-missing-caps_revision",
+      "schema": "status.schema.json#/$defs/response",
+      "valid": false,
+      "base_ref": "example.explained-cycle.json#/status_response",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/caps_revision"
+        }
+      ]
+    },
+    {
+      "id": "status-wrong-caps_revision",
+      "schema": "status.schema.json#/$defs/response",
+      "valid": false,
+      "base_ref": "example.explained-cycle.json#/status_response",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/caps_revision",
+          "value": "unsupported"
+        }
+      ]
+    },
+    {
+      "id": "old-protocol-not-v3",
+      "schema": "status.schema.json#/$defs/response",
+      "valid": false,
+      "base_ref": "example.explained-cycle.json#/status_response",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/protocol",
+          "value": "2.1"
+        }
+      ]
+    }
+  ]
+}

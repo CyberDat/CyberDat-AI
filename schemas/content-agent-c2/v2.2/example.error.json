@@ -1,0 +1,13 @@
+{
+  "schema": "cyberdat-content-error/2.2",
+  "protocol": "2.2",
+  "request_id": null,
+  "error": {
+    "code": "CONTEXT_REQUIRED",
+    "message": "Contract validation failed.",
+    "retryable": false,
+    "retry_after_seconds": null,
+    "field": null,
+    "offset": null
+  }
+}

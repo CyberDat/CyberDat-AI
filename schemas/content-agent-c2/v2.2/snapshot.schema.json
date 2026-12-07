@@ -1,0 +1,634 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.2/snapshot.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "cyberdat-content-evidence/2.2"
+    },
+    "snapshot_id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/utc"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/source_id"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 2048,
+                "pattern": "^https://[^/?#@]+(?:[/?#].*)?$"
+              },
+              "publisher": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "authors": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "minItems": 0,
+                "maxItems": 30
+              },
+              "published_at": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/utc"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "updated_at": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/utc"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "content_sha256": {
+                "$ref": "common.schema.json#/$defs/sha256"
+              },
+              "content_level": {
+                "enum": [
+                  "metadata_only",
+                  "summary",
+                  "abstract",
+                  "full_text"
+                ]
+              },
+              "content_truncated": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "license_note": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fragments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "$ref": "common.schema.json#/$defs/fragment_id"
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 12000
+                    },
+                    "kind": {
+                      "enum": [
+                        "source_claim",
+                        "cve_metadata",
+                        "official_excerpt",
+                        "abstract"
+                      ]
+                    },
+                    "locator": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1000
+                    },
+                    "verification": {
+                      "enum": [
+                        "unverified",
+                        "source_reported",
+                        "human_reviewed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text",
+                    "kind",
+                    "locator",
+                    "verification"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 30
+              },
+              "role": {
+                "enum": [
+                  "cisa_kev",
+                  "nvd",
+                  "vendor_advisory",
+                  "other_official",
+                  "secondary"
+                ]
+              },
+              "vendor_bulletin": {
+                "anyOf": [
+                  {
+                    "$ref": "evidence.schema.json#/$defs/vendor_bulletin"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "url",
+              "publisher",
+              "title",
+              "authors",
+              "published_at",
+              "updated_at",
+              "content_sha256",
+              "content_level",
+              "content_truncated",
+              "license_note",
+              "fragments",
+              "role",
+              "vendor_bulletin"
+            ],
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "role": {
+                      "const": "vendor_advisory"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "vendor_bulletin": {
+                      "$ref": "evidence.schema.json#/$defs/vendor_bulletin"
+                    },
+                    "content_truncated": {
+                      "const": false
+                    },
+                    "content_level": {
+                      "enum": [
+                        "summary",
+                        "full_text"
+                      ]
+                    }
+                  }
+                },
+                "else": {
+                  "properties": {
+                    "vendor_bulletin": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/source_id"
+              },
+              "url": {
+                "const": null
+              },
+              "publisher": {
+                "const": "CyberDat owner-approved context"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "authors": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "minItems": 0,
+                "maxItems": 30
+              },
+              "published_at": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/utc"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "updated_at": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/utc"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "content_sha256": {
+                "$ref": "common.schema.json#/$defs/sha256"
+              },
+              "content_level": {
+                "const": "summary"
+              },
+              "content_truncated": {
+                "const": false
+              },
+              "license_note": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fragments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "$ref": "common.schema.json#/$defs/fragment_id"
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 12000
+                    },
+                    "kind": {
+                      "enum": [
+                        "source_claim",
+                        "cve_metadata",
+                        "official_excerpt",
+                        "abstract"
+                      ]
+                    },
+                    "locator": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1000
+                    },
+                    "verification": {
+                      "enum": [
+                        "unverified",
+                        "source_reported",
+                        "human_reviewed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text",
+                    "kind",
+                    "locator",
+                    "verification"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 30
+              },
+              "role": {
+                "const": "cyberdat_context"
+              },
+              "vendor_bulletin": {
+                "const": null
+              },
+              "context_provenance": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "policy": {
+                    "const": "c2-context/1"
+                  },
+                  "key": {
+                    "enum": [
+                      "drupal-core",
+                      "xen-orchestra",
+                      "azure-api-management"
+                    ]
+                  },
+                  "record_revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "repository_path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "git_commit": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  "file_sha256": {
+                    "$ref": "common.schema.json#/$defs/sha256"
+                  },
+                  "content_sha256": {
+                    "$ref": "common.schema.json#/$defs/sha256"
+                  },
+                  "field_map": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "enum": [
+                        "about",
+                        "check_version",
+                        "check_exposure",
+                        "after_patching",
+                        "why_it_matters",
+                        "how_fixes_work"
+                      ]
+                    },
+                    "minProperties": 1,
+                    "maxProperties": 10
+                  },
+                  "annotations_sha256": {
+                    "$ref": "common.schema.json#/$defs/sha256"
+                  }
+                },
+                "required": [
+                  "policy",
+                  "key",
+                  "record_revision",
+                  "repository_path",
+                  "git_commit",
+                  "file_sha256",
+                  "content_sha256",
+                  "field_map",
+                  "annotations_sha256"
+                ]
+              },
+              "source_type": {
+                "const": "cyberdat-context"
+              }
+            },
+            "required": [
+              "id",
+              "url",
+              "publisher",
+              "title",
+              "authors",
+              "published_at",
+              "updated_at",
+              "content_sha256",
+              "content_level",
+              "content_truncated",
+              "license_note",
+              "fragments",
+              "role",
+              "vendor_bulletin",
+              "context_provenance",
+              "source_type"
+            ],
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "role": {
+                      "const": "vendor_advisory"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "vendor_bulletin": {
+                      "$ref": "evidence.schema.json#/$defs/vendor_bulletin"
+                    },
+                    "content_truncated": {
+                      "const": false
+                    },
+                    "content_level": {
+                      "enum": [
+                        "summary",
+                        "full_text"
+                      ]
+                    }
+                  }
+                },
+                "else": {
+                  "properties": {
+                    "vendor_bulletin": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 20
+    },
+    "fact_ledger": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^F[1-9][0-9]{0,3}$"
+          },
+          "kind": {
+            "enum": [
+              "number",
+              "date",
+              "version",
+              "cve",
+              "cwe",
+              "name"
+            ]
+          },
+          "canonical": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "minItems": 1,
+            "maxItems": 20,
+            "uniqueItems": true
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "common.schema.json#/$defs/source_id"
+                },
+                "pointer": {
+                  "type": "string",
+                  "format": "json-pointer",
+                  "pattern": "^/sources/[0-9]+/fragments/[0-9]+/text$"
+                },
+                "start": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 12000
+                },
+                "end": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 12000
+                }
+              },
+              "required": [
+                "source_id",
+                "pointer",
+                "start",
+                "end"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 20
+          },
+          "name_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "person",
+                  "company",
+                  "product"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "canonical",
+          "aliases",
+          "locations",
+          "name_type"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "name"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "name_type": {
+                  "enum": [
+                    "person",
+                    "company",
+                    "product"
+                  ]
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "name_type": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 1000
+    },
+    "facts_policy": {
+      "const": "c2-facts/6"
+    },
+    "caps_revision": {
+      "const": "c2-caps/2"
+    },
+    "scope": {
+      "$ref": "evidence.schema.json#/$defs/scope"
+    },
+    "reference_links": {
+      "type": "array",
+      "items": {
+        "$ref": "evidence.schema.json#/$defs/reference_link"
+      },
+      "minItems": 0,
+      "maxItems": 100
+    },
+    "context_revision": {
+      "const": "c2-context/1"
+    },
+    "article_support": {
+      "$ref": "article-support.schema.json"
+    }
+  },
+  "required": [
+    "schema",
+    "snapshot_id",
+    "created_at",
+    "sources",
+    "fact_ledger",
+    "facts_policy",
+    "caps_revision",
+    "scope",
+    "reference_links",
+    "context_revision",
+    "article_support"
+  ]
+}

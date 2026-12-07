@@ -1,0 +1,2907 @@
+{
+  "policy": "c2-facts/6 + c2-style/1 + c2-context/1",
+  "cases": [
+    {
+      "id": "explained-all-fields",
+      "kind": "document",
+      "base": "explained",
+      "patch": [],
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "brief-all-fields",
+      "kind": "document",
+      "base": "brief",
+      "patch": [],
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "empty-phrase-1",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "A reader can compare."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_EMPTY_PHRASE"
+    },
+    {
+      "id": "empty-phrase-2",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "To determine if they are at risk."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_EMPTY_PHRASE"
+    },
+    {
+      "id": "empty-phrase-3",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "To determine whether they are at risk."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_EMPTY_PHRASE"
+    },
+    {
+      "id": "empty-phrase-4",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "To find out whether you are at risk."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_EMPTY_PHRASE"
+    },
+    {
+      "id": "empty-phrase-5",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "Check the supplier."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_EMPTY_PHRASE"
+    },
+    {
+      "id": "empty-phrase-6",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "Consult the supplier."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_EMPTY_PHRASE"
+    },
+    {
+      "id": "empty-phrase-7",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "Refer to the supplier."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_EMPTY_PHRASE"
+    },
+    {
+      "id": "empty-phrase-8",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "Users should remain vigilant."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_EMPTY_PHRASE"
+    },
+    {
+      "id": "empty-phrase-9",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "It is important to stay informed."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_EMPTY_PHRASE"
+    },
+    {
+      "id": "empty-phrase-10",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "This highlights the importance of."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_EMPTY_PHRASE"
+    },
+    {
+      "id": "empty-phrase-11",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "Follow best practices."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_EMPTY_PHRASE"
+    },
+    {
+      "id": "empty-phrase-12",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "Check the vendor website."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_EMPTY_PHRASE"
+    },
+    {
+      "id": "empty-phrase-13",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "Check the vendor's website."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_EMPTY_PHRASE"
+    },
+    {
+      "id": "hypothetical-imagine",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/attack_steps/0/text",
+          "value": "imagine an attack."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_HYPOTHETICAL"
+    },
+    {
+      "id": "hypothetical-imagine-uppercase",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/attack_steps/0/text",
+          "value": "IMAGINE an attack."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_HYPOTHETICAL"
+    },
+    {
+      "id": "hypothetical-imagined",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/attack_steps/0/text",
+          "value": "imagined an attack."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_HYPOTHETICAL"
+    },
+    {
+      "id": "hypothetical-imagining",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/attack_steps/0/text",
+          "value": "imagining an attack."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_HYPOTHETICAL"
+    },
+    {
+      "id": "hypothetical-illustration",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/attack_steps/0/text",
+          "value": "Illustration: an attack."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_HYPOTHETICAL"
+    },
+    {
+      "id": "supplier-word",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "A supplier can provide an update."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_SUPPLIER"
+    },
+    {
+      "id": "empty-headline",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/headline_hook",
+          "value": "A vulnerability in Xen Orchestra"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_HEADLINE"
+    },
+    {
+      "id": "dek-three-sentences",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "An issue exists. It matters. It affects access."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_DEK"
+    },
+    {
+      "id": "according-every-sentence",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "According to the source, access is exposed. According to the source, an update exists."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_REPEATED_ATTRIBUTION"
+    },
+    {
+      "id": "unknown-world-claim",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/unknowns/0",
+          "value": "The sources do not say how many sites were affected. No sites were affected."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_UNKNOWN_WORLD_ASSERTION"
+    },
+    {
+      "id": "first-phrase-not-timely",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/what_happened/0",
+          "value": "This article describes the information in the sources [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "STYLE_NOW"
+    },
+    {
+      "id": "citation-unknown",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "An exposed console can give attackers control [19]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "CITATION_UNKNOWN"
+    },
+    {
+      "id": "citation-zero",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "An exposed console can give attackers control [0]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "CITATION_SYNTAX"
+    },
+    {
+      "id": "citation-leading-zero",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "An exposed console can give attackers control [01]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "CITATION_SYNTAX"
+    },
+    {
+      "id": "citation-nested",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "An exposed console can give attackers control [[2]]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "CITATION_SYNTAX"
+    },
+    {
+      "id": "cover-inline-marker",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/cover/hook",
+          "value": "Hosts at risk [2]"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "COVER_CITATION_IN_TEXT"
+    },
+    {
+      "id": "html-in-text",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "<b>synthetic</b>"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FIELD_TEXT_INVALID"
+    },
+    {
+      "id": "newline-in-leaf",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "Line one\nLine two"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FIELD_TEXT_INVALID"
+    },
+    {
+      "id": "context-forbidden-1",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "REJECT",
+      "code": "CONTEXT_SCOPE_DENIED",
+      "field": "/affected_table/0/fixed",
+      "claim": "fix",
+      "role": "cyberdat_context",
+      "context_field": "about"
+    },
+    {
+      "id": "context-forbidden-2",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "REJECT",
+      "code": "CONTEXT_SCOPE_DENIED",
+      "field": "/affected_table/0/vulnerable",
+      "claim": "affected_versions",
+      "role": "cyberdat_context",
+      "context_field": "about"
+    },
+    {
+      "id": "context-forbidden-3",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "REJECT",
+      "code": "CONTEXT_SCOPE_DENIED",
+      "field": "/key_facts/fixed_in/0",
+      "claim": "fix",
+      "role": "cyberdat_context",
+      "context_field": "about"
+    },
+    {
+      "id": "context-forbidden-4",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "REJECT",
+      "code": "CONTEXT_SCOPE_DENIED",
+      "field": "/key_facts/impact",
+      "claim": "impact",
+      "role": "cyberdat_context",
+      "context_field": "about"
+    },
+    {
+      "id": "context-forbidden-5",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "REJECT",
+      "code": "CONTEXT_SCOPE_DENIED",
+      "field": "/key_facts/status",
+      "claim": "exploitation",
+      "role": "cyberdat_context",
+      "context_field": "about"
+    },
+    {
+      "id": "context-forbidden-6",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "REJECT",
+      "code": "CONTEXT_SCOPE_DENIED",
+      "field": "/attack_steps/0/text",
+      "claim": "attack_mechanism",
+      "role": "cyberdat_context",
+      "context_field": "about"
+    },
+    {
+      "id": "context-forbidden-7",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "REJECT",
+      "code": "CONTEXT_SCOPE_DENIED",
+      "field": "/key_facts/cwe/0",
+      "claim": "cwe_identity",
+      "role": "cyberdat_context",
+      "context_field": "about"
+    },
+    {
+      "id": "context-allowed-1",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "PASS",
+      "code": null,
+      "field": "/about_product",
+      "claim": "product_context",
+      "role": "cyberdat_context",
+      "context_field": "about"
+    },
+    {
+      "id": "context-allowed-2",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "PASS",
+      "code": null,
+      "field": "/how_to_check/0/text",
+      "claim": "how_to_check",
+      "role": "cyberdat_context",
+      "context_field": "check_version"
+    },
+    {
+      "id": "context-allowed-3",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "PASS",
+      "code": null,
+      "field": "/how_to_check/0/text",
+      "claim": "how_to_check",
+      "role": "cyberdat_context",
+      "context_field": "check_exposure"
+    },
+    {
+      "id": "context-allowed-4",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "PASS",
+      "code": null,
+      "field": "/how_to_check/1/text",
+      "claim": "how_to_check",
+      "role": "cyberdat_context",
+      "context_field": "after_patching"
+    },
+    {
+      "id": "context-allowed-5",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "PASS",
+      "code": null,
+      "field": "/cover/scene_lines/0",
+      "claim": "product_context",
+      "role": "cyberdat_context",
+      "context_field": "why_it_matters"
+    },
+    {
+      "id": "context-allowed-6",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "PASS",
+      "code": null,
+      "field": "/key_facts/product",
+      "claim": "product_context",
+      "role": "cyberdat_context",
+      "context_field": "about"
+    },
+    {
+      "id": "attribution-role-1",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE",
+      "role": "other_official",
+      "field": "/what_happened/0",
+      "claim": "exploitation"
+    },
+    {
+      "id": "attribution-role-2",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE",
+      "role": "nvd",
+      "field": "/what_happened/0",
+      "claim": "affected_versions"
+    },
+    {
+      "id": "attribution-role-3",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "REJECT",
+      "code": "CONTEXT_SCOPE_DENIED",
+      "role": "cyberdat_context",
+      "field": "/what_happened/0",
+      "claim": "fix"
+    },
+    {
+      "id": "attribution-role-4",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE",
+      "role": "vendor_advisory",
+      "field": "/what_happened/0",
+      "claim": "exploitation"
+    },
+    {
+      "id": "attribution-role-5",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "PASS",
+      "code": null,
+      "role": "vendor_advisory",
+      "field": "/what_happened/0",
+      "claim": "fix"
+    },
+    {
+      "id": "attribution-role-6",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "PASS",
+      "code": null,
+      "role": "nvd",
+      "field": "/what_happened/0",
+      "claim": "vulnerability_description"
+    },
+    {
+      "id": "attribution-role-7",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "PASS",
+      "code": null,
+      "role": "cisa_kev",
+      "field": "/what_happened/0",
+      "claim": "exploitation"
+    },
+    {
+      "id": "attribution-role-8",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "expect": "PASS",
+      "code": null,
+      "role": "vendor_advisory",
+      "field": "/what_happened/0",
+      "claim": "attack_mechanism"
+    },
+    {
+      "id": "unknown-cover-hint",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/cover/template_hint",
+          "value": "cloud"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "COVER_HINT_UNSUPPORTED"
+    },
+    {
+      "id": "table-invented-version",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/affected_table/0/fixed",
+          "value": "9.9.9"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "AFFECTED_ROW_NOT_LITERAL"
+    },
+    {
+      "id": "table-invented-component",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/affected_table/0/component",
+          "value": "Different service"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "AFFECTED_ROW_NOT_LITERAL"
+    },
+    {
+      "id": "fixed-summary-invented",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/key_facts/fixed_in/0",
+          "value": "9.9.9"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FIX_SUMMARY_NOT_LITERAL"
+    },
+    {
+      "id": "step-unknown-support",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/attack_steps/0/support_id",
+          "value": "ATTACK-NOT-IN-EVIDENCE"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "SUPPORT_UNKNOWN"
+    },
+    {
+      "id": "check-unknown-support",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/how_to_check/0/support_id",
+          "value": "CHECK-NOT-IN-EVIDENCE"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "SUPPORT_UNKNOWN"
+    },
+    {
+      "id": "action-unknown-support",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/what_to_do/0/support_id",
+          "value": "ACTION-NOT-IN-EVIDENCE"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "SUPPORT_UNKNOWN"
+    },
+    {
+      "id": "context-content-tamper",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/snapshot/sources/3/fragments/0/text",
+          "value": "Changed owner text."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "CONTEXT_INTEGRITY"
+    },
+    {
+      "id": "context-hash-tamper",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/snapshot/sources/3/context_provenance/file_sha256",
+          "value": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "CONTEXT_INTEGRITY"
+    },
+    {
+      "id": "context-wrong-product",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/snapshot/article_support/context_key",
+          "value": "azure-api-management"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "CONTEXT_PRODUCT_MISMATCH"
+    },
+    {
+      "id": "source-markers-not-quantities",
+      "kind": "document",
+      "base": "explained",
+      "patch": [],
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "cloud-template-bounded",
+      "kind": "document",
+      "base": "brief",
+      "patch": [],
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "cloud-no-invented-action",
+      "kind": "document",
+      "base": "brief",
+      "patch": [
+        {
+          "path": "/document/what_to_do",
+          "value": [
+            {
+              "kind": "action",
+              "support_id": "NEW",
+              "text": "Restart the service [2]."
+            }
+          ]
+        },
+        {
+          "path": "/document/attributions",
+          "value": [
+            {
+              "field": "/headline_hook",
+              "claim": "impact",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E30"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/dek",
+              "claim": "impact",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E30"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/dek",
+              "claim": "exploitation",
+              "source_id": "S1",
+              "fragment_ids": [
+                "E10"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/tldr/0",
+              "claim": "impact",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E30"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/tldr/0",
+              "claim": "exploitation",
+              "source_id": "S1",
+              "fragment_ids": [
+                "E10"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/tldr/1",
+              "claim": "impact",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E30"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/tldr/2",
+              "claim": "source_limit",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": "U1"
+            },
+            {
+              "field": "/key_facts/cve",
+              "claim": "cve_identity",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E30"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/key_facts/product",
+              "claim": "product_context",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E30"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/key_facts/impact",
+              "claim": "impact",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E30"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/key_facts/cwe/0",
+              "claim": "cwe_identity",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E30"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0",
+              "claim": "impact",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E30"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0",
+              "claim": "exploitation",
+              "source_id": "S1",
+              "fragment_ids": [
+                "E10"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_to_check/0/text",
+              "claim": "how_to_check",
+              "source_id": "S4",
+              "fragment_ids": [
+                "E42"
+              ],
+              "marker": 4,
+              "support_id": "HC1"
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "source_limit",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": "U1"
+            },
+            {
+              "field": "/unknowns/0",
+              "claim": "source_limit",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": "U1"
+            },
+            {
+              "field": "/about_product",
+              "claim": "product_context",
+              "source_id": "S4",
+              "fragment_ids": [
+                "E40"
+              ],
+              "marker": 4,
+              "support_id": null
+            },
+            {
+              "field": "/cover/hook",
+              "claim": "impact",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E30"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/cover/scene_lines/0",
+              "claim": "product_context",
+              "source_id": "S4",
+              "fragment_ids": [
+                "E40"
+              ],
+              "marker": 4,
+              "support_id": null
+            },
+            {
+              "field": "/cover/scene_lines/1",
+              "claim": "source_limit",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": "U1"
+            },
+            {
+              "field": "/key_facts/status",
+              "claim": "exploitation",
+              "source_id": "S1",
+              "fragment_ids": [
+                "E10"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "REJECT",
+      "code": "CLOUD_ACTION_UNSUPPORTED"
+    },
+    {
+      "id": "explained-gate-without-step-evidence",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/snapshot/article_support/attack_step_support",
+          "value": []
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FORMAT_GATE"
+    },
+    {
+      "id": "mixed-ledger-context-location-for-row",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/fact_bindings/5/location_index",
+          "value": 4
+        }
+      ],
+      "expect": "REJECT",
+      "code": "UNBOUND_FACT"
+    },
+    {
+      "id": "new-fact-in-field-0",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/headline_hook",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-1",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/dek",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-2",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/tldr/0",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-3",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/tldr/1",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-4",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/tldr/2",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-7",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/key_facts/impact",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-11",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/what_happened/0",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-12",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/what_happened/1",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-13",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/attack_steps/0/title",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-14",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/attack_steps/0/text",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-15",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/attack_steps/1/title",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-16",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/attack_steps/1/text",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-17",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/attack_steps/2/title",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-18",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/attack_steps/2/text",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-25",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/how_to_check/0/text",
+          "value": "An issue can expose 987654 sites"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-26",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/how_to_check/1/text",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-27",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/what_to_do/0/text",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-28",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/what_to_do/1/text",
+          "value": "An issue can expose 987654 sites [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-29",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/unknowns/0",
+          "value": "The sources do not say whether 987654 sites were affected [2]."
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-30",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/about_product",
+          "value": "An issue can expose 987654 sites"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-31",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/cover/hook",
+          "value": "Expose 987654 hosts"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-32",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/cover/scene_lines/0",
+          "value": "Expose 987654 hosts"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "new-fact-in-field-33",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/cover/scene_lines/1",
+          "value": "Expose 987654 hosts"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "context-protected-version",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "field": "/about_product",
+      "claim": "product_context",
+      "context_field": "about",
+      "role": "cyberdat_context",
+      "fact_kind": "version",
+      "expect": "REJECT",
+      "code": "CONTEXT_SCOPE_DENIED"
+    },
+    {
+      "id": "context-protected-cve",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "field": "/about_product",
+      "claim": "product_context",
+      "context_field": "about",
+      "role": "cyberdat_context",
+      "fact_kind": "cve",
+      "expect": "REJECT",
+      "code": "CONTEXT_SCOPE_DENIED"
+    },
+    {
+      "id": "context-protected-cwe",
+      "kind": "role",
+      "base": "explained",
+      "patch": [],
+      "field": "/about_product",
+      "claim": "product_context",
+      "context_field": "about",
+      "role": "cyberdat_context",
+      "fact_kind": "cwe",
+      "expect": "REJECT",
+      "code": "CONTEXT_SCOPE_DENIED"
+    },
+    {
+      "id": "card-wrong-target",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/key_facts/cve",
+          "value": "CVE-2026-99999"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "TARGET_MISMATCH"
+    },
+    {
+      "id": "card-hides-kev",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/key_facts/status",
+          "value": "unknown"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "KEY_FACT_STATUS_MISMATCH"
+    },
+    {
+      "id": "card-wrong-product",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/key_facts/product",
+          "value": "Different console"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "KEY_FACT_PRODUCT_MISMATCH"
+    },
+    {
+      "id": "card-hides-cwe",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/key_facts/cwe",
+          "value": []
+        }
+      ],
+      "expect": "REJECT",
+      "code": "KEY_FACT_CWE_MISMATCH"
+    },
+    {
+      "id": "citation-then-name-ascii",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/what_happened/1",
+          "value": "The console [2] can expose Xen Orchestra hosts [2]."
+        },
+        {
+          "path": "/document/fact_bindings",
+          "value": [
+            {
+              "field": "/key_facts/cve",
+              "start": 0,
+              "end": 14,
+              "fact_id": "F2",
+              "location_index": 1
+            },
+            {
+              "field": "/key_facts/product",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 3
+            },
+            {
+              "field": "/key_facts/fixed_in/0",
+              "start": 0,
+              "end": 5,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/key_facts/fixed_in/1",
+              "start": 0,
+              "end": 6,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/key_facts/cwe/0",
+              "start": 0,
+              "end": 7,
+              "fact_id": "F6",
+              "location_index": 0
+            },
+            {
+              "field": "/what_happened/1",
+              "start": 27,
+              "end": 40,
+              "fact_id": "F3",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/0/component",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 1
+            },
+            {
+              "field": "/affected_table/0/vulnerable",
+              "start": 7,
+              "end": 12,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/0/fixed",
+              "start": 0,
+              "end": 5,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/1/component",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 1
+            },
+            {
+              "field": "/affected_table/1/vulnerable",
+              "start": 7,
+              "end": 13,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/1/fixed",
+              "start": 0,
+              "end": 6,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/how_to_check/0/text",
+              "start": 19,
+              "end": 24,
+              "fact_id": "F16",
+              "location_index": 0
+            },
+            {
+              "field": "/about_product",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 4
+            },
+            {
+              "field": "/about_product",
+              "start": 52,
+              "end": 58,
+              "fact_id": "F10",
+              "location_index": 0
+            },
+            {
+              "field": "/about_product",
+              "start": 79,
+              "end": 84,
+              "fact_id": "F11",
+              "location_index": 0
+            }
+          ]
+        }
+      ],
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "citation-then-name-ascii-wrong-offset",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/what_happened/1",
+          "value": "The console [2] can expose Xen Orchestra hosts [2]."
+        },
+        {
+          "path": "/document/fact_bindings",
+          "value": [
+            {
+              "field": "/key_facts/cve",
+              "start": 0,
+              "end": 14,
+              "fact_id": "F2",
+              "location_index": 1
+            },
+            {
+              "field": "/key_facts/product",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 3
+            },
+            {
+              "field": "/key_facts/fixed_in/0",
+              "start": 0,
+              "end": 5,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/key_facts/fixed_in/1",
+              "start": 0,
+              "end": 6,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/key_facts/cwe/0",
+              "start": 0,
+              "end": 7,
+              "fact_id": "F6",
+              "location_index": 0
+            },
+            {
+              "field": "/what_happened/1",
+              "start": 25,
+              "end": 38,
+              "fact_id": "F3",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/0/component",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 1
+            },
+            {
+              "field": "/affected_table/0/vulnerable",
+              "start": 7,
+              "end": 12,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/0/fixed",
+              "start": 0,
+              "end": 5,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/1/component",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 1
+            },
+            {
+              "field": "/affected_table/1/vulnerable",
+              "start": 7,
+              "end": 13,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/1/fixed",
+              "start": 0,
+              "end": 6,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/how_to_check/0/text",
+              "start": 19,
+              "end": 24,
+              "fact_id": "F16",
+              "location_index": 0
+            },
+            {
+              "field": "/about_product",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 4
+            },
+            {
+              "field": "/about_product",
+              "start": 52,
+              "end": 58,
+              "fact_id": "F10",
+              "location_index": 0
+            },
+            {
+              "field": "/about_product",
+              "start": 79,
+              "end": 84,
+              "fact_id": "F11",
+              "location_index": 0
+            }
+          ]
+        }
+      ],
+      "expect": "REJECT",
+      "code": "UNBOUND_FACT"
+    },
+    {
+      "id": "citation-then-name-astral",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/what_happened/1",
+          "value": "The console 😀 [2] can expose Xen Orchestra hosts [2]."
+        },
+        {
+          "path": "/document/fact_bindings",
+          "value": [
+            {
+              "field": "/key_facts/cve",
+              "start": 0,
+              "end": 14,
+              "fact_id": "F2",
+              "location_index": 1
+            },
+            {
+              "field": "/key_facts/product",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 3
+            },
+            {
+              "field": "/key_facts/fixed_in/0",
+              "start": 0,
+              "end": 5,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/key_facts/fixed_in/1",
+              "start": 0,
+              "end": 6,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/key_facts/cwe/0",
+              "start": 0,
+              "end": 7,
+              "fact_id": "F6",
+              "location_index": 0
+            },
+            {
+              "field": "/what_happened/1",
+              "start": 29,
+              "end": 42,
+              "fact_id": "F3",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/0/component",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 1
+            },
+            {
+              "field": "/affected_table/0/vulnerable",
+              "start": 7,
+              "end": 12,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/0/fixed",
+              "start": 0,
+              "end": 5,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/1/component",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 1
+            },
+            {
+              "field": "/affected_table/1/vulnerable",
+              "start": 7,
+              "end": 13,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/1/fixed",
+              "start": 0,
+              "end": 6,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/how_to_check/0/text",
+              "start": 19,
+              "end": 24,
+              "fact_id": "F16",
+              "location_index": 0
+            },
+            {
+              "field": "/about_product",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 4
+            },
+            {
+              "field": "/about_product",
+              "start": 52,
+              "end": 58,
+              "fact_id": "F10",
+              "location_index": 0
+            },
+            {
+              "field": "/about_product",
+              "start": 79,
+              "end": 84,
+              "fact_id": "F11",
+              "location_index": 0
+            }
+          ]
+        }
+      ],
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "citation-then-name-astral-wrong-offset",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/what_happened/1",
+          "value": "The console 😀 [2] can expose Xen Orchestra hosts [2]."
+        },
+        {
+          "path": "/document/fact_bindings",
+          "value": [
+            {
+              "field": "/key_facts/cve",
+              "start": 0,
+              "end": 14,
+              "fact_id": "F2",
+              "location_index": 1
+            },
+            {
+              "field": "/key_facts/product",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 3
+            },
+            {
+              "field": "/key_facts/fixed_in/0",
+              "start": 0,
+              "end": 5,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/key_facts/fixed_in/1",
+              "start": 0,
+              "end": 6,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/key_facts/cwe/0",
+              "start": 0,
+              "end": 7,
+              "fact_id": "F6",
+              "location_index": 0
+            },
+            {
+              "field": "/what_happened/1",
+              "start": 30,
+              "end": 43,
+              "fact_id": "F3",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/0/component",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 1
+            },
+            {
+              "field": "/affected_table/0/vulnerable",
+              "start": 7,
+              "end": 12,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/0/fixed",
+              "start": 0,
+              "end": 5,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/1/component",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 1
+            },
+            {
+              "field": "/affected_table/1/vulnerable",
+              "start": 7,
+              "end": 13,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/1/fixed",
+              "start": 0,
+              "end": 6,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/how_to_check/0/text",
+              "start": 19,
+              "end": 24,
+              "fact_id": "F16",
+              "location_index": 0
+            },
+            {
+              "field": "/about_product",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 4
+            },
+            {
+              "field": "/about_product",
+              "start": 52,
+              "end": 58,
+              "fact_id": "F10",
+              "location_index": 0
+            },
+            {
+              "field": "/about_product",
+              "start": 79,
+              "end": 84,
+              "fact_id": "F11",
+              "location_index": 0
+            }
+          ]
+        }
+      ],
+      "expect": "REJECT",
+      "code": "UNBOUND_FACT"
+    },
+    {
+      "id": "context-unapproved-commit",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/snapshot/sources/3/context_provenance/git_commit",
+          "value": "0000000000000000000000000000000000000000"
+        }
+      ],
+      "expect": "REJECT",
+      "code": "CONTEXT_INTEGRITY"
+    },
+    {
+      "id": "card-hides-known-fixes",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/key_facts/fixed_in",
+          "value": null
+        },
+        {
+          "path": "/document/attributions",
+          "value": [
+            {
+              "field": "/headline_hook",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/dek",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/dek",
+              "claim": "exploitation",
+              "source_id": "S1",
+              "fragment_ids": [
+                "E10"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/tldr/0",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/tldr/0",
+              "claim": "exploitation",
+              "source_id": "S1",
+              "fragment_ids": [
+                "E10"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/tldr/1",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/tldr/2",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/key_facts/cve",
+              "claim": "cve_identity",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E30"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/key_facts/product",
+              "claim": "product_context",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E30"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/key_facts/impact",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/key_facts/cwe/0",
+              "claim": "cwe_identity",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E30"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0",
+              "claim": "exploitation",
+              "source_id": "S1",
+              "fragment_ids": [
+                "E10"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/attack_steps/0/title",
+              "claim": "attack_mechanism",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": "AT1"
+            },
+            {
+              "field": "/attack_steps/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": "AT1"
+            },
+            {
+              "field": "/attack_steps/1/title",
+              "claim": "attack_mechanism",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": "AT2"
+            },
+            {
+              "field": "/attack_steps/1/text",
+              "claim": "attack_mechanism",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": "AT2"
+            },
+            {
+              "field": "/attack_steps/2/title",
+              "claim": "attack_mechanism",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": "AT3"
+            },
+            {
+              "field": "/attack_steps/2/text",
+              "claim": "attack_mechanism",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": "AT3"
+            },
+            {
+              "field": "/affected_table/0/component",
+              "claim": "affected_versions",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": "AR1"
+            },
+            {
+              "field": "/affected_table/0/vulnerable",
+              "claim": "affected_versions",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": "AR1"
+            },
+            {
+              "field": "/affected_table/0/fixed",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": "AR1"
+            },
+            {
+              "field": "/affected_table/1/component",
+              "claim": "affected_versions",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": "AR2"
+            },
+            {
+              "field": "/affected_table/1/vulnerable",
+              "claim": "affected_versions",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": "AR2"
+            },
+            {
+              "field": "/affected_table/1/fixed",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": "AR2"
+            },
+            {
+              "field": "/how_to_check/0/text",
+              "claim": "how_to_check",
+              "source_id": "S4",
+              "fragment_ids": [
+                "E42"
+              ],
+              "marker": 4,
+              "support_id": "HC1"
+            },
+            {
+              "field": "/how_to_check/1/text",
+              "claim": "how_to_check",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E22"
+              ],
+              "marker": 2,
+              "support_id": "HC2"
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E22"
+              ],
+              "marker": 2,
+              "support_id": "AC1"
+            },
+            {
+              "field": "/what_to_do/1/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E22"
+              ],
+              "marker": 2,
+              "support_id": "AC2"
+            },
+            {
+              "field": "/unknowns/0",
+              "claim": "source_limit",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20",
+                "E21",
+                "E22"
+              ],
+              "marker": 2,
+              "support_id": "U1"
+            },
+            {
+              "field": "/unknowns/0",
+              "claim": "exploitation",
+              "source_id": "S1",
+              "fragment_ids": [
+                "E10"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/about_product",
+              "claim": "product_context",
+              "source_id": "S4",
+              "fragment_ids": [
+                "E40"
+              ],
+              "marker": 4,
+              "support_id": null
+            },
+            {
+              "field": "/cover/hook",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/cover/scene_lines/0",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/cover/scene_lines/1",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/key_facts/status",
+              "claim": "exploitation",
+              "source_id": "S1",
+              "fragment_ids": [
+                "E10"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        },
+        {
+          "path": "/document/fact_bindings",
+          "value": [
+            {
+              "field": "/key_facts/cve",
+              "start": 0,
+              "end": 14,
+              "fact_id": "F2",
+              "location_index": 1
+            },
+            {
+              "field": "/key_facts/product",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 3
+            },
+            {
+              "field": "/key_facts/cwe/0",
+              "start": 0,
+              "end": 7,
+              "fact_id": "F6",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/0/component",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 1
+            },
+            {
+              "field": "/affected_table/0/vulnerable",
+              "start": 7,
+              "end": 12,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/0/fixed",
+              "start": 0,
+              "end": 5,
+              "fact_id": "F4",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/1/component",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 1
+            },
+            {
+              "field": "/affected_table/1/vulnerable",
+              "start": 7,
+              "end": 13,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/affected_table/1/fixed",
+              "start": 0,
+              "end": 6,
+              "fact_id": "F5",
+              "location_index": 0
+            },
+            {
+              "field": "/how_to_check/0/text",
+              "start": 19,
+              "end": 24,
+              "fact_id": "F16",
+              "location_index": 0
+            },
+            {
+              "field": "/about_product",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 4
+            },
+            {
+              "field": "/about_product",
+              "start": 52,
+              "end": 58,
+              "fact_id": "F10",
+              "location_index": 0
+            },
+            {
+              "field": "/about_product",
+              "start": 79,
+              "end": 84,
+              "fact_id": "F11",
+              "location_index": 0
+            }
+          ]
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FIX_SUMMARY_NOT_LITERAL"
+    },
+    {
+      "id": "card-duplicates-fixes",
+      "kind": "document",
+      "base": "explained",
+      "patch": [
+        {
+          "path": "/document/key_facts/fixed_in",
+          "value": [
+            "6.9.2",
+            "6.9.2",
+            "6.10.1"
+          ]
+        },
+        {
+          "path": "/document/attributions",
+          "value": [
+            {
+              "field": "/headline_hook",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/dek",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/dek",
+              "claim": "exploitation",
+              "source_id": "S1",
+              "fragment_ids": [
+                "E10"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/tldr/0",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/tldr/0",
+              "claim": "exploitation",
+              "source_id": "S1",
+              "fragment_ids": [
+                "E10"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/tldr/1",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/tldr/2",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/key_facts/cve",
+              "claim": "cve_identity",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E30"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/key_facts/product",
+              "claim": "product_context",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E30"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/key_facts/impact",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/key_facts/fixed_in/0",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": "AR1"
+            },
+            {
+              "field": "/key_facts/fixed_in/1",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": "AR2"
+            },
+            {
+              "field": "/key_facts/cwe/0",
+              "claim": "cwe_identity",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E30"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0",
+              "claim": "exploitation",
+              "source_id": "S1",
+              "fragment_ids": [
+                "E10"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/attack_steps/0/title",
+              "claim": "attack_mechanism",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": "AT1"
+            },
+            {
+              "field": "/attack_steps/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": "AT1"
+            },
+            {
+              "field": "/attack_steps/1/title",
+              "claim": "attack_mechanism",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": "AT2"
+            },
+            {
+              "field": "/attack_steps/1/text",
+              "claim": "attack_mechanism",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": "AT2"
+            },
+            {
+              "field": "/attack_steps/2/title",
+              "claim": "attack_mechanism",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": "AT3"
+            },
+            {
+              "field": "/attack_steps/2/text",
+              "claim": "attack_mechanism",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": "AT3"
+            },
+            {
+              "field": "/affected_table/0/component",
+              "claim": "affected_versions",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": "AR1"
+            },
+            {
+              "field": "/affected_table/0/vulnerable",
+              "claim": "affected_versions",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": "AR1"
+            },
+            {
+              "field": "/affected_table/0/fixed",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": "AR1"
+            },
+            {
+              "field": "/affected_table/1/component",
+              "claim": "affected_versions",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": "AR2"
+            },
+            {
+              "field": "/affected_table/1/vulnerable",
+              "claim": "affected_versions",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": "AR2"
+            },
+            {
+              "field": "/affected_table/1/fixed",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": "AR2"
+            },
+            {
+              "field": "/how_to_check/0/text",
+              "claim": "how_to_check",
+              "source_id": "S4",
+              "fragment_ids": [
+                "E42"
+              ],
+              "marker": 4,
+              "support_id": "HC1"
+            },
+            {
+              "field": "/how_to_check/1/text",
+              "claim": "how_to_check",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E22"
+              ],
+              "marker": 2,
+              "support_id": "HC2"
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E22"
+              ],
+              "marker": 2,
+              "support_id": "AC1"
+            },
+            {
+              "field": "/what_to_do/1/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E22"
+              ],
+              "marker": 2,
+              "support_id": "AC2"
+            },
+            {
+              "field": "/unknowns/0",
+              "claim": "source_limit",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20",
+                "E21",
+                "E22"
+              ],
+              "marker": 2,
+              "support_id": "U1"
+            },
+            {
+              "field": "/unknowns/0",
+              "claim": "exploitation",
+              "source_id": "S1",
+              "fragment_ids": [
+                "E10"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/about_product",
+              "claim": "product_context",
+              "source_id": "S4",
+              "fragment_ids": [
+                "E40"
+              ],
+              "marker": 4,
+              "support_id": null
+            },
+            {
+              "field": "/cover/hook",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/cover/scene_lines/0",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/cover/scene_lines/1",
+              "claim": "impact",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E20"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/key_facts/status",
+              "claim": "exploitation",
+              "source_id": "S1",
+              "fragment_ids": [
+                "E10"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/key_facts/fixed_in/2",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": "AR2"
+            }
+          ]
+        }
+      ],
+      "expect": "REJECT",
+      "code": "FIX_SUMMARY_NOT_LITERAL"
+    }
+  ]
+}
