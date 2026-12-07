@@ -177,8 +177,14 @@ final class CDCA_C2_Facts {
         }
         return $out;
     }
+    /** List syntax is recognized before LF folding; code-point lengths never change. */
+    private static function listSource(string $raw): string {
+        return preg_replace_callback('/^[ \t]*(?:[-*] |[1-9][0-9]*\. )/m',static fn($m)=>'.'.str_repeat(' ',mb_strlen($m[0])-1),$raw);
+    }
     public function scan(string $raw,array $ledger,bool $defer=false): array {
-        CDCA_C2_Unicode::assertText($raw);[$s,$map]=CDCA_C2_Unicode::comparison($raw);$this->collect=true;$this->failures=[];
+        // The lexical comparison grammar folds CR/LF; actual article fields are
+        // checked unchanged by checkDocument BEFORE entering this scanner.
+        CDCA_C2_Unicode::assertText(str_replace("\r",'',$raw));[$s,$map]=CDCA_C2_Unicode::comparison(self::listSource($raw));$this->collect=true;$this->failures=[];
         try{
             $spans=$this->numerical($s,$ledger);$spans=array_merge($spans,$this->names($s,$ledger,$spans));
             foreach(CDCA_C2_Unicode::chars($s) as $i=>$c){if(CDCA_C2_Unicode::category($c)[0]==='N'){$inside=false;foreach($spans as $p){if($p[0]<=$i&&$i<$p[1]){$inside=true;break;}}if(!$inside){$this->failure($i,new CDCA_C2_Error('UNSUPPORTED_FACT_FORMAT'));}}}
@@ -189,7 +195,7 @@ final class CDCA_C2_Facts {
     }
     /** Numeric facts only; names require separately reviewed, source-bound annotations. */
     public function discover(string $raw,array $reviewedHints=[]): array {
-        [$s,$map]=CDCA_C2_Unicode::comparison($raw);$out=[];
+        [$s,$map]=CDCA_C2_Unicode::comparison(self::listSource($raw));$out=[];
         foreach($this->numerical($s,$reviewedHints,true) as [$a,$b,$kind,$ids,$value]){$out[]=['start'=>$map[$a][0],'end'=>$map[$b-1][1],'kind'=>$kind,'canonical'=>$value];}
         return $out;
     }

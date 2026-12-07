@@ -22,10 +22,16 @@ function cdca_preview_meta_caps($caps,$cap,$user_id,$args){
 function cdca_preview_linked($store,$job_id){
  return $store->db->get_results($store->db->prepare("SELECT DISTINCT p.ID,p.post_status,p.post_type FROM {$store->db->posts} p JOIN {$store->db->postmeta} m ON m.post_id=p.ID WHERE m.meta_key='_cdca_c2_job_id' AND m.meta_value=%s ORDER BY p.ID LIMIT 2",(string)$job_id),ARRAY_A);
 }
+/** Render only stored, validated source URLs; never model HTML or new requests. */
+function cdca_preview_attribution_links($document,$snapshot,$field){
+ $sources=[];foreach($snapshot['sources'] as $s){$sources[$s['id']]=$s;}$links=[];
+ foreach($document['attributions']??[] as $a){if(($a['field']??'')!==$field||!isset($sources[$a['source_id']??''])){continue;}$s=$sources[$a['source_id']];$url=esc_url($s['url'],['https']);if($url!==''){$links[$s['id']]='<a href="'.$url.'" rel="noopener noreferrer">'.cdca_preview_text($s['title']).'</a>';}}
+ return $links?'<p class="cdca-source-attribution">Sources: '.implode(' · ',$links).'</p>':'';
+}
 function cdca_preview_content($document,$snapshot){
- $html='<p class="cdca-ai-draft-warning"><strong>AI-assisted draft — not reviewed</strong></p><p>'.nl2br(cdca_preview_text($document['summary'])).'</p>';
- $labels=['confirmed_facts'=>'Confirmed facts','technical_analysis'=>'Technical analysis','recommendations'=>'Recommendations','uncertainties'=>'Uncertainties'];
- foreach($document['sections'] as $section){cdca_need(isset($labels[$section['id']]),'preview_section');$html.='<h2>'.$labels[$section['id']].'</h2><p>'.nl2br(cdca_preview_text($section['body'])).'</p>';}
+ $html='<p class="cdca-ai-draft-warning"><strong>AI-assisted draft — not reviewed</strong></p><p>'.nl2br(cdca_preview_text($document['summary'])).'</p>'.cdca_preview_attribution_links($document,$snapshot,'/summary');
+ $labels=['confirmed_facts'=>'Confirmed facts','technical_analysis'=>'Technical analysis','recommendations'=>'Recommendations','uncertainties'=>'Uncertainties','what_happened'=>'What happened','in_practice'=>'In practice — illustration','who_is_affected'=>'Who is affected','what_to_do'=>'What to do'];
+ foreach($document['sections'] as $index=>$section){cdca_need(isset($labels[$section['id']]),'preview_section');$html.='<h2>'.$labels[$section['id']].'</h2><p>'.nl2br(cdca_preview_text($section['body'])).'</p>'.cdca_preview_attribution_links($document,$snapshot,'/sections/'.$index.'/body');}
  $sources=[];foreach($snapshot['sources'] as $source){$sources[$source['id']]=$source;}
  $html.='<h2>Sources</h2><ol>';
  foreach($document['sources'] as $reference){

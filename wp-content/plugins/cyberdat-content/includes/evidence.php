@@ -49,6 +49,7 @@ function cdca_source_record($row,$n) {
   'priority_reasons'=>isset($row['reasons'])?json_decode($row['reasons'],true):null,'content_type'=>$v['content_type']??null,'stream'=>$row['stream']??$v['stream']??null,'cves'=>$v['cve_ids']??[],
   'cwe'=>$v['cwe']??null,'cvss'=>$v['assessment']??null,'cvss_assessments'=>$v['assessments']??null,'severity'=>$row['severity']??null,
   'active'=>isset($row['active'])?(bool)$row['active']:null,'kev_confirmed'=>isset($row['kev_confirmed'])?((bool)$row['kev_confirmed']&&(($row['source']??'')!=='kev'||(bool)($row['active']??false))):($v['kev_confirmed']??null),
+  'notes_links'=>cdca_notes_links($v['cisa_original']['notes']??''),
   'references'=>array_values(array_filter(array_map('cdca_public_url',$v['references']??[]))),
   'content'=>['level'=>$level,'content_available'=>$text!=='','content_truncated'=>$clipped,'content_source_url'=>$url,'content_fetched_at'=>$row['last_seen']??null,'content_hash'=>hash('sha256',$text),'extraction_method'=>'research_feed_projection','extraction_status'=>$text===''?'no_content':'available','license_or_usage_notes'=>null,'limitations'=>['Collector summary/abstract; full article completeness not established.','Historical truncation and original receipt time are not fully recorded.']],
   'provenance'=>['storage'=>'cdra_items.payload + cdra_discovery.metadata','research_item_id'=>(int)$row['id'],'research_content_hash'=>$row['content_hash'],'fields'=>[]]];
@@ -95,4 +96,10 @@ function cdca_sufficiency($e,$template) {
   if(!$full){$missing[]='Complete relevant technical text, not merely a feed summary/abstract.';}
  }
  return ['schema'=>'cyberdat-evidence-gate/1','template'=>$template,'status'=>$status,'allowed_format'=>$format,'deep_analysis_allowed'=>false,'generation_allowed'=>$status==='sufficient','missing_fields'=>$missing,'reasons'=>['Deterministic evidence availability gate, not truth verification.','Sources may repeat the same publisher claim; independence is not assumed.'],'human_review_required'=>true];
+}
+
+/** References remain URLs, never a fetched/admitted source or ledger authority. */
+function cdca_notes_links($notes){
+ if(!is_string($notes)){return [];}preg_match_all('~https://[^\s<>"\x27]+~u',$notes,$matches);$out=[];
+ foreach($matches[0] as $url){$url=rtrim($url,'.,;)');if(cdca_public_url($url)!==null){$out[]=$url;}}return array_values(array_unique($out));
 }

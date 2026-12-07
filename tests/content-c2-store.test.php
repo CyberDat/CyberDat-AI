@@ -3,7 +3,8 @@ declare(strict_types=1);
 define('ABSPATH','/isolated-content-c2/');define('ARRAY_A','ARRAY_A');define('CDCA_C2_ISOLATED_TEST',true);
 require __DIR__.'/lib/content-c2-isolated-db.php';
 $p=__DIR__.'/../wp-content/plugins/cyberdat-content';
-require $p.'/includes/contracts.php';require $p.'/includes/store.php';
+require $p.'/includes/contracts.php';require $p.'/includes/evidence.php';
+function cdca_job_brief($j){return json_decode($j['brief'],true,32,JSON_THROW_ON_ERROR);}require $p.'/includes/store.php';
 foreach(['error','json','unicode','schema','facts','config','snapshot','result','store','api'] as $m){require $p.'/includes/c2/'.$m.'.php';}
 $cycle=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/examples.cycle.json'));
 $db=new C2_Test_DB();$prefix='c2fixture_';$now=strtotime('2026-11-28T15:00:45Z');$uuidCounter=1000;
@@ -16,7 +17,7 @@ foreach($tables as $t){$db->query('DROP TABLE IF EXISTS '.$prefix.$t);}
 foreach(array_merge(CDCA_Store::schemas($prefix,$db->get_charset_collate()),CDCA_C2_Store::c2Schemas($prefix,$db->get_charset_collate())) as $ddl){if($db->query($ddl)===false){throw new RuntimeException('Test schema setup failed.');}}
 $db->insert($prefix.'c2_control',['id'=>1,'mode'=>'running','revision'=>1,'updated'=>$now]);
 $key=$uuid();$token=str_repeat('a',64);$s->operatorIssue('test-worker',$key,hash('sha256',$token),'isolated-test');
-$headers=['x-cyberdat-worker-id'=>'test-worker','x-cyberdat-key-id'=>$key,'x-cyberdat-worker-token'=>$token,'content-type'=>'application/json; charset=utf-8','accept'=>'application/json','accept-encoding'=>'identity','content-encoding'=>'','x-cyberdat-protocol'=>'2.0'];
+$headers=['x-cyberdat-worker-id'=>'test-worker','x-cyberdat-key-id'=>$key,'x-cyberdat-worker-token'=>$token,'content-type'=>'application/json; charset=utf-8','accept'=>'application/json','accept-encoding'=>'identity','content-encoding'=>'','x-cyberdat-protocol'=>'2.1'];
 $rows=[];
 function check($name,$ok){global $rows;$rows[]=['id'=>$name,'pass'=>(bool)$ok];if(!$ok){throw new RuntimeException('FAIL '.$name);}}
 function cp($v){return unserialize(serialize($v));}
@@ -61,7 +62,7 @@ try{
  $id2=addJob();$s->operatorMode('paused');check('pause-no-claim',claim()[1]['body']->job===null);$s->operatorMode('running');[, $o]=claim();$job=$o['body']->job;
  $s->operatorMode('draining');$hb->identity=identity($job);$hb->request_id=$uuid();$o=callC2('heartbeat',$hb);check('drain-active-heartbeat',$o['status']===200&&$o['body']->control->stop_after_current===true);
  $fail=cp($cycle->complete); // Exact fail envelope, independent of any model text.
- $fail=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-fail-request/2.0','protocol'=>'2.0','request_id'=>$uuid(),'failure_id'=>$uuid(),'identity'=>identity($job),'failure'=>['code'=>'MODEL_TIMEOUT','stage'=>'draft','retryable'=>true]]);
+ $fail=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-fail-request/2.1','protocol'=>'2.1','request_id'=>$uuid(),'failure_id'=>$uuid(),'identity'=>identity($job),'failure'=>['code'=>'MODEL_TIMEOUT','stage'=>'draft','retryable'=>true]]);
  $o=callC2('fail',$fail);check('failure-retry',$o['status']===200&&$o['body']->disposition==='retry_scheduled'&&strtotime($o['body']->next_attempt_at)===$now+120);
  $o=callC2('fail',$fail);check('fail-idempotency',$o['status']===200&&$o['body']->idempotent===true);
  check('drain-idle-stops',claim()[1]['body']->control->stop_after_current===true);$s->operatorMode('running');check('retry-delay',claim()[1]['body']->job===null);
@@ -92,6 +93,24 @@ try{
  $full=addJob();[, $o]=claim();$fail->identity=identity($o['body']->job);$fail->failure_id=$uuid();$fail->request_id=$uuid();$fail->failure->code='LOCAL_STORAGE_FULL';$o=callC2('fail',$fail);
  check('local-storage-blocks-worker',code(claim()[1])==='CAPACITY_UNAVAILABLE');check('blocked-worker-status-still-works',callC2('status',$cycle->status)['status']===200);$s->operatorUnblock('test-worker');check('operator-storage-unblock',claim()[1]['body']->job===null);freshWindow();
 
+ // The isolation flag alone must not bypass private audit/source checks.
+ $db->query("UPDATE {$prefix}jobs SET next_attempt=9999999999 WHERE status='queued'");
+ $realId=1+(int)$db->get_var('SELECT MAX(id) FROM '.$prefix.'jobs');$real=cp($cycle->claim_response->job->input);$real->job_id=$realId;
+ $legacy=['schema'=>'cyberdat-content-brief/2','synthetic_source'=>'kept original'];$manifest=['policy'=>'c2-evidence-scope/1','original_sha256'=>hash('sha256',cdca_json($legacy)),'selected'=>[],'excluded'=>[]];$audit=['manifest'=>$manifest,'original_input_json'=>cdca_json($legacy)];
+ $real->evidence_snapshot->sources[0]->url='https://nvd.nist.gov/vuln/detail/CVE-2026-12345';$real->evidence_snapshot->scope->audit_sha256=CDCA_C2_JSON::hash(CDCA_C2_JSON::object($manifest));$real->evidence_sha256=CDCA_C2_JSON::hash($real->evidence_snapshot);
+ $db->insert($prefix.'jobs',['id'=>$realId,'job_key'=>hash('sha256','actual-path-'.$realId),'topic_id'=>hash('sha256','actual-topic-'.$realId),'source_hash'=>hash('sha256','actual-source-'.$realId),'brief'=>cdca_json($legacy),'template'=>'news','status'=>'queued','is_test'=>0,'created'=>$now,'updated'=>$now]);
+ $db->breakOn="INSERT INTO `{$prefix}events`";$failed=false;try{$s->freeze($realId,$real,cdca_hash($legacy),'fixture-real-path',false,$audit);}catch(Throwable $e){$failed=true;}
+ check('scope-audit-freeze-rollback',$failed&&(int)$db->get_var("SELECT COUNT(*) FROM {$prefix}c2_snapshots WHERE job_id=$realId")===0&&(int)$db->get_var("SELECT COUNT(*) FROM {$prefix}c2_jobs WHERE job_id=$realId")===0&&(int)$s->read($realId)['attempts']===0);
+ $s->freeze($realId,$real,cdca_hash($legacy),'fixture-real-path',false,$audit);$frozen=$db->get_row("SELECT * FROM {$prefix}c2_snapshots WHERE job_id=$realId");$saved=json_decode($frozen['legacy_brief'],true);
+ check('scope-audit-private-persisted',isset($saved['c2_scope_audit'])&&!isset($saved['__c2_isolated_fixture'])&&!str_contains($frozen['input_json'],'synthetic_source'));
+ $s->freeze($realId,$real,cdca_hash($legacy),'fixture-real-path',false,$audit);check('scope-freeze-idempotent',(int)$db->get_var("SELECT COUNT(*) FROM {$prefix}c2_snapshots WHERE job_id=$realId")===1);
+ $saved['c2_scope_audit']['manifest']['excluded'][]=['reason'=>'synthetic tamper'];$db->update($prefix.'c2_snapshots',['legacy_brief'=>cdca_json($saved)],['job_id'=>$realId]);
+ freshWindow();check('scope-audit-tamper-before-lease',code(claim()[1])==='INPUT_CHANGED'&&(int)$s->read($realId)['attempts']===0);
+ $db->update($prefix.'c2_snapshots',['legacy_brief'=>$frozen['legacy_brief']],['job_id'=>$realId]);$db->update($prefix.'c2_jobs',['blocked'=>''],['job_id'=>$realId]);
+ [, $o]=claim();check('scope-audit-real-path-claim',$o['status']===200&&$o['body']->job->input->job_id===$realId);$realJob=$o['body']->job;
+ $fail->identity=identity($realJob);$fail->failure_id=$uuid();$fail->request_id=$uuid();$fail->failure->code='CANCELLED';callC2('fail',$fail);
+ check('scope-historical-snapshot-immutable',$db->get_row("SELECT input_json,legacy_brief FROM {$prefix}c2_snapshots WHERE job_id=$realId")===['input_json'=>$frozen['input_json'],'legacy_brief'=>$frozen['legacy_brief']]);
+ freshWindow();
  for($i=0;$i<20;$i++){$o=callC2('status',$cycle->status);check('rate-admission-'.$i,$o['status']===200);}$o=callC2('status',$cycle->status);check('rate21',$o['status']===429&&$o['headers']['Retry-After']==='60');
  freshWindow();for($i=0;$i<20;$i++){callC2('status','{');}check('invalid-json-counted',callC2('status',$cycle->status)['status']===429);freshWindow();
  $newKey=$uuid();$s->operatorIssue('test-worker',$newKey,hash('sha256',str_repeat('b',64)),'fixture');$keys=$db->get_results("SELECT * FROM {$prefix}c2_keys ORDER BY issued_at,key_id");check('rotation-24h',(int)$db->get_var($db->prepare("SELECT expires_at FROM {$prefix}c2_keys WHERE key_id=%s",$key))===$now+86400);

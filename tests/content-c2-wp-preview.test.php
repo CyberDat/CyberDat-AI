@@ -37,7 +37,7 @@ function previewFixture(int $id): void {
  $document['title']="Synthetic <script>alert('title')</script>";
  $payload="<script>globalThis.c2_preview_xss=1</script>\n<a href=\"javascript:alert(1)\">literal link</a>\n[c2_evil]\n[markdown](https://example.invalid/path)\nhttps://example.invalid/embed";
  $document['summary']=$payload;foreach($document['sections'] as &$section){$section['body']=$payload;}unset($section);
- $hash=CDCA_C2_JSON::hash(CDCA_C2_JSON::object($document));$quality=['input_sha256'=>CDCA_C2_JSON::hash($input),'evidence_sha256'=>$input->evidence_sha256,'server_checks'=>['facts_valid'=>true,'policy'=>'c2-facts/4']];
+ $hash=CDCA_C2_JSON::hash(CDCA_C2_JSON::object($document));$quality=['input_sha256'=>CDCA_C2_JSON::hash($input),'evidence_sha256'=>$input->evidence_sha256,'server_checks'=>['facts_valid'=>true,'policy'=>'c2-facts/5']];
  $wpdb->insert($store->p.'jobs',['id'=>$id,'job_key'=>hash('sha256','preview-job-'.$id),'topic_id'=>hash('sha256','preview-topic-'.$id),'research_item'=>0,'source_hash'=>hash('sha256','preview-source-'.$id),'brief'=>'{}','template'=>'news','status'=>'draft_ready','is_test'=>0,'revision'=>2,'created'=>time(),'updated'=>time()]);
  $wpdb->insert($store->p.'versions',['job_id'=>$id,'version'=>1,'submission'=>hash('sha256','preview-submission-'.$id),'document_hash'=>$hash,'document'=>CDCA_C2_JSON::canonical(CDCA_C2_JSON::object($document)),'quality'=>json_encode($quality),'is_mock'=>0,'created'=>time()]);
  $wpdb->insert($store->p.'c2_snapshots',['job_id'=>$id,'revision'=>2,'input_json'=>CDCA_C2_JSON::canonical($input),'input_hash'=>$quality['input_sha256'],'source_hash'=>hash('sha256','preview-source-'.$id),'brief_hash'=>hash('sha256','brief-'.$id),'legacy_brief'=>'{}','created'=>time(),'actor'=>'synthetic-reviewer']);
@@ -69,6 +69,12 @@ try{
  previewCheck('warning-visible',str_contains($dom->textContent,'AI-assisted draft — not reviewed'));
  previewCheck('frozen-source-link',$xp->query('//a[starts-with(@href,"https://example.invalid/")]')->length===1);
  previewCheck('native-preview-link',str_contains($saved['url'],'preview=true'));
+ $citationDoc=json_decode(json_encode($cycle->complete->result->document),true);$citationSnapshot=json_decode(json_encode($cycle->claim_response->job->input->evidence_snapshot),true);
+ $citationSnapshot['sources'][0]['title']='Synthetic <script>alert(1)</script> source';$citationDoc['attributions']=[['field'=>'/summary','claim'=>'vulnerability_description','source_id'=>'S1','fragment_ids'=>['E1']],['field'=>'/sections/0/body','claim'=>'vulnerability_description','source_id'=>'S1','fragment_ids'=>['E1']]];
+ $citationHtml=cdca_preview_content($citationDoc,$citationSnapshot);$cdom=new DOMDocument();libxml_use_internal_errors(true);$cdom->loadHTML('<?xml encoding="UTF-8">'.$citationHtml);libxml_clear_errors();$cxp=new DOMXPath($cdom);
+ previewCheck('v21-adjacent-source-links',$cxp->query('//p[@class="cdca-source-attribution"]/a')->length===2);
+ previewCheck('v21-citation-source-title-escaped',$cxp->query('//script')->length===0&&str_contains($cdom->textContent,'<script>alert(1)</script>'));
+ previewCheck('v21-citation-no-fetch',$network===0);
  $publishes=0;add_action('publish_post',static function()use(&$publishes){++$publishes;});
  foreach(['publish','future','pending','private','auto-draft','inherit'] as $status){wp_update_post(['ID'=>$id,'post_status'=>$status,'post_date'=>gmdate('Y-m-d H:i:s',time()+86400)]);previewCheck('fence-'.$status,get_post_status($id)==='draft');}
  previewCheck('never-fired-publication-hook',$publishes===0);previewCheck('no-publish-schedule',!wp_next_scheduled('publish_future_post',[$id]));
@@ -89,7 +95,7 @@ try{
  $config=new CDCA_C2_Config(['enabled'=>true,'origin'=>'https://staging.cyberdat.eu','basic_user'=>'synthetic-worker-basic','lease_secret'=>str_repeat('0',64),'models'=>array_map(static fn($v)=>(array)$v,$cycle->claim_response->job->input->generation->allowed_models)]);
  $c2=new CDCA_C2_Store($config,new CDCA_C2_Schema(),new CDCA_C2_Facts((new CDCA_C2_Schema())->caps()));$token=hash('sha256','synthetic-preview-worker');$key='00000000-0000-4000-8000-000000000001';$c2->operatorIssue('preview-worker',$key,hash('sha256',$token),'synthetic-test');
  $wpdb->insert($store->p.'c2_control',['id'=>1,'mode'=>'paused','revision'=>1,'updated'=>time()]);
- $api=new CDCA_C2_API($c2);$headers=['content-type'=>'application/json','accept'=>'application/json','accept-encoding'=>'identity','x-cyberdat-protocol'=>'2.0','x-cyberdat-worker-id'=>'preview-worker','x-cyberdat-key-id'=>$key,'x-cyberdat-worker-token'=>$token];$transport=['tls'=>true,'origin'=>'https://staging.cyberdat.eu','path'=>'/wp-json/cyberdat-content/v2/status','query'=>'','method'=>'POST','basic_user'=>'synthetic-worker-basic'];
+ $api=new CDCA_C2_API($c2);$headers=['content-type'=>'application/json','accept'=>'application/json','accept-encoding'=>'identity','x-cyberdat-protocol'=>'2.1','x-cyberdat-worker-id'=>'preview-worker','x-cyberdat-key-id'=>$key,'x-cyberdat-worker-token'=>$token];$transport=['tls'=>true,'origin'=>'https://staging.cyberdat.eu','path'=>'/wp-json/cyberdat-content/v2/status','query'=>'','method'=>'POST','basic_user'=>'synthetic-worker-basic'];
  $status=$api->handle('status',CDCA_C2_JSON::canonical($cycle->status),$headers,$transport);previewCheck('valid-worker-status-authenticates',$status['status']===200);
  $postCount=(int)$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type='post'");$transport['path']='/wp-json/cyberdat-content/v2/preview';$denied=$api->handle('preview','{}',$headers,$transport);previewCheck('valid-worker-cannot-preview',$denied['status']===403&&(int)$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type='post'")===$postCount);
  echo json_encode(['pass'=>count(array_filter($checks)),'total'=>count($checks),'checks'=>$checks,'WordPress'=>$GLOBALS['wp_version'],'source_root'=>ABSPATH,'database'=>'isolated only'],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),"\n";

@@ -27,7 +27,7 @@ function cdca_admin_draft_version($store,$job_id,$version,$open=false){
  if(!$mock){
   echo '<article class="cdca-draft" translate="no" style="white-space:pre-wrap;overflow-wrap:anywhere"><h3>'.esc_html($document['title']??'').'</h3><h4>Summary</h4>';
   cdca_admin_draft_text($document['summary']??'');
-  $labels=['confirmed_facts'=>'Confirmed facts','technical_analysis'=>'Technical analysis','recommendations'=>'Recommendations','uncertainties'=>'Uncertainties'];
+  $labels=['confirmed_facts'=>'Confirmed facts','technical_analysis'=>'Technical analysis','recommendations'=>'Recommendations','uncertainties'=>'Uncertainties','what_happened'=>'What happened','in_practice'=>'In practice — illustration','who_is_affected'=>'Who is affected','what_to_do'=>'What to do'];
   foreach($document['sections']??[] as $section){echo '<section><h4>'.esc_html($labels[$section['id']??'']??($section['id']??'Section')).'</h4>';cdca_admin_draft_text($section['body']??'');echo '</section>';}
   echo '<h4>Sources · frozen evidence</h4>';$snapshot=cdca_admin_version_snapshot($store,$job_id,$quality);$sources=[];
   foreach($snapshot['sources']??[] as $source){$sources[$source['id']]=$source;}

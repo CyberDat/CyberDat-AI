@@ -27,6 +27,12 @@ final class CDCA_C2_Config {
     public function models(): array {
         $out=[];foreach($this->values['models'] as $i=>$m){$out[]=CDCA_C2_JSON::object(['name'=>$m['name'],'digest'=>$m['digest'],'priority'=>$i+1]);}return $out;
     }
+    public function vendorHosts(): array {
+        $hosts=$this->values['vendor_hosts']??CDCA_C2_Vendor::hosts();
+        CDCA_C2_Error::need(is_array($hosts)&&!array_diff($hosts,CDCA_C2_Vendor::hosts()),'CAPACITY_UNAVAILABLE');return $hosts;
+    }
+    public function seal(string $payload): string {return hash_hmac('sha256',"C2-VENDOR-ENRICHMENT/1\0".$payload,hex2bin($this->values['lease_secret']));}
+    public function verifySeal(string $payload,string $seal): bool {return preg_match('/^[a-f0-9]{64}$/D',$seal)===1&&hash_equals($this->seal($payload),$seal);}
     public function leaseToken(string $worker,int $job,string $lease,int $attempt,string $claim): string {
         return hash_hmac('sha256',implode(':',[$worker,$job,$lease,$attempt,$claim]),hex2bin($this->values['lease_secret']));
     }

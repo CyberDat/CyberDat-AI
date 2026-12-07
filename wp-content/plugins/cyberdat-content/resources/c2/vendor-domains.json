@@ -1,0 +1,16 @@
+{
+  "revision": "c2-vendor-domains/2",
+  "hosts": [
+    "msrc.microsoft.com",
+    "drupal.org",
+    "www.drupal.org",
+    "docs.vates.tech",
+    "api.msrc.microsoft.com"
+  ],
+  "link_only_hosts": [
+    "msrc.microsoft.com"
+  ],
+  "msrc_api_origin": "https://api.msrc.microsoft.com",
+  "msrc_api_prefix": "/cvrf/v3.0/",
+  "cross_host_redirects": false
+}

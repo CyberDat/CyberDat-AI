@@ -1,7 +1,7 @@
 name: Content C2 isolated acceptance
 on:
   push:
-    branches: [feat/content-agent-c2-vps-3]
+    branches: [feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21]
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +17,11 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+      - name: Fixture PID runtime
+        run: echo "CDCA_C2_TEST_NODE=$(command -v node)" >> "$GITHUB_ENV"
       - name: Pinned WordPress source for isolated preview API tests
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -35,6 +40,8 @@ jobs:
           find wp-content/plugins/cyberdat-content -path '*/vendor' -prune -o -name '*.php' -print0 | xargs -0 -n 1 php -l
           php tests/content-c2-contract.test.php
           php tests/content-c2-full-names.test.php
+          php tests/content-c2-v21.test.php
+          php tests/content-c2-enrichment-state.test.php
           python tests/content-c2-reference.test.py
           php tests/content-contract.test.php
           php tests/content-evidence.test.php
@@ -50,9 +57,9 @@ jobs:
           mariadbd --no-defaults --datadir=/tmp/cyberdat-c2-ci/db --socket="$CDCA_C2_TEST_SOCKET" --pid-file=/tmp/cyberdat-c2-ci/mysql.pid --skip-networking --skip-log-bin --log-error=/tmp/cyberdat-c2-ci/error.log --innodb-buffer-pool-size=48M &
           trap 'kill "$(cat /tmp/cyberdat-c2-ci/mysql.pid)"' EXIT
           for attempt in $(seq 1 100); do test -S "$CDCA_C2_TEST_SOCKET" && break; sleep 0.1; done
-          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 https://raw.githubusercontent.com/WordPress/WordPress/7.1.4/wp-admin/includes/upgrade.php -o /tmp/cyberdat-c2-ci/wp-upgrade.php
-          echo '0d1d0e6e9c135452641b5a518ba41f6907e67ac668d27d5e38690f53e846527e  /tmp/cyberdat-c2-ci/wp-upgrade.php' | sha256sum --check
-          CDCA_C2_TEST_WP_UPGRADE=/tmp/cyberdat-c2-ci/wp-upgrade.php php tests/content-c2-migrations.test.php
+          export CDCA_C2_TEST_WP_UPGRADE="$CDCA_C2_TEST_WP_ROOT/wp-admin/includes/upgrade.php"
+          echo "0d1d0e6e9c135452641b5a518ba41f6907e67ac668d27d5e38690f53e846527e  $CDCA_C2_TEST_WP_UPGRADE" | sha256sum --check
+          php tests/content-c2-migrations.test.php
           php tests/content-c2-templates.test.php
           php tests/content-c2-editor.test.php
           php tests/content-c2-wp-preview.test.php

@@ -14,3 +14,12 @@ Assets: private evidence/briefs, editorial versions, worker credentials, provena
 | State loss/restart | Crash-safe private spool, stable submission IDs, transactional durable ack, expiry fencing, bounded recovery | No receipt may create another version or override human state. Test PC restart, lost ack, server restart/DB rollback and revoked credentials with pending spool. |
 
 No approval/publication/enrichment/settings route is accessible to worker. Basic worker principal is denied outside five API paths; token cannot become WP admin. No changes to Research, source retention,72h acceptance, map, tools, SEO, staging safety or production are authorized here. Raw attack/secret examples remain synthetic and use example.invalid, never real credentials or victim data.
+
+
+## v2.1 additions
+
+Multi-CVE scope contamination is prevented at C2 selection, not by stripping Research history or asking the worker to ignore authorized ledger facts. Only accepted fragment spans authorize facts; metadata, URLs and audit text are not authority. Uncertain cross-product units are excluded, then gate is repeated. Human reviewed source spans remain necessary; lexical membership does not establish semantic relations.
+
+Vendor retrieval adds SSRF, rebinding, redirect, response-size, parser and prompt-injection threats. Exact versioned host allowlist, public DNS pinning, HTTPS verification, same-host bounded redirects, quotas/timeouts, inert extraction, pre-freeze pinned detector checks and no model tools constrain these risks. A clear detector result is heuristic, not a security guarantee. A host mismatch or JS-only page causes narrower scope, not a bypass. No credentials leave for vendors, no full audit is sent to the worker, no source changes policy.
+
+Forged “read source” or fabricated remediation is constrained by server-owned retrieval provenance, link-only labels, role-specific attributions and human comparison with the passage. Token compromise still cannot select/enrich/approve/publish. Scenario prose has the same fact checks as the article; its illustrative label is no bypass. These controls are contractual requirements pending implementation tests, not claims about the existing deployment.

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 defined('ABSPATH') || exit;
+require_once __DIR__.'/scope.php';
 
 final class CDCA_C2_Snapshot {
     public function __construct(private CDCA_C2_Schema $schema,private CDCA_C2_Facts $facts) {}
@@ -17,7 +18,10 @@ final class CDCA_C2_Snapshot {
             CDCA_C2_Error::need($fixtureAllowed||cdca_public_url($source->url)!==null,'INPUT_CHANGED');
             foreach($source->fragments as $f){CDCA_C2_Error::need(!isset($fragmentIds[$f->id]),'INPUT_CHANGED');$fragmentIds[$f->id]=$source->id;++$fragments;}
         }
-        CDCA_C2_Error::need($fragments<=200,'JOB_TOO_LARGE');
+        CDCA_C2_Error::need($fragments<=200,'JOB_TOO_LARGE');$references=[];$bySource=[];foreach($s->sources as $source){$bySource[$source->id]=$source;CDCA_C2_Error::need(($source->role==='vendor_advisory')===isset($source->vendor_bulletin),'INPUT_CHANGED');}
+        foreach($s->reference_links as $link){CDCA_C2_Error::need(!isset($references[$link->id])&&isset($sourceIds[$link->source_id]),'INPUT_CHANGED');$references[$link->id]=true;
+            if($link->retrieval==='received'){$bulletin=$bySource[$link->bulletin_source_id]??null;CDCA_C2_Error::need($bulletin!==null&&$bulletin->role==='vendor_advisory'&&isset($bulletin->vendor_bulletin)&&$bulletin->url===$bulletin->vendor_bulletin->final_url,'INPUT_CHANGED');}
+        }
         foreach($s->fact_ledger as $fact){
             CDCA_C2_Error::need(!isset($factIds[$fact->id]),'INPUT_CHANGED');$factIds[$fact->id]=true;
             $literals=[];
@@ -72,14 +76,15 @@ final class CDCA_C2_Snapshot {
     }
     public function project(array $legacy,string $snapshotId,int $now,array $reviewedAnnotations=[]): stdClass {
         CDCA_C2_Error::need(($legacy['schema']??'')==='cyberdat-content-brief/2'&&($legacy['sufficiency']['generation_allowed']??false)===true&&!($legacy['is_test']??true),'EVIDENCE_INSUFFICIENT');
-        $s=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-evidence/2.0','snapshot_id'=>$snapshotId,'created_at'=>gmdate('Y-m-d\TH:i:s\Z',$now),'sources'=>[],'fact_ledger'=>[],'facts_policy'=>'c2-facts/4','caps_revision'=>'c2-caps/2']);$sourceMap=[];$next=1;
+        CDCA_C2_Error::need(isset($legacy['c2_scope']),'EVIDENCE_INSUFFICIENT');$scope=$legacy['c2_scope'];
+        $s=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-evidence/2.1','snapshot_id'=>$snapshotId,'created_at'=>gmdate('Y-m-d\TH:i:s\Z',$now),'sources'=>[],'fact_ledger'=>[],'facts_policy'=>'c2-facts/5','caps_revision'=>'c2-caps/2']);$sourceMap=[];$next=1;
         foreach($legacy['evidence']['sources'] as $index=>$source){
             $sid='S'.($index+1);$sourceMap[$source['id']]=$sid;$fs=[];
             foreach($legacy['evidence']['fragments']??[] as $f){if($f['source_id']!==$source['id']){continue;}$kind=in_array($f['evidence_type'],['source_claim','cve_metadata','official_excerpt','abstract'],true)?$f['evidence_type']:'source_claim';$fs[]=CDCA_C2_JSON::object(['id'=>'E'.$next++,'text'=>$f['text'],'kind'=>$kind,'locator'=>$f['locator'],'verification'=>in_array($f['verification_status'],['unverified','source_reported','human_reviewed'],true)?$f['verification_status']:'unverified']);}
-            if(!$fs){$fs[]=CDCA_C2_JSON::object(['id'=>'E'.$next++,'text'=>$source['title'],'kind'=>'source_claim','locator'=>'metadata.title','verification'=>'unverified']);}
-            foreach(['published','source_updated'] as $field){if(!empty($source[$field])&&self::timestamp($source[$field])===null){$fs[]=CDCA_C2_JSON::object(['id'=>'E'.$next++,'text'=>$source[$field],'kind'=>'source_claim','locator'=>'metadata.'.$field.'.original_precision','verification'=>'unverified']);}}
-            $s->sources[]=CDCA_C2_JSON::object(['id'=>$sid,'url'=>$source['url'],'publisher'=>$source['publisher'],'title'=>$source['title'],'authors'=>$source['authors']??[],'published_at'=>self::timestamp($source['published']??null),'updated_at'=>self::timestamp($source['source_updated']??null),'content_sha256'=>$source['content_hash'],'content_level'=>$source['content']['level']??'metadata_only','content_truncated'=>$source['content']['content_truncated']??null,'license_note'=>$source['content']['license_or_usage_notes']??null,'fragments'=>$fs]);
+            CDCA_C2_Error::need((bool)$fs,'EVIDENCE_INSUFFICIENT');
+            $s->sources[]=CDCA_C2_JSON::object(['id'=>$sid,'url'=>$source['url'],'publisher'=>$source['publisher'],'title'=>$source['title'],'authors'=>$source['authors']??[],'published_at'=>self::timestamp($source['published']??null),'updated_at'=>self::timestamp($source['source_updated']??null),'content_sha256'=>$source['content_hash'],'content_level'=>$source['content']['level']??'metadata_only','content_truncated'=>$source['content']['content_truncated']??null,'license_note'=>$source['content']['license_or_usage_notes']??null,'fragments'=>$fs,'role'=>($source['source']??'')==='vendor'?'vendor_advisory':((($source['source']??'')==='kev'&&($source['active']??false)&&($source['kev_confirmed']??false))?'cisa_kev':(($source['source']??'')==='nvd'?'nvd':'other_official')),'vendor_bulletin'=>$source['vendor_bulletin']??null]);
         }
+        $s->scope=CDCA_C2_JSON::object(['policy'=>'c2-evidence-scope/1','target'=>$scope['target'],'audit_sha256'=>$scope['audit_sha256']]);$s->reference_links=array_map(static fn($v)=>CDCA_C2_JSON::object($v),$scope['reference_links']);
         $this->schema->validate('snapshot.schema.json',$s);
         $ledger=[];$hints=[];
         $add=static function(string $kind,string $canonical,string $raw,stdClass $location,?string $nameType=null)use(&$ledger): void {
@@ -94,8 +99,7 @@ final class CDCA_C2_Snapshot {
             $add($a['kind'],$canonical,$raw,$loc,$nameType);$hints[]=CDCA_C2_JSON::object(['id'=>'H'.count($hints),'kind'=>$a['kind'],'canonical'=>$canonical]);
         }
         foreach($s->sources as $i=>$source){
-            $pointers=['/sources/'.$i.'/publisher','/sources/'.$i.'/title'];foreach($source->authors as $j=>$author){$pointers[]='/sources/'.$i.'/authors/'.$j;}
-            foreach(['published_at','updated_at'] as $f){if($source->{$f}!==null){$pointers[]='/sources/'.$i.'/'.$f;}}
+            $pointers=[];
             foreach($source->fragments as $j=>$fragment){$pointers[]='/sources/'.$i.'/fragments/'.$j.'/text';}
             foreach($pointers as $pointer){$text=self::pointer($s,$pointer);foreach($this->facts->discover($text,$hints) as $f){$raw=mb_substr($text,$f['start'],$f['end']-$f['start']);$loc=CDCA_C2_JSON::object(['source_id'=>$source->id,'pointer'=>$pointer,'start'=>$f['start'],'end'=>$f['end']]);$add($f['kind'],$f['canonical'],$raw,$loc);
                     if($f['kind']==='date'&&preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})/D',$f['canonical'],$d)){

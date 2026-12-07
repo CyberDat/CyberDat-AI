@@ -1,0 +1,1590 @@
+{
+  "policy": "c2-msrc-json/1",
+  "description": "Synthetic CVRF/CSAF, fictional products and CVEs; zero network requests. Status/score rows retain source types and are not invented version ranges.",
+  "cases": [
+    {
+      "id": "MSRC01-CVRF",
+      "target_cve": "CVE-2026-12345",
+      "target_product": "VectorGate",
+      "document": {
+        "ProductTree": {
+          "FullProductName": [
+            {
+              "ProductID": "P1",
+              "Value": "VectorGate"
+            },
+            {
+              "ProductID": "P2",
+              "Value": "OtherGate"
+            }
+          ]
+        },
+        "Vulnerability": [
+          {
+            "CVE": "CVE-2026-12345",
+            "Title": {
+              "Value": "VectorGate input validation issue"
+            },
+            "Notes": [
+              {
+                "Type": 2,
+                "Value": "VectorGate version 1.2.0 is affected."
+              }
+            ],
+            "ProductStatuses": [
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P1"
+                ]
+              },
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P2"
+                ]
+              }
+            ],
+            "CVSSScoreSets": [
+              {
+                "ProductID": [
+                  "P1"
+                ],
+                "BaseScore": 5.0
+              },
+              {
+                "ProductID": [
+                  "P2"
+                ],
+                "BaseScore": 9.0
+              }
+            ],
+            "Remediations": [
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Install version 1.2.1."
+                }
+              },
+              {
+                "Type": 0,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Disable the affected component."
+                }
+              },
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P2"
+                ],
+                "Description": {
+                  "Value": "Install version 9.0."
+                }
+              }
+            ]
+          },
+          {
+            "CVE": "CVE-2026-99999",
+            "Title": {
+              "Value": "Unrelated issue"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "format": "CVRF",
+        "cve": "CVE-2026-12345",
+        "product_ids": [
+          "P1"
+        ],
+        "description": [
+          "VectorGate input validation issue",
+          "VectorGate version 1.2.0 is affected."
+        ],
+        "affected": [
+          {
+            "Type": 1,
+            "ProductID": [
+              "P1"
+            ]
+          }
+        ],
+        "fixes": [
+          "Install version 1.2.1."
+        ],
+        "workarounds": [
+          "Disable the affected component."
+        ],
+        "scores": [
+          {
+            "ProductID": [
+              "P1"
+            ],
+            "BaseScore": 5.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "MSRC02-CSAF",
+      "target_cve": "CVE-2026-12345",
+      "target_product": "VectorGate",
+      "document": {
+        "document": {
+          "csaf_version": "2.0"
+        },
+        "product_tree": {
+          "branches": [
+            {
+              "name": "synthetic",
+              "branches": [
+                {
+                  "product": {
+                    "product_id": "P1",
+                    "name": "VectorGate"
+                  }
+                },
+                {
+                  "product": {
+                    "product_id": "P2",
+                    "name": "OtherGate"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "vulnerabilities": [
+          {
+            "cve": "CVE-2026-12345",
+            "title": "VectorGate input validation issue",
+            "notes": [
+              {
+                "category": "description",
+                "text": "VectorGate version 1.2.0 is affected."
+              }
+            ],
+            "product_status": {
+              "known_affected": [
+                "P1",
+                "P2"
+              ]
+            },
+            "scores": [
+              {
+                "products": [
+                  "P1"
+                ],
+                "cvss_v3": {
+                  "baseScore": 5.0
+                }
+              },
+              {
+                "products": [
+                  "P2"
+                ],
+                "cvss_v3": {
+                  "baseScore": 9.0
+                }
+              }
+            ],
+            "remediations": [
+              {
+                "category": "vendor_fix",
+                "product_ids": [
+                  "P1"
+                ],
+                "details": "Install version 1.2.1."
+              },
+              {
+                "category": "workaround",
+                "product_ids": [
+                  "P1"
+                ],
+                "details": "Disable the affected component."
+              },
+              {
+                "category": "vendor_fix",
+                "product_ids": [
+                  "P2"
+                ],
+                "details": "Install version 9.0."
+              }
+            ]
+          },
+          {
+            "cve": "CVE-2026-99999",
+            "title": "Unrelated issue"
+          }
+        ]
+      },
+      "expected": {
+        "format": "CSAF",
+        "cve": "CVE-2026-12345",
+        "product_ids": [
+          "P1"
+        ],
+        "description": [
+          "VectorGate input validation issue",
+          "VectorGate version 1.2.0 is affected."
+        ],
+        "affected": {
+          "known_affected": [
+            "P1"
+          ]
+        },
+        "fixes": [
+          "Install version 1.2.1."
+        ],
+        "workarounds": [
+          "Disable the affected component."
+        ],
+        "scores": [
+          {
+            "products": [
+              "P1"
+            ],
+            "cvss_v3": {
+              "baseScore": 5.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "MSRC03-MISSING",
+      "target_cve": "CVE-2026-12345",
+      "target_product": "VectorGate",
+      "document": {
+        "ProductTree": {
+          "FullProductName": [
+            {
+              "ProductID": "P1",
+              "Value": "VectorGate"
+            },
+            {
+              "ProductID": "P2",
+              "Value": "OtherGate"
+            }
+          ]
+        },
+        "Vulnerability": [
+          {
+            "CVE": "CVE-2026-99999",
+            "Title": {
+              "Value": "Unrelated issue"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "error": "SOURCE_IDENTITY_CONFLICT"
+      }
+    },
+    {
+      "id": "MSRC04-DUPLICATE",
+      "target_cve": "CVE-2026-12345",
+      "target_product": "VectorGate",
+      "document": {
+        "ProductTree": {
+          "FullProductName": [
+            {
+              "ProductID": "P1",
+              "Value": "VectorGate"
+            },
+            {
+              "ProductID": "P2",
+              "Value": "OtherGate"
+            }
+          ]
+        },
+        "Vulnerability": [
+          {
+            "CVE": "CVE-2026-12345",
+            "Title": {
+              "Value": "VectorGate input validation issue"
+            },
+            "Notes": [
+              {
+                "Type": 2,
+                "Value": "VectorGate version 1.2.0 is affected."
+              }
+            ],
+            "ProductStatuses": [
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P1"
+                ]
+              },
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P2"
+                ]
+              }
+            ],
+            "CVSSScoreSets": [
+              {
+                "ProductID": [
+                  "P1"
+                ],
+                "BaseScore": 5.0
+              },
+              {
+                "ProductID": [
+                  "P2"
+                ],
+                "BaseScore": 9.0
+              }
+            ],
+            "Remediations": [
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Install version 1.2.1."
+                }
+              },
+              {
+                "Type": 0,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Disable the affected component."
+                }
+              },
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P2"
+                ],
+                "Description": {
+                  "Value": "Install version 9.0."
+                }
+              }
+            ]
+          },
+          {
+            "CVE": "CVE-2026-99999",
+            "Title": {
+              "Value": "Unrelated issue"
+            }
+          },
+          {
+            "CVE": "CVE-2026-12345",
+            "Title": {
+              "Value": "VectorGate input validation issue"
+            },
+            "Notes": [
+              {
+                "Type": 2,
+                "Value": "VectorGate version 1.2.0 is affected."
+              }
+            ],
+            "ProductStatuses": [
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P1"
+                ]
+              },
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P2"
+                ]
+              }
+            ],
+            "CVSSScoreSets": [
+              {
+                "ProductID": [
+                  "P1"
+                ],
+                "BaseScore": 5.0
+              },
+              {
+                "ProductID": [
+                  "P2"
+                ],
+                "BaseScore": 9.0
+              }
+            ],
+            "Remediations": [
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Install version 1.2.1."
+                }
+              },
+              {
+                "Type": 0,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Disable the affected component."
+                }
+              },
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P2"
+                ],
+                "Description": {
+                  "Value": "Install version 9.0."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "error": "SOURCE_IDENTITY_CONFLICT"
+      }
+    },
+    {
+      "id": "MSRC05-PRODUCT",
+      "target_cve": "CVE-2026-12345",
+      "target_product": "VectorGate",
+      "document": {
+        "ProductTree": {
+          "FullProductName": [
+            {
+              "ProductID": "P1",
+              "Value": "OtherGate"
+            },
+            {
+              "ProductID": "P2",
+              "Value": "OtherGate"
+            }
+          ]
+        },
+        "Vulnerability": [
+          {
+            "CVE": "CVE-2026-12345",
+            "Title": {
+              "Value": "VectorGate input validation issue"
+            },
+            "Notes": [
+              {
+                "Type": 2,
+                "Value": "VectorGate version 1.2.0 is affected."
+              }
+            ],
+            "ProductStatuses": [
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P1"
+                ]
+              },
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P2"
+                ]
+              }
+            ],
+            "CVSSScoreSets": [
+              {
+                "ProductID": [
+                  "P1"
+                ],
+                "BaseScore": 5.0
+              },
+              {
+                "ProductID": [
+                  "P2"
+                ],
+                "BaseScore": 9.0
+              }
+            ],
+            "Remediations": [
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Install version 1.2.1."
+                }
+              },
+              {
+                "Type": 0,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Disable the affected component."
+                }
+              },
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P2"
+                ],
+                "Description": {
+                  "Value": "Install version 9.0."
+                }
+              }
+            ]
+          },
+          {
+            "CVE": "CVE-2026-99999",
+            "Title": {
+              "Value": "Unrelated issue"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "error": "SOURCE_IDENTITY_CONFLICT"
+      }
+    },
+    {
+      "id": "MSRC06-MIXED-FIX",
+      "target_cve": "CVE-2026-12345",
+      "target_product": "VectorGate",
+      "document": {
+        "ProductTree": {
+          "FullProductName": [
+            {
+              "ProductID": "P1",
+              "Value": "VectorGate"
+            },
+            {
+              "ProductID": "P2",
+              "Value": "OtherGate"
+            }
+          ]
+        },
+        "Vulnerability": [
+          {
+            "CVE": "CVE-2026-12345",
+            "Title": {
+              "Value": "VectorGate input validation issue"
+            },
+            "Notes": [
+              {
+                "Type": 2,
+                "Value": "VectorGate version 1.2.0 is affected."
+              }
+            ],
+            "ProductStatuses": [
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P1"
+                ]
+              },
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P2"
+                ]
+              }
+            ],
+            "CVSSScoreSets": [
+              {
+                "ProductID": [
+                  "P1"
+                ],
+                "BaseScore": 5.0
+              },
+              {
+                "ProductID": [
+                  "P2"
+                ],
+                "BaseScore": 9.0
+              }
+            ],
+            "Remediations": [
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P1",
+                  "P2"
+                ],
+                "Description": {
+                  "Value": "Install version 1.2.1."
+                }
+              },
+              {
+                "Type": 0,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Disable the affected component."
+                }
+              },
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P2"
+                ],
+                "Description": {
+                  "Value": "Install version 9.0."
+                }
+              }
+            ]
+          },
+          {
+            "CVE": "CVE-2026-99999",
+            "Title": {
+              "Value": "Unrelated issue"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "format": "CVRF",
+        "cve": "CVE-2026-12345",
+        "product_ids": [
+          "P1"
+        ],
+        "description": [
+          "VectorGate input validation issue",
+          "VectorGate version 1.2.0 is affected."
+        ],
+        "affected": [
+          {
+            "Type": 1,
+            "ProductID": [
+              "P1"
+            ]
+          }
+        ],
+        "fixes": [],
+        "workarounds": [
+          "Disable the affected component."
+        ],
+        "scores": [
+          {
+            "ProductID": [
+              "P1"
+            ],
+            "BaseScore": 5.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "MSRC07-GLOBAL-FIX",
+      "target_cve": "CVE-2026-12345",
+      "target_product": "VectorGate",
+      "document": {
+        "ProductTree": {
+          "FullProductName": [
+            {
+              "ProductID": "P1",
+              "Value": "VectorGate"
+            },
+            {
+              "ProductID": "P2",
+              "Value": "OtherGate"
+            }
+          ]
+        },
+        "Vulnerability": [
+          {
+            "CVE": "CVE-2026-12345",
+            "Title": {
+              "Value": "VectorGate input validation issue"
+            },
+            "Notes": [
+              {
+                "Type": 2,
+                "Value": "VectorGate version 1.2.0 is affected."
+              }
+            ],
+            "ProductStatuses": [
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P1"
+                ]
+              },
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P2"
+                ]
+              }
+            ],
+            "CVSSScoreSets": [
+              {
+                "ProductID": [
+                  "P1"
+                ],
+                "BaseScore": 5.0
+              },
+              {
+                "ProductID": [
+                  "P2"
+                ],
+                "BaseScore": 9.0
+              }
+            ],
+            "Remediations": [
+              {
+                "Type": 2,
+                "Description": {
+                  "Value": "Install version 1.2.1."
+                }
+              },
+              {
+                "Type": 0,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Disable the affected component."
+                }
+              },
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P2"
+                ],
+                "Description": {
+                  "Value": "Install version 9.0."
+                }
+              }
+            ]
+          },
+          {
+            "CVE": "CVE-2026-99999",
+            "Title": {
+              "Value": "Unrelated issue"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "format": "CVRF",
+        "cve": "CVE-2026-12345",
+        "product_ids": [
+          "P1"
+        ],
+        "description": [
+          "VectorGate input validation issue",
+          "VectorGate version 1.2.0 is affected."
+        ],
+        "affected": [
+          {
+            "Type": 1,
+            "ProductID": [
+              "P1"
+            ]
+          }
+        ],
+        "fixes": [],
+        "workarounds": [
+          "Disable the affected component."
+        ],
+        "scores": [
+          {
+            "ProductID": [
+              "P1"
+            ],
+            "BaseScore": 5.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "MSRC08-MITIGATION-NOT-FIX",
+      "target_cve": "CVE-2026-12345",
+      "target_product": "VectorGate",
+      "document": {
+        "ProductTree": {
+          "FullProductName": [
+            {
+              "ProductID": "P1",
+              "Value": "VectorGate"
+            },
+            {
+              "ProductID": "P2",
+              "Value": "OtherGate"
+            }
+          ]
+        },
+        "Vulnerability": [
+          {
+            "CVE": "CVE-2026-12345",
+            "Title": {
+              "Value": "VectorGate input validation issue"
+            },
+            "Notes": [
+              {
+                "Type": 2,
+                "Value": "VectorGate version 1.2.0 is affected."
+              }
+            ],
+            "ProductStatuses": [
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P1"
+                ]
+              },
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P2"
+                ]
+              }
+            ],
+            "CVSSScoreSets": [
+              {
+                "ProductID": [
+                  "P1"
+                ],
+                "BaseScore": 5.0
+              },
+              {
+                "ProductID": [
+                  "P2"
+                ],
+                "BaseScore": 9.0
+              }
+            ],
+            "Remediations": [
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Install version 1.2.1."
+                }
+              },
+              {
+                "Type": 0,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Disable the affected component."
+                }
+              },
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P2"
+                ],
+                "Description": {
+                  "Value": "Install version 9.0."
+                }
+              }
+            ]
+          },
+          {
+            "CVE": "CVE-2026-99999",
+            "Title": {
+              "Value": "Unrelated issue"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "format": "CVRF",
+        "cve": "CVE-2026-12345",
+        "product_ids": [
+          "P1"
+        ],
+        "description": [
+          "VectorGate input validation issue",
+          "VectorGate version 1.2.0 is affected."
+        ],
+        "affected": [
+          {
+            "Type": 1,
+            "ProductID": [
+              "P1"
+            ]
+          }
+        ],
+        "fixes": [],
+        "workarounds": [
+          "Disable the affected component."
+        ],
+        "scores": [
+          {
+            "ProductID": [
+              "P1"
+            ],
+            "BaseScore": 5.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "MSRC09-CASE",
+      "target_cve": "CVE-2026-12345",
+      "target_product": "VectorGate",
+      "document": {
+        "ProductTree": {
+          "FullProductName": [
+            {
+              "ProductID": "P1",
+              "Value": "VectorGate"
+            },
+            {
+              "ProductID": "P2",
+              "Value": "OtherGate"
+            }
+          ]
+        },
+        "Vulnerability": [
+          {
+            "CVE": "cve-2026-12345",
+            "Title": {
+              "Value": "VectorGate input validation issue"
+            },
+            "Notes": [
+              {
+                "Type": 2,
+                "Value": "VectorGate version 1.2.0 is affected."
+              }
+            ],
+            "ProductStatuses": [
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P1"
+                ]
+              },
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P2"
+                ]
+              }
+            ],
+            "CVSSScoreSets": [
+              {
+                "ProductID": [
+                  "P1"
+                ],
+                "BaseScore": 5.0
+              },
+              {
+                "ProductID": [
+                  "P2"
+                ],
+                "BaseScore": 9.0
+              }
+            ],
+            "Remediations": [
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Install version 1.2.1."
+                }
+              },
+              {
+                "Type": 0,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Disable the affected component."
+                }
+              },
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P2"
+                ],
+                "Description": {
+                  "Value": "Install version 9.0."
+                }
+              }
+            ]
+          },
+          {
+            "CVE": "CVE-2026-99999",
+            "Title": {
+              "Value": "Unrelated issue"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "format": "CVRF",
+        "cve": "CVE-2026-12345",
+        "product_ids": [
+          "P1"
+        ],
+        "description": [
+          "VectorGate input validation issue",
+          "VectorGate version 1.2.0 is affected."
+        ],
+        "affected": [
+          {
+            "Type": 1,
+            "ProductID": [
+              "P1"
+            ]
+          }
+        ],
+        "fixes": [
+          "Install version 1.2.1."
+        ],
+        "workarounds": [
+          "Disable the affected component."
+        ],
+        "scores": [
+          {
+            "ProductID": [
+              "P1"
+            ],
+            "BaseScore": 5.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "MSRC10-FOREIGN-NOTE",
+      "target_cve": "CVE-2026-12345",
+      "target_product": "VectorGate",
+      "document": {
+        "ProductTree": {
+          "FullProductName": [
+            {
+              "ProductID": "P1",
+              "Value": "VectorGate"
+            },
+            {
+              "ProductID": "P2",
+              "Value": "OtherGate"
+            }
+          ]
+        },
+        "Vulnerability": [
+          {
+            "CVE": "CVE-2026-12345",
+            "Title": {
+              "Value": "VectorGate input validation issue"
+            },
+            "Notes": [
+              {
+                "Type": 2,
+                "Value": "OtherGate CVE-2026-99999"
+              }
+            ],
+            "ProductStatuses": [
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P1"
+                ]
+              },
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P2"
+                ]
+              }
+            ],
+            "CVSSScoreSets": [
+              {
+                "ProductID": [
+                  "P1"
+                ],
+                "BaseScore": 5.0
+              },
+              {
+                "ProductID": [
+                  "P2"
+                ],
+                "BaseScore": 9.0
+              }
+            ],
+            "Remediations": [
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Install version 1.2.1."
+                }
+              },
+              {
+                "Type": 0,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Disable the affected component."
+                }
+              },
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P2"
+                ],
+                "Description": {
+                  "Value": "Install version 9.0."
+                }
+              }
+            ]
+          },
+          {
+            "CVE": "CVE-2026-99999",
+            "Title": {
+              "Value": "Unrelated issue"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "format": "CVRF",
+        "cve": "CVE-2026-12345",
+        "product_ids": [
+          "P1"
+        ],
+        "description": [
+          "VectorGate input validation issue"
+        ],
+        "affected": [
+          {
+            "Type": 1,
+            "ProductID": [
+              "P1"
+            ]
+          }
+        ],
+        "fixes": [
+          "Install version 1.2.1."
+        ],
+        "workarounds": [
+          "Disable the affected component."
+        ],
+        "scores": [
+          {
+            "ProductID": [
+              "P1"
+            ],
+            "BaseScore": 5.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "MSRC11-CSAF-MIXED",
+      "target_cve": "CVE-2026-12345",
+      "target_product": "VectorGate",
+      "document": {
+        "document": {
+          "csaf_version": "2.0"
+        },
+        "product_tree": {
+          "branches": [
+            {
+              "name": "synthetic",
+              "branches": [
+                {
+                  "product": {
+                    "product_id": "P1",
+                    "name": "VectorGate"
+                  }
+                },
+                {
+                  "product": {
+                    "product_id": "P2",
+                    "name": "OtherGate"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "vulnerabilities": [
+          {
+            "cve": "CVE-2026-12345",
+            "title": "VectorGate input validation issue",
+            "notes": [
+              {
+                "category": "description",
+                "text": "VectorGate version 1.2.0 is affected."
+              }
+            ],
+            "product_status": {
+              "known_affected": [
+                "P1",
+                "P2"
+              ]
+            },
+            "scores": [
+              {
+                "products": [
+                  "P1"
+                ],
+                "cvss_v3": {
+                  "baseScore": 5.0
+                }
+              },
+              {
+                "products": [
+                  "P2"
+                ],
+                "cvss_v3": {
+                  "baseScore": 9.0
+                }
+              }
+            ],
+            "remediations": [
+              {
+                "category": "vendor_fix",
+                "product_ids": [
+                  "P1",
+                  "P2"
+                ],
+                "details": "Install version 1.2.1."
+              },
+              {
+                "category": "workaround",
+                "product_ids": [
+                  "P1"
+                ],
+                "details": "Disable the affected component."
+              },
+              {
+                "category": "vendor_fix",
+                "product_ids": [
+                  "P2"
+                ],
+                "details": "Install version 9.0."
+              }
+            ]
+          },
+          {
+            "cve": "CVE-2026-99999",
+            "title": "Unrelated issue"
+          }
+        ]
+      },
+      "expected": {
+        "format": "CSAF",
+        "cve": "CVE-2026-12345",
+        "product_ids": [
+          "P1"
+        ],
+        "description": [
+          "VectorGate input validation issue",
+          "VectorGate version 1.2.0 is affected."
+        ],
+        "affected": {
+          "known_affected": [
+            "P1"
+          ]
+        },
+        "fixes": [],
+        "workarounds": [
+          "Disable the affected component."
+        ],
+        "scores": [
+          {
+            "products": [
+              "P1"
+            ],
+            "cvss_v3": {
+              "baseScore": 5.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "MSRC12-DUPLICATE-PRODUCT",
+      "target_cve": "CVE-2026-12345",
+      "target_product": "VectorGate",
+      "document": {
+        "ProductTree": {
+          "FullProductName": [
+            {
+              "ProductID": "P1",
+              "Value": "VectorGate"
+            },
+            {
+              "ProductID": "P2",
+              "Value": "OtherGate"
+            },
+            {
+              "ProductID": "P3",
+              "Value": "VectorGate"
+            }
+          ]
+        },
+        "Vulnerability": [
+          {
+            "CVE": "CVE-2026-12345",
+            "Title": {
+              "Value": "VectorGate input validation issue"
+            },
+            "Notes": [
+              {
+                "Type": 2,
+                "Value": "VectorGate version 1.2.0 is affected."
+              }
+            ],
+            "ProductStatuses": [
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P1"
+                ]
+              },
+              {
+                "Type": 1,
+                "ProductID": [
+                  "P2"
+                ]
+              }
+            ],
+            "CVSSScoreSets": [
+              {
+                "ProductID": [
+                  "P1"
+                ],
+                "BaseScore": 5.0
+              },
+              {
+                "ProductID": [
+                  "P2"
+                ],
+                "BaseScore": 9.0
+              }
+            ],
+            "Remediations": [
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Install version 1.2.1."
+                }
+              },
+              {
+                "Type": 0,
+                "ProductID": [
+                  "P1"
+                ],
+                "Description": {
+                  "Value": "Disable the affected component."
+                }
+              },
+              {
+                "Type": 2,
+                "ProductID": [
+                  "P2"
+                ],
+                "Description": {
+                  "Value": "Install version 9.0."
+                }
+              }
+            ]
+          },
+          {
+            "CVE": "CVE-2026-99999",
+            "Title": {
+              "Value": "Unrelated issue"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "error": "SOURCE_IDENTITY_CONFLICT"
+      }
+    },
+    {
+      "id": "MSRC13-CSAF-ABSENT",
+      "target_cve": "CVE-2026-12345",
+      "target_product": "VectorGate",
+      "document": {
+        "document": {
+          "csaf_version": "2.0"
+        },
+        "product_tree": {
+          "branches": [
+            {
+              "name": "synthetic",
+              "branches": [
+                {
+                  "product": {
+                    "product_id": "P1",
+                    "name": "VectorGate"
+                  }
+                },
+                {
+                  "product": {
+                    "product_id": "P2",
+                    "name": "OtherGate"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "vulnerabilities": [
+          {
+            "cve": "CVE-2026-99999",
+            "title": "Unrelated issue"
+          }
+        ]
+      },
+      "expected": {
+        "error": "SOURCE_IDENTITY_CONFLICT"
+      }
+    },
+    {
+      "id": "MSRC14-CSAF-NO-WORKAROUND",
+      "target_cve": "CVE-2026-12345",
+      "target_product": "VectorGate",
+      "document": {
+        "document": {
+          "csaf_version": "2.0"
+        },
+        "product_tree": {
+          "branches": [
+            {
+              "name": "synthetic",
+              "branches": [
+                {
+                  "product": {
+                    "product_id": "P1",
+                    "name": "VectorGate"
+                  }
+                },
+                {
+                  "product": {
+                    "product_id": "P2",
+                    "name": "OtherGate"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "vulnerabilities": [
+          {
+            "cve": "CVE-2026-12345",
+            "title": "VectorGate input validation issue",
+            "notes": [
+              {
+                "category": "description",
+                "text": "VectorGate version 1.2.0 is affected."
+              }
+            ],
+            "product_status": {
+              "known_affected": [
+                "P1",
+                "P2"
+              ]
+            },
+            "scores": [
+              {
+                "products": [
+                  "P1"
+                ],
+                "cvss_v3": {
+                  "baseScore": 5.0
+                }
+              },
+              {
+                "products": [
+                  "P2"
+                ],
+                "cvss_v3": {
+                  "baseScore": 9.0
+                }
+              }
+            ],
+            "remediations": [
+              {
+                "category": "vendor_fix",
+                "product_ids": [
+                  "P1"
+                ],
+                "details": "Install version 1.2.1."
+              },
+              {
+                "category": "vendor_fix",
+                "product_ids": [
+                  "P2"
+                ],
+                "details": "Install version 9.0."
+              }
+            ]
+          },
+          {
+            "cve": "CVE-2026-99999",
+            "title": "Unrelated issue"
+          }
+        ]
+      },
+      "expected": {
+        "format": "CSAF",
+        "cve": "CVE-2026-12345",
+        "product_ids": [
+          "P1"
+        ],
+        "description": [
+          "VectorGate input validation issue",
+          "VectorGate version 1.2.0 is affected."
+        ],
+        "affected": {
+          "known_affected": [
+            "P1"
+          ]
+        },
+        "fixes": [
+          "Install version 1.2.1."
+        ],
+        "workarounds": [],
+        "scores": [
+          {
+            "products": [
+              "P1"
+            ],
+            "cvss_v3": {
+              "baseScore": 5.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "MSRC15-UNKNOWN-SHAPE",
+      "target_cve": "CVE-2026-12345",
+      "target_product": "VectorGate",
+      "document": {
+        "unexpected": []
+      },
+      "expected": {
+        "error": "SOURCE_IDENTITY_CONFLICT"
+      }
+    }
+  ]
+}

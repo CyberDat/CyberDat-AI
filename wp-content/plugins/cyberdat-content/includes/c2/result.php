@@ -10,6 +10,7 @@ final class CDCA_C2_Result {
         CDCA_C2_Error::need($input->brief->gate->generation_allowed===true&&$input->brief->gate->scope_approved===true,'EVIDENCE_INSUFFICIENT');
         self::provenance($r->provenance,$input->generation,$now);
         $doc=$r->document;
+        CDCA_C2_Error::need($doc->format===$input->brief->allowed_format&&array_map(static fn($s)=>$s->id,$doc->sections)===$input->brief->required_sections,'EVIDENCE_INSUFFICIENT');
         CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($doc))<=60000,'RESULT_TOO_LARGE');
         CDCA_C2_Error::need(!str_contains($doc->title,"\n")&&!str_contains($doc->title,"\t"),'ACTIVE_CONTENT');
         CDCA_C2_Error::need(($doc->illustration_prompt??null)===null,'ILLUSTRATION_DISABLED');
@@ -26,7 +27,7 @@ final class CDCA_C2_Result {
         foreach($input->evidence_snapshot->sources as $s){$sources[$s->id]=$s;foreach($s->fragments as $f){$fragments[$f->id]=$s->id;}}
         $used=[];
         foreach($doc->sources as $s){
-            CDCA_C2_Error::need(isset($sources[$s->source_id])&&!isset($used[$s->source_id]),'UNBOUND_FACT');$used[$s->source_id]=true;
+            CDCA_C2_Error::need(isset($sources[$s->source_id])&&!isset($used[$s->source_id]),'UNBOUND_FACT');$used[$s->source_id]=$s;
             foreach($s->fragment_ids as $id){CDCA_C2_Error::need(($fragments[$id]??null)===$s->source_id,'UNBOUND_FACT');}
         }
         $ledger=[];foreach($input->evidence_snapshot->fact_ledger as $f){$ledger[$f->id]=$f;}
@@ -34,7 +35,19 @@ final class CDCA_C2_Result {
             CDCA_C2_Error::need(isset($ledger[$b->fact_id]),'UNBOUND_FACT');
             $supported=false;foreach($ledger[$b->fact_id]->locations as $location){if(isset($used[$location->source_id])){$supported=true;break;}}CDCA_C2_Error::need($supported,'UNBOUND_FACT');
         }
-        return CDCA_C2_JSON::object(['policy'=>'c2-facts/4','schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
+        foreach($doc->attributions as $a){
+            $source=$sources[$a->source_id]??null;$known=$source!==null&&isset($used[$a->source_id]);$texts=[];$all=$known;
+            foreach($a->fragment_ids as $id){$all=$all&&(($fragments[$id]??null)===$a->source_id)&&in_array($id,$used[$a->source_id]->fragment_ids??[],true);if($source){foreach($source->fragments as $f){if($f->id===$id){$texts[]=$f->locator.' '.$f->text;}}}}
+            $text=implode("\n",$texts);$pattern=['exploitation'=>'/exploit|catalog/i','affected_versions'=>'/affect|vulnerab|version/i','fix'=>'/fix|update|patch|install|recommend/i','workaround'=>'/workaround/i','vulnerability_description'=>'/vulnerab|issue|CVE-/i'][$a->claim];
+            $v=['claim'=>$a->claim,'role'=>$source->role??'','source_in_snapshot'=>$known,'fragment_cited'=>$all,'target_scope'=>true,'active_kev'=>($source->role??'')==='cisa_kev','vendor_text_received'=>isset($source->vendor_bulletin),'explicit_passage'=>$text!==''&&preg_match($pattern,$text)===1];
+            CDCA_C2_Error::need(CDCA_C2_Scope::attribution($v)==='PASS','EVIDENCE_INSUFFICIENT');
+        }
+        if($doc->format==='news_explained'){
+            $vendor=array_filter($input->evidence_snapshot->sources,static fn($s)=>$s->role==='vendor_advisory'&&isset($s->vendor_bulletin)&&$s->content_truncated===false);
+            CDCA_C2_Error::need((bool)$vendor&&str_starts_with($doc->sections[1]->body,'Illustration: '),'EVIDENCE_INSUFFICIENT');
+            foreach(['/sections/0/body'=>'vulnerability_description','/sections/2/body'=>'affected_versions','/sections/3/body'=>'fix'] as $field=>$claim){CDCA_C2_Error::need((bool)array_filter($doc->attributions,static fn($a)=>$a->field===$field&&$a->claim===$claim),'EVIDENCE_INSUFFICIENT');}
+        }
+        return CDCA_C2_JSON::object(['policy'=>'c2-facts/5','schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
     }
     private static function provenance(stdClass $p,stdClass $g,int $now): void {
         $models=[];foreach($g->allowed_models as $m){$models[$m->name]=$m;}

@@ -1,6 +1,6 @@
 {
-  "policy": "c2-facts/4",
-  "note": "Synthetic semantic vectors. Atomic number/date/version/CVE cases use their declared kind/context. Name/text cases scan the literal output as a complete field: context is metadata, not an inserted marker or prefix. Valid bindings are assumed for value-level recognized atoms unless a bindings test explicitly overrides them. Boundary H cases test hashing/offset properties, not acceptance of their strings as article prose.",
+  "policy": "c2-facts/5",
+  "note": "Synthetic semantic vectors. Atomic number/date/version/CVE cases use their declared kind/context. Name/text cases scan the literal output as a complete field: context is metadata, not an inserted marker or prefix. Valid bindings are assumed for value-level recognized atoms unless a bindings test explicitly overrides them. Boundary H cases test hashing/offset properties, not acceptance of their strings as article prose. c2-facts/5 additionally recognizes line-initial list markers as syntax before normalization; they do not supply quantities.",
   "cases": [
     {
       "id": "N01",
@@ -4262,6 +4262,1524 @@
       "expected_code": "UNKNOWN_NAME",
       "field": "/text",
       "reason": ""
+    },
+    {
+      "id": "P5-DASH-CISA",
+      "output": "review the advisory\n- The CISA advisory describes the issue.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-DASH-IMPERATIVE",
+      "output": "review the advisory\n- Check the advisory.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-DASH-UNKNOWN-CHAIN",
+      "output": "review the advisory\n- Northstar Labs describes the issue.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME"
+    },
+    {
+      "id": "P5-DASH-LEADING-THE-UNKNOWN",
+      "output": "review the advisory\n- The Northstar Labs describes the issue.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME"
+    },
+    {
+      "id": "P5-DASH-KNOWN",
+      "output": "review the advisory\n- Northstar Labs requires review.",
+      "field": "/text",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "northstar labs",
+          "aliases": [
+            "Northstar Labs"
+          ],
+          "name_type": "company",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 0,
+              "end": 14
+            }
+          ]
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 24,
+              "end": 34
+            }
+          ]
+        },
+        {
+          "id": "F3",
+          "kind": "version",
+          "canonical": "1.2",
+          "aliases": [
+            "1.2.0"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 43,
+              "end": 48
+            }
+          ]
+        },
+        {
+          "id": "F4",
+          "kind": "date",
+          "canonical": "2026-11-25",
+          "aliases": [
+            "November 25, 2026"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 52,
+              "end": 69
+            }
+          ]
+        },
+        {
+          "id": "F5",
+          "kind": "number",
+          "canonical": "12|scalar",
+          "aliases": [
+            "12"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 90,
+              "end": 92
+            }
+          ]
+        },
+        {
+          "id": "F6",
+          "kind": "cve",
+          "canonical": "CVE-2026-12345",
+          "aliases": [
+            "CVE-2026-12345"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 118,
+              "end": 132
+            }
+          ]
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-STAR-CISA",
+      "output": "review the advisory\n* The CISA advisory describes the issue.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-STAR-IMPERATIVE",
+      "output": "review the advisory\n* Check the advisory.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-STAR-UNKNOWN-CHAIN",
+      "output": "review the advisory\n* Northstar Labs describes the issue.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME"
+    },
+    {
+      "id": "P5-STAR-LEADING-THE-UNKNOWN",
+      "output": "review the advisory\n* The Northstar Labs describes the issue.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME"
+    },
+    {
+      "id": "P5-STAR-KNOWN",
+      "output": "review the advisory\n* Northstar Labs requires review.",
+      "field": "/text",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "northstar labs",
+          "aliases": [
+            "Northstar Labs"
+          ],
+          "name_type": "company",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 0,
+              "end": 14
+            }
+          ]
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 24,
+              "end": 34
+            }
+          ]
+        },
+        {
+          "id": "F3",
+          "kind": "version",
+          "canonical": "1.2",
+          "aliases": [
+            "1.2.0"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 43,
+              "end": 48
+            }
+          ]
+        },
+        {
+          "id": "F4",
+          "kind": "date",
+          "canonical": "2026-11-25",
+          "aliases": [
+            "November 25, 2026"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 52,
+              "end": 69
+            }
+          ]
+        },
+        {
+          "id": "F5",
+          "kind": "number",
+          "canonical": "12|scalar",
+          "aliases": [
+            "12"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 90,
+              "end": 92
+            }
+          ]
+        },
+        {
+          "id": "F6",
+          "kind": "cve",
+          "canonical": "CVE-2026-12345",
+          "aliases": [
+            "CVE-2026-12345"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 118,
+              "end": 132
+            }
+          ]
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-ORDERED-CISA",
+      "output": "review the advisory\n1. The CISA advisory describes the issue.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-ORDERED-IMPERATIVE",
+      "output": "review the advisory\n1. Check the advisory.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-ORDERED-UNKNOWN-CHAIN",
+      "output": "review the advisory\n1. Northstar Labs describes the issue.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME"
+    },
+    {
+      "id": "P5-ORDERED-LEADING-THE-UNKNOWN",
+      "output": "review the advisory\n1. The Northstar Labs describes the issue.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME"
+    },
+    {
+      "id": "P5-ORDERED-KNOWN",
+      "output": "review the advisory\n1. Northstar Labs requires review.",
+      "field": "/text",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "northstar labs",
+          "aliases": [
+            "Northstar Labs"
+          ],
+          "name_type": "company",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 0,
+              "end": 14
+            }
+          ]
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 24,
+              "end": 34
+            }
+          ]
+        },
+        {
+          "id": "F3",
+          "kind": "version",
+          "canonical": "1.2",
+          "aliases": [
+            "1.2.0"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 43,
+              "end": 48
+            }
+          ]
+        },
+        {
+          "id": "F4",
+          "kind": "date",
+          "canonical": "2026-11-25",
+          "aliases": [
+            "November 25, 2026"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 52,
+              "end": 69
+            }
+          ]
+        },
+        {
+          "id": "F5",
+          "kind": "number",
+          "canonical": "12|scalar",
+          "aliases": [
+            "12"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 90,
+              "end": 92
+            }
+          ]
+        },
+        {
+          "id": "F6",
+          "kind": "cve",
+          "canonical": "CVE-2026-12345",
+          "aliases": [
+            "CVE-2026-12345"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 118,
+              "end": 132
+            }
+          ]
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-ORDERED12-CISA",
+      "output": "review the advisory\n12. The CISA advisory describes the issue.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-ORDERED12-IMPERATIVE",
+      "output": "review the advisory\n12. Check the advisory.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-ORDERED12-UNKNOWN-CHAIN",
+      "output": "review the advisory\n12. Northstar Labs describes the issue.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME"
+    },
+    {
+      "id": "P5-ORDERED12-LEADING-THE-UNKNOWN",
+      "output": "review the advisory\n12. The Northstar Labs describes the issue.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME"
+    },
+    {
+      "id": "P5-ORDERED12-KNOWN",
+      "output": "review the advisory\n12. Northstar Labs requires review.",
+      "field": "/text",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "northstar labs",
+          "aliases": [
+            "Northstar Labs"
+          ],
+          "name_type": "company",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 0,
+              "end": 14
+            }
+          ]
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 24,
+              "end": 34
+            }
+          ]
+        },
+        {
+          "id": "F3",
+          "kind": "version",
+          "canonical": "1.2",
+          "aliases": [
+            "1.2.0"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 43,
+              "end": 48
+            }
+          ]
+        },
+        {
+          "id": "F4",
+          "kind": "date",
+          "canonical": "2026-11-25",
+          "aliases": [
+            "November 25, 2026"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 52,
+              "end": 69
+            }
+          ]
+        },
+        {
+          "id": "F5",
+          "kind": "number",
+          "canonical": "12|scalar",
+          "aliases": [
+            "12"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 90,
+              "end": 92
+            }
+          ]
+        },
+        {
+          "id": "F6",
+          "kind": "cve",
+          "canonical": "CVE-2026-12345",
+          "aliases": [
+            "CVE-2026-12345"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 118,
+              "end": 132
+            }
+          ]
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-OWNER-CISA",
+      "output": "- The CISA advisory describes the issue.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-OWNER-NORTHSTAR",
+      "output": "- Northstar Labs describes the issue.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME"
+    },
+    {
+      "id": "P5-INDENT",
+      "output": "review\n  \t- Check the advisory.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-CRLF",
+      "output": "review\r\n* Check the advisory.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-LIST-MID-PROSE",
+      "output": "review the advisory\n- check the advisory from Northstar.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME"
+    },
+    {
+      "id": "P5-INLINE-NOT-LIST",
+      "output": "review - Check the advisory.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME"
+    },
+    {
+      "id": "P5-PLAIN-LF-NOT-SENTENCE",
+      "output": "review\nCheck the advisory.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME"
+    },
+    {
+      "id": "P5-CAMELCASE",
+      "output": "review the advisory\n- FortiGate requires review.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME"
+    },
+    {
+      "id": "P5-MARKER-CAPS",
+      "output": "review the advisory\n- vendor API requires review.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "UNKNOWN_NAME"
+    },
+    {
+      "id": "P5-NEW-QUANTITY",
+      "output": "review the advisory\n1. 13 deployments require review.",
+      "field": "/text",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "northstar labs",
+          "aliases": [
+            "Northstar Labs"
+          ],
+          "name_type": "company",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 0,
+              "end": 14
+            }
+          ]
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 24,
+              "end": 34
+            }
+          ]
+        },
+        {
+          "id": "F3",
+          "kind": "version",
+          "canonical": "1.2",
+          "aliases": [
+            "1.2.0"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 43,
+              "end": 48
+            }
+          ]
+        },
+        {
+          "id": "F4",
+          "kind": "date",
+          "canonical": "2026-11-25",
+          "aliases": [
+            "November 25, 2026"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 52,
+              "end": 69
+            }
+          ]
+        },
+        {
+          "id": "F5",
+          "kind": "number",
+          "canonical": "12|scalar",
+          "aliases": [
+            "12"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 90,
+              "end": 92
+            }
+          ]
+        },
+        {
+          "id": "F6",
+          "kind": "cve",
+          "canonical": "CVE-2026-12345",
+          "aliases": [
+            "CVE-2026-12345"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 118,
+              "end": 132
+            }
+          ]
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "P5-NEGATIVE-NOT-MARKER",
+      "output": "review the advisory\n-13 deployments require review.",
+      "field": "/text",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "northstar labs",
+          "aliases": [
+            "Northstar Labs"
+          ],
+          "name_type": "company",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 0,
+              "end": 14
+            }
+          ]
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 24,
+              "end": 34
+            }
+          ]
+        },
+        {
+          "id": "F3",
+          "kind": "version",
+          "canonical": "1.2",
+          "aliases": [
+            "1.2.0"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 43,
+              "end": 48
+            }
+          ]
+        },
+        {
+          "id": "F4",
+          "kind": "date",
+          "canonical": "2026-11-25",
+          "aliases": [
+            "November 25, 2026"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 52,
+              "end": 69
+            }
+          ]
+        },
+        {
+          "id": "F5",
+          "kind": "number",
+          "canonical": "12|scalar",
+          "aliases": [
+            "12"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 90,
+              "end": 92
+            }
+          ]
+        },
+        {
+          "id": "F6",
+          "kind": "cve",
+          "canonical": "CVE-2026-12345",
+          "aliases": [
+            "CVE-2026-12345"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 118,
+              "end": 132
+            }
+          ]
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "P5-ORDINAL-STILL-FACT",
+      "output": "review the advisory\n- first review the advisory.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "REJECT",
+      "expected_code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "P5-KNOWN-DATE",
+      "output": "review the advisory\n* review the advisory on 2026-11-25.",
+      "field": "/text",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "northstar labs",
+          "aliases": [
+            "Northstar Labs"
+          ],
+          "name_type": "company",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 0,
+              "end": 14
+            }
+          ]
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 24,
+              "end": 34
+            }
+          ]
+        },
+        {
+          "id": "F3",
+          "kind": "version",
+          "canonical": "1.2",
+          "aliases": [
+            "1.2.0"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 43,
+              "end": 48
+            }
+          ]
+        },
+        {
+          "id": "F4",
+          "kind": "date",
+          "canonical": "2026-11-25",
+          "aliases": [
+            "November 25, 2026"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 52,
+              "end": 69
+            }
+          ]
+        },
+        {
+          "id": "F5",
+          "kind": "number",
+          "canonical": "12|scalar",
+          "aliases": [
+            "12"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 90,
+              "end": 92
+            }
+          ]
+        },
+        {
+          "id": "F6",
+          "kind": "cve",
+          "canonical": "CVE-2026-12345",
+          "aliases": [
+            "CVE-2026-12345"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 118,
+              "end": 132
+            }
+          ]
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-NEW-CVE",
+      "output": "review the advisory\n- review CVE-2026-99999.",
+      "field": "/text",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "northstar labs",
+          "aliases": [
+            "Northstar Labs"
+          ],
+          "name_type": "company",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 0,
+              "end": 14
+            }
+          ]
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 24,
+              "end": 34
+            }
+          ]
+        },
+        {
+          "id": "F3",
+          "kind": "version",
+          "canonical": "1.2",
+          "aliases": [
+            "1.2.0"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 43,
+              "end": 48
+            }
+          ]
+        },
+        {
+          "id": "F4",
+          "kind": "date",
+          "canonical": "2026-11-25",
+          "aliases": [
+            "November 25, 2026"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 52,
+              "end": 69
+            }
+          ]
+        },
+        {
+          "id": "F5",
+          "kind": "number",
+          "canonical": "12|scalar",
+          "aliases": [
+            "12"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 90,
+              "end": 92
+            }
+          ]
+        },
+        {
+          "id": "F6",
+          "kind": "cve",
+          "canonical": "CVE-2026-12345",
+          "aliases": [
+            "CVE-2026-12345"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 118,
+              "end": 132
+            }
+          ]
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "FACT_NOT_IN_EVIDENCE"
+    },
+    {
+      "id": "P5-SINGLE-INITIAL-LIMITATION",
+      "output": "review the advisory\n- Acme requires review.",
+      "field": "/text",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-FIELD0",
+      "output": "review the advisory\n- Check the advisory.",
+      "field": "/summary",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-FIELD1",
+      "output": "review the advisory\n- Check the advisory.",
+      "field": "/sections/0/body",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-FIELD2",
+      "output": "review the advisory\n- Check the advisory.",
+      "field": "/sections/1/body",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-FIELD3",
+      "output": "review the advisory\n- Check the advisory.",
+      "field": "/sections/2/body",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-FIELD4",
+      "output": "review the advisory\n- Check the advisory.",
+      "field": "/sections/3/body",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-FIELD5",
+      "output": "review the advisory\n- Check the advisory.",
+      "field": "/sections/4/body",
+      "ledger": [],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-EXACT-CP-BINDING",
+      "output": "review the advisory\n1. Northstar Labs requires review.",
+      "field": "/text",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "northstar labs",
+          "aliases": [
+            "Northstar Labs"
+          ],
+          "name_type": "company",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 0,
+              "end": 14
+            }
+          ]
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 24,
+              "end": 34
+            }
+          ]
+        },
+        {
+          "id": "F3",
+          "kind": "version",
+          "canonical": "1.2",
+          "aliases": [
+            "1.2.0"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 43,
+              "end": 48
+            }
+          ]
+        },
+        {
+          "id": "F4",
+          "kind": "date",
+          "canonical": "2026-11-25",
+          "aliases": [
+            "November 25, 2026"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 52,
+              "end": 69
+            }
+          ]
+        },
+        {
+          "id": "F5",
+          "kind": "number",
+          "canonical": "12|scalar",
+          "aliases": [
+            "12"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 90,
+              "end": 92
+            }
+          ]
+        },
+        {
+          "id": "F6",
+          "kind": "cve",
+          "canonical": "CVE-2026-12345",
+          "aliases": [
+            "CVE-2026-12345"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 118,
+              "end": 132
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 23,
+          "end": 37,
+          "fact_id": "F1"
+        }
+      ],
+      "expect": "PASS",
+      "expected_code": null
+    },
+    {
+      "id": "P5-WRONG-CP-BINDING",
+      "output": "review the advisory\n1. Northstar Labs requires review.",
+      "field": "/text",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "northstar labs",
+          "aliases": [
+            "Northstar Labs"
+          ],
+          "name_type": "company",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 0,
+              "end": 14
+            }
+          ]
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 24,
+              "end": 34
+            }
+          ]
+        },
+        {
+          "id": "F3",
+          "kind": "version",
+          "canonical": "1.2",
+          "aliases": [
+            "1.2.0"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 43,
+              "end": 48
+            }
+          ]
+        },
+        {
+          "id": "F4",
+          "kind": "date",
+          "canonical": "2026-11-25",
+          "aliases": [
+            "November 25, 2026"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 52,
+              "end": 69
+            }
+          ]
+        },
+        {
+          "id": "F5",
+          "kind": "number",
+          "canonical": "12|scalar",
+          "aliases": [
+            "12"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 90,
+              "end": 92
+            }
+          ]
+        },
+        {
+          "id": "F6",
+          "kind": "cve",
+          "canonical": "CVE-2026-12345",
+          "aliases": [
+            "CVE-2026-12345"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 118,
+              "end": 132
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 22,
+          "end": 37,
+          "fact_id": "F1"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNBOUND_FACT"
+    },
+    {
+      "id": "P5-NO-BINDING",
+      "output": "review the advisory\n1. Northstar Labs requires review.",
+      "field": "/text",
+      "ledger": [
+        {
+          "id": "F1",
+          "kind": "name",
+          "canonical": "northstar labs",
+          "aliases": [
+            "Northstar Labs"
+          ],
+          "name_type": "company",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 0,
+              "end": 14
+            }
+          ]
+        },
+        {
+          "id": "F2",
+          "kind": "name",
+          "canonical": "vectorgate",
+          "aliases": [
+            "VectorGate"
+          ],
+          "name_type": "product",
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 24,
+              "end": 34
+            }
+          ]
+        },
+        {
+          "id": "F3",
+          "kind": "version",
+          "canonical": "1.2",
+          "aliases": [
+            "1.2.0"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 43,
+              "end": 48
+            }
+          ]
+        },
+        {
+          "id": "F4",
+          "kind": "date",
+          "canonical": "2026-11-25",
+          "aliases": [
+            "November 25, 2026"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 52,
+              "end": 69
+            }
+          ]
+        },
+        {
+          "id": "F5",
+          "kind": "number",
+          "canonical": "12|scalar",
+          "aliases": [
+            "12"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 90,
+              "end": 92
+            }
+          ]
+        },
+        {
+          "id": "F6",
+          "kind": "cve",
+          "canonical": "CVE-2026-12345",
+          "aliases": [
+            "CVE-2026-12345"
+          ],
+          "name_type": null,
+          "locations": [
+            {
+              "source_id": "S1",
+              "pointer": "/sources/0/fragments/0/text",
+              "start": 118,
+              "end": 132
+            }
+          ]
+        }
+      ],
+      "bindings": [],
+      "expect": "REJECT",
+      "expected_code": "UNBOUND_FACT"
+    },
+    {
+      "id": "P5-ENUM-NOT-FACT",
+      "output": "review the advisory\n1. Check the advisory.",
+      "field": "/text",
+      "ledger": [],
+      "bindings": [
+        {
+          "field": "/text",
+          "start": 20,
+          "end": 21,
+          "fact_id": "F5"
+        }
+      ],
+      "expect": "REJECT",
+      "expected_code": "UNBOUND_FACT"
     }
   ]
 }

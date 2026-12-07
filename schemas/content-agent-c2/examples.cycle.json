@@ -1,16 +1,16 @@
 {
   "description": "SYNTHETIC full exchange. All model digests are nonfunctional labels; zero lease token is an intentionally non-secret, nonfunctional fixture. Never provision any example value.",
   "status": {
-    "schema": "cyberdat-content-status-request/2.0",
-    "protocol": "2.0",
+    "schema": "cyberdat-content-status-request/2.1",
+    "protocol": "2.1",
     "request_id": "00000000-0000-4000-8000-000000000100",
     "worker_version": "synthetic-2.0",
     "capabilities": {
       "protocols": [
-        "2.0"
+        "2.1"
       ],
       "facts_policies": [
-        "c2-facts/4"
+        "c2-facts/5"
       ],
       "models": [
         "gemma4:31b",
@@ -20,14 +20,14 @@
     "current_job_id": null
   },
   "status_response": {
-    "schema": "cyberdat-content-status-response/2.0",
-    "protocol": "2.0",
+    "schema": "cyberdat-content-status-response/2.1",
+    "protocol": "2.1",
     "request_id": "00000000-0000-4000-8000-000000000100",
     "server_time": "2026-11-28T15:00:00Z",
     "supported_protocols": [
-      "2.0"
+      "2.1"
     ],
-    "facts_policy": "c2-facts/4",
+    "facts_policy": "c2-facts/5",
     "control": {
       "mode": "running",
       "poll_after_seconds": 45,
@@ -38,16 +38,16 @@
     "current_lease": null
   },
   "claim": {
-    "schema": "cyberdat-content-claim-request/2.0",
-    "protocol": "2.0",
+    "schema": "cyberdat-content-claim-request/2.1",
+    "protocol": "2.1",
     "request_id": "00000000-0000-4000-8000-000000000101",
     "claim_id": "00000000-0000-4000-8000-000000000004",
     "capabilities": {
       "protocols": [
-        "2.0"
+        "2.1"
       ],
       "facts_policies": [
-        "c2-facts/4"
+        "c2-facts/5"
       ],
       "models": [
         "gemma4:31b",
@@ -56,8 +56,8 @@
     }
   },
   "claim_response": {
-    "schema": "cyberdat-content-claim-response/2.0",
-    "protocol": "2.0",
+    "schema": "cyberdat-content-claim-response/2.1",
+    "protocol": "2.1",
     "request_id": "00000000-0000-4000-8000-000000000101",
     "control": {
       "mode": "running",
@@ -65,13 +65,13 @@
       "stop_after_current": false
     },
     "job": {
-      "schema": "cyberdat-content-job/2.0",
-      "protocol": "2.0",
+      "schema": "cyberdat-content-job/2.1",
+      "protocol": "2.1",
       "input": {
         "job_id": 1,
         "revision": 1,
         "brief": {
-          "schema": "cyberdat-content-worker-brief/2.0",
+          "schema": "cyberdat-content-worker-brief/2.1",
           "derived_from_schema": "cyberdat-content-brief/2",
           "language": "en",
           "article_type": "news",
@@ -99,10 +99,15 @@
             "no_quotes": true,
             "no_new_facts": true,
             "illustration_enabled": false
+          },
+          "target": {
+            "cve": "CVE-2026-12345",
+            "product": "VectorGate",
+            "vendor": "Northstar Labs"
           }
         },
         "evidence_snapshot": {
-          "schema": "cyberdat-content-evidence/2.0",
+          "schema": "cyberdat-content-evidence/2.1",
           "snapshot_id": "00000000-0000-4000-8000-000000000002",
           "created_at": "2026-11-28T15:00:00Z",
           "sources": [
@@ -126,7 +131,9 @@
                   "locator": "synthetic paragraph",
                   "verification": "human_reviewed"
                 }
-              ]
+              ],
+              "role": "other_official",
+              "vendor_bulletin": null
             }
           ],
           "fact_ledger": [
@@ -233,10 +240,20 @@
               ]
             }
           ],
-          "facts_policy": "c2-facts/4",
-          "caps_revision": "c2-caps/2"
+          "facts_policy": "c2-facts/5",
+          "caps_revision": "c2-caps/2",
+          "scope": {
+            "policy": "c2-evidence-scope/1",
+            "target": {
+              "cve": "CVE-2026-12345",
+              "product": "VectorGate",
+              "vendor": "Northstar Labs"
+            },
+            "audit_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "reference_links": []
         },
-        "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+        "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
         "generation": {
           "allowed_models": [
             {
@@ -265,7 +282,7 @@
           ]
         }
       },
-      "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
+      "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
       "lease": {
         "lease_id": "00000000-0000-4000-8000-000000000003",
         "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -278,21 +295,21 @@
     }
   },
   "heartbeat": {
-    "schema": "cyberdat-content-heartbeat-request/2.0",
-    "protocol": "2.0",
+    "schema": "cyberdat-content-heartbeat-request/2.1",
+    "protocol": "2.1",
     "request_id": "00000000-0000-4000-8000-000000000102",
     "identity": {
       "job_id": 1,
       "lease_id": "00000000-0000-4000-8000-000000000003",
       "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
       "attempt": 1,
-      "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2"
+      "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c"
     },
     "phase": "draft"
   },
   "heartbeat_response": {
-    "schema": "cyberdat-content-heartbeat-response/2.0",
-    "protocol": "2.0",
+    "schema": "cyberdat-content-heartbeat-response/2.1",
+    "protocol": "2.1",
     "request_id": "00000000-0000-4000-8000-000000000102",
     "lease_id": "00000000-0000-4000-8000-000000000003",
     "expires_at": "2026-11-28T15:03:45Z",
@@ -304,21 +321,21 @@
     }
   },
   "complete": {
-    "schema": "cyberdat-content-complete-request/2.0",
-    "protocol": "2.0",
+    "schema": "cyberdat-content-complete-request/2.1",
+    "protocol": "2.1",
     "request_id": "00000000-0000-4000-8000-000000000103",
     "identity": {
       "job_id": 1,
       "lease_id": "00000000-0000-4000-8000-000000000003",
       "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
       "attempt": 1,
-      "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2"
+      "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c"
     },
     "submission_id": "00000000-0000-4000-8000-000000000005",
     "result": {
-      "schema": "cyberdat-content-result/2.0",
-      "input_sha256": "cc6933e8980704df3dd7c185b4b501c9220a3689a604c31f7f19504e13cd81e2",
-      "evidence_sha256": "554ad218580e26c0a629ee69a9dda770b422e8fd4be6dba41abc1072799eb842",
+      "schema": "cyberdat-content-result/2.1",
+      "input_sha256": "05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c",
+      "evidence_sha256": "3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc",
       "document": {
         "title": "VectorGate advisory",
         "summary": "Northstar Labs released VectorGate version 1.2 on 2026-11-25.",
@@ -415,7 +432,9 @@
             "end": 132,
             "fact_id": "F6"
           }
-        ]
+        ],
+        "format": "news_brief",
+        "attributions": []
       },
       "provenance": {
         "worker_version": "synthetic-2.0",
@@ -495,7 +514,7 @@
         }
       },
       "local_checks": {
-        "policy": "c2-facts/4",
+        "policy": "c2-facts/5",
         "schema_valid": true,
         "input_hash_match": true,
         "facts_valid": true,
@@ -506,17 +525,17 @@
     }
   },
   "complete_response": {
-    "schema": "cyberdat-content-complete-response/2.0",
-    "protocol": "2.0",
+    "schema": "cyberdat-content-complete-response/2.1",
+    "protocol": "2.1",
     "request_id": "00000000-0000-4000-8000-000000000103",
     "job_id": 1,
     "submission_id": "00000000-0000-4000-8000-000000000005",
     "version": 1,
-    "result_sha256": "dd09db876cfd00b4f03309b197b42c8a1eb37eebfecdb037f2668686c3c5c73b",
+    "result_sha256": "e89c1f156a5812df642895fb6779255112cf960c10d4dddfe94a21532e9c215b",
     "state": "draft_ready",
     "idempotent": false,
     "server_checks": {
-      "policy": "c2-facts/4",
+      "policy": "c2-facts/5",
       "schema_valid": true,
       "input_hash_match": true,
       "facts_valid": true,

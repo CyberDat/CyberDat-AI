@@ -1,0 +1,588 @@
+{
+  "description": "SYNTHETIC v2.1 news_explained exchange; no real source fetch, model call, credentials or runtime job.",
+  "status": {
+    "schema": "cyberdat-content-status-request/2.1",
+    "protocol": "2.1",
+    "request_id": "00000000-0000-4000-8000-000000000100",
+    "worker_version": "synthetic-2.0",
+    "capabilities": {
+      "protocols": [
+        "2.1"
+      ],
+      "facts_policies": [
+        "c2-facts/5"
+      ],
+      "models": [
+        "gemma4:31b",
+        "qwen3.8:27b"
+      ]
+    },
+    "current_job_id": null
+  },
+  "status_response": {
+    "schema": "cyberdat-content-status-response/2.1",
+    "protocol": "2.1",
+    "request_id": "00000000-0000-4000-8000-000000000100",
+    "server_time": "2026-11-28T15:00:00Z",
+    "supported_protocols": [
+      "2.1"
+    ],
+    "facts_policy": "c2-facts/5",
+    "control": {
+      "mode": "running",
+      "poll_after_seconds": 45,
+      "stop_after_current": false
+    },
+    "worker_last_seen": "2026-11-28T15:00:00Z",
+    "key_expires_at": "2027-02-26T15:00:00Z",
+    "current_lease": null
+  },
+  "claim": {
+    "schema": "cyberdat-content-claim-request/2.1",
+    "protocol": "2.1",
+    "request_id": "00000000-0000-4000-8000-000000000101",
+    "claim_id": "00000000-0000-4000-8000-000000000004",
+    "capabilities": {
+      "protocols": [
+        "2.1"
+      ],
+      "facts_policies": [
+        "c2-facts/5"
+      ],
+      "models": [
+        "gemma4:31b",
+        "qwen3.8:27b"
+      ]
+    }
+  },
+  "claim_response": {
+    "schema": "cyberdat-content-claim-response/2.1",
+    "protocol": "2.1",
+    "request_id": "00000000-0000-4000-8000-000000000101",
+    "control": {
+      "mode": "running",
+      "poll_after_seconds": 45,
+      "stop_after_current": false
+    },
+    "job": {
+      "schema": "cyberdat-content-job/2.1",
+      "protocol": "2.1",
+      "input": {
+        "job_id": 1,
+        "revision": 1,
+        "brief": {
+          "schema": "cyberdat-content-worker-brief/2.1",
+          "derived_from_schema": "cyberdat-content-brief/2",
+          "language": "en",
+          "article_type": "news",
+          "subject": "VectorGate advisory",
+          "editorial_guidance": [
+            "Summarize only supplied evidence."
+          ],
+          "allowed_format": "news_explained",
+          "gate": {
+            "generation_allowed": true,
+            "human_review_required": true,
+            "scope_approved": true
+          },
+          "required_sections": [
+            "what_happened",
+            "in_practice",
+            "who_is_affected",
+            "what_to_do",
+            "uncertainties"
+          ],
+          "policy": {
+            "no_tools": true,
+            "no_browsing": true,
+            "no_execution": true,
+            "no_automatic_publication": true,
+            "no_quotes": true,
+            "no_new_facts": true,
+            "illustration_enabled": false
+          },
+          "target": {
+            "cve": "CVE-2026-12345",
+            "product": "VectorGate",
+            "vendor": "Northstar Labs"
+          }
+        },
+        "evidence_snapshot": {
+          "schema": "cyberdat-content-evidence/2.1",
+          "snapshot_id": "00000000-0000-4000-8000-000000000002",
+          "created_at": "2026-11-28T15:00:00Z",
+          "sources": [
+            {
+              "id": "S1",
+              "url": "https://example.invalid/advisory",
+              "publisher": "Northstar Labs",
+              "title": "VectorGate advisory",
+              "authors": [],
+              "published_at": "2026-11-25T00:00:00Z",
+              "updated_at": null,
+              "content_sha256": "47cf95a907856f16a442171bd470518a3d1bdcaf06c8c833fbceb6b0d68e0248",
+              "content_level": "full_text",
+              "content_truncated": false,
+              "license_note": "Synthetic fixture only",
+              "fragments": [
+                {
+                  "id": "E1",
+                  "text": "Northstar Labs released VectorGate version 1.2.0 on November 25, 2026. The advisory lists 12 affected deployments and CVE-2026-12345. VectorGate version 1.2.0 is affected. The bulletin recommends applying an update.",
+                  "kind": "official_excerpt",
+                  "locator": "synthetic paragraph",
+                  "verification": "human_reviewed"
+                }
+              ],
+              "role": "vendor_advisory",
+              "vendor_bulletin": {
+                "advisory_id": "SYNTHETIC-ADVISORY",
+                "retrieved_at": "2026-11-28T15:00:00Z",
+                "final_url": "https://example.invalid/advisory",
+                "response_sha256": "47cf95a907856f16a442171bd470518a3d1bdcaf06c8c833fbceb6b0d68e0248",
+                "text_sha256": "ffdd74721b66e2ceba3ebbad760e40b5e02a7dc9a778459e98ed36be1a668b63",
+                "extractor_revision": "c2-vendor-text/1",
+                "domain_policy_revision": "c2-vendor-domains/2",
+                "detector": {
+                  "engine_version": "1.0.5",
+                  "rules_revision": "2026-11-14.1",
+                  "artifact_sha256": "05794e544b7a1185858afbae4d9d3945968c983f8dbaaafce16039f9fa226c8a",
+                  "decision": "clear",
+                  "finding_count": 0
+                }
+              }
+            }
+          ],
+          "fact_ledger": [
+            {
+              "id": "F1",
+              "kind": "name",
+              "canonical": "northstar labs",
+              "aliases": [
+                "Northstar Labs"
+              ],
+              "name_type": "company",
+              "locations": [
+                {
+                  "source_id": "S1",
+                  "pointer": "/sources/0/fragments/0/text",
+                  "start": 0,
+                  "end": 14
+                }
+              ]
+            },
+            {
+              "id": "F2",
+              "kind": "name",
+              "canonical": "vectorgate",
+              "aliases": [
+                "VectorGate"
+              ],
+              "name_type": "product",
+              "locations": [
+                {
+                  "source_id": "S1",
+                  "pointer": "/sources/0/fragments/0/text",
+                  "start": 24,
+                  "end": 34
+                }
+              ]
+            },
+            {
+              "id": "F3",
+              "kind": "version",
+              "canonical": "1.2",
+              "aliases": [
+                "1.2.0"
+              ],
+              "name_type": null,
+              "locations": [
+                {
+                  "source_id": "S1",
+                  "pointer": "/sources/0/fragments/0/text",
+                  "start": 43,
+                  "end": 48
+                }
+              ]
+            },
+            {
+              "id": "F4",
+              "kind": "date",
+              "canonical": "2026-11-25",
+              "aliases": [
+                "November 25, 2026"
+              ],
+              "name_type": null,
+              "locations": [
+                {
+                  "source_id": "S1",
+                  "pointer": "/sources/0/fragments/0/text",
+                  "start": 52,
+                  "end": 69
+                }
+              ]
+            },
+            {
+              "id": "F5",
+              "kind": "number",
+              "canonical": "12|scalar",
+              "aliases": [
+                "12"
+              ],
+              "name_type": null,
+              "locations": [
+                {
+                  "source_id": "S1",
+                  "pointer": "/sources/0/fragments/0/text",
+                  "start": 90,
+                  "end": 92
+                }
+              ]
+            },
+            {
+              "id": "F6",
+              "kind": "cve",
+              "canonical": "CVE-2026-12345",
+              "aliases": [
+                "CVE-2026-12345"
+              ],
+              "name_type": null,
+              "locations": [
+                {
+                  "source_id": "S1",
+                  "pointer": "/sources/0/fragments/0/text",
+                  "start": 118,
+                  "end": 132
+                }
+              ]
+            }
+          ],
+          "facts_policy": "c2-facts/5",
+          "caps_revision": "c2-caps/2",
+          "scope": {
+            "policy": "c2-evidence-scope/1",
+            "target": {
+              "cve": "CVE-2026-12345",
+              "product": "VectorGate",
+              "vendor": "Northstar Labs"
+            },
+            "audit_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "reference_links": []
+        },
+        "evidence_sha256": "2bbfe2611734c50e106e7d71866bdb8012326a4165f14308638f1e24b578553b",
+        "generation": {
+          "allowed_models": [
+            {
+              "name": "gemma4:31b",
+              "digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "priority": 1
+            },
+            {
+              "name": "qwen3.8:27b",
+              "digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+              "priority": 2
+            }
+          ],
+          "parameters": {
+            "num_ctx": 16384,
+            "temperature": 0.3,
+            "max_output_tokens": 2048
+          },
+          "max_calls": 6,
+          "call_timeout_seconds": 90,
+          "total_generation_seconds": 840,
+          "stages": [
+            "plan",
+            "draft",
+            "verify"
+          ]
+        }
+      },
+      "input_sha256": "451f26c28baea17a13174e808c9c2795900013a60eddd7aacfbf3f13c11ba17e",
+      "lease": {
+        "lease_id": "00000000-0000-4000-8000-000000000003",
+        "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
+        "attempt": 1,
+        "issued_at": "2026-11-28T15:00:00Z",
+        "expires_at": "2026-11-28T15:03:00Z",
+        "attempt_deadline": "2026-11-28T15:15:00Z",
+        "heartbeat_seconds": 45
+      }
+    }
+  },
+  "heartbeat": {
+    "schema": "cyberdat-content-heartbeat-request/2.1",
+    "protocol": "2.1",
+    "request_id": "00000000-0000-4000-8000-000000000102",
+    "identity": {
+      "job_id": 1,
+      "lease_id": "00000000-0000-4000-8000-000000000003",
+      "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
+      "attempt": 1,
+      "input_sha256": "451f26c28baea17a13174e808c9c2795900013a60eddd7aacfbf3f13c11ba17e"
+    },
+    "phase": "draft"
+  },
+  "heartbeat_response": {
+    "schema": "cyberdat-content-heartbeat-response/2.1",
+    "protocol": "2.1",
+    "request_id": "00000000-0000-4000-8000-000000000102",
+    "lease_id": "00000000-0000-4000-8000-000000000003",
+    "expires_at": "2026-11-28T15:03:45Z",
+    "attempt_deadline": "2026-11-28T15:15:00Z",
+    "control": {
+      "mode": "running",
+      "poll_after_seconds": 45,
+      "stop_after_current": false
+    }
+  },
+  "complete": {
+    "schema": "cyberdat-content-complete-request/2.1",
+    "protocol": "2.1",
+    "request_id": "00000000-0000-4000-8000-000000000103",
+    "identity": {
+      "job_id": 1,
+      "lease_id": "00000000-0000-4000-8000-000000000003",
+      "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
+      "attempt": 1,
+      "input_sha256": "451f26c28baea17a13174e808c9c2795900013a60eddd7aacfbf3f13c11ba17e"
+    },
+    "submission_id": "00000000-0000-4000-8000-000000000005",
+    "result": {
+      "schema": "cyberdat-content-result/2.1",
+      "input_sha256": "451f26c28baea17a13174e808c9c2795900013a60eddd7aacfbf3f13c11ba17e",
+      "evidence_sha256": "2bbfe2611734c50e106e7d71866bdb8012326a4165f14308638f1e24b578553b",
+      "document": {
+        "title": "VectorGate vulnerability requires an update",
+        "summary": "An issue affects VectorGate installations. The bulletin recommends an update.",
+        "sections": [
+          {
+            "id": "what_happened",
+            "body": "The bulletin describes an issue in VectorGate."
+          },
+          {
+            "id": "in_practice",
+            "body": "Illustration: imagine checking whether an installed service is within the affected scope before applying an update."
+          },
+          {
+            "id": "who_is_affected",
+            "body": "VectorGate version 1.2.0 is affected. Compare the installed version with the bulletin."
+          },
+          {
+            "id": "what_to_do",
+            "body": "Apply the update described in the bulletin."
+          },
+          {
+            "id": "uncertainties",
+            "body": "The supplied text does not specify a fixed version or an explicit workaround."
+          }
+        ],
+        "sources": [
+          {
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "fact_bindings": [
+          {
+            "field": "/title",
+            "start": 0,
+            "end": 10,
+            "fact_id": "F2"
+          },
+          {
+            "field": "/summary",
+            "start": 17,
+            "end": 27,
+            "fact_id": "F2"
+          },
+          {
+            "field": "/sections/0/body",
+            "start": 35,
+            "end": 45,
+            "fact_id": "F2"
+          },
+          {
+            "field": "/sections/2/body",
+            "start": 0,
+            "end": 10,
+            "fact_id": "F2"
+          },
+          {
+            "field": "/sections/2/body",
+            "start": 19,
+            "end": 24,
+            "fact_id": "F3"
+          }
+        ],
+        "format": "news_explained",
+        "attributions": [
+          {
+            "field": "/title",
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          },
+          {
+            "field": "/title",
+            "claim": "fix",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          },
+          {
+            "field": "/summary",
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          },
+          {
+            "field": "/summary",
+            "claim": "fix",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          },
+          {
+            "field": "/sections/0/body",
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          },
+          {
+            "field": "/sections/2/body",
+            "claim": "affected_versions",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          },
+          {
+            "field": "/sections/3/body",
+            "claim": "fix",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ]
+      },
+      "provenance": {
+        "worker_version": "synthetic-2.0",
+        "ollama_version": "synthetic",
+        "model": "gemma4:31b",
+        "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+        "parameters": {
+          "num_ctx": 16384,
+          "temperature": 0.3,
+          "max_output_tokens": 2048
+        },
+        "prompt_template_revision": "c2-prompts/1",
+        "started_at": "2026-11-28T15:00:00Z",
+        "completed_at": "2026-11-28T15:00:45Z",
+        "duration_ms": 45000,
+        "fallback_reason": null,
+        "calls": [
+          {
+            "index": 1,
+            "stage": "plan",
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "parameters": {
+              "num_ctx": 16384,
+              "temperature": 0.3,
+              "max_output_tokens": 2048
+            },
+            "outcome": "ok",
+            "duration_ms": 15000,
+            "tokens": {
+              "input": 120,
+              "output": 80,
+              "unavailable_reason": null
+            }
+          },
+          {
+            "index": 2,
+            "stage": "draft",
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "parameters": {
+              "num_ctx": 16384,
+              "temperature": 0.3,
+              "max_output_tokens": 2048
+            },
+            "outcome": "ok",
+            "duration_ms": 15000,
+            "tokens": {
+              "input": 120,
+              "output": 80,
+              "unavailable_reason": null
+            }
+          },
+          {
+            "index": 3,
+            "stage": "verify",
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "parameters": {
+              "num_ctx": 16384,
+              "temperature": 0.3,
+              "max_output_tokens": 2048
+            },
+            "outcome": "ok",
+            "duration_ms": 15000,
+            "tokens": {
+              "input": 120,
+              "output": 80,
+              "unavailable_reason": null
+            }
+          }
+        ],
+        "tokens": {
+          "input": 360,
+          "output": 240,
+          "unavailable_reason": null
+        }
+      },
+      "local_checks": {
+        "policy": "c2-facts/5",
+        "schema_valid": true,
+        "input_hash_match": true,
+        "facts_valid": true,
+        "no_active_content": true,
+        "credentials_absent": true,
+        "violations": []
+      }
+    }
+  },
+  "complete_response": {
+    "schema": "cyberdat-content-complete-response/2.1",
+    "protocol": "2.1",
+    "request_id": "00000000-0000-4000-8000-000000000103",
+    "job_id": 1,
+    "submission_id": "00000000-0000-4000-8000-000000000005",
+    "version": 1,
+    "result_sha256": "e2628123911ece92fa1119cb760772bb57cddd30d9f90285bdce9f2c8efcd362",
+    "state": "draft_ready",
+    "idempotent": false,
+    "server_checks": {
+      "policy": "c2-facts/5",
+      "schema_valid": true,
+      "input_hash_match": true,
+      "facts_valid": true,
+      "no_active_content": true,
+      "credentials_absent": true,
+      "violations": []
+    }
+  }
+}

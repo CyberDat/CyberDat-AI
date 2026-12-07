@@ -3,6 +3,7 @@ declare(strict_types=1);
 define('ABSPATH','/isolated-content-c2/');define('CDCA_C2_ISOLATED_TEST',true);
 $plugin=__DIR__.'/../wp-content/plugins/cyberdat-content';
 foreach(['error','json','unicode','schema','facts','config','snapshot','input','result'] as $m){require_once $plugin.'/includes/c2/'.$m.'.php';}
+require __DIR__.'/lib/content-c2-prepared-fixture.php';
 $schema=new CDCA_C2_Schema();$facts=new CDCA_C2_Facts($schema->caps());
 $root=__DIR__.'/../schemas/content-agent-c2/';$suite=json_decode(file_get_contents($root.'examples.schema-cases.json'));$cycle=json_decode(file_get_contents($root.'examples.cycle.json'));$rows=[];
 function check(string $id,callable $f,?string $expect=null): void {global $rows;$actual=null;try{$f();}catch(CDCA_C2_Error $e){$actual=$e->getMessage();}$rows[]=['id'=>$id,'code'=>$actual,'pass'=>$actual===$expect];}
@@ -25,7 +26,7 @@ check('snapshot/project-legacy-lineage',function()use($input,$now,$schema,$facts
  $source=$input->evidence_snapshot->sources[0];$fragment=$source->fragments[0];$legacy=['schema'=>'cyberdat-content-brief/2','is_test'=>false,'template'=>'news','editorial_guidance'=>['Summarize only supplied evidence.'],'sufficiency'=>['generation_allowed'=>true,'allowed_format'=>'news_brief'],'evidence'=>['subject'=>$input->brief->subject,'sources'=>[['id'=>'S1','url'=>$source->url,'publisher'=>$source->publisher,'title'=>$source->title,'authors'=>[],'published'=>$source->published_at,'source_updated'=>null,'content_hash'=>$source->content_sha256,'content'=>['level'=>'summary','content_truncated'=>false]]],'fragments'=>[['source_id'=>'S1','text'=>$fragment->text,'evidence_type'=>'official_excerpt','locator'=>'synthetic','verification_status'=>'human_reviewed']]]];
  $annotations=[];foreach(array_slice($input->evidence_snapshot->fact_ledger,0,2) as $f){$a=(array)$f->locations[0];$a['kind']='name';$a['name_type']=$f->name_type;$annotations[]=$a;}
  $config=new CDCA_C2_Config(['enabled'=>false,'origin'=>'https://staging.cyberdat.eu','basic_user'=>'fixture','lease_secret'=>str_repeat('0',64),'models'=>array_map(fn($m)=>(array)$m,$input->generation->allowed_models)]);
- $projected=CDCA_C2_Input::build(['is_test'=>0,'status'=>'queued','id'=>7,'revision'=>2],$legacy,$config,$schema,$facts,'00000000-0000-4000-8000-000000000777',$now,$annotations);
+ [$legacy,$annotations]=c2_prepared_fixture($legacy,$annotations);$projected=CDCA_C2_Input::build(['is_test'=>0,'status'=>'queued','id'=>7,'revision'=>2],$legacy,$config,$schema,$facts,'00000000-0000-4000-8000-000000000777',$now,$annotations);
  CDCA_C2_Error::need($projected->job_id===7&&$projected->revision===2&&$projected->evidence_snapshot->sources[0]->content_sha256===$source->content_sha256&&hash_equals(CDCA_C2_JSON::hash($projected->evidence_snapshot),$projected->evidence_sha256),'INPUT_CHANGED');
 });
 foreach($suite->semantic_cases as $c){check('semantic/'.$c->id,function()use($c,$input,$hash,$schema,$facts,$now){$schema->validate($c->schema,$c->instance);if($c->schema==='job.schema.json'){CDCA_C2_Error::need(hash_equals(CDCA_C2_JSON::hash($c->instance->input),$c->instance->input_sha256),'INPUT_CHANGED');}else{CDCA_C2_Result::validate($c->instance,$input,$hash,$schema,$facts,$now);}},$c->semantic_code);}

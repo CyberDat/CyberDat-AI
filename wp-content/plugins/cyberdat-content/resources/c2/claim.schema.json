@@ -15,10 +15,10 @@
       "additionalProperties": false,
       "properties": {
         "schema": {
-          "const": "cyberdat-content-claim-request/2.0"
+          "const": "cyberdat-content-claim-request/2.1"
         },
         "protocol": {
-          "const": "2.0"
+          "const": "2.1"
         },
         "request_id": {
           "$ref": "common.schema.json#/$defs/uuid"
@@ -32,12 +32,12 @@
           "properties": {
             "protocols": {
               "const": [
-                "2.0"
+                "2.1"
               ]
             },
             "facts_policies": {
               "const": [
-                "c2-facts/4"
+                "c2-facts/5"
               ]
             },
             "models": {
@@ -70,10 +70,10 @@
       "additionalProperties": false,
       "properties": {
         "schema": {
-          "const": "cyberdat-content-claim-response/2.0"
+          "const": "cyberdat-content-claim-response/2.1"
         },
         "protocol": {
-          "const": "2.0"
+          "const": "2.1"
         },
         "request_id": {
           "$ref": "common.schema.json#/$defs/uuid"

@@ -5,6 +5,7 @@ define('ABSPATH','/isolated-content-c2/');
 define('CDCA_C2_ISOLATED_TEST',true);
 $plugin=__DIR__.'/../wp-content/plugins/cyberdat-content';
 foreach(['error','json','unicode','schema','facts','snapshot','result'] as $m){require $plugin.'/includes/c2/'.$m.'.php';}
+require __DIR__.'/lib/content-c2-prepared-fixture.php';
 $schema=new CDCA_C2_Schema();$facts=new CDCA_C2_Facts($schema->caps());$builder=new CDCA_C2_Snapshot($schema,$facts);
 $cycle=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/examples.cycle.json'));
 $name='Microsoft Azure API Management';$checks=[];
@@ -17,7 +18,7 @@ function legacy(string $title,string $fragment): array {
         'evidence'=>['sources'=>[['id'=>'S1','url'=>'https://example.invalid/advisory','publisher'=>'synthetic publisher','title'=>$title,'authors'=>[],'published'=>null,'source_updated'=>null,'content_hash'=>hash('sha256',$fragment),'content'=>['level'=>'summary','content_truncated'=>false]]],
             'fragments'=>[['source_id'=>'S1','text'=>$fragment,'evidence_type'=>'official_excerpt','locator'=>'synthetic','verification_status'=>'human_reviewed']]]];
 }
-function project(array $legacy,array $annotations): stdClass {global $builder;return $builder->project($legacy,'00000000-0000-4000-8000-000000000444',1795860000,$annotations);}
+function project(array $legacy,array $annotations): stdClass {global $builder;[$legacy,$annotations]=c2_prepared_fixture($legacy,$annotations);return $builder->project($legacy,'00000000-0000-4000-8000-000000000444',1795860000,$annotations);}
 function names(stdClass $s): array {return array_values(array_filter($s->fact_ledger,static fn($f)=>$f->kind==='name'));}
 function findName(stdClass $s,string $value): ?stdClass {foreach(names($s) as $f){if($f->canonical===CDCA_C2_Facts::canonical('name',$value)){return $f;}}return null;}
 $legacy=legacy($name.' requires review.','review the '.$name.' advisory.');

@@ -1,0 +1,1404 @@
+{
+  "policy": "c2-evidence-scope/1",
+  "description": "Synthetic reviewed units and retrieval outcomes. No live request/segmenter/detector execution. References compute policy decision tables and exact source-to-fragment offsets; they do not prove semantic truth or actual HTTP/SSRF enforcement.",
+  "cases": [
+    {
+      "id": "S21-MULTI-BULLETIN",
+      "operation": "scope",
+      "input": {
+        "target": "CVE-2026-12345",
+        "product": "VectorGate",
+        "original": "CVE-2026-99999 affects OtherGate from Other Labs.\n\nCVE-2026-12345 affects VectorGate from Northstar Labs.",
+        "units": [
+          {
+            "id": "U1",
+            "text": "CVE-2026-99999 affects OtherGate from Other Labs.",
+            "start": 0,
+            "end": 49,
+            "reviewed_cves": [
+              "CVE-2026-99999"
+            ],
+            "reviewed_products": [
+              "OtherGate"
+            ],
+            "annotations": [
+              {
+                "value": "Other Labs",
+                "start": 38,
+                "end": 48
+              },
+              {
+                "value": "OtherGate",
+                "start": 23,
+                "end": 32
+              }
+            ]
+          },
+          {
+            "id": "U2",
+            "text": "CVE-2026-12345 affects VectorGate from Northstar Labs.",
+            "start": 51,
+            "end": 105,
+            "reviewed_cves": [
+              "CVE-2026-12345"
+            ],
+            "reviewed_products": [
+              "VectorGate"
+            ],
+            "annotations": [
+              {
+                "value": "Northstar Labs",
+                "start": 90,
+                "end": 104
+              },
+              {
+                "value": "VectorGate",
+                "start": 74,
+                "end": 84
+              }
+            ]
+          }
+        ],
+        "structured": [
+          {
+            "id": "M1",
+            "cve": "CVE-2026-12345",
+            "metric": "5|scalar"
+          },
+          {
+            "id": "M2",
+            "cve": "CVE-2026-99999",
+            "metric": "9|scalar"
+          },
+          {
+            "id": "M3",
+            "cve": null,
+            "metric": "10|scalar"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": [
+          "U2"
+        ],
+        "facts": [
+          "5|scalar",
+          "CVE-2026-12345",
+          "Northstar Labs",
+          "VectorGate"
+        ],
+        "locations": [
+          {
+            "value": "Northstar Labs",
+            "unit": "U2",
+            "start": 39,
+            "end": 53
+          },
+          {
+            "value": "VectorGate",
+            "unit": "U2",
+            "start": 23,
+            "end": 33
+          }
+        ],
+        "excluded": [
+          {
+            "unit": "U1",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "structured": "M2",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "structured": "M3",
+            "reason": "UNKEYED_METRIC"
+          }
+        ]
+      }
+    },
+    {
+      "id": "S21-MIXED-CVE",
+      "operation": "scope",
+      "input": {
+        "target": "CVE-2026-12345",
+        "product": "VectorGate",
+        "original": "CVE-2026-99999 affects OtherGate from Other Labs.\n\nCVE-2026-12345 affects VectorGate from Northstar Labs. CVE-2026-99999",
+        "units": [
+          {
+            "id": "U1",
+            "text": "CVE-2026-99999 affects OtherGate from Other Labs.",
+            "start": 0,
+            "end": 49,
+            "reviewed_cves": [
+              "CVE-2026-99999"
+            ],
+            "reviewed_products": [
+              "OtherGate"
+            ],
+            "annotations": [
+              {
+                "value": "Other Labs",
+                "start": 38,
+                "end": 48
+              },
+              {
+                "value": "OtherGate",
+                "start": 23,
+                "end": 32
+              }
+            ]
+          },
+          {
+            "id": "U2",
+            "text": "CVE-2026-12345 affects VectorGate from Northstar Labs. CVE-2026-99999",
+            "start": 51,
+            "end": 120,
+            "reviewed_cves": [
+              "CVE-2026-12345"
+            ],
+            "reviewed_products": [
+              "VectorGate"
+            ],
+            "annotations": [
+              {
+                "value": "Northstar Labs",
+                "start": 90,
+                "end": 104
+              },
+              {
+                "value": "VectorGate",
+                "start": 74,
+                "end": 84
+              }
+            ]
+          }
+        ],
+        "structured": [
+          {
+            "id": "M1",
+            "cve": "CVE-2026-12345",
+            "metric": "5|scalar"
+          },
+          {
+            "id": "M2",
+            "cve": "CVE-2026-99999",
+            "metric": "9|scalar"
+          },
+          {
+            "id": "M3",
+            "cve": null,
+            "metric": "10|scalar"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "facts": [
+          "5|scalar",
+          "CVE-2026-12345"
+        ],
+        "locations": [],
+        "excluded": [
+          {
+            "unit": "U1",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "unit": "U2",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "structured": "M2",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "structured": "M3",
+            "reason": "UNKEYED_METRIC"
+          }
+        ]
+      }
+    },
+    {
+      "id": "S21-FOREIGN-PRODUCT",
+      "operation": "scope",
+      "input": {
+        "target": "CVE-2026-12345",
+        "product": "VectorGate",
+        "original": "CVE-2026-99999 affects OtherGate from Other Labs.\n\nCVE-2026-12345 affects VectorGate from Northstar Labs.",
+        "units": [
+          {
+            "id": "U1",
+            "text": "CVE-2026-99999 affects OtherGate from Other Labs.",
+            "start": 0,
+            "end": 49,
+            "reviewed_cves": [
+              "CVE-2026-99999"
+            ],
+            "reviewed_products": [
+              "OtherGate"
+            ],
+            "annotations": [
+              {
+                "value": "Other Labs",
+                "start": 38,
+                "end": 48
+              },
+              {
+                "value": "OtherGate",
+                "start": 23,
+                "end": 32
+              }
+            ]
+          },
+          {
+            "id": "U2",
+            "text": "CVE-2026-12345 affects VectorGate from Northstar Labs.",
+            "start": 51,
+            "end": 105,
+            "reviewed_cves": [
+              "CVE-2026-12345"
+            ],
+            "reviewed_products": [
+              "VectorGate",
+              "OtherGate"
+            ],
+            "annotations": [
+              {
+                "value": "Northstar Labs",
+                "start": 90,
+                "end": 104
+              },
+              {
+                "value": "VectorGate",
+                "start": 74,
+                "end": 84
+              }
+            ]
+          }
+        ],
+        "structured": [
+          {
+            "id": "M1",
+            "cve": "CVE-2026-12345",
+            "metric": "5|scalar"
+          },
+          {
+            "id": "M2",
+            "cve": "CVE-2026-99999",
+            "metric": "9|scalar"
+          },
+          {
+            "id": "M3",
+            "cve": null,
+            "metric": "10|scalar"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "facts": [
+          "5|scalar",
+          "CVE-2026-12345"
+        ],
+        "locations": [],
+        "excluded": [
+          {
+            "unit": "U1",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "unit": "U2",
+            "reason": "FOREIGN_PRODUCT"
+          },
+          {
+            "structured": "M2",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "structured": "M3",
+            "reason": "UNKEYED_METRIC"
+          }
+        ]
+      }
+    },
+    {
+      "id": "S21-UNSCOPED",
+      "operation": "scope",
+      "input": {
+        "target": "CVE-2026-12345",
+        "product": "VectorGate",
+        "original": "CVE-2026-99999 affects OtherGate from Other Labs.\n\nCVE-2026-12345 affects VectorGate from Northstar Labs.",
+        "units": [
+          {
+            "id": "U1",
+            "text": "CVE-2026-99999 affects OtherGate from Other Labs.",
+            "start": 0,
+            "end": 49,
+            "reviewed_cves": [
+              "CVE-2026-99999"
+            ],
+            "reviewed_products": [
+              "OtherGate"
+            ],
+            "annotations": [
+              {
+                "value": "Other Labs",
+                "start": 38,
+                "end": 48
+              },
+              {
+                "value": "OtherGate",
+                "start": 23,
+                "end": 32
+              }
+            ]
+          },
+          {
+            "id": "U2",
+            "text": "CVE-2026-12345 affects VectorGate from Northstar Labs.",
+            "start": 51,
+            "end": 105,
+            "reviewed_cves": [],
+            "reviewed_products": [
+              "VectorGate"
+            ],
+            "annotations": [
+              {
+                "value": "Northstar Labs",
+                "start": 90,
+                "end": 104
+              },
+              {
+                "value": "VectorGate",
+                "start": 74,
+                "end": 84
+              }
+            ]
+          }
+        ],
+        "structured": [
+          {
+            "id": "M1",
+            "cve": "CVE-2026-12345",
+            "metric": "5|scalar"
+          },
+          {
+            "id": "M2",
+            "cve": "CVE-2026-99999",
+            "metric": "9|scalar"
+          },
+          {
+            "id": "M3",
+            "cve": null,
+            "metric": "10|scalar"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "facts": [
+          "5|scalar",
+          "CVE-2026-12345"
+        ],
+        "locations": [],
+        "excluded": [
+          {
+            "unit": "U1",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "unit": "U2",
+            "reason": "AMBIGUOUS_SCOPE"
+          },
+          {
+            "structured": "M2",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "structured": "M3",
+            "reason": "UNKEYED_METRIC"
+          }
+        ]
+      }
+    },
+    {
+      "id": "S21-MIXED-HEADING",
+      "operation": "scope",
+      "input": {
+        "target": "CVE-2026-12345",
+        "product": "VectorGate",
+        "original": "CVE-2026-99999 affects OtherGate from Other Labs.\n\nCVE-2026-12345 affects VectorGate from Northstar Labs.",
+        "units": [
+          {
+            "id": "U1",
+            "text": "CVE-2026-99999 affects OtherGate from Other Labs.",
+            "start": 0,
+            "end": 49,
+            "reviewed_cves": [
+              "CVE-2026-99999"
+            ],
+            "reviewed_products": [
+              "OtherGate"
+            ],
+            "annotations": [
+              {
+                "value": "Other Labs",
+                "start": 38,
+                "end": 48
+              },
+              {
+                "value": "OtherGate",
+                "start": 23,
+                "end": 32
+              }
+            ]
+          },
+          {
+            "id": "U2",
+            "text": "CVE-2026-12345 affects VectorGate from Northstar Labs.",
+            "start": 51,
+            "end": 105,
+            "reviewed_cves": [
+              "CVE-2026-12345",
+              "CVE-2026-99999"
+            ],
+            "reviewed_products": [
+              "VectorGate"
+            ],
+            "annotations": [
+              {
+                "value": "Northstar Labs",
+                "start": 90,
+                "end": 104
+              },
+              {
+                "value": "VectorGate",
+                "start": 74,
+                "end": 84
+              }
+            ]
+          }
+        ],
+        "structured": [
+          {
+            "id": "M1",
+            "cve": "CVE-2026-12345",
+            "metric": "5|scalar"
+          },
+          {
+            "id": "M2",
+            "cve": "CVE-2026-99999",
+            "metric": "9|scalar"
+          },
+          {
+            "id": "M3",
+            "cve": null,
+            "metric": "10|scalar"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "facts": [
+          "5|scalar",
+          "CVE-2026-12345"
+        ],
+        "locations": [],
+        "excluded": [
+          {
+            "unit": "U1",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "unit": "U2",
+            "reason": "AMBIGUOUS_SCOPE"
+          },
+          {
+            "structured": "M2",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "structured": "M3",
+            "reason": "UNKEYED_METRIC"
+          }
+        ]
+      }
+    },
+    {
+      "id": "S21-BAD-OFFSET",
+      "operation": "scope",
+      "input": {
+        "target": "CVE-2026-12345",
+        "product": "VectorGate",
+        "original": "CVE-2026-99999 affects OtherGate from Other Labs.\n\nCVE-2026-12345 affects VectorGate from Northstar Labs.",
+        "units": [
+          {
+            "id": "U1",
+            "text": "CVE-2026-99999 affects OtherGate from Other Labs.",
+            "start": 0,
+            "end": 49,
+            "reviewed_cves": [
+              "CVE-2026-99999"
+            ],
+            "reviewed_products": [
+              "OtherGate"
+            ],
+            "annotations": [
+              {
+                "value": "Other Labs",
+                "start": 38,
+                "end": 48
+              },
+              {
+                "value": "OtherGate",
+                "start": 23,
+                "end": 32
+              }
+            ]
+          },
+          {
+            "id": "U2",
+            "text": "CVE-2026-12345 affects VectorGate from Northstar Labs.",
+            "start": 52,
+            "end": 105,
+            "reviewed_cves": [
+              "CVE-2026-12345"
+            ],
+            "reviewed_products": [
+              "VectorGate"
+            ],
+            "annotations": [
+              {
+                "value": "Northstar Labs",
+                "start": 90,
+                "end": 104
+              },
+              {
+                "value": "VectorGate",
+                "start": 74,
+                "end": 84
+              }
+            ]
+          }
+        ],
+        "structured": [
+          {
+            "id": "M1",
+            "cve": "CVE-2026-12345",
+            "metric": "5|scalar"
+          },
+          {
+            "id": "M2",
+            "cve": "CVE-2026-99999",
+            "metric": "9|scalar"
+          },
+          {
+            "id": "M3",
+            "cve": null,
+            "metric": "10|scalar"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "facts": [
+          "5|scalar",
+          "CVE-2026-12345"
+        ],
+        "locations": [],
+        "excluded": [
+          {
+            "unit": "U1",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "unit": "U2",
+            "reason": "SOURCE_IDENTITY_CONFLICT"
+          },
+          {
+            "structured": "M2",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "structured": "M3",
+            "reason": "UNKEYED_METRIC"
+          }
+        ]
+      }
+    },
+    {
+      "id": "S21-ANNOTATION-OUTSIDE",
+      "operation": "scope",
+      "input": {
+        "target": "CVE-2026-12345",
+        "product": "VectorGate",
+        "original": "CVE-2026-99999 affects OtherGate from Other Labs.\n\nCVE-2026-12345 affects VectorGate from Northstar Labs.",
+        "units": [
+          {
+            "id": "U1",
+            "text": "CVE-2026-99999 affects OtherGate from Other Labs.",
+            "start": 0,
+            "end": 49,
+            "reviewed_cves": [
+              "CVE-2026-99999"
+            ],
+            "reviewed_products": [
+              "OtherGate"
+            ],
+            "annotations": [
+              {
+                "value": "Other Labs",
+                "start": 38,
+                "end": 48
+              },
+              {
+                "value": "OtherGate",
+                "start": 23,
+                "end": 32
+              }
+            ]
+          },
+          {
+            "id": "U2",
+            "text": "CVE-2026-12345 affects VectorGate from Northstar Labs.",
+            "start": 51,
+            "end": 105,
+            "reviewed_cves": [
+              "CVE-2026-12345"
+            ],
+            "reviewed_products": [
+              "VectorGate"
+            ],
+            "annotations": [
+              {
+                "value": "Northstar Labs",
+                "start": 90,
+                "end": 104
+              },
+              {
+                "value": "VectorGate",
+                "start": 74,
+                "end": 84
+              },
+              {
+                "value": "OtherGate",
+                "start": 23,
+                "end": 32
+              }
+            ]
+          }
+        ],
+        "structured": [
+          {
+            "id": "M1",
+            "cve": "CVE-2026-12345",
+            "metric": "5|scalar"
+          },
+          {
+            "id": "M2",
+            "cve": "CVE-2026-99999",
+            "metric": "9|scalar"
+          },
+          {
+            "id": "M3",
+            "cve": null,
+            "metric": "10|scalar"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": [
+          "U2"
+        ],
+        "facts": [
+          "5|scalar",
+          "CVE-2026-12345",
+          "Northstar Labs",
+          "VectorGate"
+        ],
+        "locations": [
+          {
+            "value": "Northstar Labs",
+            "unit": "U2",
+            "start": 39,
+            "end": 53
+          },
+          {
+            "value": "VectorGate",
+            "unit": "U2",
+            "start": 23,
+            "end": 33
+          }
+        ],
+        "excluded": [
+          {
+            "unit": "U1",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "annotation": "OtherGate",
+            "reason": "ANNOTATION_OUT_OF_SCOPE"
+          },
+          {
+            "structured": "M2",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "structured": "M3",
+            "reason": "UNKEYED_METRIC"
+          }
+        ]
+      }
+    },
+    {
+      "id": "S21-METADATA-LINK-NOT-FACTS",
+      "operation": "scope",
+      "input": {
+        "target": "CVE-2026-12345",
+        "product": "VectorGate",
+        "original": "CVE-2026-99999 affects OtherGate from Other Labs.\n\nCVE-2026-12345 affects VectorGate from Northstar Labs.",
+        "units": [
+          {
+            "id": "U1",
+            "text": "CVE-2026-99999 affects OtherGate from Other Labs.",
+            "start": 0,
+            "end": 49,
+            "reviewed_cves": [
+              "CVE-2026-99999"
+            ],
+            "reviewed_products": [
+              "OtherGate"
+            ],
+            "annotations": [
+              {
+                "value": "Other Labs",
+                "start": 38,
+                "end": 48
+              },
+              {
+                "value": "OtherGate",
+                "start": 23,
+                "end": 32
+              }
+            ]
+          },
+          {
+            "id": "U2",
+            "text": "CVE-2026-12345 affects VectorGate from Northstar Labs.",
+            "start": 51,
+            "end": 105,
+            "reviewed_cves": [
+              "CVE-2026-12345"
+            ],
+            "reviewed_products": [
+              "VectorGate"
+            ],
+            "annotations": [
+              {
+                "value": "Northstar Labs",
+                "start": 90,
+                "end": 104
+              },
+              {
+                "value": "VectorGate",
+                "start": 74,
+                "end": 84
+              }
+            ]
+          }
+        ],
+        "structured": [
+          {
+            "id": "M1",
+            "cve": "CVE-2026-12345",
+            "metric": "5|scalar"
+          },
+          {
+            "id": "M2",
+            "cve": "CVE-2026-99999",
+            "metric": "9|scalar"
+          },
+          {
+            "id": "M3",
+            "cve": null,
+            "metric": "10|scalar"
+          }
+        ],
+        "reference_links": [
+          "https://example.invalid/CVE-2026-99999"
+        ],
+        "title": "10 unrelated advisories from Other Labs"
+      },
+      "expected": {
+        "accepted": [
+          "U2"
+        ],
+        "facts": [
+          "5|scalar",
+          "CVE-2026-12345",
+          "Northstar Labs",
+          "VectorGate"
+        ],
+        "locations": [
+          {
+            "value": "Northstar Labs",
+            "unit": "U2",
+            "start": 39,
+            "end": 53
+          },
+          {
+            "value": "VectorGate",
+            "unit": "U2",
+            "start": 23,
+            "end": 33
+          }
+        ],
+        "excluded": [
+          {
+            "unit": "U1",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "structured": "M2",
+            "reason": "FOREIGN_CVE"
+          },
+          {
+            "structured": "M3",
+            "reason": "UNKEYED_METRIC"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R21-ALLOW-msrc.microsoft.com",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://msrc.microsoft.com/advisory"
+      },
+      "expected": "link_only"
+    },
+    {
+      "id": "R21-ALLOW-drupal.org",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://drupal.org/advisory"
+      },
+      "expected": "received"
+    },
+    {
+      "id": "R21-ALLOW-docs.vates.tech",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://docs.vates.tech/advisory"
+      },
+      "expected": "received"
+    },
+    {
+      "id": "R21-HTTP",
+      "operation": "retrieval",
+      "input": {
+        "url": "http://msrc.microsoft.com/advisory"
+      },
+      "expected": "URL_REJECTED"
+    },
+    {
+      "id": "R21-WWW-DRUPAL",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://www.drupal.org/advisory"
+      },
+      "expected": "received"
+    },
+    {
+      "id": "R21-SUBDOMAIN",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://sub.docs.vates.tech/advisory"
+      },
+      "expected": "HOST_NOT_ALLOWED"
+    },
+    {
+      "id": "R21-USERINFO",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://synthetic-user@msrc.microsoft.com/advisory"
+      },
+      "expected": "URL_REJECTED"
+    },
+    {
+      "id": "R21-CROSS-REDIRECT",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
+        "redirects": [
+          "https://drupal.org/advisory"
+        ]
+      },
+      "expected": "REDIRECT_HOST_CHANGED"
+    },
+    {
+      "id": "R21-SAME-REDIRECT",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
+        "redirects": [
+          "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345"
+        ]
+      },
+      "expected": "received"
+    },
+    {
+      "id": "R21-PRIVATE-DNS",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
+        "public_dns": false
+      },
+      "expected": "SSRF_BLOCKED"
+    },
+    {
+      "id": "R21-ROBOTS",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
+        "robots_allowed": false
+      },
+      "expected": "ROBOTS_DENIED"
+    },
+    {
+      "id": "R21-OVERSIZE",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
+        "bytes": 2097153
+      },
+      "expected": "RESPONSE_TOO_LARGE"
+    },
+    {
+      "id": "R21-TIMEOUT",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
+        "seconds": 16
+      },
+      "expected": "REQUEST_TIMEOUT"
+    },
+    {
+      "id": "R21-HTTP200-EMPTY",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
+        "text_available": false
+      },
+      "expected": "TEXT_UNAVAILABLE"
+    },
+    {
+      "id": "R21-HTTP503",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
+        "http": 503
+      },
+      "expected": "HTTP_ERROR"
+    },
+    {
+      "id": "R21-WRONG-ADVISORY",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
+        "identity": false
+      },
+      "expected": "SOURCE_IDENTITY_CONFLICT"
+    },
+    {
+      "id": "R21-TRUNCATED",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
+        "truncated": true
+      },
+      "expected": "SOURCE_TRUNCATED"
+    },
+    {
+      "id": "R21-NO-DETECTOR",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
+        "detector_available": false
+      },
+      "expected": "DETECTOR_UNAVAILABLE"
+    },
+    {
+      "id": "R21-LOW-FINDING",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
+        "findings": 1
+      },
+      "expected": "INJECTION_FINDING"
+    },
+    {
+      "id": "R21-TRUNCATED-FINDINGS",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates/CVE-2026-12345",
+        "findings_truncated": true
+      },
+      "expected": "INJECTION_FINDING"
+    },
+    {
+      "id": "G21-EXPLAINED",
+      "operation": "gate",
+      "input": {
+        "selected_evidence_sufficient": true,
+        "retrieval": "received",
+        "target_scope": true,
+        "explanation_supported": true
+      },
+      "expected": "news_explained"
+    },
+    {
+      "id": "G21-LINK-ONLY",
+      "operation": "gate",
+      "input": {
+        "selected_evidence_sufficient": true,
+        "retrieval": "link_only",
+        "target_scope": true,
+        "explanation_supported": true
+      },
+      "expected": "news_brief"
+    },
+    {
+      "id": "G21-FAILED",
+      "operation": "gate",
+      "input": {
+        "selected_evidence_sufficient": true,
+        "retrieval": "HTTP_ERROR",
+        "target_scope": true,
+        "explanation_supported": true
+      },
+      "expected": "news_brief"
+    },
+    {
+      "id": "G21-WRONG-TARGET",
+      "operation": "gate",
+      "input": {
+        "selected_evidence_sufficient": true,
+        "retrieval": "received",
+        "target_scope": false,
+        "explanation_supported": true
+      },
+      "expected": "news_brief"
+    },
+    {
+      "id": "G21-INSUFFICIENT-EXPLANATION",
+      "operation": "gate",
+      "input": {
+        "selected_evidence_sufficient": true,
+        "retrieval": "received",
+        "target_scope": true,
+        "explanation_supported": false
+      },
+      "expected": "news_brief"
+    },
+    {
+      "id": "G21-INSUFFICIENT-ALL",
+      "operation": "gate",
+      "input": {
+        "selected_evidence_sufficient": false,
+        "retrieval": "received",
+        "target_scope": true,
+        "explanation_supported": true
+      },
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "A21-exploitation-cisa_kev",
+      "operation": "attribution",
+      "input": {
+        "claim": "exploitation",
+        "role": "cisa_kev",
+        "source_in_snapshot": true,
+        "fragment_cited": true,
+        "target_scope": true,
+        "active_kev": true,
+        "vendor_text_received": true,
+        "explicit_passage": true
+      },
+      "expected": "PASS"
+    },
+    {
+      "id": "A21-exploitation-other_official",
+      "operation": "attribution",
+      "input": {
+        "claim": "exploitation",
+        "role": "other_official",
+        "source_in_snapshot": true,
+        "fragment_cited": true,
+        "target_scope": true,
+        "active_kev": true,
+        "vendor_text_received": true,
+        "explicit_passage": true
+      },
+      "expected": "REJECT"
+    },
+    {
+      "id": "A21-exploitation-nvd",
+      "operation": "attribution",
+      "input": {
+        "claim": "exploitation",
+        "role": "nvd",
+        "source_in_snapshot": true,
+        "fragment_cited": true,
+        "target_scope": true,
+        "active_kev": true,
+        "vendor_text_received": true,
+        "explicit_passage": true
+      },
+      "expected": "REJECT"
+    },
+    {
+      "id": "A21-affected_versions-vendor_advisory",
+      "operation": "attribution",
+      "input": {
+        "claim": "affected_versions",
+        "role": "vendor_advisory",
+        "source_in_snapshot": true,
+        "fragment_cited": true,
+        "target_scope": true,
+        "active_kev": true,
+        "vendor_text_received": true,
+        "explicit_passage": true
+      },
+      "expected": "PASS"
+    },
+    {
+      "id": "A21-affected_versions-nvd",
+      "operation": "attribution",
+      "input": {
+        "claim": "affected_versions",
+        "role": "nvd",
+        "source_in_snapshot": true,
+        "fragment_cited": true,
+        "target_scope": true,
+        "active_kev": true,
+        "vendor_text_received": true,
+        "explicit_passage": true
+      },
+      "expected": "REJECT"
+    },
+    {
+      "id": "A21-fix-vendor_advisory",
+      "operation": "attribution",
+      "input": {
+        "claim": "fix",
+        "role": "vendor_advisory",
+        "source_in_snapshot": true,
+        "fragment_cited": true,
+        "target_scope": true,
+        "active_kev": true,
+        "vendor_text_received": true,
+        "explicit_passage": true
+      },
+      "expected": "PASS"
+    },
+    {
+      "id": "A21-fix-secondary",
+      "operation": "attribution",
+      "input": {
+        "claim": "fix",
+        "role": "secondary",
+        "source_in_snapshot": true,
+        "fragment_cited": true,
+        "target_scope": true,
+        "active_kev": true,
+        "vendor_text_received": true,
+        "explicit_passage": true
+      },
+      "expected": "REJECT"
+    },
+    {
+      "id": "A21-workaround-vendor_advisory",
+      "operation": "attribution",
+      "input": {
+        "claim": "workaround",
+        "role": "vendor_advisory",
+        "source_in_snapshot": true,
+        "fragment_cited": true,
+        "target_scope": true,
+        "active_kev": true,
+        "vendor_text_received": true,
+        "explicit_passage": true
+      },
+      "expected": "PASS"
+    },
+    {
+      "id": "A21-workaround-nvd",
+      "operation": "attribution",
+      "input": {
+        "claim": "workaround",
+        "role": "nvd",
+        "source_in_snapshot": true,
+        "fragment_cited": true,
+        "target_scope": true,
+        "active_kev": true,
+        "vendor_text_received": true,
+        "explicit_passage": true
+      },
+      "expected": "REJECT"
+    },
+    {
+      "id": "A21-vulnerability_description-nvd",
+      "operation": "attribution",
+      "input": {
+        "claim": "vulnerability_description",
+        "role": "nvd",
+        "source_in_snapshot": true,
+        "fragment_cited": true,
+        "target_scope": true,
+        "active_kev": true,
+        "vendor_text_received": true,
+        "explicit_passage": true
+      },
+      "expected": "PASS"
+    },
+    {
+      "id": "A21-vulnerability_description-vendor_advisory",
+      "operation": "attribution",
+      "input": {
+        "claim": "vulnerability_description",
+        "role": "vendor_advisory",
+        "source_in_snapshot": true,
+        "fragment_cited": true,
+        "target_scope": true,
+        "active_kev": true,
+        "vendor_text_received": true,
+        "explicit_passage": true
+      },
+      "expected": "PASS"
+    },
+    {
+      "id": "A21-vulnerability_description-secondary",
+      "operation": "attribution",
+      "input": {
+        "claim": "vulnerability_description",
+        "role": "secondary",
+        "source_in_snapshot": true,
+        "fragment_cited": true,
+        "target_scope": true,
+        "active_kev": true,
+        "vendor_text_received": true,
+        "explicit_passage": true
+      },
+      "expected": "REJECT"
+    },
+    {
+      "id": "A21-INACTIVE-KEV",
+      "operation": "attribution",
+      "input": {
+        "claim": "exploitation",
+        "role": "cisa_kev",
+        "source_in_snapshot": true,
+        "fragment_cited": true,
+        "target_scope": true,
+        "active_kev": false,
+        "vendor_text_received": true,
+        "explicit_passage": true
+      },
+      "expected": "REJECT"
+    },
+    {
+      "id": "A21-NO-VENDOR-TEXT",
+      "operation": "attribution",
+      "input": {
+        "claim": "workaround",
+        "role": "vendor_advisory",
+        "source_in_snapshot": true,
+        "fragment_cited": true,
+        "target_scope": true,
+        "active_kev": true,
+        "vendor_text_received": false,
+        "explicit_passage": true
+      },
+      "expected": "REJECT"
+    },
+    {
+      "id": "A21-NO-WORKAROUND-PASSAGE",
+      "operation": "attribution",
+      "input": {
+        "claim": "workaround",
+        "role": "vendor_advisory",
+        "source_in_snapshot": true,
+        "fragment_cited": true,
+        "target_scope": true,
+        "active_kev": true,
+        "vendor_text_received": true,
+        "explicit_passage": false
+      },
+      "expected": "REJECT"
+    },
+    {
+      "id": "A21-WRONG-TARGET",
+      "operation": "attribution",
+      "input": {
+        "claim": "workaround",
+        "role": "vendor_advisory",
+        "source_in_snapshot": true,
+        "fragment_cited": true,
+        "target_scope": false,
+        "active_kev": true,
+        "vendor_text_received": true,
+        "explicit_passage": true
+      },
+      "expected": "REJECT"
+    },
+    {
+      "id": "A21-DANGLING-SOURCE",
+      "operation": "attribution",
+      "input": {
+        "claim": "workaround",
+        "role": "vendor_advisory",
+        "source_in_snapshot": false,
+        "fragment_cited": true,
+        "target_scope": true,
+        "active_kev": true,
+        "vendor_text_received": true,
+        "explicit_passage": true
+      },
+      "expected": "REJECT"
+    },
+    {
+      "id": "A21-UNCITED-FRAGMENT",
+      "operation": "attribution",
+      "input": {
+        "claim": "workaround",
+        "role": "vendor_advisory",
+        "source_in_snapshot": true,
+        "fragment_cited": false,
+        "target_scope": true,
+        "active_kev": true,
+        "vendor_text_received": true,
+        "explicit_passage": true
+      },
+      "expected": "REJECT"
+    },
+    {
+      "id": "R22-ALLOW-www.drupal.org",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://www.drupal.org/advisory"
+      },
+      "expected": "received"
+    },
+    {
+      "id": "R22-ALLOW-api.msrc.microsoft.com",
+      "operation": "retrieval",
+      "input": {
+        "url": "https://api.msrc.microsoft.com/advisory"
+      },
+      "expected": "received"
+    }
+  ],
+  "domain_policy": "c2-vendor-domains/2"
+}

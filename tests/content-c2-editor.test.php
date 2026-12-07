@@ -39,7 +39,7 @@ try{
  $input=$cycle->claim_response->job->input;$input->job_id=1;
  $input->evidence_snapshot->sources[0]->title='FROZEN ORIGINAL SOURCE';$input->evidence_snapshot->sources[0]->url='https://example.invalid/frozen-original';
  $input->evidence_sha256=CDCA_C2_JSON::hash($input->evidence_snapshot);$ih=CDCA_C2_JSON::hash($input);
- $quality=['server_checks'=>['facts_valid'=>true,'policy'=>'c2-facts/4'],'input_sha256'=>$ih,'evidence_sha256'=>$input->evidence_sha256,'provenance'=>['model'=>'synthetic-model','model_digest'=>'sha256:'.str_repeat('0',64),'started_at'=>'2026-12-06T10:00:00Z','completed_at'=>'2026-12-06T10:00:45Z','duration_ms'=>45000],'local_checks'=>['facts_valid'=>true]];
+ $quality=['server_checks'=>['facts_valid'=>true,'policy'=>'c2-facts/5'],'input_sha256'=>$ih,'evidence_sha256'=>$input->evidence_sha256,'provenance'=>['model'=>'synthetic-model','model_digest'=>'sha256:'.str_repeat('0',64),'started_at'=>'2026-12-06T10:00:00Z','completed_at'=>'2026-12-06T10:00:45Z','duration_ms'=>45000],'local_checks'=>['facts_valid'=>true]];
  $source=['id'=>'S1','url'=>'https://example.invalid/current-brief','publisher'=>'Current publisher','published'=>'2026-12-06','title'=>'CURRENT BRIEF SOURCE','content'=>['level'=>'summary']];
  $brief=['evidence'=>['subject'=>'Synthetic editor fixture','sources'=>[$source],'fragments'=>[],'limitations'=>[]],'sufficiency'=>['generation_allowed'=>true,'status'=>'sufficient','missing_fields'=>[],'allowed_format'=>'news_brief']];
  $db->insert($store->p.'jobs',['id'=>1,'job_key'=>hash('sha256','editor-job'),'topic_id'=>hash('sha256','editor-topic'),'source_hash'=>hash('sha256','editor-source'),'brief'=>json_encode($brief),'template'=>'news','status'=>'draft_ready','is_test'=>0,'created'=>100,'updated'=>100]);
@@ -64,7 +64,7 @@ try{
  editorCheck('frozen-original-source-visible',str_contains($article->textContent,'FROZEN ORIGINAL SOURCE')&&str_contains($article->textContent,'https://example.invalid/frozen-original'));
  editorCheck('latest-snapshot-not-substituted',!str_contains($article->textContent,'NEWER SNAPSHOT SOURCE')&&!str_contains($article->textContent,'newer-snapshot'));
  editorCheck('current-brief-not-substituted',!str_contains($article->textContent,'CURRENT BRIEF SOURCE')&&!str_contains($article->textContent,'current-brief'));
- foreach(['PASS','c2-facts/4','synthetic-model','2026-12-06T10:00:00Z','2026-12-06T10:00:45Z','45000'] as $v){editorCheck('metadata-'.$v,str_contains($article->textContent,$v));}
+ foreach(['PASS','c2-facts/5','synthetic-model','2026-12-06T10:00:00Z','2026-12-06T10:00:45Z','45000'] as $v){editorCheck('metadata-'.$v,str_contains($article->textContent,$v));}
  editorCheck('truth-not-claimed',str_contains($article->textContent,'not proof of factual truth'));
  editorCheck('render-read-only',state()===$before);
  foreach(['input_sha256','evidence_sha256'] as $key){$bad=$quality;$bad[$key]=str_repeat('f',64);$v=$version;$v['quality']=json_encode($bad);$text=capture(fn()=>cdca_admin_draft_version($store,1,$v));editorCheck('mismatched-'.$key.'-does-not-fallback',str_contains($text,'unavailable or failed its integrity check')&&!str_contains($text,'FROZEN ORIGINAL SOURCE'));}

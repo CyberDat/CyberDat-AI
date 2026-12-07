@@ -11,6 +11,7 @@ foreach (['error', 'json', 'unicode', 'schema', 'facts', 'config', 'snapshot', '
     require $plugin . '/includes/c2/' . $m . '.php';
 }
 $cycle = json_decode(file_get_contents(__DIR__ . '/../schemas/content-agent-c2/examples.cycle.json'));
+require __DIR__.'/lib/content-c2-prepared-fixture.php';
 $schema = new CDCA_C2_Schema();
 $facts = new CDCA_C2_Facts($schema->caps());
 $db = new C2_Test_DB();
@@ -73,13 +74,14 @@ try {
             'brief' => cdca_json($brief), 'template' => $template, 'status' => 'queued', 'is_test' => 0,
             'created' => $now, 'updated' => $now]);
         $job = $store->read($id);
-        $input = CDCA_C2_Input::build($job, $brief, $config, $schema, $facts,
-            '00000000-0000-4000-8000-' . str_pad((string)$id, 12, '0', STR_PAD_LEFT), $now, $annotations);
+        [$prepared,$preparedAnnotations]=c2_prepared_fixture($brief,$annotations);
+        $input = CDCA_C2_Input::build($job, $prepared, $config, $schema, $facts,
+            '00000000-0000-4000-8000-' . str_pad((string)$id, 12, '0', STR_PAD_LEFT), $now, $preparedAnnotations);
         $store->freeze($id, $input, cdca_hash($brief), 'synthetic-template-review', true);
         templateCheck($template . '-snapshot-frozen',
             (int)$db->get_var('SELECT COUNT(*) FROM ' . $prefix . 'c2_snapshots WHERE job_id=' . $id) === 1);
         templateCheck($template . '-wire-type-and-guidance-preserved',
-            $input->brief->article_type === $template && $input->brief->editorial_guidance === cdca_template_guidance($template));
+            $input->brief->article_type === $template && array_slice($input->brief->editorial_guidance,0,count(cdca_template_guidance($template))) === cdca_template_guidance($template));
     }
     foreach (['named', 'called', 'vendor', 'company', 'product', 'researcher'] as $marker) {
         $code = null;

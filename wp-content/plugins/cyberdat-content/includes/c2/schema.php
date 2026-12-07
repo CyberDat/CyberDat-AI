@@ -12,7 +12,7 @@ final class CDCA_C2_Schema {
         $this->directory=$directory??dirname(__DIR__,2).'/resources/c2';
         $schemas=[];
         foreach(glob($this->directory.'/*.schema.json') as $file){$s=json_decode(file_get_contents($file),false,32,JSON_THROW_ON_ERROR);$schemas[$s->{'$id'}]=$s;$this->ids[basename($file)]=$s->{'$id'};}
-        CDCA_C2_Error::need(count($schemas)===12,'CAPACITY_UNAVAILABLE');
+        CDCA_C2_Error::need(count($schemas)===13,'CAPACITY_UNAVAILABLE');
         $resolver=new class(array_keys($schemas)) extends \Opis\JsonSchema\Resolvers\SchemaResolver {
             public function __construct(private array $known) {}
             public function resolve(\Opis\JsonSchema\Uri $uri) {

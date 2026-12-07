@@ -28,13 +28,46 @@ final class CDCA_C2_CLI {
      * @synopsis --worker=<id>
      */
     public function unblock($args,$options): void {$this->store()->operatorUnblock($options['worker']??'');WP_CLI::success('Operator reviewed worker block.');}
+    private function readArtifact(string $path): array {
+        $root='/var/lib/cyberdat-staging/content-c2/enrichment/';$resolved=realpath($path);$parent=stat(dirname($path));$st=is_file($path)?stat($path):null;
+        CDCA_C2_Error::need($resolved===($path)&&str_starts_with($resolved,$root)&&!is_link($path)&&$st&&$st['uid']===0&&($st['mode']&0077)===0&&$parent['uid']===0&&($parent['mode']&0022)===0&&filesize($path)<=8388608,'INVALID_SCHEMA');
+        $data=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);CDCA_C2_Error::need(is_array($data),'INVALID_SCHEMA');return $data;
+    }
+    /** Explicit pre-freeze retrieval only; does not queue, claim, generate or publish.
+     * @synopsis --job=<id> --target=<file> --out=<file>
+     */
+    public function enrich($args,$options): void {
+        $s=$this->store();$id=(int)($options['job']??0);$job=$s->read($id);CDCA_C2_Error::need(in_array($job['status'],['selected','queued'],true)&&cdca_research_current($job),'INPUT_CHANGED');
+        $path=$options['target']??'';CDCA_C2_Error::need(is_file($path)&&!is_link($path)&&filesize($path)<=10000,'INVALID_SCHEMA');$target=json_decode(file_get_contents($path),true,16,JSON_THROW_ON_ERROR);
+        $out=$options['out']??'';$root='/var/lib/cyberdat-staging/content-c2/enrichment/';$parent=realpath(dirname($out));$st=$parent?stat($parent):null;
+        CDCA_C2_Error::need($parent!==false&&str_starts_with($out,$root)&&$parent===rtrim($root,'/')&&$st['uid']===0&&($st['mode']&0022)===0&&!file_exists($out)&&!is_link($out),'INVALID_SCHEMA');
+        $lock='cdca_evidence_'.substr(hash('sha256',$s->p),0,32);CDCA_C2_Error::need((int)$s->db->get_var($s->db->prepare('SELECT GET_LOCK(%s,0)',$lock))===1,'CAPACITY_UNAVAILABLE');
+        $research='cdra_'.substr(hash('sha256',DB_NAME.$s->db->prefix.'cdra_'),0,32);$held=false;
+        try{
+            $held=(int)$s->db->get_var($s->db->prepare('SELECT GET_LOCK(%s,0)',$research))===1;CDCA_C2_Error::need($held,'CAPACITY_UNAVAILABLE');
+            $legacy=cdca_job_brief($job);$state=new CDCA_C2_Enrichment_State($parent,$id);
+            $state->run(hash('sha256',cdca_json([$id,$job['source_hash'],$target])),function($admission)use($id,$job,$legacy,$target,$s,$parent,$out){
+                $artifact=CDCA_C2_Enrichment::collect($id,$legacy,$target,$s->config,null,$admission);$current=$s->read($id);CDCA_C2_Error::need($current['revision']===$job['revision']&&$current['status']===$job['status']&&cdca_research_current($job)&&cdca_hash(cdca_job_brief($job))===cdca_hash($legacy),'INPUT_CHANGED');
+                $body=CDCA_C2_JSON::canonical(CDCA_C2_JSON::object($artifact));CDCA_C2_Error::need(disk_free_space($parent)>strlen($body)+67108864,'CAPACITY_UNAVAILABLE');$tmp=$out.'.'.bin2hex(random_bytes(6)).'.tmp';$file=fopen($tmp,'x');CDCA_C2_Error::need($file!==false,'CAPACITY_UNAVAILABLE');chmod($tmp,0600);
+                try{CDCA_C2_Error::need(fwrite($file,$body)===strlen($body)&&fflush($file)&&fsync($file),'CAPACITY_UNAVAILABLE');fclose($file);$file=null;CDCA_C2_Error::need(link($tmp,$out),'CAPACITY_UNAVAILABLE');}finally{if(is_resource($file)){fclose($file);}if(is_file($tmp)){unlink($tmp);}}
+                return ['artifact'=>['path'=>$out,'sha256'=>hash('sha256',$body)],'errors'=>$artifact['payload']['errors'],'has_sources'=>(bool)$artifact['payload']['sources']];
+            });
+            WP_CLI::success('Bounded server-sealed enrichment artifact saved; queue and snapshots unchanged.');
+        }finally{if($held){$s->db->get_var($s->db->prepare('SELECT RELEASE_LOCK(%s)',$research));}$s->db->get_var($s->db->prepare('SELECT RELEASE_LOCK(%s)',$lock));}
+    }
     /** Freeze current sufficiently scoped evidence; annotations are source-bound CP spans, not invented aliases.
-     * @synopsis --job=<id> --annotations=<file>
+     * @synopsis --job=<id> --scope=<file> --annotations=<file> [--bulletin-artifact=<file>]
      */
     public function freeze($args,$options): void {
         $s=$this->store();$id=(int)($options['job']??0);$path=$options['annotations']??'';
         CDCA_C2_Error::need(is_file($path)&&!is_link($path)&&filesize($path)<=200000,'INVALID_SCHEMA');$annotations=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);CDCA_C2_Error::need(is_array($annotations)&&array_is_list($annotations),'INVALID_SCHEMA');
-        $s->tx(function()use($s,$id,$annotations){$j=$s->read($id,true);CDCA_C2_Error::need(cdca_research_current($j),'INPUT_CHANGED');$legacy=cdca_job_brief($j);$uuid=wp_generate_uuid4();$input=CDCA_C2_Input::build($j,$legacy,$s->config,$s->schema,$s->facts,$uuid,$s->now(),$annotations);$s->freeze($id,$input,cdca_hash($legacy),'user:'.get_current_user_id());});
+        $scopePath=$options['scope']??'';CDCA_C2_Error::need(is_file($scopePath)&&!is_link($scopePath)&&filesize($scopePath)<=200000,'INVALID_SCHEMA');$plan=json_decode(file_get_contents($scopePath),true,32,JSON_THROW_ON_ERROR);$plan['annotations']=$annotations;
+        $s->tx(function()use($s,$id,$plan,$options){
+            $j=$s->read($id,true);CDCA_C2_Error::need(cdca_research_current($j),'INPUT_CHANGED');$original=cdca_job_brief($j);$legacy=$original;
+            if(isset($options['bulletin-artifact'])){$artifact=$this->readArtifact($options['bulletin-artifact']);$legacy=CDCA_C2_Enrichment::attach($legacy,$artifact,$id,$s->config);CDCA_C2_Error::need($artifact['payload']['target']===$plan['target'],'INPUT_CHANGED');}
+            $prepared=CDCA_C2_Scope::prepare($legacy,$plan);$uuid=wp_generate_uuid4();$input=CDCA_C2_Input::build($j,$prepared,$s->config,$s->schema,$s->facts,$uuid,$s->now(),$prepared['c2_scope']['annotations']);
+            $s->freeze($id,$input,cdca_hash($original),'user:'.get_current_user_id(),false,['manifest'=>$prepared['c2_scope']['audit'],'original_input_json'=>$prepared['c2_scope']['audit_input_json']]);
+        });
         WP_CLI::success('Immutable snapshot frozen; no claim, generation or source request.');
     }
 }
