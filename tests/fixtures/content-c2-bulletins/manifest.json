@@ -1,0 +1,16 @@
+{
+    "drupal": {
+        "url": "https://www.drupal.org/sa-core-2026-019",
+        "original_raw_sha256": "6e7f1dac9e100b8399168d7c90b4bd4ebd6a932a82dc3b7c71244b927eaa2917",
+        "fixture_sha256": "63d9cfca1f1f03e33942438c07a08d3f23239653b43abd0033a67b9446a81626",
+        "fixture_selection": "div.node-sa",
+        "expected_extracted_text_sha256": "c1153f6b4def4541259956f951790f4e58e6d0e6be82ff8a0c25cf3a242f603e"
+    },
+    "vates": {
+        "url": "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/",
+        "original_raw_sha256": "00eeabc8b0c593df05c7ad468a8e6e3a4ea046cf7f56a4782974e255b96f544e",
+        "fixture_sha256": "2bd62ec3e03596e40a478225a826253287048ac9530fbc54bd840f42c9ec64ec",
+        "fixture_selection": "article",
+        "expected_extracted_text_sha256": "622809e847cb2336c6738a01b363f14b44627e695a2d309faf27c821ba6ade5e"
+    }
+}

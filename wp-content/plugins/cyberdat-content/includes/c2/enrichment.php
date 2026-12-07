@@ -47,7 +47,7 @@ final class CDCA_C2_Enrichment {
         foreach($parts as &$part){$part['text']=self::clean($part['text'],12000);}unset($part);CDCA_C2_Error::need(count($parts)<=30,'EVIDENCE_INSUFFICIENT');
         // Re-run PID on exactly the selected candidate assembly and metadata.
         CDCA_C2_Vendor::pid($extracted['title']."\n".implode("\n",array_column($parts,'text')));
-        return ['url'=>$response['url'],'title'=>$extracted['title'],'publisher'=>$target['vendor']??$host,'parts'=>$parts,'original_body'=>$body,'extracted_text'=>$extracted['text'],'extraction'=>$extracted['extraction']??null,'vendor_bulletin'=>['advisory_id'=>$advisory,'retrieved_at'=>$now,'final_url'=>$response['url'],'response_sha256'=>hash('sha256',$body),'text_sha256'=>hash('sha256',$extracted['text']),'extractor_revision'=>isset($extracted['extraction'])?'c2-source-text/1':'c2-vendor-text/1','domain_policy_revision'=>'c2-vendor-domains/2','detector'=>$detector]];
+        return ['url'=>$response['url'],'title'=>$extracted['title'],'publisher'=>$target['vendor']??$host,'parts'=>$parts,'original_body'=>$body,'extracted_text'=>$extracted['text'],'extraction'=>$extracted['extraction']??null,'vendor_bulletin'=>['advisory_id'=>$advisory,'retrieved_at'=>$now,'final_url'=>$response['url'],'response_sha256'=>hash('sha256',$body),'text_sha256'=>hash('sha256',$extracted['text']),'extractor_revision'=>'c2-vendor-text/1','domain_policy_revision'=>'c2-vendor-domains/2','detector'=>$detector]];
     }
     /** Already collected official RSS only; no new fetch or claim of a complete CVRF. */
     private static function storedMsrc(array $legacy,array $target): ?array {

@@ -63,6 +63,7 @@ jobs:
           export CDCA_C2_TEST_WP_UPGRADE="$CDCA_C2_TEST_WP_ROOT/wp-admin/includes/upgrade.php"
           echo "0d1d0e6e9c135452641b5a518ba41f6907e67ac668d27d5e38690f53e846527e  $CDCA_C2_TEST_WP_UPGRADE" | sha256sum --check
           php tests/content-c2-migrations.test.php
+          php tests/content-c2-bulletin-freeze.test.php
           php tests/content-c2-templates.test.php
           php tests/content-c2-editor.test.php
           php tests/content-c2-wp-preview.test.php
