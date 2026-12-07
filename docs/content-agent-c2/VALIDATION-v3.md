@@ -9,3 +9,5 @@ Versioned v2.2 JSON schemas live alongside immutable old2.1 schemas. Context tex
 Two example.*-cycle files contain eight actual protocol messages plus explicit review-only hashes metadata. Validate every message and all hashes/prose/roles, not just outer JSON shape. The existing290 lexical vectors and79 schema vectors remain under their original contract.
 
 No new source rule relaxes PID/robots/SSRF/HTTPS/domain/fragment limits, human approval or worker-no-publish. A subsequent implementation needs a separate owner task; installing, reopening the queue or real model runs need their own authorization.
+
+CI portability: RFC3339/RFC3986 format-checking modules and their six dependency are explicitly version-pinned. jsonschema otherwise treats an unavailable optional date-time checker as successful; the existing impossible-date negative vector must fail validation on every machine. The first CI run exposed this missing review dependency; vector expectations and policy are unchanged.

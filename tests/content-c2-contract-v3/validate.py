@@ -9,9 +9,13 @@ resources=[]
 for p in S.rglob('*.schema.json'):
  v=json.loads(p.read_text());Draft202012Validator.check_schema(v);resources.append((v['$id'],Resource.from_contents(v)))
 registry=Registry().with_resources(resources)
+# Optional format dependencies must never silently turn malformed inputs into valid data.
+format_checker=FormatChecker()
+for fmt,bad in [('date-time','2026-02-30T00:00:00Z'),('uri','not a uri'),('json-pointer','missing-slash'),('uuid','not-a-uuid')]:
+ assert not format_checker.conforms(bad,fmt), 'Missing or ineffective format checker: '+fmt
 def validator(name,new=True):
  parts=name.split('#',1);p=(N if new else S)/parts[0];schema=json.loads(p.read_text());ref=schema['$id']+('#'+parts[1] if len(parts)>1 else '')
- return Draft202012Validator({'$ref':ref},registry=registry,format_checker=FormatChecker())
+ return Draft202012Validator({'$ref':ref},registry=registry,format_checker=format_checker)
 def decide(v,new=True):return validator(v['schema'],new).is_valid(v['instance'])
 def patch(root,path,value):
  bits=path.split('/')[1:];v=root
