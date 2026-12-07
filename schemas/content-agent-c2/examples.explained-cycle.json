@@ -406,15 +406,15 @@
           },
           {
             "field": "/sections/2/body",
-            "start": 19,
-            "end": 24,
-            "fact_id": "F3"
-          },
-          {
-            "field": "/sections/2/body",
             "start": 0,
             "end": 10,
             "fact_id": "F2"
+          },
+          {
+            "field": "/sections/2/body",
+            "start": 19,
+            "end": 24,
+            "fact_id": "F3"
           }
         ],
         "format": "news_explained",
@@ -572,7 +572,7 @@
     "job_id": 1,
     "submission_id": "00000000-0000-4000-8000-000000000005",
     "version": 1,
-    "result_sha256": "04468f6248290a52f70ed612c0fa38689e293082779db014f9bf92709f4d2499",
+    "result_sha256": "e2628123911ece92fa1119cb760772bb57cddd30d9f90285bdce9f2c8efcd362",
     "state": "draft_ready",
     "idempotent": false,
     "server_checks": {

@@ -116,3 +116,13 @@ def msrc(doc,target,product):
 - examples.msrc-cases.json: 0710792b2d3708b8a32748782f2efce98e2ef3d68242139613a38c51ddd0df9e
 - examples.cycle.json: e2f4942ba3b9a5e564a9a541b8872ca4fc196cdcb31e919169357af61ee59b97
 - examples.explained-cycle.json: bd17389f44b7c5b9bb603b5d07e920608fa22b9e60786067af894ce545d655fd
+
+
+## Derived-example correction after PHP cross-check
+
+The five semantic-negative result examples retained obsolete input/evidence digests during the2.1 projection. Their digests now identify the current brief input; the intended rejection codes are unchanged. bad-job-hash deliberately remains incorrect. The explained-cycle bindings are now sorted by field and original start offset, as already required by the contract and old PHP validator; no span, fact ID or article text changed. Dependent result hashes are recomputed. The matching schema-positive document uses the same sorted bindings. No policy, threshold, scope decision or any of290 lexical vector objects/expectations changed.
+
+Current derived-example hashes:
+
+- examples.schema-cases.json: 04a19787b03ffd9421a214b26236f839a6704334d2755ece4275da597b422eeb
+- examples.explained-cycle.json: 3131997aac9c9c3b09f93f209c0c609ba678f14fca1a9586ed11c68b6363215c
