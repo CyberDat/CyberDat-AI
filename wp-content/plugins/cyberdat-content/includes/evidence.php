@@ -29,6 +29,13 @@ function cdca_evidence_data($v,$depth=0) {
   $out[$k]=cdca_evidence_data($value,$depth+1);
  } return $out;
 }
+/** Exact official KEV fields only; clipped/rewritten strings cannot be quoted as originals. */
+function cdca_kev_official_fields($entry,$cves) {
+ if(!is_array($entry)||!is_string($entry['cveID']??null)||count($cves)!==1||strtoupper($entry['cveID'])!==strtoupper($cves[0])){return null;}
+ $out=[];foreach(['vulnerabilityName','dateAdded','shortDescription','requiredAction','dueDate','knownRansomwareCampaignUse'] as $field){
+  $value=$entry[$field]??null;if(is_string($value)&&$value!==''&&mb_check_encoding($value,'UTF-8')&&mb_strlen($value)<=12000&&cdca_evidence_text($value)===$value){$out[$field]=$value;}
+ }return $out;
+}
 function cdca_source_record($row,$n) {
  $v=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);$meta=isset($row['metadata'])?json_decode($row['metadata'],true,64,JSON_THROW_ON_ERROR):[];
  $url=cdca_public_url($row['canonical_url']??$v['canonical_url']??null);cdca_need($url!==null,'research_source_url');
@@ -49,6 +56,7 @@ function cdca_source_record($row,$n) {
   'priority_reasons'=>isset($row['reasons'])?json_decode($row['reasons'],true):null,'content_type'=>$v['content_type']??null,'stream'=>$row['stream']??$v['stream']??null,'cves'=>$v['cve_ids']??[],
   'cwe'=>$v['cwe']??null,'cvss'=>$v['assessment']??null,'cvss_assessments'=>$v['assessments']??null,'severity'=>$row['severity']??null,
   'active'=>isset($row['active'])?(bool)$row['active']:null,'kev_confirmed'=>isset($row['kev_confirmed'])?((bool)$row['kev_confirmed']&&(($row['source']??'')!=='kev'||(bool)($row['active']??false))):($v['kev_confirmed']??null),
+  'cisa_original'=>($row['source']??$v['source']??'')==='kev'?cdca_kev_official_fields($v['cisa_original']??null,$v['cve_ids']??[]):null,
   'notes_links'=>cdca_notes_links($v['cisa_original']['notes']??''),
   'references'=>array_values(array_filter(array_map('cdca_public_url',$v['references']??[]))),
   'content'=>['level'=>$level,'content_available'=>$text!=='','content_truncated'=>$clipped,'content_source_url'=>$url,'content_fetched_at'=>$row['last_seen']??null,'content_hash'=>hash('sha256',$text),'extraction_method'=>'research_feed_projection','extraction_status'=>$text===''?'no_content':'available','license_or_usage_notes'=>null,'limitations'=>['Collector summary/abstract; full article completeness not established.','Historical truncation and original receipt time are not fully recorded.']],
@@ -60,6 +68,16 @@ function cdca_source_record($row,$n) {
 function cdca_fragments($sources) {
  $out=[];
  foreach($sources as $s) {
+  if(($s['source']??'')==='kev'&&is_array($s['cisa_original']??null)){
+   foreach($s['cisa_original'] as $field=>$text){
+    $out[]=['id'=>'E'.substr(cdca_hash([$s['research_item_id'],$s['content_hash'],'cisa_original',$field,$text]),0,32),'research_item_id'=>$s['research_item_id'],'source_id'=>$s['id'],'source'=>$s['source'],'url'=>$s['url'],'source_type'=>'official_kev_record','published'=>$s['published'],'received_at'=>$s['last_seen'],'text'=>$text,'locator'=>'research.payload.cisa_original.'.$field,'context'=>$s['title'],'evidence_type'=>'official_excerpt','verification_status'=>'source_reported','source_version_hash'=>$s['content_hash'],'limitations'=>['Literal official CISA KEV record field; not independent verification.']];
+   }
+   $date=$s['cisa_original']['dateAdded']??'';
+   if(($s['active']??false)&&($s['kev_confirmed']??false)&&preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D',$date,$m)&&checkdate((int)$m[2],(int)$m[3],(int)$m[1])){
+    $text='Added to the Known Exploited Vulnerabilities catalog on '.$date.'.';
+    $out[]=['id'=>'E'.substr(cdca_hash([$s['research_item_id'],$s['content_hash'],'cisa-kev-catalog-added/1',$date]),0,32),'research_item_id'=>$s['research_item_id'],'source_id'=>$s['id'],'source'=>$s['source'],'url'=>$s['url'],'source_type'=>'official_kev_record','published'=>$s['published'],'received_at'=>$s['last_seen'],'text'=>$text,'locator'=>'research.payload.cisa_original.dateAdded#template=cisa-kev-catalog-added/1','context'=>$s['title'],'evidence_type'=>'official_excerpt','verification_status'=>'source_reported','source_version_hash'=>$s['content_hash'],'limitations'=>['Catalog-membership wording derived only from the official dateAdded field of this active confirmed KEV record.']];
+   }
+  }
   foreach(['summary','abstract'] as $field) {
    $text=$s[$field]??null;if(!is_string($text)||trim($text)===''||($field==='abstract'&&$text===($s['summary']??null))){continue;}
    $out[]=['id'=>'E'.substr(cdca_hash([$s['research_item_id'],$s['content_hash'],$field,$text]),0,32),'research_item_id'=>$s['research_item_id'],'source_id'=>$s['id'],'source'=>$s['source'],'url'=>$s['url'],'source_type'=>$s['stream']??'research_metadata','published'=>$s['published'],'received_at'=>$s['last_seen'],'text'=>$text,'locator'=>'research.payload.'.$field,'context'=>$s['title'],'evidence_type'=>'source_claim','verification_status'=>'unverified','source_version_hash'=>$s['content_hash'],'limitations'=>['Automatically extracted source claim; not independently verified.']];

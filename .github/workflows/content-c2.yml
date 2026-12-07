@@ -41,6 +41,7 @@ jobs:
           php tests/content-c2-contract.test.php
           php tests/content-c2-full-names.test.php
           php tests/content-c2-v21.test.php
+          php tests/content-c2-kev-projection.test.php
           php tests/content-c2-enrichment-state.test.php
           python tests/content-c2-reference.test.py
           php tests/content-contract.test.php
