@@ -17,7 +17,7 @@ final class CDCA_C2_Enrichment_State {
             $now=($this->clock)();$old=null;
             if(is_file($path)){CDCA_C2_Error::need(filesize($path)<16384,'CAPACITY_UNAVAILABLE');$old=json_decode(file_get_contents($path),true,16,JSON_THROW_ON_ERROR);CDCA_C2_Error::need(is_array($old)&&isset($old['key'],$old['attempts'],$old['next_attempt'],$old['status']),'CAPACITY_UNAVAILABLE');}
             if($old){CDCA_C2_Error::need(hash_equals($old['key'],$key),'INPUT_CHANGED');
-                if(in_array($old['status'],['complete','partial'],true)){$a=$old['artifact'];CDCA_C2_Error::need(is_file($a['path'])&&!is_link($a['path'])&&hash_equals(hash_file('sha256',$a['path']),$a['sha256']),'CAPACITY_UNAVAILABLE');return ['cached'=>true,'artifact'=>$a];}
+                if(in_array($old['status'],['complete','partial'],true)){$a=$old['artifact'];CDCA_C2_Error::need(is_file($a['path'])&&!is_link($a['path'])&&hash_equals(hash_file('sha256',$a['path']),$a['sha256']),'CAPACITY_UNAVAILABLE');return ['cached'=>true,'artifact'=>$a,'status'=>$old['status']];}
                 CDCA_C2_Error::need($old['status']!=='blocked'&&$old['attempts']<3&&$old['next_attempt']<=$now&&(int)($old['http_attempts']??0)<6,'CAPACITY_UNAVAILABLE');
             }
             $state=['key'=>$key,'attempts'=>1+(int)($old['attempts']??0),'next_attempt'=>$now+300,'status'=>'pending','http_attempts'=>(int)($old['http_attempts']??0)];$this->write($path,$state);

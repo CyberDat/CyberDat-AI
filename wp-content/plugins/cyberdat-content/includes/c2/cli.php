@@ -37,6 +37,10 @@ final class CDCA_C2_CLI {
      * @synopsis --job=<id> --target=<file> --out=<file>
      */
     public function enrich($args,$options): void {
+        try{$this->enrichChecked($args,$options);}
+        catch(Throwable $e){$error=CDCA_C2_Enrichment::error($e);WP_CLI::log(json_encode(['status'=>$error['retry_after']>0?'retry_pending':'blocked','code'=>$error['reason'],'retry_after'=>$error['retry_after']]));WP_CLI::halt(1);}
+    }
+    private function enrichChecked($args,$options): void {
         $s=$this->store();$id=(int)($options['job']??0);$job=$s->read($id);CDCA_C2_Error::need(in_array($job['status'],['selected','queued'],true)&&cdca_research_current($job),'INPUT_CHANGED');
         $path=$options['target']??'';CDCA_C2_Error::need(is_file($path)&&!is_link($path)&&filesize($path)<=10000,'INVALID_SCHEMA');$target=json_decode(file_get_contents($path),true,16,JSON_THROW_ON_ERROR);
         $out=$options['out']??'';$root='/var/lib/cyberdat-staging/content-c2/enrichment/';$parent=realpath(dirname($out));$st=$parent?stat($parent):null;
@@ -46,13 +50,14 @@ final class CDCA_C2_CLI {
         try{
             $held=(int)$s->db->get_var($s->db->prepare('SELECT GET_LOCK(%s,0)',$research))===1;CDCA_C2_Error::need($held,'CAPACITY_UNAVAILABLE');
             $legacy=cdca_job_brief($job);$state=new CDCA_C2_Enrichment_State($parent,$id);
-            $state->run(hash('sha256',cdca_json([$id,$job['source_hash'],$target])),function($admission)use($id,$job,$legacy,$target,$s,$parent,$out){
+            $outcome=$state->run(hash('sha256',cdca_json([$id,$job['source_hash'],$target])),function($admission)use($id,$job,$legacy,$target,$s,$parent,$out){
                 $artifact=CDCA_C2_Enrichment::collect($id,$legacy,$target,$s->config,null,$admission);$current=$s->read($id);CDCA_C2_Error::need($current['revision']===$job['revision']&&$current['status']===$job['status']&&cdca_research_current($job)&&cdca_hash(cdca_job_brief($job))===cdca_hash($legacy),'INPUT_CHANGED');
                 $body=CDCA_C2_JSON::canonical(CDCA_C2_JSON::object($artifact));CDCA_C2_Error::need(disk_free_space($parent)>strlen($body)+67108864,'CAPACITY_UNAVAILABLE');$tmp=$out.'.'.bin2hex(random_bytes(6)).'.tmp';$file=fopen($tmp,'x');CDCA_C2_Error::need($file!==false,'CAPACITY_UNAVAILABLE');chmod($tmp,0600);
                 try{CDCA_C2_Error::need(fwrite($file,$body)===strlen($body)&&fflush($file)&&fsync($file),'CAPACITY_UNAVAILABLE');fclose($file);$file=null;CDCA_C2_Error::need(link($tmp,$out),'CAPACITY_UNAVAILABLE');}finally{if(is_resource($file)){fclose($file);}if(is_file($tmp)){unlink($tmp);}}
                 return ['artifact'=>['path'=>$out,'sha256'=>hash('sha256',$body)],'errors'=>$artifact['payload']['errors'],'has_sources'=>(bool)$artifact['payload']['sources']];
             });
-            WP_CLI::success('Bounded server-sealed enrichment artifact saved; queue and snapshots unchanged.');
+            $artifact=$this->readArtifact($outcome['artifact']['path']);$codes=[];foreach($artifact['payload']['errors']??[] as $error){$code=$error['reason']??'ENRICHMENT_INTERNAL_ERROR';$codes[]=is_string($code)&&preg_match('/^[A-Z0-9_]{1,64}$/D',$code)?$code:'ENRICHMENT_INTERNAL_ERROR';}
+            WP_CLI::log(json_encode(['status'=>$outcome['status']??'complete','codes'=>$codes,'cached'=>$outcome['cached'],'artifact_sha256'=>$outcome['artifact']['sha256']??null]));
         }finally{if($held){$s->db->get_var($s->db->prepare('SELECT RELEASE_LOCK(%s)',$research));}$s->db->get_var($s->db->prepare('SELECT RELEASE_LOCK(%s)',$lock));}
     }
     /** Freeze current sufficiently scoped evidence; annotations are source-bound CP spans, not invented aliases.

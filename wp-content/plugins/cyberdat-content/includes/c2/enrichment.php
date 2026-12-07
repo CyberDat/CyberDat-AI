@@ -47,7 +47,18 @@ final class CDCA_C2_Enrichment {
         CDCA_C2_Vendor::pid($extracted['title']."\n".implode("\n",array_column($parts,'text')));
         return ['url'=>$response['url'],'title'=>$extracted['title'],'publisher'=>$target['vendor']??$host,'parts'=>$parts,'original_body'=>$body,'extracted_text'=>$extracted['text'],'vendor_bulletin'=>['advisory_id'=>$advisory,'retrieved_at'=>$now,'final_url'=>$response['url'],'response_sha256'=>hash('sha256',$body),'text_sha256'=>hash('sha256',$extracted['text']),'extractor_revision'=>'c2-vendor-text/1','domain_policy_revision'=>'c2-vendor-domains/2','detector'=>$detector]];
     }
+    public static function error(Throwable $e): array {
+        $code=$e->getMessage();$known=['EVIDENCE_INSUFFICIENT','CAPACITY_UNAVAILABLE','INPUT_CHANGED','WORKER_FORBIDDEN','INVALID_SCHEMA','HTTP_ERROR','REQUEST_TIMEOUT','RESPONSE_TOO_LARGE','ROBOTS_DENIED','ROBOTS_UNREACHABLE','ROBOTS_INVALID_CRAWL_DELAY','ROBOTS_CRAWL_DELAY_EXCEEDS_BUDGET','ENRICHMENT_BUDGET_EXCEEDED'];
+        if($e instanceof CDCA_C2_Error&&in_array($code,$known,true)){$safe=$code;}
+        elseif($e instanceof CDCA_Error){$safe=match($code){'robots_crawl_delay'=>'ROBOTS_CRAWL_DELAY_EXCEEDS_BUDGET','robots_size'=>'ROBOTS_UNREACHABLE','enrichment_dns'=>'ROBOTS_UNREACHABLE',default=>'ENRICHMENT_SOURCE_ERROR'};}
+        else{$safe='ENRICHMENT_INTERNAL_ERROR';}
+        return ['reason'=>$safe,'retry_after'=>in_array($safe,['ROBOTS_UNREACHABLE','HTTP_ERROR','REQUEST_TIMEOUT','ENRICHMENT_INTERNAL_ERROR'],true)?300:0];
+    }
     public static function collect(int $job,array $legacy,array $target,CDCA_C2_Config $config,?CDCA_C2_Vendor_HTTP $http=null,?callable $admission=null): array {
+        try{return self::collectChecked($job,$legacy,$target,$config,$http,$admission);}
+        catch(Throwable $e){$payload=['schema'=>'cyberdat-c2-vendor-artifact/1','job_id'=>$job,'legacy_sha256'=>hash('sha256',cdca_json($legacy)),'target'=>$target,'sources'=>[],'errors'=>[self::error($e)]];$raw=CDCA_C2_JSON::canonical(CDCA_C2_JSON::object($payload));return ['payload'=>$payload,'seal'=>$config->seal($raw)];}
+    }
+    private static function collectChecked(int $job,array $legacy,array $target,CDCA_C2_Config $config,?CDCA_C2_Vendor_HTTP $http=null,?callable $admission=null): array {
         CDCA_C2_Scope::target($target,$legacy);$http??=new CDCA_C2_Vendor_HTTP($config->vendorHosts(),$admission);$urls=[];
         foreach($legacy['evidence']['sources'] as $s){foreach(array_merge($s['notes_links']??[],$s['references']??[]) as $url){if(in_array(parse_url($url,PHP_URL_HOST),$config->vendorHosts(),true)){$urls[]=$url;}}}
         $urls=array_values(array_unique($urls));$sources=[];$errors=[];$microsoft=false;
@@ -59,11 +70,11 @@ final class CDCA_C2_Enrichment {
                     if($microsoft){continue;}$microsoft=true;$index=$http->fetch('https://api.msrc.microsoft.com/cvrf/v3.0/updates/'.$target['cve']);
                     if(isset($index['error'])){$errors[]=['host'=>$host,'reason'=>$index['error'],'retry_after'=>$index['retry_after']??(in_array($index['error'],['HTTP_ERROR','REQUEST_TIMEOUT'],true)?300:0)];continue;}
                     CDCA_C2_Error::need(in_array(strtolower(explode(';',$index['headers']['content-type']??'')[0]),['application/json','text/json'],true),'EVIDENCE_INSUFFICIENT');$ids=CDCA_C2_Vendor::msrcUpdates(CDCA_C2_Source_JSON::decode($index['body']));$all=[];
-                    foreach($ids as $id){$r=$http->fetch('https://api.msrc.microsoft.com/cvrf/v3.0/cvrf/'.$id);if(isset($r['error'])){$errors[]=['host'=>$host,'reason'=>$r['error'],'retry_after'=>$r['retry_after']??(in_array($r['error'],['HTTP_ERROR','REQUEST_TIMEOUT'],true)?300:0)];continue 2;}$all[]=self::bulletin($r,$target,$id);}
+                    foreach($ids as $id){$r=$http->fetch('https://api.msrc.microsoft.com/cvrf/v3.0/cvrf/'.$id);if(isset($r['error'])){$errors[]=['host'=>$host,'reason'=>$r['error'],'retry_after'=>$r['retry_after']??(in_array($r['error'],['HTTP_ERROR','REQUEST_TIMEOUT'],true)?300:0)];continue 2;}$all[]=self::bulletin($r,$target,$id);CDCA_C2_Error::need($http->remaining()>0,'ENRICHMENT_BUDGET_EXCEEDED');}
                     // No partial document set becomes a complete MSRC bulletin.
                     $sources=array_merge($sources,$all);
-                }else{$r=$http->fetch($url);if(isset($r['error'])){$errors[]=['host'=>$host,'reason'=>$r['error'],'retry_after'=>$r['retry_after']??(in_array($r['error'],['HTTP_ERROR','REQUEST_TIMEOUT'],true)?300:0)];continue;}$sources[]=self::bulletin($r,$target,basename(parse_url($url,PHP_URL_PATH)));}
-            }catch(CDCA_C2_Error $e){$errors[]=['host'=>parse_url($url,PHP_URL_HOST),'reason'=>'EVIDENCE_INSUFFICIENT'];}
+                }else{$r=$http->fetch($url);if(isset($r['error'])){$errors[]=['host'=>$host,'reason'=>$r['error'],'retry_after'=>$r['retry_after']??(in_array($r['error'],['HTTP_ERROR','REQUEST_TIMEOUT'],true)?300:0)];continue;}$bulletin=self::bulletin($r,$target,basename(parse_url($url,PHP_URL_PATH)));CDCA_C2_Error::need($http->remaining()>0,'ENRICHMENT_BUDGET_EXCEEDED');$sources[]=$bulletin;}
+            }catch(Throwable $e){$errors[]=array_merge(['host'=>parse_url($url,PHP_URL_HOST)],self::error($e));}
         }
         $payload=['schema'=>'cyberdat-c2-vendor-artifact/1','job_id'=>$job,'legacy_sha256'=>hash('sha256',cdca_json($legacy)),'target'=>$target,'sources'=>$sources,'errors'=>$errors];
         $raw=CDCA_C2_JSON::canonical(CDCA_C2_JSON::object($payload));CDCA_C2_Error::need(strlen($raw)<=8388608,'CAPACITY_UNAVAILABLE');return ['payload'=>$payload,'seal'=>$config->seal($raw)];
