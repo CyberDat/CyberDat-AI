@@ -1,0 +1,599 @@
+{
+  "policy": "c2-robots/1",
+  "cases": [
+    {
+      "id": "RBT-2XX-200",
+      "input": {
+        "http": 200,
+        "body": "",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-2XX-201",
+      "input": {
+        "http": 201,
+        "body": "",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-2XX-204",
+      "input": {
+        "http": 204,
+        "body": "",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-2XX-206",
+      "input": {
+        "http": 206,
+        "body": "",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-2XX-299",
+      "input": {
+        "http": 299,
+        "body": "",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-4XX-400",
+      "input": {
+        "http": 400,
+        "body": "User-agent: *\nDisallow: /\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-4XX-401",
+      "input": {
+        "http": 401,
+        "body": "User-agent: *\nDisallow: /\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-4XX-403",
+      "input": {
+        "http": 403,
+        "body": "User-agent: *\nDisallow: /\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-4XX-404",
+      "input": {
+        "http": 404,
+        "body": "User-agent: *\nDisallow: /\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-4XX-410",
+      "input": {
+        "http": 410,
+        "body": "User-agent: *\nDisallow: /\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-4XX-429",
+      "input": {
+        "http": 429,
+        "body": "User-agent: *\nDisallow: /\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-4XX-451",
+      "input": {
+        "http": 451,
+        "body": "User-agent: *\nDisallow: /\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-4XX-499",
+      "input": {
+        "http": 499,
+        "body": "User-agent: *\nDisallow: /\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-5XX-500",
+      "input": {
+        "http": 500,
+        "body": "",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": false,
+        "code": "ROBOTS_UNREACHABLE",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 300
+      }
+    },
+    {
+      "id": "RBT-5XX-502",
+      "input": {
+        "http": 502,
+        "body": "",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": false,
+        "code": "ROBOTS_UNREACHABLE",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 300
+      }
+    },
+    {
+      "id": "RBT-5XX-503",
+      "input": {
+        "http": 503,
+        "body": "",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": false,
+        "code": "ROBOTS_UNREACHABLE",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 300
+      }
+    },
+    {
+      "id": "RBT-5XX-599",
+      "input": {
+        "http": 599,
+        "body": "",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": false,
+        "code": "ROBOTS_UNREACHABLE",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 300
+      }
+    },
+    {
+      "id": "RBT-REQUEST_TIMEOUT",
+      "input": {
+        "http": null,
+        "body": "",
+        "error": "REQUEST_TIMEOUT",
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": false,
+        "code": "ROBOTS_UNREACHABLE",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 300
+      }
+    },
+    {
+      "id": "RBT-HTTP_ERROR",
+      "input": {
+        "http": null,
+        "body": "",
+        "error": "HTTP_ERROR",
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": false,
+        "code": "ROBOTS_UNREACHABLE",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 300
+      }
+    },
+    {
+      "id": "RBT-DNS_ERROR",
+      "input": {
+        "http": null,
+        "body": "",
+        "error": "DNS_ERROR",
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": false,
+        "code": "ROBOTS_UNREACHABLE",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 300
+      }
+    },
+    {
+      "id": "RBT-DENY",
+      "input": {
+        "http": 200,
+        "body": "User-agent: *\nDisallow: /\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": false,
+        "code": "ROBOTS_DENIED",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-LONGER-ALLOW",
+      "input": {
+        "http": 200,
+        "body": "User-agent: *\nDisallow: /\nAllow: /advisory\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-DELAY-FITS",
+      "input": {
+        "http": 200,
+        "body": "User-agent: *\nCrawl-delay: 10\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 20,
+        "since_last": 2
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 8,
+        "interval": 10,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-DELAY-BOUNDARY",
+      "input": {
+        "http": 200,
+        "body": "User-agent: *\nCrawl-delay: 10\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 90,
+        "since_last": 0
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 10,
+        "interval": 10,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-DELAY-TOO-LATE",
+      "input": {
+        "http": 200,
+        "body": "User-agent: *\nCrawl-delay: 10\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 91,
+        "since_last": 0
+      },
+      "expected": {
+        "allowed": false,
+        "code": "ROBOTS_CRAWL_DELAY_EXCEEDS_BUDGET",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-DELAY-TOO-LARGE",
+      "input": {
+        "http": 200,
+        "body": "User-agent: *\nCrawl-delay: 121\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": false,
+        "code": "ROBOTS_CRAWL_DELAY_EXCEEDS_BUDGET",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-DELAY-ALREADY-WAITED",
+      "input": {
+        "http": 200,
+        "body": "User-agent: *\nCrawl-delay: 10\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 90,
+        "since_last": 15
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 0,
+        "interval": 10,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-OTHER-AGENT-DELAY",
+      "input": {
+        "http": 200,
+        "body": "User-agent: OtherBot\nCrawl-delay: 121\nUser-agent: *\nAllow: /\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-EXACT-AGENT",
+      "input": {
+        "http": 200,
+        "body": "User-agent: *\nDisallow: /\nUser-agent: CyberDat-C2-Evidence\nAllow: /\nCrawl-delay: 10\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 0
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 10,
+        "interval": 10,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-MERGED-GROUPS",
+      "input": {
+        "http": 200,
+        "body": "User-agent: cyberdat-c2-evidence\nAllow: /\nCrawl-delay: 8\nUser-agent: CyberDat-C2-Evidence\nCrawl-delay: 12\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": true,
+        "code": "OK",
+        "wait": 7,
+        "interval": 12,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-BAD-DELAY",
+      "input": {
+        "http": 200,
+        "body": "User-agent: *\nCrawl-delay: nope\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": false,
+        "code": "ROBOTS_INVALID_CRAWL_DELAY",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-NO-BUDGET",
+      "input": {
+        "http": 200,
+        "body": "",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 101,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": false,
+        "code": "ENRICHMENT_BUDGET_EXCEEDED",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    },
+    {
+      "id": "RBT-DENY-BEFORE-DELAY",
+      "input": {
+        "http": 200,
+        "body": "User-agent: *\nDisallow: /\nCrawl-delay: 121\n",
+        "error": null,
+        "path": "/advisory",
+        "elapsed": 0,
+        "since_last": 5
+      },
+      "expected": {
+        "allowed": false,
+        "code": "ROBOTS_DENIED",
+        "wait": 0,
+        "interval": 5,
+        "retry_after": 0
+      }
+    }
+  ]
+}

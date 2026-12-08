@@ -1,0 +1,191 @@
+{
+  "policy": "c2-source-text/1",
+  "cases": [
+    {
+      "id": "drupal/www",
+      "source": "drupal",
+      "variant": "www",
+      "expected": "received"
+    },
+    {
+      "id": "drupal/bare-host",
+      "source": "drupal",
+      "variant": "bare-host",
+      "expected": "received"
+    },
+    {
+      "id": "drupal/core-alias",
+      "source": "drupal",
+      "variant": "core-alias",
+      "expected": "received"
+    },
+    {
+      "id": "drupal/foreign-host",
+      "source": "drupal",
+      "variant": "foreign-host",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "drupal/wrong-path",
+      "source": "drupal",
+      "variant": "wrong-path",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "drupal/duplicate-container",
+      "source": "drupal",
+      "variant": "duplicate-container",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "drupal/missing-cve",
+      "source": "drupal",
+      "variant": "missing-cve",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "drupal/foreign-cve",
+      "source": "drupal",
+      "variant": "foreign-cve",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "drupal/wrong-product",
+      "source": "drupal",
+      "variant": "wrong-product",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "drupal/missing-date",
+      "source": "drupal",
+      "variant": "missing-date",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "drupal/missing-versions",
+      "source": "drupal",
+      "variant": "missing-versions",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "vates/decorative",
+      "source": "vates",
+      "variant": "decorative",
+      "expected": "received"
+    },
+    {
+      "id": "vates/invisible-body",
+      "source": "vates",
+      "variant": "invisible-body",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "vates/invisible-other-anchor",
+      "source": "vates",
+      "variant": "invisible-other-anchor",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "vates/invisible-nonempty-anchor",
+      "source": "vates",
+      "variant": "invisible-nonempty-anchor",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "vates/invisible-external-anchor",
+      "source": "vates",
+      "variant": "invisible-external-anchor",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "vates/other-invisible-codepoint",
+      "source": "vates",
+      "variant": "other-invisible-codepoint",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "vates/foreign-host",
+      "source": "vates",
+      "variant": "foreign-host",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "vates/sections-select",
+      "source": "vates",
+      "variant": "sections-select",
+      "expected": "received"
+    },
+    {
+      "id": "vates/too-many-relevant",
+      "source": "vates",
+      "variant": "too-many-relevant",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "vates/pid-excluded-section",
+      "source": "vates",
+      "variant": "pid-excluded-section",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "vates/oversized-section",
+      "source": "vates",
+      "variant": "oversized-section",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "vates/oversized-text",
+      "source": "vates",
+      "variant": "oversized-text",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    },
+    {
+      "id": "msrc-rss/stored",
+      "source": "msrc-rss",
+      "variant": "stored",
+      "expected": "stored_summary"
+    },
+    {
+      "id": "msrc-rss/foreign-cve",
+      "source": "msrc-rss",
+      "variant": "foreign-cve",
+      "expected": "no_fallback"
+    },
+    {
+      "id": "msrc-rss/foreign-host",
+      "source": "msrc-rss",
+      "variant": "foreign-host",
+      "expected": "no_fallback"
+    },
+    {
+      "id": "msrc-rss/missing-date",
+      "source": "msrc-rss",
+      "variant": "missing-date",
+      "expected": "no_fallback"
+    },
+    {
+      "id": "msrc-rss/clipped",
+      "source": "msrc-rss",
+      "variant": "clipped",
+      "expected": "no_fallback"
+    },
+    {
+      "id": "msrc-rss/short-summary",
+      "source": "msrc-rss",
+      "variant": "short-summary",
+      "expected": "no_fallback"
+    },
+    {
+      "id": "msrc-rss/wrong-source",
+      "source": "msrc-rss",
+      "variant": "wrong-source",
+      "expected": "no_fallback"
+    },
+    {
+      "id": "msrc-rss/duplicate",
+      "source": "msrc-rss",
+      "variant": "duplicate",
+      "expected": "EVIDENCE_INSUFFICIENT"
+    }
+  ]
+}

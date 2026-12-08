@@ -1,0 +1,365 @@
+{
+  "policy": "c2-context-annotations/1",
+  "annotations": [
+    {
+      "key": "drupal-core",
+      "field": "about",
+      "kind": "name",
+      "name_type": "company",
+      "start": 0,
+      "end": 6,
+      "value": "Drupal"
+    },
+    {
+      "key": "drupal-core",
+      "field": "about",
+      "kind": "name",
+      "name_type": "company",
+      "start": 145,
+      "end": 151,
+      "value": "Drupal"
+    },
+    {
+      "key": "drupal-core",
+      "field": "about",
+      "kind": "name",
+      "name_type": "company",
+      "start": 184,
+      "end": 190,
+      "value": "Drupal"
+    },
+    {
+      "key": "drupal-core",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 145,
+      "end": 156,
+      "value": "Drupal core"
+    },
+    {
+      "key": "drupal-core",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 62,
+      "end": 65,
+      "value": "PHP"
+    },
+    {
+      "key": "drupal-core",
+      "field": "check_version",
+      "kind": "name",
+      "name_type": "company",
+      "start": 58,
+      "end": 64,
+      "value": "Drupal"
+    },
+    {
+      "key": "drupal-core",
+      "field": "check_version",
+      "kind": "name",
+      "name_type": "company",
+      "start": 123,
+      "end": 129,
+      "value": "Drupal"
+    },
+    {
+      "key": "drupal-core",
+      "field": "check_version",
+      "kind": "name",
+      "name_type": "product",
+      "start": 58,
+      "end": 69,
+      "value": "Drupal core"
+    },
+    {
+      "key": "drupal-core",
+      "field": "check_version",
+      "kind": "name",
+      "name_type": "product",
+      "start": 0,
+      "end": 7,
+      "value": "Reports"
+    },
+    {
+      "key": "drupal-core",
+      "field": "check_version",
+      "kind": "name",
+      "name_type": "product",
+      "start": 10,
+      "end": 23,
+      "value": "Status report"
+    },
+    {
+      "key": "drupal-core",
+      "field": "check_version",
+      "kind": "name",
+      "name_type": "product",
+      "start": 123,
+      "end": 137,
+      "value": "Drupal version"
+    },
+    {
+      "key": "xen-orchestra",
+      "field": "about",
+      "kind": "name",
+      "name_type": "company",
+      "start": 118,
+      "end": 123,
+      "value": "Vates"
+    },
+    {
+      "key": "xen-orchestra",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 223,
+      "end": 246,
+      "value": "Xen Orchestra Appliance"
+    },
+    {
+      "key": "xen-orchestra",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 0,
+      "end": 13,
+      "value": "Xen Orchestra"
+    },
+    {
+      "key": "xen-orchestra",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 223,
+      "end": 236,
+      "value": "Xen Orchestra"
+    },
+    {
+      "key": "xen-orchestra",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 68,
+      "end": 85,
+      "value": "Citrix Hypervisor"
+    },
+    {
+      "key": "xen-orchestra",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 87,
+      "end": 96,
+      "value": "XenServer"
+    },
+    {
+      "key": "xen-orchestra",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 57,
+      "end": 63,
+      "value": "XCP-ng"
+    },
+    {
+      "key": "xen-orchestra",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 218,
+      "end": 221,
+      "value": "XOA"
+    },
+    {
+      "key": "xen-orchestra",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 15,
+      "end": 17,
+      "value": "XO"
+    },
+    {
+      "key": "xen-orchestra",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 275,
+      "end": 277,
+      "value": "XO"
+    },
+    {
+      "key": "xen-orchestra",
+      "field": "why_it_matters",
+      "kind": "name",
+      "name_type": "product",
+      "start": 21,
+      "end": 23,
+      "value": "XO"
+    },
+    {
+      "key": "xen-orchestra",
+      "field": "check_version",
+      "kind": "name",
+      "name_type": "product",
+      "start": 49,
+      "end": 58,
+      "value": "xo-server"
+    },
+    {
+      "key": "xen-orchestra",
+      "field": "check_version",
+      "kind": "name",
+      "name_type": "product",
+      "start": 63,
+      "end": 69,
+      "value": "xo-web"
+    },
+    {
+      "key": "xen-orchestra",
+      "field": "check_version",
+      "kind": "name",
+      "name_type": "product",
+      "start": 22,
+      "end": 24,
+      "value": "XO"
+    },
+    {
+      "key": "xen-orchestra",
+      "field": "check_version",
+      "kind": "name",
+      "name_type": "product",
+      "start": 4,
+      "end": 9,
+      "value": "About"
+    },
+    {
+      "key": "xen-orchestra",
+      "field": "check_exposure",
+      "kind": "name",
+      "name_type": "product",
+      "start": 0,
+      "end": 2,
+      "value": "XO"
+    },
+    {
+      "key": "azure-api-management",
+      "field": "about",
+      "kind": "name",
+      "name_type": "company",
+      "start": 33,
+      "end": 42,
+      "value": "Microsoft"
+    },
+    {
+      "key": "azure-api-management",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 0,
+      "end": 20,
+      "value": "Azure API Management"
+    },
+    {
+      "key": "azure-api-management",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 22,
+      "end": 26,
+      "value": "APIM"
+    },
+    {
+      "key": "azure-api-management",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 104,
+      "end": 108,
+      "value": "APIs"
+    },
+    {
+      "key": "azure-api-management",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 171,
+      "end": 180,
+      "value": "Developer"
+    },
+    {
+      "key": "azure-api-management",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 182,
+      "end": 187,
+      "value": "Basic"
+    },
+    {
+      "key": "azure-api-management",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 189,
+      "end": 197,
+      "value": "Standard"
+    },
+    {
+      "key": "azure-api-management",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 199,
+      "end": 206,
+      "value": "Premium"
+    },
+    {
+      "key": "azure-api-management",
+      "field": "about",
+      "kind": "name",
+      "name_type": "product",
+      "start": 212,
+      "end": 214,
+      "value": "v2"
+    },
+    {
+      "key": "azure-api-management",
+      "field": "how_fixes_work",
+      "kind": "name",
+      "name_type": "company",
+      "start": 27,
+      "end": 36,
+      "value": "Microsoft"
+    },
+    {
+      "key": "azure-api-management",
+      "field": "how_fixes_work",
+      "kind": "name",
+      "name_type": "company",
+      "start": 78,
+      "end": 87,
+      "value": "Microsoft"
+    },
+    {
+      "key": "azure-api-management",
+      "field": "check_exposure",
+      "kind": "name",
+      "name_type": "product",
+      "start": 0,
+      "end": 20,
+      "value": "Azure Service Health"
+    },
+    {
+      "key": "azure-api-management",
+      "field": "check_exposure",
+      "kind": "name",
+      "name_type": "product",
+      "start": 29,
+      "end": 50,
+      "value": "Security Update Guide"
+    }
+  ]
+}
