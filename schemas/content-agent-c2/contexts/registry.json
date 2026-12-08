@@ -1,0 +1,50 @@
+{
+  "revision": "c2-context/1",
+  "approved_on": "2026-12-07",
+  "approval": "owner-provided exact text",
+  "records": [
+    {
+      "key": "drupal-core",
+      "path": "schemas/content-agent-c2/contexts/drupal-core.json",
+      "record_revision": 1,
+      "file_sha256": "4b480ad69e3b722c85d2f1db457bb69d88471860bb4ebf82874fe63aaca6ffa1",
+      "content_sha256": "3055b6f13089618fb04c85d5ca9664cd7f9d1d3cd48c61226d9a1c9dfd05898c",
+      "display_name": "Drupal core",
+      "reviewed_target_aliases": [
+        "Core",
+        "Drupal Core",
+        "Drupal core"
+      ]
+    },
+    {
+      "key": "xen-orchestra",
+      "path": "schemas/content-agent-c2/contexts/xen-orchestra.json",
+      "record_revision": 1,
+      "file_sha256": "e78003d9957aad96fcfc2121239af34962f601167d5e7b86552d2cd17bd8e041",
+      "content_sha256": "b8a281685266123b3db0f02280d8cef4cd32e3ead30b48f8f31dcba5831cb6ee",
+      "display_name": "Xen Orchestra",
+      "reviewed_target_aliases": [
+        "Xen Orchestra",
+        "Xen Orchestra Appliance",
+        "XO",
+        "XOA"
+      ]
+    },
+    {
+      "key": "azure-api-management",
+      "path": "schemas/content-agent-c2/contexts/azure-api-management.json",
+      "record_revision": 1,
+      "file_sha256": "f39d3cbf64be1b1143ce20d1e91f9109069b61bec50970e9b7155144c06808cc",
+      "content_sha256": "2111d936fa01cc76cff09505faa03e5e977833485b482d06584a72ba7dbddd35",
+      "display_name": "Azure API Management",
+      "reviewed_target_aliases": [
+        "Azure API Management",
+        "Microsoft Azure API Management",
+        "Azure API Management (APIM)",
+        "APIM"
+      ]
+    }
+  ],
+  "annotations_path": "schemas/content-agent-c2/contexts/annotations.json",
+  "annotations_sha256": "35dc15efd1aec5da6e80296e2edd6b58ba34a7c41953b867be7c597b0e1a78c7"
+}

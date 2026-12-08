@@ -1,5 +1,6 @@
 <?php
 defined('ABSPATH') || exit;
+require_once __DIR__.'/article-render.php';
 function cdca_admin_authorize($nonce){cdca_need(cdca_stage()&&current_user_can('manage_options'),'content_forbidden');cdca_need(is_string($nonce)&&wp_verify_nonce($nonce,'cdca_content'),'content_nonce');}
 
 /** Read the immutable input belonging to THIS saved version, never today's brief/latest snapshot. */
@@ -24,7 +25,11 @@ function cdca_admin_draft_version($store,$job_id,$version,$open=false){
  $document=json_decode($version['document'],true);$quality=json_decode($version['quality'],true);
  $document=is_array($document)?$document:[];$quality=is_array($quality)?$quality:[];$mock=(int)$version['is_mock']!==0;
  echo '<details class="cdca-draft-version"'.($open&&!$mock?' open':'').'><summary>'.($mock?'TEST MOCK version ':'C2 draft version ').esc_html($version['version']).' · '.esc_html(gmdate('c',(int)$version['created'])).'</summary>';
- if(!$mock){
+ if(!$mock&&cdca_article_v3($document)){
+  $snapshot=cdca_admin_version_snapshot($store,$job_id,$quality);
+  if($snapshot){echo cdca_article_render($document,$snapshot,['id'=>'review-'.$job_id.'-'.$version['version']]);}else{echo '<p>Frozen evidence unavailable. Preview blocked.</p>';}
+  echo '<details class="cdca-draft-service"><summary>Server fact check and generation provenance</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'.esc_html(json_encode(['server_checks'=>$quality['server_checks']??null,'provenance'=>$quality['provenance']??null],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)).'</pre></details>';
+ }elseif(!$mock){
   echo '<article class="cdca-draft" translate="no" style="white-space:pre-wrap;overflow-wrap:anywhere"><h3>'.esc_html($document['title']??'').'</h3><h4>Summary</h4>';
   cdca_admin_draft_text($document['summary']??'');
   $labels=['confirmed_facts'=>'Confirmed facts','technical_analysis'=>'Technical analysis','recommendations'=>'Recommendations','uncertainties'=>'Uncertainties','what_happened'=>'What happened','in_practice'=>'In practice — illustration','who_is_affected'=>'Who is affected','what_to_do'=>'What to do'];
@@ -79,10 +84,9 @@ function cdca_admin_page(){
    $meta=$s->db->get_row($s->db->prepare("SELECT blocked FROM {$s->p}c2_jobs WHERE job_id=%d",$id),ARRAY_A);
    if($meta&&!empty($meta['blocked'])){echo '<p>'.esc_html('C2 needs human review: '.$meta['blocked']).'</p>';}
   }
-  cdca_admin_evidence($j);
   if($j['status']==='processing'&&(int)$j['lease_until']<time()){echo '<p>Worker lease expired; next worker claim will recover with bounded retry.</p>';}
-  foreach($brief['evidence']['sources'] as $source){echo '<p><a target="_blank" rel="noopener noreferrer" href="'.esc_url($source['url']).'">'.esc_html($source['id'].' · '.$source['publisher'].' · '.$source['published']).'</a></p>';}
-  $versions=$s->db->get_results($s->db->prepare("SELECT version,document,quality,created,is_mock FROM {$s->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 10",$id),ARRAY_A);foreach($versions as $i=>$version){cdca_admin_draft_version($s,$id,$version,$i===0&&$j['status']==='draft_ready');}
+  $versions=$s->db->get_results($s->db->prepare("SELECT version,document,quality,created,is_mock FROM {$s->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 10",$id),ARRAY_A);foreach($versions as $i=>$version){cdca_admin_draft_version($s,$id,$version,$i===0&&($j['status']==='draft_ready'||($j['status']==='in_review'&&cdca_article_v3(json_decode($version['document'],true)))));}
+  echo '<details class="cdca-evidence-service"><summary>Evidence, enrichment and source audit</summary>';cdca_admin_evidence($j);echo '</details>';
   if(current_user_can('manage_options')){echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_content"><input type="hidden" name="operation" value="transition"><input type="hidden" name="id" value="'.esc_attr($id).'"><input type="hidden" name="revision" value="'.esc_attr($j['revision']).'">';wp_nonce_field('cdca_content');cdca_admin_decision_select($j['status']);echo ' <button class="button">Save decision</button></form>';}
   $events=$s->db->get_results($s->db->prepare("SELECT action,old_status,new_status,actor,created FROM {$s->p}events WHERE job_id=%d ORDER BY id DESC LIMIT 20",$id),ARRAY_A);echo '<details><summary>Recent processing history (20 entries)</summary><ul>';foreach($events as $event){echo '<li>'.esc_html(gmdate('c',(int)$event['created']).' · '.$event['action'].' · '.$event['old_status'].' → '.$event['new_status'].' · '.$event['actor']).'</li>';}echo '</ul></details></section>';
  }
@@ -93,8 +97,10 @@ function cdca_admin_page(){
 /** Read-only rendering. No fetch, retry, refresh or queue writes on GET. */
 function cdca_admin_evidence($job){
  $s=new CDCA_Evidence_Store();$snapshot=$s->latest($job);$brief=cdca_job_brief($job,$s);$e=$brief['evidence'];$gate=$brief['sufficiency']??cdca_sufficiency($e,$job['template']);
+ $latest=null;if(class_exists('CDCA_C2_JSON',false)){$queue=new CDCA_Store();$latest=$queue->db->get_row($queue->db->prepare("SELECT input_json,input_hash FROM {$queue->p}c2_snapshots WHERE job_id=%d ORDER BY revision DESC LIMIT 1",(int)$job['id']),ARRAY_A);}
+ if($latest&&class_exists('CDCA_C2_JSON',false)){try{$in=CDCA_C2_JSON::decode($latest['input_json']);if(hash_equals($latest['input_hash'],CDCA_C2_JSON::hash($in))&&hash_equals($in->evidence_sha256,CDCA_C2_JSON::hash($in->evidence_snapshot))){$gate['allowed_format']=$in->brief->allowed_format;$gate['status']='frozen / human review required';$received=array_filter($in->evidence_snapshot->sources,static fn($x)=>$x->role==='vendor_advisory'&&isset($x->vendor_bulletin));$frozen_enrichment=$received?'received in frozen evidence':'no complete vendor bulletin in frozen evidence';}}catch(Throwable $error){/* No substitution when frozen integrity is invalid. */}}
  $levels=array_count_values(array_map(static fn($source)=>$source['content']['level']??'unknown (legacy brief)',$e['sources']));
- echo '<div class="cdca-evidence" data-evidence-schema="2"><h3>Evidence &amp; sufficiency</h3><p>'.esc_html('Content: '.cdca_json($levels).' · Gate: '.$gate['status'].' · Sources: '.count($e['sources']).' · Fragments: '.count($e['fragments']??[]).' · Enrichment: '.($snapshot['status']??'not requested')).'</p>';
+ echo '<div class="cdca-evidence" data-evidence-schema="2"><h3>Evidence &amp; sufficiency</h3><p>'.esc_html('Content: '.cdca_json($levels).' · Gate: '.$gate['status'].' · Sources: '.count($e['sources']).' · Fragments: '.count($e['fragments']??[]).' · Enrichment: '.($frozen_enrichment??$snapshot['status']??'not requested')).'</p>';
  echo '<p>'.esc_html('Allowed scope: '.($gate['allowed_format']??'none').'. Deep analysis is blocked without adequate reviewed technical context. All source text is untrusted; this gate does not verify truth.').'</p><ul>';
  foreach($gate['missing_fields'] as $missing){echo '<li>'.esc_html($missing).'</li>';}echo '</ul>';
  if($snapshot){$payload=json_decode($snapshot['payload'],true);echo '<p>'.esc_html('Attempts '.$snapshot['attempts'].'/3 · Error '.($snapshot['last_error']?:'none').' · Retry after '.((int)$snapshot['next_attempt']?gmdate('c',(int)$snapshot['next_attempt']):'none')).'</p><details><summary>Retrieval status and limitations</summary><pre style="white-space:pre-wrap">'.esc_html(json_encode($payload['sources']??[],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)).'</pre></details>';}

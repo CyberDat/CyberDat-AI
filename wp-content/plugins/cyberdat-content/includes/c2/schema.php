@@ -12,7 +12,7 @@ final class CDCA_C2_Schema {
         $this->directory=$directory??dirname(__DIR__,2).'/resources/c2';
         $schemas=[];
         foreach(glob($this->directory.'/*.schema.json') as $file){$s=json_decode(file_get_contents($file),false,32,JSON_THROW_ON_ERROR);$schemas[$s->{'$id'}]=$s;$this->ids[basename($file)]=$s->{'$id'};}
-        CDCA_C2_Error::need(count($schemas)===13,'CAPACITY_UNAVAILABLE');
+        CDCA_C2_Error::need(count($schemas)===($this->protocol()==='2.2'?15:13),'CAPACITY_UNAVAILABLE');
         $resolver=new class(array_keys($schemas)) extends \Opis\JsonSchema\Resolvers\SchemaResolver {
             public function __construct(private array $known) {}
             public function resolve(\Opis\JsonSchema\Uri $uri) {
@@ -32,6 +32,8 @@ final class CDCA_C2_Schema {
         catch(Throwable $e){throw new CDCA_C2_Error('INVALID_SCHEMA');}
         CDCA_C2_Error::need($ok,'INVALID_SCHEMA');
     }
+    public function protocol(): string {return str_ends_with($this->directory,'/v3')?'2.2':'2.1';}
+    public static function article(): self {return new self(dirname(__DIR__,2).'/resources/c2/v3');}
     public function caps(): array {
         $v=json_decode(file_get_contents($this->directory.'/caps.json'),true,32,JSON_THROW_ON_ERROR);
         CDCA_C2_Error::need($v['revision']==='c2-caps/2','CAPACITY_UNAVAILABLE');

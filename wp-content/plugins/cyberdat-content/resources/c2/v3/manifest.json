@@ -1,0 +1,8 @@
+{
+  "contract_commit": "bf540272c1c20e094d8923f37c9ec7536e9f833b",
+  "protocol": "2.2",
+  "facts_policy": "c2-facts/6",
+  "caps_revision": "c2-caps/2",
+  "context_revision": "c2-context/1",
+  "document_revision": 3
+}

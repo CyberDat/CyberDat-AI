@@ -10,6 +10,15 @@ final class CDCA_C2_Result {
         CDCA_C2_Error::need($input->brief->gate->generation_allowed===true&&$input->brief->gate->scope_approved===true,'EVIDENCE_INSUFFICIENT');
         self::provenance($r->provenance,$input->generation,$now);
         $doc=$r->document;
+        if($schema->protocol()==='2.2'){
+            require_once __DIR__.'/article-policy.php';
+            CDCA_C2_Error::need($doc->format===$input->brief->allowed_format,'FORMAT_GATE');
+            CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($doc))<=60000,'RESULT_TOO_LARGE');
+            $visit=static function($v)use(&$visit,$secrets): void {if(is_string($v)){foreach($secrets as $s){CDCA_C2_Error::need(!is_string($s)||$s===''||!str_contains($v,$s),'CREDENTIAL_LIKE_TEXT');}CDCA_C2_Error::need(!preg_match('/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|\bBearer\s+\S+/iu',$v),'CREDENTIAL_LIKE_TEXT');}elseif(is_array($v)||is_object($v)){foreach($v as $x){$visit($x);}}};$visit($r);
+            CDCA_C2_Article::validate($doc,$input->evidence_snapshot,$facts);
+            return CDCA_C2_JSON::object(['policy'=>'c2-facts/6','schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
+        }
+
         CDCA_C2_Error::need($doc->format===$input->brief->allowed_format&&array_map(static fn($s)=>$s->id,$doc->sections)===$input->brief->required_sections,'EVIDENCE_INSUFFICIENT');
         CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($doc))<=60000,'RESULT_TOO_LARGE');
         CDCA_C2_Error::need(!str_contains($doc->title,"\n")&&!str_contains($doc->title,"\t"),'ACTIVE_CONTENT');

@@ -1,0 +1,701 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.2/document.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "cyberdat-content-document/3"
+    },
+    "format": {
+      "enum": [
+        "news_explained",
+        "news_brief"
+      ]
+    },
+    "headline_hook": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 110
+    },
+    "dek": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 700
+    },
+    "tldr": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 450
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "key_facts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cve": {
+          "type": "string",
+          "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$"
+        },
+        "status": {
+          "enum": [
+            "known_exploited",
+            "reported",
+            "unknown"
+          ]
+        },
+        "product": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "impact": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fixed_in": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "minItems": 1,
+              "maxItems": 10
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cwe": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^CWE-[0-9]+$"
+          },
+          "minItems": 0,
+          "maxItems": 10
+        }
+      },
+      "required": [
+        "cve",
+        "status",
+        "product",
+        "impact",
+        "fixed_in",
+        "cwe"
+      ]
+    },
+    "what_happened": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1600
+      },
+      "minItems": 1,
+      "maxItems": 3
+    },
+    "attack_steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "support_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 700
+          }
+        },
+        "required": [
+          "support_id",
+          "title",
+          "text"
+        ]
+      },
+      "minItems": 3,
+      "maxItems": 5
+    },
+    "affected_table": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "support_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "component": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "vulnerable": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "fixed": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "support_id",
+          "component",
+          "vulnerable",
+          "fixed"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 10
+    },
+    "how_to_check": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "support_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          }
+        },
+        "required": [
+          "support_id",
+          "text"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "what_to_do": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "action",
+              "cloud_action_unknown"
+            ]
+          },
+          "support_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          }
+        },
+        "required": [
+          "kind",
+          "support_id",
+          "text"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "cloud_action_unknown"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "support_id": {
+                  "const": null
+                },
+                "text": {
+                  "const": "Microsoft has not said whether customers need to act"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "action"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "support_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                }
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 8
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 25,
+        "maxLength": 600,
+        "pattern": "^The sources do not say "
+      },
+      "minItems": 1,
+      "maxItems": 5
+    },
+    "about_product": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1600
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "source_id": {
+            "$ref": "common.schema.json#/$defs/source_id"
+          },
+          "fragment_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/fragment_id"
+            },
+            "minItems": 1,
+            "maxItems": 30
+          }
+        },
+        "required": [
+          "number",
+          "source_id",
+          "fragment_ids"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 20
+    },
+    "cover": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hook": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "scene_lines": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "minItems": 1,
+          "maxItems": 5
+        },
+        "template_hint": {
+          "enum": [
+            "exploited",
+            "cvss",
+            "versions",
+            "web",
+            "cloud",
+            "logs"
+          ]
+        }
+      },
+      "required": [
+        "hook",
+        "scene_lines",
+        "template_hint"
+      ]
+    },
+    "fact_bindings": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/fact_binding"
+      },
+      "minItems": 0,
+      "maxItems": 1000
+    },
+    "attributions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250
+          },
+          "claim": {
+            "enum": [
+              "exploitation",
+              "affected_versions",
+              "fix",
+              "workaround",
+              "vulnerability_description",
+              "impact",
+              "cve_identity",
+              "cwe_identity",
+              "product_context",
+              "how_to_check",
+              "source_limit",
+              "attack_mechanism"
+            ]
+          },
+          "source_id": {
+            "$ref": "common.schema.json#/$defs/source_id"
+          },
+          "fragment_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/fragment_id"
+            },
+            "minItems": 1,
+            "maxItems": 30
+          },
+          "marker": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "support_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "field",
+          "claim",
+          "source_id",
+          "fragment_ids",
+          "marker",
+          "support_id"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 200
+    }
+  },
+  "required": [
+    "schema",
+    "format",
+    "headline_hook",
+    "dek",
+    "tldr",
+    "key_facts",
+    "what_happened",
+    "how_to_check",
+    "what_to_do",
+    "unknowns",
+    "about_product",
+    "sources",
+    "cover",
+    "fact_bindings",
+    "attributions"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "format": {
+            "const": "news_explained"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "attack_steps",
+          "affected_table"
+        ],
+        "properties": {
+          "what_happened": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1600
+            },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "what_to_do": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "action",
+                    "cloud_action_unknown"
+                  ]
+                },
+                "support_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 32
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 600
+                }
+              },
+              "required": [
+                "kind",
+                "support_id",
+                "text"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "cloud_action_unknown"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "support_id": {
+                        "const": null
+                      },
+                      "text": {
+                        "const": "Microsoft has not said whether customers need to act"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "action"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "support_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 32
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 8
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "attack_steps"
+              ]
+            },
+            {
+              "required": [
+                "affected_table"
+              ]
+            }
+          ]
+        },
+        "properties": {
+          "what_happened": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1600
+            },
+            "minItems": 1,
+            "maxItems": 1
+          },
+          "how_to_check": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "support_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 600
+                }
+              },
+              "required": [
+                "support_id",
+                "text"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 3
+          },
+          "what_to_do": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "action",
+                    "cloud_action_unknown"
+                  ]
+                },
+                "support_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 32
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 600
+                }
+              },
+              "required": [
+                "kind",
+                "support_id",
+                "text"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "cloud_action_unknown"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "support_id": {
+                        "const": null
+                      },
+                      "text": {
+                        "const": "Microsoft has not said whether customers need to act"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "action"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "support_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 32
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 3
+          }
+        }
+      }
+    }
+  ]
+}

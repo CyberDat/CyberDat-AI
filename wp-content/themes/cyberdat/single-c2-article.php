@@ -1,0 +1,10 @@
+<?php
+/** Editor-only C2 document/3 page; historical posts keep the original theme hierarchy. */
+defined('ABSPATH') || exit;
+$article=cyberdat_article_v3_data();
+if($article===null){wp_die('Preview unavailable.','Preview',['response'=>404]);}
+get_header();
+echo '<div class="content-column--article-v3">';
+echo cdca_article_render($article['document'],$article['snapshot'],['id'=>$article['id']]);
+echo '</div>';
+get_footer();

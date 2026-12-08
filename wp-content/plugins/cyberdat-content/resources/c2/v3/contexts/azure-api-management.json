@@ -1,0 +1,11 @@
+{
+  "schema": "cyberdat-context/1",
+  "key": "azure-api-management",
+  "record_revision": 1,
+  "policy_revision": "c2-context/1",
+  "fields": {
+    "about": "Azure API Management (APIM) is a Microsoft-managed cloud service that companies place in front of their APIs to publish, secure, throttle and monitor them; classic tiers (Developer, Basic, Standard, Premium) and v2 tiers.",
+    "how_fixes_work": "the platform is patched by Microsoft; whether customers must act is stated in Microsoft's entry for each vulnerability.",
+    "check_exposure": "Azure Service Health and the Security Update Guide entry show whether a tenant is affected and whether action is needed."
+  }
+}

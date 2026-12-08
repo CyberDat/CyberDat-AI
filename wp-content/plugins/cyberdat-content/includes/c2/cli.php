@@ -5,7 +5,7 @@ defined('ABSPATH') || exit;
 /** Explicit operator-only commands. Merely loading the plugin runs none of them. */
 final class CDCA_C2_CLI {
     private function authorize(): void {CDCA_C2_Error::need(defined('WP_CLI')&&WP_CLI&&cdca_stage()&&current_user_can('manage_options'),'WORKER_FORBIDDEN');}
-    private function store(): CDCA_C2_Store {$this->authorize();$c=CDCA_C2_Config::load();CDCA_C2_Error::need($c!==null,'CAPACITY_UNAVAILABLE');$schema=new CDCA_C2_Schema();return new CDCA_C2_Store($c,$schema,new CDCA_C2_Facts($schema->caps()));}
+    private function store(string $protocol='2.1'): CDCA_C2_Store {$this->authorize();$c=CDCA_C2_Config::load();CDCA_C2_Error::need($c!==null,'CAPACITY_UNAVAILABLE');$schema=$protocol==='2.2'?CDCA_C2_Schema::article():new CDCA_C2_Schema();return new CDCA_C2_Store($c,$schema,new CDCA_C2_Facts($schema->caps()));}
     /** Adds only C2 metadata tables; existing v1 queue must already be installed. */
     public function install(): void {
         $s=$this->store();global $wpdb;require_once ABSPATH.'wp-admin/includes/upgrade.php';
@@ -61,16 +61,16 @@ final class CDCA_C2_CLI {
         }finally{if($held){$s->db->get_var($s->db->prepare('SELECT RELEASE_LOCK(%s)',$research));}$s->db->get_var($s->db->prepare('SELECT RELEASE_LOCK(%s)',$lock));}
     }
     /** Freeze current sufficiently scoped evidence; annotations are source-bound CP spans, not invented aliases.
-     * @synopsis --job=<id> --scope=<file> --annotations=<file> [--bulletin-artifact=<file>]
+     * @synopsis --job=<id> --scope=<file> --annotations=<file> [--bulletin-artifact=<file>] [--protocol=<2.1|2.2>] [--article-plan=<file>]
      */
     public function freeze($args,$options): void {
-        $s=$this->store();$id=(int)($options['job']??0);$path=$options['annotations']??'';
+        $protocol=$options['protocol']??'2.1';CDCA_C2_Error::need(in_array($protocol,['2.1','2.2'],true),'UNSUPPORTED_PROTOCOL');$s=$this->store($protocol);$id=(int)($options['job']??0);$path=$options['annotations']??'';
         CDCA_C2_Error::need(is_file($path)&&!is_link($path)&&filesize($path)<=200000,'INVALID_SCHEMA');$annotations=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);CDCA_C2_Error::need(is_array($annotations)&&array_is_list($annotations),'INVALID_SCHEMA');
         $scopePath=$options['scope']??'';CDCA_C2_Error::need(is_file($scopePath)&&!is_link($scopePath)&&filesize($scopePath)<=200000,'INVALID_SCHEMA');$plan=json_decode(file_get_contents($scopePath),true,32,JSON_THROW_ON_ERROR);$plan['annotations']=$annotations;
         $s->tx(function()use($s,$id,$plan,$options){
             $j=$s->read($id,true);CDCA_C2_Error::need(cdca_research_current($j),'INPUT_CHANGED');$original=cdca_job_brief($j);$legacy=$original;
             if(isset($options['bulletin-artifact'])){$artifact=$this->readArtifact($options['bulletin-artifact']);$legacy=CDCA_C2_Enrichment::attach($legacy,$artifact,$id,$s->config);CDCA_C2_Error::need($artifact['payload']['target']===$plan['target'],'INPUT_CHANGED');}
-            $prepared=CDCA_C2_Scope::prepare($legacy,$plan);$uuid=wp_generate_uuid4();$input=CDCA_C2_Input::build($j,$prepared,$s->config,$s->schema,$s->facts,$uuid,$s->now(),$prepared['c2_scope']['annotations']);
+            $prepared=CDCA_C2_Scope::prepare($legacy,$plan);if($s->schema->protocol()==='2.2'){$path=$options['article-plan']??'';CDCA_C2_Error::need(is_file($path)&&!is_link($path)&&filesize($path)<=200000,'FORMAT_GATE');$prepared['c2_article_support']=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);}$uuid=wp_generate_uuid4();$input=CDCA_C2_Input::build($j,$prepared,$s->config,$s->schema,$s->facts,$uuid,$s->now(),$prepared['c2_scope']['annotations']);
             $s->freeze($id,$input,cdca_hash($original),'user:'.get_current_user_id(),false,['manifest'=>$prepared['c2_scope']['audit'],'original_input_json'=>$prepared['c2_scope']['audit_input_json']]);
         });
         WP_CLI::success('Immutable snapshot frozen; no claim, generation or source request.');

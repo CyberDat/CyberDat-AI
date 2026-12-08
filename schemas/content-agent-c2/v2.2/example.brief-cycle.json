@@ -1,0 +1,1153 @@
+{
+  "description": "Synthetic v3 brief protocol2.2 cycle; no generation or publication.",
+  "status": {
+    "schema": "cyberdat-content-status-request/2.2",
+    "protocol": "2.2",
+    "request_id": "00000000-0000-4000-8000-000000000100",
+    "worker_version": "synthetic-2.0",
+    "capabilities": {
+      "protocols": [
+        "2.2"
+      ],
+      "facts_policies": [
+        "c2-facts/6"
+      ],
+      "models": [
+        "gemma4:31b",
+        "qwen3.8:27b"
+      ],
+      "context_revisions": [
+        "c2-context/1"
+      ],
+      "document_revisions": [
+        "3"
+      ]
+    },
+    "current_job_id": null
+  },
+  "status_response": {
+    "schema": "cyberdat-content-status-response/2.2",
+    "protocol": "2.2",
+    "request_id": "00000000-0000-4000-8000-000000000100",
+    "server_time": "2026-12-07T15:00:00Z",
+    "supported_protocols": [
+      "2.2"
+    ],
+    "facts_policy": "c2-facts/6",
+    "control": {
+      "mode": "running",
+      "poll_after_seconds": 45,
+      "stop_after_current": false
+    },
+    "worker_last_seen": "2026-12-07T15:00:00Z",
+    "key_expires_at": "2027-02-26T15:00:00Z",
+    "current_lease": null,
+    "context_revision": "c2-context/1",
+    "document_revision": "3",
+    "caps_revision": "c2-caps/2"
+  },
+  "claim": {
+    "schema": "cyberdat-content-claim-request/2.2",
+    "protocol": "2.2",
+    "request_id": "00000000-0000-4000-8000-000000000101",
+    "claim_id": "00000000-0000-4000-8000-000000000004",
+    "capabilities": {
+      "protocols": [
+        "2.2"
+      ],
+      "facts_policies": [
+        "c2-facts/6"
+      ],
+      "models": [
+        "gemma4:31b",
+        "qwen3.8:27b"
+      ],
+      "context_revisions": [
+        "c2-context/1"
+      ],
+      "document_revisions": [
+        "3"
+      ]
+    }
+  },
+  "claim_response": {
+    "schema": "cyberdat-content-claim-response/2.2",
+    "protocol": "2.2",
+    "request_id": "00000000-0000-4000-8000-000000000101",
+    "control": {
+      "mode": "running",
+      "poll_after_seconds": 45,
+      "stop_after_current": false
+    },
+    "job": {
+      "schema": "cyberdat-content-job/2.2",
+      "protocol": "2.2",
+      "input": {
+        "job_id": 1,
+        "revision": 1,
+        "brief": {
+          "schema": "cyberdat-content-worker-brief/2.2",
+          "derived_from_schema": "cyberdat-content-brief/2",
+          "language": "en",
+          "article_type": "news",
+          "subject": "CVE-2026-12345",
+          "editorial_guidance": [
+            "Explain the supported consequence before the technical detail.",
+            "Use the supplied source markers and factual bindings.",
+            "Describe only the supplied documented mechanism.",
+            "Use literal affected rows from the supplied bulletin.",
+            "Use the approved context for general descriptions and checks.",
+            "State what the frozen sources do not say without claiming events did not happen.",
+            "Return a draft for human review."
+          ],
+          "allowed_format": "news_brief",
+          "gate": {
+            "generation_allowed": true,
+            "human_review_required": true,
+            "scope_approved": true
+          },
+          "required_sections": [
+            "what_happened",
+            "how_to_check",
+            "what_to_do",
+            "unknowns",
+            "about_product"
+          ],
+          "policy": {
+            "no_tools": true,
+            "no_browsing": true,
+            "no_execution": true,
+            "no_automatic_publication": true,
+            "no_quotes": true,
+            "no_new_facts": true,
+            "illustration_enabled": false
+          },
+          "target": {
+            "cve": "CVE-2026-12345",
+            "product": "Azure API Management",
+            "vendor": "Microsoft"
+          },
+          "document_revision": "3",
+          "context_revision": "c2-context/1"
+        },
+        "evidence_snapshot": {
+          "schema": "cyberdat-content-evidence/2.2",
+          "snapshot_id": "00000000-0000-4000-8000-000000000022",
+          "created_at": "2026-12-07T00:00:00Z",
+          "sources": [
+            {
+              "id": "S1",
+              "url": "https://example.invalid/s1",
+              "publisher": "CISA KEV",
+              "title": "Synthetic source S1",
+              "authors": [],
+              "published_at": "2026-12-07T00:00:00Z",
+              "updated_at": null,
+              "content_sha256": "a4903942d98e347d2450483f02b86c0d3cedb7d091d7a5b8c5255d48e72b7b64",
+              "content_level": "summary",
+              "content_truncated": false,
+              "license_note": "Synthetic fixture; no real CVE claim",
+              "role": "cisa_kev",
+              "vendor_bulletin": null,
+              "fragments": [
+                {
+                  "id": "E10",
+                  "text": "CVE-2026-12345 is in the Known Exploited Vulnerabilities catalog. Active exploitation is reported.",
+                  "kind": "official_excerpt",
+                  "locator": "synthetic/paragraph/0",
+                  "verification": "human_reviewed"
+                }
+              ]
+            },
+            {
+              "id": "S2",
+              "url": "https://example.invalid/s2",
+              "publisher": "MSRC RSS",
+              "title": "Synthetic source S2",
+              "authors": [],
+              "published_at": "2026-12-07T00:00:00Z",
+              "updated_at": null,
+              "content_sha256": "f7b4ab7b47ed0ef65dd0ebca28751247d7ea0970d70d61cd16fd2457e659d575",
+              "content_level": "summary",
+              "content_truncated": false,
+              "license_note": "Synthetic fixture; no real CVE claim",
+              "role": "other_official",
+              "vendor_bulletin": null,
+              "fragments": [
+                {
+                  "id": "E20",
+                  "text": "Incorrect authorization in Azure API Management allows an unauthorized attacker to elevate privileges over a network.",
+                  "kind": "official_excerpt",
+                  "locator": "synthetic/paragraph/0",
+                  "verification": "human_reviewed"
+                }
+              ]
+            },
+            {
+              "id": "S3",
+              "url": "https://example.invalid/s3",
+              "publisher": "NVD",
+              "title": "Synthetic source S3",
+              "authors": [],
+              "published_at": "2026-12-07T00:00:00Z",
+              "updated_at": null,
+              "content_sha256": "dba8ab5d3a009d28dff5c88cab01fdad4ce31c6cad4453d0edf5197f8a1c5843",
+              "content_level": "summary",
+              "content_truncated": false,
+              "license_note": "Synthetic fixture; no real CVE claim",
+              "role": "nvd",
+              "vendor_bulletin": null,
+              "fragments": [
+                {
+                  "id": "E30",
+                  "text": "CVE-2026-12345 affects Azure API Management. CWE-863. Incorrect authorization can expose the management service.",
+                  "kind": "official_excerpt",
+                  "locator": "synthetic/paragraph/0",
+                  "verification": "human_reviewed"
+                }
+              ]
+            },
+            {
+              "id": "S4",
+              "url": null,
+              "publisher": "CyberDat owner-approved context",
+              "title": "azure-api-management owner-approved product context",
+              "authors": [],
+              "published_at": null,
+              "updated_at": null,
+              "content_sha256": "2111d936fa01cc76cff09505faa03e5e977833485b482d06584a72ba7dbddd35",
+              "content_level": "summary",
+              "content_truncated": false,
+              "license_note": "Owner-approved repository text",
+              "role": "cyberdat_context",
+              "vendor_bulletin": null,
+              "fragments": [
+                {
+                  "id": "E40",
+                  "text": "Azure API Management (APIM) is a Microsoft-managed cloud service that companies place in front of their APIs to publish, secure, throttle and monitor them; classic tiers (Developer, Basic, Standard, Premium) and v2 tiers.",
+                  "kind": "official_excerpt",
+                  "locator": "schemas/content-agent-c2/contexts/azure-api-management.json#/fields/about",
+                  "verification": "human_reviewed"
+                },
+                {
+                  "id": "E41",
+                  "text": "the platform is patched by Microsoft; whether customers must act is stated in Microsoft's entry for each vulnerability.",
+                  "kind": "official_excerpt",
+                  "locator": "schemas/content-agent-c2/contexts/azure-api-management.json#/fields/how_fixes_work",
+                  "verification": "human_reviewed"
+                },
+                {
+                  "id": "E42",
+                  "text": "Azure Service Health and the Security Update Guide entry show whether a tenant is affected and whether action is needed.",
+                  "kind": "official_excerpt",
+                  "locator": "schemas/content-agent-c2/contexts/azure-api-management.json#/fields/check_exposure",
+                  "verification": "human_reviewed"
+                }
+              ],
+              "context_provenance": {
+                "policy": "c2-context/1",
+                "key": "azure-api-management",
+                "record_revision": 1,
+                "repository_path": "schemas/content-agent-c2/contexts/azure-api-management.json",
+                "git_commit": "84621a556323c5fdfaf5136e8ef88a036430e440",
+                "annotations_sha256": "35dc15efd1aec5da6e80296e2edd6b58ba34a7c41953b867be7c597b0e1a78c7",
+                "file_sha256": "f39d3cbf64be1b1143ce20d1e91f9109069b61bec50970e9b7155144c06808cc",
+                "content_sha256": "2111d936fa01cc76cff09505faa03e5e977833485b482d06584a72ba7dbddd35",
+                "field_map": {
+                  "E40": "about",
+                  "E41": "how_fixes_work",
+                  "E42": "check_exposure"
+                }
+              },
+              "source_type": "cyberdat-context"
+            }
+          ],
+          "fact_ledger": [
+            {
+              "id": "F1",
+              "kind": "name",
+              "canonical": "known exploited vulnerabilities",
+              "aliases": [
+                "Known Exploited Vulnerabilities"
+              ],
+              "locations": [
+                {
+                  "source_id": "S1",
+                  "pointer": "/sources/0/fragments/0/text",
+                  "start": 25,
+                  "end": 56
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F2",
+              "kind": "cve",
+              "canonical": "CVE-2026-12345",
+              "aliases": [
+                "CVE-2026-12345"
+              ],
+              "locations": [
+                {
+                  "source_id": "S1",
+                  "pointer": "/sources/0/fragments/0/text",
+                  "start": 0,
+                  "end": 14
+                },
+                {
+                  "source_id": "S3",
+                  "pointer": "/sources/2/fragments/0/text",
+                  "start": 0,
+                  "end": 14
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F3",
+              "kind": "name",
+              "canonical": "azure api management",
+              "aliases": [
+                "Azure API Management"
+              ],
+              "locations": [
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/0/text",
+                  "start": 27,
+                  "end": 47
+                },
+                {
+                  "source_id": "S3",
+                  "pointer": "/sources/2/fragments/0/text",
+                  "start": 23,
+                  "end": 43
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 0,
+                  "end": 20
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F4",
+              "kind": "cwe",
+              "canonical": "CWE-863",
+              "aliases": [
+                "CWE-863"
+              ],
+              "locations": [
+                {
+                  "source_id": "S3",
+                  "pointer": "/sources/2/fragments/0/text",
+                  "start": 45,
+                  "end": 52
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F5",
+              "kind": "name",
+              "canonical": "microsoft",
+              "aliases": [
+                "Microsoft"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 33,
+                  "end": 42
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/1/text",
+                  "start": 27,
+                  "end": 36
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/1/text",
+                  "start": 78,
+                  "end": 87
+                }
+              ],
+              "name_type": "company"
+            },
+            {
+              "id": "F6",
+              "kind": "name",
+              "canonical": "developer",
+              "aliases": [
+                "Developer"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 171,
+                  "end": 180
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F7",
+              "kind": "name",
+              "canonical": "standard",
+              "aliases": [
+                "Standard"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 189,
+                  "end": 197
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F8",
+              "kind": "name",
+              "canonical": "premium",
+              "aliases": [
+                "Premium"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 199,
+                  "end": 206
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F9",
+              "kind": "name",
+              "canonical": "basic",
+              "aliases": [
+                "Basic"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 182,
+                  "end": 187
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F10",
+              "kind": "name",
+              "canonical": "apim",
+              "aliases": [
+                "APIM"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 22,
+                  "end": 26
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F11",
+              "kind": "name",
+              "canonical": "apis",
+              "aliases": [
+                "APIs"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 104,
+                  "end": 108
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F12",
+              "kind": "name",
+              "canonical": "v2",
+              "aliases": [
+                "v2"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 212,
+                  "end": 214
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F13",
+              "kind": "name",
+              "canonical": "security update guide",
+              "aliases": [
+                "Security Update Guide"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 29,
+                  "end": 50
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F14",
+              "kind": "name",
+              "canonical": "azure service health",
+              "aliases": [
+                "Azure Service Health"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 0,
+                  "end": 20
+                }
+              ],
+              "name_type": "product"
+            }
+          ],
+          "facts_policy": "c2-facts/6",
+          "caps_revision": "c2-caps/2",
+          "context_revision": "c2-context/1",
+          "scope": {
+            "policy": "c2-evidence-scope/1",
+            "target": {
+              "cve": "CVE-2026-12345",
+              "product": "Azure API Management",
+              "vendor": "Microsoft"
+            },
+            "audit_sha256": "fd1b178f3cd12845205e9f6730b7cf4392c7c1e97c8eb55a2297eaecff7d4f6e"
+          },
+          "reference_links": [],
+          "article_support": {
+            "policy": "c2-article-support/1",
+            "context_key": "azure-api-management",
+            "allowed_formats": [
+              "news_brief"
+            ],
+            "paragraph_support": [
+              {
+                "source_id": "S1",
+                "fragment_ids": [
+                  "E10"
+                ]
+              }
+            ],
+            "attack_step_support": [],
+            "affected_rows": [],
+            "how_to_check_support": [
+              {
+                "id": "HC1",
+                "text": "Read the product interface.",
+                "source_id": "S4",
+                "fragment_ids": [
+                  "E42"
+                ]
+              }
+            ],
+            "action_support": [],
+            "cloud_action_state": "not_stated_in_frozen_vendor_sources",
+            "allowed_cover_hints": [
+              "exploited",
+              "cloud"
+            ],
+            "omissions": [
+              {
+                "id": "U1",
+                "topic": "customer action requirement",
+                "sources_reviewed": [
+                  "S1",
+                  "S2",
+                  "S3"
+                ]
+              }
+            ]
+          }
+        },
+        "evidence_sha256": "67cec9635e2acdf3bea1b3a6ac45d27b7b8eadb46fd0b7a9f3728922c82c6d3d",
+        "generation": {
+          "allowed_models": [
+            {
+              "name": "gemma4:31b",
+              "digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "priority": 1
+            },
+            {
+              "name": "qwen3.8:27b",
+              "digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+              "priority": 2
+            }
+          ],
+          "parameters": {
+            "num_ctx": 16384,
+            "temperature": 0.3,
+            "max_output_tokens": 2048
+          },
+          "max_calls": 6,
+          "call_timeout_seconds": 90,
+          "total_generation_seconds": 840,
+          "stages": [
+            "plan",
+            "draft",
+            "verify"
+          ]
+        }
+      },
+      "input_sha256": "a0edc3a6db614db7ce79f4dd82dc588bfeb005d9ea3c5d1025dffb7fb76815af",
+      "lease": {
+        "lease_id": "00000000-0000-4000-8000-000000000003",
+        "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
+        "attempt": 1,
+        "issued_at": "2026-12-07T15:00:00Z",
+        "expires_at": "2026-12-07T15:03:00Z",
+        "attempt_deadline": "2026-12-07T15:15:00Z",
+        "heartbeat_seconds": 45
+      }
+    }
+  },
+  "heartbeat": {
+    "schema": "cyberdat-content-heartbeat-request/2.2",
+    "protocol": "2.2",
+    "request_id": "00000000-0000-4000-8000-000000000102",
+    "identity": {
+      "job_id": 1,
+      "lease_id": "00000000-0000-4000-8000-000000000003",
+      "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
+      "attempt": 1,
+      "input_sha256": "a0edc3a6db614db7ce79f4dd82dc588bfeb005d9ea3c5d1025dffb7fb76815af"
+    },
+    "phase": "draft"
+  },
+  "heartbeat_response": {
+    "schema": "cyberdat-content-heartbeat-response/2.2",
+    "protocol": "2.2",
+    "request_id": "00000000-0000-4000-8000-000000000102",
+    "lease_id": "00000000-0000-4000-8000-000000000003",
+    "expires_at": "2026-12-07T15:03:45Z",
+    "attempt_deadline": "2026-12-07T15:15:00Z",
+    "control": {
+      "mode": "running",
+      "poll_after_seconds": 45,
+      "stop_after_current": false
+    }
+  },
+  "complete": {
+    "schema": "cyberdat-content-complete-request/2.2",
+    "protocol": "2.2",
+    "request_id": "00000000-0000-4000-8000-000000000103",
+    "identity": {
+      "job_id": 1,
+      "lease_id": "00000000-0000-4000-8000-000000000003",
+      "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
+      "attempt": 1,
+      "input_sha256": "a0edc3a6db614db7ce79f4dd82dc588bfeb005d9ea3c5d1025dffb7fb76815af"
+    },
+    "submission_id": "00000000-0000-4000-8000-000000000005",
+    "result": {
+      "schema": "cyberdat-content-result/2.2",
+      "input_sha256": "a0edc3a6db614db7ce79f4dd82dc588bfeb005d9ea3c5d1025dffb7fb76815af",
+      "evidence_sha256": "67cec9635e2acdf3bea1b3a6ac45d27b7b8eadb46fd0b7a9f3728922c82c6d3d",
+      "document": {
+        "schema": "cyberdat-content-document/3",
+        "format": "news_brief",
+        "headline_hook": "Cloud management access faces exploitation",
+        "dek": "Active exploitation can expose the management service [1][3].",
+        "tldr": [
+          "Active exploitation is reported [1].",
+          "The issue concerns the management service [3].",
+          "The sources do not describe customer action [2]."
+        ],
+        "key_facts": {
+          "cve": "CVE-2026-12345",
+          "status": "known_exploited",
+          "product": "Azure API Management",
+          "impact": "Exposure of the management service",
+          "fixed_in": null,
+          "cwe": [
+            "CWE-863"
+          ]
+        },
+        "what_happened": [
+          "Active exploitation can expose the management service [1][3]."
+        ],
+        "how_to_check": [
+          {
+            "support_id": "HC1",
+            "text": "Read the service's Security Update Guide entry [4]."
+          }
+        ],
+        "what_to_do": [
+          {
+            "kind": "cloud_action_unknown",
+            "support_id": null,
+            "text": "Microsoft has not said whether customers need to act"
+          }
+        ],
+        "unknowns": [
+          "The sources do not say whether customers need to act [2]."
+        ],
+        "about_product": "Azure API Management is a Microsoft-managed cloud service [4].",
+        "sources": [
+          {
+            "number": 1,
+            "source_id": "S1",
+            "fragment_ids": [
+              "E10"
+            ]
+          },
+          {
+            "number": 2,
+            "source_id": "S2",
+            "fragment_ids": [
+              "E20"
+            ]
+          },
+          {
+            "number": 3,
+            "source_id": "S3",
+            "fragment_ids": [
+              "E30"
+            ]
+          },
+          {
+            "number": 4,
+            "source_id": "S4",
+            "fragment_ids": [
+              "E40",
+              "E41",
+              "E42"
+            ]
+          }
+        ],
+        "cover": {
+          "hook": "Cloud access faces exploitation",
+          "scene_lines": [
+            "The platform is managed by Microsoft",
+            "Customer action remains unspecified"
+          ],
+          "template_hint": "cloud"
+        },
+        "fact_bindings": [
+          {
+            "field": "/key_facts/cve",
+            "start": 0,
+            "end": 14,
+            "fact_id": "F2",
+            "location_index": 1
+          },
+          {
+            "field": "/key_facts/product",
+            "start": 0,
+            "end": 20,
+            "fact_id": "F3",
+            "location_index": 1
+          },
+          {
+            "field": "/key_facts/cwe/0",
+            "start": 0,
+            "end": 7,
+            "fact_id": "F4",
+            "location_index": 0
+          },
+          {
+            "field": "/how_to_check/0/text",
+            "start": 19,
+            "end": 40,
+            "fact_id": "F13",
+            "location_index": 0
+          },
+          {
+            "field": "/what_to_do/0/text",
+            "start": 0,
+            "end": 9,
+            "fact_id": "F5",
+            "location_index": 0
+          },
+          {
+            "field": "/about_product",
+            "start": 0,
+            "end": 20,
+            "fact_id": "F3",
+            "location_index": 2
+          },
+          {
+            "field": "/about_product",
+            "start": 26,
+            "end": 35,
+            "fact_id": "F5",
+            "location_index": 0
+          },
+          {
+            "field": "/cover/scene_lines/0",
+            "start": 27,
+            "end": 36,
+            "fact_id": "F5",
+            "location_index": 0
+          }
+        ],
+        "attributions": [
+          {
+            "field": "/headline_hook",
+            "claim": "impact",
+            "source_id": "S3",
+            "fragment_ids": [
+              "E30"
+            ],
+            "marker": 3,
+            "support_id": null
+          },
+          {
+            "field": "/dek",
+            "claim": "impact",
+            "source_id": "S3",
+            "fragment_ids": [
+              "E30"
+            ],
+            "marker": 3,
+            "support_id": null
+          },
+          {
+            "field": "/dek",
+            "claim": "exploitation",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E10"
+            ],
+            "marker": 1,
+            "support_id": null
+          },
+          {
+            "field": "/tldr/0",
+            "claim": "impact",
+            "source_id": "S3",
+            "fragment_ids": [
+              "E30"
+            ],
+            "marker": 3,
+            "support_id": null
+          },
+          {
+            "field": "/tldr/0",
+            "claim": "exploitation",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E10"
+            ],
+            "marker": 1,
+            "support_id": null
+          },
+          {
+            "field": "/tldr/1",
+            "claim": "impact",
+            "source_id": "S3",
+            "fragment_ids": [
+              "E30"
+            ],
+            "marker": 3,
+            "support_id": null
+          },
+          {
+            "field": "/tldr/2",
+            "claim": "source_limit",
+            "source_id": "S2",
+            "fragment_ids": [
+              "E20"
+            ],
+            "marker": 2,
+            "support_id": "U1"
+          },
+          {
+            "field": "/key_facts/cve",
+            "claim": "cve_identity",
+            "source_id": "S3",
+            "fragment_ids": [
+              "E30"
+            ],
+            "marker": 3,
+            "support_id": null
+          },
+          {
+            "field": "/key_facts/product",
+            "claim": "product_context",
+            "source_id": "S3",
+            "fragment_ids": [
+              "E30"
+            ],
+            "marker": 3,
+            "support_id": null
+          },
+          {
+            "field": "/key_facts/impact",
+            "claim": "impact",
+            "source_id": "S3",
+            "fragment_ids": [
+              "E30"
+            ],
+            "marker": 3,
+            "support_id": null
+          },
+          {
+            "field": "/key_facts/cwe/0",
+            "claim": "cwe_identity",
+            "source_id": "S3",
+            "fragment_ids": [
+              "E30"
+            ],
+            "marker": 3,
+            "support_id": null
+          },
+          {
+            "field": "/what_happened/0",
+            "claim": "impact",
+            "source_id": "S3",
+            "fragment_ids": [
+              "E30"
+            ],
+            "marker": 3,
+            "support_id": null
+          },
+          {
+            "field": "/what_happened/0",
+            "claim": "exploitation",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E10"
+            ],
+            "marker": 1,
+            "support_id": null
+          },
+          {
+            "field": "/how_to_check/0/text",
+            "claim": "how_to_check",
+            "source_id": "S4",
+            "fragment_ids": [
+              "E42"
+            ],
+            "marker": 4,
+            "support_id": "HC1"
+          },
+          {
+            "field": "/what_to_do/0/text",
+            "claim": "source_limit",
+            "source_id": "S2",
+            "fragment_ids": [
+              "E20"
+            ],
+            "marker": 2,
+            "support_id": "U1"
+          },
+          {
+            "field": "/unknowns/0",
+            "claim": "source_limit",
+            "source_id": "S2",
+            "fragment_ids": [
+              "E20"
+            ],
+            "marker": 2,
+            "support_id": "U1"
+          },
+          {
+            "field": "/about_product",
+            "claim": "product_context",
+            "source_id": "S4",
+            "fragment_ids": [
+              "E40"
+            ],
+            "marker": 4,
+            "support_id": null
+          },
+          {
+            "field": "/cover/hook",
+            "claim": "impact",
+            "source_id": "S3",
+            "fragment_ids": [
+              "E30"
+            ],
+            "marker": 3,
+            "support_id": null
+          },
+          {
+            "field": "/cover/scene_lines/0",
+            "claim": "product_context",
+            "source_id": "S4",
+            "fragment_ids": [
+              "E40"
+            ],
+            "marker": 4,
+            "support_id": null
+          },
+          {
+            "field": "/cover/scene_lines/1",
+            "claim": "source_limit",
+            "source_id": "S2",
+            "fragment_ids": [
+              "E20"
+            ],
+            "marker": 2,
+            "support_id": "U1"
+          },
+          {
+            "field": "/key_facts/status",
+            "claim": "exploitation",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E10"
+            ],
+            "marker": 1,
+            "support_id": null
+          },
+          {
+            "field": "/what_to_do/0/text",
+            "claim": "product_context",
+            "source_id": "S4",
+            "fragment_ids": [
+              "E40"
+            ],
+            "marker": 4,
+            "support_id": null
+          }
+        ]
+      },
+      "provenance": {
+        "worker_version": "synthetic-2.0",
+        "ollama_version": "synthetic",
+        "model": "gemma4:31b",
+        "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+        "parameters": {
+          "num_ctx": 16384,
+          "temperature": 0.3,
+          "max_output_tokens": 2048
+        },
+        "prompt_template_revision": "c2-prompts/1",
+        "started_at": "2026-12-07T15:00:00Z",
+        "completed_at": "2026-12-07T15:00:45Z",
+        "duration_ms": 45000,
+        "fallback_reason": null,
+        "calls": [
+          {
+            "index": 1,
+            "stage": "plan",
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "parameters": {
+              "num_ctx": 16384,
+              "temperature": 0.3,
+              "max_output_tokens": 2048
+            },
+            "outcome": "ok",
+            "duration_ms": 15000,
+            "tokens": {
+              "input": 120,
+              "output": 80,
+              "unavailable_reason": null
+            }
+          },
+          {
+            "index": 2,
+            "stage": "draft",
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "parameters": {
+              "num_ctx": 16384,
+              "temperature": 0.3,
+              "max_output_tokens": 2048
+            },
+            "outcome": "ok",
+            "duration_ms": 15000,
+            "tokens": {
+              "input": 120,
+              "output": 80,
+              "unavailable_reason": null
+            }
+          },
+          {
+            "index": 3,
+            "stage": "verify",
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "parameters": {
+              "num_ctx": 16384,
+              "temperature": 0.3,
+              "max_output_tokens": 2048
+            },
+            "outcome": "ok",
+            "duration_ms": 15000,
+            "tokens": {
+              "input": 120,
+              "output": 80,
+              "unavailable_reason": null
+            }
+          }
+        ],
+        "tokens": {
+          "input": 360,
+          "output": 240,
+          "unavailable_reason": null
+        }
+      },
+      "local_checks": {
+        "policy": "c2-facts/6",
+        "schema_valid": true,
+        "input_hash_match": true,
+        "facts_valid": true,
+        "no_active_content": true,
+        "credentials_absent": true,
+        "violations": [],
+        "article_structure_valid": true,
+        "citations_valid": true,
+        "context_scope_valid": true,
+        "style_valid": true,
+        "style_policy": "c2-style/1"
+      }
+    }
+  },
+  "complete_response": {
+    "schema": "cyberdat-content-complete-response/2.2",
+    "protocol": "2.2",
+    "request_id": "00000000-0000-4000-8000-000000000103",
+    "job_id": 1,
+    "submission_id": "00000000-0000-4000-8000-000000000005",
+    "version": 1,
+    "result_sha256": "e89c1f156a5812df642895fb6779255112cf960c10d4dddfe94a21532e9c215b",
+    "state": "draft_ready",
+    "idempotent": false,
+    "server_checks": {
+      "policy": "c2-facts/6",
+      "schema_valid": true,
+      "input_hash_match": true,
+      "facts_valid": true,
+      "no_active_content": true,
+      "credentials_absent": true,
+      "violations": []
+    }
+  },
+  "hashes": {
+    "result_sha256": "32b1cc976b5eb99ec2c0a2f9e7185dedd93d60e66a618023161eb7f2860ee2d7"
+  }
+}

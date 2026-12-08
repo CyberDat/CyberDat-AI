@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.2/brief.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "cyberdat-content-worker-brief/2.2"
+    },
+    "derived_from_schema": {
+      "const": "cyberdat-content-brief/2"
+    },
+    "language": {
+      "const": "en"
+    },
+    "article_type": {
+      "$ref": "common.schema.json#/$defs/article_type"
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "editorial_guidance": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000
+      },
+      "minItems": 1,
+      "maxItems": 10
+    },
+    "allowed_format": {
+      "enum": [
+        "news_brief",
+        "news_explained"
+      ]
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "generation_allowed": {
+          "const": true
+        },
+        "human_review_required": {
+          "const": true
+        },
+        "scope_approved": {
+          "const": true
+        }
+      },
+      "required": [
+        "generation_allowed",
+        "human_review_required",
+        "scope_approved"
+      ]
+    },
+    "required_sections": {
+      "enum": [
+        [
+          "what_happened",
+          "attack_steps",
+          "affected_table",
+          "how_to_check",
+          "what_to_do",
+          "unknowns",
+          "about_product"
+        ],
+        [
+          "what_happened",
+          "how_to_check",
+          "what_to_do",
+          "unknowns",
+          "about_product"
+        ]
+      ]
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "no_tools": {
+          "const": true
+        },
+        "no_browsing": {
+          "const": true
+        },
+        "no_execution": {
+          "const": true
+        },
+        "no_automatic_publication": {
+          "const": true
+        },
+        "no_quotes": {
+          "const": true
+        },
+        "no_new_facts": {
+          "const": true
+        },
+        "illustration_enabled": {
+          "const": false
+        }
+      },
+      "required": [
+        "no_tools",
+        "no_browsing",
+        "no_execution",
+        "no_automatic_publication",
+        "no_quotes",
+        "no_new_facts",
+        "illustration_enabled"
+      ]
+    },
+    "target": {
+      "anyOf": [
+        {
+          "$ref": "evidence.schema.json#/$defs/target"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "context_revision": {
+      "const": "c2-context/1"
+    },
+    "document_revision": {
+      "const": "3"
+    }
+  },
+  "required": [
+    "schema",
+    "derived_from_schema",
+    "language",
+    "article_type",
+    "subject",
+    "editorial_guidance",
+    "allowed_format",
+    "gate",
+    "required_sections",
+    "policy",
+    "target",
+    "context_revision",
+    "document_revision"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "allowed_format": {
+            "const": "news_explained"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "required_sections": {
+            "const": [
+              "what_happened",
+              "attack_steps",
+              "affected_table",
+              "how_to_check",
+              "what_to_do",
+              "unknowns",
+              "about_product"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "required_sections": {
+            "const": [
+              "what_happened",
+              "how_to_check",
+              "what_to_do",
+              "unknowns",
+              "about_product"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -11,11 +11,11 @@ final class CDCA_C2_Snapshot {
         CDCA_C2_Error::need(is_string($v),'INPUT_CHANGED');return $v;
     }
     public function validate(stdClass $s,bool $fixture=false): void {
-        $this->schema->validate('snapshot.schema.json',$s);$sourceIds=[];$fragmentIds=[];$factIds=[];$fragments=0;
+        $this->schema->validate('snapshot.schema.json',$s);if($this->schema->protocol()==='2.2'){require_once __DIR__.'/article-input.php';CDCA_C2_Article_Input::support($s,$this->schema,$this->facts);}$sourceIds=[];$fragmentIds=[];$factIds=[];$fragments=0;
         foreach($s->sources as $source){
             CDCA_C2_Error::need(!isset($sourceIds[$source->id]),'INPUT_CHANGED');$sourceIds[$source->id]=true;
             $fixtureAllowed=$fixture&&defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&PHP_SAPI==='cli';
-            CDCA_C2_Error::need($fixtureAllowed||cdca_public_url($source->url)!==null,'INPUT_CHANGED');
+            CDCA_C2_Error::need($source->role==='cyberdat_context'||$fixtureAllowed||cdca_public_url($source->url)!==null,'INPUT_CHANGED');
             foreach($source->fragments as $f){CDCA_C2_Error::need(!isset($fragmentIds[$f->id]),'INPUT_CHANGED');$fragmentIds[$f->id]=$source->id;++$fragments;}
         }
         CDCA_C2_Error::need($fragments<=200,'JOB_TOO_LARGE');$references=[];$bySource=[];foreach($s->sources as $source){$bySource[$source->id]=$source;CDCA_C2_Error::need(($source->role==='vendor_advisory')===isset($source->vendor_bulletin),'INPUT_CHANGED');}
@@ -85,7 +85,7 @@ final class CDCA_C2_Snapshot {
             $s->sources[]=CDCA_C2_JSON::object(['id'=>$sid,'url'=>$source['url'],'publisher'=>$source['publisher'],'title'=>$source['title'],'authors'=>$source['authors']??[],'published_at'=>self::timestamp($source['published']??null),'updated_at'=>self::timestamp($source['source_updated']??null),'content_sha256'=>$source['content_hash'],'content_level'=>$source['content']['level']??'metadata_only','content_truncated'=>$source['content']['content_truncated']??null,'license_note'=>$source['content']['license_or_usage_notes']??null,'fragments'=>$fs,'role'=>($source['source']??'')==='vendor'?'vendor_advisory':((($source['source']??'')==='kev'&&($source['active']??false)&&($source['kev_confirmed']??false))?'cisa_kev':(($source['source']??'')==='nvd'?'nvd':'other_official')),'vendor_bulletin'=>$source['vendor_bulletin']??null]);
         }
         $s->scope=CDCA_C2_JSON::object(['policy'=>'c2-evidence-scope/1','target'=>$scope['target'],'audit_sha256'=>$scope['audit_sha256']]);$s->reference_links=array_map(static fn($v)=>CDCA_C2_JSON::object($v),$scope['reference_links']);
-        $this->schema->validate('snapshot.schema.json',$s);
+        $this->schema->validate('snapshot.schema.json',$s);if($this->schema->protocol()==='2.2'){require_once __DIR__.'/article-input.php';CDCA_C2_Article_Input::support($s,$this->schema,$this->facts);}
         $ledger=[];$hints=[];
         $add=static function(string $kind,string $canonical,string $raw,stdClass $location,?string $nameType=null)use(&$ledger): void {
             $key=$kind."\0".$canonical;

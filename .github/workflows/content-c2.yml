@@ -1,7 +1,7 @@
 name: Content C2 isolated acceptance
 on:
   push:
-    branches: [feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21]
+    branches: [feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3]
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,10 +34,15 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y php-cli php-intl php-mbstring php-mysql php-xml php-curl php-zip composer mariadb-server
           composer --working-dir=wp-content/plugins/cyberdat-content install --no-dev --no-scripts --no-plugins --no-interaction --prefer-dist
+      - name: Contract review dependencies
+        run: python -m pip install --disable-pip-version-check -r tests/content-c2-contract-v3/requirements.txt
       - name: Contract, facts and existing Content pure checks
         run: |
           set -euo pipefail
           find wp-content/plugins/cyberdat-content -path '*/vendor' -prune -o -name '*.php' -print0 | xargs -0 -n 1 php -l
+          python tests/content-c2-contract-v3/validate.py
+          python tests/content-c2-article-v3.test.py
+          find wp-content/themes/cyberdat -name '*.php' -print0 | xargs -0 -n 1 php -l
           php tests/content-c2-contract.test.php
           php tests/content-c2-full-names.test.php
           php tests/content-c2-v21.test.php
@@ -63,6 +68,9 @@ jobs:
           export CDCA_C2_TEST_WP_UPGRADE="$CDCA_C2_TEST_WP_ROOT/wp-admin/includes/upgrade.php"
           echo "0d1d0e6e9c135452641b5a518ba41f6907e67ac668d27d5e38690f53e846527e  $CDCA_C2_TEST_WP_UPGRADE" | sha256sum --check
           php tests/content-c2-migrations.test.php
+          php tests/content-c2-article-freeze.test.php
+          php tests/content-c2-article-store.test.php
+          php tests/content-c2-article-preview.test.php
           php tests/content-c2-bulletin-freeze.test.php
           php tests/content-c2-templates.test.php
           php tests/content-c2-editor.test.php
@@ -77,3 +85,33 @@ jobs:
           echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/content-c2-gitleaks.tar.gz' | sha256sum --check
           tar -xzf /tmp/content-c2-gitleaks.tar.gz -C /tmp gitleaks
           /tmp/gitleaks git . --config tests/lib/content-c2-gitleaks.toml --log-opts='23a1089599bbb4f0a0355b62fab5dc0cd8d4704f..HEAD' --redact=100 --no-banner
+  article-browser:
+    if: github.ref == 'refs/heads/feat/content-agent-c2-vps-v3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+      - name: Pinned browser runner
+        run: |
+          npm ci --prefix tests/article-v3-browser --ignore-scripts
+          node tests/article-v3-browser/node_modules/playwright/cli.js install --with-deps chromium firefox webkit
+          sudo apt-get install -y php-cli
+      - name: Synthetic article in three browsers and three viewport sizes
+        run: |
+          set -euo pipefail
+          php -S 127.0.0.1:8897 -t . > /tmp/article-v3-http.log 2>&1 &
+          article_server_pid=$!
+          trap 'kill "$article_server_pid"' EXIT
+          for attempt in $(seq 1 50); do curl --fail --silent http://127.0.0.1:8897/preview/article-v3.php > /dev/null && break; sleep 0.1; done
+          PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" ARTICLE_SCREENSHOT_DIR="$RUNNER_TEMP/article-v3-screenshots" node tests/article-v3-browser.test.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: article-v3-desktop-mobile
+          path: ${{ runner.temp }}/article-v3-screenshots
+          if-no-files-found: error
+          retention-days: 30
