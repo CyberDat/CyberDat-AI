@@ -37,7 +37,7 @@ def read_lf(path):
 def verify_pin(root):
     for name, digest in PIN['files'].items():
         p = Path(root, name)
-        if not p.is_file() or hashlib.sha256(read_lf(p)).hexdigest() != digest:
+        if not p.is_file() or 'sha256:' + hashlib.sha256(read_lf(p)).hexdigest() != digest:
             raise ContractMismatch(name)
 
 
