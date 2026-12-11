@@ -4,7 +4,9 @@ import http.client
 import json
 import unittest
 
-from helpers import CYCLE, SCHEMAS, Env, FakeOllama, run_until_stop
+from helpers import CONTEXTS, CYCLE, DOC, SCANNER, SCHEMAS, Env, FakeOllama, plain, run_until_stop
+
+from c2worker import validate
 
 from c2worker.jsonutil import dumps_wire, sha256_jcs
 from c2worker.worker import PROTOCOL
@@ -48,7 +50,15 @@ class FullCycle(unittest.TestCase):
             self.assertEqual(job['state'], 'draft_ready')
             self.assertEqual(len(job['versions']), 1)
             complete = [b for route, _a, _b2, b, _r in rec.seen if route == 'complete'][0]
-            self.assertEqual(complete['result']['document']['fact_bindings'], CYCLE['complete']['result']['document']['fact_bindings'])
+            # the document the worker assembled is accepted by its own independent check and keeps every example text
+            doc = complete['result']['document']
+            self.assertTrue(validate.validate_result(complete['result'], {'input': env.mock.jobs[1]['input'],
+                                                                          'input_sha256': env.mock.jobs[1]['input_sha256']},
+                                                     SCHEMAS, SCANNER, CONTEXTS))
+            self.assertEqual(plain(doc['headline_hook']), plain(DOC['headline_hook']))
+            self.assertEqual(doc['key_facts'], DOC['key_facts'])
+            self.assertEqual(doc['affected_table'], DOC['affected_table'])
+            self.assertEqual(complete['result']['local_checks'], validate.LOCAL_CHECKS)
             prov = complete['result']['provenance']
             self.assertEqual(prov['model'], 'gemma4:31b')
             self.assertEqual([c['stage'] for c in prov['calls']], ['plan', 'draft', 'verify'])
@@ -93,7 +103,7 @@ class FullCycle(unittest.TestCase):
             self.assertEqual((a1['version'], a1['idempotent'], a2['version'], a2['idempotent']), (1, False, 1, True))
             self.assertEqual(a1['submission_id'], CYCLE['complete']['submission_id'])
             changed = copy.deepcopy(comp)
-            changed['result']['document']['sections'][1]['body'] = 'Review the advisory again.'
+            changed['result']['document']['dek'] = 'Review the advisory again.'
             with self.assertRaises(Exception) as cm:
                 t.call('complete', changed)
             self.assertEqual(cm.exception.code, 'IDEMPOTENCY_CONFLICT')
@@ -121,7 +131,8 @@ class FullCycle(unittest.TestCase):
                     c.close()
             body = dumps_wire(CYCLE['status'])
             st, h, _ = raw('POST', '/wp-json/cyberdat-content/v2/status', body, dict(hdr, **{'X-CyberDat-Protocol': '1.0'}))
-            self.assertEqual((st, h.get('X-CyberDat-Supported-Protocols')), (426, '2.1'))
+            self.assertEqual((st, h.get('X-CyberDat-Supported-Protocols'), h.get('X-CyberDat-Supported-Facts-Policies')),
+                             (426, '2.2', 'c2-facts/6'))
             st, h, _ = raw('GET', '/wp-json/cyberdat-content/v2/status', None, dict(hdr, **{'X-CyberDat-Protocol': PROTOCOL}))
             self.assertEqual((st, h.get('Allow')), (405, 'POST'))
             st, _h, _ = raw('POST', '/wp-json/cyberdat-content/v2/status/', body, dict(hdr, **{'X-CyberDat-Protocol': PROTOCOL}))
@@ -131,6 +142,33 @@ class FullCycle(unittest.TestCase):
         finally:
             env.close()
 
+
+class Negotiation(unittest.TestCase):
+    """Strict tuple before claim: protocol 2.2 + c2-facts/6 + c2-context/1 + document 3 + c2-caps/2, nothing else."""
+
+    def test_other_tuple_is_unsupported_and_nothing_is_claimed(self):
+        from c2worker.transport import ApiError
+        for override in ({'context_revision': 'c2-context/2'}, {'document_revision': '4'}, {'facts_policy': 'c2-facts/7'},
+                         {'caps_revision': 'c2-caps/3'}, {'supported_protocols': ['2.1', '2.2']}):
+            env = Env()
+            try:
+                env.mock.status_override = override
+                with self.assertRaises(ApiError) as cm:
+                    env.worker.run(max_iterations=1, idle_stop=True)
+                self.assertEqual((cm.exception.status, cm.exception.code), (426, 'UNSUPPORTED_PROTOCOL'), override)
+                self.assertNotIn('claim', [r for r, _st, _c in env.mock.log], override)
+                self.assertEqual(env.mock.jobs[1]['state'], 'queued')
+            finally:
+                env.close()
+
+    def test_capabilities_advertise_the_exact_tuple(self):
+        env = Env()
+        try:
+            self.assertEqual(env.worker.capabilities(), {
+                'protocols': ['2.2'], 'facts_policies': ['c2-facts/6'], 'models': ['gemma4:31b', 'qwen3.8:27b'],
+                'context_revisions': ['c2-context/1'], 'document_revisions': ['3']})
+        finally:
+            env.close()
 
 if __name__ == '__main__':
     unittest.main()

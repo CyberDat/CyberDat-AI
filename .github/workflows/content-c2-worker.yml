@@ -21,8 +21,31 @@ jobs:
         run: python -m pip install --disable-pip-version-check -r workers/content-c2/requirements.txt
       - name: Unicode 15.1 and contract pin
         run: python -X utf8 -c "import unicodedata,sys;assert unicodedata.unidata_version=='15.1.0',unicodedata.unidata_version;print(sys.version)"
-      - name: Contract vectors, full cycle against the mock, resilience
+      - name: Contract vectors (2.2 + historical 2.1), full cycle against the mock, resilience
         run: python -X utf8 -B -m unittest discover -s workers/content-c2/tests -v
+  contract-v3-crosscheck:
+    # LF checkout: the approved context records are hashed byte-exactly
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - name: Contract v3 runner (451 vectors) with the contract's own pins
+        run: |
+          set -euo pipefail
+          python -m venv /tmp/venv-contract
+          /tmp/venv-contract/bin/python -m pip install --disable-pip-version-check -r tests/content-c2-contract-v3/requirements.txt
+          /tmp/venv-contract/bin/python tests/content-c2-contract-v3/validate.py
+      - name: Worker vs reference implementation (policy vectors, cycles, mutation fuzz)
+        run: |
+          set -euo pipefail
+          python -m venv /tmp/venv-worker
+          /tmp/venv-worker/bin/python -m pip install --disable-pip-version-check -r workers/content-c2/requirements.txt
+          /tmp/venv-worker/bin/python -X utf8 workers/content-c2/tools/xcheck_contract_v3.py . --mutations 10000
   gitleaks:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

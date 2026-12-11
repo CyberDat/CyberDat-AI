@@ -7,7 +7,7 @@ import unittest
 import urllib.error
 import urllib.request
 
-from helpers import CYCLE, SCHEMAS, SCANNER, CAPS, Env, FakeOllama  # noqa: F401
+from helpers import CONTEXTS, CYCLE, CYCLE21, DOC, SCHEMAS, SCANNER, CAPS, Env, FakeOllama, doc_with, plain  # noqa: F401
 
 from c2worker import facts
 from c2worker.stepapi import StepRunner, StepServer
@@ -23,7 +23,7 @@ class Steps:
         self.secret = secrets.token_urlsafe(36)
         _u, s = MemoryVault({'step': ('n8n', self.secret)}).read('step')
         self.runner = StepRunner(env.new_worker() if store is None else
-                                 Worker(env.transport, store, SCHEMAS, SCANNER, CAPS, env.ollama, sleep=env.fake_sleep,
+                                 Worker(env.transport, store, SCHEMAS, SCANNER, CAPS, env.ollama, CONTEXTS, sleep=env.fake_sleep,
                                         heartbeat_interval=0.2, idle_status_seconds=0))
         self.server = StepServer(self.runner, s, port=0)
         self.base = self.server.serve(block=False)
@@ -49,7 +49,8 @@ class Steps:
 
 def text_free(resp):
     s = json.dumps(resp, ensure_ascii=False)
-    return all(t not in s for t in [DOC['title'], DOC['summary'][:40]] + [sec['body'][:40] for sec in DOC['sections']])
+    texts = [plain(DOC['headline_hook']), plain(DOC['dek'])[:40], plain(DOC['about_product'])[:40]] + [plain(t)[:40] for t in DOC['tldr']]
+    return all(t not in s for t in texts)
 
 
 class StepCycle(unittest.TestCase):
@@ -138,7 +139,7 @@ class StepFailures(unittest.TestCase):
         self.env.close()
 
     def test_fact_check_failure_goes_to_fail_with_code(self):
-        self.make(ollama=FakeOllama(verify_text={'title': 'Quillstack 9.9.9 fixes 77 flaws'}))
+        self.make(ollama=FakeOllama(doc=doc_with(headline_hook='Quillstack 9.9.9 fixes 77 flaws')))
         self.s('claim')
         st, g = self.s('generate', job_id=1)
         self.assertEqual((st, g['status'], g['code']), (200, 'failed', 'LOCAL_FACT_CHECK_FAILED'))
@@ -378,18 +379,17 @@ class Notify(unittest.TestCase):
         self.assertEqual(msg['chat_id'], 6522563059)
         self.assertNotIn('parse_mode', msg)
         text = msg['text']
-        self.assertTrue(text.startswith('✅ Черновик готов: ' + DOC['title']))
-        for part in ('CVE: CVE-2026-12345', 'Вендор: Northstar Labs', 'Продукт: VectorGate', 'Проверка фактов: PASS',
+        self.assertTrue(text.startswith('✅ Черновик готов: ' + plain(DOC['headline_hook'])))
+        for part in ('CVE: CVE-2026-12345', 'Вендор: Vates', 'Продукт: Xen Orchestra', 'Проверка фактов: PASS',
                      'Модель: gemma4:31b', 'Задание #1 · версия 1', 'admin.php?page=cyberdat-content'):
             self.assertIn(part, text)
-        for sec in DOC['sections']:
-            self.assertNotIn(sec['body'][:40], text)                  # no article text
-        self.assertNotIn(DOC['summary'][:40], text)
+        for t in [DOC['dek'], DOC['about_product']] + DOC['tldr'] + DOC['what_happened']:
+            self.assertNotIn(plain(t)[:40], text)                      # no article text beyond the headline
         st, r = self.s('notify', job_id=1)
         self.assertEqual((r['status'], len(self.tg.sent)), ('already_sent', 1))   # a repeat sends nothing
 
     def test_failure_message(self):
-        self.make(ollama=FakeOllama(verify_text={'title': 'Quillstack 9.9.9 fixes 77 flaws'}))
+        self.make(ollama=FakeOllama(doc=doc_with(headline_hook='Quillstack 9.9.9 fixes 77 flaws')))
         self.cycle('fail')
         st, r = self.s('notify', job_id=1)
         self.assertEqual((st, r['status'], r['kind']), (200, 'sent', 'failure'))
@@ -507,11 +507,12 @@ class TelegramClient(unittest.TestCase):
 
 
 def digest_input(job_id=1, subject='CVE-2099-55502'):
-    """The example job plus a catalog-style digest fragment naming three CVEs with three suppliers/products; the job's
-    subject is one of them (as a VPS digest job for a single CVE)."""
+    """The protocol 2.1 example job plus a catalog-style digest fragment naming three CVEs with three suppliers/products;
+    the job's subject is one of them (as a VPS digest job for a single CVE). 2.1 input: in 2.2 brief.target is mandatory
+    and must match the approved context, so job_facts always takes the target there."""
     import copy
     from c2worker.jsonutil import sha256_jcs
-    inp = copy.deepcopy(CYCLE['claim_response']['job']['input'])
+    inp = copy.deepcopy(CYCLE21['claim_response']['job']['input'])
     inp['job_id'] = job_id
     inp['brief']['subject'] = subject
     snap = inp['evidence_snapshot']
@@ -548,7 +549,7 @@ class NotifyMainCve(unittest.TestCase):
         self.assertEqual(telegram.job_facts({'input': inp}),
                          {'cve': ['CVE-2099-55502'], 'vendor': ['Acmeflow Systems'], 'product': ['Acmeflow Gateway'],
                           'format': 'news_brief', 'link_only': 0})
-        env = Env(jobs=(), job_inputs=[inp])
+        env = Env()   # the full step flow runs on the protocol 2.2 job: its message names brief.target only
         tg = FakeTelegram()
         s = Steps(env)
         try:
@@ -565,9 +566,7 @@ class NotifyMainCve(unittest.TestCase):
             env.close()
             tg.close()
         text = tg.sent[0]['text']
-        self.assertIn('CVE: CVE-2099-55502 · Вендор: Acmeflow Systems · Продукт: Acmeflow Gateway', text)
-        for other in ('CVE-2099-55501', 'CVE-2099-55503', 'CVE-2026-12345', 'Corvid Networks', 'Quillstack', 'Northstar Labs', 'VectorGate'):
-            self.assertNotIn(other, text.split('\n')[1], other)
+        self.assertIn('CVE: CVE-2026-12345 · Вендор: Vates · Продукт: Xen Orchestra', text)
 
     def test_main_cve_without_subject_is_the_most_cited(self):
         from c2worker import telegram

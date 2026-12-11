@@ -583,9 +583,11 @@ class Scanner:
                 i += 1
         return out
 
-    def scan(self, raw, ledger, wire=True):
+    def scan(self, raw, ledger, wire=True, phase_order=False):
         """Return (spans, failures). spans: [(start, end, kind, [fact ids])] for supported atoms, original offsets.
-        failures: [(offset, code)] sorted by offset then code."""
+        failures: [(offset, code)] sorted by offset then code; with phase_order=True in the order the reference
+        raises them (numerical phase, then names, then free digits), as c2-facts/6 document validation reports the
+        first failure of a field."""
         assert_text(raw, wire)
         s, mp = comparison(list_source(raw))
         failures = []
@@ -594,7 +596,9 @@ class Scanner:
         for i, c in enumerate(s):
             if U.category(c)[0] == 'N' and not any(p[0] <= i < p[1] for p in spans):
                 failures.append((i, 'UNSUPPORTED_FACT_FORMAT'))
-        failures = sorted((mp[o][0] if o < len(mp) else len(raw), code) for o, code in failures)
+        failures = [(mp[o][0] if o < len(mp) else len(raw), code) for o, code in failures]
+        if not phase_order:
+            failures = sorted(failures)
         out = sorted((mp[a][0], mp[b - 1][1], kind, ids) for a, b, kind, ids, _v in spans if ids)
         return out, failures
 

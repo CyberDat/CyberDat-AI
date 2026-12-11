@@ -3,7 +3,7 @@ import copy
 import json
 import unittest
 
-from helpers import CAPS, CYCLE, SCANNER, cycle_input
+from helpers import CAPS, CYCLE21 as CYCLE, SCANNER, cycle_input21 as cycle_input
 
 from c2worker import facts, prompts
 from c2worker.pipeline import build_document

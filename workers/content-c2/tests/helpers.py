@@ -2,6 +2,7 @@
 import copy
 import json
 import os
+import re
 import secrets
 import sys
 import tempfile
@@ -15,23 +16,33 @@ sys.path.insert(0, str(ROOT))
 
 from c2mock.server import MockVPS  # noqa: E402
 from c2worker import facts, storage  # noqa: E402
+from c2worker.contexts import Contexts  # noqa: E402
 from c2worker.ollama import CallFailed  # noqa: E402
 from c2worker.schemas import Schemas  # noqa: E402
 from c2worker.transport import Transport  # noqa: E402
 from c2worker.vault import Secret  # noqa: E402
 from c2worker.worker import Worker  # noqa: E402
 
-SCHEMAS = Schemas()
-CAPS = facts.load_caps(SCHEMAS.dir)
+SCHEMAS = Schemas()                       # protocol 2.2 (document/3)
+SCHEMAS21 = Schemas(revision='2.1')       # historical 2.1 vectors
+CAPS = facts.load_caps(SCHEMAS.root)
 SCANNER = facts.Scanner(CAPS)
-CYCLE = json.loads(Path(SCHEMAS.dir, 'examples.cycle.json').read_text(encoding='utf-8'))
+CONTEXTS = Contexts(SCHEMAS.root)
+CYCLE = json.loads(Path(SCHEMAS.dir, 'example.explained-cycle.json').read_text(encoding='utf-8'))
+BRIEF_CYCLE = json.loads(Path(SCHEMAS.dir, 'example.brief-cycle.json').read_text(encoding='utf-8'))
+CYCLE21 = json.loads(Path(SCHEMAS21.dir, 'examples.cycle.json').read_text(encoding='utf-8'))
 WINDOWS = os.name == 'nt'
+MARK = re.compile(r' ?(\[[0-9]+\])+')
 
 
-def cycle_input(job_id=1):
-    inp = copy.deepcopy(CYCLE['claim_response']['job']['input'])
+def cycle_input(job_id=1, cycle=None):
+    inp = copy.deepcopy((cycle or CYCLE)['claim_response']['job']['input'])
     inp['job_id'] = job_id
     return inp
+
+
+def cycle_input21(job_id=1):
+    return cycle_input(job_id, CYCLE21)
 
 
 class FakeCipher:
@@ -54,10 +65,21 @@ def make_store(root=None, clock=time.time):
 DOC = CYCLE['complete']['result']['document']
 
 
-class FakeOllama:
-    """Deterministic stand-in for loopback Ollama. Digests equal the fixture's synthetic pins."""
+def plain(text):
+    return MARK.sub('', text)
 
-    def __init__(self, digests=None, delay=0.0, fail=None, verify_text=None):
+
+def stage_of(schema):
+    props = schema['properties']
+    return 'plan' if 'headline_hook' in props else ('draft' if 'about_product' in props else 'verify')
+
+
+class FakeOllama:
+    """Deterministic stand-in for loopback Ollama (document/3 stages). It answers with the texts of the contract's
+    example document (markers removed), so the worker's own assembly + checks run on real contract data.
+    verify_text: {field: text} replacements returned by the verify call. Digests equal the fixture's synthetic pins."""
+
+    def __init__(self, digests=None, delay=0.0, fail=None, verify_text=None, doc=None):
         pins = {m['name']: m['digest'] for m in CYCLE['claim_response']['job']['input']['generation']['allowed_models']}
         self._digests = digests or pins
         self.delay = delay
@@ -65,6 +87,7 @@ class FakeOllama:
         self.calls = []
         self.loaded_model = None
         self.verify_text = verify_text
+        self.doc = doc or DOC
 
     def version(self):
         return 'fake-0.0'
@@ -79,7 +102,7 @@ class FakeOllama:
         self.loaded_model = None
 
     def chat(self, model, messages, parameters, schema, timeout_s, cancel=None):
-        stage = 'plan' if 'title_idea' in schema['properties'] else ('verify' if 'CHECKER FINDINGS' in messages[1]['content'] else 'draft')
+        stage = stage_of(schema)
         self.calls.append((model, stage))
         t0 = time.monotonic()
         while time.monotonic() - t0 < self.delay:
@@ -89,15 +112,46 @@ class FakeOllama:
         outcome = self.fail.get((model, stage))
         if outcome:
             raise CallFailed(outcome, 5)
-        if stage == 'plan':
-            value = {'title_idea': 'advisory', 'points': [{'section': 'confirmed_facts', 'point': 'release', 'fragment_ids': ['E1']}]}
-        else:
-            s = {sec['id']: sec['body'] for sec in DOC['sections']}
-            value = {'title': DOC['title'], 'summary': DOC['summary'], **s, 'fragment_ids': ['E1']}
-            if stage == 'verify' and self.verify_text:
-                value.update(self.verify_text)
+        value = getattr(self, '_' + stage)(schema['properties'])
         raw = json.dumps(value)
         return value, raw, {'duration_ms': 5, 'input_tokens': 100, 'output_tokens': 50, 'done_reason': 'stop'}
+
+    def _plan(self, props):
+        d = self.doc
+        keys = props['headline_hook']['properties']['basis']['items']['enum']
+        para = [k for k in keys if k.startswith('para')]
+        b = [para[0]] if para else [keys[0]]
+        v = {'headline_hook': {'text': plain(d['headline_hook']), 'basis': b}, 'dek': {'text': plain(d['dek']), 'basis': b},
+             'tldr': [{'text': plain(t), 'basis': b} for t in d['tldr']],
+             'what_happened': [{'text': plain(t), 'basis': [para[i]] if i < len(para) else b} for i, t in enumerate(d['what_happened'])],
+             'cover': dict(d['cover'], basis=b)}
+        if 'impact' in props:
+            v['impact'] = d['key_facts']['impact']
+        return v
+
+    def _draft(self, props):
+        d = self.doc
+        v = {'about_product': plain(d['about_product'])}
+        if 'attack_steps' in props:
+            ids = props['attack_steps']['items']['properties']['support_id']['enum']
+            v['attack_steps'] = [{'support_id': i, 'title': plain(s['title']), 'text': plain(s['text'])} for i, s in zip(ids, d['attack_steps'])]
+        for name in ('how_to_check', 'what_to_do', 'unknowns'):
+            if name in props:
+                ids = props[name]['items']['properties']['support_id']['enum']
+                v[name] = [{'support_id': i, 'text': plain(x['text'] if isinstance(x, dict) else x)} for i, x in zip(ids, d[name])]
+        if 'lead_fixes' in props:
+            v['lead_fixes'] = []
+        return v
+
+    def _verify(self, props):
+        return {'fixes': [{'field': f, 'text': t} for f, t in (self.verify_text or {}).items()]}
+
+
+def doc_with(**fields):
+    """The example document with some top-level text fields replaced (a model answer the checks must refuse)."""
+    d = copy.deepcopy(DOC)
+    d.update(fields)
+    return d
 
 
 class Env:
@@ -109,7 +163,7 @@ class Env:
         self.token = secrets.token_hex(32)
         self.basic_user = 'c2-worker-test'
         self.basic_secret = secrets.token_urlsafe(18)
-        self.mock = MockVPS(SCHEMAS, SCANNER, self.worker_id, self.key_id, self.token, self.basic_user, self.basic_secret)
+        self.mock = MockVPS(SCHEMAS, SCANNER, self.worker_id, self.key_id, self.token, self.basic_user, self.basic_secret, CONTEXTS)
         for jid in jobs:
             self.mock.add_job(cycle_input(jid))
         for inp in job_inputs or []:
@@ -119,7 +173,7 @@ class Env:
         self.ollama = ollama or FakeOllama()
         self.store = store or make_store()
         self.transport = self.make_transport()
-        self.worker = Worker(self.transport, self.store, SCHEMAS, SCANNER, CAPS, self.ollama,
+        self.worker = Worker(self.transport, self.store, SCHEMAS, SCANNER, CAPS, self.ollama, CONTEXTS,
                              sleep=self.fake_sleep, heartbeat_interval=heartbeat_interval, idle_status_seconds=0)
 
     def make_transport(self, token=None):
@@ -130,7 +184,7 @@ class Env:
         self.sleeps.append(seconds)
 
     def new_worker(self, **kw):
-        return Worker(self.transport, self.store, SCHEMAS, SCANNER, CAPS, kw.pop('ollama', self.ollama),
+        return Worker(self.transport, self.store, SCHEMAS, SCANNER, CAPS, kw.pop('ollama', self.ollama), CONTEXTS,
                       sleep=self.fake_sleep, heartbeat_interval=kw.pop('heartbeat_interval', 0.2), idle_status_seconds=0, **kw)
 
     def close(self):

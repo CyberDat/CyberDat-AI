@@ -1,4 +1,4 @@
-"""Shared mandatory contract vectors (WORK-SPLIT v2.1): 79 schema cases, both 8-message cycles with their hashes,
+"""Historical protocol 2.1 regression (WORK-SPLIT v2.1; kept unchanged under the 2.2 worker): 79 schema cases, both 8-message cycles with their hashes,
 semantic negatives, 290 fact vectors (c2-facts/5) against the FACTS5-REVIEW reference, attribution decision vectors."""
 import hashlib
 import json
@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import CAPS, CYCLE, SCANNER, SCHEMAS, cycle_input  # noqa: F401
+from helpers import CAPS, CYCLE21 as CYCLE, SCANNER, SCHEMAS21 as SCHEMAS, cycle_input21 as cycle_input  # noqa: F401
 
 from c2worker import attribution, facts, validate, vectors
 from c2worker.jsonutil import JSONRejected, jcs, loads_strict, sha256_jcs
@@ -55,8 +55,8 @@ class SchemaCases(unittest.TestCase):
         self.assertEqual(got, hashes)
         # the hashes stored inside the messages agree with the recomputation
         self.assertEqual((job['input']['evidence_sha256'], job['input_sha256'], cycle['complete_response']['result_sha256']), got)
-        self.assertTrue(validate.validate_job(job, SCHEMAS, SCANNER))
-        self.assertTrue(validate.validate_result(cycle['complete']['result'], job, SCHEMAS, SCANNER))
+        self.assertTrue(validate.validate_job_21(job, SCHEMAS, SCANNER))
+        self.assertTrue(validate.validate_result_21(cycle['complete']['result'], job, SCHEMAS, SCANNER))
 
     def test_cycle_8_messages_and_hashes(self):
         self._cycle(CYCLE, ('3a89d0d019657210fb0dd018033d03586be73e164610619d69c417b2d12222fc', '05448fe5e3ff0a89044298cceb680a2c8a3b9d71fe0ca90f82a43b60d76ca76c',
@@ -74,23 +74,32 @@ class SchemaCases(unittest.TestCase):
             self.assertTrue(SCHEMAS.is_valid(c['schema'], c['instance']), c['id'])
             with self.assertRaises(validate.Invalid) as cm:
                 if c['schema'] == 'job.schema.json':
-                    validate.validate_job(c['instance'], SCHEMAS, SCANNER)
+                    validate.validate_job_21(c['instance'], SCHEMAS, SCANNER)
                 else:
                     # contract ae67f89: the result instances carry the current cycle's own input/evidence hashes (no rebinding)
                     self.assertEqual((c['instance']['input_sha256'], c['instance']['evidence_sha256']),
                                      (job['input_sha256'], job['input']['evidence_sha256']), c['id'])
-                    validate.validate_result(c['instance'], job, SCHEMAS, SCANNER)
+                    validate.validate_result_21(c['instance'], job, SCHEMAS, SCANNER)
             got[c['id']] = cm.exception.code
         self.assertEqual(got, {c['id']: c['semantic_code'] for c in data['semantic_cases']})
 
     def test_pin_rejects_changed_schema(self):
+        # the pin covers the 2.1 root files, the v2.2 schemas and the approved context records (50 files)
+        import shutil
         from c2worker import schemas as S
-        with tempfile.TemporaryDirectory() as d:
-            for p in Path(SCHEMAS.dir).iterdir():
-                Path(d, p.name).write_bytes(p.read_bytes())
-            Path(d, 'caps.json').write_bytes(Path(d, 'caps.json').read_bytes().replace(b'"CPU"', b'"CPU", "SOC"'))
-            with self.assertRaises(S.ContractMismatch):
-                S.verify_pin(d)
+        for rel, old, new in (('caps.json', b'"CPU"', b'"CPU", "SOC"'),
+                              ('v2.2/document.schema.json', b'"maxLength"', b'"minLength"'),
+                              ('contexts/registry.json', b'"display_name"', b'"display_name" ')):
+            with tempfile.TemporaryDirectory() as d:
+                root = Path(d, 'c2')
+                shutil.copytree(SCHEMAS.root, root)
+                S.verify_pin(root)                       # an unchanged copy passes
+                f = root / rel
+                data = f.read_bytes()
+                self.assertIn(old, data, rel)
+                f.write_bytes(data.replace(old, new, 1))
+                with self.assertRaises(S.ContractMismatch, msg=rel):
+                    S.verify_pin(root)
 
 
 class FactVectors(unittest.TestCase):

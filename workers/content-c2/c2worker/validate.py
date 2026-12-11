@@ -1,13 +1,19 @@
-"""Job and result validation beyond JSON Schema (PROTOCOL-v2 sections 2, 7, 8, 9; FACT-CHECK section 5).
+"""Job and result validation beyond JSON Schema.
+
+Protocol 2.2 (the only wire protocol of this worker): validate_job / validate_result, PROTOCOL-v2.2, ARTICLE-v3,
+FACT-CHECK-v6, CONTEXT-v1. The document itself is checked by document3.check (independent of local_checks flags).
+Protocol 2.1 (validate_job_21 / validate_result_21) is kept unchanged for the immutable historical contract vectors
+only; it is never used for a job.
 
 Codes are the contract error codes; the worker maps them to its bounded fail codes (to_fail_code).
-Check order: input/hash integrity -> source/gate -> model/provenance -> text safety -> facts -> bindings/references.
 """
 import datetime
 import re
 import urllib.parse
 
-from . import attribution, facts
+from . import (CAPS_REVISION, CONTEXT_REVISION, DOCUMENT_REVISION, FACTS_POLICY, STYLE_POLICY, SUPPORT_POLICY,
+               attribution, document3, facts)
+from .contexts import ContextRejected
 from .jsonutil import jcs_bytes, sha256_jcs
 
 JOB_LIMIT = 240000
@@ -92,7 +98,7 @@ def verify_snapshot(snap, scanner):
     return True
 
 
-def validate_job(job, schemas, scanner):
+def validate_job_21(job, schemas, scanner):
     need(schemas.is_valid('job.schema.json', job), 'INVALID_SCHEMA')
     need(len(jcs_bytes(job)) <= JOB_LIMIT, 'JOB_TOO_LARGE')
     inp = job['input']
@@ -190,7 +196,7 @@ def check_references(doc, snap):
         need(any(loc['source_id'] in seen for loc in ledger[bd['fact_id']]['locations']), 'UNBOUND_FACT')
 
 
-def validate_result(result, job, schemas, scanner, secrets=()):
+def validate_result_21(result, job, schemas, scanner, secrets=()):
     need(schemas.is_valid('result.schema.json', result), 'INVALID_SCHEMA')
     inp = job['input']
     need(result['input_sha256'] == job['input_sha256'] and result['evidence_sha256'] == inp['evidence_sha256'], 'INPUT_CHANGED')
@@ -214,6 +220,120 @@ def validate_result(result, job, schemas, scanner, secrets=()):
     return True
 
 
+# ------------------------------------------------------------------ protocol 2.2 / document 3
+SECTIONS = {'news_explained': ['what_happened', 'attack_steps', 'affected_table', 'how_to_check', 'what_to_do', 'unknowns',
+                               'about_product'],
+            'news_brief': ['what_happened', 'how_to_check', 'what_to_do', 'unknowns', 'about_product']}
+CHECK_CONTEXT_FIELDS = ('check_version', 'check_exposure', 'after_patching')
+
+
+def _units_ok(snap, units, roles=None, context_fields=None):
+    by_id = {s['id']: s for s in snap['sources']}
+    ids = [u['id'] for u in units if 'id' in u]
+    need(len(ids) == len(set(ids)), 'INPUT_CHANGED')
+    for u in units:
+        src = by_id.get(u['source_id'])
+        need(src is not None, 'INPUT_CHANGED')
+        own = {f['id'] for f in src['fragments']}
+        need(len(set(u['fragment_ids'])) == len(u['fragment_ids']) and set(u['fragment_ids']) <= own, 'INPUT_CHANGED')
+        if src['role'] == 'cyberdat_context':
+            fmap = src['context_provenance']['field_map']
+            need(context_fields is not None and all(fmap.get(f) in context_fields for f in u['fragment_ids']), 'INPUT_CHANGED')
+        elif roles is not None:
+            need(src['role'] in roles, 'INPUT_CHANGED')
+
+
+def verify_support(snap):
+    """Frozen article_support (c2-article-support/1) against the immutable snapshot: IDs, roles, fragments and the
+    literal vendor row cells. The worker never adds or widens support; it only refuses a corrupt one."""
+    sup = snap['article_support']
+    need(sup['policy'] == SUPPORT_POLICY, 'INPUT_CHANGED')
+    _units_ok(snap, sup['paragraph_support'], {'cisa_kev', 'nvd', 'vendor_advisory', 'other_official'}, ('about', 'why_it_matters', 'how_fixes_work'))
+    _units_ok(snap, sup['attack_step_support'], {'nvd', 'vendor_advisory'})
+    _units_ok(snap, sup['affected_rows'], {'vendor_advisory'})
+    _units_ok(snap, sup['how_to_check_support'], {'vendor_advisory'}, CHECK_CONTEXT_FIELDS)
+    _units_ok(snap, sup['action_support'], {'vendor_advisory'})
+    by_id = {s['id']: s for s in snap['sources']}
+    for row in sup['affected_rows']:
+        texts = [f['text'] for f in by_id[row['source_id']]['fragments'] if f['id'] in row['fragment_ids']]
+        for k in ('component', 'vulnerable', 'fixed'):
+            need(any(row[k] in t for t in texts), 'INPUT_CHANGED')
+    om = [u['id'] for u in sup['omissions']]
+    need(len(om) == len(set(om)), 'INPUT_CHANGED')
+    for u in sup['omissions']:
+        need(all(sid in by_id and by_id[sid]['role'] != 'cyberdat_context' for sid in u['sources_reviewed']), 'INPUT_CHANGED')
+    if 'exploited' in sup['allowed_cover_hints']:
+        need(any(s['role'] == 'cisa_kev' for s in snap['sources']), 'INPUT_CHANGED')
+    if 'versions' in sup['allowed_cover_hints']:
+        need(bool(sup['affected_rows']), 'INPUT_CHANGED')
+    cloud = sup['context_key'] == document3.CLOUD_KEY
+    need((sup['cloud_action_state'] == 'not_cloud') != cloud, 'INPUT_CHANGED')
+
+
+def validate_job(job, schemas, scanner, contexts):
+    """A protocol 2.2 job: schema, size, hashes, ledger rebuild, target, revisions, context, article support, gate."""
+    need(schemas.is_valid('job.schema.json', job), 'INVALID_SCHEMA')
+    need(len(jcs_bytes(job)) <= JOB_LIMIT, 'JOB_TOO_LARGE')
+    inp = job['input']
+    need(sha256_jcs(inp['evidence_snapshot']) == inp['evidence_sha256'], 'INPUT_CHANGED')
+    need(sha256_jcs(inp) == job['input_sha256'], 'INPUT_CHANGED')
+    snap, brief = inp['evidence_snapshot'], inp['brief']
+    verify_snapshot(snap, scanner)
+    need(job['lease']['attempt'] >= 1, 'INVALID_SCHEMA')
+    need(brief['target'] == snap['scope']['target'], 'INPUT_CHANGED')
+    need(brief['document_revision'] == DOCUMENT_REVISION and brief['context_revision'] == CONTEXT_REVISION, 'INVALID_SCHEMA')
+    need(snap['facts_policy'] == FACTS_POLICY and snap['caps_revision'] == CAPS_REVISION
+         and snap['context_revision'] == CONTEXT_REVISION, 'INVALID_SCHEMA')
+    need(brief['required_sections'] == SECTIONS[brief['allowed_format']], 'INVALID_SCHEMA')
+    try:
+        contexts.verify(snap, lambda v: facts.canonical('name', v))
+    except ContextRejected as e:
+        raise Invalid(e.code)
+    verify_support(snap)
+    sup = snap['article_support']
+    need(brief['allowed_format'] in sup['allowed_formats'], 'EVIDENCE_INSUFFICIENT')
+    if brief['allowed_format'] == 'news_explained':
+        need(len(sup['paragraph_support']) >= 2 and len(sup['attack_step_support']) >= 3 and sup['affected_rows']
+             and sup['action_support'], 'EVIDENCE_INSUFFICIENT')
+    for text in [brief['subject']] + brief['editorial_guidance']:
+        try:
+            _spans, failures = scanner.scan(text, snap['fact_ledger'])
+        except facts.FactRejected:
+            raise Invalid('EVIDENCE_INSUFFICIENT')
+        need(not failures, 'EVIDENCE_INSUFFICIENT')
+    return True
+
+
+LOCAL_CHECKS = {'policy': FACTS_POLICY, 'schema_valid': True, 'input_hash_match': True, 'facts_valid': True,
+                'no_active_content': True, 'credentials_absent': True, 'violations': [], 'article_structure_valid': True,
+                'citations_valid': True, 'context_scope_valid': True, 'style_valid': True, 'style_policy': STYLE_POLICY}
+
+
+def validate_result(result, job, schemas, scanner, contexts, secrets=()):
+    """Every worker-side check of a 2.2 result before /complete. The flags in local_checks are only set after this
+    passed; they never replace a check (the VPS repeats all of them)."""
+    need(schemas.is_valid('result.schema.json', result), 'INVALID_SCHEMA')
+    inp = job['input']
+    need(result['input_sha256'] == job['input_sha256'] and result['evidence_sha256'] == inp['evidence_sha256'], 'INPUT_CHANGED')
+    doc = result['document']
+    need(len(jcs_bytes(doc)) <= DOCUMENT_LIMIT, 'RESULT_TOO_LARGE')
+    check_provenance(result['provenance'], job)
+    need(credentials_absent(result, secrets), 'CREDENTIAL_LIKE_TEXT')
+    brief = inp['brief']
+    need(doc['format'] == brief['allowed_format'], 'EVIDENCE_INSUFFICIENT')
+    explained = doc['format'] == 'news_explained'
+    need(('attack_steps' in doc) == explained and ('affected_table' in doc) == explained, 'INVALID_SCHEMA')
+    try:
+        document3.check(doc, inp['evidence_snapshot'], scanner, contexts)
+    except document3.Rejected as e:
+        raise Invalid(e.code)
+    return True
+
+
+SCHEMA_LIKE = {'INVALID_SCHEMA', 'INPUT_CHANGED', 'RESULT_TOO_LARGE', 'MODEL_NOT_ALLOWED', 'INVALID_PROVENANCE',
+               'JOB_TOO_LARGE', 'EVIDENCE_INSUFFICIENT', 'CONTEXT_REQUIRED', 'CONTEXT_INTEGRITY', 'CONTEXT_PRODUCT_MISMATCH'}
+
+
 def wire_code(code):
     """Local code -> contract error code (EVIDENCE_INSUFFICIENT_ATTRIBUTION is the local name of a failed attribution)."""
     return 'EVIDENCE_INSUFFICIENT' if code == 'EVIDENCE_INSUFFICIENT_ATTRIBUTION' else code
@@ -222,6 +342,6 @@ def wire_code(code):
 def to_fail_code(code):
     if code == 'CREDENTIAL_LIKE_TEXT':
         return 'LOCAL_CREDENTIAL_CHECK_FAILED'
-    if code in ('INVALID_SCHEMA', 'INPUT_CHANGED', 'RESULT_TOO_LARGE', 'MODEL_NOT_ALLOWED', 'INVALID_PROVENANCE', 'JOB_TOO_LARGE', 'EVIDENCE_INSUFFICIENT'):
+    if code in SCHEMA_LIKE:
         return 'LOCAL_SCHEMA_FAILED'
     return 'LOCAL_FACT_CHECK_FAILED'

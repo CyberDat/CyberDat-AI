@@ -1,0 +1,1156 @@
+{
+ "schema": "cyberdat-content-document/3",
+ "format": "news_explained",
+ "headline_hook": "Unauthenticated attackers can take over Drupal core",
+ "dek": "A flaw allows unauthenticated access to protected information and site takeover. Update your Drupal core installation [1][2].",
+ "tldr": [
+  "Unauthenticated attackers can access protected information and take over the site [1][2].",
+  "Affected versions: >=11.4.0 <11.4.14; >= 11.0.0 <11.3.23; <10.6.23 [2].",
+  "Update your Drupal core installation and run the update script [2]."
+ ],
+ "key_facts": {
+  "cve": "CVE-2026-136716",
+  "status": "known_exploited",
+  "product": "Drupal core",
+  "impact": "Unauthenticated site takeover and information exposure",
+  "fixed_in": [
+   "11.4.14",
+   "11.3.23",
+   "10.6.23"
+  ],
+  "cwe": []
+ },
+ "what_happened": [
+  "An unauthenticated attacker can take over a site. The flaw exists when the installer remains remotely accessible due to unusual or incomplete install states. The software ships with a file for installing the base package [2].",
+  "This flaw is exploited in the wild. It allows an unauthenticated attacker to access protected information over a network. CISA added the CVE-2026-136716 record to the Known Exploited Vulnerabilities catalog on 2026-12-04 [1].",
+  "Update your Drupal core installation to a fixed release. Run the update script to fix existing production sites. Secure the installer on all new and existing sites and check your logs for unauthorized access [2]."
+ ],
+ "attack_steps": [
+  {
+   "support_id": "AT1",
+   "title": "Presence of the installer",
+   "text": "The software ships with a file for installing the base package [2]."
+  },
+  {
+   "support_id": "AT2",
+   "title": "Remote access to the installer",
+   "text": "Certain sites in unusual or incomplete install states leave the installer remotely accessible [2]."
+  },
+  {
+   "support_id": "AT3",
+   "title": "Site takeover",
+   "text": "The remote access to the installer allows an unauthenticated attacker to take over the site [2]."
+  }
+ ],
+ "affected_table": [
+  {
+   "support_id": "AR1",
+   "component": "Drupal 11",
+   "vulnerable": ">=11.4.0 <11.4.14",
+   "fixed": "11.4.14"
+  },
+  {
+   "support_id": "AR2",
+   "component": "Drupal 11",
+   "vulnerable": ">= 11.0.0 <11.3.23",
+   "fixed": "11.3.23"
+  },
+  {
+   "support_id": "AR3",
+   "component": "Drupal 10",
+   "vulnerable": "<10.6.23",
+   "fixed": "10.6.23"
+  }
+ ],
+ "how_to_check": [
+  {
+   "support_id": "HC1",
+   "text": "Check your Drupal core version via /admin/reports/status or by running `drush status` on the server [3]."
+  },
+  {
+   "support_id": "HC2",
+   "text": "Check that the web installer does not offer a new installation [3]."
+  },
+  {
+   "support_id": "HC3",
+   "text": "Check site logs for unauthorized access and changes to or by the user 1 account [2]."
+  }
+ ],
+ "what_to_do": [
+  {
+   "kind": "action",
+   "support_id": "AC1",
+   "text": "Update your Drupal core installation to 11.4.14, 11.3.23, or 10.6.23 [2]."
+  },
+  {
+   "kind": "action",
+   "support_id": "AC2",
+   "text": "Run the update script [2]."
+  },
+  {
+   "kind": "action",
+   "support_id": "AC3",
+   "text": "Secure your Drupal installer on all new and existing sites [2]."
+  },
+  {
+   "kind": "action",
+   "support_id": "AC4",
+   "text": "Ensure the user 1 email address is controlled by you and consider resetting the password [2]."
+  }
+ ],
+ "unknowns": [
+  "The sources do not say how many sites were taken over [1][2].",
+  "The sources do not say which requests the attackers send to the installer [1][2]."
+ ],
+ "about_product": "Drupal is an open-source content management system written in PHP. Drupal core is the base package every Drupal site runs [3].",
+ "sources": [
+  {
+   "number": 1,
+   "source_id": "S1",
+   "fragment_ids": [
+    "E1",
+    "E2",
+    "E3",
+    "E4"
+   ]
+  },
+  {
+   "number": 2,
+   "source_id": "S2",
+   "fragment_ids": [
+    "E5",
+    "E6",
+    "E7",
+    "E8",
+    "E9"
+   ]
+  },
+  {
+   "number": 3,
+   "source_id": "S3",
+   "fragment_ids": [
+    "E10",
+    "E11",
+    "E12"
+   ]
+  }
+ ],
+ "cover": {
+  "hook": "Site takeover in Drupal core",
+  "scene_lines": [
+   "Unauthenticated access",
+   "Protected information exposed",
+   "Update your installation"
+  ],
+  "template_hint": "versions"
+ },
+ "fact_bindings": [
+  {
+   "field": "/headline_hook",
+   "start": 40,
+   "end": 51,
+   "fact_id": "F2",
+   "location_index": 1
+  },
+  {
+   "field": "/dek",
+   "start": 93,
+   "end": 104,
+   "fact_id": "F2",
+   "location_index": 1
+  },
+  {
+   "field": "/tldr/1",
+   "start": 21,
+   "end": 27,
+   "fact_id": "F5",
+   "location_index": 0
+  },
+  {
+   "field": "/tldr/1",
+   "start": 29,
+   "end": 36,
+   "fact_id": "F16",
+   "location_index": 0
+  },
+  {
+   "field": "/tldr/1",
+   "start": 41,
+   "end": 47,
+   "fact_id": "F14",
+   "location_index": 0
+  },
+  {
+   "field": "/tldr/1",
+   "start": 49,
+   "end": 56,
+   "fact_id": "F15",
+   "location_index": 0
+  },
+  {
+   "field": "/tldr/1",
+   "start": 59,
+   "end": 66,
+   "fact_id": "F13",
+   "location_index": 0
+  },
+  {
+   "field": "/tldr/2",
+   "start": 12,
+   "end": 23,
+   "fact_id": "F2",
+   "location_index": 2
+  },
+  {
+   "field": "/what_happened/1",
+   "start": 137,
+   "end": 152,
+   "fact_id": "F12",
+   "location_index": 0
+  },
+  {
+   "field": "/what_happened/1",
+   "start": 167,
+   "end": 198,
+   "fact_id": "F3",
+   "location_index": 0
+  },
+  {
+   "field": "/what_happened/1",
+   "start": 210,
+   "end": 220,
+   "fact_id": "F10",
+   "location_index": 0
+  },
+  {
+   "field": "/what_happened/2",
+   "start": 12,
+   "end": 23,
+   "fact_id": "F2",
+   "location_index": 2
+  },
+  {
+   "field": "/how_to_check/0/text",
+   "start": 11,
+   "end": 22,
+   "fact_id": "F2",
+   "location_index": 4
+  },
+  {
+   "field": "/how_to_check/0/text",
+   "start": 42,
+   "end": 49,
+   "fact_id": "F23",
+   "location_index": 0
+  },
+  {
+   "field": "/how_to_check/2/text",
+   "start": 70,
+   "end": 71,
+   "fact_id": "F17",
+   "location_index": 0
+  },
+  {
+   "field": "/what_to_do/0/text",
+   "start": 12,
+   "end": 23,
+   "fact_id": "F2",
+   "location_index": 2
+  },
+  {
+   "field": "/what_to_do/0/text",
+   "start": 40,
+   "end": 47,
+   "fact_id": "F16",
+   "location_index": 1
+  },
+  {
+   "field": "/what_to_do/0/text",
+   "start": 49,
+   "end": 56,
+   "fact_id": "F15",
+   "location_index": 1
+  },
+  {
+   "field": "/what_to_do/0/text",
+   "start": 61,
+   "end": 68,
+   "fact_id": "F13",
+   "location_index": 1
+  },
+  {
+   "field": "/what_to_do/2/text",
+   "start": 12,
+   "end": 18,
+   "fact_id": "F1",
+   "location_index": 2
+  },
+  {
+   "field": "/what_to_do/3/text",
+   "start": 16,
+   "end": 17,
+   "fact_id": "F17",
+   "location_index": 0
+  },
+  {
+   "field": "/about_product",
+   "start": 0,
+   "end": 6,
+   "fact_id": "F1",
+   "location_index": 3
+  },
+  {
+   "field": "/about_product",
+   "start": 62,
+   "end": 65,
+   "fact_id": "F22",
+   "location_index": 0
+  },
+  {
+   "field": "/about_product",
+   "start": 67,
+   "end": 78,
+   "fact_id": "F2",
+   "location_index": 3
+  },
+  {
+   "field": "/about_product",
+   "start": 105,
+   "end": 111,
+   "fact_id": "F1",
+   "location_index": 3
+  },
+  {
+   "field": "/cover/hook",
+   "start": 17,
+   "end": 28,
+   "fact_id": "F2",
+   "location_index": 1
+  },
+  {
+   "field": "/key_facts/cve",
+   "start": 0,
+   "end": 15,
+   "fact_id": "F12",
+   "location_index": 1
+  },
+  {
+   "field": "/key_facts/product",
+   "start": 0,
+   "end": 11,
+   "fact_id": "F2",
+   "location_index": 2
+  },
+  {
+   "field": "/key_facts/fixed_in/0",
+   "start": 0,
+   "end": 7,
+   "fact_id": "F16",
+   "location_index": 0
+  },
+  {
+   "field": "/key_facts/fixed_in/1",
+   "start": 0,
+   "end": 7,
+   "fact_id": "F15",
+   "location_index": 0
+  },
+  {
+   "field": "/key_facts/fixed_in/2",
+   "start": 0,
+   "end": 7,
+   "fact_id": "F13",
+   "location_index": 0
+  },
+  {
+   "field": "/affected_table/0/component",
+   "start": 0,
+   "end": 6,
+   "fact_id": "F1",
+   "location_index": 2
+  },
+  {
+   "field": "/affected_table/0/component",
+   "start": 7,
+   "end": 9,
+   "fact_id": "F18",
+   "location_index": 0
+  },
+  {
+   "field": "/affected_table/0/vulnerable",
+   "start": 2,
+   "end": 8,
+   "fact_id": "F5",
+   "location_index": 0
+  },
+  {
+   "field": "/affected_table/0/vulnerable",
+   "start": 10,
+   "end": 17,
+   "fact_id": "F16",
+   "location_index": 0
+  },
+  {
+   "field": "/affected_table/0/fixed",
+   "start": 0,
+   "end": 7,
+   "fact_id": "F16",
+   "location_index": 0
+  },
+  {
+   "field": "/affected_table/1/component",
+   "start": 0,
+   "end": 6,
+   "fact_id": "F1",
+   "location_index": 2
+  },
+  {
+   "field": "/affected_table/1/component",
+   "start": 7,
+   "end": 9,
+   "fact_id": "F18",
+   "location_index": 0
+  },
+  {
+   "field": "/affected_table/1/vulnerable",
+   "start": 3,
+   "end": 9,
+   "fact_id": "F14",
+   "location_index": 0
+  },
+  {
+   "field": "/affected_table/1/vulnerable",
+   "start": 11,
+   "end": 18,
+   "fact_id": "F15",
+   "location_index": 0
+  },
+  {
+   "field": "/affected_table/1/fixed",
+   "start": 0,
+   "end": 7,
+   "fact_id": "F15",
+   "location_index": 0
+  },
+  {
+   "field": "/affected_table/2/component",
+   "start": 0,
+   "end": 6,
+   "fact_id": "F1",
+   "location_index": 2
+  },
+  {
+   "field": "/affected_table/2/component",
+   "start": 7,
+   "end": 9,
+   "fact_id": "F19",
+   "location_index": 0
+  },
+  {
+   "field": "/affected_table/2/vulnerable",
+   "start": 1,
+   "end": 8,
+   "fact_id": "F13",
+   "location_index": 0
+  },
+  {
+   "field": "/affected_table/2/fixed",
+   "start": 0,
+   "end": 7,
+   "fact_id": "F13",
+   "location_index": 0
+  }
+ ],
+ "attributions": [
+  {
+   "field": "/headline_hook",
+   "claim": "impact",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/headline_hook",
+   "claim": "exploitation",
+   "source_id": "S1",
+   "fragment_ids": [
+    "E2",
+    "E3"
+   ],
+   "support_id": null,
+   "marker": 1
+  },
+  {
+   "field": "/dek",
+   "claim": "impact",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/dek",
+   "claim": "exploitation",
+   "source_id": "S1",
+   "fragment_ids": [
+    "E2",
+    "E3"
+   ],
+   "support_id": null,
+   "marker": 1
+  },
+  {
+   "field": "/dek",
+   "claim": "fix",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E9"
+   ],
+   "support_id": "AC1",
+   "marker": 2
+  },
+  {
+   "field": "/tldr/0",
+   "claim": "impact",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/tldr/0",
+   "claim": "exploitation",
+   "source_id": "S1",
+   "fragment_ids": [
+    "E2",
+    "E3"
+   ],
+   "support_id": null,
+   "marker": 1
+  },
+  {
+   "field": "/tldr/1",
+   "claim": "affected_versions",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E6",
+    "E9"
+   ],
+   "support_id": "AR1",
+   "marker": 2
+  },
+  {
+   "field": "/tldr/1",
+   "claim": "affected_versions",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E6",
+    "E9"
+   ],
+   "support_id": "AR2",
+   "marker": 2
+  },
+  {
+   "field": "/tldr/1",
+   "claim": "affected_versions",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E6",
+    "E9"
+   ],
+   "support_id": "AR3",
+   "marker": 2
+  },
+  {
+   "field": "/tldr/2",
+   "claim": "fix",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E9"
+   ],
+   "support_id": "AC1",
+   "marker": 2
+  },
+  {
+   "field": "/tldr/2",
+   "claim": "fix",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E9"
+   ],
+   "support_id": "AC2",
+   "marker": 2
+  },
+  {
+   "field": "/tldr/2",
+   "claim": "product_context",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E5"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/key_facts/impact",
+   "claim": "impact",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/what_happened/0",
+   "claim": "impact",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/what_happened/1",
+   "claim": "exploitation",
+   "source_id": "S1",
+   "fragment_ids": [
+    "E2",
+    "E3"
+   ],
+   "support_id": null,
+   "marker": 1
+  },
+  {
+   "field": "/what_happened/1",
+   "claim": "cve_identity",
+   "source_id": "S1",
+   "fragment_ids": [
+    "E4"
+   ],
+   "support_id": null,
+   "marker": 1
+  },
+  {
+   "field": "/what_happened/2",
+   "claim": "vulnerability_description",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E9"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/what_happened/2",
+   "claim": "product_context",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E5"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/attack_steps/0/title",
+   "claim": "attack_mechanism",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": "AT1",
+   "marker": 2
+  },
+  {
+   "field": "/attack_steps/0/text",
+   "claim": "attack_mechanism",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": "AT1",
+   "marker": 2
+  },
+  {
+   "field": "/attack_steps/1/title",
+   "claim": "attack_mechanism",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": "AT2",
+   "marker": 2
+  },
+  {
+   "field": "/attack_steps/1/text",
+   "claim": "attack_mechanism",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": "AT2",
+   "marker": 2
+  },
+  {
+   "field": "/attack_steps/2/title",
+   "claim": "attack_mechanism",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": "AT3",
+   "marker": 2
+  },
+  {
+   "field": "/attack_steps/2/text",
+   "claim": "attack_mechanism",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": "AT3",
+   "marker": 2
+  },
+  {
+   "field": "/how_to_check/0/text",
+   "claim": "how_to_check",
+   "source_id": "S3",
+   "fragment_ids": [
+    "E11"
+   ],
+   "support_id": "HC1",
+   "marker": 3
+  },
+  {
+   "field": "/how_to_check/1/text",
+   "claim": "how_to_check",
+   "source_id": "S3",
+   "fragment_ids": [
+    "E12"
+   ],
+   "support_id": "HC2",
+   "marker": 3
+  },
+  {
+   "field": "/how_to_check/2/text",
+   "claim": "how_to_check",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": "HC3",
+   "marker": 2
+  },
+  {
+   "field": "/what_to_do/0/text",
+   "claim": "fix",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E9"
+   ],
+   "support_id": "AC1",
+   "marker": 2
+  },
+  {
+   "field": "/what_to_do/0/text",
+   "claim": "product_context",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E5"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/what_to_do/1/text",
+   "claim": "fix",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E9"
+   ],
+   "support_id": "AC2",
+   "marker": 2
+  },
+  {
+   "field": "/what_to_do/2/text",
+   "claim": "workaround",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E9"
+   ],
+   "support_id": "AC3",
+   "marker": 2
+  },
+  {
+   "field": "/what_to_do/2/text",
+   "claim": "product_context",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E5"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/what_to_do/3/text",
+   "claim": "workaround",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": "AC4",
+   "marker": 2
+  },
+  {
+   "field": "/unknowns/0",
+   "claim": "source_limit",
+   "source_id": "S1",
+   "fragment_ids": [
+    "E1",
+    "E2",
+    "E3",
+    "E4"
+   ],
+   "support_id": "U1",
+   "marker": 1
+  },
+  {
+   "field": "/unknowns/0",
+   "claim": "source_limit",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E5",
+    "E6",
+    "E7",
+    "E8",
+    "E9"
+   ],
+   "support_id": "U1",
+   "marker": 2
+  },
+  {
+   "field": "/unknowns/1",
+   "claim": "source_limit",
+   "source_id": "S1",
+   "fragment_ids": [
+    "E1",
+    "E2",
+    "E3",
+    "E4"
+   ],
+   "support_id": "U2",
+   "marker": 1
+  },
+  {
+   "field": "/unknowns/1",
+   "claim": "source_limit",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E5",
+    "E6",
+    "E7",
+    "E8",
+    "E9"
+   ],
+   "support_id": "U2",
+   "marker": 2
+  },
+  {
+   "field": "/about_product",
+   "claim": "product_context",
+   "source_id": "S3",
+   "fragment_ids": [
+    "E10"
+   ],
+   "support_id": null,
+   "marker": 3
+  },
+  {
+   "field": "/cover/hook",
+   "claim": "impact",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/cover/hook",
+   "claim": "exploitation",
+   "source_id": "S1",
+   "fragment_ids": [
+    "E2",
+    "E3"
+   ],
+   "support_id": null,
+   "marker": 1
+  },
+  {
+   "field": "/cover/scene_lines/0",
+   "claim": "impact",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/cover/scene_lines/0",
+   "claim": "exploitation",
+   "source_id": "S1",
+   "fragment_ids": [
+    "E2",
+    "E3"
+   ],
+   "support_id": null,
+   "marker": 1
+  },
+  {
+   "field": "/cover/scene_lines/1",
+   "claim": "impact",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/cover/scene_lines/1",
+   "claim": "exploitation",
+   "source_id": "S1",
+   "fragment_ids": [
+    "E2",
+    "E3"
+   ],
+   "support_id": null,
+   "marker": 1
+  },
+  {
+   "field": "/cover/scene_lines/2",
+   "claim": "impact",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/cover/scene_lines/2",
+   "claim": "exploitation",
+   "source_id": "S1",
+   "fragment_ids": [
+    "E2",
+    "E3"
+   ],
+   "support_id": null,
+   "marker": 1
+  },
+  {
+   "field": "/key_facts/cve",
+   "claim": "cve_identity",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E7"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/key_facts/product",
+   "claim": "product_context",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E5"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/key_facts/fixed_in/0",
+   "claim": "fix",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E6",
+    "E9"
+   ],
+   "support_id": "AR1",
+   "marker": 2
+  },
+  {
+   "field": "/key_facts/fixed_in/1",
+   "claim": "fix",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E6",
+    "E9"
+   ],
+   "support_id": "AR2",
+   "marker": 2
+  },
+  {
+   "field": "/key_facts/fixed_in/2",
+   "claim": "fix",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E6",
+    "E9"
+   ],
+   "support_id": "AR3",
+   "marker": 2
+  },
+  {
+   "field": "/affected_table/0/component",
+   "claim": "affected_versions",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E6",
+    "E9"
+   ],
+   "support_id": "AR1",
+   "marker": 2
+  },
+  {
+   "field": "/affected_table/0/component",
+   "claim": "product_context",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E5"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/affected_table/0/vulnerable",
+   "claim": "affected_versions",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E6",
+    "E9"
+   ],
+   "support_id": "AR1",
+   "marker": 2
+  },
+  {
+   "field": "/affected_table/0/fixed",
+   "claim": "fix",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E6",
+    "E9"
+   ],
+   "support_id": "AR1",
+   "marker": 2
+  },
+  {
+   "field": "/affected_table/1/component",
+   "claim": "affected_versions",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E6",
+    "E9"
+   ],
+   "support_id": "AR2",
+   "marker": 2
+  },
+  {
+   "field": "/affected_table/1/component",
+   "claim": "product_context",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E5"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/affected_table/1/vulnerable",
+   "claim": "affected_versions",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E6",
+    "E9"
+   ],
+   "support_id": "AR2",
+   "marker": 2
+  },
+  {
+   "field": "/affected_table/1/fixed",
+   "claim": "fix",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E6",
+    "E9"
+   ],
+   "support_id": "AR2",
+   "marker": 2
+  },
+  {
+   "field": "/affected_table/2/component",
+   "claim": "affected_versions",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E6",
+    "E9"
+   ],
+   "support_id": "AR3",
+   "marker": 2
+  },
+  {
+   "field": "/affected_table/2/component",
+   "claim": "product_context",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E5"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/affected_table/2/vulnerable",
+   "claim": "affected_versions",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E6",
+    "E9"
+   ],
+   "support_id": "AR3",
+   "marker": 2
+  },
+  {
+   "field": "/affected_table/2/fixed",
+   "claim": "fix",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E6",
+    "E9"
+   ],
+   "support_id": "AR3",
+   "marker": 2
+  },
+  {
+   "field": "/key_facts/status",
+   "claim": "exploitation",
+   "source_id": "S1",
+   "fragment_ids": [
+    "E1",
+    "E2",
+    "E3",
+    "E4"
+   ],
+   "support_id": null,
+   "marker": 1
+  }
+ ]
+}

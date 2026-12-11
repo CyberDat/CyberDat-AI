@@ -1,10 +1,13 @@
 # Content Agent C2 worker (PC side)
 
-Implements the PC part of `docs/content-agent-c2/WORK-SPLIT.md` against contract commit
-`ae67f893a28b3085c3dbc72fa33b9e437d852617` (protocol 2.1, facts policy c2-facts/5, caps c2-caps/2, prompts c2-prompts/1,
-vendor domains c2-vendor-domains/2). A VPS that offers only protocol 2.0 / c2-facts/4 is refused (fail closed; `serve` keeps
-running and prints `WAITING` until the VPS offers 2.1); the prompt text is revision 3 under the wire value c2-prompts/1, which
-is a const of the contract.
+Implements the PC part of `docs/content-agent-c2/WORK-SPLIT-v3.md` against contract commit
+`bf540272c1c20e094d8923f37c9ec7536e9f833b`: protocol 2.2, document 3 (`ARTICLE-v3.md`), facts policy c2-facts/6, caps
+c2-caps/2, approved product context c2-context/1, style c2-style/1, prompts c2-prompts/1 (text revision 6). The worker
+negotiates exactly this tuple before any claim: a VPS that offers another protocol, facts policy, context, document or caps
+revision (also a VPS that offers 2.1 and 2.2 together) is treated as 426 `UNSUPPORTED_PROTOCOL`, nothing is claimed and
+`serve` keeps running and prints `WAITING`. Historical 2.1 jobs/results keep their own schemas and validators
+(`validate_job_21`, `validate_result_21`, `Schemas(revision='2.1')`) and are regression-tested; the worker never sends a
+document 3 result for a 2.1 lease.
 The vendor host allowlist and the Microsoft JSON adapter are VPS enrichment (per-environment configuration); the worker does
 not fetch anything and does not re-apply the host list (the contract's own explained cycle uses `example.invalid`).
 Not connected to any VPS. The staging profile exists but needs owner-provisioned credentials (below).
@@ -14,9 +17,12 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | Path | Purpose |
 |---|---|
 | `c2worker/jsonutil.py` | strict JSON (no BOM, duplicate names, NaN, surrogates, depth > 32), RFC 8785 JCS, hashes |
-| `c2worker/schemas.py` | local draft 2020-12 registry, asserted formats, schema files pinned to the contract commit (`contract-pin.json`) |
+| `c2worker/schemas.py` | local draft 2020-12 registry, asserted formats; the 2.1 root files, the v2.2 schemas and the approved context records are pinned byte-exactly (LF) to the contract commit (`contract-pin.json`, 50 files) |
+| `c2worker/contexts.py` | c2-context/1: registry, annotations and records of the approved product notes; verifies the frozen context source (raw and JCS hashes, release commit on the pinned allowlist, fragment texts, field map, name-fact locations) |
+| `c2worker/document3.py` | independent document 3 validator in the contract's check order and codes (structure, citations [n], key facts, literal version table, roles and context scope of every attribution, c2-facts/6 bindings, style) |
+| `c2worker/article.py`, `prompts3.py` | document 3 generation: plan (lead) -> draft (body + lead fixes) -> verify (fixes), on one model; code builds key facts, the version table, source numbers, [n] markers, attributions and bindings; per-field findings with concrete causes; a verify replacement that adds a finding is reverted; the final document is checked whole |
 | `c2worker/facts.py` | c2-facts/5 scanner (Unicode 15.1; list prefixes `- `, `* `, `N. ` are syntax, replaced by a same-length sentinel before the NFC comparison copy with code-point map; ASCII folding; longest ledger alias first, no glued names, then chains, caps, markers); builds fact bindings |
-| `c2worker/validate.py` | job checks (hashes, ledger re-verification, fragment-only ledger, reference links, brief target = scope target, gate) and result checks (model policy, provenance, credentials, facts, references, format and sections of the brief, attributions) |
+| `c2worker/validate.py` | 2.2 job/result checks (support units, context, document 3, provenance, credentials) and the historical 2.1 job checks (hashes, ledger re-verification, fragment-only ledger, reference links, brief target = scope target, gate) and result checks (model policy, provenance, credentials, facts, references, format and sections of the brief, attributions) |
 | `c2worker/attribution.py` | v2.1 claim attribution built by code: exploitation -> CISA KEV, affected versions / fix / workaround -> received vendor bulletin, description -> NVD or bulletin; every entry cites a passage that states its claim (the same lexical explicit-passage test as the VPS, "locator text"; a KEV record without such a passage supports no exploitation sentence); news_explained needs what_happened / who_is_affected / what_to_do entries; a lexical guard (not semantic entailment), failures are `EVIDENCE_INSUFFICIENT` on the wire |
 | `c2worker/transport.py` | outbound HTTPS client for the five routes: exact origin, no proxy/redirect, TLS >= 1.2, retries, 429/503 Retry-After, 20/min |
 | `c2worker/ollama.py` | loopback-only Ollama (127.0.0.1:11434), structured JSON via `format`, no pull, one model in VRAM |
@@ -27,18 +33,26 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `c2worker/stepapi.py` | step mode for n8n: local HTTP API on 127.0.0.1 (status, claim, generate, verify, submit, fail) over the same phases; state in the spool |
 | `c2worker/storage.py`, `vault.py` | owner-only ACL, DPAPI-encrypted spool and 30-day journal, Windows Credential Manager (read only) |
 | `c2mock/server.py` | local mock of the VPS routes (127.0.0.1) for tests |
-| `tests/` | contract vectors, full cycle, resilience, checker behaviour (`python -X utf8 -B -m unittest discover -s tests`) |
+| `tests/` | v2.2 schema + policy vectors, both 2.2 cycles, context negatives, historical 2.1 vectors (incl. 290 facts vectors), full cycle against the mock, resilience, step API (`python -X utf8 -B -m unittest discover -s tests`) |
 | `e2e/` | synthetic v2.1 cards (five base, five long-name) and the end-to-end runner with real Ollama: `run_e2e.py <out> [base\|facts4\|spec.json] [frozen-input.json ...]`; a local card spec (for example pilot evidence plus synthetic bulletin fixtures) builds news_explained / news_brief jobs (outputs only outside the repository) |
 | `tools/diff_vps_php.py` | differential check against the VPS PHP checker (run in the pinned offline PHP image) |
+| `tools/xcheck_contract_v3.py` | worker vs the contract's reference implementation: 106 policy vectors, both cycles, seeded mutation fuzz (run on an LF checkout; CI) |
+| `tools/dump_vps21_inputs.php`, `e2e/fixtures/` | offline dump of the vps-21 parser/scope/ledger path for the three saved bulletins (Drupal, Vates, MSRC RSS) |
+| `e2e/bench3.py`, `run_bench3.py`, `render3.py` | document 3 benchmark with real Ollama on those fixtures (hand-made, labelled synthetic support and context sources): time per call, local result check, JSON + text view (outputs only outside the repository) |
 | `n8n/content-c2.workflow.json`, `n8n/README.md` | n8n scenario (import) and the owner's instructions (Russian) |
 | `e2e/n8n_harness.py` | test bench for the n8n scenario: mock VPS with a control port + worker in step mode |
 
 ## Chosen behaviour (where the contract leaves a choice to the worker)
 
 * **Unsupported fact or name in the final text:** no regeneration. PROTOCOL-v2 s.7 allows only plan/draft/verify plus one
-  fallback restart, and a fact problem is not a fallback reason. The deterministic checker runs after the draft call and its
-  findings go into the verify call (the in-pipeline correction). If the verified text still fails: `fail` with
-  `LOCAL_FACT_CHECK_FAILED` (non-retryable, human review). Nothing invalid is ever sent with `complete`.
+  fallback restart, and a fact problem is not a fallback reason. The deterministic checker runs after the plan call (lead
+  findings go into the draft call as lead fixes) and after the draft call (findings go into the verify call). A verify
+  replacement that adds a finding to a field is reverted to the checked earlier text. If the final text still fails: `fail`
+  with `LOCAL_FACT_CHECK_FAILED` (non-retryable, human review). Nothing invalid is ever sent with `complete`.
+* **Stricter than the contract (own output only):** quotation marks, URLs and code fences are `ACTIVE_CONTENT` (since 2.0);
+  a sentence that calls a fixed version affected (no before / prior to / < in front of it) fails the job
+  (`LOCAL_VERSION_ROLE` in the local log, `LOCAL_FACT_CHECK_FAILED` on the wire). The cross-check tool shows that without the
+  first rule the worker equals the reference implementation on every fuzz case.
 * **Restart during generation (no saved result):** the job is not resumed or regenerated. The worker reports the job id in
   `status`, waits until the server-side lease expires and is recovered (that attempt counts), then claims normally.
 * **Lost ack:** the saved complete/fail body is resent byte-identically (same request_id, submission_id) until an ack or a

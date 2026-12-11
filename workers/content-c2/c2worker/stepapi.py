@@ -20,6 +20,7 @@ import hmac
 import http.server
 import json
 import logging
+import re
 import threading
 import time
 
@@ -64,7 +65,7 @@ EXPLAIN = {
     'VPS_UNREACHABLE': 'VPS не ответил; результат сохранён в spool, запустите сценарий снова — уйдёт тот же запрос',
     'LOCAL_AUTH_REQUIRED': 'неверный локальный ключ в учётных данных n8n',
     'HOST_OR_ORIGIN_REFUSED': 'запрос не с разрешённого адреса',
-    'VPS_UNSUPPORTED_PROTOCOL': 'VPS не предлагает протокол 2.1 с c2-facts/5 (426); worker ничего не берёт, пока на VPS не установлена версия того же контракта',
+    'VPS_UNSUPPORTED_PROTOCOL': 'VPS не предлагает протокол 2.2 с c2-facts/6, c2-context/1, document/3 (426 или другой набор версий); worker ничего не берёт, пока на VPS не установлена версия того же контракта',
 }
 
 
@@ -86,10 +87,11 @@ def with_message(out):
 
 
 def _codes(pairs):
-    """[(field, code)] -> {code: count}; field names and codes only, never text."""
+    """[(field, finding)] -> {field pattern: count}. Field paths only (indices folded to *), never finding text."""
     out = {}
-    for _field, code in pairs or []:
-        out[code] = out.get(code, 0) + 1
+    for field, _finding in pairs or []:
+        key = re.sub(r'/[0-9]+(?=/|$)', '/*', str(field))
+        out[key] = out.get(key, 0) + 1
     return dict(sorted(out.items()))
 
 
@@ -296,14 +298,14 @@ class StepRunner:
         ms = int((time.monotonic() - t0) * 1000)
         if out[0] == 'generated':
             doc, prov, diag = out[1]
-            rec['generated'] = {'doc': doc, 'prov': prov, 'diag': {k: [list(x) for x in v] for k, v in diag.items()}}
+            rec['generated'] = {'doc': doc, 'prov': prov, 'diag': json.loads(json.dumps(diag))}
             rec['generation'] = {'status': 'generated', 'duration_ms': ms, 'model': prov['model'],
                                  'fallback_reason': prov['fallback_reason'], 'calls': len(prov['calls']),
                                  'tokens': prov['tokens'], 'fact_bindings': len(doc['fact_bindings']),
-                                 'sources_used': len(doc['sources']), 'sections': len(doc['sections']),
+                                 'sources_used': len(doc['sources']), 'attack_steps': len(doc['attack_steps']),
                                  'codes_after_draft': _codes(diag.get('after_draft')), 'codes_final': {}}
             rec['state'] = 'generated'
-            rec['title'] = doc['title']     # for the notification only; not part of any step summary
+            rec['title'] = doc['headline_hook']     # for the notification only; not part of any step summary
         else:
             body = out[1]
             fail = self.w.last_failure
@@ -332,7 +334,8 @@ class StepRunner:
         ledger = job['input']['evidence_snapshot']['fact_ledger']
         if route == 'complete':
             v = {'verdict': 'PASS', 'code': None, 'stage': 'verify', 'fact_bindings': len(g['doc']['fact_bindings']),
-                 'ledger_facts': len(ledger), 'checks': ['schema', 'input_hash', 'facts c2-facts/5', 'caps c2-caps/2',
+                 'ledger_facts': len(ledger), 'checks': ['schema', 'input_hash', 'facts c2-facts/6', 'caps c2-caps/2',
+                                                         'document/3', 'context c2-context/1', 'citations', 'style c2-style/1',
                                                          'provenance', 'credentials', 'active_content']}
         else:
             v = {'verdict': 'FAIL', 'code': req['failure']['code'], 'stage': 'verify', 'ledger_facts': len(ledger)}

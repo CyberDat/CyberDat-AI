@@ -1,0 +1,56 @@
+Unauthenticated attackers can take over XCP-ng nodes via Xen Orchestra
+======================================================================
+
+An authorization flaw allows authentication bypass and root access to managed nodes. Update your Xen Orchestra installation [2].
+
+In 30 seconds
+- An attacker can bypass authentication to execute code and take over XCP-ng nodes as root [2].
+- Affected versions: before 6.9.2 (stable) and 6.10.1 (latest) [2].
+- Update your Xen Orchestra installation to version 6.10.1 or 6.9.2 [2].
+
+What happened
+An attacker can bypass authentication and perform actions with admin privilege. This happens because the software accepts a login token in the form of an empty object. Such a compromise can lead to arbitrary code execution on managed pools and a root takeover of an XCP-ng node [2].
+
+The flaw is exploited. CISA added the vulnerability to the Known Exploited Vulnerabilities catalog on 2026-12-04. This authorization vulnerability lets an unauthenticated attacker access protected information over a network [1].
+
+The developers released fixes on 2026-11-10. Update your Xen Orchestra installation to version 6.10.1 on the latest channel or 6.9.2 on the stable channel. If you installed your Xen Orchestra from source, update to the latest master [2].
+
+How the attack works
+1. Acceptance of empty login token. The software accepts a login token in the form of an empty object [2].
+2. Authentication bypass. An adversary bypasses authentication to perform actions with admin privilege [2].
+3. Root takeover of nodes. The compromise leads to arbitrary code execution on managed pools and a root takeover of an XCP-ng node [2].
+
+Affected and fixed versions
+| Component | Vulnerable | Fixed |
+| Xen Orchestra | before 6.9.2 (stable) and 6.10.1 (latest) | 6.10.1 and Xen Orchestra 6.9.2 |
+| xo-server | xo-server: version 5.213.1 (latest channel) | 5.213.1 |
+
+How to check
+- Read the xo-server version and the xo-web version on the About page [3].
+- Check that the software is reachable only from a management network or VPN [3].
+
+What to do
+[ ] Update your Xen Orchestra installation to version 6.10.1 on the latest channel or 6.9.2 on the stable channel [2].
+[ ] Update to the latest master if you installed your Xen Orchestra from source [2].
+
+What the sources do not say
+- The sources do not say how many deployments were attacked [1][2].
+- The sources do not say whether the Xen Orchestra Appliance needs a separate update [2].
+
+Fact card
+  CVE: CVE-2026-133469
+  Status: known_exploited
+  Product: Xen Orchestra
+  Impact: Root takeover of XCP-ng nodes
+  Fixed in: 6.10.1 and Xen Orchestra 6.9.2, 5.213.1
+  CWE: not supplied by the frozen sources
+
+About Xen Orchestra
+Xen Orchestra is a web-based management console for an XCP-ng host and a Citrix Hypervisor host, developed by Vates. Whoever controls the console controls every host and VM it manages [3].
+
+Cover (text only): Root takeover of XCP-ng nodes | Bypass authentication / Execute arbitrary code / Gain root access | template versions
+
+Sources
+[1] CISA KEV (cisa_kev) https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+[2] Vates (vendor_advisory) https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/
+[3] CyberDat owner-approved context: xen-orchestra (record 1, local reference)

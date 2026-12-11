@@ -1,10 +1,11 @@
 """Lease, heartbeat, retries, restart with spool, lost ack, pause/drain, 429/503, revoke/401, storage and journal."""
 import copy
+import json
 import os
 import time
 import unittest
 
-from helpers import SCANNER, SCHEMAS, WINDOWS, Env, FakeOllama, cycle_input, make_store, run_until_stop
+from helpers import CONTEXTS, CYCLE, DOC, SCANNER, SCHEMAS, WINDOWS, Env, FakeOllama, cycle_input, doc_with, make_store, plain, run_until_stop
 
 from c2worker import storage, validate
 from c2worker.transport import ApiError, AuthFailure, Transport, TransportError
@@ -96,14 +97,26 @@ class Lease(unittest.TestCase):
             env.close()
 
     def test_unsupported_fact_is_never_completed(self):
-        env = Env(ollama=FakeOllama(verify_text={'summary': 'Northstar Labs released VectorGate version 1.3 to 13 deployments.'}))
+        # the plan call writes a value that is not in the evidence and the verify call does not repair it
+        env = Env(ollama=FakeOllama(doc=doc_with(headline_hook='Northstar Labs released version 9.9.9 to 13 deployments')))
         try:
             run_until_stop(env.worker)
             j = env.mock.jobs[1]
             self.assertEqual(j['versions'], [])
             self.assertEqual((j['fails'], j['disposition']), (['LOCAL_FACT_CHECK_FAILED'], 'needs_human_review'))
-            # the draft-stage findings were handed to the verify call
             self.assertEqual([c[1] for c in env.ollama.calls], ['plan', 'draft', 'verify'])
+        finally:
+            env.close()
+
+    def test_verify_replacement_that_adds_a_finding_is_reverted(self):
+        bad = 'Northstar Labs released version 9.9.9 to 13 deployments.'
+        env = Env(ollama=FakeOllama(verify_text={'/dek': bad}))
+        try:
+            run_until_stop(env.worker)
+            j = env.mock.jobs[1]
+            self.assertEqual(len(j['versions']), 1)
+            self.assertNotIn('9.9.9', json.dumps(j['versions'][0]['document']))
+            self.assertEqual(plain(j['versions'][0]['document']['dek']), plain(DOC['dek']))
         finally:
             env.close()
 
@@ -313,11 +326,27 @@ class Credentials(unittest.TestCase):
         finally:
             env.close()
 
-    def test_credential_like_result_is_rejected_locally(self):
-        env = Env(ollama=FakeOllama(verify_text={'uncertainties': 'Further analysis requires evidence. Bearer ' + 'x' * 20}))
+    def test_credential_like_model_text_never_reaches_the_vps(self):
+        secret_like = 'Bearer ' + 'x' * 24
+        env = Env(ollama=FakeOllama(verify_text={'/about_product': plain(DOC['about_product']) + ' ' + secret_like + '.'}))
         try:
             run_until_stop(env.worker)
-            self.assertEqual(env.mock.jobs[1]['fails'], ['LOCAL_CREDENTIAL_CHECK_FAILED'])
+            sent = json.dumps([v['result'] for v in env.mock.jobs[1]['versions']])
+            self.assertNotIn(secret_like, sent)
+        finally:
+            env.close()
+
+    def test_credential_like_result_is_rejected_locally(self):
+        # a result that contains the live worker token or a bearer string is never sent: fail LOCAL_CREDENTIAL_CHECK_FAILED
+        env = Env()
+        try:
+            job = copy.deepcopy(CYCLE['claim_response']['job'])
+            result = copy.deepcopy(CYCLE['complete']['result'])
+            for leak in (env.token, 'Bearer ' + 'x' * 24):
+                doc = copy.deepcopy(result['document'])
+                doc['about_product'] = doc['about_product'] + ' ' + leak
+                route, body = env.worker.local_checks(job, env.worker.identity_of(job), doc, result['provenance'], {})
+                self.assertEqual((route, body['failure']['code']), ('fail', 'LOCAL_CREDENTIAL_CHECK_FAILED'))
         finally:
             env.close()
 
@@ -375,17 +404,16 @@ class Storage(unittest.TestCase):
 
 class Validation(unittest.TestCase):
     def test_changed_snapshot_is_input_changed(self):
-        job = {'schema': 'cyberdat-content-job/2.1', 'protocol': '2.1', 'input': cycle_input(), 'input_sha256': '',
-               'lease': {'lease_id': '00000000-0000-4000-8000-000000000003', 'lease_token': '0' * 64, 'attempt': 1,
-                         'issued_at': '2026-11-28T15:00:00Z', 'expires_at': '2026-11-28T15:03:00Z',
-                         'attempt_deadline': '2026-11-28T15:15:00Z', 'heartbeat_seconds': 45}}
         from c2worker.jsonutil import sha256_jcs
+        job = copy.deepcopy(CYCLE['claim_response']['job'])
+        self.assertTrue(validate.validate_job(job, SCHEMAS, SCANNER, CONTEXTS))
         bad = copy.deepcopy(job)
-        bad['input']['evidence_snapshot']['fact_ledger'][4]['locations'][0]['end'] = 91  # ledger no longer matches text
+        loc = bad['input']['evidence_snapshot']['fact_ledger'][0]['locations'][0]
+        loc['end'] -= 1   # the ledger no longer matches the frozen text; hashes recomputed so only the content is wrong
         bad['input']['evidence_sha256'] = sha256_jcs(bad['input']['evidence_snapshot'])
         bad['input_sha256'] = sha256_jcs(bad['input'])
         with self.assertRaises(validate.Invalid) as cm:
-            validate.validate_job(bad, SCHEMAS, SCANNER)
+            validate.validate_job(bad, SCHEMAS, SCANNER, CONTEXTS)
         self.assertEqual(cm.exception.code, 'INPUT_CHANGED')
 
 

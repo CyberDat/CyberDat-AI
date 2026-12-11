@@ -1,7 +1,9 @@
 """Local draft 2020-12 schema registry with asserted formats. No $ref is ever fetched from the network.
 
-The schema files are read from the repository (schemas/content-agent-c2) and must be byte-identical (after CRLF->LF) to
-the contract commit pinned in contract-pin.json; otherwise the worker refuses to start.
+The contract files are read from the repository (schemas/content-agent-c2) and must be byte-identical (after CRLF->LF)
+to the contract commit pinned in contract-pin.json (all files: 2.1 root, v2.2/ and contexts/); otherwise the worker
+refuses to start. The worker speaks only protocol 2.2 (revision='2.2', the default). revision='2.1' loads the immutable
+historical root schemas for the old contract vectors only; it is never used on the wire.
 """
 import datetime
 import hashlib
@@ -15,7 +17,8 @@ from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 
 PIN = json.loads(Path(__file__).with_name('contract-pin.json').read_text(encoding='utf-8'))
-BASE = 'https://cyberdat.eu/schemas/content-agent-c2/'
+BASE_ROOT = 'https://cyberdat.eu/schemas/content-agent-c2/'
+BASES = {'2.1': BASE_ROOT, '2.2': BASE_ROOT + 'v2.2/'}
 
 
 class ContractMismatch(Exception):
@@ -26,10 +29,15 @@ def default_schema_dir():
     return Path(__file__).resolve().parents[3] / 'schemas' / 'content-agent-c2'
 
 
-def verify_pin(schema_dir):
+def read_lf(path):
+    """Contract file bytes as pinned (a Windows checkout may have CRLF; the contract blobs are LF)."""
+    return Path(path).read_bytes().replace(b'\r\n', b'\n')
+
+
+def verify_pin(root):
     for name, digest in PIN['files'].items():
-        data = Path(schema_dir, name).read_bytes().replace(b'\r\n', b'\n')
-        if hashlib.sha256(data).hexdigest() != digest:
+        p = Path(root, name)
+        if not p.is_file() or hashlib.sha256(read_lf(p)).hexdigest() != digest:
             raise ContractMismatch(name)
 
 
@@ -76,10 +84,15 @@ def _uuid(value):
 
 
 class Schemas:
-    def __init__(self, schema_dir=None, check_pin=True):
-        self.dir = Path(schema_dir or default_schema_dir())
+    """root: schemas/content-agent-c2 (pinned contract root). dir: the schema directory of `revision`."""
+
+    def __init__(self, schema_dir=None, check_pin=True, revision='2.2'):
+        self.root = Path(schema_dir or default_schema_dir())
         if check_pin:
-            verify_pin(self.dir)
+            verify_pin(self.root)
+        self.revision = revision
+        self.base = BASES[revision]
+        self.dir = self.root / 'v2.2' if revision == '2.2' else self.root
         self.docs = {}
         resources = []
         for p in sorted(self.dir.glob('*.schema.json')):
@@ -93,7 +106,7 @@ class Schemas:
     def validator(self, ref):
         """ref: 'job.schema.json' or 'claim.schema.json#/$defs/request'."""
         name, _, frag = ref.partition('#')
-        schema = {'$ref': BASE + name + ('#' + frag if frag else '')}
+        schema = {'$ref': self.base + name + ('#' + frag if frag else '')}
         return jsonschema.Draft202012Validator(schema, registry=self.registry, format_checker=_FC)
 
     def is_valid(self, ref, instance):

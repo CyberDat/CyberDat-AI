@@ -1,0 +1,1500 @@
+{
+ "note": "Offline output of the VPS branch feat/content-agent-c2-vps-21 @ 78a5f08 (parser -> scope -> ledger -> CDCA_C2_Input::build) for tests/content-c2-bulletin-freeze.test.php targets: real saved Drupal/Vates advisory HTML (manifest hashes checked, extracted text equal to the original parser output) and the literal stored MSRC RSS case. The CISA KEV records, CVE metadata and job/queue fields are the synthetic ones of that test. No database, freeze, claim, network or generation. Produced by tools/dump_vps21_inputs.php.",
+ "vps_commit": "78a5f08e8960719100d881dee9ae4fca8e698b42",
+ "inputs": {
+  "drupal": {
+   "brief": {
+    "allowed_format": "news_explained",
+    "article_type": "news",
+    "derived_from_schema": "cyberdat-content-brief/2",
+    "editorial_guidance": [
+     "Establish what happened and source/event dates.",
+     "Distinguish allegations, statements from vendors and confirmed facts.",
+     "Explain the supplied issue in plain language.",
+     "Use only the supplied evidence; do not browse or execute anything.",
+     "Attribute known exploitation only to the supplied CISA KEV record.",
+     "Attribute affected versions, fixes and any workaround only to retrieved bulletins from vendors.",
+     "Attribute the vulnerability description only to supplied NVD records or retrieved bulletins from vendors.",
+     "Label the hypothetical scenario as an illustration and add no new facts."
+    ],
+    "gate": {
+     "generation_allowed": true,
+     "human_review_required": true,
+     "scope_approved": true
+    },
+    "language": "en",
+    "policy": {
+     "illustration_enabled": false,
+     "no_automatic_publication": true,
+     "no_browsing": true,
+     "no_execution": true,
+     "no_new_facts": true,
+     "no_quotes": true,
+     "no_tools": true
+    },
+    "required_sections": [
+     "what_happened",
+     "in_practice",
+     "who_is_affected",
+     "what_to_do",
+     "uncertainties"
+    ],
+    "schema": "cyberdat-content-worker-brief/2.1",
+    "subject": "CVE-2026-136716",
+    "target": {
+     "cve": "CVE-2026-136716",
+     "product": "Core",
+     "vendor": "Drupal"
+    }
+   },
+   "evidence_sha256": "d857407b76b107315c57a81e7c57f5f08b85b7243e1279092f75c86021c0cf4f",
+   "evidence_snapshot": {
+    "caps_revision": "c2-caps/2",
+    "created_at": "2026-12-07T17:00:00Z",
+    "fact_ledger": [
+     {
+      "aliases": [
+       "Drupal"
+      ],
+      "canonical": "drupal",
+      "id": "F1",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 6,
+        "pointer": "/sources/0/fragments/0/text",
+        "source_id": "S1",
+        "start": 0
+       },
+       {
+        "end": 6,
+        "pointer": "/sources/0/fragments/1/text",
+        "source_id": "S1",
+        "start": 0
+       },
+       {
+        "end": 6,
+        "pointer": "/sources/1/fragments/0/text",
+        "source_id": "S2",
+        "start": 0
+       }
+      ],
+      "name_type": "company"
+     },
+     {
+      "aliases": [
+       "Drupal Core",
+       "Drupal core"
+      ],
+      "canonical": "drupal core",
+      "id": "F2",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 11,
+        "pointer": "/sources/0/fragments/0/text",
+        "source_id": "S1",
+        "start": 0
+       },
+       {
+        "end": 11,
+        "pointer": "/sources/0/fragments/1/text",
+        "source_id": "S1",
+        "start": 0
+       },
+       {
+        "end": 11,
+        "pointer": "/sources/1/fragments/0/text",
+        "source_id": "S2",
+        "start": 0
+       }
+      ],
+      "name_type": "product"
+     },
+     {
+      "aliases": [
+       "Known Exploited Vulnerabilities"
+      ],
+      "canonical": "known exploited vulnerabilities",
+      "id": "F3",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 44,
+        "pointer": "/sources/0/fragments/2/text",
+        "source_id": "S1",
+        "start": 13
+       }
+      ],
+      "name_type": "product"
+     },
+     {
+      "aliases": [
+       "Drupal Steward"
+      ],
+      "canonical": "drupal steward",
+      "id": "F4",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 1041,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 1027
+       },
+       {
+        "end": 1129,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 1115
+       },
+       {
+        "end": 1174,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 1160
+       }
+      ],
+      "name_type": "product"
+     },
+     {
+      "aliases": [
+       "11.4",
+       "11.4.0"
+      ],
+      "canonical": "11.4",
+      "id": "F5",
+      "kind": "version",
+      "locations": [
+       {
+        "end": 60,
+        "pointer": "/sources/1/fragments/4/text",
+        "source_id": "S2",
+        "start": 56
+       },
+       {
+        "end": 42,
+        "pointer": "/sources/1/fragments/1/text",
+        "source_id": "S2",
+        "start": 36
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "11.3"
+      ],
+      "canonical": "11.3",
+      "id": "F6",
+      "kind": "version",
+      "locations": [
+       {
+        "end": 112,
+        "pointer": "/sources/1/fragments/4/text",
+        "source_id": "S2",
+        "start": 108
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "11.2"
+      ],
+      "canonical": "11.2",
+      "id": "F7",
+      "kind": "version",
+      "locations": [
+       {
+        "end": 153,
+        "pointer": "/sources/1/fragments/4/text",
+        "source_id": "S2",
+        "start": 149
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "10.6"
+      ],
+      "canonical": "10.6",
+      "id": "F8",
+      "kind": "version",
+      "locations": [
+       {
+        "end": 252,
+        "pointer": "/sources/1/fragments/4/text",
+        "source_id": "S2",
+        "start": 248
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "10.5"
+      ],
+      "canonical": "10.5",
+      "id": "F9",
+      "kind": "version",
+      "locations": [
+       {
+        "end": 293,
+        "pointer": "/sources/1/fragments/4/text",
+        "source_id": "S2",
+        "start": 289
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "2026-12-04"
+      ],
+      "canonical": "2026-12-04",
+      "id": "F10",
+      "kind": "date",
+      "locations": [
+       {
+        "end": 66,
+        "pointer": "/sources/0/fragments/2/text",
+        "source_id": "S1",
+        "start": 56
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "2026"
+      ],
+      "canonical": "year:2026",
+      "id": "F11",
+      "kind": "date",
+      "locations": [
+       {
+        "end": 60,
+        "pointer": "/sources/0/fragments/2/text",
+        "source_id": "S1",
+        "start": 56
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "CVE-2026-136716"
+      ],
+      "canonical": "CVE-2026-136716",
+      "id": "F12",
+      "kind": "cve",
+      "locations": [
+       {
+        "end": 25,
+        "pointer": "/sources/0/fragments/3/text",
+        "source_id": "S1",
+        "start": 10
+       },
+       {
+        "end": 15,
+        "pointer": "/sources/1/fragments/2/text",
+        "source_id": "S2",
+        "start": 0
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "10.6.23"
+      ],
+      "canonical": "10.6.23",
+      "id": "F13",
+      "kind": "version",
+      "locations": [
+       {
+        "end": 8,
+        "pointer": "/sources/1/fragments/1/text",
+        "source_id": "S2",
+        "start": 1
+       },
+       {
+        "end": 280,
+        "pointer": "/sources/1/fragments/4/text",
+        "source_id": "S2",
+        "start": 273
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "11.0.0"
+      ],
+      "canonical": "11.0",
+      "id": "F14",
+      "kind": "version",
+      "locations": [
+       {
+        "end": 21,
+        "pointer": "/sources/1/fragments/1/text",
+        "source_id": "S2",
+        "start": 15
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "11.3.23"
+      ],
+      "canonical": "11.3.23",
+      "id": "F15",
+      "kind": "version",
+      "locations": [
+       {
+        "end": 30,
+        "pointer": "/sources/1/fragments/1/text",
+        "source_id": "S2",
+        "start": 23
+       },
+       {
+        "end": 140,
+        "pointer": "/sources/1/fragments/4/text",
+        "source_id": "S2",
+        "start": 133
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "11.4.14"
+      ],
+      "canonical": "11.4.14",
+      "id": "F16",
+      "kind": "version",
+      "locations": [
+       {
+        "end": 51,
+        "pointer": "/sources/1/fragments/1/text",
+        "source_id": "S2",
+        "start": 44
+       },
+       {
+        "end": 88,
+        "pointer": "/sources/1/fragments/4/text",
+        "source_id": "S2",
+        "start": 81
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "1"
+      ],
+      "canonical": "1|scalar",
+      "id": "F17",
+      "kind": "number",
+      "locations": [
+       {
+        "end": 793,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 792
+       },
+       {
+        "end": 820,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 819
+       },
+       {
+        "end": 897,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 896
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "11"
+      ],
+      "canonical": "11|scalar",
+      "id": "F18",
+      "kind": "number",
+      "locations": [
+       {
+        "end": 37,
+        "pointer": "/sources/1/fragments/4/text",
+        "source_id": "S2",
+        "start": 35
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "10"
+      ],
+      "canonical": "10|scalar",
+      "id": "F19",
+      "kind": "number",
+      "locations": [
+       {
+        "end": 229,
+        "pointer": "/sources/1/fragments/4/text",
+        "source_id": "S2",
+        "start": 227
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "8"
+      ],
+      "canonical": "8|scalar",
+      "id": "F20",
+      "kind": "number",
+      "locations": [
+       {
+        "end": 567,
+        "pointer": "/sources/1/fragments/4/text",
+        "source_id": "S2",
+        "start": 566
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "9"
+      ],
+      "canonical": "9|scalar",
+      "id": "F21",
+      "kind": "number",
+      "locations": [
+       {
+        "end": 580,
+        "pointer": "/sources/1/fragments/4/text",
+        "source_id": "S2",
+        "start": 579
+       }
+      ],
+      "name_type": null
+     }
+    ],
+    "facts_policy": "c2-facts/5",
+    "reference_links": [],
+    "schema": "cyberdat-content-evidence/2.1",
+    "scope": {
+     "audit_sha256": "45b956d4560060c5513e00e4f0d8fc8e2c9b1aab47c73b9ac36e127f643c9baa",
+     "policy": "c2-evidence-scope/1",
+     "target": {
+      "cve": "CVE-2026-136716",
+      "product": "Core",
+      "vendor": "Drupal"
+     }
+    },
+    "snapshot_id": "00000000-0000-4000-8000-000000000001",
+    "sources": [
+     {
+      "authors": [],
+      "content_level": "summary",
+      "content_sha256": "38bc064f4876176481bf06cf256d2eebe8c9a81ce06e8be5635aa9baa02d306d",
+      "content_truncated": false,
+      "fragments": [
+       {
+        "id": "E1",
+        "kind": "official_excerpt",
+        "locator": "research.payload.cisa_original.vulnerabilityName#cp=0:11",
+        "text": "Drupal Core",
+        "verification": "human_reviewed"
+       },
+       {
+        "id": "E2",
+        "kind": "official_excerpt",
+        "locator": "research.payload.cisa_original.shortDescription#cp=0:139",
+        "text": "Drupal Core contains an authorization vulnerability that allows an unauthenticated attacker to access protected information over a network.",
+        "verification": "human_reviewed"
+       },
+       {
+        "id": "E3",
+        "kind": "official_excerpt",
+        "locator": "research.payload.cisa_original.dateAdded#template=cisa-kev-catalog-added/1#cp=0:67",
+        "text": "Added to the Known Exploited Vulnerabilities catalog on 2026-12-04.",
+        "verification": "human_reviewed"
+       },
+       {
+        "id": "E4",
+        "kind": "cve_metadata",
+        "locator": "research.payload.cve_ids/assessment",
+        "text": "{\"cves\":[\"CVE-2026-136716\"]}",
+        "verification": "source_reported"
+       }
+      ],
+      "id": "S1",
+      "license_note": null,
+      "published_at": "2026-12-04T00:00:00Z",
+      "publisher": "CISA KEV",
+      "role": "cisa_kev",
+      "title": "Drupal Core vulnerability",
+      "updated_at": null,
+      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      "vendor_bulletin": null
+     },
+     {
+      "authors": [],
+      "content_level": "summary",
+      "content_sha256": "63d9cfca1f1f03e33942438c07a08d3f23239653b43abd0033a67b9446a81626",
+      "content_truncated": false,
+      "fragments": [
+       {
+        "id": "E5",
+        "kind": "official_excerpt",
+        "locator": "HTML:/html/body/div/div[1]/div[1]/div[2]#cp=0:11",
+        "text": "Drupal core",
+        "verification": "human_reviewed"
+       },
+       {
+        "id": "E6",
+        "kind": "official_excerpt",
+        "locator": "HTML:/html/body/div/div[1]/div[6]/div[2]#cp=0:51",
+        "text": "<10.6.23 || >= 11.0.0 <11.3.23 || >=11.4.0 <11.4.14",
+        "verification": "human_reviewed"
+       },
+       {
+        "id": "E7",
+        "kind": "official_excerpt",
+        "locator": "HTML:/html/body/div/div[1]/div[7]/div[2]#cp=0:15",
+        "text": "CVE-2026-136716",
+        "verification": "human_reviewed"
+       },
+       {
+        "id": "E8",
+        "kind": "official_excerpt",
+        "locator": "HTML:/html/body/div/div[1]/div[8]/div[2]#cp=0:1343",
+        "text": "Drupal core ships with an install.php file for installing Drupal core.\nIf you have already secured the installer, you are not vulnerable.\nSA-CORE-2026-017 recently fixed several vulnerabilities within the Drupal core installer. However, certain sites in unusual or incomplete install states remain vulnerable to site takeover following that advisory, including production sites. It is not apparent in the user interface if a site is in the affected vulnerable state, and sites that are already compromised may no longer be in the vulnerable state.\nThis is being exploited in the wild. Any site that left its installer remotely accessible following SA-CORE-2026-017 may still have been compromised.\nCheck your site logs for unauthorized access, especially unexpected changes to or by the user 1 account.\nEnsure the user 1 email address is set to something you control, and consider resetting user 1's password.\nIf it appears your site may have been compromised based on the above, review Your Drupal site got hacked. Now what?.\nDrupal Steward information:\nThis issue and SA-CORE-2026-017 are both being protected by Drupal Steward. Sites and platforms that use Drupal Steward's recommended mitigations are already protected from known attack vectors, but sites should upgrade in the near future in case additional attack vectors are discovered.",
+        "verification": "human_reviewed"
+       },
+       {
+        "id": "E9",
+        "kind": "official_excerpt",
+        "locator": "HTML:/html/body/div/div[1]/div[9]/div[2]#cp=0:611",
+        "text": "Install the latest version:\nDrupal 11\nIf you use Drupal 11.4.x, update to Drupal 11.4.14.\nIf you use Drupal 11.3.x, update to Drupal 11.3.23.\nDrupal 11.2.x and below are end-of-life and do not receive security coverage.\nDrupal 10\nIf you use Drupal 10.6.x, update to Drupal 10.6.23.\nDrupal 10.5.x and below are end-of-life and do not receive security coverage.\nRun update.php. An update hook must run to fix existing production sites in this state.\nStrongly recommended: Follow the instructions for securing the Drupal installer on all new and existing sites.\nDrupal 8 and Drupal 9 have both reached end-of-life.",
+        "verification": "human_reviewed"
+       }
+      ],
+      "id": "S2",
+      "license_note": null,
+      "published_at": null,
+      "publisher": "Drupal",
+      "role": "vendor_advisory",
+      "title": "Drupal core",
+      "updated_at": null,
+      "url": "https://www.drupal.org/sa-core-2026-019",
+      "vendor_bulletin": {
+       "advisory_id": "sa-core-2026-019",
+       "detector": {
+        "artifact_sha256": "05794e544b7a1185858afbae4d9d3945968c983f8dbaaafce16039f9fa226c8a",
+        "decision": "clear",
+        "engine_version": "1.0.5",
+        "finding_count": 0,
+        "rules_revision": "2026-11-14.1"
+       },
+       "domain_policy_revision": "c2-vendor-domains/2",
+       "extractor_revision": "c2-vendor-text/1",
+       "final_url": "https://www.drupal.org/sa-core-2026-019",
+       "response_sha256": "63d9cfca1f1f03e33942438c07a08d3f23239653b43abd0033a67b9446a81626",
+       "retrieved_at": "2026-12-08T05:38:40Z",
+       "text_sha256": "c1153f6b4def4541259956f951790f4e58e6d0e6be82ff8a0c25cf3a242f603e"
+      }
+     }
+    ]
+   },
+   "generation": {
+    "allowed_models": [
+     {
+      "digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+      "name": "gemma4:31b",
+      "priority": 1
+     },
+     {
+      "digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+      "name": "qwen3.8:27b",
+      "priority": 2
+     }
+    ],
+    "call_timeout_seconds": 90,
+    "max_calls": 6,
+    "parameters": {
+     "max_output_tokens": 2048,
+     "num_ctx": 16384,
+     "temperature": 0.3
+    },
+    "stages": [
+     "plan",
+     "draft",
+     "verify"
+    ],
+    "total_generation_seconds": 840
+   },
+   "job_id": 1,
+   "revision": 2
+  },
+  "vates": {
+   "brief": {
+    "allowed_format": "news_explained",
+    "article_type": "news",
+    "derived_from_schema": "cyberdat-content-brief/2",
+    "editorial_guidance": [
+     "Establish what happened and source/event dates.",
+     "Distinguish allegations, statements from vendors and confirmed facts.",
+     "Explain the supplied issue in plain language.",
+     "Use only the supplied evidence; do not browse or execute anything.",
+     "Attribute known exploitation only to the supplied CISA KEV record.",
+     "Attribute affected versions, fixes and any workaround only to retrieved bulletins from vendors.",
+     "Attribute the vulnerability description only to supplied NVD records or retrieved bulletins from vendors.",
+     "Label the hypothetical scenario as an illustration and add no new facts."
+    ],
+    "gate": {
+     "generation_allowed": true,
+     "human_review_required": true,
+     "scope_approved": true
+    },
+    "language": "en",
+    "policy": {
+     "illustration_enabled": false,
+     "no_automatic_publication": true,
+     "no_browsing": true,
+     "no_execution": true,
+     "no_new_facts": true,
+     "no_quotes": true,
+     "no_tools": true
+    },
+    "required_sections": [
+     "what_happened",
+     "in_practice",
+     "who_is_affected",
+     "what_to_do",
+     "uncertainties"
+    ],
+    "schema": "cyberdat-content-worker-brief/2.1",
+    "subject": "CVE-2026-133469",
+    "target": {
+     "cve": "CVE-2026-133469",
+     "product": "Xen Orchestra",
+     "vendor": "Vates"
+    }
+   },
+   "evidence_sha256": "8cdc2fd91043a1a09f231fc12c5310b3830f26268bf7746472325b61363a721a",
+   "evidence_snapshot": {
+    "caps_revision": "c2-caps/2",
+    "created_at": "2026-12-07T17:00:00Z",
+    "fact_ledger": [
+     {
+      "aliases": [
+       "Vates"
+      ],
+      "canonical": "vates",
+      "id": "F1",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 5,
+        "pointer": "/sources/0/fragments/0/text",
+        "source_id": "S1",
+        "start": 0
+       },
+       {
+        "end": 5,
+        "pointer": "/sources/0/fragments/1/text",
+        "source_id": "S1",
+        "start": 0
+       }
+      ],
+      "name_type": "company"
+     },
+     {
+      "aliases": [
+       "Xen Orchestra"
+      ],
+      "canonical": "xen orchestra",
+      "id": "F2",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 19,
+        "pointer": "/sources/0/fragments/0/text",
+        "source_id": "S1",
+        "start": 6
+       },
+       {
+        "end": 19,
+        "pointer": "/sources/0/fragments/1/text",
+        "source_id": "S1",
+        "start": 6
+       },
+       {
+        "end": 103,
+        "pointer": "/sources/1/fragments/1/text",
+        "source_id": "S2",
+        "start": 90
+       }
+      ],
+      "name_type": "product"
+     },
+     {
+      "aliases": [
+       "Known Exploited Vulnerabilities"
+      ],
+      "canonical": "known exploited vulnerabilities",
+      "id": "F3",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 44,
+        "pointer": "/sources/0/fragments/2/text",
+        "source_id": "S1",
+        "start": 13
+       }
+      ],
+      "name_type": "product"
+     },
+     {
+      "aliases": [
+       "XCP-ng"
+      ],
+      "canonical": "xcp-ng",
+      "id": "F4",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 186,
+        "pointer": "/sources/1/fragments/1/text",
+        "source_id": "S2",
+        "start": 180
+       }
+      ],
+      "name_type": "product"
+     },
+     {
+      "aliases": [
+       "Xen Orchestra Appliance"
+      ],
+      "canonical": "xen orchestra appliance",
+      "id": "F5",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 108,
+        "pointer": "/sources/1/fragments/2/text",
+        "source_id": "S2",
+        "start": 85
+       }
+      ],
+      "name_type": "product"
+     },
+     {
+      "aliases": [
+       "xo-server"
+      ],
+      "canonical": "xo-server",
+      "id": "F6",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 354,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 345
+       },
+       {
+        "end": 398,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 389
+       }
+      ],
+      "name_type": "product"
+     },
+     {
+      "aliases": [
+       "2026-12-04"
+      ],
+      "canonical": "2026-12-04",
+      "id": "F7",
+      "kind": "date",
+      "locations": [
+       {
+        "end": 66,
+        "pointer": "/sources/0/fragments/2/text",
+        "source_id": "S1",
+        "start": 56
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "2026"
+      ],
+      "canonical": "year:2026",
+      "id": "F8",
+      "kind": "date",
+      "locations": [
+       {
+        "end": 60,
+        "pointer": "/sources/0/fragments/2/text",
+        "source_id": "S1",
+        "start": 56
+       },
+       {
+        "end": 123,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 119
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "CVE-2026-133469"
+      ],
+      "canonical": "CVE-2026-133469",
+      "id": "F9",
+      "kind": "cve",
+      "locations": [
+       {
+        "end": 25,
+        "pointer": "/sources/0/fragments/3/text",
+        "source_id": "S1",
+        "start": 10
+       },
+       {
+        "end": 55,
+        "pointer": "/sources/1/fragments/0/text",
+        "source_id": "S2",
+        "start": 40
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "6.9.2"
+      ],
+      "canonical": "6.9.2",
+      "id": "F10",
+      "kind": "version",
+      "locations": [
+       {
+        "end": 44,
+        "pointer": "/sources/1/fragments/2/text",
+        "source_id": "S2",
+        "start": 39
+       },
+       {
+        "end": 183,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 178
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "6.10.1"
+      ],
+      "canonical": "6.10.1",
+      "id": "F11",
+      "kind": "version",
+      "locations": [
+       {
+        "end": 64,
+        "pointer": "/sources/1/fragments/2/text",
+        "source_id": "S2",
+        "start": 58
+       },
+       {
+        "end": 159,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 153
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "2026-11-10"
+      ],
+      "canonical": "2026-11-10",
+      "id": "F12",
+      "kind": "date",
+      "locations": [
+       {
+        "end": 129,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 119
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "5.213.1"
+      ],
+      "canonical": "5.213.1",
+      "id": "F13",
+      "kind": "version",
+      "locations": [
+       {
+        "end": 371,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 364
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "5.211.2"
+      ],
+      "canonical": "5.211.2",
+      "id": "F14",
+      "kind": "version",
+      "locations": [
+       {
+        "end": 415,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 408
+       }
+      ],
+      "name_type": null
+     }
+    ],
+    "facts_policy": "c2-facts/5",
+    "reference_links": [],
+    "schema": "cyberdat-content-evidence/2.1",
+    "scope": {
+     "audit_sha256": "0e164fbfe8e7a3ad0097b24c87f1d0fd2adcf95dd7323067314496205e8ead28",
+     "policy": "c2-evidence-scope/1",
+     "target": {
+      "cve": "CVE-2026-133469",
+      "product": "Xen Orchestra",
+      "vendor": "Vates"
+     }
+    },
+    "snapshot_id": "00000000-0000-4000-8000-000000000002",
+    "sources": [
+     {
+      "authors": [],
+      "content_level": "summary",
+      "content_sha256": "d6b5344fb335a64bc382274dbac2d25f3317552a32776fffcb6d18ac19194a40",
+      "content_truncated": false,
+      "fragments": [
+       {
+        "id": "E1",
+        "kind": "official_excerpt",
+        "locator": "research.payload.cisa_original.vulnerabilityName#cp=0:19",
+        "text": "Vates Xen Orchestra",
+        "verification": "human_reviewed"
+       },
+       {
+        "id": "E2",
+        "kind": "official_excerpt",
+        "locator": "research.payload.cisa_original.shortDescription#cp=0:147",
+        "text": "Vates Xen Orchestra contains an authorization vulnerability that allows an unauthenticated attacker to access protected information over a network.",
+        "verification": "human_reviewed"
+       },
+       {
+        "id": "E3",
+        "kind": "official_excerpt",
+        "locator": "research.payload.cisa_original.dateAdded#template=cisa-kev-catalog-added/1#cp=0:67",
+        "text": "Added to the Known Exploited Vulnerabilities catalog on 2026-12-04.",
+        "verification": "human_reviewed"
+       },
+       {
+        "id": "E4",
+        "kind": "cve_metadata",
+        "locator": "research.payload.cve_ids/assessment",
+        "text": "{\"cves\":[\"CVE-2026-133469\"]}",
+        "verification": "source_reported"
+       }
+      ],
+      "id": "S1",
+      "license_note": null,
+      "published_at": "2026-12-04T00:00:00Z",
+      "publisher": "CISA KEV",
+      "role": "cisa_kev",
+      "title": "Vates Xen Orchestra vulnerability",
+      "updated_at": null,
+      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      "vendor_bulletin": null
+     },
+     {
+      "authors": [],
+      "content_level": "summary",
+      "content_sha256": "2bd62ec3e03596e40a478225a826253287048ac9530fbc54bd840f42c9ec64ec",
+      "content_truncated": false,
+      "fragments": [
+       {
+        "id": "E5",
+        "kind": "official_excerpt",
+        "locator": "HTML:/html/body/article/div[2]/header/h1#cp=0:56",
+        "text": "VSA-2026-062: Empty-object login token (CVE-2026-133469)",
+        "verification": "human_reviewed"
+       },
+       {
+        "id": "E6",
+        "kind": "official_excerpt",
+        "locator": "HTML:/html/body/article/div[2]/h2[3]#cp=0:209",
+        "text": "Impact\nAn adversary can bypass authentication and perform actions with 'Admin' privilege. Xen Orchestra compromise can lead to arbitrary code execution on managed pools and a full XCP-ng node takeover as root.",
+        "verification": "human_reviewed"
+       },
+       {
+        "id": "E7",
+        "kind": "official_excerpt",
+        "locator": "HTML:/html/body/article/div[2]/h2[4]#cp=0:119",
+        "text": "Affected Versions\nXen Orchestra before 6.9.2 (stable) and 6.10.1 (latest): Affected.\nXen Orchestra Appliance: Affected.",
+        "verification": "human_reviewed"
+       },
+       {
+        "id": "E8",
+        "kind": "official_excerpt",
+        "locator": "HTML:/html/body/article/div[2]/h2[7]#cp=0:432",
+        "text": "Resolution\nIf Xen Orchestra was installed from source, it is strongly recommended to update to the latest master\nAs of 2026-11-10, Xen Orchestra version 6.10.1 and Xen Orchestra 6.9.2 has been updated and includes the fix for this issue. It is currently available on the latest channel and on stable channel.\nList of packages fixing this issue:\nxo-server: version 5.213.1 (latest channel)\nxo-server: version 5.211.2 (stable channel)",
+        "verification": "human_reviewed"
+       }
+      ],
+      "id": "S2",
+      "license_note": null,
+      "published_at": null,
+      "publisher": "Vates",
+      "role": "vendor_advisory",
+      "title": "VSA-2026-062: Empty-object login token (CVE-2026-133469)",
+      "updated_at": null,
+      "url": "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/",
+      "vendor_bulletin": {
+       "advisory_id": "vates-sa-2026-062",
+       "detector": {
+        "artifact_sha256": "05794e544b7a1185858afbae4d9d3945968c983f8dbaaafce16039f9fa226c8a",
+        "decision": "clear",
+        "engine_version": "1.0.5",
+        "finding_count": 0,
+        "rules_revision": "2026-11-14.1"
+       },
+       "domain_policy_revision": "c2-vendor-domains/2",
+       "extractor_revision": "c2-vendor-text/1",
+       "final_url": "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/",
+       "response_sha256": "2bd62ec3e03596e40a478225a826253287048ac9530fbc54bd840f42c9ec64ec",
+       "retrieved_at": "2026-12-08T05:38:41Z",
+       "text_sha256": "622809e847cb2336c6738a01b363f14b44627e695a2d309faf27c821ba6ade5e"
+      }
+     }
+    ]
+   },
+   "generation": {
+    "allowed_models": [
+     {
+      "digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+      "name": "gemma4:31b",
+      "priority": 1
+     },
+     {
+      "digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+      "name": "qwen3.8:27b",
+      "priority": 2
+     }
+    ],
+    "call_timeout_seconds": 90,
+    "max_calls": 6,
+    "parameters": {
+     "max_output_tokens": 2048,
+     "num_ctx": 16384,
+     "temperature": 0.3
+    },
+    "stages": [
+     "plan",
+     "draft",
+     "verify"
+    ],
+    "total_generation_seconds": 840
+   },
+   "job_id": 2,
+   "revision": 2
+  },
+  "msrc-rss": {
+   "brief": {
+    "allowed_format": "news_brief",
+    "article_type": "news",
+    "derived_from_schema": "cyberdat-content-brief/2",
+    "editorial_guidance": [
+     "Establish what happened and source/event dates.",
+     "Distinguish allegations, statements from vendors and confirmed facts.",
+     "Explain the supplied issue in plain language.",
+     "Use only the supplied evidence; do not browse or execute anything.",
+     "Attribute known exploitation only to the supplied CISA KEV record.",
+     "Attribute affected versions, fixes and any workaround only to retrieved bulletins from vendors.",
+     "Attribute the vulnerability description only to supplied NVD records or retrieved bulletins from vendors.",
+     "Label the hypothetical scenario as an illustration and add no new facts."
+    ],
+    "gate": {
+     "generation_allowed": true,
+     "human_review_required": true,
+     "scope_approved": true
+    },
+    "language": "en",
+    "policy": {
+     "illustration_enabled": false,
+     "no_automatic_publication": true,
+     "no_browsing": true,
+     "no_execution": true,
+     "no_new_facts": true,
+     "no_quotes": true,
+     "no_tools": true
+    },
+    "required_sections": [
+     "confirmed_facts",
+     "technical_analysis",
+     "recommendations",
+     "uncertainties"
+    ],
+    "schema": "cyberdat-content-worker-brief/2.1",
+    "subject": "CVE-2026-139934",
+    "target": {
+     "cve": "CVE-2026-139934",
+     "product": "Azure API Management",
+     "vendor": "Microsoft"
+    }
+   },
+   "evidence_sha256": "8e3937d2239c24ba8d637afa1b2700c6000fdaeee5fe50acd9f6ca04d97b4bbd",
+   "evidence_snapshot": {
+    "caps_revision": "c2-caps/2",
+    "created_at": "2026-12-07T17:00:00Z",
+    "fact_ledger": [
+     {
+      "aliases": [
+       "Microsoft"
+      ],
+      "canonical": "microsoft",
+      "id": "F1",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 9,
+        "pointer": "/sources/0/fragments/0/text",
+        "source_id": "S1",
+        "start": 0
+       },
+       {
+        "end": 9,
+        "pointer": "/sources/0/fragments/1/text",
+        "source_id": "S1",
+        "start": 0
+       }
+      ],
+      "name_type": "company"
+     },
+     {
+      "aliases": [
+       "Microsoft Azure API Management"
+      ],
+      "canonical": "microsoft azure api management",
+      "id": "F2",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 30,
+        "pointer": "/sources/0/fragments/0/text",
+        "source_id": "S1",
+        "start": 0
+       },
+       {
+        "end": 30,
+        "pointer": "/sources/0/fragments/1/text",
+        "source_id": "S1",
+        "start": 0
+       }
+      ],
+      "name_type": "product"
+     },
+     {
+      "aliases": [
+       "Microsoft Azure"
+      ],
+      "canonical": "microsoft azure",
+      "id": "F3",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 15,
+        "pointer": "/sources/0/fragments/0/text",
+        "source_id": "S1",
+        "start": 0
+       },
+       {
+        "end": 15,
+        "pointer": "/sources/0/fragments/1/text",
+        "source_id": "S1",
+        "start": 0
+       }
+      ],
+      "name_type": "product"
+     },
+     {
+      "aliases": [
+       "Azure API Management"
+      ],
+      "canonical": "azure api management",
+      "id": "F4",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 30,
+        "pointer": "/sources/0/fragments/0/text",
+        "source_id": "S1",
+        "start": 10
+       },
+       {
+        "end": 30,
+        "pointer": "/sources/0/fragments/1/text",
+        "source_id": "S1",
+        "start": 10
+       },
+       {
+        "end": 47,
+        "pointer": "/sources/1/fragments/0/text",
+        "source_id": "S2",
+        "start": 27
+       }
+      ],
+      "name_type": "product"
+     },
+     {
+      "aliases": [
+       "Azure"
+      ],
+      "canonical": "azure",
+      "id": "F5",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 15,
+        "pointer": "/sources/0/fragments/0/text",
+        "source_id": "S1",
+        "start": 10
+       },
+       {
+        "end": 15,
+        "pointer": "/sources/0/fragments/1/text",
+        "source_id": "S1",
+        "start": 10
+       },
+       {
+        "end": 32,
+        "pointer": "/sources/1/fragments/0/text",
+        "source_id": "S2",
+        "start": 27
+       }
+      ],
+      "name_type": "product"
+     },
+     {
+      "aliases": [
+       "Known Exploited Vulnerabilities"
+      ],
+      "canonical": "known exploited vulnerabilities",
+      "id": "F6",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 44,
+        "pointer": "/sources/0/fragments/2/text",
+        "source_id": "S1",
+        "start": 13
+       }
+      ],
+      "name_type": "product"
+     },
+     {
+      "aliases": [
+       "2026-12-04"
+      ],
+      "canonical": "2026-12-04",
+      "id": "F7",
+      "kind": "date",
+      "locations": [
+       {
+        "end": 66,
+        "pointer": "/sources/0/fragments/2/text",
+        "source_id": "S1",
+        "start": 56
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "2026"
+      ],
+      "canonical": "year:2026",
+      "id": "F8",
+      "kind": "date",
+      "locations": [
+       {
+        "end": 60,
+        "pointer": "/sources/0/fragments/2/text",
+        "source_id": "S1",
+        "start": 56
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "CVE-2026-139934"
+      ],
+      "canonical": "CVE-2026-139934",
+      "id": "F9",
+      "kind": "cve",
+      "locations": [
+       {
+        "end": 25,
+        "pointer": "/sources/0/fragments/3/text",
+        "source_id": "S1",
+        "start": 10
+       }
+      ],
+      "name_type": null
+     }
+    ],
+    "facts_policy": "c2-facts/5",
+    "reference_links": [],
+    "schema": "cyberdat-content-evidence/2.1",
+    "scope": {
+     "audit_sha256": "47e46181ea5e7dfe003f5bc8e0fd8f97869c6c100854e31349a0e495af5af1c3",
+     "policy": "c2-evidence-scope/1",
+     "target": {
+      "cve": "CVE-2026-139934",
+      "product": "Azure API Management",
+      "vendor": "Microsoft"
+     }
+    },
+    "snapshot_id": "00000000-0000-4000-8000-000000000003",
+    "sources": [
+     {
+      "authors": [],
+      "content_level": "summary",
+      "content_sha256": "b0626a87d71d8a908a14b4d3da4c2f5266d7c141cd2b8d4d5d3699927131e4fc",
+      "content_truncated": false,
+      "fragments": [
+       {
+        "id": "E1",
+        "kind": "official_excerpt",
+        "locator": "research.payload.cisa_original.vulnerabilityName#cp=0:30",
+        "text": "Microsoft Azure API Management",
+        "verification": "human_reviewed"
+       },
+       {
+        "id": "E2",
+        "kind": "official_excerpt",
+        "locator": "research.payload.cisa_original.shortDescription#cp=0:158",
+        "text": "Microsoft Azure API Management contains an authorization vulnerability that allows an unauthenticated attacker to access protected information over a network.",
+        "verification": "human_reviewed"
+       },
+       {
+        "id": "E3",
+        "kind": "official_excerpt",
+        "locator": "research.payload.cisa_original.dateAdded#template=cisa-kev-catalog-added/1#cp=0:67",
+        "text": "Added to the Known Exploited Vulnerabilities catalog on 2026-12-04.",
+        "verification": "human_reviewed"
+       },
+       {
+        "id": "E4",
+        "kind": "cve_metadata",
+        "locator": "research.payload.cve_ids/assessment",
+        "text": "{\"cves\":[\"CVE-2026-139934\"]}",
+        "verification": "source_reported"
+       }
+      ],
+      "id": "S1",
+      "license_note": null,
+      "published_at": "2026-12-04T00:00:00Z",
+      "publisher": "CISA KEV",
+      "role": "cisa_kev",
+      "title": "Microsoft Azure API Management vulnerability",
+      "updated_at": null,
+      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      "vendor_bulletin": null
+     },
+     {
+      "authors": [],
+      "content_level": "summary",
+      "content_sha256": "787e65d7910adf24fc938e45ad192830fbe39a7fe0aa2d1359866f217f566423",
+      "content_truncated": null,
+      "fragments": [
+       {
+        "id": "E5",
+        "kind": "official_excerpt",
+        "locator": "research.payload.summary#cp=0:117",
+        "text": "Incorrect authorization in Azure API Management allows an unauthorized attacker to elevate privileges over a network.",
+        "verification": "human_reviewed"
+       }
+      ],
+      "id": "S2",
+      "license_note": null,
+      "published_at": "2026-12-03T16:00:00Z",
+      "publisher": "Microsoft Security Response Center",
+      "role": "other_official",
+      "title": "CVE-2026-139934 Azure API Management Elevation of Privilege Vulnerability",
+      "updated_at": null,
+      "url": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139934",
+      "vendor_bulletin": null
+     }
+    ]
+   },
+   "generation": {
+    "allowed_models": [
+     {
+      "digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+      "name": "gemma4:31b",
+      "priority": 1
+     },
+     {
+      "digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+      "name": "qwen3.8:27b",
+      "priority": 2
+     }
+    ],
+    "call_timeout_seconds": 90,
+    "max_calls": 6,
+    "parameters": {
+     "max_output_tokens": 2048,
+     "num_ctx": 16384,
+     "temperature": 0.3
+    },
+    "stages": [
+     "plan",
+     "draft",
+     "verify"
+    ],
+    "total_generation_seconds": 840
+   },
+   "job_id": 3,
+   "revision": 2
+  }
+ }
+}

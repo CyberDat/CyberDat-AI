@@ -1,9 +1,10 @@
-"""Worker loop for protocol 2.1 (PROTOCOL-v2 sections 3-5, 8, 10; WORK-SPLIT PC items 1-5).
+"""Worker loop for protocol 2.2 (PROTOCOL-v2 sections 3-5, 8, 10; document/3, c2-facts/6, c2-context/1).
 
 startup: journal cleanup -> spool reconciliation (resend the saved complete/fail, never regenerate) -> status
 idle: claim (fresh claim_id per logical claim) with a status at least every 60 s; obey control.mode and poll_after_seconds
 job: validate job + local model digests -> heartbeat thread every 45 s during all work -> plan/draft/verify ->
-     local checks (schemas + c2-facts/5 + c2-caps/2 + provenance + credentials) -> spool -> complete (or fail)
+     local checks (schemas + c2-facts/6 + c2-caps/2 + document/3 + context + provenance + credentials) -> spool ->
+     complete (or fail)
 """
 import datetime
 import logging
@@ -11,16 +12,15 @@ import threading
 import time
 import uuid
 
-from . import FACTS_POLICY, PROTOCOL, WORKER_VERSION, validate
-from .pipeline import Pipeline, PipelineFailed
+from . import CONTEXT_REVISION, DOCUMENT_REVISION, FACTS_POLICY, PROTOCOL, WORKER_VERSION, validate
+from .article import Pipeline, PipelineFailed
 from .storage import StorageError
 from .transport import ApiError, AuthFailure, TransportError
 
 log = logging.getLogger('c2worker')
 MODELS = ['gemma4:31b', 'qwen3.8:27b']
 DEFINITIVE_STALE = {'STALE_LEASE', 'INPUT_CHANGED', 'IDEMPOTENCY_CONFLICT'}
-LOCAL_CHECK_TRUE = {'policy': FACTS_POLICY, 'schema_valid': True, 'input_hash_match': True, 'facts_valid': True,
-                    'no_active_content': True, 'credentials_absent': True, 'violations': []}
+LOCAL_CHECK_TRUE = validate.LOCAL_CHECKS
 SUBMIT_RESERVE = 45  # seconds kept before attempt_deadline for local checks and delivery
 
 
@@ -58,7 +58,7 @@ class Heartbeat(threading.Thread):
             if self.w.clock() >= self.expires_local - 2:
                 self._abort('LEASE_EXPIRED_LOCALLY')
                 return
-            body = {'schema': 'cyberdat-content-heartbeat-request/2.1', 'protocol': PROTOCOL, 'request_id': rid(),
+            body = {'schema': 'cyberdat-content-heartbeat-request/2.2', 'protocol': PROTOCOL, 'request_id': rid(),
                     'identity': self.identity, 'phase': self.phase}
             try:
                 r = self.w.transport.call('heartbeat', body, budget_seconds=max(1, self.expires_local - self.w.clock() - 2))
@@ -85,7 +85,7 @@ class Heartbeat(threading.Thread):
 
 
 class Worker:
-    def __init__(self, transport, store, schemas, scanner, caps, ollama, clock=time.time, sleep=time.sleep,
+    def __init__(self, transport, store, schemas, scanner, caps, ollama, contexts, clock=time.time, sleep=time.sleep,
                  monotonic=time.monotonic, heartbeat_interval=45, idle_status_seconds=60):
         self.transport = transport
         self.store = store
@@ -93,6 +93,7 @@ class Worker:
         self.scanner = scanner
         self.caps = caps
         self.ollama = ollama
+        self.contexts = contexts
         self.clock = clock
         self.sleep = sleep
         self.monotonic = monotonic
@@ -120,11 +121,12 @@ class Worker:
         self.control = control
 
     def capabilities(self):
-        return {'protocols': [PROTOCOL], 'facts_policies': [FACTS_POLICY], 'models': MODELS}
+        return {'protocols': [PROTOCOL], 'facts_policies': [FACTS_POLICY], 'models': MODELS,
+                'context_revisions': [CONTEXT_REVISION], 'document_revisions': [DOCUMENT_REVISION]}
 
     # ---------------------------------------------------------------- routes
     def status(self, current_job_id=None):
-        body = {'schema': 'cyberdat-content-status-request/2.1', 'protocol': PROTOCOL, 'request_id': rid(),
+        body = {'schema': 'cyberdat-content-status-request/2.2', 'protocol': PROTOCOL, 'request_id': rid(),
                 'worker_version': WORKER_VERSION, 'capabilities': self.capabilities(), 'current_job_id': current_job_id}
         r = self.transport.call('status', body)
         self.skew = self.clock() - parse_utc(r['server_time'])
@@ -139,7 +141,7 @@ class Worker:
         if self.claim_id is None:
             self.claim_id = rid()
             self._claim_request_id = rid()
-        body = {'schema': 'cyberdat-content-claim-request/2.1', 'protocol': PROTOCOL, 'request_id': self._claim_request_id,
+        body = {'schema': 'cyberdat-content-claim-request/2.2', 'protocol': PROTOCOL, 'request_id': self._claim_request_id,
                 'claim_id': self.claim_id, 'capabilities': self.capabilities()}
         r = self.transport.call('claim', body)
         self.claim_id = None  # the logical claim is answered; the next poll uses a new claim_id
@@ -179,7 +181,7 @@ class Worker:
         return ack
 
     def _fail_body(self, identity, code, stage, retryable):
-        return {'schema': 'cyberdat-content-fail-request/2.1', 'protocol': PROTOCOL, 'request_id': rid(),
+        return {'schema': 'cyberdat-content-fail-request/2.2', 'protocol': PROTOCOL, 'request_id': rid(),
                 'identity': identity, 'failure_id': rid(), 'failure': {'code': code, 'stage': stage, 'retryable': retryable}}
 
     # ---------------------------------------------------------------- job phases
@@ -202,7 +204,7 @@ class Worker:
     def check_job(self, job, identity):
         """Job validation and local model digests. Returns a ('fail', body) outcome or None when the job is usable."""
         try:
-            validate.validate_job(job, self.schemas, self.scanner)
+            validate.validate_job(job, self.schemas, self.scanner, self.contexts)
         except validate.Invalid as e:
             self.event('job_invalid', code=e.code)
             return ('fail', self._fail_body(identity, 'LOCAL_SCHEMA_FAILED', 'plan', False))
@@ -218,7 +220,7 @@ class Worker:
         Raises _LeaseLost (or Stop for a credential refusal) when the heartbeat lost the lease."""
         deadline_local = self.server_to_local(job['lease']['attempt_deadline']) - SUBMIT_RESERVE
         deadline_mono = self.monotonic() + (deadline_local - self.clock())
-        pipe = Pipeline(self.ollama, self.store, self.scanner, self.caps, WORKER_VERSION, self.ollama.version(),
+        pipe = Pipeline(self.ollama, self.store, self.scanner, self.caps, self.contexts, WORKER_VERSION, self.ollama.version(),
                         clock=self.clock, monotonic=self.monotonic)
 
         def set_phase(p):
@@ -236,17 +238,17 @@ class Worker:
         return ('generated', (doc, prov, diag))
 
     def local_checks(self, job, identity, doc, prov, diag):
-        """Schemas + c2-facts/5 + provenance + credentials on the proposed result. Returns ('complete'|'fail', body)."""
-        result = {'schema': 'cyberdat-content-result/2.1', 'input_sha256': job['input_sha256'],
+        """Schemas + c2-facts/6 + document/3 + provenance + credentials on the proposed result. Returns ('complete'|'fail', body)."""
+        result = {'schema': 'cyberdat-content-result/2.2', 'input_sha256': job['input_sha256'],
                   'evidence_sha256': job['input']['evidence_sha256'], 'document': doc, 'provenance': prov,
                   'local_checks': dict(LOCAL_CHECK_TRUE)}
         secrets = self.transport.secrets() + [job['lease']['lease_token']]
         try:
-            validate.validate_result(result, job, self.schemas, self.scanner, secrets)
+            validate.validate_result(result, job, self.schemas, self.scanner, self.contexts, secrets)
         except validate.Invalid as e:
             self.event('local_check_failed', code=e.code)
             return ('fail', self._fail_body(identity, validate.to_fail_code(e.code), 'submitting', False))
-        body = {'schema': 'cyberdat-content-complete-request/2.1', 'protocol': PROTOCOL, 'request_id': rid(),
+        body = {'schema': 'cyberdat-content-complete-request/2.2', 'protocol': PROTOCOL, 'request_id': rid(),
                 'identity': identity, 'submission_id': rid(), 'result': result}
         if not self.schemas.is_valid('complete.schema.json#/$defs/request', body):
             return ('fail', self._fail_body(identity, 'LOCAL_SCHEMA_FAILED', 'submitting', False))
@@ -361,8 +363,11 @@ class _LeaseLost(Exception):
 def _safe_detail(detail):
     """Only codes/fields for the local event log; no text."""
     out = {}
-    if 'diagnostics' in detail:
-        out['codes'] = sorted({c for v in detail['diagnostics'].values() for _f, c in v})
+    diag = detail.get('diagnostics') or {}
+    if diag.get('final_code'):
+        out['final_code'] = list(diag['final_code'])
+    if diag.get('final'):
+        out['fields'] = sorted({f for f, _m in diag['final']})
     if 'calls' in detail:
         out['calls'] = [(c['stage'], c['model'], c['outcome']) for c in detail['calls']]
     return out

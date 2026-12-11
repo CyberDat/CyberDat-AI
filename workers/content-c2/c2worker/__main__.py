@@ -17,7 +17,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import FACTS_POLICY, PROTOCOL, WORKER_VERSION, facts
+from . import CAPS_REVISION, CONTEXT_REVISION, DOCUMENT_REVISION, FACTS_POLICY, PROTOCOL, WORKER_VERSION, facts
+from .contexts import Contexts
 from .ollama import Ollama
 from .schemas import Schemas
 from .storage import Store, StorageError
@@ -173,10 +174,11 @@ def build_worker(c):
     except VaultError as e:
         return None, 'vault ' + e.code
     schemas = Schemas()
-    caps = facts.load_caps(schemas.dir)
+    caps = facts.load_caps(schemas.root)
     scanner = facts.Scanner(caps)
+    contexts = Contexts(schemas.root)
     t = Transport(c['profile'], c['origin'], c['worker_id'], c['key_id'], token, basic_user, basic_secret, schemas)
-    return Worker(t, Store(c.get('data_dir')), schemas, scanner, caps, Ollama()), None
+    return Worker(t, Store(c.get('data_dir')), schemas, scanner, caps, Ollama(), contexts), None
 
 
 def unload_models():
@@ -215,8 +217,9 @@ def cmd_run(a):
 def refused(e):
     """One line for a VPS refusal at startup (no traceback)."""
     if e.code == 'UNSUPPORTED_PROTOCOL':
-        return ('VPS %s UNSUPPORTED_PROTOCOL: the VPS does not offer protocol %s with %s; install the VPS version of the '
-                'same contract before starting this worker' % (e.status, PROTOCOL, FACTS_POLICY))
+        return ('VPS %s UNSUPPORTED_PROTOCOL: the VPS does not offer protocol %s with %s, %s, document %s and %s; install '
+                'the VPS version of the same contract before starting this worker'
+                % (e.status, PROTOCOL, FACTS_POLICY, CONTEXT_REVISION, DOCUMENT_REVISION, CAPS_REVISION))
     return 'VPS %s %s' % (e.status, e.code)
 
 

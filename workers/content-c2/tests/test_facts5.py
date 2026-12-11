@@ -7,7 +7,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from helpers import CAPS, CYCLE, SCANNER, SCHEMAS  # noqa: F401
+from helpers import CAPS, CYCLE21 as CYCLE, SCANNER, SCHEMAS21 as SCHEMAS  # noqa: F401
 
 from c2worker import attribution, facts, prompts, validate
 from c2worker.pipeline import _illustration, build_document
@@ -130,12 +130,12 @@ class ExplainedFormat(unittest.TestCase):
         doc = build_document(self.value(), self.snap, SCANNER, self.brief)
         result = copy.deepcopy(EXPLAINED['complete']['result'])
         result['document'] = doc
-        self.assertTrue(validate.validate_result(result, self.job, SCHEMAS, SCANNER))
+        self.assertTrue(validate.validate_result_21(result, self.job, SCHEMAS, SCANNER))
         bad = copy.deepcopy(result)
         bad['document']['attributions'] = [a for a in doc['attributions'] if a['field'] != '/sections/3/body'] + [
             {'field': '/sections/3/body', 'claim': 'exploitation', 'source_id': 'S1', 'fragment_ids': ['E1']}]
         with self.assertRaises(validate.Invalid) as cm:
-            validate.validate_result(bad, self.job, SCHEMAS, SCANNER)
+            validate.validate_result_21(bad, self.job, SCHEMAS, SCANNER)
         self.assertEqual(validate.wire_code(cm.exception.code), 'EVIDENCE_INSUFFICIENT')
         self.assertEqual(validate.to_fail_code(cm.exception.code), 'LOCAL_FACT_CHECK_FAILED')
 
@@ -153,7 +153,7 @@ class ExplainedFormat(unittest.TestCase):
         job['input']['evidence_sha256'] = sha256_jcs(job['input']['evidence_snapshot'])
         job['input_sha256'] = sha256_jcs(job['input'])
         with self.assertRaises(validate.Invalid) as cm:
-            validate.validate_job(job, SCHEMAS, SCANNER)
+            validate.validate_job_21(job, SCHEMAS, SCANNER)
         self.assertEqual(cm.exception.code, 'INPUT_CHANGED')
 
 
@@ -237,7 +237,7 @@ class LedgerAndCards(unittest.TestCase):
                 continue
             job = {'schema': 'cyberdat-content-job/2.1', 'protocol': '2.1', 'input': inp, 'input_sha256': sha256_jcs(inp),
                    'lease': copy.deepcopy(CYCLE['claim_response']['job']['lease'])}
-            self.assertTrue(validate.validate_job(job, SCHEMAS, SCANNER), card['subject'])
+            self.assertTrue(validate.validate_job_21(job, SCHEMAS, SCANNER), card['subject'])
             for f in inp['evidence_snapshot']['fact_ledger']:
                 for loc in f['locations']:
                     self.assertRegex(loc['pointer'], r'^/sources/[0-9]+/fragments/[0-9]+/text$')
@@ -251,7 +251,7 @@ class StartupRefusal(unittest.TestCase):
         from c2worker.transport import ApiError
         msg = refused(ApiError(426, 'UNSUPPORTED_PROTOCOL', None))
         self.assertTrue(msg.startswith('VPS 426 UNSUPPORTED_PROTOCOL'))
-        self.assertIn('protocol 2.1 with c2-facts/5', msg)
+        self.assertIn('protocol 2.2 with c2-facts/6, c2-context/1, document 3 and c2-caps/2', msg)
         self.assertEqual(refused(ApiError(409, 'LEASE_CONFLICT', None)), 'VPS 409 LEASE_CONFLICT')
 
 

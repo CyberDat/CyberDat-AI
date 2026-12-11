@@ -1,0 +1,191 @@
+{
+ "budget": {
+  "max_calls": 6,
+  "call_timeout_seconds": 90,
+  "total_generation_seconds": 840,
+  "max_output_tokens": 2048,
+  "num_ctx": 16384
+ },
+ "ollama_version": "0.40.18",
+ "runs": {
+  "drupal": {
+   "format": "news_explained",
+   "outcome": "document",
+   "wall_seconds": 13.5,
+   "calls": [
+    {
+     "stage": "plan",
+     "model": "gemma4:31b",
+     "outcome": "ok",
+     "done_reason": "stop",
+     "duration_ms": 5738,
+     "input_tokens": 4319,
+     "output_tokens": 632
+    },
+    {
+     "stage": "draft",
+     "model": "gemma4:31b",
+     "outcome": "ok",
+     "done_reason": "stop",
+     "duration_ms": 4947,
+     "input_tokens": 4811,
+     "output_tokens": 588
+    },
+    {
+     "stage": "verify",
+     "model": "gemma4:31b",
+     "outcome": "ok",
+     "done_reason": "stop",
+     "duration_ms": 2752,
+     "input_tokens": 5092,
+     "output_tokens": 144
+    }
+   ],
+   "findings_after_plan": [],
+   "lead_fixes_kept": null,
+   "findings_after_draft": [
+    [
+     "/how_to_check/0/text",
+     "\"Check the Drupal core version\": the capitalised word Check runs into the name Drupal core (rule 4a). Put the word your between them (Check your Drupal core) or start the sentence with a different lowercase construction."
+    ],
+    [
+     "/how_to_check/1/text",
+     "\"php\" is read inside /core/install.php, and that name may not appear in this field (its only source is the owner-approved notes for headline_hook, dek, tldr, what_happened, cover and about_product). Delete /core/install.php from the text completely and keep the rest of the sentence; say the installer, the update script or the file instead."
+    ],
+    [
+     "/what_to_do/2/text",
+     "\"Secure the Drupal\": the capitalised word Secure runs into the name Drupal (rule 4a). Put the word your between them (Secure your Drupal) or start the sentence with a different lowercase construction."
+    ]
+   ],
+   "verify_fixes": [
+    "/how_to_check/0/text",
+    "/how_to_check/1/text",
+    "/what_to_do/2/text"
+   ],
+   "reverted": [],
+   "findings_final": [],
+   "local_result_check": "PASS",
+   "provenance_duration_ms": 13493,
+   "tokens": {
+    "input": 14222,
+    "output": 1364,
+    "unavailable_reason": null
+   }
+  },
+  "vates": {
+   "format": "news_explained",
+   "outcome": "document",
+   "wall_seconds": 12.6,
+   "calls": [
+    {
+     "stage": "plan",
+     "model": "gemma4:31b",
+     "outcome": "ok",
+     "done_reason": "stop",
+     "duration_ms": 5543,
+     "input_tokens": 3652,
+     "output_tokens": 621
+    },
+    {
+     "stage": "draft",
+     "model": "gemma4:31b",
+     "outcome": "ok",
+     "done_reason": "stop",
+     "duration_ms": 4690,
+     "input_tokens": 4244,
+     "output_tokens": 574
+    },
+    {
+     "stage": "verify",
+     "model": "gemma4:31b",
+     "outcome": "ok",
+     "done_reason": "stop",
+     "duration_ms": 2317,
+     "input_tokens": 4299,
+     "output_tokens": 121
+    }
+   ],
+   "findings_after_plan": [
+    [
+     "/what_happened/0",
+     "\"Admin\" is read as a name that is not in the allowed list (rules 4, 5); write it in lowercase or remove it."
+    ]
+   ],
+   "lead_fixes_kept": [
+    "/what_happened/0"
+   ],
+   "findings_after_draft": [
+    [
+     "/how_to_check/0/text",
+     "\"Read the xo-server and xo-web\" joins the names xo-server and xo-web into ONE unknown name (rule 4a). Never connect two names with and, of or the: give each name its own lowercase noun, or name only one of them."
+    ],
+    [
+     "/about_product",
+     "\"XCP-ng and Citrix Hypervisor\" joins the names XCP-ng and Citrix Hypervisor into ONE unknown name (rule 4a). Never connect two names with and, of or the: give each name its own lowercase noun, or name only one of them."
+    ]
+   ],
+   "verify_fixes": [
+    "/how_to_check/0/text",
+    "/about_product"
+   ],
+   "reverted": [],
+   "findings_final": [],
+   "local_result_check": "PASS",
+   "provenance_duration_ms": 12611,
+   "tokens": {
+    "input": 12195,
+    "output": 1316,
+    "unavailable_reason": null
+   }
+  },
+  "msrc-rss": {
+   "format": "news_brief",
+   "outcome": "document",
+   "wall_seconds": 7.8,
+   "calls": [
+    {
+     "stage": "plan",
+     "model": "gemma4:31b",
+     "outcome": "ok",
+     "done_reason": "stop",
+     "duration_ms": 3840,
+     "input_tokens": 2676,
+     "output_tokens": 393
+    },
+    {
+     "stage": "draft",
+     "model": "gemma4:31b",
+     "outcome": "ok",
+     "done_reason": "stop",
+     "duration_ms": 2145,
+     "input_tokens": 2885,
+     "output_tokens": 176
+    },
+    {
+     "stage": "verify",
+     "model": "gemma4:31b",
+     "outcome": "ok",
+     "done_reason": "stop",
+     "duration_ms": 1731,
+     "input_tokens": 2791,
+     "output_tokens": 83
+    }
+   ],
+   "findings_after_plan": [],
+   "lead_fixes_kept": null,
+   "findings_after_draft": [],
+   "verify_fixes": [
+    "/what_happened/0"
+   ],
+   "reverted": [],
+   "findings_final": [],
+   "local_result_check": "PASS",
+   "provenance_duration_ms": 7751,
+   "tokens": {
+    "input": 8352,
+    "output": 652,
+    "unavailable_reason": null
+   }
+  }
+ }
+}
