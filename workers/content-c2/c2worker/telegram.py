@@ -243,9 +243,13 @@ def failure_message(job_id, code, stage, disposition, url):
 
 
 def error_message(job_id, step, code, explanation, url):
-    """A step of the scenario ended with an error (no submit/fail ack). Code and the fixed explanation only."""
+    """A step of the scenario ended with an error (no submit/fail ack). The code once, then the worker's explanation
+    (fixed text and, for GENERATION_ERROR, the one-line reason) without the repeated "CODE: " prefix."""
+    text = explanation or ''
+    if code and text.startswith(code):
+        text = text[len(code):].lstrip(': ')
     return '\n'.join([
         '⚠️ Ошибка шага %s%s' % (clean(step or '—', 20), (' · задание #%s' % job_id) if job_id is not None else ''),
-        'Код: %s' % clean(code or '—', 60),
-        clean(explanation or '', 300),
+        'Код: %s' % clean(code or '—', 60)]
+        + ([clean(text, 300)] if text else []) + [
         'Очередь: %s' % url])

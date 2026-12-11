@@ -65,20 +65,54 @@ EXPLAIN = {
     'VPS_UNREACHABLE': 'VPS не ответил; результат сохранён в spool, запустите сценарий снова — уйдёт тот же запрос',
     'LOCAL_AUTH_REQUIRED': 'неверный локальный ключ в учётных данных n8n',
     'HOST_OR_ORIGIN_REFUSED': 'запрос не с разрешённого адреса',
+    'GENERATION_ERROR': 'внутренняя ошибка worker при генерации; на VPS ничего не отправлено, задание остаётся взятым — повтор шага generate начнёт генерацию заново',
     'KEV_CVE_MISMATCH': 'запись CISA KEV в задании относится не к целевому CVE (или не привязана к CVE); статья не генерируется, отказ LOCAL_FACT_CHECK_FAILED',
     'VPS_UNSUPPORTED_PROTOCOL': 'VPS не предлагает протокол 2.2 с c2-facts/6, c2-context/1, document/3 (426 или другой набор версий); worker ничего не берёт, пока на VPS не установлена версия того же контракта',
 }
 
 
 def explain(code, detail):
+    """'CODE: fixed explanation[; причина: reason]'. The reason is only ever the worker's own error_reason() line."""
+    detail = detail if isinstance(detail, dict) else {}
+    reason = detail.get('reason') if isinstance(detail.get('reason'), str) else None
     if code in EXPLAIN:
-        return '%s: %s' % (code, EXPLAIN[code])
-    if code.startswith('VPS_'):
-        http_status = (detail or {}).get('http')
+        text = EXPLAIN[code]
+    elif code.startswith('VPS_'):
+        http_status = detail.get('http')
         if http_status in (401, 403):
-            return '%s: VPS отказал в доступе (%s); проверьте токен worker и Basic-учётку, неотправленный результат сохранён' % (code, http_status)
-        return '%s: отказ VPS (%s)' % (code, http_status)
-    return code
+            text = 'VPS отказал в доступе (%s); проверьте токен worker и Basic-учётку, неотправленный результат сохранён' % http_status
+        else:
+            text = 'отказ VPS (%s)' % http_status
+    else:
+        text = None
+    parts = [p for p in (text, ('причина: ' + reason) if reason else None) if p]
+    return '%s: %s' % (code, '; '.join(parts)) if parts else code
+
+
+_KEY = re.compile(r'[A-Za-z_][A-Za-z0-9_/-]{0,39}')
+
+
+def error_reason(exc):
+    """One line about an unexpected exception without its message (a message can quote evidence or document text):
+    the exception type, a KeyError key only when it is a short field name, and the innermost c2worker frame."""
+    import os
+    import traceback
+    name = type(exc).__name__
+    if isinstance(exc, KeyError) and len(exc.args) == 1 and isinstance(exc.args[0], str) and _KEY.fullmatch(exc.args[0]):
+        name += " '%s'" % exc.args[0]
+    where = None
+    for frame in traceback.extract_tb(exc.__traceback__):
+        if os.path.basename(os.path.dirname(frame.filename)) == 'c2worker':
+            where = '%s:%d %s()' % (os.path.basename(frame.filename), frame.lineno, frame.name)
+    return name + (' в ' + where if where else '')
+
+
+def doc_summary(doc):
+    """Counts for the step summary. attack_steps and affected_table exist only in news_explained (document/3): a
+    news_brief document has neither, so every optional field is read with a default."""
+    return {'format': doc.get('format'), 'fact_bindings': len(doc.get('fact_bindings') or []),
+            'sources_used': len(doc.get('sources') or []), 'attack_steps': len(doc.get('attack_steps') or []),
+            'affected_rows': len(doc.get('affected_table') or [])}
 
 
 def with_message(out):
@@ -259,6 +293,8 @@ class StepRunner:
             if not repeated:
                 self._check_lease(rec)
                 rec['state'] = 'generating'
+                rec.pop('error', None)
+                rec.pop('error_reason', None)
                 self._save(rec)
                 t = threading.Thread(target=self._generate, args=(rec,), daemon=True)
                 self.gen_thread = t
@@ -269,7 +305,8 @@ class StepRunner:
         rec = self._rec(jid)
         if 'generation' not in rec:
             raise StepError(409, 'LEASE_LOST', {'why': rec.get('lost_reason')}) if rec['state'] == 'lost' \
-                else StepError(500, rec.get('error') or 'GENERATION_ERROR')
+                else StepError(500, rec.get('error') or 'GENERATION_ERROR',
+                               {'reason': rec.get('error_reason') or 'генерация прервалась без сохранённой причины (смотрите serve.log)'})
         return dict(rec['generation'], repeated=repeated, **self._base(rec))
 
     def _generate(self, rec):
@@ -293,19 +330,29 @@ class StepRunner:
                 pass
             return
         except Exception as e:  # unexpected: keep the job claimed so the step can be repeated
-            log.exception('generation error')
-            rec['state'], rec['error'] = 'claimed', 'GENERATION_ERROR_' + type(e).__name__
-            self._save(rec)
+            self._generation_error(rec, e)
             return
         ms = int((time.monotonic() - t0) * 1000)
+        try:
+            self._record_generation(rec, out, ms)
+        except Exception as e:  # a defect after the model calls (summary): same handling, the reason goes to n8n/Telegram
+            self._generation_error(rec, e)
+
+    def _generation_error(self, rec, e):
+        log.exception('generation error')
+        for key in ('generated', 'generation', 'verdict', 'code', 'outcome', 'verify', 'title'):
+            rec.pop(key, None)
+        rec.update(state='claimed', error='GENERATION_ERROR', error_reason=error_reason(e))
+        self._save(rec)
+
+    def _record_generation(self, rec, out, ms):
         if out[0] == 'generated':
             doc, prov, diag = out[1]
             rec['generated'] = {'doc': doc, 'prov': prov, 'diag': json.loads(json.dumps(diag))}
-            rec['generation'] = {'status': 'generated', 'duration_ms': ms, 'model': prov['model'],
-                                 'fallback_reason': prov['fallback_reason'], 'calls': len(prov['calls']),
-                                 'tokens': prov['tokens'], 'fact_bindings': len(doc['fact_bindings']),
-                                 'sources_used': len(doc['sources']), 'attack_steps': len(doc['attack_steps']),
-                                 'codes_after_draft': _codes(diag.get('after_draft')), 'codes_final': {}}
+            rec['generation'] = dict({'status': 'generated', 'duration_ms': ms, 'model': prov['model'],
+                                      'fallback_reason': prov['fallback_reason'], 'calls': len(prov['calls']),
+                                      'tokens': prov['tokens']}, **doc_summary(doc),
+                                     codes_after_draft=_codes(diag.get('after_draft')), codes_final={})
             rec['state'] = 'generated'
             rec['title'] = doc['headline_hook']     # for the notification only; not part of any step summary
         else:
@@ -435,7 +482,9 @@ class StepRunner:
             rec = self.store.step()
         except StorageError:
             rec = None
-        self.last_error = {'step': name, 'code': code, 'http': (detail or {}).get('http') if isinstance(detail, dict) else None,
+        detail = detail if isinstance(detail, dict) else {}
+        reason = detail.get('reason') if code == 'GENERATION_ERROR' else None   # only the worker's own error_reason()
+        self.last_error = {'step': name, 'code': code, 'http': detail.get('http'), 'reason': reason,
                            'job_id': rec['job']['input']['job_id'] if rec else None, 'at': self.w.clock(), 'notified': False}
 
     def step_notify_error(self, _body):
@@ -447,7 +496,7 @@ class StepRunner:
         e = self.last_error
         if e is not None and now - e['at'] <= ERROR_FRESH_SECONDS:
             step, code, jid = e['step'], e['code'], e['job_id']
-            text = explain(code, {'http': e['http']})
+            text = explain(code, {'http': e['http'], 'reason': e.get('reason')})
             if e['notified']:
                 return {'error_step': step, 'error_code': code, 'job_id': jid, 'error_message': text,
                         'status': 'already_sent', 'repeated': True}

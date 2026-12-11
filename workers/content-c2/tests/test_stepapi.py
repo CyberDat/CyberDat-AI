@@ -7,7 +7,7 @@ import unittest
 import urllib.error
 import urllib.request
 
-from helpers import CONTEXTS, CYCLE, CYCLE21, DOC, SCHEMAS, SCANNER, CAPS, Env, FakeOllama, doc_with, plain  # noqa: F401
+from helpers import BRIEF_CYCLE, CONTEXTS, CYCLE, CYCLE21, cycle_input, DOC, SCHEMAS, SCANNER, CAPS, Env, FakeOllama, doc_with, plain  # noqa: F401
 
 from c2worker import facts
 from c2worker.stepapi import StepRunner, StepServer
@@ -578,3 +578,102 @@ class NotifyMainCve(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+BRIEF_DOC = BRIEF_CYCLE['complete']['result']['document']
+
+
+class StepFormats(unittest.TestCase):
+    """The step summary on both document/3 formats: news_brief has no attack_steps / affected_table (job #13, pilot 3)."""
+
+    def run_cycle(self, env):
+        s = Steps(env)
+        try:
+            s.runner.startup()
+            self.assertEqual(s('claim')[0], 200)
+            st, g = s('generate', job_id=1)
+            self.assertEqual((st, g['status']), (200, 'generated'), g)
+            st, v = s('verify', job_id=1)
+            self.assertEqual((st, v['verdict']), (200, 'PASS'), v)
+            st, a = s('submit', job_id=1)
+            self.assertEqual((st, a['status'], a['server_state']), (200, 'sent', 'draft_ready'))
+            return g
+        finally:
+            s.close()
+            env.close()
+
+    def test_news_explained(self):
+        g = self.run_cycle(Env())
+        self.assertEqual(g['format'], 'news_explained')
+        self.assertEqual((g['attack_steps'], g['affected_rows']), (len(DOC['attack_steps']), len(DOC['affected_table'])))
+        self.assertGreater(g['attack_steps'], 0)
+        self.assertTrue(text_free(g))
+
+    def test_news_brief(self):
+        self.assertNotIn('attack_steps', BRIEF_DOC)
+        self.assertNotIn('affected_table', BRIEF_DOC)
+        g = self.run_cycle(Env(jobs=(), job_inputs=[cycle_input(1, BRIEF_CYCLE)], ollama=FakeOllama(doc=BRIEF_DOC)))
+        self.assertEqual((g['format'], g['attack_steps'], g['affected_rows']), ('news_brief', 0, 0))
+        self.assertEqual(g['fact_bindings'], len(BRIEF_DOC['fact_bindings']))
+        s = json.dumps(g, ensure_ascii=False)
+        for t in [BRIEF_DOC['headline_hook'], BRIEF_DOC['dek']] + BRIEF_DOC['tldr']:
+            self.assertNotIn(plain(t)[:40], s)
+
+
+class GenerationErrorReason(unittest.TestCase):
+    """A defect after the model calls: code GENERATION_ERROR plus a one-line reason (type, field name, place) in n8n and
+    Telegram; never the exception message; the job stays claimed and a repeated generate starts again."""
+
+    def setUp(self):
+        from c2worker.telegram import Telegram
+        from c2worker.vault import Secret
+        self.env = Env(jobs=(), job_inputs=[cycle_input(1, BRIEF_CYCLE)], ollama=FakeOllama(doc=BRIEF_DOC))
+        self.tg = FakeTelegram()
+        self.s = Steps(self.env)
+        self.s.runner.notifier = Telegram(Secret(TOKEN), 6522563059, base=self.tg.base, timeout=2)
+        self.s.runner.queue_link = 'https://staging.example/wp-admin/admin.php?page=cyberdat-content'
+        self.s.runner.startup()
+
+    def tearDown(self):
+        self.s.close()
+        self.env.close()
+        self.tg.close()
+
+    def test_summary_defect_is_reported_with_reason_and_repeat_works(self):
+        from unittest import mock
+        from c2worker import stepapi
+
+        def broken(doc):
+            return {'attack_steps': len(doc['attack_steps'])}          # the 4912398 defect on a news_brief document
+        self.s('claim')
+        with mock.patch.object(stepapi, 'doc_summary', broken):
+            st, g = self.s('generate', job_id=1)
+        self.assertEqual((st, g['error']['code']), (500, 'GENERATION_ERROR'))
+        self.assertIn("причина: KeyError 'attack_steps' в stepapi.py:", g['message'])
+        st, r = self.s('notify_error')
+        self.assertEqual((st, r['status'], r['error_step'], r['error_code'], r['job_id']), (200, 'sent', 'generate', 'GENERATION_ERROR', 1))
+        text = self.tg.sent[0]['text']
+        lines = text.split('\n')
+        self.assertEqual(lines[0], '⚠️ Ошибка шага generate · задание #1')
+        self.assertEqual(lines[1], 'Код: GENERATION_ERROR')
+        self.assertTrue(lines[2].startswith('внутренняя ошибка worker при генерации'), lines[2])
+        self.assertIn("причина: KeyError 'attack_steps' в stepapi.py:", lines[2])
+        self.assertEqual(text.count('GENERATION_ERROR'), 1)
+        self.assertEqual([x[0] for x in self.env.mock.log if x[0] in ('complete', 'fail')], [])   # nothing sent to the VPS
+        self.assertEqual(self.s('verify', job_id=1)[1]['error']['code'], 'STEP_ORDER')
+        st, g = self.s('generate', job_id=1)                             # fixed code: the same job generates again
+        self.assertEqual((st, g['status'], g['format'], g['attack_steps']), (200, 'generated', 'news_brief', 0))
+        self.assertEqual(self.s('verify', job_id=1)[1]['verdict'], 'PASS')
+
+    def test_exception_message_never_reaches_n8n_or_telegram(self):
+        from unittest import mock
+        quote = plain(BRIEF_DOC['dek'])[:60]
+        self.s('claim')
+        with mock.patch.object(Worker, 'generate', side_effect=ValueError('evidence says: ' + quote)):
+            st, g = self.s('generate', job_id=1)
+        self.assertEqual((st, g['error']['code']), (500, 'GENERATION_ERROR'))
+        self.assertIn('причина: ValueError', g['message'])
+        self.s('notify_error')
+        for s in (json.dumps(g, ensure_ascii=False), self.tg.sent[0]['text']):
+            self.assertNotIn(quote, s)
+            self.assertNotIn('evidence says', s)
