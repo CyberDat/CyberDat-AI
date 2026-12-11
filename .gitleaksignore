@@ -1,0 +1,5 @@
+# Owner decision 2026-12-11 (option 2): single ignored gitleaks finding.
+# generic-api-key in commit 93769e3 is the public sha256 digest of the contract file
+# contexts/azure-api-management.json recorded in contract-pin.json (the file name contains "api").
+# It is not a secret; since 202500d the pin writes digests as sha256:<hex>. No other exceptions.
+93769e39da52b6af091a71823b27ce9b12d741ff:workers/content-c2/c2worker/contract-pin.json:generic-api-key:17
