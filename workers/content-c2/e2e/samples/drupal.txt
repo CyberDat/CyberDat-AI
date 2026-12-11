@@ -1,24 +1,24 @@
-Unauthenticated attackers can take over Drupal core
-===================================================
+The Drupal core installer lets attackers take over a site
+=========================================================
 
-A flaw allows unauthenticated access to protected information and site takeover. Update your Drupal core installation [1][2].
+An improper check in the installer allows site takeover. Update your Drupal core installation [1][2].
 
 In 30 seconds
-- Unauthenticated attackers can access protected information and take over the site [1][2].
+- An improper check in the installer allows unauthenticated remote site takeover [1].
 - Affected versions: >=11.4.0 <11.4.14; >= 11.0.0 <11.3.23; <10.6.23 [2].
 - Update your Drupal core installation and run the update script [2].
 
 What happened
-An unauthenticated attacker can take over a site. The flaw exists when the installer remains remotely accessible due to unusual or incomplete install states. The software ships with a file for installing the base package [2].
+The flaw can let an unauthenticated remote attacker take over a site. This happens when the installer is remotely accessible and the site is in an unusual or incomplete installation state. The user interface does not show if a site is in this state [2].
 
-This flaw is exploited in the wild. It allows an unauthenticated attacker to access protected information over a network. CISA added the CVE-2026-136716 record to the Known Exploited Vulnerabilities catalog on 2026-12-04 [1].
+The cause is an improper check for unusual or exceptional conditions. This vulnerability is exploited in the wild. The CISA Known Exploited Vulnerabilities catalog added the flaw on 2026-11-27 [1].
 
-Update your Drupal core installation to a fixed release. Run the update script to fix existing production sites. Secure the installer on all new and existing sites and check your logs for unauthorized access [2].
+The developers released fixes for a few branches. You must run the update script to fix existing production sites. You should also secure the installer on all new and existing sites [2].
 
 How the attack works
-1. Presence of the installer. The software ships with a file for installing the base package [2].
-2. Remote access to the installer. Certain sites in unusual or incomplete install states leave the installer remotely accessible [2].
-3. Site takeover. The remote access to the installer allows an unauthenticated attacker to take over the site [2].
+1. Incomplete installation state. A site is left in an unusual or incomplete install state. This condition is not apparent in the user interface [2].
+2. Installer exposure. The installer of such a site remains remotely accessible [2].
+3. Site takeover. The site is taken over through the installer, including production sites [2].
 
 Affected and fixed versions
 | Component | Vulnerable | Fixed |
@@ -27,15 +27,15 @@ Affected and fixed versions
 | Drupal 10 | <10.6.23 | 10.6.23 |
 
 How to check
-- Check your Drupal core version via /admin/reports/status or by running `drush status` on the server [3].
+- Check your Drupal core version using `drush status` on the server [3].
 - Check that the web installer does not offer a new installation [3].
 - Check site logs for unauthorized access and changes to or by the user 1 account [2].
 
 What to do
 [ ] Update your Drupal core installation to 11.4.14, 11.3.23, or 10.6.23 [2].
-[ ] Run the update script [2].
-[ ] Secure your Drupal installer on all new and existing sites [2].
-[ ] Ensure the user 1 email address is controlled by you and consider resetting the password [2].
+[ ] Run the update script to apply the fix to existing sites [2].
+[ ] Secure your Drupal installer on all new and existing sites [1][2].
+[ ] Ensure the user 1 email address is controlled by the site owner and consider resetting the password [2].
 
 What the sources do not say
 - The sources do not say how many sites were taken over [1][2].
@@ -45,16 +45,16 @@ Fact card
   CVE: CVE-2026-136716
   Status: known_exploited
   Product: Drupal core
-  Impact: Unauthenticated site takeover and information exposure
+  Impact: Full site takeover
   Fixed in: 11.4.14, 11.3.23, 10.6.23
   CWE: not supplied by the frozen sources
 
 About Drupal core
 Drupal is an open-source content management system written in PHP. Drupal core is the base package every Drupal site runs [3].
 
-Cover (text only): Site takeover in Drupal core | Unauthenticated access / Protected information exposed / Update your installation | template versions
+Cover (text only): Drupal core site takeover | The installer is exposed / The site is compromised | template versions
 
 Sources
-[1] CISA KEV (cisa_kev) https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+[1] CISA KEV (cisa_kev) https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-136716
 [2] Drupal (vendor_advisory) https://www.drupal.org/sa-core-2026-019
 [3] CyberDat owner-approved context: drupal-core (record 1, local reference)

@@ -1,5 +1,5 @@
 """Prompt templates for document/3 (protocol 2.2). Wire revision c2-prompts/1 (a const in the result schema);
-text revision 6 (2026-12-11, ARTICLE-v3 / c2-facts/6 / c2-style/1).
+text revision 7 (2026-12-11, ARTICLE-v3 / c2-facts/6 / c2-style/1).
 
 The model writes prose only. Code builds everything else deterministically: the fact card, the literal affected
 table, source numbers, [n] markers, attributions, fact bindings and the exact Azure cloud-action template.
@@ -20,7 +20,7 @@ from . import document3
 from .prompts import _BAN_MARKERS, allowed_lists
 
 REVISION = 'c2-prompts/1'
-TEXT_REVISION = 6
+TEXT_REVISION = 7
 
 SYSTEM = (
     'You are a careful technical writer for a cybersecurity news website. You write drafts that a human editor will '
@@ -145,11 +145,12 @@ def rules(plan, caps):
 
 STYLE = '\n'.join([
     'STYLE (the owner reference layout; the reader is an administrator deciding what to do today):',
-    '- headline_hook: who can do what to which product or asset, at most 90 characters: the consequence stated by the evidence plus the product. Build it from the evidence, not from a stock phrase. Never Vulnerability in X, never a question, never a CVE ID, never a version.',
+    '- headline_hook: the consequence for the reader\'s product or asset, at most 90 characters. Make the product, the asset or the documented mechanism the subject of the sentence and name the concrete consequence in the words of the evidence: what an attacker gets (the data, the operations, the access or the control). Choose the form that fits this case, for example <mechanism> gives attackers <access> to <asset>, <asset> open to <consequence> through <mechanism>, or <product> <asset> <consequence> after <mechanism>; do not reuse one stock frame. The verb list for the first what_happened sentence does not apply to the headline. Never begin with Attackers, Unauthenticated attackers, Remote attackers, Hackers, An attacker or Threat actors. Build it from this evidence, not from a stock phrase. Never Vulnerability in X, never a question, never a CVE ID, never a version.',
     '- dek: 1 or 2 sentences: the consequence and what the reader should do. No hype, no unsupported claim about now or about how many are affected.',
     '- tldr: exactly 3 short points: the consequence; who or which versions are affected; the action. Affected versions only as the bulletin rows give them (versions before a fixed release); a fixed version is never affected, so never list fixed versions as affected.',
-    '- what_happened: the first sentence states the consequence or the exploitation with a verb like can, could, allows or lets followed by take over, access, control, execute, bypass, expose, compromise, or with exploited. Never begin with This article, A vulnerability has been, or the developers have released. Then explain the documented cause in plain words.',
-    '- Short sentences, concrete nouns, active voice. Every sentence must carry information from the EVIDENCE.',
+    '- what_happened: the first sentence states the consequence or the exploitation and must contain can, could, allows or lets followed later in the same sentence by one of exactly these verbs: take over, access, control, execute, bypass, expose, compromise, disrupt, steal, alter, leak; or the word exploited. The noun takeover does not count, and perform, gain or obtain alone do not count: write can take over, can access, can execute. This first sentence restates the consequence of the headline in other words; that is expected. Never begin with This article, A vulnerability has been, or the developers have released. Then explain the documented cause in plain words.',
+    '- Short sentences, concrete nouns, active voice. Every sentence must carry information from the EVIDENCE that the reader needs: a consequence, a condition that exposes the product, a step of the attack or an action. Never write a sentence that only says what the product contains, ships with or is for; state the dangerous condition instead.',
+    '- Say each fact once. The tldr summarises in its own words; what_happened adds the cause and the conditions; attack_steps adds the sequence; what_to_do lists the actions. Never copy a sentence or a run of six or more words from one section into another, and never repeat one general sentence in several sections.',
     '- In what_to_do, how_to_check and the action sentences of dek, tldr and what_happened, instructions are imperatives addressed to the reader: Update your installation. Never write Administrators should, Site owners should, Users should or Customers should, and never mix them with your.',
 ])
 

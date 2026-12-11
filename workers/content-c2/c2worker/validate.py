@@ -8,6 +8,7 @@ only; it is never used for a job.
 Codes are the contract error codes; the worker maps them to its bounded fail codes (to_fail_code).
 """
 import datetime
+import json
 import re
 import urllib.parse
 
@@ -270,6 +271,41 @@ def verify_support(snap):
     need((sup['cloud_action_state'] == 'not_cloud') != cloud, 'INPUT_CHANGED')
 
 
+_CVE = re.compile(r'CVE-[0-9]{4}-[0-9]{4,19}', re.I)
+
+
+def kev_cves(source):
+    """Every CVE ID a CISA KEV source names: CVE IDs in its fragment texts plus the cves / cveID of its cve_metadata
+    fragments. Unparsable cve_metadata -> None (the record cannot be bound to a CVE)."""
+    ids = set()
+    for fr in source['fragments']:
+        ids |= {m.upper() for m in _CVE.findall(fr['text'])}
+        if fr['kind'] == 'cve_metadata':
+            try:
+                data = json.loads(fr['text'])
+            except ValueError:
+                return None
+            if not isinstance(data, dict):
+                return None
+            listed = data.get('cves', [])
+            if isinstance(data.get('cveID'), str):
+                listed = list(listed) + [data['cveID']]
+            if not isinstance(listed, list) or not all(isinstance(c, str) for c in listed):
+                return None
+            ids |= {c.upper() for c in listed}
+    return ids
+
+
+def check_kev_binding(snap):
+    """Worker-local guard (not a contract rule): a CISA KEV record is used only for the job's target CVE. Each source
+    with role cisa_kev must name exactly the target CVE (cveID / cve_metadata / CVE IDs in its fragments) and no other;
+    otherwise the job is refused with KEV_CVE_MISMATCH and nothing is generated."""
+    target = snap['scope']['target']['cve'].upper()
+    for src in snap['sources']:
+        if src['role'] == 'cisa_kev':
+            need(kev_cves(src) == {target}, 'KEV_CVE_MISMATCH')
+
+
 def validate_job(job, schemas, scanner, contexts):
     """A protocol 2.2 job: schema, size, hashes, ledger rebuild, target, revisions, context, article support, gate."""
     need(schemas.is_valid('job.schema.json', job), 'INVALID_SCHEMA')
@@ -281,6 +317,7 @@ def validate_job(job, schemas, scanner, contexts):
     verify_snapshot(snap, scanner)
     need(job['lease']['attempt'] >= 1, 'INVALID_SCHEMA')
     need(brief['target'] == snap['scope']['target'], 'INPUT_CHANGED')
+    check_kev_binding(snap)
     need(brief['document_revision'] == DOCUMENT_REVISION and brief['context_revision'] == CONTEXT_REVISION, 'INVALID_SCHEMA')
     need(snap['facts_policy'] == FACTS_POLICY and snap['caps_revision'] == CAPS_REVISION
          and snap['context_revision'] == CONTEXT_REVISION, 'INVALID_SCHEMA')
@@ -340,6 +377,8 @@ def wire_code(code):
 
 
 def to_fail_code(code):
+    if code == 'KEV_CVE_MISMATCH':
+        return 'LOCAL_FACT_CHECK_FAILED'
     if code == 'CREDENTIAL_LIKE_TEXT':
         return 'LOCAL_CREDENTIAL_CHECK_FAILED'
     if code in SCHEMA_LIKE:

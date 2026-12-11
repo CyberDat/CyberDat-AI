@@ -120,6 +120,26 @@ class Lease(unittest.TestCase):
         finally:
             env.close()
 
+    def test_verify_replacement_that_breaks_the_check_is_reverted_even_with_an_advisory_finding(self):
+        # the field already carries an advisory (non-blocking) finding, so the "adds a finding" rule does not apply;
+        # the whole-document check fails in that field and the checked draft text is restored
+        from unittest import mock
+        from c2worker import article
+        real = article.diagnose
+
+        def with_advisory(plan, scanner, doc, problems):
+            return real(plan, scanner, doc, problems) + [('/dek', 'advisory finding for the test')]
+        bad = 'Northstar Labs released version 9.9.9 to 13 deployments.'
+        env = Env(ollama=FakeOllama(verify_text={'/dek': bad}))
+        try:
+            with mock.patch.object(article, 'diagnose', with_advisory):
+                run_until_stop(env.worker)
+            j = env.mock.jobs[1]
+            self.assertEqual(len(j['versions']), 1)
+            self.assertEqual(plain(j['versions'][0]['document']['dek']), plain(DOC['dek']))
+        finally:
+            env.close()
+
 
 class Restart(unittest.TestCase):
     def test_crash_after_spool_resends_same_submission(self):

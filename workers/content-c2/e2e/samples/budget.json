@@ -11,43 +11,50 @@
   "drupal": {
    "format": "news_explained",
    "outcome": "document",
-   "wall_seconds": 13.5,
+   "wall_seconds": 14.8,
    "calls": [
     {
      "stage": "plan",
      "model": "gemma4:31b",
      "outcome": "ok",
      "done_reason": "stop",
-     "duration_ms": 5738,
-     "input_tokens": 4319,
-     "output_tokens": 632
+     "duration_ms": 5703,
+     "input_tokens": 4679,
+     "output_tokens": 586
     },
     {
      "stage": "draft",
      "model": "gemma4:31b",
      "outcome": "ok",
      "done_reason": "stop",
-     "duration_ms": 4947,
-     "input_tokens": 4811,
-     "output_tokens": 588
+     "duration_ms": 5613,
+     "input_tokens": 5263,
+     "output_tokens": 695
     },
     {
      "stage": "verify",
      "model": "gemma4:31b",
      "outcome": "ok",
      "done_reason": "stop",
-     "duration_ms": 2752,
-     "input_tokens": 5092,
-     "output_tokens": 144
+     "duration_ms": 3341,
+     "input_tokens": 5474,
+     "output_tokens": 227
     }
    ],
-   "findings_after_plan": [],
-   "lead_fixes_kept": null,
-   "findings_after_draft": [
+   "findings_after_plan": [
     [
-     "/how_to_check/0/text",
-     "\"Check the Drupal core version\": the capitalised word Check runs into the name Drupal core (rule 4a). Put the word your between them (Check your Drupal core) or start the sentence with a different lowercase construction."
+     "/what_happened/2",
+     "\"several\" uses a form the checker does not accept (number word, ordinal, digits inside a word, relative date); rewrite without it"
     ],
+    [
+     "/tldr/0",
+     "repeats \"an improper check in the installer\" from /dek; say it once and give new information here, or shorten"
+    ]
+   ],
+   "lead_fixes_kept": [
+    "/what_happened/2"
+   ],
+   "findings_after_draft": [
     [
      "/how_to_check/1/text",
      "\"php\" is read inside /core/install.php, and that name may not appear in this field (its only source is the owner-approved notes for headline_hook, dek, tldr, what_happened, cover and about_product). Delete /core/install.php from the text completely and keep the rest of the sentence; say the installer, the update script or the file instead."
@@ -55,63 +62,91 @@
     [
      "/what_to_do/2/text",
      "\"Secure the Drupal\": the capitalised word Secure runs into the name Drupal (rule 4a). Put the word your between them (Secure your Drupal) or start the sentence with a different lowercase construction."
+    ],
+    [
+     "/tldr/0",
+     "repeats \"an improper check in the installer\" from /dek; say it once and give new information here, or shorten"
+    ],
+    [
+     "/what_to_do/1/text",
+     "repeats \"run the update script to fix\" from /what_happened/2; say it once and give new information here, or shorten"
+    ],
+    [
+     "/what_to_do/2/text",
+     "repeats \"installer on all new and existing\" from /what_happened/2; say it once and give new information here, or shorten"
     ]
    ],
    "verify_fixes": [
-    "/how_to_check/0/text",
+    "/tldr/0",
+    "/what_happened/2",
     "/how_to_check/1/text",
+    "/what_to_do/1/text",
     "/what_to_do/2/text"
    ],
    "reverted": [],
-   "findings_final": [],
+   "findings_final": [
+    [
+     "/tldr/0",
+     "repeats \"an improper check in the installer\" from /dek; say it once and give new information here, or shorten"
+    ],
+    [
+     "/what_to_do/2/text",
+     "repeats \"installer on all new and existing\" from /what_happened/2; say it once and give new information here, or shorten"
+    ]
+   ],
    "local_result_check": "PASS",
-   "provenance_duration_ms": 13493,
+   "provenance_duration_ms": 14754,
    "tokens": {
-    "input": 14222,
-    "output": 1364,
+    "input": 15416,
+    "output": 1508,
     "unavailable_reason": null
    }
   },
   "vates": {
    "format": "news_explained",
    "outcome": "document",
-   "wall_seconds": 12.6,
+   "wall_seconds": 14.4,
    "calls": [
     {
      "stage": "plan",
      "model": "gemma4:31b",
      "outcome": "ok",
      "done_reason": "stop",
-     "duration_ms": 5543,
-     "input_tokens": 3652,
-     "output_tokens": 621
+     "duration_ms": 5567,
+     "input_tokens": 3919,
+     "output_tokens": 597
     },
     {
      "stage": "draft",
      "model": "gemma4:31b",
      "outcome": "ok",
      "done_reason": "stop",
-     "duration_ms": 4690,
-     "input_tokens": 4244,
-     "output_tokens": 574
+     "duration_ms": 4854,
+     "input_tokens": 4539,
+     "output_tokens": 597
     },
     {
      "stage": "verify",
      "model": "gemma4:31b",
      "outcome": "ok",
      "done_reason": "stop",
-     "duration_ms": 2317,
-     "input_tokens": 4299,
-     "output_tokens": 121
+     "duration_ms": 3921,
+     "input_tokens": 4692,
+     "output_tokens": 394
     }
    ],
    "findings_after_plan": [
+    [
+     "/key_facts/impact",
+     "\"Full XCP-ng\": the capitalised word Full stands next to the name XCP-ng and is read with it as ONE unknown name (rule 4a). Write Full in lowercase or move it away from the name."
+    ],
     [
      "/what_happened/0",
      "\"Admin\" is read as a name that is not in the allowed list (rules 4, 5); write it in lowercase or remove it."
     ]
    ],
    "lead_fixes_kept": [
+    "/key_facts/impact",
     "/what_happened/0"
    ],
    "findings_after_draft": [
@@ -122,43 +157,74 @@
     [
      "/about_product",
      "\"XCP-ng and Citrix Hypervisor\" joins the names XCP-ng and Citrix Hypervisor into ONE unknown name (rule 4a). Never connect two names with and, of or the: give each name its own lowercase noun, or name only one of them."
+    ],
+    [
+     "/attack_steps/0/text",
+     "repeats \"accepts a login token in the\" from /what_happened/0; say it once and give new information here, or shorten"
+    ],
+    [
+     "/attack_steps/1/text",
+     "repeats \"to perform actions with administrative privilege\" from /what_happened/0; say it once and give new information here, or shorten"
+    ],
+    [
+     "/attack_steps/2/text",
+     "repeats \"to arbitrary code execution on managed\" from /what_happened/2; say it once and give new information here, or shorten"
+    ],
+    [
+     "/what_to_do/0/text",
+     "repeats \"update your xen orchestra installation to\" from /tldr/2; say it once and give new information here, or shorten"
     ]
    ],
    "verify_fixes": [
+    "/headline_hook",
+    "/what_happened/0",
+    "/attack_steps/0/text",
+    "/attack_steps/1/text",
+    "/attack_steps/2/text",
     "/how_to_check/0/text",
+    "/what_to_do/0/text",
     "/about_product"
    ],
    "reverted": [],
-   "findings_final": [],
+   "findings_final": [
+    [
+     "/attack_steps/0/text",
+     "repeats \"accepts a login token in the\" from /what_happened/0; say it once and give new information here, or shorten"
+    ],
+    [
+     "/attack_steps/2/text",
+     "repeats \"to arbitrary code execution on managed\" from /what_happened/2; say it once and give new information here, or shorten"
+    ]
+   ],
    "local_result_check": "PASS",
-   "provenance_duration_ms": 12611,
+   "provenance_duration_ms": 14421,
    "tokens": {
-    "input": 12195,
-    "output": 1316,
+    "input": 13150,
+    "output": 1588,
     "unavailable_reason": null
    }
   },
   "msrc-rss": {
    "format": "news_brief",
    "outcome": "document",
-   "wall_seconds": 7.8,
+   "wall_seconds": 9.1,
    "calls": [
     {
      "stage": "plan",
      "model": "gemma4:31b",
      "outcome": "ok",
      "done_reason": "stop",
-     "duration_ms": 3840,
-     "input_tokens": 2676,
-     "output_tokens": 393
+     "duration_ms": 4188,
+     "input_tokens": 3015,
+     "output_tokens": 398
     },
     {
      "stage": "draft",
      "model": "gemma4:31b",
      "outcome": "ok",
      "done_reason": "stop",
-     "duration_ms": 2145,
-     "input_tokens": 2885,
+     "duration_ms": 2312,
+     "input_tokens": 3235,
      "output_tokens": 176
     },
     {
@@ -166,24 +232,32 @@
      "model": "gemma4:31b",
      "outcome": "ok",
      "done_reason": "stop",
-     "duration_ms": 1731,
-     "input_tokens": 2791,
-     "output_tokens": 83
+     "duration_ms": 2549,
+     "input_tokens": 3144,
+     "output_tokens": 234
     }
    ],
    "findings_after_plan": [],
    "lead_fixes_kept": null,
    "findings_after_draft": [],
    "verify_fixes": [
+    "/headline_hook",
+    "/dek",
+    "/tldr/0",
+    "/tldr/2",
     "/what_happened/0"
    ],
-   "reverted": [],
+   "reverted": [
+    "/dek",
+    "/how_to_check/0/text",
+    "/tldr/2"
+   ],
    "findings_final": [],
    "local_result_check": "PASS",
-   "provenance_duration_ms": 7751,
+   "provenance_duration_ms": 9086,
    "tokens": {
-    "input": 8352,
-    "output": 652,
+    "input": 9394,
+    "output": 808,
     "unavailable_reason": null
    }
   }

@@ -1,10 +1,10 @@
 {
  "schema": "cyberdat-content-document/3",
  "format": "news_explained",
- "headline_hook": "Unauthenticated attackers can take over Drupal core",
- "dek": "A flaw allows unauthenticated access to protected information and site takeover. Update your Drupal core installation [1][2].",
+ "headline_hook": "The Drupal core installer lets attackers take over a site",
+ "dek": "An improper check in the installer allows site takeover. Update your Drupal core installation [1][2].",
  "tldr": [
-  "Unauthenticated attackers can access protected information and take over the site [1][2].",
+  "An improper check in the installer allows unauthenticated remote site takeover [1].",
   "Affected versions: >=11.4.0 <11.4.14; >= 11.0.0 <11.3.23; <10.6.23 [2].",
   "Update your Drupal core installation and run the update script [2]."
  ],
@@ -12,7 +12,7 @@
   "cve": "CVE-2026-136716",
   "status": "known_exploited",
   "product": "Drupal core",
-  "impact": "Unauthenticated site takeover and information exposure",
+  "impact": "Full site takeover",
   "fixed_in": [
    "11.4.14",
    "11.3.23",
@@ -21,25 +21,25 @@
   "cwe": []
  },
  "what_happened": [
-  "An unauthenticated attacker can take over a site. The flaw exists when the installer remains remotely accessible due to unusual or incomplete install states. The software ships with a file for installing the base package [2].",
-  "This flaw is exploited in the wild. It allows an unauthenticated attacker to access protected information over a network. CISA added the CVE-2026-136716 record to the Known Exploited Vulnerabilities catalog on 2026-12-04 [1].",
-  "Update your Drupal core installation to a fixed release. Run the update script to fix existing production sites. Secure the installer on all new and existing sites and check your logs for unauthorized access [2]."
+  "The flaw can let an unauthenticated remote attacker take over a site. This happens when the installer is remotely accessible and the site is in an unusual or incomplete installation state. The user interface does not show if a site is in this state [2].",
+  "The cause is an improper check for unusual or exceptional conditions. This vulnerability is exploited in the wild. The CISA Known Exploited Vulnerabilities catalog added the flaw on 2026-11-27 [1].",
+  "The developers released fixes for a few branches. You must run the update script to fix existing production sites. You should also secure the installer on all new and existing sites [2]."
  ],
  "attack_steps": [
   {
    "support_id": "AT1",
-   "title": "Presence of the installer",
-   "text": "The software ships with a file for installing the base package [2]."
+   "title": "Incomplete installation state",
+   "text": "A site is left in an unusual or incomplete install state. This condition is not apparent in the user interface [2]."
   },
   {
    "support_id": "AT2",
-   "title": "Remote access to the installer",
-   "text": "Certain sites in unusual or incomplete install states leave the installer remotely accessible [2]."
+   "title": "Installer exposure",
+   "text": "The installer of such a site remains remotely accessible [2]."
   },
   {
    "support_id": "AT3",
    "title": "Site takeover",
-   "text": "The remote access to the installer allows an unauthenticated attacker to take over the site [2]."
+   "text": "The site is taken over through the installer, including production sites [2]."
   }
  ],
  "affected_table": [
@@ -65,7 +65,7 @@
  "how_to_check": [
   {
    "support_id": "HC1",
-   "text": "Check your Drupal core version via /admin/reports/status or by running `drush status` on the server [3]."
+   "text": "Check your Drupal core version using `drush status` on the server [3]."
   },
   {
    "support_id": "HC2",
@@ -85,17 +85,17 @@
   {
    "kind": "action",
    "support_id": "AC2",
-   "text": "Run the update script [2]."
+   "text": "Run the update script to apply the fix to existing sites [2]."
   },
   {
    "kind": "action",
    "support_id": "AC3",
-   "text": "Secure your Drupal installer on all new and existing sites [2]."
+   "text": "Secure your Drupal installer on all new and existing sites [1][2]."
   },
   {
    "kind": "action",
    "support_id": "AC4",
-   "text": "Ensure the user 1 email address is controlled by you and consider resetting the password [2]."
+   "text": "Ensure the user 1 email address is controlled by the site owner and consider resetting the password [2]."
   }
  ],
  "unknowns": [
@@ -136,28 +136,27 @@
   }
  ],
  "cover": {
-  "hook": "Site takeover in Drupal core",
+  "hook": "Drupal core site takeover",
   "scene_lines": [
-   "Unauthenticated access",
-   "Protected information exposed",
-   "Update your installation"
+   "The installer is exposed",
+   "The site is compromised"
   ],
   "template_hint": "versions"
  },
  "fact_bindings": [
   {
    "field": "/headline_hook",
-   "start": 40,
-   "end": 51,
+   "start": 4,
+   "end": 15,
    "fact_id": "F2",
-   "location_index": 1
+   "location_index": 0
   },
   {
    "field": "/dek",
-   "start": 93,
-   "end": 104,
+   "start": 69,
+   "end": 80,
    "fact_id": "F2",
-   "location_index": 1
+   "location_index": 0
   },
   {
    "field": "/tldr/1",
@@ -170,28 +169,28 @@
    "field": "/tldr/1",
    "start": 29,
    "end": 36,
-   "fact_id": "F16",
+   "fact_id": "F17",
    "location_index": 0
   },
   {
    "field": "/tldr/1",
    "start": 41,
    "end": 47,
-   "fact_id": "F14",
+   "fact_id": "F15",
    "location_index": 0
   },
   {
    "field": "/tldr/1",
    "start": 49,
    "end": 56,
-   "fact_id": "F15",
+   "fact_id": "F16",
    "location_index": 0
   },
   {
    "field": "/tldr/1",
    "start": 59,
    "end": 66,
-   "fact_id": "F13",
+   "fact_id": "F14",
    "location_index": 0
   },
   {
@@ -203,31 +202,17 @@
   },
   {
    "field": "/what_happened/1",
-   "start": 137,
-   "end": 152,
-   "fact_id": "F12",
-   "location_index": 0
-  },
-  {
-   "field": "/what_happened/1",
-   "start": 167,
-   "end": 198,
+   "start": 124,
+   "end": 155,
    "fact_id": "F3",
    "location_index": 0
   },
   {
    "field": "/what_happened/1",
-   "start": 210,
-   "end": 220,
-   "fact_id": "F10",
+   "start": 182,
+   "end": 192,
+   "fact_id": "F11",
    "location_index": 0
-  },
-  {
-   "field": "/what_happened/2",
-   "start": 12,
-   "end": 23,
-   "fact_id": "F2",
-   "location_index": 2
   },
   {
    "field": "/how_to_check/0/text",
@@ -237,18 +222,11 @@
    "location_index": 4
   },
   {
-   "field": "/how_to_check/0/text",
-   "start": 42,
-   "end": 49,
-   "fact_id": "F23",
-   "location_index": 0
-  },
-  {
    "field": "/how_to_check/2/text",
    "start": 70,
    "end": 71,
-   "fact_id": "F17",
-   "location_index": 0
+   "fact_id": "F10",
+   "location_index": 1
   },
   {
    "field": "/what_to_do/0/text",
@@ -261,21 +239,21 @@
    "field": "/what_to_do/0/text",
    "start": 40,
    "end": 47,
-   "fact_id": "F16",
+   "fact_id": "F17",
    "location_index": 1
   },
   {
    "field": "/what_to_do/0/text",
    "start": 49,
    "end": 56,
-   "fact_id": "F15",
+   "fact_id": "F16",
    "location_index": 1
   },
   {
    "field": "/what_to_do/0/text",
    "start": 61,
    "end": 68,
-   "fact_id": "F13",
+   "fact_id": "F14",
    "location_index": 1
   },
   {
@@ -283,14 +261,14 @@
    "start": 12,
    "end": 18,
    "fact_id": "F1",
-   "location_index": 2
+   "location_index": 0
   },
   {
    "field": "/what_to_do/3/text",
    "start": 16,
    "end": 17,
-   "fact_id": "F17",
-   "location_index": 0
+   "fact_id": "F10",
+   "location_index": 1
   },
   {
    "field": "/about_product",
@@ -322,16 +300,16 @@
   },
   {
    "field": "/cover/hook",
-   "start": 17,
-   "end": 28,
+   "start": 0,
+   "end": 11,
    "fact_id": "F2",
-   "location_index": 1
+   "location_index": 0
   },
   {
    "field": "/key_facts/cve",
    "start": 0,
    "end": 15,
-   "fact_id": "F12",
+   "fact_id": "F13",
    "location_index": 1
   },
   {
@@ -345,21 +323,21 @@
    "field": "/key_facts/fixed_in/0",
    "start": 0,
    "end": 7,
-   "fact_id": "F16",
+   "fact_id": "F17",
    "location_index": 0
   },
   {
    "field": "/key_facts/fixed_in/1",
    "start": 0,
    "end": 7,
-   "fact_id": "F15",
+   "fact_id": "F16",
    "location_index": 0
   },
   {
    "field": "/key_facts/fixed_in/2",
    "start": 0,
    "end": 7,
-   "fact_id": "F13",
+   "fact_id": "F14",
    "location_index": 0
   },
   {
@@ -367,7 +345,7 @@
    "start": 0,
    "end": 6,
    "fact_id": "F1",
-   "location_index": 2
+   "location_index": 0
   },
   {
    "field": "/affected_table/0/component",
@@ -387,14 +365,14 @@
    "field": "/affected_table/0/vulnerable",
    "start": 10,
    "end": 17,
-   "fact_id": "F16",
+   "fact_id": "F17",
    "location_index": 0
   },
   {
    "field": "/affected_table/0/fixed",
    "start": 0,
    "end": 7,
-   "fact_id": "F16",
+   "fact_id": "F17",
    "location_index": 0
   },
   {
@@ -402,7 +380,7 @@
    "start": 0,
    "end": 6,
    "fact_id": "F1",
-   "location_index": 2
+   "location_index": 0
   },
   {
    "field": "/affected_table/1/component",
@@ -415,21 +393,21 @@
    "field": "/affected_table/1/vulnerable",
    "start": 3,
    "end": 9,
-   "fact_id": "F14",
+   "fact_id": "F15",
    "location_index": 0
   },
   {
    "field": "/affected_table/1/vulnerable",
    "start": 11,
    "end": 18,
-   "fact_id": "F15",
+   "fact_id": "F16",
    "location_index": 0
   },
   {
    "field": "/affected_table/1/fixed",
    "start": 0,
    "end": 7,
-   "fact_id": "F15",
+   "fact_id": "F16",
    "location_index": 0
   },
   {
@@ -437,7 +415,7 @@
    "start": 0,
    "end": 6,
    "fact_id": "F1",
-   "location_index": 2
+   "location_index": 0
   },
   {
    "field": "/affected_table/2/component",
@@ -450,35 +428,40 @@
    "field": "/affected_table/2/vulnerable",
    "start": 1,
    "end": 8,
-   "fact_id": "F13",
+   "fact_id": "F14",
    "location_index": 0
   },
   {
    "field": "/affected_table/2/fixed",
    "start": 0,
    "end": 7,
-   "fact_id": "F13",
+   "fact_id": "F14",
    "location_index": 0
   }
  ],
  "attributions": [
   {
    "field": "/headline_hook",
-   "claim": "impact",
-   "source_id": "S2",
-   "fragment_ids": [
-    "E8"
-   ],
-   "support_id": null,
-   "marker": 2
-  },
-  {
-   "field": "/headline_hook",
    "claim": "exploitation",
    "source_id": "S1",
    "fragment_ids": [
+    "E1",
     "E2",
-    "E3"
+    "E3",
+    "E4"
+   ],
+   "support_id": null,
+   "marker": 1
+  },
+  {
+   "field": "/dek",
+   "claim": "exploitation",
+   "source_id": "S1",
+   "fragment_ids": [
+    "E1",
+    "E2",
+    "E3",
+    "E4"
    ],
    "support_id": null,
    "marker": 1
@@ -494,43 +477,14 @@
    "marker": 2
   },
   {
-   "field": "/dek",
-   "claim": "exploitation",
-   "source_id": "S1",
-   "fragment_ids": [
-    "E2",
-    "E3"
-   ],
-   "support_id": null,
-   "marker": 1
-  },
-  {
-   "field": "/dek",
-   "claim": "fix",
-   "source_id": "S2",
-   "fragment_ids": [
-    "E9"
-   ],
-   "support_id": "AC1",
-   "marker": 2
-  },
-  {
-   "field": "/tldr/0",
-   "claim": "impact",
-   "source_id": "S2",
-   "fragment_ids": [
-    "E8"
-   ],
-   "support_id": null,
-   "marker": 2
-  },
-  {
    "field": "/tldr/0",
    "claim": "exploitation",
    "source_id": "S1",
    "fragment_ids": [
+    "E1",
     "E2",
-    "E3"
+    "E3",
+    "E4"
    ],
    "support_id": null,
    "marker": 1
@@ -630,31 +584,11 @@
    "marker": 1
   },
   {
-   "field": "/what_happened/1",
-   "claim": "cve_identity",
-   "source_id": "S1",
-   "fragment_ids": [
-    "E4"
-   ],
-   "support_id": null,
-   "marker": 1
-  },
-  {
    "field": "/what_happened/2",
    "claim": "vulnerability_description",
    "source_id": "S2",
    "fragment_ids": [
     "E9"
-   ],
-   "support_id": null,
-   "marker": 2
-  },
-  {
-   "field": "/what_happened/2",
-   "claim": "product_context",
-   "source_id": "S2",
-   "fragment_ids": [
-    "E5"
    ],
    "support_id": null,
    "marker": 2
@@ -791,13 +725,13 @@
   },
   {
    "field": "/what_to_do/2/text",
-   "claim": "product_context",
-   "source_id": "S2",
+   "claim": "exploitation",
+   "source_id": "S1",
    "fragment_ids": [
-    "E5"
+    "E1"
    ],
    "support_id": null,
-   "marker": 2
+   "marker": 1
   },
   {
    "field": "/what_to_do/3/text",
@@ -875,21 +809,36 @@
   },
   {
    "field": "/cover/hook",
-   "claim": "impact",
-   "source_id": "S2",
+   "claim": "exploitation",
+   "source_id": "S1",
    "fragment_ids": [
-    "E8"
+    "E1",
+    "E2",
+    "E3",
+    "E4"
    ],
    "support_id": null,
-   "marker": 2
+   "marker": 1
   },
   {
    "field": "/cover/hook",
+   "claim": "impact",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E8"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/cover/scene_lines/0",
    "claim": "exploitation",
    "source_id": "S1",
    "fragment_ids": [
+    "E1",
     "E2",
-    "E3"
+    "E3",
+    "E4"
    ],
    "support_id": null,
    "marker": 1
@@ -905,12 +854,14 @@
    "marker": 2
   },
   {
-   "field": "/cover/scene_lines/0",
+   "field": "/cover/scene_lines/1",
    "claim": "exploitation",
    "source_id": "S1",
    "fragment_ids": [
+    "E1",
     "E2",
-    "E3"
+    "E3",
+    "E4"
    ],
    "support_id": null,
    "marker": 1
@@ -924,38 +875,6 @@
    ],
    "support_id": null,
    "marker": 2
-  },
-  {
-   "field": "/cover/scene_lines/1",
-   "claim": "exploitation",
-   "source_id": "S1",
-   "fragment_ids": [
-    "E2",
-    "E3"
-   ],
-   "support_id": null,
-   "marker": 1
-  },
-  {
-   "field": "/cover/scene_lines/2",
-   "claim": "impact",
-   "source_id": "S2",
-   "fragment_ids": [
-    "E8"
-   ],
-   "support_id": null,
-   "marker": 2
-  },
-  {
-   "field": "/cover/scene_lines/2",
-   "claim": "exploitation",
-   "source_id": "S1",
-   "fragment_ids": [
-    "E2",
-    "E3"
-   ],
-   "support_id": null,
-   "marker": 1
   },
   {
    "field": "/key_facts/cve",
@@ -1023,13 +942,13 @@
   },
   {
    "field": "/affected_table/0/component",
-   "claim": "product_context",
-   "source_id": "S2",
+   "claim": "exploitation",
+   "source_id": "S1",
    "fragment_ids": [
-    "E5"
+    "E1"
    ],
    "support_id": null,
-   "marker": 2
+   "marker": 1
   },
   {
    "field": "/affected_table/0/vulnerable",
@@ -1066,13 +985,13 @@
   },
   {
    "field": "/affected_table/1/component",
-   "claim": "product_context",
-   "source_id": "S2",
+   "claim": "exploitation",
+   "source_id": "S1",
    "fragment_ids": [
-    "E5"
+    "E1"
    ],
    "support_id": null,
-   "marker": 2
+   "marker": 1
   },
   {
    "field": "/affected_table/1/vulnerable",
@@ -1109,13 +1028,13 @@
   },
   {
    "field": "/affected_table/2/component",
-   "claim": "product_context",
-   "source_id": "S2",
+   "claim": "exploitation",
+   "source_id": "S1",
    "fragment_ids": [
-    "E5"
+    "E1"
    ],
    "support_id": null,
-   "marker": 2
+   "marker": 1
   },
   {
    "field": "/affected_table/2/vulnerable",

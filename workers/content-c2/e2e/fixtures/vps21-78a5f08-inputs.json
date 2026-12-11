@@ -1,5 +1,5 @@
 {
- "note": "Offline output of the VPS branch feat/content-agent-c2-vps-21 @ 78a5f08 (parser -> scope -> ledger -> CDCA_C2_Input::build) for tests/content-c2-bulletin-freeze.test.php targets: real saved Drupal/Vates advisory HTML (manifest hashes checked, extracted text equal to the original parser output) and the literal stored MSRC RSS case. The CISA KEV records, CVE metadata and job/queue fields are the synthetic ones of that test. No database, freeze, claim, network or generation. Produced by tools/dump_vps21_inputs.php.",
+ "note": "Offline output of the VPS branch feat/content-agent-c2-vps-21 @ 78a5f08 (parser -> scope -> ledger -> CDCA_C2_Input::build) for tests/content-c2-bulletin-freeze.test.php targets: real saved Drupal/Vates advisory HTML (manifest hashes checked, extracted text equal to the original parser output) and the literal stored MSRC RSS case. The CISA KEV records are the verbatim catalog entries of e2e/fixtures/cisa-kev-targets.json (the test's synthetic KEV template gave all three targets one dateAdded and one description and is no longer used); CVE metadata and job/queue fields are the synthetic ones of that test. No database, freeze, claim, network or generation. Produced by tools/dump_vps21_inputs.php.",
  "vps_commit": "78a5f08e8960719100d881dee9ae4fca8e698b42",
  "inputs": {
   "drupal": {
@@ -47,7 +47,7 @@
      "vendor": "Drupal"
     }
    },
-   "evidence_sha256": "d857407b76b107315c57a81e7c57f5f08b85b7243e1279092f75c86021c0cf4f",
+   "evidence_sha256": "6a4dd01343a8b8598a1ff12de51968b5d5762a12e73de27d2953c8a8d6e2945c",
    "evidence_snapshot": {
     "caps_revision": "c2-caps/2",
     "created_at": "2026-12-07T17:00:00Z",
@@ -73,10 +73,10 @@
         "start": 0
        },
        {
-        "end": 6,
-        "pointer": "/sources/1/fragments/0/text",
-        "source_id": "S2",
-        "start": 0
+        "end": 180,
+        "pointer": "/sources/0/fragments/1/text",
+        "source_id": "S1",
+        "start": 174
        }
       ],
       "name_type": "company"
@@ -251,10 +251,46 @@
      },
      {
       "aliases": [
-       "2026-12-04"
+       "one",
+       "1"
       ],
-      "canonical": "2026-12-04",
+      "canonical": "1|scalar",
       "id": "F10",
+      "kind": "number",
+      "locations": [
+       {
+        "end": 214,
+        "pointer": "/sources/0/fragments/1/text",
+        "source_id": "S1",
+        "start": 211
+       },
+       {
+        "end": 793,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 792
+       },
+       {
+        "end": 820,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 819
+       },
+       {
+        "end": 897,
+        "pointer": "/sources/1/fragments/3/text",
+        "source_id": "S2",
+        "start": 896
+       }
+      ],
+      "name_type": null
+     },
+     {
+      "aliases": [
+       "2026-11-27"
+      ],
+      "canonical": "2026-11-27",
+      "id": "F11",
       "kind": "date",
       "locations": [
        {
@@ -271,7 +307,7 @@
        "2026"
       ],
       "canonical": "year:2026",
-      "id": "F11",
+      "id": "F12",
       "kind": "date",
       "locations": [
        {
@@ -288,7 +324,7 @@
        "CVE-2026-136716"
       ],
       "canonical": "CVE-2026-136716",
-      "id": "F12",
+      "id": "F13",
       "kind": "cve",
       "locations": [
        {
@@ -311,7 +347,7 @@
        "10.6.23"
       ],
       "canonical": "10.6.23",
-      "id": "F13",
+      "id": "F14",
       "kind": "version",
       "locations": [
        {
@@ -334,7 +370,7 @@
        "11.0.0"
       ],
       "canonical": "11.0",
-      "id": "F14",
+      "id": "F15",
       "kind": "version",
       "locations": [
        {
@@ -351,7 +387,7 @@
        "11.3.23"
       ],
       "canonical": "11.3.23",
-      "id": "F15",
+      "id": "F16",
       "kind": "version",
       "locations": [
        {
@@ -374,7 +410,7 @@
        "11.4.14"
       ],
       "canonical": "11.4.14",
-      "id": "F16",
+      "id": "F17",
       "kind": "version",
       "locations": [
        {
@@ -388,35 +424,6 @@
         "pointer": "/sources/1/fragments/4/text",
         "source_id": "S2",
         "start": 81
-       }
-      ],
-      "name_type": null
-     },
-     {
-      "aliases": [
-       "1"
-      ],
-      "canonical": "1|scalar",
-      "id": "F17",
-      "kind": "number",
-      "locations": [
-       {
-        "end": 793,
-        "pointer": "/sources/1/fragments/3/text",
-        "source_id": "S2",
-        "start": 792
-       },
-       {
-        "end": 820,
-        "pointer": "/sources/1/fragments/3/text",
-        "source_id": "S2",
-        "start": 819
-       },
-       {
-        "end": 897,
-        "pointer": "/sources/1/fragments/3/text",
-        "source_id": "S2",
-        "start": 896
        }
       ],
       "name_type": null
@@ -494,7 +501,7 @@
     "reference_links": [],
     "schema": "cyberdat-content-evidence/2.1",
     "scope": {
-     "audit_sha256": "45b956d4560060c5513e00e4f0d8fc8e2c9b1aab47c73b9ac36e127f643c9baa",
+     "audit_sha256": "8dddb31f8d574bafc80203b306b62e088f8de10085c28395ed617af0dd7c7b35",
      "policy": "c2-evidence-scope/1",
      "target": {
       "cve": "CVE-2026-136716",
@@ -507,28 +514,28 @@
      {
       "authors": [],
       "content_level": "summary",
-      "content_sha256": "38bc064f4876176481bf06cf256d2eebe8c9a81ce06e8be5635aa9baa02d306d",
+      "content_sha256": "814c9fb24c8acafcdef29a88482d0d7a85e8d228b98c94e40770074ec957dc92",
       "content_truncated": false,
       "fragments": [
        {
         "id": "E1",
         "kind": "official_excerpt",
-        "locator": "research.payload.cisa_original.vulnerabilityName#cp=0:11",
-        "text": "Drupal Core",
+        "locator": "research.payload.cisa_original.vulnerabilityName#cp=0:78",
+        "text": "Drupal Core Improper Check for Unusual or Exceptional Conditions Vulnerability",
         "verification": "human_reviewed"
        },
        {
         "id": "E2",
         "kind": "official_excerpt",
-        "locator": "research.payload.cisa_original.shortDescription#cp=0:139",
-        "text": "Drupal Core contains an authorization vulnerability that allows an unauthenticated attacker to access protected information over a network.",
+        "locator": "research.payload.cisa_original.shortDescription#cp=0:273",
+        "text": "Drupal Core contains an improper check for unusual or exceptional conditions vulnerability that allows an unauthenticated remote attacker to take over a site via the exposed Drupal installer when the site is in one of the affected unusual or incomplete installation states.",
         "verification": "human_reviewed"
        },
        {
         "id": "E3",
         "kind": "official_excerpt",
         "locator": "research.payload.cisa_original.dateAdded#template=cisa-kev-catalog-added/1#cp=0:67",
-        "text": "Added to the Known Exploited Vulnerabilities catalog on 2026-12-04.",
+        "text": "Added to the Known Exploited Vulnerabilities catalog on 2026-11-27.",
         "verification": "human_reviewed"
        },
        {
@@ -541,12 +548,12 @@
       ],
       "id": "S1",
       "license_note": null,
-      "published_at": "2026-12-04T00:00:00Z",
+      "published_at": "2026-11-27T00:00:00Z",
       "publisher": "CISA KEV",
       "role": "cisa_kev",
-      "title": "Drupal Core vulnerability",
+      "title": "Drupal Core Improper Check for Unusual or Exceptional Conditions Vulnerability",
       "updated_at": null,
-      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-136716",
       "vendor_bulletin": null
      },
      {
@@ -612,7 +619,7 @@
        "extractor_revision": "c2-vendor-text/1",
        "final_url": "https://www.drupal.org/sa-core-2026-019",
        "response_sha256": "63d9cfca1f1f03e33942438c07a08d3f23239653b43abd0033a67b9446a81626",
-       "retrieved_at": "2026-12-08T05:38:40Z",
+       "retrieved_at": "2026-12-11T18:45:22Z",
        "text_sha256": "c1153f6b4def4541259956f951790f4e58e6d0e6be82ff8a0c25cf3a242f603e"
       }
      }
@@ -693,7 +700,7 @@
      "vendor": "Vates"
     }
    },
-   "evidence_sha256": "8cdc2fd91043a1a09f231fc12c5310b3830f26268bf7746472325b61363a721a",
+   "evidence_sha256": "3ef04a2371cfc717754de89d23b31b122187c8b75768645d8321aa11ec8ab008",
    "evidence_snapshot": {
     "caps_revision": "c2-caps/2",
     "created_at": "2026-12-07T17:00:00Z",
@@ -826,9 +833,9 @@
      },
      {
       "aliases": [
-       "2026-12-04"
+       "2026-11-25"
       ],
-      "canonical": "2026-12-04",
+      "canonical": "2026-11-25",
       "id": "F7",
       "kind": "date",
       "locations": [
@@ -989,7 +996,7 @@
     "reference_links": [],
     "schema": "cyberdat-content-evidence/2.1",
     "scope": {
-     "audit_sha256": "0e164fbfe8e7a3ad0097b24c87f1d0fd2adcf95dd7323067314496205e8ead28",
+     "audit_sha256": "646fc7c6e50c792f917dd6a6243e281fc72968f19e5b065d58ce16dffb081fc1",
      "policy": "c2-evidence-scope/1",
      "target": {
       "cve": "CVE-2026-133469",
@@ -1002,28 +1009,28 @@
      {
       "authors": [],
       "content_level": "summary",
-      "content_sha256": "d6b5344fb335a64bc382274dbac2d25f3317552a32776fffcb6d18ac19194a40",
+      "content_sha256": "a7114dbb5617c11bfe382562d8ededa8bc8524dd547647c50a5f0eaee9c5dec6",
       "content_truncated": false,
       "fragments": [
        {
         "id": "E1",
         "kind": "official_excerpt",
-        "locator": "research.payload.cisa_original.vulnerabilityName#cp=0:19",
-        "text": "Vates Xen Orchestra",
+        "locator": "research.payload.cisa_original.vulnerabilityName#cp=0:80",
+        "text": "Vates Xen Orchestra Improper Validation of Specified Type of Input Vulnerability",
         "verification": "human_reviewed"
        },
        {
         "id": "E2",
         "kind": "official_excerpt",
-        "locator": "research.payload.cisa_original.shortDescription#cp=0:147",
-        "text": "Vates Xen Orchestra contains an authorization vulnerability that allows an unauthenticated attacker to access protected information over a network.",
+        "locator": "research.payload.cisa_original.shortDescription#cp=0:291",
+        "text": "Vates Xen Orchestra contains an improper validation of specified type of input vulnerability that could allow an unauthenticated attacker to bypass authentication and perform actions with administrative privileges via a specially crafted authentication token containing an empty JSON object.",
         "verification": "human_reviewed"
        },
        {
         "id": "E3",
         "kind": "official_excerpt",
         "locator": "research.payload.cisa_original.dateAdded#template=cisa-kev-catalog-added/1#cp=0:67",
-        "text": "Added to the Known Exploited Vulnerabilities catalog on 2026-12-04.",
+        "text": "Added to the Known Exploited Vulnerabilities catalog on 2026-11-25.",
         "verification": "human_reviewed"
        },
        {
@@ -1036,12 +1043,12 @@
       ],
       "id": "S1",
       "license_note": null,
-      "published_at": "2026-12-04T00:00:00Z",
+      "published_at": "2026-11-25T00:00:00Z",
       "publisher": "CISA KEV",
       "role": "cisa_kev",
-      "title": "Vates Xen Orchestra vulnerability",
+      "title": "Vates Xen Orchestra Improper Validation of Specified Type of Input Vulnerability",
       "updated_at": null,
-      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-133469",
       "vendor_bulletin": null
      },
      {
@@ -1100,7 +1107,7 @@
        "extractor_revision": "c2-vendor-text/1",
        "final_url": "https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/",
        "response_sha256": "2bd62ec3e03596e40a478225a826253287048ac9530fbc54bd840f42c9ec64ec",
-       "retrieved_at": "2026-12-08T05:38:41Z",
+       "retrieved_at": "2026-12-11T18:45:24Z",
        "text_sha256": "622809e847cb2336c6738a01b363f14b44627e695a2d309faf27c821ba6ade5e"
       }
      }
@@ -1180,7 +1187,7 @@
      "vendor": "Microsoft"
     }
    },
-   "evidence_sha256": "8e3937d2239c24ba8d637afa1b2700c6000fdaeee5fe50acd9f6ca04d97b4bbd",
+   "evidence_sha256": "455df4aa01d2a8ed503851d073f3e8b1c2e656ccf323428d6be59c7b9789eed1",
    "evidence_snapshot": {
     "caps_revision": "c2-caps/2",
     "created_at": "2026-12-07T17:00:00Z",
@@ -1314,10 +1321,44 @@
      },
      {
       "aliases": [
+       "APIM Classic"
+      ],
+      "canonical": "apim classic",
+      "id": "F6",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 187,
+        "pointer": "/sources/0/fragments/1/text",
+        "source_id": "S1",
+        "start": 175
+       }
+      ],
+      "name_type": "product"
+     },
+     {
+      "aliases": [
+       "APIM"
+      ],
+      "canonical": "apim",
+      "id": "F7",
+      "kind": "name",
+      "locations": [
+       {
+        "end": 179,
+        "pointer": "/sources/0/fragments/1/text",
+        "source_id": "S1",
+        "start": 175
+       }
+      ],
+      "name_type": "product"
+     },
+     {
+      "aliases": [
        "Known Exploited Vulnerabilities"
       ],
       "canonical": "known exploited vulnerabilities",
-      "id": "F6",
+      "id": "F8",
       "kind": "name",
       "locations": [
        {
@@ -1334,7 +1375,7 @@
        "2026-12-04"
       ],
       "canonical": "2026-12-04",
-      "id": "F7",
+      "id": "F9",
       "kind": "date",
       "locations": [
        {
@@ -1351,7 +1392,7 @@
        "2026"
       ],
       "canonical": "year:2026",
-      "id": "F8",
+      "id": "F10",
       "kind": "date",
       "locations": [
        {
@@ -1368,7 +1409,7 @@
        "CVE-2026-139934"
       ],
       "canonical": "CVE-2026-139934",
-      "id": "F9",
+      "id": "F11",
       "kind": "cve",
       "locations": [
        {
@@ -1385,7 +1426,7 @@
     "reference_links": [],
     "schema": "cyberdat-content-evidence/2.1",
     "scope": {
-     "audit_sha256": "47e46181ea5e7dfe003f5bc8e0fd8f97869c6c100854e31349a0e495af5af1c3",
+     "audit_sha256": "b1ff307dd42cf35bfc381cb820e7b3960d8ef6729c3fa369291359cbf3c2f0f1",
      "policy": "c2-evidence-scope/1",
      "target": {
       "cve": "CVE-2026-139934",
@@ -1398,21 +1439,21 @@
      {
       "authors": [],
       "content_level": "summary",
-      "content_sha256": "b0626a87d71d8a908a14b4d3da4c2f5266d7c141cd2b8d4d5d3699927131e4fc",
+      "content_sha256": "7b37afc66d72747084c82448e33d9e90dcd63ec576f104089b0e4985b5ffe3e4",
       "content_truncated": false,
       "fragments": [
        {
         "id": "E1",
         "kind": "official_excerpt",
-        "locator": "research.payload.cisa_original.vulnerabilityName#cp=0:30",
-        "text": "Microsoft Azure API Management",
+        "locator": "research.payload.cisa_original.vulnerabilityName#cp=0:68",
+        "text": "Microsoft Azure API Management Incorrect Authorization Vulnerability",
         "verification": "human_reviewed"
        },
        {
         "id": "E2",
         "kind": "official_excerpt",
-        "locator": "research.payload.cisa_original.shortDescription#cp=0:158",
-        "text": "Microsoft Azure API Management contains an authorization vulnerability that allows an unauthenticated attacker to access protected information over a network.",
+        "locator": "research.payload.cisa_original.shortDescription#cp=0:290",
+        "text": "Microsoft Azure API Management contains an incorrect authorization vulnerability that allows an unauthenticated remote attacker to send specially crafted requests to affected APIM Classic instances and perform unauthorized administrative operations, including secrets-management operations.",
         "verification": "human_reviewed"
        },
        {
@@ -1435,9 +1476,9 @@
       "published_at": "2026-12-04T00:00:00Z",
       "publisher": "CISA KEV",
       "role": "cisa_kev",
-      "title": "Microsoft Azure API Management vulnerability",
+      "title": "Microsoft Azure API Management Incorrect Authorization Vulnerability",
       "updated_at": null,
-      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-139934",
       "vendor_bulletin": null
      },
      {

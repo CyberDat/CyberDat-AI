@@ -207,7 +207,9 @@ class Worker:
             validate.validate_job(job, self.schemas, self.scanner, self.contexts)
         except validate.Invalid as e:
             self.event('job_invalid', code=e.code)
-            return ('fail', self._fail_body(identity, 'LOCAL_SCHEMA_FAILED', 'plan', False))
+            self.last_invalid_code = e.code
+            fail_code = validate.to_fail_code(e.code) if e.code == 'KEV_CVE_MISMATCH' else 'LOCAL_SCHEMA_FAILED'
+            return ('fail', self._fail_body(identity, fail_code, 'plan', False))
         try:
             validate.check_local_digests(job, self.ollama.digests())
         except (validate.Invalid, Exception) as e:

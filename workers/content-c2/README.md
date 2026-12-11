@@ -2,7 +2,7 @@
 
 Implements the PC part of `docs/content-agent-c2/WORK-SPLIT-v3.md` against contract commit
 `bf540272c1c20e094d8923f37c9ec7536e9f833b`: protocol 2.2, document 3 (`ARTICLE-v3.md`), facts policy c2-facts/6, caps
-c2-caps/2, approved product context c2-context/1, style c2-style/1, prompts c2-prompts/1 (text revision 6). The worker
+c2-caps/2, approved product context c2-context/1, style c2-style/1, prompts c2-prompts/1 (text revision 7). The worker
 negotiates exactly this tuple before any claim: a VPS that offers another protocol, facts policy, context, document or caps
 revision (also a VPS that offers 2.1 and 2.2 together) is treated as 426 `UNSUPPORTED_PROTOCOL`, nothing is claimed and
 `serve` keeps running and prints `WAITING`. Historical 2.1 jobs/results keep their own schemas and validators
@@ -37,7 +37,7 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `e2e/` | synthetic v2.1 cards (five base, five long-name) and the end-to-end runner with real Ollama: `run_e2e.py <out> [base\|facts4\|spec.json] [frozen-input.json ...]`; a local card spec (for example pilot evidence plus synthetic bulletin fixtures) builds news_explained / news_brief jobs (outputs only outside the repository) |
 | `tools/diff_vps_php.py` | differential check against the VPS PHP checker (run in the pinned offline PHP image) |
 | `tools/xcheck_contract_v3.py` | worker vs the contract's reference implementation: 106 policy vectors, both cycles, seeded mutation fuzz (run on an LF checkout; CI) |
-| `tools/dump_vps21_inputs.php`, `e2e/fixtures/` | offline dump of the vps-21 parser/scope/ledger path for the three saved bulletins (Drupal, Vates, MSRC RSS) |
+| `tools/dump_vps21_inputs.php`, `e2e/fixtures/` | offline dump of the vps-21 parser/scope/ledger path for the three saved bulletins (Drupal, Vates, MSRC RSS); the CISA KEV records are the verbatim catalog entries in `e2e/fixtures/cisa-kev-targets.json` (public feed, catalog 2026.12.10), not the VPS test's synthetic KEV template |
 | `e2e/bench3.py`, `run_bench3.py`, `render3.py` | document 3 benchmark with real Ollama on those fixtures (hand-made, labelled synthetic support and context sources): time per call, local result check, JSON + text view (outputs only outside the repository) |
 | `n8n/content-c2.workflow.json`, `n8n/README.md` | n8n scenario (import) and the owner's instructions (Russian) |
 | `e2e/n8n_harness.py` | test bench for the n8n scenario: mock VPS with a control port + worker in step mode |
@@ -47,12 +47,19 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 * **Unsupported fact or name in the final text:** no regeneration. PROTOCOL-v2 s.7 allows only plan/draft/verify plus one
   fallback restart, and a fact problem is not a fallback reason. The deterministic checker runs after the plan call (lead
   findings go into the draft call as lead fixes) and after the draft call (findings go into the verify call). A verify
-  replacement that adds a finding to a field is reverted to the checked earlier text. If the final text still fails: `fail`
+  replacement that adds a finding to a field, or that makes the whole-document check fail in its own field, is reverted to
+  the checked earlier text. If the final text still fails: `fail`
   with `LOCAL_FACT_CHECK_FAILED` (non-retryable, human review). Nothing invalid is ever sent with `complete`.
 * **Stricter than the contract (own output only):** quotation marks, URLs and code fences are `ACTIVE_CONTENT` (since 2.0);
   a sentence that calls a fixed version affected (no before / prior to / < in front of it) fails the job
   (`LOCAL_VERSION_ROLE` in the local log, `LOCAL_FACT_CHECK_FAILED` on the wire). The cross-check tool shows that without the
   first rule the worker equals the reference implementation on every fuzz case.
+* **KEV record of another CVE (worker-local guard, not a contract rule):** every `cisa_kev` source must name exactly the
+  job's target CVE (`scope.target.cve`) in its cve_metadata (`cves` / `cveID`) and fragment texts, and no other CVE.
+  Otherwise the job is refused before any model call: `KEV_CVE_MISMATCH` in the local log and step API,
+  `LOCAL_FACT_CHECK_FAILED` on the wire. The VPS itself binds KEV records by cveID (`cdca_kev_official_fields`).
+* **Style findings (advisory, fed to the draft and verify calls):** a headline that starts with the attacker, a sentence
+  that only says what the product ships with, and a run of six words repeated from another section.
 * **Restart during generation (no saved result):** the job is not resumed or regenerated. The worker reports the job id in
   `status`, waits until the server-side lease expires and is recovered (that attempt counts), then claims normally.
 * **Lost ack:** the saved complete/fail body is resent byte-identically (same request_id, submission_id) until an ack or a

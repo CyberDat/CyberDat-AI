@@ -570,6 +570,11 @@ def diagnose(plan, scanner, doc, problems):
                 out.append((field, '%s %s' % (excerpt.strip(), _HINT.get(code, 'breaks a rule'))))
     if document3.HEADLINE_TEMPLATE.search(doc['headline_hook']):
         out.append(('/headline_hook', _HINT['STYLE_HEADLINE']))
+    if HEADLINE_ACTOR.match(document3.folded(doc['headline_hook'])):
+        out.append(('/headline_hook', 'starts with the attacker; lead with the consequence for the product or asset and make '
+                                      'the product, the asset or the documented mechanism the subject'))
+    out += filler_findings(plan, leaves)
+    out += repeat_findings(leaves)
     if not 1 <= len(document3.sentences(doc['dek'])) <= 2:
         out.append(('/dek', _HINT['STYLE_DEK']))
     for i, u in enumerate(doc.get('unknowns', [])):
@@ -583,6 +588,61 @@ def diagnose(plan, scanner, doc, problems):
         if item not in dedup:
             dedup.append(item)
     return dedup
+
+
+HEADLINE_ACTOR = re.compile(r'(?:(?:unauthenticated|unauthorised|unauthorized|remote|malicious)\s+)*'
+                            r'(?:attackers?|hackers?|an attacker|threat actors?|adversar(?:y|ies)|cybercriminals?)\b')
+_FILLER = re.compile(r'\b(?:ships|comes|is shipped|is supplied|is delivered)\s+with\b')
+_RISK = re.compile(r'vulnerab|flaw|expos|accessib|attack|takeover|take over|exploit|bypass|compromis|unauth|leak')
+_NOT_PROSE = re.compile(r'^/(?:key_facts|affected_table|sources|cover)(?:/|$)|^/attack_steps/[0-9]+/title$')
+_WORD = re.compile(r"[^\W_]+(?:['.-][^\W_]+)*")
+REPEAT_N = 6
+
+
+def filler_findings(plan, leaves):
+    """Sentences that only say what the product ships with (no risk, condition or action) are empty for the reader."""
+    out = []
+    for field, text in leaves.items():
+        if _NOT_PROSE.match(field):
+            continue
+        for s in document3.sentences(re.sub(r' ?(\[[0-9]+\])+', '', text)):
+            f = document3.folded(s)
+            if _FILLER.search(f) and not _RISK.search(f):
+                out.append((field, '"%s" only says what the product ships with; state the condition that makes it dangerous, '
+                                   'or drop the sentence' % s.strip()))
+    return out
+
+
+def _section(field):
+    parts = field.strip('/').split('/')
+    return '/'.join(parts[:2]) if parts[0] in ('what_happened', 'tldr') else parts[0]
+
+
+def repeat_findings(leaves):
+    """A run of REPEAT_N words that already appeared in another section (each what_happened paragraph and each tldr
+    point counts as its own section). Reported on the later field, once per field."""
+    seen = {}
+    out = []
+    for field, text in leaves.items():
+        if _NOT_PROSE.match(field):
+            continue
+        text = re.sub(r' ?(\[[0-9]+\])+', '', text)
+        if field == '/what_happened/0':   # the first sentence restates the consequence by design (STYLE_NOW)
+            first = document3.sentences(text)
+            text = text[len(first[0]):] if first else text
+        words = [w.casefold() for w in _WORD.findall(text)]
+        sec = _section(field)
+        hit = None
+        grams = [tuple(words[i:i + REPEAT_N]) for i in range(len(words) - REPEAT_N + 1)]
+        for g in grams:
+            first = seen.get(g)
+            if first is not None and _section(first) != sec and hit is None:
+                hit = (first, ' '.join(g))
+        for g in grams:
+            seen.setdefault(g, field)
+        if hit:
+            out.append((field, 'repeats "%s" from %s; say it once and give new information here, or shorten' % (hit[1], hit[0])))
+    return out
 
 
 _TOKEN = re.compile(r"[^\W_][\w]*(?:[-.][\w]+)*")
@@ -900,16 +960,30 @@ class Pipeline:
                     fixed['slots'][f][0] = parts['slots'][f][0]
             doc, problems = assemble(plan, self.scanner, fixed)
             after = diagnose(plan, self.scanner, doc, problems)
+        reverted = set(bad_new)
+        # A replacement that makes the whole-document check fail in its own field is reverted as well (even if that
+        # field already had an advisory finding), then the document is checked again; at most once per field.
+        while True:
+            try:
+                document3.check(doc, plan.snap, self.scanner, self.contexts)
+                rejected = None
+            except document3.Rejected as e:
+                rejected = e
+            f = rejected.field if rejected is not None else None
+            if f is None or f in reverted or f not in fixed['slots'] or fixed['slots'][f][0] == parts['slots'][f][0]:
+                break
+            fixed['slots'][f][0] = parts['slots'][f][0]
+            reverted.add(f)
+            doc, problems = assemble(plan, self.scanner, fixed)
+            after = diagnose(plan, self.scanner, doc, problems)
         diagnostics['final'] = after
         diagnostics['verify_fixes'] = [fx['field'] for fx in state['verify']['fixes']]
-        diagnostics['reverted'] = sorted(bad_new)
+        diagnostics['reverted'] = sorted(reverted)
         roles = [(f, m) for f, m in after if m.startswith(VERSION_ROLE)]
         if roles:
             diagnostics['final_code'] = ('LOCAL_VERSION_ROLE', roles[0][0])
             return None, after
-        try:
-            document3.check(doc, plan.snap, self.scanner, self.contexts)
-        except document3.Rejected as e:
-            diagnostics['final_code'] = (e.code, e.field)
+        if rejected is not None:
+            diagnostics['final_code'] = (rejected.code, rejected.field)
             return None, after
         return doc, after

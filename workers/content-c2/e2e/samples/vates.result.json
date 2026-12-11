@@ -1,48 +1,47 @@
 {
  "schema": "cyberdat-content-result/2.2",
- "input_sha256": "b77f081d874d30ea4803fa8ac326300d017c3b8f42c7c20db6b8f553834166e0",
- "evidence_sha256": "242ab9c947747b07b546591b15858364133fa938cad34c6dceeca1f0da7b6ed9",
+ "input_sha256": "643597024d87f54956caca8aa325531eac2a2a191d4e313102b2f8d6185209c4",
+ "evidence_sha256": "4096aa7ae8d99d5b1385ada0ed82809a00afd6f40b7a81e4f7d2846b47106333",
  "document": {
   "schema": "cyberdat-content-document/3",
   "format": "news_explained",
-  "headline_hook": "Unauthenticated attackers can take over XCP-ng nodes via Xen Orchestra",
-  "dek": "An authorization flaw allows authentication bypass and root access to managed nodes. Update your Xen Orchestra installation [2].",
+  "headline_hook": "Xen Orchestra authentication bypass lets attackers take over XCP-ng nodes",
+  "dek": "A flaw lets an adversary bypass authentication to perform administrative actions. Update your Xen Orchestra installation [2].",
   "tldr": [
-   "An attacker can bypass authentication to execute code and take over XCP-ng nodes as root [2].",
+   "An adversary can bypass authentication and gain administrative privileges [2].",
    "Affected versions: before 6.9.2 (stable) and 6.10.1 (latest) [2].",
-   "Update your Xen Orchestra installation to version 6.10.1 or 6.9.2 [2]."
+   "Update your Xen Orchestra installation to the latest fixed version [2]."
   ],
   "key_facts": {
    "cve": "CVE-2026-133469",
    "status": "known_exploited",
    "product": "Xen Orchestra",
-   "impact": "Root takeover of XCP-ng nodes",
+   "impact": "full XCP-ng node takeover as root",
    "fixed_in": [
-    "6.10.1 and Xen Orchestra 6.9.2",
-    "5.213.1"
+    "6.10.1 and Xen Orchestra 6.9.2"
    ],
    "cwe": []
   },
   "what_happened": [
-   "An attacker can bypass authentication and perform actions with admin privilege. This happens because the software accepts a login token in the form of an empty object. Such a compromise can lead to arbitrary code execution on managed pools and a root takeover of an XCP-ng node [2].",
-   "The flaw is exploited. CISA added the vulnerability to the Known Exploited Vulnerabilities catalog on 2026-12-04. This authorization vulnerability lets an unauthenticated attacker access protected information over a network [1].",
-   "The developers released fixes on 2026-11-10. Update your Xen Orchestra installation to version 6.10.1 on the latest channel or 6.9.2 on the stable channel. If you installed your Xen Orchestra from source, update to the latest master [2]."
+   "A flaw in the software can let an adversary bypass authentication to take over administrative privileges. This happens because the system accepts a login token in the form of an empty JSON object [2].",
+   "The flaw is exploited in the wild. CISA added the CVE-2026-133469 record to the Known Exploited Vulnerabilities catalog on 2026-11-25. The vulnerability involves improper validation of a specified type of input [1].",
+   "Such a compromise can lead to arbitrary code execution on managed pools. This could result in a full XCP-ng node takeover as root. The developers released fixes on 2026-11-10 for the stable and latest channels [2]."
   ],
   "attack_steps": [
    {
     "support_id": "AT1",
-    "title": "Acceptance of empty login token",
+    "title": "Authentication token acceptance",
     "text": "The software accepts a login token in the form of an empty object [2]."
    },
    {
     "support_id": "AT2",
     "title": "Authentication bypass",
-    "text": "An adversary bypasses authentication to perform actions with admin privilege [2]."
+    "text": "An adversary bypasses authentication to act as an administrator [2]."
    },
    {
     "support_id": "AT3",
-    "title": "Root takeover of nodes",
-    "text": "The compromise leads to arbitrary code execution on managed pools and a root takeover of an XCP-ng node [2]."
+    "title": "Node takeover",
+    "text": "The compromise leads to arbitrary code execution on managed pools and a full XCP-ng node takeover as root [2]."
    }
   ],
   "affected_table": [
@@ -51,12 +50,6 @@
     "component": "Xen Orchestra",
     "vulnerable": "before 6.9.2 (stable) and 6.10.1 (latest)",
     "fixed": "6.10.1 and Xen Orchestra 6.9.2"
-   },
-   {
-    "support_id": "AR2",
-    "component": "xo-server",
-    "vulnerable": "xo-server: version 5.213.1 (latest channel)",
-    "fixed": "5.213.1"
    }
   ],
   "how_to_check": [
@@ -73,19 +66,19 @@
    {
     "kind": "action",
     "support_id": "AC1",
-    "text": "Update your Xen Orchestra installation to version 6.10.1 on the latest channel or 6.9.2 on the stable channel [2]."
+    "text": "Install version 6.10.1 on the latest channel or 6.9.2 on the stable channel [2]."
    },
    {
     "kind": "action",
     "support_id": "AC2",
-    "text": "Update to the latest master if you installed your Xen Orchestra from source [2]."
+    "text": "Update to the latest master if your Xen Orchestra installation was from source [2]."
    }
   ],
   "unknowns": [
    "The sources do not say how many deployments were attacked [1][2].",
    "The sources do not say whether the Xen Orchestra Appliance needs a separate update [2]."
   ],
-  "about_product": "Xen Orchestra is a web-based management console for an XCP-ng host and a Citrix Hypervisor host, developed by Vates. Whoever controls the console controls every host and VM it manages [3].",
+  "about_product": "Xen Orchestra is a web-based management console for XCP-ng hosts and Citrix Hypervisor hosts, developed by Vates. Whoever controls the console controls every host and VM it manages [3].",
   "sources": [
    {
     "number": 1,
@@ -119,42 +112,35 @@
    }
   ],
   "cover": {
-   "hook": "Root takeover of XCP-ng nodes",
+   "hook": "Xen Orchestra authentication bypass",
    "scene_lines": [
-    "Bypass authentication",
-    "Execute arbitrary code",
-    "Gain root access"
+    "Administrative access",
+    "XCP-ng node takeover",
+    "Root privileges"
    ],
    "template_hint": "versions"
   },
   "fact_bindings": [
    {
     "field": "/headline_hook",
-    "start": 40,
-    "end": 46,
-    "fact_id": "F4",
-    "location_index": 0
+    "start": 0,
+    "end": 13,
+    "fact_id": "F2",
+    "location_index": 2
    },
    {
     "field": "/headline_hook",
-    "start": 57,
-    "end": 70,
-    "fact_id": "F2",
-    "location_index": 2
+    "start": 61,
+    "end": 67,
+    "fact_id": "F4",
+    "location_index": 0
    },
    {
     "field": "/dek",
-    "start": 97,
-    "end": 110,
+    "start": 94,
+    "end": 107,
     "fact_id": "F2",
     "location_index": 2
-   },
-   {
-    "field": "/tldr/0",
-    "start": 68,
-    "end": 74,
-    "fact_id": "F4",
-    "location_index": 0
    },
    {
     "field": "/tldr/1",
@@ -178,86 +164,51 @@
     "location_index": 2
    },
    {
-    "field": "/tldr/2",
-    "start": 50,
-    "end": 56,
-    "fact_id": "F11",
-    "location_index": 1
-   },
-   {
-    "field": "/tldr/2",
-    "start": 60,
-    "end": 65,
-    "fact_id": "F10",
-    "location_index": 1
-   },
-   {
     "field": "/key_facts/impact",
-    "start": 17,
-    "end": 23,
-    "fact_id": "F4",
-    "location_index": 0
-   },
-   {
-    "field": "/what_happened/0",
-    "start": 266,
-    "end": 272,
+    "start": 5,
+    "end": 11,
     "fact_id": "F4",
     "location_index": 0
    },
    {
     "field": "/what_happened/1",
-    "start": 59,
-    "end": 90,
+    "start": 50,
+    "end": 65,
+    "fact_id": "F9",
+    "location_index": 0
+   },
+   {
+    "field": "/what_happened/1",
+    "start": 80,
+    "end": 111,
     "fact_id": "F3",
     "location_index": 0
    },
    {
     "field": "/what_happened/1",
-    "start": 102,
-    "end": 112,
+    "start": 123,
+    "end": 133,
     "fact_id": "F7",
     "location_index": 0
    },
    {
     "field": "/what_happened/2",
-    "start": 33,
-    "end": 43,
+    "start": 101,
+    "end": 107,
+    "fact_id": "F4",
+    "location_index": 0
+   },
+   {
+    "field": "/what_happened/2",
+    "start": 164,
+    "end": 174,
     "fact_id": "F12",
     "location_index": 0
    },
    {
-    "field": "/what_happened/2",
-    "start": 57,
-    "end": 70,
-    "fact_id": "F2",
-    "location_index": 2
-   },
-   {
-    "field": "/what_happened/2",
-    "start": 95,
-    "end": 101,
-    "fact_id": "F11",
-    "location_index": 0
-   },
-   {
-    "field": "/what_happened/2",
-    "start": 127,
-    "end": 132,
-    "fact_id": "F10",
-    "location_index": 0
-   },
-   {
-    "field": "/what_happened/2",
-    "start": 178,
-    "end": 191,
-    "fact_id": "F2",
-    "location_index": 2
-   },
-   {
     "field": "/attack_steps/2/text",
-    "start": 92,
-    "end": 98,
+    "start": 77,
+    "end": 83,
     "fact_id": "F4",
     "location_index": 0
    },
@@ -284,29 +235,22 @@
    },
    {
     "field": "/what_to_do/0/text",
-    "start": 12,
-    "end": 25,
-    "fact_id": "F2",
-    "location_index": 2
-   },
-   {
-    "field": "/what_to_do/0/text",
-    "start": 50,
-    "end": 56,
+    "start": 16,
+    "end": 22,
     "fact_id": "F11",
     "location_index": 1
    },
    {
     "field": "/what_to_do/0/text",
-    "start": 82,
-    "end": 87,
+    "start": 48,
+    "end": 53,
     "fact_id": "F10",
     "location_index": 1
    },
    {
     "field": "/what_to_do/1/text",
-    "start": 50,
-    "end": 63,
+    "start": 36,
+    "end": 49,
     "fact_id": "F2",
     "location_index": 2
    },
@@ -326,29 +270,36 @@
    },
    {
     "field": "/about_product",
-    "start": 55,
-    "end": 61,
+    "start": 52,
+    "end": 58,
     "fact_id": "F4",
     "location_index": 1
    },
    {
     "field": "/about_product",
-    "start": 73,
-    "end": 90,
+    "start": 69,
+    "end": 86,
     "fact_id": "F15",
     "location_index": 0
    },
    {
     "field": "/about_product",
-    "start": 110,
-    "end": 115,
+    "start": 107,
+    "end": 112,
     "fact_id": "F1",
     "location_index": 2
    },
    {
     "field": "/cover/hook",
-    "start": 17,
-    "end": 23,
+    "start": 0,
+    "end": 13,
+    "fact_id": "F2",
+    "location_index": 2
+   },
+   {
+    "field": "/cover/scene_lines/1",
+    "start": 0,
+    "end": 6,
     "fact_id": "F4",
     "location_index": 0
    },
@@ -385,13 +336,6 @@
     "start": 25,
     "end": 30,
     "fact_id": "F10",
-    "location_index": 0
-   },
-   {
-    "field": "/key_facts/fixed_in/1",
-    "start": 0,
-    "end": 7,
-    "fact_id": "F13",
     "location_index": 0
    },
    {
@@ -434,34 +378,6 @@
     "start": 25,
     "end": 30,
     "fact_id": "F10",
-    "location_index": 0
-   },
-   {
-    "field": "/affected_table/1/component",
-    "start": 0,
-    "end": 9,
-    "fact_id": "F6",
-    "location_index": 0
-   },
-   {
-    "field": "/affected_table/1/vulnerable",
-    "start": 0,
-    "end": 9,
-    "fact_id": "F6",
-    "location_index": 0
-   },
-   {
-    "field": "/affected_table/1/vulnerable",
-    "start": 19,
-    "end": 26,
-    "fact_id": "F13",
-    "location_index": 0
-   },
-   {
-    "field": "/affected_table/1/fixed",
-    "start": 0,
-    "end": 7,
-    "fact_id": "F13",
     "location_index": 0
    }
   ],
@@ -564,6 +480,16 @@
     "fragment_ids": [
      "E2",
      "E3"
+    ],
+    "support_id": null,
+    "marker": 1
+   },
+   {
+    "field": "/what_happened/1",
+    "claim": "cve_identity",
+    "source_id": "S1",
+    "fragment_ids": [
+     "E4"
     ],
     "support_id": null,
     "marker": 1
@@ -680,16 +606,6 @@
     "marker": 2
    },
    {
-    "field": "/what_to_do/0/text",
-    "claim": "product_context",
-    "source_id": "S2",
-    "fragment_ids": [
-     "E6"
-    ],
-    "support_id": null,
-    "marker": 2
-   },
-   {
     "field": "/what_to_do/1/text",
     "claim": "fix",
     "source_id": "S2",
@@ -770,11 +686,33 @@
     "marker": 2
    },
    {
+    "field": "/cover/hook",
+    "claim": "vulnerability_description",
+    "source_id": "S2",
+    "fragment_ids": [
+     "E7",
+     "E8"
+    ],
+    "support_id": null,
+    "marker": 2
+   },
+   {
     "field": "/cover/scene_lines/0",
     "claim": "impact",
     "source_id": "S2",
     "fragment_ids": [
      "E6"
+    ],
+    "support_id": null,
+    "marker": 2
+   },
+   {
+    "field": "/cover/scene_lines/0",
+    "claim": "vulnerability_description",
+    "source_id": "S2",
+    "fragment_ids": [
+     "E7",
+     "E8"
     ],
     "support_id": null,
     "marker": 2
@@ -790,11 +728,33 @@
     "marker": 2
    },
    {
+    "field": "/cover/scene_lines/1",
+    "claim": "vulnerability_description",
+    "source_id": "S2",
+    "fragment_ids": [
+     "E7",
+     "E8"
+    ],
+    "support_id": null,
+    "marker": 2
+   },
+   {
     "field": "/cover/scene_lines/2",
     "claim": "impact",
     "source_id": "S2",
     "fragment_ids": [
      "E6"
+    ],
+    "support_id": null,
+    "marker": 2
+   },
+   {
+    "field": "/cover/scene_lines/2",
+    "claim": "vulnerability_description",
+    "source_id": "S2",
+    "fragment_ids": [
+     "E7",
+     "E8"
     ],
     "support_id": null,
     "marker": 2
@@ -838,16 +798,6 @@
      "E6"
     ],
     "support_id": null,
-    "marker": 2
-   },
-   {
-    "field": "/key_facts/fixed_in/1",
-    "claim": "fix",
-    "source_id": "S2",
-    "fragment_ids": [
-     "E8"
-    ],
-    "support_id": "AR2",
     "marker": 2
    },
    {
@@ -904,36 +854,6 @@
     "marker": 2
    },
    {
-    "field": "/affected_table/1/component",
-    "claim": "affected_versions",
-    "source_id": "S2",
-    "fragment_ids": [
-     "E8"
-    ],
-    "support_id": "AR2",
-    "marker": 2
-   },
-   {
-    "field": "/affected_table/1/vulnerable",
-    "claim": "affected_versions",
-    "source_id": "S2",
-    "fragment_ids": [
-     "E8"
-    ],
-    "support_id": "AR2",
-    "marker": 2
-   },
-   {
-    "field": "/affected_table/1/fixed",
-    "claim": "fix",
-    "source_id": "S2",
-    "fragment_ids": [
-     "E8"
-    ],
-    "support_id": "AR2",
-    "marker": 2
-   },
-   {
     "field": "/key_facts/status",
     "claim": "exploitation",
     "source_id": "S1",
@@ -959,9 +879,9 @@
    "temperature": 0.3
   },
   "prompt_template_revision": "c2-prompts/1",
-  "started_at": "2026-12-11T18:17:45Z",
-  "completed_at": "2026-12-11T18:17:57Z",
-  "duration_ms": 12611,
+  "started_at": "2026-12-11T18:59:40Z",
+  "completed_at": "2026-12-11T18:59:54Z",
+  "duration_ms": 14421,
   "fallback_reason": null,
   "calls": [
    {
@@ -975,10 +895,10 @@
      "temperature": 0.3
     },
     "outcome": "ok",
-    "duration_ms": 5543,
+    "duration_ms": 5567,
     "tokens": {
-     "input": 3652,
-     "output": 621,
+     "input": 3919,
+     "output": 597,
      "unavailable_reason": null
     }
    },
@@ -993,10 +913,10 @@
      "temperature": 0.3
     },
     "outcome": "ok",
-    "duration_ms": 4690,
+    "duration_ms": 4854,
     "tokens": {
-     "input": 4244,
-     "output": 574,
+     "input": 4539,
+     "output": 597,
      "unavailable_reason": null
     }
    },
@@ -1011,17 +931,17 @@
      "temperature": 0.3
     },
     "outcome": "ok",
-    "duration_ms": 2317,
+    "duration_ms": 3921,
     "tokens": {
-     "input": 4299,
-     "output": 121,
+     "input": 4692,
+     "output": 394,
      "unavailable_reason": null
     }
    }
   ],
   "tokens": {
-   "input": 12195,
-   "output": 1316,
+   "input": 13150,
+   "output": 1588,
    "unavailable_reason": null
   }
  },

@@ -65,6 +65,7 @@ EXPLAIN = {
     'VPS_UNREACHABLE': 'VPS не ответил; результат сохранён в spool, запустите сценарий снова — уйдёт тот же запрос',
     'LOCAL_AUTH_REQUIRED': 'неверный локальный ключ в учётных данных n8n',
     'HOST_OR_ORIGIN_REFUSED': 'запрос не с разрешённого адреса',
+    'KEV_CVE_MISMATCH': 'запись CISA KEV в задании относится не к целевому CVE (или не привязана к CVE); статья не генерируется, отказ LOCAL_FACT_CHECK_FAILED',
     'VPS_UNSUPPORTED_PROTOCOL': 'VPS не предлагает протокол 2.2 с c2-facts/6, c2-context/1, document/3 (426 или другой набор версий); worker ничего не берёт, пока на VPS не установлена версия того же контракта',
 }
 
@@ -227,7 +228,8 @@ class StepRunner:
         outcome = self.w.check_job(job, ident)
         if outcome is not None:
             rec.update(state='checked', verdict='FAIL', code=outcome[1]['failure']['code'], outcome=list(outcome),
-                       verify={'verdict': 'FAIL', 'code': outcome[1]['failure']['code'], 'stage': 'claim'})
+                       verify={'verdict': 'FAIL', 'code': outcome[1]['failure']['code'], 'stage': 'claim',
+                               'reason': getattr(self.w, 'last_invalid_code', None)})
             self._save(rec)
         return dict(self._claim_summary(rec), status='claimed', repeated=False)
 
