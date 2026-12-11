@@ -1,15 +1,15 @@
-APIM Classic instances open to administrative operations through authorization flaw
-===================================================================================
+APIM Classic instances open to unauthorized administrative operations
+=====================================================================
 
-An authorization flaw lets attackers perform administrative operations. Check your tenant status [1][3].
+A flaw lets an attacker perform administrative operations. Check your tenant status [1][3].
 
 In 30 seconds
-- Attackers can perform unauthorized administrative operations [1].
+- An attacker can perform unauthorized administrative operations [1].
 - The flaw affects APIM Classic instances [1].
-- Check your tenant status for required actions [3].
+- Check your tenant status [3].
 
 What happened
-A flaw in authorization can let an unauthenticated remote attacker compromise administrative operations. This includes the ability to perform secrets-management operations. The issue occurs when a remote attacker sends specially crafted requests to an APIM Classic instance. The flaw is exploited [1][2].
+A flaw in the software can let an attacker compromise administrative operations, including secrets-management. This is possible because of incorrect authorization. An unauthenticated remote attacker sends specially crafted requests to the affected APIM Classic instances to achieve this result. The flaw is exploited [1][2].
 
 How to check
 - Read your Azure Service Health and the Security Update Guide entry for the tenant [3].
@@ -30,9 +30,9 @@ Fact card
   CWE: not supplied by the frozen sources
 
 About Azure API Management
-Azure API Management is a Microsoft-managed cloud service that companies place in front of their APIs to publish, secure, throttle and monitor them. The platform is patched by Microsoft [3].
+Azure API Management is a Microsoft-managed cloud service that companies place in front of their API to publish, secure, throttle and monitor them. The platform is patched by Microsoft [3].
 
-Cover (text only): Administrative access risk | APIM Classic instances / Unauthorized operations / Secrets management risk | template cloud
+Cover (text only): Administrative access risk | APIM Classic instances / Unauthorized operations / Secrets management | template cloud
 
 Sources
 [1] CISA KEV (cisa_kev) https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-139934

@@ -1,23 +1,23 @@
 The Drupal core installer lets attackers take over a site
 =========================================================
 
-An improper check in the installer allows site takeover. Update your Drupal core installation [1][2].
+An improper check in the installer allows site takeover. Update your Drupal core installation and run the update script [1][2].
 
 In 30 seconds
-- An improper check in the installer allows unauthenticated remote site takeover [1].
+- The installer allows site takeover due to an improper check [1].
 - Affected versions: >=11.4.0 <11.4.14; >= 11.0.0 <11.3.23; <10.6.23 [2].
 - Update your Drupal core installation and run the update script [2].
 
 What happened
-The flaw can let an unauthenticated remote attacker take over a site. This happens when the installer is remotely accessible and the site is in an unusual or incomplete installation state. The user interface does not show if a site is in this state [2].
+The flaw can let an attacker take over a site. This happens if the installer remains remotely accessible and the site is in an unusual or incomplete installation state. This condition is not apparent in the user interface [2].
 
-The cause is an improper check for unusual or exceptional conditions. This vulnerability is exploited in the wild. The CISA Known Exploited Vulnerabilities catalog added the flaw on 2026-11-27 [1].
+The cause is an improper check for unusual or exceptional conditions. This vulnerability is exploited in the wild and affects production sites [1].
 
-The developers released fixes for a few branches. You must run the update script to fix existing production sites. You should also secure the installer on all new and existing sites [2].
+Update your Drupal core installation to a fixed release. Run the update script to fix existing sites. Secure your Drupal installer on all your sites [2][3].
 
 How the attack works
-1. Incomplete installation state. A site is left in an unusual or incomplete install state. This condition is not apparent in the user interface [2].
-2. Installer exposure. The installer of such a site remains remotely accessible [2].
+1. Incomplete installation state. A site is left in an unusual or incomplete install state [2].
+2. Exposed installer. The installer of such a site stays remotely accessible [2].
 3. Site takeover. The site is taken over through the installer, including production sites [2].
 
 Affected and fixed versions
@@ -27,13 +27,13 @@ Affected and fixed versions
 | Drupal 10 | <10.6.23 | 10.6.23 |
 
 How to check
-- Check your Drupal core version using `drush status` on the server [3].
+- Read the installed Drupal core version [3].
 - Check that the web installer does not offer a new installation [3].
 - Check site logs for unauthorized access and changes to or by the user 1 account [2].
 
 What to do
-[ ] Update your Drupal core installation to 11.4.14, 11.3.23, or 10.6.23 [2].
-[ ] Run the update script to apply the fix to existing sites [2].
+[ ] Update to the fixed release for the installed branch [2].
+[ ] Run the update script so that the update hook fixes existing sites [2].
 [ ] Secure your Drupal installer on all new and existing sites [1][2].
 [ ] Ensure the user 1 email address is controlled by the site owner and consider resetting the password [2].
 
@@ -50,9 +50,9 @@ Fact card
   CWE: not supplied by the frozen sources
 
 About Drupal core
-Drupal is an open-source content management system written in PHP. Drupal core is the base package every Drupal site runs [3].
+Drupal is an open-source content management system. Drupal core is the base package every Drupal site runs [3].
 
-Cover (text only): Drupal core site takeover | The installer is exposed / The site is compromised | template versions
+Cover (text only): Site takeover risk | The installer is exposed / The site is compromised | template versions
 
 Sources
 [1] CISA KEV (cisa_kev) https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-136716

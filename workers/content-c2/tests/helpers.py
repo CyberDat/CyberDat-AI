@@ -28,8 +28,13 @@ SCHEMAS21 = Schemas(revision='2.1')       # historical 2.1 vectors
 CAPS = facts.load_caps(SCHEMAS.root)
 SCANNER = facts.Scanner(CAPS)
 CONTEXTS = Contexts(SCHEMAS.root)
-CYCLE = json.loads(Path(SCHEMAS.dir, 'example.explained-cycle.json').read_text(encoding='utf-8'))
-BRIEF_CYCLE = json.loads(Path(SCHEMAS.dir, 'example.brief-cycle.json').read_text(encoding='utf-8'))
+# The contract's v2.2 cycles as published (synthetic context release identifier: refused by the worker runtime) and the
+# same cycles moved onto the owner-approved release (contract_examples.approve) for every worker test.
+from contract_examples import approve  # noqa: E402
+CYCLE_CONTRACT = json.loads(Path(SCHEMAS.dir, 'example.explained-cycle.json').read_text(encoding='utf-8'))
+BRIEF_CYCLE_CONTRACT = json.loads(Path(SCHEMAS.dir, 'example.brief-cycle.json').read_text(encoding='utf-8'))
+CYCLE = approve(CYCLE_CONTRACT)
+BRIEF_CYCLE = approve(BRIEF_CYCLE_CONTRACT)
 CYCLE21 = json.loads(Path(SCHEMAS21.dir, 'examples.cycle.json').read_text(encoding='utf-8'))
 WINDOWS = os.name == 'nt'
 MARK = re.compile(r' ?(\[[0-9]+\])+')

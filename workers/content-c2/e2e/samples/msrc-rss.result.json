@@ -1,16 +1,16 @@
 {
  "schema": "cyberdat-content-result/2.2",
- "input_sha256": "fc487b9976df57a973cfa3d332faa52e4e4dbd0886de2ad495f76a6441f41767",
- "evidence_sha256": "ed5d165eebd1bbd0ffda6d24858ab24609c052dcadd1ad2d0cb4c6991a2c6a4d",
+ "input_sha256": "627c8e20815459285248418af9adee8f6a5ebc5d42a26683f384d58ecb419d98",
+ "evidence_sha256": "4f1a8848406c6a8195d2ec25165104beb53a688525d2ff2cd18c5595307ffe21",
  "document": {
   "schema": "cyberdat-content-document/3",
   "format": "news_brief",
-  "headline_hook": "APIM Classic instances open to administrative operations through authorization flaw",
-  "dek": "An authorization flaw lets attackers perform administrative operations. Check your tenant status [1][3].",
+  "headline_hook": "APIM Classic instances open to unauthorized administrative operations",
+  "dek": "A flaw lets an attacker perform administrative operations. Check your tenant status [1][3].",
   "tldr": [
-   "Attackers can perform unauthorized administrative operations [1].",
+   "An attacker can perform unauthorized administrative operations [1].",
    "The flaw affects APIM Classic instances [1].",
-   "Check your tenant status for required actions [3]."
+   "Check your tenant status [3]."
   ],
   "key_facts": {
    "cve": "CVE-2026-139934",
@@ -21,7 +21,7 @@
    "cwe": []
   },
   "what_happened": [
-   "A flaw in authorization can let an unauthenticated remote attacker compromise administrative operations. This includes the ability to perform secrets-management operations. The issue occurs when a remote attacker sends specially crafted requests to an APIM Classic instance. The flaw is exploited [1][2]."
+   "A flaw in the software can let an attacker compromise administrative operations, including secrets-management. This is possible because of incorrect authorization. An unauthenticated remote attacker sends specially crafted requests to the affected APIM Classic instances to achieve this result. The flaw is exploited [1][2]."
   ],
   "how_to_check": [
    {
@@ -40,7 +40,7 @@
    "The sources do not say whether customers need to act [1][2].",
    "The sources do not say which service tiers are affected [1][2]."
   ],
-  "about_product": "Azure API Management is a Microsoft-managed cloud service that companies place in front of their APIs to publish, secure, throttle and monitor them. The platform is patched by Microsoft [3].",
+  "about_product": "Azure API Management is a Microsoft-managed cloud service that companies place in front of their API to publish, secure, throttle and monitor them. The platform is patched by Microsoft [3].",
   "sources": [
    {
     "number": 1,
@@ -74,7 +74,7 @@
    "scene_lines": [
     "APIM Classic instances",
     "Unauthorized operations",
-    "Secrets management risk"
+    "Secrets management"
    ],
    "template_hint": "cloud"
   },
@@ -95,8 +95,8 @@
    },
    {
     "field": "/what_happened/0",
-    "start": 252,
-    "end": 264,
+    "start": 248,
+    "end": 260,
     "fact_id": "F6",
     "location_index": 0
    },
@@ -130,15 +130,8 @@
    },
    {
     "field": "/about_product",
-    "start": 97,
-    "end": 101,
-    "fact_id": "F12",
-    "location_index": 0
-   },
-   {
-    "field": "/about_product",
-    "start": 176,
-    "end": 185,
+    "start": 175,
+    "end": 184,
     "fact_id": "F1",
     "location_index": 2
    },
@@ -502,9 +495,9 @@
    "temperature": 0.3
   },
   "prompt_template_revision": "c2-prompts/1",
-  "started_at": "2026-12-11T18:59:54Z",
-  "completed_at": "2026-12-11T19:00:03Z",
-  "duration_ms": 9086,
+  "started_at": "2026-12-11T19:50:23Z",
+  "completed_at": "2026-12-11T19:50:33Z",
+  "duration_ms": 9440,
   "fallback_reason": null,
   "calls": [
    {
@@ -518,10 +511,10 @@
      "temperature": 0.3
     },
     "outcome": "ok",
-    "duration_ms": 4188,
+    "duration_ms": 4152,
     "tokens": {
      "input": 3015,
-     "output": 398,
+     "output": 402,
      "unavailable_reason": null
     }
    },
@@ -536,9 +529,9 @@
      "temperature": 0.3
     },
     "outcome": "ok",
-    "duration_ms": 2312,
+    "duration_ms": 2295,
     "tokens": {
-     "input": 3235,
+     "input": 3239,
      "output": 176,
      "unavailable_reason": null
     }
@@ -554,17 +547,17 @@
      "temperature": 0.3
     },
     "outcome": "ok",
-    "duration_ms": 2549,
+    "duration_ms": 2965,
     "tokens": {
-     "input": 3144,
-     "output": 234,
+     "input": 3148,
+     "output": 303,
      "unavailable_reason": null
     }
    }
   ],
   "tokens": {
-   "input": 9394,
-   "output": 808,
+   "input": 9402,
+   "output": 881,
    "unavailable_reason": null
   }
  },

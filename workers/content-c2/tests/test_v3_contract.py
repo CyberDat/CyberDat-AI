@@ -9,13 +9,17 @@ import unittest
 from pathlib import Path
 
 from helpers import CONTEXTS, SCANNER, SCHEMAS
+from contract_examples import SYNTHETIC_TEST_COMMIT, approve, with_release
 
 from c2worker import document3, validate
 from c2worker.jsonutil import jcs_bytes, sha256_jcs
 
 N = Path(SCHEMAS.dir)
-EXAMPLES = {n: json.loads((N / ('example.%s.json' % n)).read_text(encoding='utf-8')) for n in ('explained', 'brief')}
-CYCLES = {n: json.loads((N / ('example.%s-cycle.json' % n)).read_text(encoding='utf-8')) for n in ('explained', 'brief')}
+# As published (synthetic context release) and moved onto the approved release (what the worker runtime accepts).
+EXAMPLES_CONTRACT = {n: json.loads((N / ('example.%s.json' % n)).read_text(encoding='utf-8')) for n in ('explained', 'brief')}
+CYCLES_CONTRACT = {n: json.loads((N / ('example.%s-cycle.json' % n)).read_text(encoding='utf-8')) for n in ('explained', 'brief')}
+EXAMPLES = {n: approve(v) for n, v in EXAMPLES_CONTRACT.items()}
+CYCLES = {n: approve(v) for n, v in CYCLES_CONTRACT.items()}
 CYCLE_REFS = {'status': 'status.schema.json#/$defs/request', 'status_response': 'status.schema.json#/$defs/response',
               'claim': 'claim.schema.json#/$defs/request', 'claim_response': 'claim.schema.json#/$defs/response',
               'heartbeat': 'heartbeat.schema.json#/$defs/request', 'heartbeat_response': 'heartbeat.schema.json#/$defs/response',
@@ -95,6 +99,15 @@ class PolicyVectors(unittest.TestCase):
 
 
 class Cycles(unittest.TestCase):
+    def test_contract_cycles_as_published(self):
+        # the contract's own messages and hashes, unchanged (synthetic context release identifier)
+        for name, cyc in CYCLES_CONTRACT.items():
+            self.assertEqual(sum(SCHEMAS.is_valid(ref, cyc[k]) for k, ref in CYCLE_REFS.items()), 8, name)
+            job = cyc['claim_response']['job']
+            self.assertEqual(sha256_jcs(job['input']['evidence_snapshot']), job['input']['evidence_sha256'], name)
+            self.assertEqual(sha256_jcs(job['input']), job['input_sha256'], name)
+            self.assertEqual(sha256_jcs(cyc['complete']['result']), cyc['hashes']['result_sha256'], name)
+
     def test_both_cycles_8_of_8_and_worker_checks(self):
         for name, cyc in CYCLES.items():
             self.assertEqual(sum(SCHEMAS.is_valid(ref, cyc[k]) for k, ref in CYCLE_REFS.items()), 8, name)
@@ -108,6 +121,48 @@ class Cycles(unittest.TestCase):
             self.assertTrue(validate.validate_job(job, SCHEMAS, SCANNER, CONTEXTS), name)
             self.assertTrue(validate.validate_result(cyc['complete']['result'], job, SCHEMAS, SCANNER, CONTEXTS,
                                                      [job['lease']['lease_token']]), name)
+
+
+class ContextRelease(unittest.TestCase):
+    """Runtime accepts exactly the owner-approved context release (the pinned contract commit, the same as the VPS) and
+    refuses the contract examples' synthetic identifier (a test fixture only)."""
+
+    def test_release_is_the_pinned_contract_commit(self):
+        from c2worker.contexts import RELEASE
+        from c2worker.schemas import PIN
+        self.assertEqual(RELEASE, 'bf540272c1c20e094d8923f37c9ec7536e9f833b')
+        self.assertEqual(PIN['context_release_commits'], [PIN['contract_commit']])
+        self.assertNotEqual(RELEASE, SYNTHETIC_TEST_COMMIT)
+
+    def test_approved_release_job_and_document_pass(self):
+        for name, cyc in CYCLES.items():
+            job = cyc['claim_response']['job']
+            ctx = next(s for s in job['input']['evidence_snapshot']['sources'] if s['role'] == 'cyberdat_context')
+            self.assertEqual(ctx['context_provenance']['git_commit'], 'bf540272c1c20e094d8923f37c9ec7536e9f833b')
+            self.assertTrue(validate.validate_job(job, SCHEMAS, SCANNER, CONTEXTS), name)
+            document3.check(cyc['complete']['result']['document'], job['input']['evidence_snapshot'], SCANNER, CONTEXTS)
+
+    def test_synthetic_release_job_and_document_are_refused(self):
+        for name, cyc in CYCLES_CONTRACT.items():
+            job = cyc['claim_response']['job']
+            ctx = next(s for s in job['input']['evidence_snapshot']['sources'] if s['role'] == 'cyberdat_context')
+            self.assertEqual(ctx['context_provenance']['git_commit'], SYNTHETIC_TEST_COMMIT)
+            with self.assertRaises(validate.Invalid) as cm:
+                validate.validate_job(job, SCHEMAS, SCANNER, CONTEXTS)
+            self.assertEqual(cm.exception.code, 'CONTEXT_INTEGRITY', name)
+            with self.assertRaises(document3.Rejected) as cm:
+                document3.check(cyc['complete']['result']['document'], job['input']['evidence_snapshot'], SCANNER, CONTEXTS)
+            self.assertEqual(cm.exception.code, 'CONTEXT_INTEGRITY', name)
+            with self.assertRaises(validate.Invalid) as cm:
+                validate.validate_result(cyc['complete']['result'], job, SCHEMAS, SCANNER, CONTEXTS, [job['lease']['lease_token']])
+            self.assertEqual(cm.exception.code, 'CONTEXT_INTEGRITY', name)
+
+    def test_synthetic_release_with_consistent_hashes_is_refused(self):
+        # the synthetic identifier on an otherwise approved, correctly hashed job: still CONTEXT_INTEGRITY
+        job = with_release(CYCLES['explained'], SYNTHETIC_TEST_COMMIT, replace=None)['claim_response']['job']
+        with self.assertRaises(validate.Invalid) as cm:
+            validate.validate_job(job, SCHEMAS, SCANNER, CONTEXTS)
+        self.assertEqual(cm.exception.code, 'CONTEXT_INTEGRITY')
 
 
 class ContextNegatives(unittest.TestCase):

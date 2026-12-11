@@ -4,9 +4,9 @@
  "contract_branch": "feat/content-agent-c2-contract",
  "note": "sha256 (written as sha256:<hex>) of the LF blobs at the contract commit (paths relative to schemas/content-agent-c2); files are compared after CRLF->LF. Root files are the immutable 2.1 contract; v2.2/ and contexts/ are protocol 2.2 / document 3 / c2-facts/6 / c2-context/1.",
  "context_release_commits": [
-  "84621a556323c5fdfaf5136e8ef88a036430e440"
+  "bf540272c1c20e094d8923f37c9ec7536e9f833b"
  ],
- "context_release_commits_note": "Approved context release commits (CONTEXT-v1). Only the contract synthetic identifier until the owner approves a real release commit.",
+ "context_release_commits_note": "The owner-approved context release (CONTEXT-v1): exactly the contract commit above, whose contexts/ files (registry, annotations, drupal-core, xen-orchestra, azure-api-management) are pinned by the hashes below; the VPS uses the same release (CDCA_C2_Context::RELEASE). The contract examples' synthetic identifier is not accepted at runtime.",
  "files": {
   "brief.schema.json": "sha256:044521e3aa6f5477e2998a8226659a76e5f2d1978f7edc1c08275f986b98ba67",
   "caps.json": "sha256:5d00baeca3f6549f41ae7e289865256baf7e9a5e5266737f1c24da171b3bc619",

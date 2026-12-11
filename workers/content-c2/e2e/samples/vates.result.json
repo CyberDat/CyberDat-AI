@@ -1,16 +1,16 @@
 {
  "schema": "cyberdat-content-result/2.2",
- "input_sha256": "643597024d87f54956caca8aa325531eac2a2a191d4e313102b2f8d6185209c4",
- "evidence_sha256": "4096aa7ae8d99d5b1385ada0ed82809a00afd6f40b7a81e4f7d2846b47106333",
+ "input_sha256": "bb1cdbee51a2a8f567559907a7bad035900e19801d8fee4ce6204fba375c93b7",
+ "evidence_sha256": "6ae3b4bd4f82439524a2dc8b47cdb3b5a307be3aa4ac12ac1a1401300f88fee9",
  "document": {
   "schema": "cyberdat-content-document/3",
   "format": "news_explained",
-  "headline_hook": "Xen Orchestra authentication bypass lets attackers take over XCP-ng nodes",
+  "headline_hook": "Xen Orchestra authentication bypass gives attackers admin privileges",
   "dek": "A flaw lets an adversary bypass authentication to perform administrative actions. Update your Xen Orchestra installation [2].",
   "tldr": [
-   "An adversary can bypass authentication and gain administrative privileges [2].",
+   "An adversary can bypass authentication to gain admin privileges [2].",
    "Affected versions: before 6.9.2 (stable) and 6.10.1 (latest) [2].",
-   "Update your Xen Orchestra installation to the latest fixed version [2]."
+   "Update your Xen Orchestra installation [2]."
   ],
   "key_facts": {
    "cve": "CVE-2026-133469",
@@ -23,25 +23,25 @@
    "cwe": []
   },
   "what_happened": [
-   "A flaw in the software can let an adversary bypass authentication to take over administrative privileges. This happens because the system accepts a login token in the form of an empty JSON object [2].",
-   "The flaw is exploited in the wild. CISA added the CVE-2026-133469 record to the Known Exploited Vulnerabilities catalog on 2026-11-25. The vulnerability involves improper validation of a specified type of input [1].",
-   "Such a compromise can lead to arbitrary code execution on managed pools. This could result in a full XCP-ng node takeover as root. The developers released fixes on 2026-11-10 for the stable and latest channels [2]."
+   "A flaw in the software can let an adversary bypass authentication to take over administrative privileges. This happens when the system accepts a login token that is an empty JSON object. Such a token allows the adversary to perform actions with admin privilege [2].",
+   "The flaw is exploited in the wild. CISA added the CVE-2026-133469 record to the Known Exploited Vulnerabilities catalog on 2026-11-25. This confirms that the improper validation of input is used by attackers [1].",
+   "The compromise of your Xen Orchestra installation can lead to arbitrary code execution on managed pools. This sequence can result in a root takeover of an XCP-ng node. The developers released fixes on 2026-11-10 [2]."
   ],
   "attack_steps": [
    {
     "support_id": "AT1",
-    "title": "Authentication token acceptance",
+    "title": "Acceptance of empty login token",
     "text": "The software accepts a login token in the form of an empty object [2]."
    },
    {
     "support_id": "AT2",
     "title": "Authentication bypass",
-    "text": "An adversary bypasses authentication to act as an administrator [2]."
+    "text": "An adversary bypasses authentication to perform actions with administrative privileges [2]."
    },
    {
     "support_id": "AT3",
-    "title": "Node takeover",
-    "text": "The compromise leads to arbitrary code execution on managed pools and a full XCP-ng node takeover as root [2]."
+    "title": "Root node takeover",
+    "text": "The compromise of the software can result in a root takeover of an XCP-ng node [2]."
    }
   ],
   "affected_table": [
@@ -66,12 +66,12 @@
    {
     "kind": "action",
     "support_id": "AC1",
-    "text": "Install version 6.10.1 on the latest channel or 6.9.2 on the stable channel [2]."
+    "text": "Update your Xen Orchestra installation to 6.10.1 on the latest channel or 6.9.2 on the stable channel [2]."
    },
    {
     "kind": "action",
     "support_id": "AC2",
-    "text": "Update to the latest master if your Xen Orchestra installation was from source [2]."
+    "text": "Update your Xen Orchestra installation to the latest master if it was installed from source [2]."
    }
   ],
   "unknowns": [
@@ -112,11 +112,10 @@
    }
   ],
   "cover": {
-   "hook": "Xen Orchestra authentication bypass",
+   "hook": "Xen Orchestra admin bypass",
    "scene_lines": [
-    "Administrative access",
-    "XCP-ng node takeover",
-    "Root privileges"
+    "Admin access via empty token",
+    "Root takeover of XCP-ng node"
    ],
    "template_hint": "versions"
   },
@@ -127,13 +126,6 @@
     "end": 13,
     "fact_id": "F2",
     "location_index": 2
-   },
-   {
-    "field": "/headline_hook",
-    "start": 61,
-    "end": 67,
-    "fact_id": "F4",
-    "location_index": 0
    },
    {
     "field": "/dek",
@@ -193,22 +185,29 @@
    },
    {
     "field": "/what_happened/2",
-    "start": 101,
-    "end": 107,
+    "start": 23,
+    "end": 36,
+    "fact_id": "F2",
+    "location_index": 2
+   },
+   {
+    "field": "/what_happened/2",
+    "start": 155,
+    "end": 161,
     "fact_id": "F4",
     "location_index": 0
    },
    {
     "field": "/what_happened/2",
-    "start": 164,
-    "end": 174,
+    "start": 201,
+    "end": 211,
     "fact_id": "F12",
     "location_index": 0
    },
    {
     "field": "/attack_steps/2/text",
-    "start": 77,
-    "end": 83,
+    "start": 67,
+    "end": 73,
     "fact_id": "F4",
     "location_index": 0
    },
@@ -235,22 +234,29 @@
    },
    {
     "field": "/what_to_do/0/text",
-    "start": 16,
-    "end": 22,
+    "start": 12,
+    "end": 25,
+    "fact_id": "F2",
+    "location_index": 2
+   },
+   {
+    "field": "/what_to_do/0/text",
+    "start": 42,
+    "end": 48,
     "fact_id": "F11",
     "location_index": 1
    },
    {
     "field": "/what_to_do/0/text",
-    "start": 48,
-    "end": 53,
+    "start": 74,
+    "end": 79,
     "fact_id": "F10",
     "location_index": 1
    },
    {
     "field": "/what_to_do/1/text",
-    "start": 36,
-    "end": 49,
+    "start": 12,
+    "end": 25,
     "fact_id": "F2",
     "location_index": 2
    },
@@ -298,8 +304,8 @@
    },
    {
     "field": "/cover/scene_lines/1",
-    "start": 0,
-    "end": 6,
+    "start": 17,
+    "end": 23,
     "fact_id": "F4",
     "location_index": 0
    },
@@ -606,6 +612,16 @@
     "marker": 2
    },
    {
+    "field": "/what_to_do/0/text",
+    "claim": "product_context",
+    "source_id": "S2",
+    "fragment_ids": [
+     "E6"
+    ],
+    "support_id": null,
+    "marker": 2
+   },
+   {
     "field": "/what_to_do/1/text",
     "claim": "fix",
     "source_id": "S2",
@@ -739,27 +755,6 @@
     "marker": 2
    },
    {
-    "field": "/cover/scene_lines/2",
-    "claim": "impact",
-    "source_id": "S2",
-    "fragment_ids": [
-     "E6"
-    ],
-    "support_id": null,
-    "marker": 2
-   },
-   {
-    "field": "/cover/scene_lines/2",
-    "claim": "vulnerability_description",
-    "source_id": "S2",
-    "fragment_ids": [
-     "E7",
-     "E8"
-    ],
-    "support_id": null,
-    "marker": 2
-   },
-   {
     "field": "/key_facts/cve",
     "claim": "cve_identity",
     "source_id": "S2",
@@ -879,9 +874,9 @@
    "temperature": 0.3
   },
   "prompt_template_revision": "c2-prompts/1",
-  "started_at": "2026-12-11T18:59:40Z",
-  "completed_at": "2026-12-11T18:59:54Z",
-  "duration_ms": 14421,
+  "started_at": "2026-12-11T19:50:10Z",
+  "completed_at": "2026-12-11T19:50:23Z",
+  "duration_ms": 13422,
   "fallback_reason": null,
   "calls": [
    {
@@ -895,10 +890,10 @@
      "temperature": 0.3
     },
     "outcome": "ok",
-    "duration_ms": 5567,
+    "duration_ms": 5686,
     "tokens": {
      "input": 3919,
-     "output": 597,
+     "output": 590,
      "unavailable_reason": null
     }
    },
@@ -913,10 +908,10 @@
      "temperature": 0.3
     },
     "outcome": "ok",
-    "duration_ms": 4854,
+    "duration_ms": 4969,
     "tokens": {
-     "input": 4539,
-     "output": 597,
+     "input": 4523,
+     "output": 605,
      "unavailable_reason": null
     }
    },
@@ -931,17 +926,17 @@
      "temperature": 0.3
     },
     "outcome": "ok",
-    "duration_ms": 3921,
+    "duration_ms": 2690,
     "tokens": {
-     "input": 4692,
-     "output": 394,
+     "input": 4564,
+     "output": 164,
      "unavailable_reason": null
     }
    }
   ],
   "tokens": {
-   "input": 13150,
-   "output": 1588,
+   "input": 13006,
+   "output": 1359,
    "unavailable_reason": null
   }
  },

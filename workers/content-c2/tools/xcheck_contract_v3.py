@@ -7,6 +7,11 @@ Run from an LF checkout (the context records are hashed byte-exactly):
 2. both 8-message example cycles: worker and oracle accept the example documents
 3. deterministic mutation fuzz of both example documents (seeded): worker (verdict, code) == oracle (verdict, code)
 Exit status 1 on any difference. Offline; reads only repository files.
+
+Context release: the contract examples and the oracle use the synthetic release identifier (the oracle requires it);
+the worker runtime accepts only the owner-approved release (bf540272, the same as the VPS). The oracle therefore gets
+each snapshot as published and the worker the same snapshot with the synthetic identifier replaced by the approved
+release (tests/contract_examples.approve); any other git_commit value reaches both unchanged.
 """
 import argparse
 import copy
@@ -23,6 +28,7 @@ args = ap.parse_args()
 R = Path(args.root).resolve()
 sys.path.insert(0, str(R / 'tests/content-c2-contract-v3'))
 sys.path.insert(0, str(R / 'workers/content-c2'))
+sys.path.insert(0, str(R / 'workers/content-c2/tests'))
 _argv = sys.argv
 sys.argv = [sys.argv[0]]
 import policy_reference as P  # noqa: E402
@@ -30,6 +36,7 @@ sys.argv = _argv
 from c2worker import document3, facts  # noqa: E402
 from c2worker.contexts import Contexts  # noqa: E402
 from c2worker.schemas import Schemas  # noqa: E402
+from contract_examples import approve  # noqa: E402
 
 S = Schemas(R / 'schemas/content-agent-c2')
 SCANNER = facts.Scanner(facts.load_caps(S.root))
@@ -61,7 +68,7 @@ def oracle(doc, snap):
 
 def worker(doc, snap):
     try:
-        document3.check(doc, snap, SCANNER, CTX)
+        document3.check(doc, approve(snap), SCANNER, CTX)
         return ('PASS', None)
     except document3.Rejected as e:
         return ('REJECT', e.code)

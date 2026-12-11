@@ -18,7 +18,7 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 |---|---|
 | `c2worker/jsonutil.py` | strict JSON (no BOM, duplicate names, NaN, surrogates, depth > 32), RFC 8785 JCS, hashes |
 | `c2worker/schemas.py` | local draft 2020-12 registry, asserted formats; the 2.1 root files, the v2.2 schemas and the approved context records are pinned byte-exactly (LF) to the contract commit (`contract-pin.json`, 50 files) |
-| `c2worker/contexts.py` | c2-context/1: registry, annotations and records of the approved product notes; verifies the frozen context source (raw and JCS hashes, release commit on the pinned allowlist, fragment texts, field map, name-fact locations) |
+| `c2worker/contexts.py` | c2-context/1: registry, annotations and records of the approved product notes; verifies the frozen context source (raw and JCS hashes, release commit = exactly the owner-approved release bf540272 (the pinned contract commit, the same as the VPS; the contract examples' synthetic identifier is refused), fragment texts, field map, name-fact locations) |
 | `c2worker/document3.py` | independent document 3 validator in the contract's check order and codes (structure, citations [n], key facts, literal version table, roles and context scope of every attribution, c2-facts/6 bindings, style) |
 | `c2worker/article.py`, `prompts3.py` | document 3 generation: plan (lead) -> draft (body + lead fixes) -> verify (fixes), on one model; code builds key facts, the version table, source numbers, [n] markers, attributions and bindings; per-field findings with concrete causes; a verify replacement that adds a finding is reverted; the final document is checked whole |
 | `c2worker/facts.py` | c2-facts/5 scanner (Unicode 15.1; list prefixes `- `, `* `, `N. ` are syntax, replaced by a same-length sentinel before the NFC comparison copy with code-point map; ASCII folding; longest ledger alias first, no glued names, then chains, caps, markers); builds fact bindings |
@@ -38,7 +38,7 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `tools/diff_vps_php.py` | differential check against the VPS PHP checker (run in the pinned offline PHP image) |
 | `tools/xcheck_contract_v3.py` | worker vs the contract's reference implementation: 106 policy vectors, both cycles, seeded mutation fuzz (run on an LF checkout; CI) |
 | `tools/dump_vps21_inputs.php`, `e2e/fixtures/` | offline dump of the vps-21 parser/scope/ledger path for the three saved bulletins (Drupal, Vates, MSRC RSS); the CISA KEV records are the verbatim catalog entries in `e2e/fixtures/cisa-kev-targets.json` (public feed, catalog 2026.12.10), not the VPS test's synthetic KEV template |
-| `e2e/bench3.py`, `run_bench3.py`, `render3.py` | document 3 benchmark with real Ollama on those fixtures (hand-made, labelled synthetic support and context sources): time per call, local result check, JSON + text view (outputs only outside the repository) |
+| `e2e/bench3.py`, `run_bench3.py`, `render3.py` | document 3 benchmark with real Ollama on those fixtures (hand-made, labelled synthetic support; context source from the approved release bf540272): time per call, local result check, JSON + text view (outputs only outside the repository) |
 | `n8n/content-c2.workflow.json`, `n8n/README.md` | n8n scenario (import) and the owner's instructions (Russian) |
 | `e2e/n8n_harness.py` | test bench for the n8n scenario: mock VPS with a control port + worker in step mode |
 
@@ -54,6 +54,10 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
   a sentence that calls a fixed version affected (no before / prior to / < in front of it) fails the job
   (`LOCAL_VERSION_ROLE` in the local log, `LOCAL_FACT_CHECK_FAILED` on the wire). The cross-check tool shows that without the
   first rule the worker equals the reference implementation on every fuzz case.
+* **Context release vs the contract's reference implementation:** the worker and the VPS accept only the approved
+  release bf540272; the contract examples and `policy_reference.py` use (and the latter requires) the synthetic
+  identifier. Tests move the examples onto the approved release (`tests/contract_examples.py`, a labelled fixture), and
+  the cross-check gives the oracle each snapshot as published and the worker the same snapshot on the approved release.
 * **KEV record of another CVE (worker-local guard, not a contract rule):** every `cisa_kev` source must name exactly the
   job's target CVE (`scope.target.cve`) in its cve_metadata (`cves` / `cveID`) and fragment texts, and no other CVE.
   Otherwise the job is refused before any model call: `KEV_CVE_MISMATCH` in the local log and step API,

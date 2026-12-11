@@ -6,10 +6,10 @@ checks the frozen cyberdat_context source of a job against them: key/target alia
 release commit, raw-file and canonical-record hashes, annotations hash, field map and every literal fragment, and every
 name fact located in context text against a reviewed annotation span.
 
-Release commit: CONTEXT-v1 freezes the approved release commit that contains the record. Which release commits are
-approved is an owner decision, so the worker accepts only commits listed in contract-pin.json
-(context_release_commits). The contract examples use the explicit synthetic identifier; a real release commit is added
-to the pin only after the owner approves it (no commit is trusted because it merely looks valid).
+Release commit: CONTEXT-v1 freezes the approved release commit that contains the record. The owner-approved release is
+the pinned contract commit itself (contract-pin.json context_release_commits == [contract_commit]); its contexts/ files
+are the ones verified by the pin hashes. The worker accepts exactly that release (the VPS uses the same one) and nothing
+else; the contract examples' synthetic identifier is a test fixture only and is refused here (CONTEXT_INTEGRITY).
 """
 import hashlib
 import json
@@ -19,7 +19,6 @@ from . import CONTEXT_REVISION
 from .jsonutil import sha256_jcs
 from .schemas import PIN, default_schema_dir, read_lf
 
-SYNTHETIC_COMMIT = hashlib.sha1(b'synthetic-not-an-existing-release-commit').hexdigest()
 FIELDS = ('about', 'check_version', 'check_exposure', 'why_it_matters', 'how_fixes_work', 'after_patching')
 
 
@@ -34,10 +33,20 @@ def _need(ok, code):
         raise ContextRejected(code)
 
 
+def _release():
+    commits = PIN.get('context_release_commits')
+    if not (isinstance(commits, list) and commits == [PIN['contract_commit']]):
+        raise ContextRejected('CONTEXT_INTEGRITY')
+    return commits[0]
+
+
+RELEASE = _release()
+
+
 class Contexts:
     """The approved context package as pinned (root = schemas/content-agent-c2)."""
 
-    def __init__(self, root=None, release_commits=None):
+    def __init__(self, root=None):
         self.root = Path(root or default_schema_dir())
         self.repo = self.root.parents[1]
         self.registry = json.loads(read_lf(self.root / 'contexts' / 'registry.json').decode('utf-8'))
@@ -50,8 +59,6 @@ class Contexts:
             raw = read_lf(self.repo / r['path'])
             self.records[r['key']] = {'entry': r, 'raw_sha256': hashlib.sha256(raw).hexdigest(),
                                       'record': json.loads(raw.decode('utf-8'))}
-        commits = release_commits if release_commits is not None else PIN.get('context_release_commits', [SYNTHETIC_COMMIT])
-        self.release_commits = frozenset(commits)
 
     def entry(self, key):
         rec = self.records.get(key)
@@ -80,7 +87,7 @@ class Contexts:
         _need(snap['scope']['target']['product'] in entry['reviewed_target_aliases'], 'CONTEXT_PRODUCT_MISMATCH')
         # the pinned files themselves must still be the approved ones (raw file hash and canonical content hash)
         _need(rec['raw_sha256'] == entry['file_sha256'] and sha256_jcs(record) == entry['content_sha256'], 'CONTEXT_INTEGRITY')
-        same = (prov['policy'] == CONTEXT_REVISION and prov['git_commit'] in self.release_commits
+        same = (prov['policy'] == CONTEXT_REVISION and prov['git_commit'] == RELEASE
                 and prov['annotations_sha256'] == self.registry['annotations_sha256']
                 and prov['record_revision'] == entry['record_revision'] and prov['repository_path'] == entry['path']
                 and prov['file_sha256'] == entry['file_sha256'] and prov['content_sha256'] == entry['content_sha256']

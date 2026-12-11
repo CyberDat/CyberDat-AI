@@ -2,9 +2,9 @@
  "schema": "cyberdat-content-document/3",
  "format": "news_explained",
  "headline_hook": "The Drupal core installer lets attackers take over a site",
- "dek": "An improper check in the installer allows site takeover. Update your Drupal core installation [1][2].",
+ "dek": "An improper check in the installer allows site takeover. Update your Drupal core installation and run the update script [1][2].",
  "tldr": [
-  "An improper check in the installer allows unauthenticated remote site takeover [1].",
+  "The installer allows site takeover due to an improper check [1].",
   "Affected versions: >=11.4.0 <11.4.14; >= 11.0.0 <11.3.23; <10.6.23 [2].",
   "Update your Drupal core installation and run the update script [2]."
  ],
@@ -21,20 +21,20 @@
   "cwe": []
  },
  "what_happened": [
-  "The flaw can let an unauthenticated remote attacker take over a site. This happens when the installer is remotely accessible and the site is in an unusual or incomplete installation state. The user interface does not show if a site is in this state [2].",
-  "The cause is an improper check for unusual or exceptional conditions. This vulnerability is exploited in the wild. The CISA Known Exploited Vulnerabilities catalog added the flaw on 2026-11-27 [1].",
-  "The developers released fixes for a few branches. You must run the update script to fix existing production sites. You should also secure the installer on all new and existing sites [2]."
+  "The flaw can let an attacker take over a site. This happens if the installer remains remotely accessible and the site is in an unusual or incomplete installation state. This condition is not apparent in the user interface [2].",
+  "The cause is an improper check for unusual or exceptional conditions. This vulnerability is exploited in the wild and affects production sites [1].",
+  "Update your Drupal core installation to a fixed release. Run the update script to fix existing sites. Secure your Drupal installer on all your sites [2][3]."
  ],
  "attack_steps": [
   {
    "support_id": "AT1",
    "title": "Incomplete installation state",
-   "text": "A site is left in an unusual or incomplete install state. This condition is not apparent in the user interface [2]."
+   "text": "A site is left in an unusual or incomplete install state [2]."
   },
   {
    "support_id": "AT2",
-   "title": "Installer exposure",
-   "text": "The installer of such a site remains remotely accessible [2]."
+   "title": "Exposed installer",
+   "text": "The installer of such a site stays remotely accessible [2]."
   },
   {
    "support_id": "AT3",
@@ -65,7 +65,7 @@
  "how_to_check": [
   {
    "support_id": "HC1",
-   "text": "Check your Drupal core version using `drush status` on the server [3]."
+   "text": "Read the installed Drupal core version [3]."
   },
   {
    "support_id": "HC2",
@@ -80,12 +80,12 @@
   {
    "kind": "action",
    "support_id": "AC1",
-   "text": "Update your Drupal core installation to 11.4.14, 11.3.23, or 10.6.23 [2]."
+   "text": "Update to the fixed release for the installed branch [2]."
   },
   {
    "kind": "action",
    "support_id": "AC2",
-   "text": "Run the update script to apply the fix to existing sites [2]."
+   "text": "Run the update script so that the update hook fixes existing sites [2]."
   },
   {
    "kind": "action",
@@ -102,7 +102,7 @@
   "The sources do not say how many sites were taken over [1][2].",
   "The sources do not say which requests the attackers send to the installer [1][2]."
  ],
- "about_product": "Drupal is an open-source content management system written in PHP. Drupal core is the base package every Drupal site runs [3].",
+ "about_product": "Drupal is an open-source content management system. Drupal core is the base package every Drupal site runs [3].",
  "sources": [
   {
    "number": 1,
@@ -136,7 +136,7 @@
   }
  ],
  "cover": {
-  "hook": "Drupal core site takeover",
+  "hook": "Site takeover risk",
   "scene_lines": [
    "The installer is exposed",
    "The site is compromised"
@@ -201,23 +201,23 @@
    "location_index": 2
   },
   {
-   "field": "/what_happened/1",
-   "start": 124,
-   "end": 155,
-   "fact_id": "F3",
-   "location_index": 0
+   "field": "/what_happened/2",
+   "start": 12,
+   "end": 23,
+   "fact_id": "F2",
+   "location_index": 2
   },
   {
-   "field": "/what_happened/1",
-   "start": 182,
-   "end": 192,
-   "fact_id": "F11",
-   "location_index": 0
+   "field": "/what_happened/2",
+   "start": 114,
+   "end": 120,
+   "fact_id": "F1",
+   "location_index": 3
   },
   {
    "field": "/how_to_check/0/text",
-   "start": 11,
-   "end": 22,
+   "start": 19,
+   "end": 30,
    "fact_id": "F2",
    "location_index": 4
   },
@@ -226,34 +226,6 @@
    "start": 70,
    "end": 71,
    "fact_id": "F10",
-   "location_index": 1
-  },
-  {
-   "field": "/what_to_do/0/text",
-   "start": 12,
-   "end": 23,
-   "fact_id": "F2",
-   "location_index": 2
-  },
-  {
-   "field": "/what_to_do/0/text",
-   "start": 40,
-   "end": 47,
-   "fact_id": "F17",
-   "location_index": 1
-  },
-  {
-   "field": "/what_to_do/0/text",
-   "start": 49,
-   "end": 56,
-   "fact_id": "F16",
-   "location_index": 1
-  },
-  {
-   "field": "/what_to_do/0/text",
-   "start": 61,
-   "end": 68,
-   "fact_id": "F14",
    "location_index": 1
   },
   {
@@ -279,31 +251,17 @@
   },
   {
    "field": "/about_product",
-   "start": 62,
-   "end": 65,
-   "fact_id": "F22",
-   "location_index": 0
-  },
-  {
-   "field": "/about_product",
-   "start": 67,
-   "end": 78,
+   "start": 52,
+   "end": 63,
    "fact_id": "F2",
    "location_index": 3
   },
   {
    "field": "/about_product",
-   "start": 105,
-   "end": 111,
+   "start": 90,
+   "end": 96,
    "fact_id": "F1",
    "location_index": 3
-  },
-  {
-   "field": "/cover/hook",
-   "start": 0,
-   "end": 11,
-   "fact_id": "F2",
-   "location_index": 0
   },
   {
    "field": "/key_facts/cve",
@@ -594,6 +552,26 @@
    "marker": 2
   },
   {
+   "field": "/what_happened/2",
+   "claim": "product_context",
+   "source_id": "S2",
+   "fragment_ids": [
+    "E5"
+   ],
+   "support_id": null,
+   "marker": 2
+  },
+  {
+   "field": "/what_happened/2",
+   "claim": "product_context",
+   "source_id": "S3",
+   "fragment_ids": [
+    "E10"
+   ],
+   "support_id": null,
+   "marker": 3
+  },
+  {
    "field": "/attack_steps/0/title",
    "claim": "attack_mechanism",
    "source_id": "S2",
@@ -691,16 +669,6 @@
     "E9"
    ],
    "support_id": "AC1",
-   "marker": 2
-  },
-  {
-   "field": "/what_to_do/0/text",
-   "claim": "product_context",
-   "source_id": "S2",
-   "fragment_ids": [
-    "E5"
-   ],
-   "support_id": null,
    "marker": 2
   },
   {

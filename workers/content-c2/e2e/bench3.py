@@ -4,7 +4,7 @@ stored MSRC RSS entry, as parsed by the VPS branch (fixtures/vps21-78a5f08-input
 SYNTHETIC BENCHMARK, NOT VPS AUTHORITY. The VPS builds and freezes article_support and the context source; that VPS
 work is a separate task. To measure generation on realistic text before it exists, this module upgrades the VPS v2.1
 inputs locally:
-  * adds the owner-approved context record (contexts/<key>.json, all fields, synthetic release commit of the contract);
+  * adds the owner-approved context record (contexts/<key>.json, all fields, the approved release commit bf540272);
   * extends the ledger with the reviewed context name annotations and the literal numbers of the context text;
   * adds a hand-written article_support (below; every literal checked against its fragment);
   * pins the LOCAL model digests (benchmark only; a real job carries the VPS pins).
@@ -17,7 +17,7 @@ import uuid
 from pathlib import Path
 
 from c2worker import facts
-from c2worker.contexts import SYNTHETIC_COMMIT
+from c2worker.contexts import RELEASE
 from c2worker.jsonutil import sha256_jcs
 from c2worker.schemas import read_lf
 
@@ -99,7 +99,7 @@ def _context_source(root, key, sid, first_frag):
             'content_level': 'summary', 'content_truncated': False, 'license_note': 'Owner-approved repository text',
             'role': 'cyberdat_context', 'vendor_bulletin': None,
             'context_provenance': {'policy': 'c2-context/1', 'key': key, 'record_revision': entry['record_revision'],
-                                   'repository_path': entry['path'], 'git_commit': SYNTHETIC_COMMIT,
+                                   'repository_path': entry['path'], 'git_commit': RELEASE,
                                    'annotations_sha256': reg['annotations_sha256'], 'file_sha256': entry['file_sha256'],
                                    'content_sha256': entry['content_sha256'], 'field_map': fmap},
             'source_type': 'cyberdat-context', 'fragments': frags}
