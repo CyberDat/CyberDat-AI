@@ -111,3 +111,9 @@ Run either `run` or `serve`, not both at once (they share the spool and the work
    `check --config <config> --status` adds one TLS handshake and one `/status` call (no claim): it proves TLS, the Basic
    account and the worker token; a 401 points at the Basic entry, a 403 at the worker token / key id.
 6. Only after the VPS side is installed and the pilot is approved: `python -X utf8 -m c2worker run --config <config>`.
+
+`run` and `serve` start only when every socket on port 11434 is `127.0.0.1:11434`. A socket on any other address
+blocks at once (`Ollama is reachable beyond 127.0.0.1: <addresses>`). When nothing listens yet (a logon task started
+before the Ollama app from the Startup folder), they wait up to 300 s and then block with `Ollama is not running`.
+Keep `OLLAMA_HOST=127.0.0.1:11434` in the user environment and the Ollama app setting "Expose Ollama to the network"
+off.

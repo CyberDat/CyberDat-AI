@@ -61,6 +61,31 @@ def ollama_loopback_only():
     return bool(listen) and all(a == '127.0.0.1:11434' for a in listen), listen
 
 
+OLLAMA_WAIT_SECONDS = 300       # serve/run started by the logon task can be faster than the Ollama app (Startup folder)
+
+
+def ollama_ready(wait_seconds=OLLAMA_WAIT_SECONDS, probe=ollama_loopback_only, sleep=None, clock=None):
+    """(True, None) once Ollama listens on 127.0.0.1:11434 only, else (False, reason). Nothing listening yet (Ollama
+    not started) is waited for up to wait_seconds; a socket beyond 127.0.0.1 refuses at once, without waiting."""
+    import time
+    sleep = sleep or time.sleep
+    clock = clock or time.monotonic
+    deadline = clock() + wait_seconds
+    waited = False
+    while True:
+        lo, listen = probe()
+        if lo:
+            return True, None
+        if listen:
+            return False, 'Ollama is reachable beyond 127.0.0.1: %s' % ', '.join(listen)
+        if clock() >= deadline:
+            return False, 'Ollama is not running: nothing listens on port 11434 after %d s' % wait_seconds
+        if not waited:
+            print('waiting for Ollama: nothing listens on port 11434 yet (up to %d s)' % wait_seconds, flush=True)
+            waited = True
+        sleep(5)
+
+
 def cmd_digests(_a):
     d = Ollama().digests()
     for m in MODELS:
@@ -73,7 +98,7 @@ def cmd_check(a):
     Schemas()
     print('contract schemas pinned to commit: OK')
     lo, listen = ollama_loopback_only()
-    print('ollama listens only on 127.0.0.1: %s %s' % ('OK' if lo else 'FAIL', listen))
+    print('ollama listens only on 127.0.0.1: %s %s' % ('OK' if lo else 'FAIL' if listen else 'FAIL (not running)', listen))
     ok &= lo
     d = Ollama().digests()
     for m in MODELS:
@@ -164,9 +189,9 @@ def check_server(c):
 
 def build_worker(c):
     """The one place that assembles the worker (used by run and serve). Returns (worker, None) or (None, reason)."""
-    lo, _ = ollama_loopback_only()
-    if not lo:
-        return None, 'Ollama is reachable beyond 127.0.0.1'
+    ok, why = ollama_ready()
+    if not ok:
+        return None, why
     v = WindowsVault()
     try:
         _u, token = v.read(c['vault']['worker_token'])
