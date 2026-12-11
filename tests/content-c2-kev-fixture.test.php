@@ -1,0 +1,6 @@
+<?php
+declare(strict_types=1);
+define('ABSPATH','/isolated-content-c2/');require __DIR__.'/../wp-content/plugins/cyberdat-content/includes/c2/error.php';require __DIR__.'/../wp-content/plugins/cyberdat-content/includes/c2/json.php';require __DIR__.'/lib/content-c2-kev-fixture.php';
+$targets=['drupal'=>'CVE-2026-136716','vates'=>'CVE-2026-133469','msrc-rss'=>'CVE-2026-139934'];$checks=[];
+foreach($targets as $name=>$cve){$data=c2KevFixture($name,$cve,100,'https://example.invalid/advisory');$row=$data['source']['cisa_original'];$checks[$name.'/identity']=$row['cveID']===$cve&&$data['source']['cves']===[$cve];$checks[$name.'/official-name-description']=$data['fragments'][0]['text']===$row['vulnerabilityName']&&$data['fragments'][1]['text']===$row['shortDescription'];$checks[$name.'/official-date']=str_contains($data['fragments'][2]['text'],$row['dateAdded']);$rejected=false;try{c2KevFixture($name,'CVE-2099-0001',100,'https://example.invalid');}catch(RuntimeException $e){$rejected=$e->getMessage()==='KEV_FIXTURE_TARGET_MISMATCH';}$checks[$name.'/foreign-cve-rejected']=$rejected;}
+if(in_array(false,$checks,true)){throw new RuntimeException('KEV fixture test failed');}echo json_encode(['pass'=>count($checks),'total'=>count($checks),'checks'=>$checks],JSON_PRETTY_PRINT),"\n";

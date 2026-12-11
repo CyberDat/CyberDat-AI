@@ -43,6 +43,7 @@ jobs:
           python tests/content-c2-contract-v3/validate.py
           python tests/content-c2-article-v3.test.py
           find wp-content/themes/cyberdat -name '*.php' -print0 | xargs -0 -n 1 php -l
+          php tests/content-c2-kev-fixture.test.php
           php tests/content-c2-contract.test.php
           php tests/content-c2-full-names.test.php
           php tests/content-c2-v21.test.php
