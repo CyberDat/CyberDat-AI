@@ -199,7 +199,11 @@ class Worker:
                 self.event('server_rejected_complete', code=e.code)
                 fail = self._fail_body(body['identity'], 'LOCAL_FACT_CHECK_FAILED', 'submitting', False)
                 self.store.put_pending('fail', fail)
-                return self.flush_pending()
+                ack = self.flush_pending()
+                if isinstance(ack, dict) and 'discarded' not in ack:
+                    # the caller asked for complete but a fail was sent: say so (route, codes) so that nobody reports a draft
+                    ack = dict(ack, sent_route='fail', fail_code='LOCAL_FACT_CHECK_FAILED', server_code=e.code)
+                return ack
             raise
         self.store.clear_pending()
         self.event('ack', route=route, idempotent=ack.get('idempotent'), version=ack.get('version'),

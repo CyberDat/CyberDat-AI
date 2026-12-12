@@ -477,10 +477,16 @@ class StepRunner:
         return self._done(rec, route, ack, repeated)
 
     def _done(self, rec, route, ack, repeated=False):
+        if ack.get('sent_route') == 'fail' and route == 'complete':
+            # the VPS refused the article (422) and the worker reported a fail instead: the job ends as a failure
+            route = 'fail'
+            rec['code'] = ack.get('fail_code')
+            rec['verify'] = dict(rec.get('verify') or {}, stage='submitting', server_code=ack.get('server_code'))
         summary = {'route': route, 'version': ack.get('version'), 'idempotent': ack.get('idempotent'),
                    'server_state': ack.get('state'), 'disposition': ack.get('disposition'),
                    'attempts_used': ack.get('attempts_used'), 'next_attempt_at': ack.get('next_attempt_at'),
-                   'code': rec.get('code') if route == 'fail' else None}
+                   'code': rec.get('code') if route == 'fail' else None,
+                   'server_code': ack.get('server_code')}
         if route == 'complete' and rec.get('outcome') and ack.get('version') is not None:
             doc = rec['outcome'][1]['result']['document']
             # kept (encrypted) for the illustrate step: the accepted document version and its JCS hash
@@ -496,6 +502,10 @@ class StepRunner:
         hero + social files -> prepare / PUT (sha256) / commit. The drawn files stay local; a repeat after a failed
         upload re-uploads them without redrawing. Never selects or approves. Answers counts and timings only."""
         rec = self._rec(body.get('job_id'))
+        if rec['state'] == 'done' and rec['ack']['route'] == 'fail':
+            # n8n calls illustrate after submit; when the VPS refused the article there is nothing to illustrate
+            return dict(self._base(rec), status='skipped', reason='no_accepted_draft', server_code=rec['ack'].get('server_code'),
+                        repeated=False)
         if rec['state'] != 'done' or rec['ack']['route'] != 'complete':
             raise StepError(409, 'STEP_ORDER', {'state': rec['state'], 'expected': 'done (complete)'})
         base = self._base(rec)
@@ -556,14 +566,16 @@ class StepRunner:
             return dict(base, status='skipped', reason='telegram_not_configured', repeated=False)
         ack, gen = rec['ack'], rec.get('generation') or {}
         jid = base['job_id']
-        if ack['route'] == 'complete':
+        accepted = ack['route'] == 'complete' and ack.get('version') is not None
+        if accepted:      # "draft ready" only after the VPS accepted the article and returned its version
             text = telegram.draft_message(jid, ack.get('version'), rec.get('title') or '—', rec.get('facts') or
                                           telegram.job_facts(rec['job']), gen.get('model'), gen.get('duration_ms'),
                                           self.queue_link)
         else:
             # the model stage (plan/draft/verify) when generation failed, otherwise the step that decided the failure
             stage = gen.get('stage') if gen.get('status') == 'failed' else (rec.get('verify') or {}).get('stage')
-            text = telegram.failure_message(jid, ack.get('code'), stage, ack.get('disposition'), self.queue_link)
+            text = telegram.failure_message(jid, ack.get('code'), stage, ack.get('disposition'), self.queue_link,
+                                            server_code=ack.get('server_code'))
         try:
             self.notifier.send(text)
         except telegram.TelegramError as e:
@@ -572,7 +584,7 @@ class StepRunner:
         rec['notified'] = True
         self._save(rec)
         self.w.event('notified', job_id=jid, route=ack['route'])
-        return dict(base, status='sent', kind='draft' if ack['route'] == 'complete' else 'failure', repeated=False)
+        return dict(base, status='sent', kind='draft' if accepted else 'failure', repeated=False)
 
     def _remember_error(self, name, code, detail):
         """The last failed step, for notify_error. Only the step name, the code, the HTTP status of a VPS refusal and

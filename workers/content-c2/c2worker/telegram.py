@@ -244,10 +244,11 @@ def illustrations_line(ill):
     return 'Иллюстрации: не загружены (%s), файлы сохранены на ПК worker' % clean(ill.get('code') or '—', 40)
 
 
-def failure_message(job_id, code, stage, disposition, url):
+def failure_message(job_id, code, stage, disposition, url, server_code=None):
     return '\n'.join([
         '❌ Отказ: задание #%s' % job_id,
-        'Код: %s%s' % (clean(code or '—', 60), (' (этап %s)' % clean(stage, 20)) if stage else ''),
+        'Код: %s%s' % (clean(code or '—', 60), (' (этап %s)' % clean(stage, 20)) if stage else '')]
+        + (['VPS отклонил статью: %s' % clean(server_code, 60)] if server_code else []) + [
         'Решение VPS: %s' % clean(disposition or '—', 40),
         'Очередь: %s' % url])
 

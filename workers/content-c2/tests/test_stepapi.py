@@ -402,6 +402,39 @@ class Notify(unittest.TestCase):
         self.assertIn('needs_human_review', text)
         self.assertNotIn('9.9.9', text)
 
+    def test_vps_refused_article_is_reported_as_failure_not_draft(self):
+        # pilot 4 #14: the VPS answered 422 ATTRIBUTION_ROLE to complete; the worker sent a fail instead. The steps after
+        # submit must say so: no "draft ready" message, illustrate skipped (not 409 NO_DRAFT)
+        from c2mock.server import Refuse
+        self.make()
+
+        def refuse(body):
+            raise Refuse('ATTRIBUTION_ROLE')
+        self.env.mock.route_complete = refuse
+        st, a = self.cycle('submit')
+        self.assertEqual((st, a['status'], a['route'], a['code'], a['server_code']),
+                         (200, 'sent', 'fail', 'LOCAL_FACT_CHECK_FAILED', 'ATTRIBUTION_ROLE'))
+        st, i = self.s('illustrate', job_id=1)
+        self.assertEqual((st, i['status'], i['reason']), (200, 'skipped', 'no_accepted_draft'))
+        st, r = self.s('notify', job_id=1)
+        self.assertEqual((st, r['status'], r['kind']), (200, 'sent', 'failure'))
+        text = self.tg.sent[0]['text']
+        self.assertTrue(text.startswith('❌ Отказ: задание #1'))
+        self.assertIn('Код: LOCAL_FACT_CHECK_FAILED (этап submitting)', text)
+        self.assertIn('VPS отклонил статью: ATTRIBUTION_ROLE', text)
+        self.assertNotIn('Черновик готов', text)
+        self.assertEqual([x[0] for x in self.env.mock.log if x[0] in ('complete', 'fail')], ['complete', 'fail'])
+
+    def test_complete_ack_without_version_is_never_a_draft_message(self):
+        self.make()
+        self.cycle('submit')
+        rec = self.s.runner.store.step()
+        rec['ack']['version'] = None                       # e.g. an ack restored after a restart without the version
+        self.s.runner.store.put_step(rec)
+        st, r = self.s('notify', job_id=1)
+        self.assertEqual((st, r['kind']), (200, 'failure'))
+        self.assertNotIn('Черновик готов', self.tg.sent[0]['text'])
+
     def test_telegram_unreachable_does_not_break_the_job(self):
         self.make(telegram_up=False)
         st, a = self.cycle('submit')
