@@ -36,8 +36,8 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `c2worker/stepapi.py` | step mode for n8n: local HTTP API on 127.0.0.1 (status, claim, generate, verify, submit, fail, illustrate, notify) over the same phases; state in the spool |
 | `c2worker/illustrate.py` | c2-illustrations/1 drawing: Gemma writes 3-4 scenes (private label, FLUX subject, alt from c2-alt/1, screens flag; digits, quotes, CVE ids and names refused -> STYLE.md fallbacks), STYLE.md prefix (cyber or ai_news palette, chroma-key sentence for screens), Gemma unloaded -> ComfyUI -> Gemma warmed again |
 | `c2worker/comfy.py` | ComfyUI client, 127.0.0.1 only, no proxy: FLUX 3 Image Klein graph (STYLE.md section 2), starts the portable install with `--listen 127.0.0.1` and stops only its own process |
-| `c2worker/montage.py` | screens per STYLE.md section 3: chroma-key panels found, at most 4, harmless code-rendered output (RFC 5737 addresses), glass finish; unreliable panels (hidden corners) become dark panels; no green left |
-| `c2worker/images.py` | export hero 1600x900 + social 1200x630 (WEBP, metadata-free) and `check()` mirroring the reference (signature, structural chunks only, single frame, hash, size, lossless re-encode within 1.5 MiB) |
+| `c2worker/montage.py` | screens per STYLE.md section 3: chroma-key panels found, at most 4, harmless code-rendered output (RFC 5737 addresses), glass finish; unreliable panels (hidden corners) become dark panels, a green patch inside an already filled screen is not a second screen; no green left |
+| `c2worker/images.py` | letterbox bars trimmed, export hero 1600x900 + social 1200x630 (WEBP, metadata-free) and `check()` mirroring the reference (signature, structural chunks only, single frame, hash, size, lossless re-encode within 1.5 MiB) |
 | `c2worker/illustrations.py` | upload step: prepare -> PUT (sha256, token header) -> commit -> status; token rotation by idempotent re-prepare, new batch (max 3) on expiry / slot conflict from the same local files; never selects or approves |
 | `c2worker/storage.py`, `vault.py` | owner-only ACL, DPAPI-encrypted spool and 30-day journal, Windows Credential Manager (read only) |
 | `c2mock/server.py` | local mock of the VPS routes (127.0.0.1) for tests |
@@ -48,6 +48,7 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `tools/xcheck_contract_v3.py` | worker vs the contract's reference implementation: 106 policy vectors, both cycles, seeded mutation fuzz (run on an LF checkout; CI) |
 | `tools/dump_vps21_inputs.php`, `e2e/fixtures/` | offline dump of the vps-21 parser/scope/ledger path for the three saved bulletins (Drupal, Vates, MSRC RSS); the CISA KEV records are the verbatim catalog entries in `e2e/fixtures/cisa-kev-targets.json` (public feed, catalog 2026.12.10), not the VPS test's synthetic KEV template |
 | `e2e/bench3.py`, `run_bench3.py`, `render3.py` | document 3 benchmark with real Ollama on those fixtures (hand-made, labelled synthetic support; context source from the approved release bf540272): time per call, local result check, JSON + text view (outputs only outside the repository) |
+| `e2e/bench4.py`, `run_bench4.py` | document 4 + illustrations demo on the same fixtures (2.3 jobs: KEV cwes verbatim from the catalog, origins, c2-context/2, hand-made support v2 and admission; labelled synthetic): text time, local result check, 3-4 variants with scene / generation / export times (outputs only outside the repository) |
 | `n8n/content-c2.workflow.json`, `n8n/README.md` | n8n scenario (import) and the owner's instructions (Russian) |
 | `e2e/n8n_harness.py` | test bench for the n8n scenario: mock VPS with a control port + worker in step mode |
 

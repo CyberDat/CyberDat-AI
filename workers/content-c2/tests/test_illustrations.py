@@ -195,6 +195,29 @@ class Montage(unittest.TestCase):
         self.assertEqual(int(montage.green_mask(np.asarray(out)).sum()), 0)
 
 
+class MontageNested(unittest.TestCase):
+    def test_green_patch_inside_a_filled_screen_is_not_a_second_screen(self):
+        im = green_scene(quads=((300, 200, 1500, 900),))
+        ImageDraw.Draw(im).rectangle((700, 400, 1000, 600), fill=(10, 10, 10))   # a dark sticker splits the panel
+        ImageDraw.Draw(im).rectangle((750, 450, 950, 550), fill=(0, 255, 0))     # green again inside it
+        out, report = montage.composite(im, 'cyber', 3)
+        self.assertEqual(sum(1 for r in report if 'inserted' in r), 1)
+        self.assertEqual(int(montage.green_mask(np.asarray(out)).sum()), 0)
+
+
+class Letterbox(unittest.TestCase):
+    def test_black_bars_are_trimmed_before_export(self):
+        im = green_scene(quads=())
+        ImageDraw.Draw(im).rectangle((0, 0, im.size[0], 119), fill=(0, 0, 0))
+        ImageDraw.Draw(im).rectangle((0, im.size[1] - 120, im.size[0], im.size[1]), fill=(3, 3, 3))
+        self.assertEqual(images.trim_letterbox(im).size, (im.size[0], im.size[1] - 240))
+        hero = images.fit(im, images.HERO)
+        top = np.asarray(hero.convert('L'))[:5].max()
+        self.assertGreater(int(top), 14)
+        plain = green_scene(quads=())
+        self.assertEqual(images.trim_letterbox(plain).size, plain.size)
+
+
 class Export(unittest.TestCase):
     def test_pair_sizes_mime_cap_no_metadata(self):
         im = green_scene(quads=())

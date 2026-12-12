@@ -103,9 +103,30 @@ def check(data, mime, width, height, sha256_hex):
     return {'sha256': sha256_hex, 'bytes': len(data), 'mime': kind, 'width': width, 'height': height}
 
 
+def trim_letterbox(im, dark=14, max_fraction=0.2):
+    """Remove flat dark bars a model sometimes draws at the top / bottom (or sides) of a frame (STYLE.md: no empty black
+    areas). A bar is a run of edge rows whose every pixel stays below `dark`; at most max_fraction per edge."""
+    import numpy as np
+    a = np.asarray(im.convert('L'))
+    h, w = a.shape
+    rows = a.max(axis=1) < dark
+    cols = a.max(axis=0) < dark
+
+    def run(flags, limit):
+        n = 0
+        while n < limit and flags[n]:
+            n += 1
+        return n
+    top, bottom = run(rows, int(h * max_fraction)), run(rows[::-1], int(h * max_fraction))
+    left, right = run(cols, int(w * max_fraction)), run(cols[::-1], int(w * max_fraction))
+    if top + bottom + left + right == 0:
+        return im
+    return im.crop((left, top, w - right, h - bottom))
+
+
 def fit(image, size):
-    """Centre crop to the target aspect, then Lanczos resize; RGB, no metadata carried over."""
-    im = image.convert('RGB')
+    """Letterbox bars removed, centre crop to the target aspect, then Lanczos resize; RGB, no metadata carried over."""
+    im = trim_letterbox(image.convert('RGB'))
     w, h = im.size
     tw, th = size
     if w * th > h * tw:            # too wide: crop the sides

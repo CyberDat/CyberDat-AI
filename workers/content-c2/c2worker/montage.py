@@ -186,6 +186,16 @@ def _reliable(q):
     return True
 
 
+def _inside(pt, q):
+    """Point in a convex quad (any orientation)."""
+    x, y = pt
+    signs = []
+    for i in range(4):
+        (x1, y1), (x2, y2) = q[i], q[(i + 1) % 4]
+        signs.append((x2 - x1) * (y - y1) - (y2 - y1) * (x - x1) > 0)
+    return all(signs) or not any(signs)
+
+
 def _coeffs(dst, src):
     """PIL PERSPECTIVE coefficients mapping output (dst quad) to input (src quad)."""
     a, b = [], []
@@ -204,12 +214,15 @@ def composite(image, style='cyber', seed=0):
     total = mask.shape[0] * mask.shape[1]
     comps = sorted(_components(mask), key=len, reverse=True)
     kinds = KINDS.get(style, KINDS['cyber'])
-    report, out, used = [], im.copy(), 0
+    report, out, used, placed = [], im.copy(), 0, []
     for pts in comps:
         area = len(pts) * 16
         if area < MIN_AREA * total:
             continue
         q = _quad(pts)
+        cx, cy = float(pts[:, 1].mean()), float(pts[:, 0].mean())
+        if any(_inside((cx, cy), p) for p in placed):
+            continue        # a green patch inside a screen already filled: the larger screen's paste covers it
         qa = _area(q)
         if used >= MAX_SCREENS or qa <= 0 or area / qa < MIN_FILL or not _reliable(q):
             report.append({'quad': q, 'rejected': 'hidden corners' if used < MAX_SCREENS else 'more than 4 screens'})
@@ -231,6 +244,7 @@ def composite(image, style='cyber', seed=0):
         warped = Image.blend(warped, tint, 0.06)
         out.paste(warped, (0, 0), region)
         used += 1
+        placed.append(q)
         report.append({'quad': q, 'inserted': kind.__name__.lstrip('_')})
     # every remaining green pixel (rejected panels, edges, small specks) becomes a dark panel
     res = np.asarray(out).copy()
