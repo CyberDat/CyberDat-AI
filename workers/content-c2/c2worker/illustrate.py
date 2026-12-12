@@ -207,6 +207,7 @@ def seeds(document_sha256, index):
 def render(comfy, scenes, style, document_sha256, prefer='image/webp', on_image=None):
     """Draws every scene with a started Comfy client; returns variants (without network ids) and per-image timings."""
     variants = []
+    deck = montage.ScreenDeck(style, seeds(document_sha256, 0)[0])     # one deck per article: no repeat until all used
     for i, scene in enumerate(scenes):
         seed, up_seed = seeds(document_sha256, i)
         t0 = time.monotonic()
@@ -218,7 +219,7 @@ def render(comfy, scenes, style, document_sha256, prefer='image/webp', on_image=
         report = []
         green = int(montage.green_mask(np.asarray(im.convert('RGB'))).sum())
         if scene['screens'] or green > 0.002 * im.size[0] * im.size[1]:
-            im, report = montage.composite(im, style, seed)
+            im, report = montage.composite(im, style, seed, deck)
         pair = images.export_pair(im, prefer)
         t2 = time.monotonic()
         v = {'variant_id': str(uuid.uuid4()), 'section_style': style, 'scene': scene['label'][:500], 'alt': scene['alt'],

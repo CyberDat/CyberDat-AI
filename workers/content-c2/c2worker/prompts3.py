@@ -1,6 +1,7 @@
 """Prompt templates for document/4 (protocol 2.3). Wire revision c2-prompts/2 (a const in the result schema);
 text revision 8 (2026-12-12, CONTRACT-v3.1 / c2-facts/7 / c2-style/2): why_it_matters, minimum section lengths,
-CERT and researcher sources, attack steps only from researcher units, optional approved context.
+CERT and researcher sources, attack steps only from researcher units, optional approved context. Text revision 9
+(2026-12-12): rule 11 names the product in why_it_matters and what_happened instead of the software.
 
 The model writes prose only. Code builds everything else deterministically: the fact card, the literal affected
 table, source numbers, [n] markers, attributions, fact bindings and the exact Azure cloud-action template.
@@ -21,7 +22,7 @@ from . import document3
 from .prompts import _BAN_MARKERS, allowed_lists
 
 REVISION = 'c2-prompts/2'
-TEXT_REVISION = 8
+TEXT_REVISION = 9
 
 SYSTEM = (
     'You are a careful technical writer for a cybersecurity news website. You write drafts that a human editor will '
@@ -32,7 +33,7 @@ SYSTEM = (
 
 ROLE_TEXT = {'cisa_kev': 'CISA KEV record: known exploitation',
              'nvd': 'NVD record: description and impact',
-             'vendor_advisory': 'bulletin from the developers of the software: description, impact, exploitation if stated, affected versions, fix, checks',
+             'vendor_advisory': 'bulletin from the project developers: description, impact, exploitation if stated, affected versions, fix, checks',
              'cert_advisory': 'national CERT advisory: description, impact, exploitation if stated; never versions or fixes',
              'researcher': 'original report of a registered security researcher: description, impact, the attack sequence; never versions or fixes',
              'other_official': 'other official record: only what the sources leave open; not a source for impact, versions or fixes',
@@ -100,6 +101,17 @@ def forbidden(plan, part):
     return _with_files(plan, general + checks)
 
 
+def body_name(plan):
+    """The product name the body may use (why_it_matters, what_happened): the display name of the facts when it has a
+    frozen location outside the owner-approved notes, else the topic product; None if both are notes-only names."""
+    general, checks = context_only_names(plan)
+    for n in (plan.display_name, plan.topic.get('product')):
+        if n and n not in general and n not in checks and any(
+                f['kind'] == 'name' and n in f['aliases'] for f in plan.snap['fact_ledger']):
+            return n
+    return None
+
+
 def name_scope(plan):
     general, checks = context_only_names(plan)
     parts = ['every other allowed name may appear in any field']
@@ -138,12 +150,22 @@ def rules(plan, caps):
         '4a. ' + rule_4a(plan, names),
         '4b. Where a name may appear: ' + name_scope(plan) + '.',
         '5. Sentence case everywhere, also in headline_hook, titles and cover lines. Inside a sentence a capitalised word is allowed only if it is one of the allowed names or exactly one of: ' + ', '.join(capslist) + '. After a colon continue in lowercase. No other acronym; no plural acronyms such as APIs, CVEs, URLs.',
-        '6. Never use the words ' + _BAN_MARKERS + ', supplier or suppliers in any form or case. Write the developers, the maintainers, the bulletin, the software, the project instead.',
+        '6. Never use the words ' + _BAN_MARKERS + ', supplier or suppliers in any form or case. Write the developers, the maintainers, the bulletin or the project instead.',
         '7. No quotation marks, no square brackets, no links or web addresses, no HTML, no Markdown, no backticks, no line breaks. Do not write source numbers; code adds citations.',
         '8. ' + exploit + ' Affected versions, fixes and workarounds only with basis from the developers bulletin (support units of kind affected_row or action). Never mention a version, fix or workaround that the bulletin does not state. The owner-approved product notes describe the product and how to check it; never take versions, impact or fixes from them.',
         '9. Do not write according to. Do not write imagine, imagined, imagining or illustration. Never describe a fictional incident or give attack instructions.',
         '10. Never write these empty phrases: ' + '; '.join(document3.EMPTY_PHRASES) + '. Give the concrete check or action instead.',
-    ])
+    ] + ([product_rule(plan)] if body_name(plan) else []))
+
+
+def product_rule(plan):
+    n = body_name(plan)
+    return ('11. Name the product: in why_it_matters and in what_happened call it %s, the exact name, wherever you would '
+            'otherwise write the software, the product, the package or the platform (rule 4a still applies). Only the generic '
+            'words change: keep every other detail of the sentence, such as what the product is and who uses it, and the '
+            'minimum lengths. This rule is '
+            'only about those two sections: it does not change headline_hook, cover or their length limits; keep the cover '
+            'hook short.' % n)
 
 
 STYLE = '\n'.join([

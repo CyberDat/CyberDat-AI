@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
-from c2worker import WORKER_VERSION, facts, illustrate, validate  # noqa: E402
+from c2worker import WORKER_VERSION, article, facts, illustrate, validate  # noqa: E402
 from c2worker.article import Pipeline, PipelineFailed  # noqa: E402
 from c2worker.comfy import Comfy  # noqa: E402
 from c2worker.contexts import Contexts  # noqa: E402
@@ -71,8 +71,10 @@ def text_view(doc, job):
     out += ['', 'Fact card', '  CVE: %s' % kf['cve'], '  Status: %s' % kf['status'], '  Product: %s' % kf['product'],
             '  Impact: %s' % (kf['impact'] if kf['impact'] is not None else nf),
             '  Fixed in: %s' % (', '.join(kf['fixed_in']) if kf['fixed_in'] else nf),
-            '  CWE: %s' % (', '.join(kf['cwe']) if kf['cwe'] else nf),
-            '  Related CVE: %s' % (', '.join(doc['related_cve']) if doc['related_cve'] else '—')]
+            '  CWE: %s' % (', '.join(kf['cwe']) if kf['cwe'] else nf)]
+    related = article.card_related_cves(doc, snap['topic'].get('primary_cve'))
+    if related:                                                   # never the task's own CVE; no line when none is left
+        out.append('  Related CVE: %s' % ', '.join(related))
     out += ['', 'About ' + kf['product'], doc['about_product']]
     out += ['', 'Sources'] + ['[%d] %s' % (s['number'], _src_label(snap, s['source_id'])) for s in doc['sources']]
     return '\n'.join(out) + '\n'

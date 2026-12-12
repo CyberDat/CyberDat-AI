@@ -4,9 +4,10 @@ perspective, with a light glass finish. At most 4 screens get content; the large
 corners are hidden (fill < MIN_FILL of its quad) or that is too small gets no text: it becomes a dark panel and is
 listed in the report. No green pixel is left in the frame.
 
-Screen content is harmless real tool output only: nmap -sV / tcpdump / an IDS log for the cyber style, a local model
-terminal and its speed for ai_news. Addresses only from RFC 5737 (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24),
-domains example.com / example.org. No exploit, no CVE, no logo or banner.
+Screen content is harmless demo output only. Cyber: nmap -sV, a Wireshark packet list, the Metasploit console banner
+text and help list (no module, no target), a Kali terminal (uname, ls), tail of an nginx access log, htop. ai_news: a
+local model terminal and its speed. Addresses only 198.51.100.0/24 and 203.0.113.0/24 (RFC 5737), domains example.com /
+example.org. No exploit, no CVE, no logo or ASCII art. Screens rotate per article (ScreenDeck).
 """
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -19,6 +20,10 @@ FONT_PATHS = ('C:/Windows/Fonts/consola.ttf', 'DejaVuSansMono.ttf')
 
 W_, G_, C_, D_, V_, P_, B_ = (225, 228, 232), (80, 250, 123), (90, 220, 230), (140, 146, 158), (180, 156, 255), (155, 92, 255), (98, 160, 255)
 Y_ = (241, 220, 110)
+
+
+R_ = (255, 110, 110)
+O_ = (255, 170, 80)
 
 
 def _cyber_nmap():
@@ -37,30 +42,78 @@ def _cyber_nmap():
     ]
 
 
-def _cyber_tcpdump():
-    return (10, 12, 18), [
-        [('root@lab', B_), (':~# ', W_), ('tcpdump -i eth0 -c 4 port 53', W_)],
-        [('listening on eth0, link-type EN10MB', D_)],
-        [('12:04:11.208 IP 203.0.113.40.51334 > 203.0.113.1.53:', W_)],
-        [('   A? example.com. (29)', C_)],
-        [('12:04:11.231 IP 203.0.113.1.53 > 203.0.113.40.51334:', W_)],
-        [('   A 192.0.2.10 (45)', C_)],
-        [('12:04:12.002 IP 203.0.113.40.40112 > 203.0.113.1.53:', W_)],
-        [('   AAAA? example.org. (29)', C_)],
-        [('4 packets captured', D_)],
+def _cyber_wireshark():
+    """Packet list of a capture (dark theme): DNS and TLS between documentation addresses."""
+    return (16, 18, 24), [
+        [('No.  Time      Source          Destination     Proto  Info', C_)],
+        [(' 1   0.000000  203.0.113.40    203.0.113.1     DNS    Standard query A example.com', W_)],
+        [(' 2   0.021433  203.0.113.1     203.0.113.40    DNS    Standard query response A', W_)],
+        [(' 3   0.022010  203.0.113.40    198.51.100.23   TCP    51334 > 443 [SYN]', D_)],
+        [(' 4   0.040117  198.51.100.23   203.0.113.40    TCP    443 > 51334 [SYN, ACK]', D_)],
+        [(' 5   0.040301  203.0.113.40    198.51.100.23   TCP    51334 > 443 [ACK]', D_)],
+        [(' 6   0.041020  203.0.113.40    198.51.100.23   TLSv1.3 Client Hello', G_)],
+        [(' 7   0.061877  198.51.100.23   203.0.113.40    TLSv1.3 Server Hello', G_)],
+        [(' 8   0.062140  198.51.100.23   203.0.113.40    TLSv1.3 Application Data', W_)],
+        [(' 9   0.063002  203.0.113.40    198.51.100.23   TLSv1.3 Application Data', W_)],
     ]
 
 
-def _cyber_ids():
-    return (12, 10, 16), [
-        [('analyst@lab', G_), (':~$ ', W_), ('tail -f /var/log/ids/fast.log', W_)],
-        [('[**] ', Y_), ('ET SCAN Possible port scan', W_)],
-        [('   192.0.2.77 -> 198.51.100.23:22', C_)],
-        [('[**] ', Y_), ('ET POLICY Outbound DNS query', W_)],
-        [('   203.0.113.40 -> 203.0.113.1:53', C_)],
-        [('[**] ', Y_), ('ET INFO Login attempt', W_)],
-        [('   192.0.2.77 -> 198.51.100.23:443', C_)],
+def _cyber_msfconsole():
+    """Console banner text and the help list only: no module, no target, no exploit."""
+    return (10, 10, 14), [
+        [('       =[ metasploit v6.4.0-dev                    ]', W_)],
+        [('+ -- --=[ framework console, documentation mode    ]', D_)],
+        [('', W_)],
+        [('msf6', B_), (' > ', W_), ('help', W_)],
+        [('Core Commands', C_)],
+        [('=============', C_)],
+        [('    Command       Description', W_)],
+        [('    help          Help menu', D_)],
+        [('    banner        Display an awesome banner', D_)],
+        [('    version       Show the framework version', D_)],
+        [('    exit          Exit the console', D_)],
+        [('msf6', B_), (' > ', W_), ('\u2588', W_)],
+    ]
+
+
+def _cyber_kali():
+    return (12, 14, 20), [
+        [('\u250c\u2500\u2500(', B_), ('analyst@kali', R_), (')-[', B_), ('~', W_), (']', B_)],
+        [('\u2514\u2500$ ', B_), ('uname -a', W_)],
+        [('Linux kali 6.12.0-kali1-amd64 #1 SMP x86_64 GNU/Linux', W_)],
+        [('\u250c\u2500\u2500(', B_), ('analyst@kali', R_), (')-[', B_), ('~', W_), (']', B_)],
+        [('\u2514\u2500$ ', B_), ('ls', W_)],
+        [('Desktop  Documents  Downloads  notes.txt  reports  wordlists', C_)],
+        [('\u250c\u2500\u2500(', B_), ('analyst@kali', R_), (')-[', B_), ('~', W_), (']', B_)],
+        [('\u2514\u2500$ ', B_), ('\u2588', W_)],
+    ]
+
+
+def _cyber_nginx():
+    return (10, 12, 18), [
+        [('ops@web01', G_), (':~$ ', W_), ('tail -f /var/log/nginx/access.log', W_)],
+        [('203.0.113.40 - - [12/Dec/2026:08:14:02] "GET / HTTP/1.1" 200 5124', W_)],
+        [('203.0.113.41 - - [12/Dec/2026:08:14:03] "GET /login HTTP/1.1" 200 1840', W_)],
+        [('198.51.100.77 - - [12/Dec/2026:08:14:05] "GET /admin HTTP/1.1" 403 153', O_)],
+        [('203.0.113.40 - - [12/Dec/2026:08:14:06] "GET /static/app.css HTTP/1.1" 200 9211', D_)],
+        [('198.51.100.77 - - [12/Dec/2026:08:14:07] "POST /login HTTP/1.1" 401 92', O_)],
+        [('203.0.113.42 - - [12/Dec/2026:08:14:09] "GET /health HTTP/1.1" 200 2', D_)],
         [('\u2588', W_)],
+    ]
+
+
+def _cyber_htop():
+    return (8, 10, 14), [
+        [('  CPU[', W_), ('||||||||||||', G_), ('||||', R_), ('          41.3%]', W_)],
+        [('  Mem[', W_), ('||||||||||||||||', G_), ('       3.12G/7.68G]', W_)],
+        [('  Swp[', W_), ('                         0K/2.00G]', W_)],
+        [('  Tasks: 112, 2 running   Load average: 0.84 0.71 0.66', C_)],
+        [('    PID USER      PRI  NI  CPU%  MEM%  Command', G_)],
+        [('   1342 www-data   20   0  12.4   1.8  nginx: worker process', W_)],
+        [('    988 postgres   20   0   8.1   6.2  postgres: writer', W_)],
+        [('    774 root       20   0   1.2   0.4  /usr/sbin/sshd -D', W_)],
+        [('   2210 analyst    20   0   0.7   0.1  htop', W_)],
+        [('F1Help  F2Setup  F3Search  F9Kill  F10Quit', C_)],
     ]
 
 
@@ -88,7 +141,25 @@ def _ai_stats():
     ]
 
 
-KINDS = {'cyber': (_cyber_nmap, _cyber_tcpdump, _cyber_ids), 'ai_news': (_ai_llm, _ai_stats, _ai_llm)}
+KINDS = {'cyber': (_cyber_nmap, _cyber_wireshark, _cyber_msfconsole, _cyber_kali, _cyber_nginx, _cyber_htop),
+         'ai_news': (_ai_llm, _ai_stats)}
+
+
+class ScreenDeck:
+    """Screens for one article: a permutation of the style's set seeded by the article seed; every inserted screen
+    takes the next one, so no screen repeats inside an article until the whole set has been used. Deterministic: the
+    same article seed and picture order give the same screens."""
+
+    def __init__(self, style, seed):
+        import random
+        self.kinds = list(KINDS.get(style, KINDS['cyber']))
+        random.Random(seed).shuffle(self.kinds)
+        self.pos = 0
+
+    def next(self):
+        k = self.kinds[self.pos % len(self.kinds)]
+        self.pos += 1
+        return k
 
 
 def _font(size):
@@ -206,14 +277,15 @@ def _coeffs(dst, src):
     return np.linalg.solve(np.array(a, dtype=float), np.array(b, dtype=float)).tolist()
 
 
-def composite(image, style='cyber', seed=0):
-    """Returns (image without any green, report[{quad, inserted | rejected}])."""
+def composite(image, style='cyber', seed=0, deck=None):
+    """Returns (image without any green, report[{quad, inserted | rejected}]). deck: the article's ScreenDeck (a fresh
+    one from seed when None)."""
     im = image.convert('RGB')
     arr = np.asarray(im).copy()
     mask = green_mask(arr)
     total = mask.shape[0] * mask.shape[1]
     comps = sorted(_components(mask), key=len, reverse=True)
-    kinds = KINDS.get(style, KINDS['cyber'])
+    deck = deck or ScreenDeck(style, seed)
     report, out, used, placed = [], im.copy(), 0, []
     for pts in comps:
         area = len(pts) * 16
@@ -229,7 +301,7 @@ def composite(image, style='cyber', seed=0):
             continue
         xs, ys = [p[0] for p in q], [p[1] for p in q]
         bw, bh = max(xs) - min(xs), max(ys) - min(ys)
-        kind = kinds[min(used, len(kinds) - 1)]
+        kind = deck.next()
         scr = render_screen(kind, (max(64, bw * 2), max(36, bh * 2)))
         sw, sh = scr.size
         warped = scr.transform(out.size, Image.PERSPECTIVE, _coeffs(q, [(0, 0), (sw, 0), (sw, sh), (0, sh)]), Image.BICUBIC)

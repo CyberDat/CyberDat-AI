@@ -36,6 +36,11 @@ IMPACT_ROLES = ('nvd', 'vendor_advisory', 'cert_advisory', 'researcher')
 CVE_ROLES = ('nvd', 'vendor_advisory', 'cisa_kev', 'cert_advisory', 'researcher')
 
 
+
+def length_fields(findings):
+    """Fields with a length finding (below the minimum or above the limit): a schema failure, not an advisory one."""
+    return {f for f, m in findings if m.startswith(('is shorter than the minimum', 'is longer than its limit'))}
+
 class PipelineFailed(Exception):
     def __init__(self, code, stage, retryable=False, detail=None):
         super().__init__(code)
@@ -315,6 +320,22 @@ def _fixed_parts(plan, scanner):
 def related_cves(plan):
     """related_cve: exactly the primary CVE for a CVE topic; none otherwise (no unscoped CVE from a roundup)."""
     return [plan.topic['primary_cve']] if plan.topic['kind'] == 'cve' and plan.topic['primary_cve'] else []
+
+
+_CVE_ID = re.compile(r'CVE-\d{4}-\d{4,}')
+
+
+def card_related_cves(doc, primary_cve):
+    """What a card shows under Related CVE: the document's related_cve entries without the task's own primary CVE.
+    The wire field keeps contract v3.1 (RELATED_CVE_SCOPE: exactly [primary_cve] for a CVE topic); the card must not
+    repeat the primary CVE, so an empty result means the Related CVE line is not shown at all."""
+    out = []
+    for entry in doc.get('related_cve') or []:
+        ids = _CVE_ID.findall(entry)
+        if primary_cve and primary_cve.upper() in (i.upper() for i in ids):
+            continue
+        out.append(entry)
+    return out
 
 
 def _claim_for(plan, field, fact_kind, src, frag_id):
@@ -653,6 +674,7 @@ def diagnose(plan, scanner, doc, problems):
         out.append(('/headline_hook', 'starts with the attacker; lead with the consequence for the product or asset and make '
                                       'the product, the asset or the documented mechanism the subject'))
     out += filler_findings(plan, leaves)
+    out += product_name_findings(plan, doc)
     out += repeat_findings(leaves)
     if not 1 <= len(document3.sentences(doc['dek'])) <= 2:
         out.append(('/dek', _HINT['STYLE_DEK']))
@@ -667,6 +689,27 @@ def diagnose(plan, scanner, doc, problems):
         if item not in dedup:
             dedup.append(item)
     return dedup
+
+
+_GENERIC_PRODUCT = re.compile(r'\bthe (?:software|product|package|platform)\b', re.I)
+
+
+def product_name_findings(plan, doc):
+    """Advisory (draft / verify): why_it_matters and what_happened name the product by its facts name, not the
+    software. Only when that name is allowed in the body (prompts3.body_name); never a hard check."""
+    name = prompts3.body_name(plan)
+    if not name:
+        return []
+    out = []
+    for sec in ('why_it_matters', 'what_happened'):
+        paras = doc.get(sec) or []
+        for i, t in enumerate(paras):
+            m = _GENERIC_PRODUCT.search(t)
+            if m:
+                out.append(('/%s/%d' % (sec, i), 'writes %s; name the product %s instead (rule 11)' % (m.group(0), name)))
+        if paras and not any(name in t for t in paras):
+            out.append(('/%s/0' % sec, 'never names the product; write %s once (rule 11, rule 4a)' % name))
+    return out
 
 
 HEADLINE_ACTOR = re.compile(r'(?:(?:unauthenticated|unauthorised|unauthorized|remote|malicious)\s+)*'
@@ -1025,14 +1068,16 @@ class Pipeline:
 
     def finalize(self, plan, state, diagnostics):
         """Apply the verify replacements field by field: a replacement is kept unless it adds a finding to a field that
-        had none (then the checked earlier text of that field stays). The whole document is then checked."""
+        had none, or breaks a length limit its field kept (then the checked earlier text of that field stays). The whole document is then checked."""
         parts = state['parts']
         editable = editable_fields(plan, parts)
         before = field_findings(state['draft_findings'])
         fixed = apply_fixes(parts, state['verify']['fixes'], editable)
         doc, problems = assemble(plan, self.scanner, fixed)
         after = diagnose(plan, self.scanner, doc, problems)
-        bad_new = {f for f in field_findings(after) if f not in before}
+        # a replacement is also reverted when it breaks a length limit that its field kept before, even if the field
+        # had an advisory finding (shortening a repetition below the minimum makes the result fail the schema)
+        bad_new = {f for f in field_findings(after) if f not in before} | (length_fields(after) - length_fields(state['draft_findings']))
         if bad_new:
             for f in bad_new:
                 if f in fixed['slots']:

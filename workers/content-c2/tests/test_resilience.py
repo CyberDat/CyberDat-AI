@@ -140,6 +140,30 @@ class Lease(unittest.TestCase):
         finally:
             env.close()
 
+    def test_verify_replacement_below_the_minimum_is_reverted_even_with_an_advisory_finding(self):
+        # the editor asked to shorten a repetition; the replacement drops below the schema minimum: the earlier text stays
+        from unittest import mock
+        from c2worker import article
+        real = article.diagnose
+
+        def with_advisory(plan, scanner, doc, problems):
+            return real(plan, scanner, doc, problems) + [('/why_it_matters/0', 'repeats something for the test')]
+        env = Env(ollama=FakeOllama(verify_text={'/why_it_matters/0': 'This exposes the whole site.'}))
+        try:
+            with mock.patch.object(article, 'diagnose', with_advisory):
+                run_until_stop(env.worker)
+            j = env.mock.jobs[1]
+            self.assertEqual(len(j['versions']), 1)
+            self.assertEqual(plain(j['versions'][0]['document']['why_it_matters'][0]), plain(DOC['why_it_matters'][0]))
+        finally:
+            env.close()
+
+    def test_length_fields(self):
+        from c2worker import article
+        f = [('/a', 'is shorter than the minimum; add ...'), ('/b', 'is longer than its limit; shorten it (46 of 40)'),
+             ('/c', 'repeats x from /d')]
+        self.assertEqual(article.length_fields(f), {'/a', '/b'})
+
 
 class Restart(unittest.TestCase):
     def test_crash_after_spool_resends_same_submission(self):
