@@ -16,6 +16,14 @@
       "sha256": "18a4de52385f6b988782639d5d0cc1326e5a8c2de9a7f01d7b20d9aedcc60943",
       "upstream_sha256": "564ce565c371c5e5bbf286006565a7c9aa55a9f56e7ca58d56e05d649dd61a72",
       "text_normalization": "LF; trailing whitespace removed; license wording unchanged"
+    },
+    "DejaVuSansMono.ttf": {
+      "sha256": "54bf827eb99404e8f430c330ad30f063334f637eba0109b6a18d4f566a8e9dd8",
+      "source": "Debian fonts-dejavu-core 2.37-8 unmodified font / accompanying font license"
+    },
+    "DejaVuSansMono-LICENSE.txt": {
+      "sha256": "e180b3d65bf650dffffd71dd21b6180767b469a18dd87e1d8552be69bb9ecdf0",
+      "source": "Debian fonts-dejavu-core 2.37-8 unmodified font / accompanying font license"
     }
   },
   "cyberdat_logo": {
@@ -23,5 +31,12 @@
     "source_sha256": "1dbe117e9acf68ef28d435d02d99540684771c407a9c73f243d7fb0d3ecb4b0a",
     "png_sha256": "218fffcf49588b3b5b0ba43ad055cb3309bae3d0f1b4082a922abd3d74b7fc26",
     "conversion": "strict SVG -> fresh RGBA PNG; original colors/aspect ratio"
+  },
+  "mono": {
+    "font": "DejaVu Sans Mono",
+    "version": "2.37",
+    "package": "fonts-dejavu-core 2.37-8",
+    "license": "Bitstream Vera / DejaVu changes public domain",
+    "source": "https://dejavu-fonts.github.io/"
   }
 }

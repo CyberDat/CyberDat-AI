@@ -1,4 +1,4 @@
-# C2 editorial covers and owner-managed vendor logos — c2-cover/2
+# C2 editorial covers and owner-managed vendor logos — c2-cover/3
 
 Source-only change above Stage A4d3e9b93. No worker/contract wire changes: protocol2.3/document4 and image profiles1/2 stay unchanged. Cover presentation metadata is separate from the immutable document/snapshot. No staging installation, publication or credentials in this task.
 
@@ -64,3 +64,7 @@ Source references for demo assets: [Drupal official logo materials](https://www.
 The vendor mark is attached to the product heading at approximately one heading-line height, with original aspect ratio/colors. The footer contains only CyberDat3B. Text is measured before painting; the event claim wraps to at most2lines, no ellipsis or clipping. Insufficient space returns COVER_LINE_REQUIRES_EDIT; selecting a valid background can still succeed while the editor supplies shorter wording, and final approval stays blocked.
 
 Hero chip text increases from13pt to19.5pt (exactly1.5×). Social has a30pt floor: a1.5× increase alone would be unreadable after1200→400px scaling. The measured capital height at400px is9.33px. Fix chips contain version tokens only, separated by middle dots; all tokens remain represented even if multiple chip rows are needed. The text group is positioned together near the vertical center, with explicit footer separation. Layout geometry is stored in the private rendition manifest for acceptance/debugging; no worker protocol/snapshot fields change.
+
+## Glass presentation, revision3
+
+See [GLASS-COVERS.md](GLASS-COVERS.md) for the sourced-panel projection, paired Glass/Plain choice, single-panel social, native raster rendering, additional mono-font license and isolated acceptance. The old simple compositor remains available with the same pixels. This branch is source-only; the current staging installation is not updated by this change.

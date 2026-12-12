@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 defined('ABSPATH') || exit;
+require_once __DIR__.'/panels.php';
+require_once __DIR__.'/glass.php';
 /** Measured, deterministic composition. Never clip a claim, shrink chips below the readable social floor, or invent text. */
 final class CDCA_Cover_Render {
  private static function color($im,string $hex,int $alpha=0): int {$hex=ltrim($hex,'#');return imagecolorallocatealpha($im,hexdec(substr($hex,0,2)),hexdec(substr($hex,2,2)),hexdec(substr($hex,4,2)),$alpha);}
@@ -22,9 +24,16 @@ final class CDCA_Cover_Render {
   CDCA_Cover_Policy::need($ok,'COVER_LAYOUT_REQUIRES_EDIT');$top=(int)round(max($topMin,min($h*.55-$height/2,$bottom-$height)));$titleY=$top+$rubricH+$gapA;$subY=$titleY+count($titleLines)*$titleH+$gapB;$chipY=$subY+count($subLines)*$subH+$gapC;
   if($vendor){$vendor+=['x'=>$x,'y'=>$titleY+(int)(($titleH-$vendor['height'])/2)];}foreach($chips as &$chip){$chip['y']+=$chipY;}unset($chip);
   $brand=self::logoBox(dirname(__DIR__,2).'/resources/cover/cyberdat-3b.png',(int)(200*$scale),(int)(64*$scale));$brand+=['x'=>$x,'y'=>$footerTop];
-  return ['revision'=>CDCA_Cover_Policy::REVISION,'text_block'=>['x'=>$x,'y'=>$top,'width'=>$maxW,'height'=>$height],'rubric'=>['x'=>$x+(int)(24*$scale),'y'=>$top,'size'=>$rubricSize,'height'=>$rubricH],'accent'=>['x'=>$x,'y'=>$top,'width'=>max(1,(int)(7*$scale)),'height'=>$rubricH],'title'=>['x'=>$titleX,'y'=>$titleY,'width'=>$titleW,'size'=>$titleSize,'line_height'=>$titleH,'lines'=>$titleLines],'event'=>['x'=>$x,'y'=>$subY,'size'=>$subSize,'line_height'=>$subH,'lines'=>$subLines],'chip_size'=>$chipSize,'chip_cap_height_at_400'=>self::metrics('ACTIVELY EXPLOITED',$chipSize)['height']*400/$w,'chip_padding'=>$pad,'chips'=>$chips,'vendor_logo'=>$vendor,'cyberdat_logo'=>$brand,'footer_logos'=>['CyberDat']];
+  return ['template'=>'plain','revision'=>CDCA_Cover_Policy::REVISION,'text_block'=>['x'=>$x,'y'=>$top,'width'=>$maxW,'height'=>$height],'rubric'=>['x'=>$x+(int)(24*$scale),'y'=>$top,'size'=>$rubricSize,'height'=>$rubricH],'accent'=>['x'=>$x,'y'=>$top,'width'=>max(1,(int)(7*$scale)),'height'=>$rubricH],'title'=>['x'=>$titleX,'y'=>$titleY,'width'=>$titleW,'size'=>$titleSize,'line_height'=>$titleH,'lines'=>$titleLines],'event'=>['x'=>$x,'y'=>$subY,'size'=>$subSize,'line_height'=>$subH,'lines'=>$subLines],'chip_size'=>$chipSize,'chip_cap_height_at_400'=>self::metrics('ACTIVELY EXPLOITED',$chipSize)['height']*400/$w,'chip_padding'=>$pad,'chips'=>$chips,'vendor_logo'=>$vendor,'cyberdat_logo'=>$brand,'footer_logos'=>['CyberDat']];
  }
- public static function compose(string $background,array $facts,string $line,string $style,?string $vendorLogo=null): array {
+ public static function template(array $facts,string $line,string $style,?string $logo,string $choice='auto'): string {
+  $resolved=CDCA_Cover_Panels::resolve($facts,$choice);if($resolved==='glass'){try{foreach([[1600,900],[1200,630]] as [$w,$h]){CDCA_Cover_Glass::layout($facts,$line,$w,$h,$style,$logo);}}catch(RuntimeException $e){if(!in_array($e->getMessage(),['COVER_PANEL_TEXT_TOO_LONG','COVER_LAYOUT_REQUIRES_EDIT','COVER_GLASS_FACTS_REQUIRED'],true)){throw $e;}if($choice!=='auto'){throw $e;}return 'plain';}}return $resolved;
+ }
+ public static function compose(string $background,array $facts,string $line,string $style,?string $vendorLogo=null,string $template='auto'): array {
+  $resolved=self::template($facts,$line,$style,$vendorLogo,$template);
+  CDCA_Cover_Policy::need(in_array($style,['cyber','ai_news'],true),'COVER_STYLE');
+  CDCA_Cover_Policy::need(mb_strlen($facts['product'])>0&&mb_strlen($facts['product'])<=180&&!preg_match('/[\p{C}<>]/u',$facts['product']),'COVER_PRODUCT');
+  if($resolved==='glass'){return CDCA_Cover_Glass::compose($background,$facts,$line,$style,$vendorLogo);}
   CDCA_Cover_Policy::need(in_array($style,['cyber','ai_news'],true),'COVER_STYLE');CDCA_Cover_Policy::need(mb_strlen($facts['product'])>0&&mb_strlen($facts['product'])<=180&&!preg_match('/[\p{C}<>]/u',$facts['product']),'COVER_PRODUCT');$b=file_get_contents($background);$info=@getimagesizefromstring($b);CDCA_Cover_Policy::need($info&&in_array([$info[0],$info[1]],[[1600,900],[1200,630]],true)&&strlen($b)<=2097152,'COVER_BACKGROUND');$w=$info[0];$h=$info[1];$l=self::layout($facts,$line,$w,$h,$vendorLogo);$im=imagecreatefromstring($b);CDCA_Cover_Policy::need($im!==false,'COVER_DECODE');$accent=$style==='ai_news'?'B49CFF':'7FE0D8';imagealphablending($im,true);
   for($px=0;$px<$w;$px++){$q=$px/$w;$opacity=$q<.36?.96:($q>.90?.02:.96*pow(1-($q-.36)/.54,1.15));imageline($im,$px,0,$px,$h,self::color($im,'040B12',(int)round(127*(1-$opacity))));}
   $a=$l['accent'];imagefilledrectangle($im,$a['x'],$a['y'],$a['x']+$a['width']-1,$a['y']+$a['height']-1,self::color($im,$accent));$r=$l['rubric'];self::text($im,$style==='ai_news'?'AI NEWS':'CYBERSECURITY NEWS',$r['size'],$r['x'],$r['y'],$accent,true);
