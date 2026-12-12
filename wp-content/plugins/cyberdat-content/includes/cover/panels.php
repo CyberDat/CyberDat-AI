@@ -44,7 +44,7 @@ final class CDCA_Cover_Panels {
                 if(($s['role']??'')==='cisa_kev'){foreach($s['fragments']??[] as $fragment){if(!in_array($fragment['id'],$ref['fragment_ids']??[],true)){continue;}if(str_contains($fragment['locator']??'','cisa_original.dateAdded')){$date=null;if(preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$fragment['text'])){$date=$fragment['text'];}elseif(str_contains($fragment['locator']??'','#template=cisa-kev-catalog-added/1')&&preg_match('/^Added to the Known Exploited Vulnerabilities catalog on ([0-9]{4}-[0-9]{2}-[0-9]{2})[.]$/D',$fragment['text'],$m)){$date=$m[1];}if($date&&checkdate((int)substr($date,5,2),(int)substr($date,8,2),(int)substr($date,0,4))){$events['kev']=['label'=>'Added to KEV','date'=>$date,'source_id'=>$s['id'],'fragment_id'=>$fragment['id'],'basis'=>$fragment['locator']];}}}}
             }
             // No first-exploitation or patch date is inferred from KEV membership or an advisory date.
-            if($summary){$panels[]=self::panel('threat','THREAT CARD',[['label'=>'','value'=>$summary]],$summaryRefs,['chips'=>array_values(array_unique($chips)),'milestones'=>array_values($events)]);}
+            if($summary){$panels[]=self::panel('threat','THREAT CARD',[['label'=>'','value'=>$summary]],$summaryRefs,['chips'=>array_values(array_unique($chips)),'milestones'=>array_values($events),'hero_impact'=>self::impact($texts,self::refs($doc,$snap,'/key_facts/impact'),self::refs($doc,$snap,'/headline_hook'))]);}
             $rows=[];$proof=[];
             foreach($doc['affected_table']??[] as $i=>$row){$refs=[];$valid=true;foreach(['component','vulnerable','fixed'] as $k){$r=self::refs($doc,$snap,'/affected_table/'.$i.'/'.$k);$r=array_values(array_filter($r,static fn($x)=>($sources[$x['source_id']]['role']??'')==='vendor_advisory'));$valid=$valid&&self::safe($row[$k]??'',100)&&$r&&self::literal($r,$snap,$row[$k]);$refs=array_merge($refs,$r);}if($valid){$versions=CDCA_Cover_Policy::versions([$row['fixed']],$doc['key_facts']['product']??'');if(!$versions){continue;}$rows[]=['component'=>$row['component'],'vulnerable'=>$row['vulnerable'],'fixed'=>implode(' · ',$versions),'fixed_literal'=>$row['fixed']];$proof=array_merge($proof,$refs);}}
             // Never silently show only part of a version table.
@@ -60,6 +60,56 @@ final class CDCA_Cover_Panels {
         if($command){$panels[]=self::panel('command',$style==='ai_news'?'RUN LOCALLY':'HOW TO CHECK',[['label'=>'','value'=>$command]],$commandRefs,['mono'=>true]);}
         elseif($style==='ai_news'){$rows=[];$proof=[];foreach($doc['tldr']??[] as $i=>$text){$r=self::refs($doc,$snap,'/tldr/'.$i);$value=self::plain($text);if($r&&self::safe($value,110)){$rows[]=['label'=>'','value'=>$value];$proof=array_merge($proof,$r);}}if(count($rows)>=2){$panels[]=self::panel('new',"WHAT'S NEW",array_slice($rows,0,3),$proof);}}
         return array_slice($panels,0,3);
+    }
+    /** A short existing noun phrase, never an abbreviated raw paragraph or a generated assertion. */
+    private static function impact(array $texts,array $impactRefs,array $headlineRefs): ?array {
+        foreach([['/key_facts/impact',$impactRefs],['/headline_hook',$headlineRefs]] as [$field,$refs]){
+            if(!$refs){continue;}$raw=self::plain($texts[$field]??'');$raw=trim(preg_replace('/\s+([.,;:!?])/u','$1',$raw));
+            $candidate=rtrim($raw,'.!');
+            if(!self::safe($candidate,40)){
+                // Only a complete, explicitly present consequence clause; never take an arbitrary word prefix.
+                if(preg_match('/\b(?:not|never|no|cannot|without|unlikely)\b/iu',$raw)){continue;}
+                if(!preg_match('/\b(?:open to|leads? to|results? in|allows?|enables?|gives? attackers)\s+(.+)$/iu',$raw,$m)){continue;}
+                $candidate=rtrim(trim($m[1]),'.!');
+                if(!self::safe($candidate,40)){continue;}
+            }
+            return ['text'=>mb_strtoupper(mb_substr($candidate,0,1)).mb_substr($candidate,1),'literal'=>$raw,'field'=>$field,'proof'=>$refs];
+        }return null;
+    }
+    /** Conservative version grammar. The lower patch is decremented only for a strict numeric exclusive upper bound. */
+    public static function versionRows(array $row): array {
+        $raw=trim($row['vulnerable']);$fixed=explode(' · ',$row['fixed']);$base=['component'=>$row['component'],'fixed'=>$row['fixed'],'vulnerable_literal'=>$raw,'fixed_literal'=>$row['fixed_literal']??$row['fixed']];
+        $v='[0-9]{1,9}(?:\.[0-9]{1,9}){1,5}';
+        if(preg_match('/^before ('.$v.') \(stable\) and ('.$v.') \(latest\)$/D',$raw,$m)&&in_array($m[1],$fixed,true)&&in_array($m[2],$fixed,true)){
+            return [array_merge($base,['component'=>$row['component'].' · stable','vulnerable'=>'< '.$m[1],'fixed'=>$m[1],'branch'=>'stable']),array_merge($base,['component'=>$row['component'].' · latest','vulnerable'=>'< '.$m[2],'fixed'=>$m[2],'branch'=>'latest'])];
+        }
+        if(preg_match('/^>=\s*('.$v.')\s+<\s*('.$v.')$/D',$raw,$m)){
+            $low=explode('.',$m[1]);$high=explode('.',$m[2]);
+            if(count($low)===count($high)&&count($high)===3&&version_compare($m[1],$m[2],'<')&&(int)$high[2]>0&&!preg_match('/(?:^|\.)0[0-9]/',$m[1].'.'.$m[2])){
+                $high[2]=(string)((int)$high[2]-1);return [array_merge($base,['vulnerable'=>$m[1].' – '.implode('.',$high)])];
+            }
+            // Do not guess a predecessor at a major/minor boundary or broaden the lower bound.
+            if(version_compare($m[1],$m[2],'<')){return [array_merge($base,['vulnerable'=>'≥ '.$m[1].' · < '.$m[2]])];}
+        }
+        if(preg_match('/^(?:<\s*|before\s+)('.$v.')$/D',$raw,$m)){return [array_merge($base,['vulnerable'=>'< '.$m[1]])];}
+        if(preg_match('/^('.$v.')\s*(?:–|to)\s*('.$v.')$/D',$raw,$m)&&version_compare($m[1],$m[2],'<=') ){return [array_merge($base,['vulnerable'=>$m[1].' – '.$m[2]])];}
+        // Unrecognized syntax is not translated into an invented vulnerability interval.
+        return [array_merge($base,['vulnerable'=>null,'fixed_only'=>true])];
+    }
+    public static function hero(array $panels): array {
+        $out=[];foreach($panels as $panel){
+            if($panel['kind']==='affected'){continue;} // Product/vendor already appear in the left headline.
+            if($panel['kind']==='threat'){
+                if(empty($panel['hero_impact'])){continue;}
+                $panel['rows']=[['label'=>'','value'=>$panel['hero_impact']['text']]];
+            }
+            if($panel['kind']==='versions'){
+                $rows=[];foreach($panel['rows'] as $row){$rows=array_merge($rows,self::versionRows($row));}
+                $panel['rows']=$rows;$panel['fixed_only']=(bool)array_filter($rows,static fn($r)=>$r['vulnerable']===null);
+                if($panel['fixed_only']){$panel['title']='FIXED';foreach($panel['rows'] as &$row){$row['vulnerable']=null;}unset($row);}
+            }
+            $out[]=$panel;
+        }return array_slice($out,0,3);
     }
     public static function choice(string $choice): string {CDCA_Cover_Policy::need(in_array($choice,['auto','glass','plain'],true),'COVER_TEMPLATE_INVALID');return $choice;}
     public static function resolve(array $facts,string $choice='auto'): string {self::choice($choice);$count=count($facts['panels']??[]);if($choice==='glass'){CDCA_Cover_Policy::need($count>=2,'COVER_GLASS_FACTS_REQUIRED');return 'glass';}return $choice==='auto'&&$count>=2?'glass':'plain';}
