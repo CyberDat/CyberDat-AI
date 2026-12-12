@@ -68,8 +68,13 @@
               "maxItems": 1
             },
             "illustrations_policies": {
-              "const": [
-                "c2-illustrations/1"
+              "enum": [
+                [
+                  "c2-illustrations/1"
+                ],
+                [
+                  "c2-illustrations/2"
+                ]
               ]
             }
           },
@@ -228,7 +233,10 @@
           "const": "6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82"
         },
         "illustrations_policy": {
-          "const": "c2-illustrations/1"
+          "enum": [
+            "c2-illustrations/1",
+            "c2-illustrations/2"
+          ]
         }
       },
       "required": [

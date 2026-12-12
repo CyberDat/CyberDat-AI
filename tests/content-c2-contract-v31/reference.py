@@ -8,7 +8,9 @@ Rejected=old.Denied;need=old.need;digest=old.digest
 VERSIONS=json.loads((N/'versions.json').read_text());REG=json.loads((N/'source-domains.json').read_text());CTX=json.loads((N/'contexts/registry.json').read_text());RELEASE=json.loads((N/'contexts/release.json').read_text());PRODUCTS=json.loads((N/'popular-products.json').read_text())
 def load(p):return json.loads(p.read_text())
 def url_entry(url,id):
- u=urlsplit(url);need(u.scheme=='https' and u.username is None and u.password is None and u.port in (None,443) and not u.fragment,'SOURCE_URL_DENIED');e=next((x for x in REG['entries'] if x['id']==id),None);need(e is not None and u.hostname in e['hosts'] and u.hostname==u.netloc.lower().split(':')[0],'SOURCE_URL_DENIED')
+ try:u=urlsplit(url);port=u.port
+ except ValueError:raise Rejected('SOURCE_URL_DENIED')
+ need(u.scheme=='https' and u.username is None and u.password is None and port in (None,443) and not u.fragment,'SOURCE_URL_DENIED');e=next((x for x in REG['entries'] if x['id']==id),None);need(e is not None and u.hostname in e['hosts'] and u.hostname==u.netloc.lower().split(':')[0],'SOURCE_URL_DENIED')
  # Encoded path segments are normalized once; ambiguous traversal/separators rejected before matching.
  need(not re.search(r'%2[ef]|%5c|\\|(?:^|/)\.\.(?:/|$)',u.path,re.I),'SOURCE_URL_DENIED');need(any(u.path.startswith(p) for p in e['path_prefixes']),'SOURCE_PATH_DENIED');return e
 
@@ -96,8 +98,9 @@ def validate_document(doc,snap):
  return 'PASS'
 
 ALT=['AI-generated illustration of a server room.','AI-generated illustration of a network.','AI-generated illustration of a computer chip.','AI-generated illustration of a terminal.','AI-generated abstract illustration.']
-def image_check(data,mime,width,height,expected_hash):
- need(0<len(data)<=1572864,'IMAGE_SIZE');need(hashlib.sha256(data).hexdigest()==expected_hash,'IMAGE_HASH')
+def image_check(data,mime,width,height,expected_hash,policy='c2-illustrations/1'):
+ need(policy in ['c2-illustrations/1','c2-illustrations/2'],'UNSUPPORTED_PROTOCOL');limit=1572864 if policy=='c2-illustrations/1' else 2097152
+ need(0<len(data)<=limit,'IMAGE_SIZE');need(hashlib.sha256(data).hexdigest()==expected_hash,'IMAGE_HASH')
  ispng=data.startswith(b'\x89PNG\r\n\x1a\n');iswebp=data[:4]==b'RIFF' and data[8:12]==b'WEBP';need(ispng or iswebp,'IMAGE_MIME');need(mime==('image/png' if ispng else 'image/webp'),'IMAGE_MIME')
  # Inspect containers, including metadata ignored by decoders, and reject trailing polyglots.
  if ispng:
@@ -112,7 +115,7 @@ def image_check(data,mime,width,height,expected_hash):
    need(pos+8<=len(data),'IMAGE_DECODE');tag=data[pos:pos+4];size=int.from_bytes(data[pos+4:pos+8],'little');need(tag not in [b'ANIM',b'ANMF'],'IMAGE_ANIMATION');need(tag in [b'VP8 ',b'VP8L',b'VP8X',b'ALPH'],'IMAGE_METADATA');pos+=8+size+(size%2)
   need(pos==len(data),'IMAGE_DECODE')
  try:
-  im=Image.open(io.BytesIO(data));need(im.size==(width,height) and (width,height) in [(1600,900),(1200,630)],'IMAGE_DIMENSIONS');need(getattr(im,'n_frames',1)==1,'IMAGE_ANIMATION');im.load();pixels=im.convert('RGB');pixels.info.clear();out=io.BytesIO();pixels.save(out,format='PNG' if ispng else 'WEBP',**({} if ispng else {'lossless':True,'method':4}));clean=out.getvalue();need(len(clean)<=1572864,'IMAGE_SIZE');return {'original_sha256':expected_hash,'sanitized_sha256':hashlib.sha256(clean).hexdigest(),'bytes':len(clean),'metadata_removed':True}
+  im=Image.open(io.BytesIO(data));need(im.size==(width,height) and (width,height) in [(1600,900),(1200,630)],'IMAGE_DIMENSIONS');need(getattr(im,'n_frames',1)==1,'IMAGE_ANIMATION');im.load();pixels=im.convert('RGB');pixels.info.clear();out=io.BytesIO();pixels.save(out,format='PNG' if ispng else 'WEBP',**({} if ispng else {'lossless':True,'method':4}));clean=out.getvalue();need(len(clean)<=limit,'IMAGE_SIZE');return {'original_sha256':expected_hash,'sanitized_sha256':hashlib.sha256(clean).hexdigest(),'bytes':len(clean),'metadata_removed':True}
  except Rejected:raise
  except (ValueError,OSError,UnidentifiedImageError):raise Rejected('IMAGE_DECODE')
 
