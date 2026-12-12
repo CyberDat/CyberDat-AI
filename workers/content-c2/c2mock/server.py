@@ -61,6 +61,13 @@ class MockVPS:
         self.contexts = contexts
         self.error_codes = set(schemas.docs['error.schema.json']['properties']['error']['properties']['code']['enum'])
         self.status_override = {}  # tests: a VPS that answers status with another revision tuple
+        # image profiles as VPS 4d3e9b93 (release c2-v3.1@2026-12-12.2): X-CyberDat-Illustrations-Policy per request,
+        # default c2-illustrations/1, echo headers; legacy_image_vps = a VPS before profile 2 (ignores the header,
+        # no echo, capabilities must contain c2-illustrations/1)
+        self.image_profiles = ('c2-illustrations/1', 'c2-illustrations/2')
+        self.legacy_image_vps = False
+        self.req_policy = 'c2-illustrations/1'
+        self.policy_log = []
         self.worker_id, self.key_id = worker_id, key_id
         self._token_hash = hashlib.sha256(token.encode()).hexdigest()
         self._token = token
@@ -141,7 +148,7 @@ class MockVPS:
                 'context_revision': 'c2-context/2', 'document_revision': '4', 'caps_revision': 'c2-caps/2',
                 'context_release_id': 'c2-context/2@2026-12-12.1',
                 'context_release_sha256': '6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82',
-                'illustrations_policy': 'c2-illustrations/1'} | self.status_override
+                'illustrations_policy': self.req_policy} | self.status_override
 
     def route_claim(self, body):
         h = sha256_jcs({k: v for k, v in body.items() if k != 'request_id'})
@@ -266,6 +273,8 @@ class MockVPS:
 
     def _batch_for(self, batch_id, headers):
         b = self.batches.get(batch_id)
+        if b is not None and b.get('policy') != self.req_policy:
+            raise Refuse('UNSUPPORTED_PROTOCOL')         # a batch cannot be reopened through the other profile
         if b is None:
             raise Refuse('WORKER_FORBIDDEN')
         tok = headers.get('X-C2-Image-Batch-Token', '')
@@ -332,6 +341,8 @@ class MockVPS:
         return any(isinstance(v, dict) and v.get('alt') not in alts for v in body.get('variants') or [])
 
     def _image_prepare(self, body, headers):
+        if body.get('policy') != self.req_policy:
+            raise Refuse('UNSUPPORTED_PROTOCOL')
         key = body['idempotency_key']
         bhash = sha256_jcs(body)
         if key in self.prepare_keys:
@@ -358,7 +369,7 @@ class MockVPS:
         for v in body['variants']:
             for r in ('hero', 'social'):
                 slots[(v['variant_id'], r)] = v[r]
-        b = {'batch_id': batch_id, 'job_id': body['job_id'], 'version': body['draft_version'],
+        b = {'policy': self.req_policy, 'batch_id': batch_id, 'job_id': body['job_id'], 'version': body['draft_version'],
              'document_sha256': body['document_sha256'], 'slots': slots, 'receipts': {}, 'state': 'prepared',
              'token_hash': hashlib.sha256(token.encode()).hexdigest(), 'expires': self.now() + self.batch_ttl,
              'variants': body['variants']}
@@ -377,7 +388,7 @@ class MockVPS:
         slot = b['slots'].get((variant_id, rendition))
         if slot is None:
             raise Refuse('WORKER_FORBIDDEN')
-        if int(headers.get('Content-Length') or -1) != len(raw) or len(raw) > images.MAX_BYTES:
+        if int(headers.get('Content-Length') or -1) != len(raw) or len(raw) > images.limit(self.req_policy):
             raise Refuse('IMAGE_SIZE')
         if headers.get('X-Content-SHA256') != slot['sha256']:
             raise Refuse('IMAGE_HASH')
@@ -388,7 +399,7 @@ class MockVPS:
                 raise Refuse('IMAGE_SLOT_CONFLICT')
             return prev, 200
         try:
-            images.check(raw, headers.get('Content-Type'), slot['width'], slot['height'], slot['sha256'])
+            images.check(raw, headers.get('Content-Type'), slot['width'], slot['height'], slot['sha256'], self.req_policy)
         except images.ImageRejected as e:
             raise Refuse(e.code)
         receipt = {'variant_id': variant_id, 'rendition': rendition, 'original_sha256': sha, 'sanitized_sha256': sha,
@@ -416,6 +427,12 @@ class MockVPS:
         """Returns (status, headers dict, body bytes)."""
         with self.lock:
             route = path[len(PREFIX):] if path.startswith(PREFIX) else None
+            asked = headers.get('X-CyberDat-Illustrations-Policy')
+            self.req_policy = 'c2-illustrations/1' if self.legacy_image_vps else (asked or 'c2-illustrations/1')
+            self.policy_log.append((route, asked))
+            if self.req_policy not in self.image_profiles:
+                self.req_policy = 'c2-illustrations/1'
+                return self._error('UNSUPPORTED_PROTOCOL', None)
             for k, (r, st) in enumerate(list(self.inject)):
                 if r in ('*', route):
                     del self.inject[k]
@@ -456,6 +473,9 @@ class MockVPS:
             req_id = body.get('request_id') if isinstance(body, dict) and isinstance(body.get('request_id'), str) else None
             if isinstance(body, dict) and body.get('protocol') != '2.3':
                 return self._error('UNSUPPORTED_PROTOCOL', None)
+            caps = body.get('capabilities') if isinstance(body, dict) else None
+            if isinstance(caps, dict) and self.req_policy not in (caps.get('illustrations_policies') or []):
+                return self._error('UNSUPPORTED_PROTOCOL', req_id)    # as the VPS: before the schema
             if not self.schemas.is_valid(route + '.schema.json#/$defs/request', body):
                 return self._error('INVALID_SCHEMA', None)
             try:
@@ -470,8 +490,12 @@ class MockVPS:
             return 200, self._headers(), dumps_wire(resp)
 
     def _headers(self):
-        return {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
-                'X-Robots-Tag': 'noindex, nofollow', 'X-CyberDat-Protocol': '2.3'}
+        h = {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
+             'X-Robots-Tag': 'noindex, nofollow', 'X-CyberDat-Protocol': '2.3'}
+        if not self.legacy_image_vps:
+            h['X-CyberDat-Illustrations-Policy'] = self.req_policy
+            h['X-CyberDat-Image-Max-Bytes'] = str(images.limit(self.req_policy))
+        return h
 
     def _edge401(self):
         self.log.append(('edge', 401, 'AUTH_REQUIRED'))

@@ -3,7 +3,7 @@ that runs on every file before it is uploaded.
 
 export_pair(image) -> hero 1600x900 and social 1200x630 (centre crop to the aspect, Lanczos resize), each encoded as
 lossy WEBP (VP8, no EXIF/XMP/ICC) or, if that does not fit, PNG with structural chunks only; quality is lowered until
-the file is at most 1,572,864 bytes. check(data, mime, width, height, sha256) mirrors the server decision on the
+the file fits the negotiated profile: 1,572,864 bytes (c2-illustrations/1) or 2,097,152 bytes (c2-illustrations/2). check(data, mime, width, height, sha256) mirrors the server decision on the
 exact bytes: size cap, declared hash, content signature vs MIME, container structure (PNG: IHDR/PLTE/tRNS/IDAT/IEND
 with valid lengths and CRCs, nothing after IEND; WEBP: VP8/VP8L/VP8X/ALPH only, RIFF length exact, no animation),
 exact dimensions, single frame, full decode, and the server's metadata-free re-encode still within the cap.
@@ -16,7 +16,9 @@ import zlib
 
 from PIL import Image, ImageFilter, UnidentifiedImageError
 
-MAX_BYTES = 1572864
+from . import ILLUSTRATIONS_LIMITS, ILLUSTRATIONS_POLICY
+
+MAX_BYTES = ILLUSTRATIONS_LIMITS[ILLUSTRATIONS_POLICY]      # profile 1 (the contract default)
 HERO = (1600, 900)
 SOCIAL = (1200, 630)
 SIZES = (HERO, SOCIAL)
@@ -75,9 +77,16 @@ def _webp_structure(data):
     _need(pos == len(data), 'IMAGE_DECODE')
 
 
-def check(data, mime, width, height, sha256_hex):
-    """The local pre-upload check of one file. Returns {'sha256', 'bytes', 'mime', 'width', 'height'}."""
-    _need(0 < len(data) <= MAX_BYTES, 'IMAGE_SIZE')
+def limit(policy):
+    _need(policy in ILLUSTRATIONS_LIMITS, 'UNSUPPORTED_PROTOCOL')
+    return ILLUSTRATIONS_LIMITS[policy]
+
+
+def check(data, mime, width, height, sha256_hex, policy=ILLUSTRATIONS_POLICY):
+    """The local pre-upload check of one file under an image profile (the original and the server's sanitized
+    re-encode both within its cap). Returns {'sha256', 'bytes', 'mime', 'width', 'height'}."""
+    cap = limit(policy)
+    _need(0 < len(data) <= cap, 'IMAGE_SIZE')
     _need(hashlib.sha256(data).hexdigest() == sha256_hex, 'IMAGE_HASH')
     kind = sniff(data)
     _need(kind is not None and mime == kind, 'IMAGE_MIME')
@@ -95,7 +104,7 @@ def check(data, mime, width, height, sha256_hex):
         rgb = im.convert('RGB')
         rgb.info.clear()
         rgb.save(clean, format='PNG' if kind == 'image/png' else 'WEBP', **({} if kind == 'image/png' else {'lossless': True, 'method': 4}))
-        _need(len(clean.getvalue()) <= MAX_BYTES, 'IMAGE_SIZE')
+        _need(len(clean.getvalue()) <= cap, 'IMAGE_SIZE')
     except ImageRejected:
         raise
     except (ValueError, OSError, UnidentifiedImageError, Image.DecompressionBombError):
@@ -143,7 +152,8 @@ def fit(image, size):
 
 # The server re-encodes the accepted pixels losslessly and refuses (IMAGE_SIZE) when that copy exceeds the cap, so the
 # pixel entropy matters, not only the file size: a 1600x900 FLUX frame with rain and smoke can need ~1.9 MiB lossless.
-# Ladder (first step whose exact bytes pass check() wins): WEBP quality, then a light Gaussian smoothing radius.
+# Ladder (first step whose exact bytes pass check() wins): WEBP quality, then a light Gaussian smoothing radius. Under
+# c2-illustrations/2 (2 MiB) the first step (quality 90, no smoothing) normally passes: smoothing is only a fallback.
 LADDER = ((90, 0.0), (85, 0.0), (85, 0.5), (80, 0.7), (80, 0.9), (75, 1.1), (70, 1.4), (60, 1.8))
 
 
@@ -157,7 +167,7 @@ def encode(im, prefer='image/webp', quality=90):
     return 'image/png', buf.getvalue()
 
 
-def export_one(image, size, prefer='image/webp'):
+def export_one(image, size, prefer='image/webp', policy=ILLUSTRATIONS_POLICY):
     """(mime, data, digest, step) of the first ladder step whose bytes pass check() (incl. the lossless re-encode cap)."""
     base = fit(image, size)
     for step, (quality, radius) in enumerate(LADDER):
@@ -166,7 +176,7 @@ def export_one(image, size, prefer='image/webp'):
             mime, data = encode(im, mime, quality)
             digest = hashlib.sha256(data).hexdigest()
             try:
-                check(data, mime, size[0], size[1], digest)
+                check(data, mime, size[0], size[1], digest, policy)
             except ImageRejected as e:
                 if e.code != 'IMAGE_SIZE':
                     raise
@@ -175,12 +185,12 @@ def export_one(image, size, prefer='image/webp'):
     raise ImageRejected('IMAGE_SIZE')
 
 
-def export_pair(image, prefer='image/webp'):
+def export_pair(image, prefer='image/webp', policy=ILLUSTRATIONS_POLICY):
     """One variant: {'hero': {...}, 'social': {...}} with mime, width, height, bytes, sha256, data and ladder step; every
     file has passed check() on its exact bytes."""
     out = {}
     for name, size in (('hero', HERO), ('social', SOCIAL)):
-        mime, data, digest, step = export_one(image, size, prefer)
+        mime, data, digest, step = export_one(image, size, prefer, policy)
         out[name] = {'mime': mime, 'width': size[0], 'height': size[1], 'bytes': len(data), 'sha256': digest, 'data': data,
                      'ladder_step': step}
     return out

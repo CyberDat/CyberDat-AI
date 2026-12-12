@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 from . import (CAPS_REVISION, CONTEXT_RELEASE_ID, CONTEXT_REVISION, DOCUMENT_REVISION, FACTS_POLICY, ILLUSTRATIONS_POLICY,
+               ILLUSTRATIONS_POLICY_V2,
                PROTOCOL, WORKER_VERSION, facts)
 from .contexts import Contexts
 from .ollama import Ollama
@@ -49,11 +50,14 @@ def load_config(path):
     check_origin(c['profile'], c['origin'])
     ill = c.get('illustrations')
     if ill is not None:
-        if not isinstance(ill, dict) or set(ill) - {'enabled', 'section_style', 'count', 'comfy_port', 'comfy_root', 'workflow'} \
+        if not isinstance(ill, dict) or set(ill) - {'enabled', 'section_style', 'count', 'comfy_port', 'comfy_root', 'workflow',
+                                                    'style', 'upsampler'} \
                 or not isinstance(ill.get('enabled', False), bool) or ill.get('section_style', 'cyber') not in ('cyber', 'ai_news') \
+                or ill.get('style', 'realistic') not in ('realistic', 'cyberpunk') or not isinstance(ill.get('upsampler', True), bool) \
                 or ill.get('count', 4) not in (3, 4) or not isinstance(ill.get('comfy_port', 8188), int) \
                 or not 1024 <= ill.get('comfy_port', 8188) <= 65535:
-            raise SystemExit('BLOCKED: illustrations = {enabled, section_style cyber|ai_news, count 3|4, comfy_port, comfy_root, workflow}')
+            raise SystemExit('BLOCKED: illustrations = {enabled, section_style cyber|ai_news, style realistic|cyberpunk, '
+                             'upsampler true|false, count 3|4, comfy_port, comfy_root, workflow}')
     return c
 
 
@@ -66,9 +70,11 @@ def build_illustrator(c, w):
     from .illustrate import Illustrator
     from .illustrations import Uploader
     comfy = Comfy(port=ill.get('comfy_port', 8188), root=ill.get('comfy_root', DEFAULT_ROOT),
-                  workflow=ill.get('workflow', DEFAULT_WORKFLOW), log_dir=w.store.root / 'comfyui')
+                  workflow=ill.get('workflow', DEFAULT_WORKFLOW), log_dir=w.store.root / 'comfyui',
+                  upsampler=ill.get('upsampler', True))
     up = Uploader(w.transport, w.schemas, log=w.event)
-    return Illustrator(w.ollama, MODELS[0], comfy, up, w.store, ill.get('section_style', 'cyber'), ill.get('count', 4)), None
+    return Illustrator(w.ollama, MODELS[0], comfy, up, w.store, ill.get('section_style', 'cyber'), ill.get('count', 4),
+                       look=ill.get('style', 'realistic')), None
 
 
 def ollama_loopback_only():
@@ -265,9 +271,9 @@ def refused(e):
     """One line for a VPS refusal at startup (no traceback)."""
     if e.code == 'UNSUPPORTED_PROTOCOL':
         return ('VPS %s UNSUPPORTED_PROTOCOL: the VPS does not offer protocol %s with %s, %s (release %s), document %s, %s '
-                'and %s; install the VPS version of the same contract before starting this worker'
+                'and %s or %s; install the VPS version of the same contract before starting this worker'
                 % (e.status, PROTOCOL, FACTS_POLICY, CONTEXT_REVISION, CONTEXT_RELEASE_ID, DOCUMENT_REVISION, CAPS_REVISION,
-                   ILLUSTRATIONS_POLICY))
+                   ILLUSTRATIONS_POLICY_V2, ILLUSTRATIONS_POLICY))
     return 'VPS %s %s' % (e.status, e.code)
 
 
@@ -289,7 +295,9 @@ def cmd_serve(a):
     notifier, why = build_notifier(c)
     print('telegram notifications: ' + ('on (chat %s)' % notifier.chat_id if notifier else 'off (%s)' % why))
     illustrator, why = build_illustrator(c, w)
-    print('illustrations: ' + ('on (%s, %d variants)' % (illustrator.style, illustrator.count) if illustrator else why))
+    print('illustrations: ' + ('on (%s, %s, %d variants, upsampler %s)' % (
+        illustrator.look, illustrator.style, illustrator.count, 'on' if illustrator.comfy.upsampler else 'off')
+        if illustrator else why))
     runner = StepRunner(w, notifier=notifier, queue_link=queue_url(c['origin']), illustrator=illustrator)
     try:
         runner.startup()

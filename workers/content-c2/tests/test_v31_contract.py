@@ -8,7 +8,8 @@ from pathlib import Path
 
 from helpers import BRIEF_CYCLE, CONTEXTS, CYCLE, SCANNER, SCHEMAS
 
-from c2worker import (CONTEXT_REVISION, CONTEXT_RELEASE_ID, CONTEXT_RELEASE_SHA256, DOCUMENT_REVISION, FACTS_POLICY, ILLUSTRATIONS_POLICY,
+from c2worker import (CONTEXT_REVISION, CONTEXT_RELEASE_ID, CONTEXT_RELEASE_SHA256, CONTRACT_RELEASE_ID, DOCUMENT_REVISION, FACTS_POLICY,
+                      ILLUSTRATIONS_LIMITS, ILLUSTRATIONS_POLICY,
                       PROTOCOL, document4, facts, illustrate, images, policy31, validate)
 from c2worker.contexts import ContextRejected, SourceRegistry
 from c2worker.jsonutil import sha256_jcs
@@ -82,9 +83,9 @@ class Versions(unittest.TestCase):
 
 
 class SchemaVectors(unittest.TestCase):
-    def test_all_61_schema_vectors(self):
-        self.assertEqual(len(SCHEMA_CASES), 61)
-        self.assertEqual(sum(1 for c in SCHEMA_CASES if c['valid']), 41)
+    def test_all_66_schema_vectors(self):
+        self.assertEqual(len(SCHEMA_CASES), 66)
+        self.assertEqual(sum(1 for c in SCHEMA_CASES if c['valid']), 44)
         for c in SCHEMA_CASES:
             with self.subTest(c['id']):
                 self.assertEqual(SCHEMAS.is_valid(c['schema'], c['instance']), c['valid'])
@@ -93,9 +94,9 @@ class SchemaVectors(unittest.TestCase):
 class PolicyVectors(unittest.TestCase):
     def test_counts(self):
         from collections import Counter
-        self.assertEqual(len(POLICY), 139)
+        self.assertEqual(len(POLICY), 143)
         self.assertEqual(Counter(c['kind'] for c in POLICY), Counter(
-            url=35, role=33, admission=25, document=16, image=13, approve=8, lifecycle=7, context=2))
+            url=39, role=33, admission=25, document=16, image=13, approve=8, lifecycle=7, context=2))
 
     def test_every_worker_side_vector(self):
         done = 0
@@ -105,7 +106,7 @@ class PolicyVectors(unittest.TestCase):
             with self.subTest(c['id']):
                 self.assertEqual(run_policy(c), (c['expect'], c['code']))
             done += 1
-        self.assertEqual(done, 131)
+        self.assertEqual(done, 135)
 
     def test_approve_vectors_are_editor_only(self):
         """The 8 approve vectors describe the editor's action. The worker has no route to select or approve."""
@@ -163,7 +164,10 @@ class IllustrationCycle(unittest.TestCase):
         item = schema['properties']['variants']['items']['properties']
         self.assertEqual(list(illustrate.ALTS), item['alt']['enum'])
         self.assertEqual(illustrate.CAPTION, item['caption']['const'])
-        self.assertEqual(images.MAX_BYTES, item['hero']['properties']['bytes']['maximum'])
+        self.assertEqual(images.MAX_BYTES, schema['allOf'][0]['then']['properties']['variants']['items']['properties']['hero']['properties']['bytes']['maximum'])
+        self.assertEqual(max(ILLUSTRATIONS_LIMITS.values()), item['hero']['properties']['bytes']['maximum'])
+        self.assertEqual({k: v['max_file_bytes'] for k, v in VERSIONS['illustrations_policies'].items()}, ILLUSTRATIONS_LIMITS)
+        self.assertEqual(CONTRACT_RELEASE_ID, VERSIONS['contract_release_id'])
 
 
 class ReleaseAndAdmissionNegatives(unittest.TestCase):

@@ -1,8 +1,8 @@
 {
- "contract_commit": "6398b7398e3a095f064416af6c8595d5541439b8",
- "contract_tree": "0bdb825c817bf685b82d522e3c885ba8ad7d849b",
+ "contract_commit": "7d68caa6a9306868de32c5e90a9bbee8c0e0a097",
+ "contract_tree": "53d67b7a0b2944fac8981fcda7f2c2c7e5ae3f6a",
  "contract_branch": "feat/content-agent-c2-contract",
- "note": "sha256 (written as sha256:<hex>) of the LF blobs at the contract commit (paths relative to schemas/content-agent-c2); files are compared after CRLF->LF. Root files: immutable 2.1 contract; v2.2/ + contexts/: historical protocol 2.2 / document 3 / c2-context/1; v2.3/: protocol 2.3 / document 4 / c2-facts/7 / c2-context/2 / c2-illustrations/1 (the only wire protocol of this worker).",
+ "note": "sha256 (written as sha256:<hex>) of the LF blobs at the contract commit (paths relative to schemas/content-agent-c2); files are compared after CRLF->LF. Root files: immutable 2.1 contract; v2.2/ + contexts/: historical protocol 2.2 / document 3 / c2-context/1; v2.3/: protocol 2.3 / document 4 / c2-facts/7 / c2-context/2 / c2-illustrations/1 or the negotiated 2 MiB profile c2-illustrations/2 (contract release c2-v3.1@2026-12-12.2; the only wire protocol of this worker).",
  "context_release": {
   "id": "c2-context/2@2026-12-12.1",
   "sha256": "6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82"
@@ -63,7 +63,7 @@
   "v2.3/admission.schema.json": "sha256:30c94282d39fadc5522821645a33881809935debd6f40927afcf85f6b155cfcb",
   "v2.3/article-support.schema.json": "sha256:17d2aea8d79cb6c40afe3db314d1fb9e022da7469c87059b6ff95f364f96e26c",
   "v2.3/brief.schema.json": "sha256:01f72b8b1f4bfb3bec44f9d43e1b0c71a58478c463130d564785d42a3b66a991",
-  "v2.3/claim.schema.json": "sha256:157e5d284bc2f8bc8e87abb3ae79a28566a49ebbacf28d19c1e576f6d0ace733",
+  "v2.3/claim.schema.json": "sha256:86d79e5663eaceb134c932797da6e1881cf5829a6c8d0b2c6dcd1da008c33f55",
   "v2.3/common.schema.json": "sha256:221f8afa7e1dfe011ab148aedba193eb5a4df5d50b7e1f1a8865bb874578ff93",
   "v2.3/complete.schema.json": "sha256:1a063cdcdbb33f8419aff1dbbf5be675071b940ebbe87b2609d5588d8c0712ce",
   "v2.3/context.schema.json": "sha256:0426e2876e48445347687d0c5b1e10a0703db6f6d97925308b2330518c52a289",
@@ -83,15 +83,15 @@
   "v2.3/example.explained.json": "sha256:1053852191e545b0244d5608e9d1a0bd8dee7faa130ebecbd5624a89dc0bb34d",
   "v2.3/example.illustration-cycle.json": "sha256:ed1a19c5551b47096b7ffd1f0f6ed18b31b999ae6ee0090f9990b9a2fe2485e6",
   "v2.3/example.illustration-prepare.json": "sha256:cdfe4ad464529dc8ed8891258713d1250b857aa6c0d12a9faf34511b91575abe",
-  "v2.3/examples.policy-cases.json": "sha256:a6f59abed2c4f52e2bd419e8bcc68adbde0375db989375237482f6568bc8eac7",
-  "v2.3/examples.schema-cases.json": "sha256:7f901befcd77e336a0d83c1d75919bac245e7ed2e66b12d1da6674f664cbe9d3",
+  "v2.3/examples.policy-cases.json": "sha256:4e8ebed2a530ee9895366f765bbbe0a26fac8e0fad4e755b41188abb82a53967",
+  "v2.3/examples.schema-cases.json": "sha256:682dcdf3f5d78b5e00e63b9138b7093cf39e01a3e721bfaa83bc69971d678783",
   "v2.3/fail.schema.json": "sha256:78f633c7bd5a62a13e9ebb999681990699d3500e0ae8616a268780a4cdbb321e",
   "v2.3/heartbeat.schema.json": "sha256:a8e62aa613c0b20355c5eef33e0e7512a76d570f65ab5417fd7c3af9e0b206ff",
   "v2.3/historical-migration.json": "sha256:b20e0783468c36e76a608f6ebb46839196686a164a7475027795ee7241d7492d",
   "v2.3/illustration-command.schema.json": "sha256:a01119af6db3cd133a468b084fb6c6f988acb564831022f3fedd4d95cc8f51a4",
-  "v2.3/illustration-prepare.schema.json": "sha256:cff7c67bf693b6fa5a2b40f88db20782d3f2c3f145d335806f5b238f542a6f7d",
+  "v2.3/illustration-prepare.schema.json": "sha256:40a5eced0642ff39f62b4b45735eac05b238f3f63776f60546d44f0fe9a8a1fd",
   "v2.3/illustration-prepared.schema.json": "sha256:c8d8f266bd04ffc42585ada38d551446a2c4495bbe87b4ce14f087e3c54f4c14",
-  "v2.3/illustration-receipt.schema.json": "sha256:8d1761a6aa190d37cc687a8623962b993c504e7cf11109ff39823ec59364b1b4",
+  "v2.3/illustration-receipt.schema.json": "sha256:a17492707f63e66f51f38c93b740c4ec87bdba30c5b4e9a8c221be68b19e84ac",
   "v2.3/illustration-selection.schema.json": "sha256:f1c0b866d71f7090b36f984401795574b82ac0afd7227fd4cd8086e62eee1a1f",
   "v2.3/illustration-status.schema.json": "sha256:8def55f9a3aa5ca9a0f172c470ef903e6d5ebb38e30a1d3979afeb176ad82094",
   "v2.3/image-fixtures.json": "sha256:08fd77795ab1a3b000578908434deec7ac2a94e546bec5bb4c13c8d6e0d68c3b",
@@ -101,9 +101,9 @@
   "v2.3/snapshot.schema.json": "sha256:7310960fe88721f7bd6e26fa6128fd827f762aff8bb25c1c9c7516c652169391",
   "v2.3/source-domains.json": "sha256:5dcc255cff8972cfe46f6661ae47f16d0ae852ae0afbaab62f52f32539cbc62e",
   "v2.3/source-registry.schema.json": "sha256:c39e33c7a799567a37737f7029ef34153009cd09f3b133ca212cf2abd3c6f4a7",
-  "v2.3/status.schema.json": "sha256:4313e907ad66f1ab12f036757bbdff3c64e861658c244474886d9a7bcc58d7d4",
+  "v2.3/status.schema.json": "sha256:830ad571b3b06c32bf149df105b3d208a5d1a15c74a90c71365520b16aa5a412",
   "v2.3/topic.schema.json": "sha256:6d3e90116e8eec96098fa760a78c92a48a21dafd84889acd4f81275cc7803800",
-  "v2.3/versions.json": "sha256:b69041f606a917cd62b14a0f06a1971188daa2e10d3fac316e5ff568079edc75",
+  "v2.3/versions.json": "sha256:416db8c684969e7c79539f62374f3a6c1e96a8ba7c1744bafdb5ba335134b175",
   "vendor-domains.json": "sha256:4496bfc47c4e93cf323872d0e9ab61032468674b53c950501d201577905fbbc3"
  }
 }

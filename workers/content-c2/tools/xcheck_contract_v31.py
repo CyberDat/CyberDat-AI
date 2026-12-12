@@ -9,7 +9,8 @@ Run from an LF checkout (context records are hashed byte-exactly):
 3. seeded mutation fuzz, worker == reference on every case:
    - document/4: contract mode (document4.contract_check, scanner without the worker's stricter text-safety rule);
      the strict worker (document4.check) may only be stricter, never accept what the reference rejects;
-   - images: byte mutations of the 11 fixtures (images.check vs reference image_check);
+   - images: byte mutations of the 11 fixtures under c2-illustrations/1, /2 or an unknown profile (images.check vs
+     reference image_check), plus real noisy lossless frames on both sides of the 1.5 MiB / 2 MiB caps;
    - URLs: mutated source URLs per registry entry (policy31.url_entry vs reference url_entry);
    - admission: mutated admission inputs (policy31.admission decision vs reference).
 Exit status 1 on any difference. Offline; reads only repository files.
@@ -260,7 +261,8 @@ def fuzz_images(n, rng):
         w, h = rng.choice([(1600, 900), (1200, 630)])
         mime = rng.choice(['image/png', 'image/webp'])
         sha = hashlib.sha256(data).hexdigest() if rng.random() < 0.9 else '0' * 64
-        o, wk = ref(P.image_check, data, mime, w, h, sha), wrk(images.check, data, mime, w, h, sha)
+        pol = rng.choice(['c2-illustrations/1', 'c2-illustrations/2', 'c2-illustrations/2', 'c2-illustrations/9'])
+        o, wk = ref(P.image_check, data, mime, w, h, sha, pol), wrk(images.check, data, mime, w, h, sha, pol)
         if o == wk:
             same += 1
         else:
@@ -268,12 +270,42 @@ def fuzz_images(n, rng):
     return same, bad
 
 
+def boundary_images():
+    """Real lossless WEBP frames (1600x900) whose size lies between the caps or near them: profile 1 must refuse what
+    profile 2 accepts, worker == reference on every pair. Returns (cases, same, sizes, bad)."""
+    import hashlib
+    import io
+    import numpy as np
+    from PIL import Image
+    rng = np.random.default_rng(20261212)
+    same, bad, sizes = 0, [], []
+    base = np.zeros((900, 1600, 3), dtype=np.uint8)
+    base[:] = np.linspace(20, 200, 1600, dtype=np.uint8)[None, :, None]       # smooth: almost free in lossless WEBP
+    noise = rng.integers(0, 256, (900, 1600, 3), dtype=np.uint8)
+    for rows in (300, 340, 380, 420, 460):
+        a = base.copy()
+        a[:rows] = noise[:rows]
+        buf = io.BytesIO()
+        Image.fromarray(a).save(buf, format='WEBP', lossless=True, method=4)
+        data = buf.getvalue()
+        sha = hashlib.sha256(data).hexdigest()
+        sizes.append(len(data))
+        for pol in ('c2-illustrations/1', 'c2-illustrations/2'):
+            o = ref(P.image_check, data, 'image/webp', 1600, 900, sha, pol)
+            w = wrk(images.check, data, 'image/webp', 1600, 900, sha, pol)
+            if o == w:
+                same += 1
+            else:
+                bad.append(('boundary', len(data), pol, o, w))
+    return 2 * len(sizes), same, sizes, bad
+
+
 URL_EXTRAS = ['/../x', '/%2e%2e/x', '/%2F', '\\x', '#frag', '?q=1', ':8443', ':443', '/a/b', '%5c', '/./', '//double']
 
 
 def fuzz_urls(n, rng):
-    """A non-numeric port (https://host:x/...) makes the reference raise ValueError (urlsplit().port); the worker refuses
-    it with SOURCE_URL_DENIED. Counted separately as a reference defect, never as agreement or failure."""
+    """Release .2: the reference refuses a non-numeric / out-of-range port and a malformed bracket authority with
+    SOURCE_URL_DENIED instead of raising ValueError; a reference crash is still counted (expected 0)."""
     same, bad = 0, []
     fuzz_urls.reference_crash = 0
     entries = list(REG.entries.values())
@@ -288,11 +320,13 @@ def fuzz_urls(n, rng):
         elif op == 1:
             url = url.replace(host, host.upper() if rng.random() < 0.5 else 'evil.' + host)
         elif op == 2:
-            url = url.replace(host, host + rng.choice([':8443', ':443', ':0', ':x']))
+            url = url.replace(host, host + rng.choice([':8443', ':443', ':0', ':x', ':65536', ':99999']))
         elif op == 3:
             url = url + rng.choice(URL_EXTRAS)
         elif op == 4:
             url = url.replace(path, rng.choice(['/', '/other/', path[:-1] if len(path) > 1 else '/']))
+        elif op == 5:
+            url = url.replace(host, rng.choice(['[broken', '[::1', '[' + host + ']']))
         eid = e['id'] if rng.random() < 0.9 else rng.choice(entries)['id']
         o, w = ref(P.url_entry, url, eid), wrk(policy31.url_entry, url, eid, REG)
         if o == w:
@@ -355,10 +389,14 @@ def main():
               'looser: %d' % (args.seed, c['cases'], c['contract_same'], c['accepted'], c['strict_never_looser']))
         k = max(300, args.mutations // 3)
         si, bi = fuzz_images(k, rng)
-        print('image fuzz: %d cases, worker == reference: %d' % (k, si))
+        print('image fuzz (profiles /1, /2, unknown): %d cases, worker == reference: %d' % (k, si))
+        nb, sb, sizes, bb = boundary_images()
+        print('image boundary frames %s bytes x 2 profiles: %d cases, worker == reference: %d' % (sizes, nb, sb))
+        bi = bi + bb
         su, bu = fuzz_urls(k, rng)
-        print('url fuzz: %d cases, worker == reference: %d; reference ValueError on a non-numeric port where the worker '
-              'refuses SOURCE_URL_DENIED: %d' % (k, su, fuzz_urls.reference_crash))
+        print('url fuzz: %d cases, worker == reference: %d; reference ValueError (expected 0 since release .2): %d'
+              % (k, su, fuzz_urls.reference_crash))
+        bad = bad or fuzz_urls.reference_crash > 0
         sa, ba = fuzz_admission(k, rng)
         print('admission fuzz: %d cases, worker == reference: %d' % (k, sa))
         allbad = fd + bi + bu + ba

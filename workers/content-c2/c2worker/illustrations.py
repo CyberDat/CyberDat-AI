@@ -1,4 +1,8 @@
-"""Upload step of c2-illustrations/1: prepare -> PUT every rendition (sha256) -> commit -> status.
+"""Upload step of c2-illustrations/1 and /2: prepare -> PUT every rendition (sha256) -> commit -> status.
+
+Image profile: the batch takes the transport's negotiated profile once (prepare.policy and the
+X-CyberDat-Illustrations-Policy header of every prepare / PUT / commit / status of that batch); a file above that
+profile's cap is refused locally (IMAGE_PROFILE_LIMIT) before any request, so the step can redraw for the profile.
 
 The worker never selects or approves a variant. The batch token lives only in memory, is sent only in
 X-C2-Image-Batch-Token and is never logged or stored. Scenes go only into the private prepare body.
@@ -15,7 +19,7 @@ import hashlib
 import time
 import uuid
 
-from . import PROTOCOL, ILLUSTRATIONS_POLICY
+from . import ILLUSTRATIONS_LIMITS, ILLUSTRATIONS_POLICY, PROTOCOL
 from .transport import ApiError, AuthFailure, TransportError
 
 MAX_BATCHES = 3
@@ -50,16 +54,17 @@ def utc_seconds(stamp):
 class Uploader:
     def __init__(self, transport, schemas, clock=time.time, new_id=None, log=None):
         self.t = transport
+        self.policy = getattr(transport, 'image_policy', ILLUSTRATIONS_POLICY)
         self.schemas = schemas
         self.clock = clock
         self.new_id = new_id or (lambda: str(uuid.uuid4()))
         self.log = log or (lambda event, **kw: None)
 
     # ------------------------------------------------------------------ bodies
-    def prepare_body(self, job_id, draft_version, document_sha256, variants):
+    def prepare_body(self, job_id, draft_version, document_sha256, variants, policy=ILLUSTRATIONS_POLICY):
         body = {'schema': 'cyberdat-content-illustration-prepare/1', 'protocol': PROTOCOL, 'request_id': self.new_id(),
                 'idempotency_key': self.new_id(), 'job_id': job_id, 'draft_version': draft_version,
-                'document_sha256': document_sha256, 'policy': ILLUSTRATIONS_POLICY,
+                'document_sha256': document_sha256, 'policy': policy,
                 'variants': [{'variant_id': v['variant_id'], 'section_style': v['section_style'], 'scene': v['scene'],
                               'alt': v['alt'], 'caption': v['caption'],
                               'hero': {k: v['hero'][k] for k in ('mime', 'width', 'height', 'bytes', 'sha256')},
@@ -76,10 +81,10 @@ class Uploader:
     # ------------------------------------------------------------------ steps
     def _prepare(self, body):
         try:
-            _status, prepared = self.t.image_call('illustrations/prepare', body)
+            _status, prepared = self.t.image_call('illustrations/prepare', body, policy=body['policy'])
         except TransportError:
             # outcome unknown: the identical body is an idempotent retry (same batch, rotated token)
-            _status, prepared = self.t.image_call('illustrations/prepare', body)
+            _status, prepared = self.t.image_call('illustrations/prepare', body, policy=body['policy'])
         return prepared
 
     def _put(self, prepared, token, v, rendition):
@@ -90,7 +95,7 @@ class Uploader:
             raise _NewBatch('IMAGE_BATCH_EXPIRED')
         try:
             _status, receipt = self.t.image_put(prepared['batch_id'], v['variant_id'], rendition, r['data'], r['mime'],
-                                                r['sha256'], token)
+                                                r['sha256'], token, policy=self.policy)
         except AuthFailure as e:
             if e.code == 'WORKER_FORBIDDEN':
                 raise _TokenRefused()
@@ -108,7 +113,7 @@ class Uploader:
     def _command(self, route, prepared, token, document_sha256):
         body = self.command_body(prepared['batch_id'], document_sha256)
         try:
-            _status, value = self.t.image_call(route, body, batch_token=token)
+            _status, value = self.t.image_call(route, body, batch_token=token, policy=self.policy)
         except AuthFailure as e:
             if e.code == 'WORKER_FORBIDDEN':
                 raise _TokenRefused()
@@ -135,13 +140,17 @@ class Uploader:
         """Returns {'batch_id', 'state', 'batches', 'puts', 'receipts', 'reprepared', 'seconds'}; UploadFailed(code)
         when the server refuses for good (local files stay for the editor / a later explicit retry)."""
         t0 = self.clock()
+        self.policy = getattr(self.t, 'image_policy', ILLUSTRATIONS_POLICY)
+        cap = ILLUSTRATIONS_LIMITS[self.policy]
+        if any(not 0 < v[r]['bytes'] <= cap for v in variants for r in RENDITIONS):
+            raise UploadFailed('IMAGE_PROFILE_LIMIT', 0)
         batches, puts, reprepared = 0, 0, 0
         current = [dict(v) for v in variants]
         while batches < MAX_BATCHES:
             if batches:                                  # new batch: new variant ids, same local files
                 current = [dict(v, variant_id=self.new_id()) for v in variants]
             batches += 1
-            body = self.prepare_body(job_id, draft_version, document_sha256, current)
+            body = self.prepare_body(job_id, draft_version, document_sha256, current, self.policy)
             try:
                 prepared = self._prepare(body)
             except ApiError as e:
@@ -174,7 +183,7 @@ class Uploader:
                     rotated = True
                     reprepared += 1
                     try:
-                        again = self.t.image_call('illustrations/prepare', body)[1]
+                        again = self.t.image_call('illustrations/prepare', body, policy=self.policy)[1]
                     except ApiError as e:
                         raise UploadFailed(e.code, batches)
                     if again['batch_id'] != prepared['batch_id']:

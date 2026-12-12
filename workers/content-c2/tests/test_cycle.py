@@ -80,6 +80,7 @@ class FullCycle(unittest.TestCase):
         env = Env()
         try:
             t = env.transport
+            t.image_policy = 'c2-illustrations/1'      # the literal examples advertise the default image profile
             r = t.call('status', CYCLE['status'])
             self.assertTrue(SCHEMAS.is_valid('status.schema.json#/$defs/response', r))
             r = t.call('claim', CYCLE['claim'])
@@ -152,7 +153,7 @@ class Negotiation(unittest.TestCase):
         for override in ({'context_revision': 'c2-context/1'}, {'document_revision': '3'}, {'facts_policy': 'c2-facts/6'},
                          {'caps_revision': 'c2-caps/3'}, {'supported_protocols': ['2.2', '2.3']}, {'protocol': '2.2'},
                          {'context_release_id': 'c2-context/2@2026-12-11.9'}, {'context_release_sha256': '0' * 64},
-                         {'illustrations_policy': 'c2-illustrations/2'}):
+                         {'illustrations_policy': 'c2-illustrations/9'}):
             env = Env()
             try:
                 env.mock.status_override = override
@@ -169,9 +170,69 @@ class Negotiation(unittest.TestCase):
         try:
             self.assertEqual(env.worker.capabilities(), {
                 'protocols': ['2.3'], 'facts_policies': ['c2-facts/7'], 'models': ['gemma4:31b', 'qwen3.8:27b'],
-                'context_revisions': ['c2-context/2'], 'document_revisions': ['4'], 'illustrations_policies': ['c2-illustrations/1']})
+                'context_revisions': ['c2-context/2'], 'document_revisions': ['4'], 'illustrations_policies': ['c2-illustrations/2']})
         finally:
             env.close()
+
+
+class ImageProfile(unittest.TestCase):
+    """Release c2-v3.1@2026-12-12.2: c2-illustrations/2 (2 MiB) per request; c2-illustrations/1 while the VPS offers
+    only that one (VPS 4d3e9b93 semantics in the mock)."""
+
+    def test_new_vps_profile_2_header_and_echo(self):
+        env = Env()
+        try:
+            r = env.worker.status()
+            self.assertEqual(r['illustrations_policy'], 'c2-illustrations/2')
+            self.assertEqual(env.worker.capabilities()['illustrations_policies'], ['c2-illustrations/2'])
+            self.assertEqual({a for _r, a in env.mock.policy_log}, {'c2-illustrations/2'})
+        finally:
+            env.close()
+
+    def test_vps_before_profile_2_falls_back_to_profile_1(self):
+        env = Env()
+        try:
+            env.mock.legacy_image_vps = True         # ignores the header, no echo, capabilities must hold profile 1
+            r = env.worker.status()
+            self.assertEqual(r['illustrations_policy'], 'c2-illustrations/1')
+            self.assertEqual(env.transport.image_policy, 'c2-illustrations/1')
+            self.assertIn(('illustrations_policy', 'c2-illustrations/1'),
+                          [(e['kind'], e.get('policy')) for e in env.worker.events])
+            env.worker.run(max_iterations=1, idle_stop=True)          # claims normally on profile 1
+            self.assertIn('claim', [r for r, _st, _c in env.mock.log])
+        finally:
+            env.close()
+
+    def test_vps_upgraded_later_switches_back_to_profile_2(self):
+        env = Env()
+        try:
+            env.transport.image_policy = 'c2-illustrations/1'
+            env.mock.image_profiles = ('c2-illustrations/2',)          # e.g. profile 1 retired on the VPS
+            env.worker.status()
+            self.assertEqual(env.transport.image_policy, 'c2-illustrations/2')
+        finally:
+            env.close()
+
+    def test_echo_of_another_profile_is_a_version_mismatch(self):
+        from c2worker.transport import ApiError
+        env = Env()
+        try:
+            env.mock.image_profiles = ()                                # neither profile: 426 for both
+            with self.assertRaises(ApiError) as cm:
+                env.worker.status()
+            self.assertEqual(cm.exception.status, 426)
+            self.assertEqual(env.transport.image_policy, 'c2-illustrations/2')   # unchanged after a failed switch
+        finally:
+            env.close()
+
+    def test_missing_echo_is_accepted_only_for_profile_1(self):
+        from c2worker.transport import profile_echo_ok
+        self.assertTrue(profile_echo_ok({}, 'c2-illustrations/1'))
+        self.assertFalse(profile_echo_ok({}, 'c2-illustrations/2'))
+        ok = {'X-CyberDat-Illustrations-Policy': 'c2-illustrations/2', 'X-CyberDat-Image-Max-Bytes': '2097152'}
+        self.assertTrue(profile_echo_ok(ok, 'c2-illustrations/2'))
+        self.assertFalse(profile_echo_ok(dict(ok, **{'X-CyberDat-Image-Max-Bytes': '1572864'}), 'c2-illustrations/2'))
+        self.assertFalse(profile_echo_ok(ok, 'c2-illustrations/1'))
 
 if __name__ == '__main__':
     unittest.main()

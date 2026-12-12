@@ -7,8 +7,12 @@
   429/503 obey Retry-After (also > 60 s), same body + request_id on retries
 * responses: size <= 256000, strict JSON, schema of the route, request_id echo, protocol header
 * status: the VPS must offer exactly protocol 2.3 / c2-facts/7 / c2-context/2 (release c2-context/2@2026-12-12.1 and
-  its manifest SHA256) / document 4 / c2-caps/2 / c2-illustrations/1; any other tuple is answered like a 426
+  its manifest SHA256) / document 4 / c2-caps/2 and the selected image profile; any other tuple is answered like a 426
   (UNSUPPORTED_PROTOCOL: the worker waits and claims nothing)
+* image profile (release c2-v3.1@2026-12-12.2): every request carries X-CyberDat-Illustrations-Policy (image_policy,
+  c2-illustrations/2 by default; an upload batch passes its own). A response must echo the same profile and
+  X-CyberDat-Image-Max-Bytes; a VPS without the echo headers is accepted only for c2-illustrations/1 (the contract
+  default, i.e. a VPS that predates profile 2). A mismatch is a version mismatch (426), never a silent downgrade.
 """
 import base64
 import http.client
@@ -21,7 +25,7 @@ import urllib.request
 from collections import deque
 
 from . import (CAPS_REVISION, CONTEXT_RELEASE_ID, CONTEXT_RELEASE_SHA256, CONTEXT_REVISION, DOCUMENT_REVISION, FACTS_POLICY,
-               ILLUSTRATIONS_POLICY, PROTOCOL)
+               ILLUSTRATIONS_LIMITS, ILLUSTRATIONS_POLICY, ILLUSTRATIONS_POLICY_V2, PROTOCOL)
 from .jsonutil import JSONRejected, dumps_wire, loads_strict
 
 PREFIX = '/wp-json/cyberdat-content/v2'
@@ -63,7 +67,17 @@ class AuthFailure(ApiError):
     """401/403 credential problems: stop the worker, keep the spool, tell the operator."""
 
 
-def tuple_matches(value):
+def profile_echo_ok(headers, policy):
+    """The response belongs to the requested image profile: same X-CyberDat-Illustrations-Policy and the profile's
+    X-CyberDat-Image-Max-Bytes; no echo at all only from a VPS that predates profile 2, i.e. only for profile 1."""
+    echo = headers.get('X-CyberDat-Illustrations-Policy') if headers is not None else None
+    cap = headers.get('X-CyberDat-Image-Max-Bytes') if headers is not None else None
+    if echo is None and cap is None:
+        return policy == ILLUSTRATIONS_POLICY
+    return echo == policy and cap == str(ILLUSTRATIONS_LIMITS[policy])
+
+
+def tuple_matches(value, policy=ILLUSTRATIONS_POLICY):
     """The negotiated tuple of a status response, checked before its schema (a different revision is a version
     mismatch, not a malformed response)."""
     if not isinstance(value, dict):
@@ -73,7 +87,7 @@ def tuple_matches(value):
             and value.get('document_revision') == DOCUMENT_REVISION and value.get('caps_revision') == CAPS_REVISION
             and value.get('context_release_id') == CONTEXT_RELEASE_ID
             and value.get('context_release_sha256') == CONTEXT_RELEASE_SHA256
-            and value.get('illustrations_policy') == ILLUSTRATIONS_POLICY)
+            and value.get('illustrations_policy') == policy)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -94,8 +108,12 @@ def check_origin(profile, origin):
 
 class Transport:
     def __init__(self, profile, origin, worker_id, key_id, token, basic_user, basic_secret, schemas,
-                 sleep=time.sleep, monotonic=time.monotonic, timeout=20, max_attempts=3, rate_per_minute=20):
+                 sleep=time.sleep, monotonic=time.monotonic, timeout=20, max_attempts=3, rate_per_minute=20,
+                 image_policy=ILLUSTRATIONS_POLICY_V2):
         check_origin(profile, origin)
+        if image_policy not in ILLUSTRATIONS_LIMITS:
+            raise TransportError('IMAGE_POLICY')
+        self.image_policy = image_policy
         if not re.fullmatch(r'[a-z0-9-]{1,32}', worker_id):
             raise TransportError('WORKER_ID')
         if not re.fullmatch(r'[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}', key_id):
@@ -156,12 +174,16 @@ class Transport:
         raw = dumps_wire(body)
         if len(raw) > MAX_BODY:
             raise ApiError(413, 'REQUEST_TOO_LARGE')
+        policy = self.image_policy
         return self._send('POST', route, raw, 'application/json; charset=utf-8', {}, (200,),
-                          lambda headers, data: self._accept(route, body, headers, data), budget_seconds)
+                          lambda headers, data: self._accept(route, body, headers, data, policy), budget_seconds,
+                          policy=policy)
 
-    def image_call(self, route, body, batch_token=None, budget_seconds=None):
+    def image_call(self, route, body, batch_token=None, budget_seconds=None, policy=None):
         """POST an illustration command (prepare / commit / status). The batch token (commit, status) is sent only in
-        X-C2-Image-Batch-Token and never logged. Returns (http_status, schema-valid response)."""
+        X-C2-Image-Batch-Token and never logged. policy: the batch's image profile (default image_policy).
+        Returns (http_status, schema-valid response)."""
+        policy = policy or self.image_policy
         if route not in IMAGE_ROUTES:
             raise TransportError('ROUTE')
         schema, ok, per_minute = IMAGE_ROUTES[route]
@@ -172,35 +194,40 @@ class Transport:
         got = {}
 
         def accept(headers, data):
-            value = self._accept_image(schema, headers, data)
+            value = self._accept_image(schema, headers, data, policy)
             if value.get('request_id') != body['request_id']:
                 raise TransportError('RESPONSE_REQUEST_ID')
             return value
         value = self._send('POST', route, raw, 'application/json; charset=utf-8', extra, ok, accept, budget_seconds,
-                           gate=(route, per_minute), status_out=got)
+                           gate=(route, per_minute), status_out=got, policy=policy)
         return got.get('status'), value
 
-    def image_put(self, batch_id, variant_id, rendition, data, mime, sha256_hex, batch_token):
+    def image_put(self, batch_id, variant_id, rendition, data, mime, sha256_hex, batch_token, policy=None):
         """PUT one raw image file (Content-Length, X-Content-SHA256, X-C2-Image-Batch-Token). Returns (status, receipt)."""
         if rendition not in RENDITIONS or mime not in ('image/png', 'image/webp'):
             raise TransportError('ROUTE')
         for part in (batch_id, variant_id):
             if not re.fullmatch(r'[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}', part):
                 raise TransportError('ROUTE')
+        policy = policy or self.image_policy
+        if not 0 < len(data) <= ILLUSTRATIONS_LIMITS[policy]:
+            raise ApiError(413, 'IMAGE_SIZE')
         route = 'illustrations/blob/%s/%s/%s' % (batch_id, variant_id, rendition)
         extra = {'X-Content-SHA256': sha256_hex, 'X-C2-Image-Batch-Token': batch_token, 'Content-Length': str(len(data))}
         got = {}
         value = self._send('PUT', route, data, mime, extra, (200, 201),
-                           lambda headers, body: self._accept_image('illustration-receipt.schema.json', headers, body),
+                           lambda headers, body: self._accept_image('illustration-receipt.schema.json', headers, body, policy),
                            None, gate=('illustrations/upload', IMAGE_UPLOAD_PER_MINUTE), status_out=got,
-                           timeout=IMAGE_UPLOAD_SECONDS)
+                           timeout=IMAGE_UPLOAD_SECONDS, policy=policy)
         return got.get('status'), value
 
-    def _accept_image(self, schema, headers, data):
+    def _accept_image(self, schema, headers, data, policy):
         if len(data) > MAX_RESPONSE:
             raise TransportError('RESPONSE_TOO_LARGE')
         if headers.get('X-CyberDat-Protocol') != PROTOCOL:
             raise TransportError('RESPONSE_PROTOCOL')
+        if not profile_echo_ok(headers, policy):
+            raise ApiError(426, 'UNSUPPORTED_PROTOCOL')
         if not (headers.get('Content-Type') or '').lower().startswith('application/json'):
             raise TransportError('RESPONSE_TYPE')
         try:
@@ -212,7 +239,7 @@ class Transport:
         return value
 
     def _send(self, method, route, raw, content_type, extra_headers, ok_statuses, accept, budget_seconds, gate=None,
-              status_out=None, timeout=None):
+              status_out=None, timeout=None, policy=ILLUSTRATIONS_POLICY):
         deadline = None if budget_seconds is None else self.monotonic() + budget_seconds
         with self._lock:
             last = 'TRANSPORT'
@@ -225,7 +252,7 @@ class Transport:
                     'Accept-Encoding': 'identity', 'X-CyberDat-Protocol': PROTOCOL,
                     'X-CyberDat-Worker-Id': self.worker_id, 'X-CyberDat-Key-Id': self.key_id,
                     'X-CyberDat-Worker-Token': self._token.reveal(), 'Authorization': self._basic,
-                    'User-Agent': 'cyberdat-c2-worker'}
+                    'X-CyberDat-Illustrations-Policy': policy, 'User-Agent': 'cyberdat-c2-worker'}
                 headers.update(extra_headers)
                 req = urllib.request.Request(self.origin + PREFIX + '/' + route, data=raw, method=method, headers=headers)
                 try:
@@ -273,18 +300,20 @@ class Transport:
             raise TransportError('RETRY_BUDGET')
         self.sleep(seconds)
 
-    def _accept(self, route, body, headers, data):
+    def _accept(self, route, body, headers, data, policy):
         if len(data) > MAX_RESPONSE:
             raise TransportError('RESPONSE_TOO_LARGE')
         if headers.get('X-CyberDat-Protocol') != PROTOCOL:
             raise TransportError('RESPONSE_PROTOCOL')
+        if not profile_echo_ok(headers, policy):
+            raise ApiError(426, 'UNSUPPORTED_PROTOCOL')
         if not (headers.get('Content-Type') or '').lower().startswith('application/json'):
             raise TransportError('RESPONSE_TYPE')
         try:
             value = loads_strict(data)
         except JSONRejected:
             raise TransportError('RESPONSE_JSON')
-        if route == 'status' and not tuple_matches(value):
+        if route == 'status' and not tuple_matches(value, policy):
             raise ApiError(426, 'UNSUPPORTED_PROTOCOL')
         if not self.schemas.is_valid(route + '.schema.json#/$defs/response', value):
             raise TransportError('RESPONSE_SCHEMA')

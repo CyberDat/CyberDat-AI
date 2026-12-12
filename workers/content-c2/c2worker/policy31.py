@@ -91,8 +91,8 @@ _TRAVERSAL = re.compile(r'%2[ef]|%5c|\\|(?:^|/)\.\.(?:/|$)', re.I)
 
 
 def url_entry(url, entry_id, registry):
-    u = urlsplit(url)
     try:
+        u = urlsplit(url)       # a malformed bracket authority raises here, a non-numeric / out-of-range port below
         port = u.port
     except ValueError:
         raise PolicyRejected('SOURCE_URL_DENIED')

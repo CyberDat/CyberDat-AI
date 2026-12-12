@@ -1,10 +1,10 @@
 # Content Agent C2 worker (PC side)
 
 Implements the PC part of `docs/content-agent-c2/WORK-SPLIT-v31.md` against contract commit
-`6398b7398e3a095f064416af6c8595d5541439b8` (v3.1): protocol 2.3, document 4, facts policy c2-facts/7, caps c2-caps/2,
+`7d68caa6a9306868de32c5e90a9bbee8c0e0a097` (v3.1, release `c2-v3.1@2026-12-12.2`): protocol 2.3, document 4, facts policy c2-facts/7, caps c2-caps/2,
 product context c2-context/2 pinned by its release id `c2-context/2@2026-12-12.1` and release SHA256 (JCS of
 `contexts/release.json`), style c2-style/2, article support c2-article-support/2, admission c2-admission/1, source domains
-c2-source-domains/1, illustrations c2-illustrations/1 with alt list c2-alt/1, prompts c2-prompts/2 (text revision 8). The
+c2-source-domains/1, illustrations c2-illustrations/2 (2 MiB; c2-illustrations/1, 1.5 MiB, as fallback) with alt list c2-alt/1, prompts c2-prompts/2 (text revision 8). The
 worker negotiates exactly this tuple (including the release id/sha and the illustrations policy) before any claim: any
 other offer is treated as 426 `UNSUPPORTED_PROTOCOL`, nothing is claimed and `serve` keeps running and prints `WAITING`.
 The previous 2.2 / document 3 code (`validate_job_22`, `ContextsV1`, release bf540272) and the historical 2.1 code stay
@@ -34,17 +34,20 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `c2worker/worker.py` | status/claim loop, heartbeat thread (45 s), pause/drain, spool replay, failure handling; job phases (begin, check, generate, local checks, finish) shared by both modes |
 | `c2worker/telegram.py` | outbound-only Telegram Bot API (sendMessage; one getUpdates for the chat id); token from the vault, never logged |
 | `c2worker/stepapi.py` | step mode for n8n: local HTTP API on 127.0.0.1 (status, claim, generate, verify, submit, fail, illustrate, notify) over the same phases; state in the spool |
-| `c2worker/illustrate.py` | c2-illustrations/1 drawing: Gemma writes 3-4 scenes (private label, FLUX subject, alt from c2-alt/1, screens flag; digits, quotes, CVE ids and names refused -> STYLE.md fallbacks), STYLE.md prefix (cyber or ai_news palette, chroma-key sentence for screens), Gemma unloaded -> ComfyUI -> Gemma warmed again |
+| `c2worker/realistic.py` | style realistic-v2 (STYLE.md section 9, default): Gemma reads the whole document + key facts and writes 4 scenes place / product / metaphor / person (person only for incident / campaign / research topics, never for a product CVE), 20-55 words, main object first, 4 different settings, checked by code and rewritten by Gemma (max 2) before any picture; FLUX prompt = scene + one light source + (ai_news: violet #B49CFF) + plate space on the left + editorial thriller-still words + people rule + no logos / brand names / readable text / numbers / signage; no montage |
+| `c2worker/illustrate.py` | drawing for both looks (config `illustrations.style` = realistic \| cyberpunk); cyberpunk: Gemma writes 3-4 scenes (private label, FLUX subject, alt from c2-alt/1, screens flag; digits, quotes, CVE ids and names refused -> STYLE.md fallbacks), STYLE.md prefix (cyber or ai_news palette, chroma-key sentence for screens), Gemma unloaded -> ComfyUI -> Gemma warmed again |
 | `c2worker/comfy.py` | ComfyUI client, 127.0.0.1 only, no proxy: FLUX 3 Image Klein graph (STYLE.md section 2), starts the portable install with `--listen 127.0.0.1` and stops only its own process |
 | `c2worker/montage.py` | screens per STYLE.md section 3: chroma-key panels found, at most 4, harmless code-rendered demo screens rotated per article (nmap, Wireshark packet list, Metasploit banner and help only, Kali uname / ls, nginx access-log tail, htop; a deck seeded by the article seed, no repeat until all six are used; only 198.51.100.x / 203.0.113.x, no logos, no real hosts), glass finish; unreliable panels (hidden corners) become dark panels, a green patch inside an already filled screen is not a second screen; no green left |
-| `c2worker/images.py` | letterbox bars trimmed, export hero 1600x900 + social 1200x630 (WEBP, metadata-free) and `check()` mirroring the reference (signature, structural chunks only, single frame, hash, size, lossless re-encode within 1.5 MiB) |
+| `c2worker/images.py` | letterbox bars trimmed, export hero 1600x900 + social 1200x630 (WEBP, metadata-free) and `check()` mirroring the reference (signature, structural chunks only, single frame, hash, size, lossless re-encode within the negotiated profile cap: 1.5 MiB for /1, 2 MiB for /2) |
 | `c2worker/illustrations.py` | upload step: prepare -> PUT (sha256, token header) -> commit -> status; token rotation by idempotent re-prepare, new batch (max 3) on expiry / slot conflict from the same local files; never selects or approves |
 | `c2worker/storage.py`, `vault.py` | owner-only ACL, DPAPI-encrypted spool and 30-day journal, Windows Credential Manager (read only) |
 | `c2mock/server.py` | local mock of the VPS routes (127.0.0.1) for tests |
-| `tests/` | v3.1: 61 schema + 139 policy vectors, both 2.3 cycles, the illustration cycle, release / admission negatives, illustrations (scenes, VRAM order, montage, export, uploader against the mock, step); v2.2 schema + policy vectors, both 2.2 cycles, context negatives, historical 2.1 vectors (incl. 290 facts vectors), full cycle against the mock, resilience, step API (`python -X utf8 -B -m unittest discover -s tests`) |
+| `tests/` | v3.1: 66 schema + 143 policy vectors, image profiles /1 and /2 (negotiation, fallback, echo, batch binding), realistic-v2 (style choice, prompt bans, person rule, plate space, no montage, upsampler switch), both 2.3 cycles, the illustration cycle, release / admission negatives, illustrations (scenes, VRAM order, montage, export, uploader against the mock, step); v2.2 schema + policy vectors, both 2.2 cycles, context negatives, historical 2.1 vectors (incl. 290 facts vectors), full cycle against the mock, resilience, step API (`python -X utf8 -B -m unittest discover -s tests`) |
 | `e2e/` | synthetic v2.1 cards (five base, five long-name) and the end-to-end runner with real Ollama: `run_e2e.py <out> [base\|facts4\|spec.json] [frozen-input.json ...]`; a local card spec (for example pilot evidence plus synthetic bulletin fixtures) builds news_explained / news_brief jobs (outputs only outside the repository) |
 | `tools/diff_vps_php.py` | differential check against the VPS PHP checker (run in the pinned offline PHP image) |
-| `tools/xcheck_contract_v31.py` | worker vs the v3.1 reference: 139 policy vectors, both examples, seeded fuzz of documents, images, URLs and admission (run on an LF checkout; CI) |
+| `tools/xcheck_vps_images.py` | worker `images.check` vs the VPS sanitizer (`CDCA_C2_Image::sanitize` of a given VPS commit, pinned offline PHP image) under both image profiles: fixtures, boundary frames 1.37-2.11 MiB, given image dirs |
+| `e2e/demo_realistic.py` | realistic-v2 demo on the saved documents: 4 backgrounds per fixture, contact sheet and a preview with a plain TEST plate on the left (not the final design) |
+| `tools/xcheck_contract_v31.py` | worker vs the v3.1 reference: 143 policy vectors, boundary images under both profiles, both examples, seeded fuzz of documents, images, URLs and admission (run on an LF checkout; CI) |
 | `tools/xcheck_contract_v3.py` | worker vs the contract's reference implementation: 106 policy vectors, both cycles, seeded mutation fuzz (run on an LF checkout; CI) |
 | `tools/dump_vps21_inputs.php`, `e2e/fixtures/` | offline dump of the vps-21 parser/scope/ledger path for the three saved bulletins (Drupal, Vates, MSRC RSS); the CISA KEV records are the verbatim catalog entries in `e2e/fixtures/cisa-kev-targets.json` (public feed, catalog 2026.12.10), not the VPS test's synthetic KEV template |
 | `e2e/bench3.py`, `run_bench3.py`, `render3.py` | document 3 benchmark with real Ollama on those fixtures (hand-made, labelled synthetic support; context source from the approved release bf540272): time per call, local result check, JSON + text view (outputs only outside the repository) |
@@ -72,9 +75,17 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
   and stopped (if the worker started it), Gemma warmed again. The private scene label goes only into the prepare body;
   FLUX prompts, upsampler captions and seeds stay in the encrypted local manifest. Files are saved before the upload, so a
   failed or expired upload is repeated from the same bytes without redrawing or regenerating the text.
-* **Lossless cap:** the server re-encodes accepted pixels losslessly and refuses a copy over 1.5 MiB. A 1600x900 FLUX
-  frame with rain and smoke can need ~1.9 MiB lossless, so the export walks a ladder (WEBP quality 90 -> 60, then a light
-  Gaussian smoothing 0.5 -> 1.8 px) and keeps the first step whose exact bytes pass the same check.
+* **Image profile:** every 2.3 request carries `X-CyberDat-Illustrations-Policy: c2-illustrations/2`; the echo headers
+  (policy and `X-CyberDat-Image-Max-Bytes`) must match, a missing echo is accepted only for /1. If `status` answers 426
+  (an older VPS that offers only /1), the worker switches to /1 once and keeps it until a later 426 switches it back. A
+  batch stays on the profile it was prepared with; local files over the current cap are redrawn, never sent.
+* **Lossless cap:** the server re-encodes accepted pixels losslessly and refuses a copy over the profile cap (2 MiB for
+  /2, 1.5 MiB for /1). The export walks a ladder (WEBP quality 90 -> 60, then a light Gaussian smoothing 0.5 -> 1.8 px)
+  and keeps the first step whose exact bytes pass the same check; under /2 FLUX frames pass at step 0 or 1 (no smoothing).
+* **Cover look (config `illustrations.style`, default `realistic`):** a realistic photograph as the background; the VPS
+  draws the product plate over the left ~45 %. `cyberpunk` keeps the STYLE.md 1-8 look with screen montage. The Qwen
+  upsampler (`illustrations.upsampler`, default true) rewrites the prompt inside ComfyUI; the verbatim prompt sent to
+  FLUX and the upsampler caption are kept in the local manifest.
 * **Reference URL check:** a non-numeric port (`https://host:x/...`) makes the reference raise ValueError; the worker
   refuses it with `SOURCE_URL_DENIED` (counted separately by the cross-check).
 * **KEV record of another CVE (worker-local guard, not a contract rule):** every `cisa_kev` source must name exactly the

@@ -507,10 +507,11 @@ class StepRunner:
         if not d:
             raise StepError(409, 'NO_DRAFT')
         jid = base['job_id']
-        topic = rec['job']['input'].get('topic') or {}
+        inp = rec['job']['input']
+        topic = inp.get('topic') or (inp.get('evidence_snapshot') or {}).get('topic') or {}
         names = [topic.get('product') or '', topic.get('vendor') or '']
         try:
-            variants, timings = self.illustrator.make(jid, d['version'], d['doc'], d['document_sha256'], names)
+            variants, timings = self.illustrator.make(jid, d['version'], d['doc'], d['document_sha256'], names, topic=topic)
         except (StorageError, StepError):
             raise
         except Exception as e:  # noqa: BLE001 - ComfyUI / image errors: the draft is already on the VPS, nothing is lost
@@ -519,6 +520,7 @@ class StepRunner:
             self._save(rec)
             raise StepError(503, 'ILLUSTRATION_ERROR', {'reason': error_reason(e)})
         summary = {'variants': len(variants), 'section_style': variants[0]['section_style'],
+                   'look': variants[0].get('local', {}).get('look'), 'policy': variants[0].get('local', {}).get('policy'),
                    'scenes_from_model': sum(1 for v in variants if v.get('local', {}).get('source') == 'gemma'),
                    'timings': {k: v for k, v in timings.items() if k.endswith('_s')}}
         try:

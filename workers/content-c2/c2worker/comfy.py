@@ -58,9 +58,11 @@ def textgen_inputs(info, workflow):
     return out
 
 
-def graph(prompt, seed, upsampler_seed, system_prompt, textgen, prefix='cyberdat-c2/img'):
+def graph(prompt, seed, upsampler_seed, system_prompt, textgen, prefix='cyberdat-c2/img', upsampler=True):
+    """The official FLUX 3 Klein graph. upsampler=False: the prompt goes to the text encoder as it is (no Qwen
+    TextGenerate node, no caption)."""
     tg = dict(textgen, **{'sampling_mode.seed': upsampler_seed})
-    return {
+    g = {
         '1': {'class_type': 'CLIPLoader', 'inputs': {'clip_name': MODEL['upsampler'], 'type': 'flux3', 'device': 'default'}},
         '2': {'class_type': 'TextGenerate', 'inputs': {**tg, 'clip': ['1', 0], 'system_prompt': system_prompt, 'prompt': prompt}},
         '3': {'class_type': 'PreviewAny', 'inputs': {'source': ['2', 0]}},
@@ -78,14 +80,20 @@ def graph(prompt, seed, upsampler_seed, system_prompt, textgen, prefix='cyberdat
         '18': {'class_type': 'VAEDecode', 'inputs': {'samples': ['17', 0], 'vae': ['12', 0]}},
         '19': {'class_type': 'SaveImage', 'inputs': {'images': ['18', 0], 'filename_prefix': prefix}},
     }
+    if not upsampler:
+        for k in ('1', '2', '3'):
+            del g[k]
+        g['14']['inputs']['text'] = prompt
+    return g
 
 
 class Comfy:
     def __init__(self, port=8188, root=DEFAULT_ROOT, workflow=DEFAULT_WORKFLOW, log_dir=None, start_timeout=240,
-                 image_timeout=600, sleep=time.sleep, monotonic=time.monotonic):
+                 image_timeout=600, sleep=time.sleep, monotonic=time.monotonic, upsampler=True):
         if not isinstance(port, int) or not 1024 <= port <= 65535:
             raise ComfyError('port')
         self.api = 'http://127.0.0.1:%d' % port
+        self.upsampler = bool(upsampler)
         self.port = port
         self.root = Path(root)
         self.workflow = Path(workflow)
@@ -173,7 +181,7 @@ class Comfy:
         """One image (PNG bytes from /view) and the upsampler caption."""
         if self._textgen is None:
             raise ComfyError('not started')
-        g = graph(prompt, seed, upsampler_seed, self._system, self._textgen)
+        g = graph(prompt, seed, upsampler_seed, self._system, self._textgen, upsampler=self.upsampler)
         r = self._call('/prompt', {'prompt': g, 'client_id': str(uuid.uuid4())})
         if r.get('node_errors'):
             raise ComfyError('node errors')

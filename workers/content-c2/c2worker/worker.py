@@ -12,7 +12,9 @@ import threading
 import time
 import uuid
 
-from . import CONTEXT_REVISION, DOCUMENT_REVISION, FACTS_POLICY, ILLUSTRATIONS_POLICY, PROTOCOL, WORKER_VERSION, validate
+from . import (CONTEXT_REVISION, DOCUMENT_REVISION, FACTS_POLICY, ILLUSTRATIONS_POLICY, ILLUSTRATIONS_POLICY_V2, PROTOCOL,
+               WORKER_VERSION, validate)
+from .transport import ApiError
 from .article import Pipeline, PipelineFailed
 from .storage import StorageError
 from .transport import ApiError, AuthFailure, TransportError
@@ -123,13 +125,36 @@ class Worker:
     def capabilities(self):
         return {'protocols': [PROTOCOL], 'facts_policies': [FACTS_POLICY], 'models': MODELS,
                 'context_revisions': [CONTEXT_REVISION], 'document_revisions': [DOCUMENT_REVISION],
-                'illustrations_policies': [ILLUSTRATIONS_POLICY]}
+                'illustrations_policies': [self.image_policy()]}
+
+    def image_policy(self):
+        return getattr(self.transport, 'image_policy', ILLUSTRATIONS_POLICY)
 
     # ---------------------------------------------------------------- routes
     def status(self, current_job_id=None):
+        try:
+            r = self._status_call(current_job_id)
+        except ApiError as e:
+            # image profile negotiation (release c2-v3.1@2026-12-12.2): profile 2 (2 MiB) when the VPS offers it, the
+            # contract default profile 1 (1.5 MiB) while the VPS offers only that one; one switch per refusal
+            if e.status != 426 or not hasattr(self.transport, 'image_policy'):
+                raise
+            before = self.transport.image_policy
+            self.transport.image_policy = ILLUSTRATIONS_POLICY if before == ILLUSTRATIONS_POLICY_V2 else ILLUSTRATIONS_POLICY_V2
+            try:
+                r = self._status_call(current_job_id)
+            except ApiError:
+                self.transport.image_policy = before
+                raise
+            self.event('illustrations_policy', policy=self.transport.image_policy, previous=before)
+        return self._observe_status(r)
+
+    def _status_call(self, current_job_id):
         body = {'schema': 'cyberdat-content-status-request/2.3', 'protocol': PROTOCOL, 'request_id': rid(),
                 'worker_version': WORKER_VERSION, 'capabilities': self.capabilities(), 'current_job_id': current_job_id}
-        r = self.transport.call('status', body)
+        return self.transport.call('status', body)
+
+    def _observe_status(self, r):
         self.skew = self.clock() - parse_utc(r['server_time'])
         self.last_status = self.monotonic()
         self.server_lease = r['current_lease']

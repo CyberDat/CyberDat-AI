@@ -289,7 +289,7 @@ class Upload(unittest.TestCase):
 
     def test_old_token_is_invalid_after_rotation(self):
         vs = fake_variants(3)
-        body = self.up.prepare_body(1, 1, self.sha, vs)
+        body = self.up.prepare_body(1, 1, self.sha, vs, self.t.image_policy)
         _s, first = self.t.image_call('illustrations/prepare', body)
         _s, second = self.t.image_call('illustrations/prepare', body)
         self.assertEqual(first['batch_id'], second['batch_id'])
@@ -347,13 +347,42 @@ class Upload(unittest.TestCase):
 
     def test_mock_rejects_metadata_and_wrong_hash(self):
         vs = fake_variants(3)
-        body = self.up.prepare_body(1, 1, self.sha, vs)
+        body = self.up.prepare_body(1, 1, self.sha, vs, self.t.image_policy)
         _s, p = self.t.image_call('illustrations/prepare', body)
         from c2worker.transport import ApiError
         with self.assertRaises(ApiError) as c:
             self.t.image_put(p['batch_id'], vs[0]['variant_id'], 'hero', vs[1]['hero']['data'], 'image/webp',
                              vs[0]['hero']['sha256'], p['batch_token'])
         self.assertEqual(c.exception.code, 'IMAGE_HASH')
+
+    def test_batch_uses_profile_2_on_every_image_request(self):
+        r = self.up.upload(1, 1, self.sha, fake_variants(3))
+        self.assertEqual(r['state'], 'ready')
+        self.assertEqual(self.env.mock.batches[r['batch_id']]['policy'], 'c2-illustrations/2')
+        image = [a for route, a in self.env.mock.policy_log if route and route.startswith('illustrations/')]
+        self.assertEqual(set(image), {'c2-illustrations/2'})
+
+    def test_profile_1_batch_and_local_limit(self):
+        self.t.image_policy = 'c2-illustrations/1'
+        r = self.up.upload(1, 1, self.sha, fake_variants(3))
+        self.assertEqual(self.env.mock.batches[r['batch_id']]['policy'], 'c2-illustrations/1')
+        vs = fake_variants(3)
+        vs[0]['hero'] = dict(vs[0]['hero'], bytes=1572865)              # drawn for profile 2, VPS now on profile 1
+        n = len(self.env.mock.image_log)
+        with self.assertRaises(UploadFailed) as c:
+            self.up.upload(1, 1, self.sha, vs)
+        self.assertEqual(c.exception.code, 'IMAGE_PROFILE_LIMIT')
+        self.assertEqual(len(self.env.mock.image_log), n)                 # refused before any request
+
+    def test_a_batch_cannot_be_reopened_through_the_other_profile(self):
+        vs = fake_variants(3)
+        body = self.up.prepare_body(1, 1, self.sha, vs, 'c2-illustrations/2')
+        _s, p = self.t.image_call('illustrations/prepare', body)
+        from c2worker.transport import ApiError
+        with self.assertRaises(ApiError) as c:
+            self.t.image_put(p['batch_id'], vs[0]['variant_id'], 'hero', vs[0]['hero']['data'], vs[0]['hero']['mime'],
+                             vs[0]['hero']['sha256'], p['batch_token'], policy='c2-illustrations/1')
+        self.assertEqual(c.exception.status, 426)
 
     def test_prepare_with_freeform_alt_is_refused_locally(self):
         vs = fake_variants(3)
