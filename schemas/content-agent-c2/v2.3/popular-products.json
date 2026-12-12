@@ -1,0 +1,104 @@
+{
+  "policy": "c2-popular-products/1",
+  "approved_on": "2026-12-12",
+  "meaning": "Editorial priority allowlist, not a measured market-share assertion. Exact NFC casefold alias plus canonical vendor match; additions require owner revision.",
+  "products": [
+    {
+      "vendor_id": "microsoft",
+      "aliases": [
+        "Microsoft Exchange Server",
+        "Microsoft SharePoint Server",
+        "Microsoft Windows",
+        "Microsoft Azure API Management",
+        "Microsoft 365"
+      ]
+    },
+    {
+      "vendor_id": "cisco",
+      "aliases": [
+        "Cisco IOS XE",
+        "Cisco ASA",
+        "Cisco ISE"
+      ]
+    },
+    {
+      "vendor_id": "fortinet",
+      "aliases": [
+        "FortiOS",
+        "FortiGate",
+        "FortiManager"
+      ]
+    },
+    {
+      "vendor_id": "palo-alto-networks",
+      "aliases": [
+        "PAN-OS",
+        "GlobalProtect"
+      ]
+    },
+    {
+      "vendor_id": "ivanti",
+      "aliases": [
+        "Ivanti Connect Secure",
+        "Ivanti Policy Secure",
+        "Ivanti EPMM",
+        "Ivanti Endpoint Manager"
+      ]
+    },
+    {
+      "vendor_id": "broadcom",
+      "aliases": [
+        "VMware ESXi",
+        "VMware vCenter Server"
+      ]
+    },
+    {
+      "vendor_id": "citrix",
+      "aliases": [
+        "NetScaler ADC",
+        "NetScaler Gateway",
+        "Citrix Hypervisor"
+      ]
+    },
+    {
+      "vendor_id": "apple",
+      "aliases": [
+        "iOS",
+        "iPadOS",
+        "macOS"
+      ]
+    },
+    {
+      "vendor_id": "google",
+      "aliases": [
+        "Google Chrome",
+        "Android"
+      ]
+    },
+    {
+      "vendor_id": "mozilla",
+      "aliases": [
+        "Mozilla Firefox"
+      ]
+    },
+    {
+      "vendor_id": "atlassian",
+      "aliases": [
+        "Confluence",
+        "Jira"
+      ]
+    },
+    {
+      "vendor_id": "drupal",
+      "aliases": [
+        "Drupal core"
+      ]
+    },
+    {
+      "vendor_id": "vates",
+      "aliases": [
+        "Xen Orchestra"
+      ]
+    }
+  ]
+}

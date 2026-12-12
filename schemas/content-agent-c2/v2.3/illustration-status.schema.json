@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.3/illustration-status.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "cyberdat-content-illustration-status/1"
+    },
+    "protocol": {
+      "const": "2.3"
+    },
+    "request_id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "batch_id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "state": {
+      "enum": [
+        "prepared",
+        "uploading",
+        "ready",
+        "expired",
+        "revoked",
+        "rejected"
+      ]
+    },
+    "receipts": {
+      "type": "array",
+      "items": {
+        "$ref": "illustration-receipt.schema.json"
+      },
+      "minItems": 0,
+      "maxItems": 8
+    },
+    "selected_variant_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "private": {
+      "const": true
+    },
+    "error_code": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "protocol",
+    "request_id",
+    "batch_id",
+    "state",
+    "receipts",
+    "selected_variant_id",
+    "private",
+    "error_code"
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.3/error.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "cyberdat-content-error/2.3"
+    },
+    "protocol": {
+      "const": "2.3"
+    },
+    "request_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID_JSON",
+            "INVALID_SCHEMA",
+            "UNSUPPORTED_PROTOCOL",
+            "AUTH_REQUIRED",
+            "WORKER_FORBIDDEN",
+            "KEY_EXPIRED",
+            "KEY_REVOKED",
+            "KEY_EXPIRING",
+            "METHOD_NOT_ALLOWED",
+            "UNSUPPORTED_MEDIA_TYPE",
+            "REQUEST_TOO_LARGE",
+            "JOB_TOO_LARGE",
+            "RESULT_TOO_LARGE",
+            "STALE_LEASE",
+            "INPUT_CHANGED",
+            "IDEMPOTENCY_CONFLICT",
+            "ACTIVE_JOB_EXISTS",
+            "EVIDENCE_INSUFFICIENT",
+            "FACT_NOT_IN_EVIDENCE",
+            "FACT_AMBIGUOUS",
+            "UNSUPPORTED_FACT_FORMAT",
+            "UNBOUND_FACT",
+            "UNKNOWN_NAME",
+            "ILLUSTRATION_DISABLED",
+            "MODEL_NOT_ALLOWED",
+            "INVALID_PROVENANCE",
+            "ACTIVE_CONTENT",
+            "CREDENTIAL_LIKE_TEXT",
+            "RATE_LIMITED",
+            "CAPACITY_UNAVAILABLE",
+            "DATABASE_UNAVAILABLE",
+            "INTERNAL_ERROR",
+            "CONTEXT_REQUIRED",
+            "CONTEXT_INTEGRITY",
+            "CONTEXT_PRODUCT_MISMATCH",
+            "CONTEXT_SCOPE_DENIED",
+            "CITATION_NUMBERING",
+            "CITATION_UNKNOWN",
+            "CITATION_SYNTAX",
+            "CITATION_UNBOUND",
+            "COVER_CITATION_IN_TEXT",
+            "BINDING_ON_CITATION",
+            "FIELD_TEXT_INVALID",
+            "STYLE_HEADLINE",
+            "STYLE_NOW",
+            "STYLE_DEK",
+            "STYLE_REPEATED_ATTRIBUTION",
+            "STYLE_SUPPLIER",
+            "STYLE_HYPOTHETICAL",
+            "STYLE_EMPTY_PHRASE",
+            "STYLE_UNKNOWN_WORLD_ASSERTION",
+            "FORMAT_GATE",
+            "COVER_HINT_UNSUPPORTED",
+            "TARGET_MISMATCH",
+            "KEY_FACT_STATUS_MISMATCH",
+            "KEY_FACT_PRODUCT_MISMATCH",
+            "KEY_FACT_CWE_MISMATCH",
+            "ATTRIBUTION_FIELD",
+            "ATTRIBUTION_ROLE",
+            "ATTRIBUTION_MISSING",
+            "SUPPORT_UNKNOWN",
+            "ATTACK_STEP_UNSUPPORTED",
+            "AFFECTED_ROW_NOT_LITERAL",
+            "FIX_SUMMARY_NOT_LITERAL",
+            "CLOUD_ACTION_UNSUPPORTED",
+            "EDITOR_FORBIDDEN",
+            "EDITOR_REVIEW_REQUIRED",
+            "RELATED_CVE_NOT_IN_EVIDENCE",
+            "RELATED_CVE_SCOPE",
+            "SOURCE_URL_DENIED",
+            "SOURCE_PATH_DENIED",
+            "SOURCE_ORIGIN_INVALID",
+            "DRAFT_NOT_READY",
+            "IMAGE_SIZE",
+            "IMAGE_MIME",
+            "IMAGE_HASH",
+            "IMAGE_DIMENSIONS",
+            "IMAGE_METADATA",
+            "IMAGE_ANIMATION",
+            "IMAGE_DECODE",
+            "ALT_UNSUPPORTED",
+            "IMAGE_SLOT_CONFLICT",
+            "IMAGE_BATCH_EXPIRED",
+            "IMAGE_STORAGE_CAPACITY",
+            "ILLUSTRATION_REQUIRED",
+            "ILLUSTRATION_NOT_READY"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "retry_after_seconds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 86400
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "field": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 250
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "offset": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable",
+        "retry_after_seconds",
+        "field",
+        "offset"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "enum": [
+                  "RATE_LIMITED",
+                  "CAPACITY_UNAVAILABLE",
+                  "DATABASE_UNAVAILABLE"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "retryable": {
+                "const": true
+              },
+              "retry_after_seconds": {
+                "type": "integer",
+                "minimum": 60,
+                "maximum": 86400
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "retryable": {
+                "const": false
+              },
+              "retry_after_seconds": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "protocol",
+    "request_id",
+    "error"
+  ]
+}

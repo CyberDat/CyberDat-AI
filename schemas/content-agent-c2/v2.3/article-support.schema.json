@@ -1,0 +1,329 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.3/article-support.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "policy": {
+      "const": "c2-article-support/2"
+    },
+    "context_key": {
+      "anyOf": [
+        {
+          "enum": [
+            "drupal-core",
+            "xen-orchestra",
+            "azure-api-management",
+            "microsoft-exchange"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "allowed_formats": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "news_brief",
+          "news_explained"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 2
+    },
+    "paragraph_support": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source_id": {
+            "$ref": "common.schema.json#/$defs/source_id"
+          },
+          "fragment_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/fragment_id"
+            },
+            "minItems": 1,
+            "maxItems": 30
+          }
+        },
+        "required": [
+          "source_id",
+          "fragment_ids"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 3
+    },
+    "attack_step_support": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "source_id": {
+            "$ref": "common.schema.json#/$defs/source_id"
+          },
+          "fragment_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/fragment_id"
+            },
+            "minItems": 1,
+            "maxItems": 30
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "source_id",
+          "fragment_ids"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 5
+    },
+    "affected_rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "component": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "vulnerable": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "fixed": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "source_id": {
+            "$ref": "common.schema.json#/$defs/source_id"
+          },
+          "fragment_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/fragment_id"
+            },
+            "minItems": 1,
+            "maxItems": 30
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "vulnerable",
+          "fixed",
+          "source_id",
+          "fragment_ids"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 10
+    },
+    "how_to_check_support": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "source_id": {
+            "$ref": "common.schema.json#/$defs/source_id"
+          },
+          "fragment_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/fragment_id"
+            },
+            "minItems": 1,
+            "maxItems": 30
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "source_id",
+          "fragment_ids"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "action_support": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "source_id": {
+            "$ref": "common.schema.json#/$defs/source_id"
+          },
+          "fragment_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/fragment_id"
+            },
+            "minItems": 1,
+            "maxItems": 30
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "source_id",
+          "fragment_ids"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 8
+    },
+    "cloud_action_state": {
+      "enum": [
+        "not_cloud",
+        "stated",
+        "not_stated_in_frozen_vendor_sources"
+      ]
+    },
+    "allowed_cover_hints": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "exploited",
+          "cvss",
+          "versions",
+          "web",
+          "cloud",
+          "logs"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "omissions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "topic": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "sources_reviewed": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/source_id"
+            },
+            "minItems": 1,
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "id",
+          "topic",
+          "sources_reviewed"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 10
+    },
+    "why_support": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source_id": {
+            "$ref": "common.schema.json#/$defs/source_id"
+          },
+          "fragment_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/fragment_id"
+            },
+            "minItems": 1,
+            "maxItems": 30
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "source_id",
+          "fragment_ids",
+          "id"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 10
+    }
+  },
+  "required": [
+    "policy",
+    "context_key",
+    "allowed_formats",
+    "paragraph_support",
+    "attack_step_support",
+    "affected_rows",
+    "how_to_check_support",
+    "action_support",
+    "cloud_action_state",
+    "allowed_cover_hints",
+    "omissions",
+    "why_support"
+  ]
+}

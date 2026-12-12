@@ -118,7 +118,7 @@
           "key": "azure-api-management",
           "record_revision": 1,
           "repository_path": "schemas/content-agent-c2/contexts/azure-api-management.json",
-          "git_commit": "84621a556323c5fdfaf5136e8ef88a036430e440",
+          "git_commit": "bf540272c1c20e094d8923f37c9ec7536e9f833b",
           "annotations_sha256": "35dc15efd1aec5da6e80296e2edd6b58ba34a7c41953b867be7c597b0e1a78c7",
           "file_sha256": "f39d3cbf64be1b1143ce20d1e91f9109069b61bec50970e9b7155144c06808cc",
           "content_sha256": "2111d936fa01cc76cff09505faa03e5e977833485b482d06584a72ba7dbddd35",

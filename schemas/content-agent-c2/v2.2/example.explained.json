@@ -154,7 +154,7 @@
           "key": "xen-orchestra",
           "record_revision": 1,
           "repository_path": "schemas/content-agent-c2/contexts/xen-orchestra.json",
-          "git_commit": "84621a556323c5fdfaf5136e8ef88a036430e440",
+          "git_commit": "bf540272c1c20e094d8923f37c9ec7536e9f833b",
           "annotations_sha256": "35dc15efd1aec5da6e80296e2edd6b58ba34a7c41953b867be7c597b0e1a78c7",
           "file_sha256": "e78003d9957aad96fcfc2121239af34962f601167d5e7b86552d2cd17bd8e041",
           "content_sha256": "b8a281685266123b3db0f02280d8cef4cd32e3ead30b48f8f31dcba5831cb6ee",

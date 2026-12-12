@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.3/illustration-prepared.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "cyberdat-content-illustration-prepared/1"
+    },
+    "protocol": {
+      "const": "2.3"
+    },
+    "request_id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "batch_id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "batch_token": {
+      "$ref": "common.schema.json#/$defs/sha256"
+    },
+    "expires_at": {
+      "$ref": "common.schema.json#/$defs/utc"
+    },
+    "upload_path_template": {
+      "const": "/wp-json/cyberdat-content/v2/illustrations/blob/{batch_id}/{variant_id}/{rendition}"
+    },
+    "state": {
+      "const": "prepared"
+    }
+  },
+  "required": [
+    "schema",
+    "protocol",
+    "request_id",
+    "batch_id",
+    "batch_token",
+    "expires_at",
+    "upload_path_template",
+    "state"
+  ]
+}

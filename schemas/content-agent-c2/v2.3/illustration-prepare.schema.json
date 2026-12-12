@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.3/illustration-prepare.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "cyberdat-content-illustration-prepare/1"
+    },
+    "protocol": {
+      "const": "2.3"
+    },
+    "request_id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "idempotency_key": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "job_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "draft_version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "document_sha256": {
+      "$ref": "common.schema.json#/$defs/sha256"
+    },
+    "policy": {
+      "const": "c2-illustrations/1"
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variant_id": {
+            "$ref": "common.schema.json#/$defs/uuid"
+          },
+          "section_style": {
+            "enum": [
+              "cyber",
+              "ai_news"
+            ]
+          },
+          "scene": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "alt": {
+            "enum": [
+              "AI-generated illustration of a server room.",
+              "AI-generated illustration of a network.",
+              "AI-generated illustration of a computer chip.",
+              "AI-generated illustration of a terminal.",
+              "AI-generated abstract illustration."
+            ]
+          },
+          "caption": {
+            "const": "Illustration: AI-generated"
+          },
+          "hero": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "mime": {
+                "enum": [
+                  "image/png",
+                  "image/webp"
+                ]
+              },
+              "width": {
+                "const": 1600
+              },
+              "height": {
+                "const": 900
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1572864
+              },
+              "sha256": {
+                "$ref": "common.schema.json#/$defs/sha256"
+              }
+            },
+            "required": [
+              "mime",
+              "width",
+              "height",
+              "bytes",
+              "sha256"
+            ]
+          },
+          "social": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "mime": {
+                "enum": [
+                  "image/png",
+                  "image/webp"
+                ]
+              },
+              "width": {
+                "const": 1200
+              },
+              "height": {
+                "const": 630
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1572864
+              },
+              "sha256": {
+                "$ref": "common.schema.json#/$defs/sha256"
+              }
+            },
+            "required": [
+              "mime",
+              "width",
+              "height",
+              "bytes",
+              "sha256"
+            ]
+          }
+        },
+        "required": [
+          "variant_id",
+          "section_style",
+          "scene",
+          "alt",
+          "caption",
+          "hero",
+          "social"
+        ]
+      },
+      "minItems": 3,
+      "maxItems": 4
+    }
+  },
+  "required": [
+    "schema",
+    "protocol",
+    "request_id",
+    "idempotency_key",
+    "job_id",
+    "draft_version",
+    "document_sha256",
+    "policy",
+    "variants"
+  ]
+}

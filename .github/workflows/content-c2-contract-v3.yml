@@ -1,4 +1,4 @@
-name: Content C2 v3 contract
+name: Content C2 v3.1 contract
 on:
   push:
     branches: [feat/content-agent-c2-contract]
@@ -18,9 +18,9 @@ jobs:
         with:
           python-version: '3.13'
       - name: Pinned review-only dependencies
-        run: python -m pip install --disable-pip-version-check -r tests/content-c2-contract-v3/requirements.txt
+        run: python -m pip install --disable-pip-version-check -r tests/content-c2-contract-v31/requirements.txt
       - name: Offline schemas, policy, context and old lexical vectors
-        run: python tests/content-c2-contract-v3/validate.py
+        run: python tests/content-c2-contract-v31/validate.py
       - name: Gitleaks on contract commits, no scanner exceptions
         run: |
           set -euo pipefail

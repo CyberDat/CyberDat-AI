@@ -1,0 +1,14 @@
+{
+  "old": "synthetic provenance only accepted by erroneous reference",
+  "new": "approved context/1 release bf540272c1c20e094d8923f37c9ec7536e9f833b",
+  "files": [
+    "schemas/content-agent-c2/v2.2/example.brief-cycle.json",
+    "schemas/content-agent-c2/v2.2/example.explained.json",
+    "schemas/content-agent-c2/v2.2/example.brief.json",
+    "schemas/content-agent-c2/v2.2/example.explained-cycle.json"
+  ],
+  "decisions_changed": 0,
+  "text_changed": false,
+  "offsets_changed": false,
+  "note": "Only context provenance and dependent cycle hashes changed. Runtime immutable snapshots are never rewritten."
+}

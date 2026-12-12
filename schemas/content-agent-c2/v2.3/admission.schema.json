@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.3/admission.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "policy": {
+      "const": "c2-admission/1"
+    },
+    "decision": {
+      "enum": [
+        "article",
+        "card",
+        "editor_review"
+      ]
+    },
+    "reason_codes": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "KEV",
+          "ZERO_DAY",
+          "CVSS9_POPULAR_PRODUCT",
+          "INCIDENT",
+          "CAMPAIGN_OR_NEW_MALWARE",
+          "IMPORTANT_RESEARCH"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 6
+    },
+    "downgrade_codes": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "NO_REASON",
+          "INSUFFICIENT_INDEPENDENT_SOURCES",
+          "MISSING_WHY",
+          "MISSING_CHECK",
+          "MISSING_ACTION",
+          "INSUFFICIENT_DEPTH",
+          "EDITOR_REVIEW_REQUIRED"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 7
+    },
+    "independent_report_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      },
+      "minItems": 0,
+      "maxItems": 20
+    },
+    "why_support": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 32
+      },
+      "minItems": 0,
+      "maxItems": 20
+    },
+    "check_support": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 32
+      },
+      "minItems": 0,
+      "maxItems": 20
+    },
+    "action_support": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 32
+      },
+      "minItems": 0,
+      "maxItems": 20
+    },
+    "basis": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "enum": [
+              "KEV",
+              "ZERO_DAY",
+              "CVSS9_POPULAR_PRODUCT",
+              "INCIDENT",
+              "CAMPAIGN_OR_NEW_MALWARE",
+              "IMPORTANT_RESEARCH"
+            ]
+          },
+          "source_id": {
+            "$ref": "common.schema.json#/$defs/source_id"
+          },
+          "fragment_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/fragment_id"
+            },
+            "minItems": 1,
+            "maxItems": 30
+          },
+          "locator": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "reason",
+          "source_id",
+          "fragment_ids",
+          "locator"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 20
+    },
+    "popular_products_policy": {
+      "const": "c2-popular-products/1"
+    },
+    "reviewed_by_editor": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "policy",
+    "decision",
+    "reason_codes",
+    "downgrade_codes",
+    "independent_report_ids",
+    "why_support",
+    "check_support",
+    "action_support",
+    "basis",
+    "popular_products_policy",
+    "reviewed_by_editor"
+  ]
+}

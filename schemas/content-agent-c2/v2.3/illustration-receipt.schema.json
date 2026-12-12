@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.3/illustration-receipt.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "variant_id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "rendition": {
+      "enum": [
+        "hero",
+        "social"
+      ]
+    },
+    "original_sha256": {
+      "$ref": "common.schema.json#/$defs/sha256"
+    },
+    "sanitized_sha256": {
+      "$ref": "common.schema.json#/$defs/sha256"
+    },
+    "mime": {
+      "enum": [
+        "image/png",
+        "image/webp"
+      ]
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1600
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 900
+    },
+    "sanitized_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1572864
+    },
+    "metadata_removed": {
+      "const": true
+    }
+  },
+  "required": [
+    "variant_id",
+    "rendition",
+    "original_sha256",
+    "sanitized_sha256",
+    "mime",
+    "width",
+    "height",
+    "sanitized_bytes",
+    "metadata_removed"
+  ]
+}
