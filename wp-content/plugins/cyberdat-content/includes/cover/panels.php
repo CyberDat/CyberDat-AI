@@ -96,8 +96,10 @@ final class CDCA_Cover_Panels {
         // Unrecognized syntax is not translated into an invented vulnerability interval.
         return [array_merge($base,['vulnerable'=>null,'fixed_only'=>true])];
     }
-    public static function hero(array $panels): array {
+    /** One canonical presentation for both sizes; source literals/proofs stay intact. */
+    public static function display(array $panels): array {
         $out=[];foreach($panels as $panel){
+            if(!empty($panel['display_normalized'])){$out[]=$panel;continue;}
             if($panel['kind']==='affected'){continue;} // Product/vendor already appear in the left headline.
             if($panel['kind']==='threat'){
                 if(empty($panel['hero_impact'])){continue;}
@@ -108,12 +110,13 @@ final class CDCA_Cover_Panels {
                 $panel['rows']=$rows;$panel['fixed_only']=(bool)array_filter($rows,static fn($r)=>$r['vulnerable']===null);
                 if($panel['fixed_only']){$panel['title']='FIXED';foreach($panel['rows'] as &$row){$row['vulnerable']=null;}unset($row);}
             }
-            $out[]=$panel;
+            $panel['display_normalized']=true;$out[]=$panel;
         }return array_slice($out,0,3);
     }
+    public static function hero(array $panels): array {return self::display($panels);}
     public static function choice(string $choice): string {CDCA_Cover_Policy::need(in_array($choice,['auto','glass','plain'],true),'COVER_TEMPLATE_INVALID');return $choice;}
     public static function resolve(array $facts,string $choice='auto'): string {self::choice($choice);$count=count($facts['panels']??[]);if($choice==='glass'){CDCA_Cover_Policy::need($count>=2,'COVER_GLASS_FACTS_REQUIRED');return 'glass';}return $choice==='auto'&&$count>=2?'glass':'plain';}
     public static function social(array $panels,string $style): array {
-        $priority=$style==='ai_news'?['model']:['versions','threat'];foreach($priority as $kind){foreach($panels as $panel){if($panel['kind']===$kind){return [$panel];}}}return [];
+        $panels=self::display($panels);$priority=$style==='ai_news'?['model']:['versions','threat'];foreach($priority as $kind){foreach($panels as $panel){if($panel['kind']===$kind){return [$panel];}}}return [];
     }
 }

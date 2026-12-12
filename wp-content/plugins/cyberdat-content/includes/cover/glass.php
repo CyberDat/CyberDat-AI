@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 defined('ABSPATH') || exit;
-/** Native GD compositor: frosted photo, bounded perspective strips and text; no browser, network or executable markup. */
+/** Native GD compositor: frosted photo, aligned hero panels, one social panel and text; no browser, network or executable markup. */
 final class CDCA_Cover_Glass {
     private static function font(string $face): string {return dirname(__DIR__,2).'/resources/cover/'.($face==='mono'?'DejaVuSansMono.ttf':'SpaceGrotesk-'.($face==='bold'?'Bold':'Regular').'.ttf');}
     private static function measure(string $s,float $size,string $face='regular'): array {$b=imagettfbbox($size,0,self::font($face),$s);CDCA_Cover_Policy::need(is_array($b),'COVER_FONT_UNAVAILABLE');return ['width'=>max($b[0],$b[2],$b[4],$b[6])-min($b[0],$b[2],$b[4],$b[6]),'height'=>max($b[1],$b[3],$b[5],$b[7])-min($b[1],$b[3],$b[5],$b[7]),'ascent'=>-min($b[1],$b[3],$b[5],$b[7])];}
@@ -54,8 +54,8 @@ final class CDCA_Cover_Glass {
     private static function box(array $panel,int $w,bool $social): array {
         $p=$social?24:26;$y=$p;$nodes=[];$accent='accent';self::node($nodes,$panel['title'],$social?28:15,$p,$y,$w-2*$p,'bold','accent',2);$y+=$social?18:12;
         if($panel['kind']==='versions'){
-            $hy=$y;self::node($nodes,'VULNERABLE',$social?24:12,$p,$hy,(int)(($w-2*$p)*.57),'bold','FF8A7C',1);$hy=$y;self::node($nodes,'FIXED',$social?24:12,(int)($w*.62),$hy,(int)($w*.35)-$p,'bold','5FE3A1',1);$y+=$social?42:25;
-            foreach($panel['rows'] as $row){self::node($nodes,$row['component'],$social?28:17,$p,$y,$w-2*$p,'bold','D6E4EF',2);$left=$y;$right=$y;self::node($nodes,$row['vulnerable'],$social?32:18,$p,$left,(int)(($w-2*$p)*.57),'regular','FF8A7C',4);self::node($nodes,$row['fixed'],$social?32:18,(int)($w*.62),$right,(int)($w*.35)-$p,'bold','5FE3A1',4);$y=max($left,$right)+($social?14:12);}
+            $fixedOnly=$panel['fixed_only']??false;if(!$fixedOnly){$hy=$y;self::node($nodes,'VULNERABLE',$social?24:12,$p,$hy,(int)(($w-2*$p)*.57),'bold','FF8A7C',1);$hy=$y;self::node($nodes,'FIXED',$social?24:12,(int)($w*.62),$hy,(int)($w*.35)-$p,'bold','5FE3A1',1);$y+=$social?42:25;}
+            foreach($panel['rows'] as $row){self::node($nodes,$row['component'],$social?28:17,$p,$y,$w-2*$p,'bold','D6E4EF',2);$left=$y;$right=$y;if(!$fixedOnly){self::node($nodes,$row['vulnerable'],$social?32:18,$p,$left,(int)(($w-2*$p)*.57),'regular','FF8A7C',4);}self::node($nodes,$row['fixed'],$social?32:18,$fixedOnly?$p:(int)($w*.62),$right,$fixedOnly?$w-2*$p:(int)($w*.35)-$p,'bold','5FE3A1',4);$y=max($left,$right)+($social?14:12);}
         }elseif($panel['kind']==='threat'){
             self::node($nodes,$panel['rows'][0]['value'],$social?32:25,$p,$y,$w-2*$p,'bold','E9F6F5',$social?5:3);$y+=$social?16:12;
             if(!empty($panel['chips'])){self::node($nodes,implode('  ·  ',$panel['chips']),$social?25:13,$p,$y,$w-2*$p,'bold','FF8A7C',$social?3:2);$y+=$social?16:12;}
@@ -67,13 +67,10 @@ final class CDCA_Cover_Glass {
     }
     public static function layout(array $facts,string $line,int $w,int $h,string $style,?string $vendor=null): array {
         CDCA_Cover_Policy::line($line);$social=$w===1200;$panels=$social?CDCA_Cover_Panels::social($facts['panels']??[],$style):CDCA_Cover_Panels::hero($facts['panels']??[]);CDCA_Cover_Policy::need($panels!==[],'COVER_GLASS_FACTS_REQUIRED');
-        $boxes=[];foreach($panels as $i=>$panel){$width=$social?610:($i===0?790:($i===1?820:740));$box=$social?self::box($panel,$width,true):self::heroBox($panel,$width);$boxes[]=$box;}
+        $boxes=[];foreach($panels as $i=>$panel){$width=$social?610:800;$box=$social?self::box($panel,$width,true):self::heroBox($panel,$width);$boxes[]=$box;}
         if($social){CDCA_Cover_Policy::need($boxes[0]['height']<=560,'COVER_PANEL_TEXT_TOO_LONG');$boxes[0]+=['x'=>555,'y'=>(int)max(18,(610-$boxes[0]['height'])/2)];}
-        else{$total=array_sum(array_column($boxes,'height'))+22*(count($boxes)-1);CDCA_Cover_Policy::need($total<=810,'COVER_PANEL_TEXT_TOO_LONG');$y=(int)((900-$total)/2);foreach($boxes as $i=>&$box){$box+=['x'=>$i===0?780:($i===1?735:815),'y'=>$y,'rotate_y'=>-24,'rotate_x'=>6,'depth'=>[40,120,0][$i]];$y+=$box['height']+22;}unset($box);
-            // Shift the complete projected panel group into a safe frame; never crop a perspective corner.
-            $quads=array_map([self::class,'quad'],$boxes);$points=array_merge(...$quads);$minX=min(array_column($points,0));$maxX=max(array_column($points,0));$minY=min(array_column($points,1));$maxY=max(array_column($points,1));
-            CDCA_Cover_Policy::need($maxX-$minX<=850&&$maxY-$minY<=860,'COVER_PANEL_TEXT_TOO_LONG');$dx=$maxX>1574?1574-$maxX:0;$dy=$minY<20?20-$minY:($maxY>880?880-$maxY:0);
-            foreach($boxes as &$box){$box['x']+=(int)floor($dx);$box['y']+=(int)ceil($dy);$box['quad']=self::quad($box);}unset($box);
+        else{$gap=22;$total=array_sum(array_column($boxes,'height'))+$gap*(count($boxes)-1);CDCA_Cover_Policy::need($total<=810,'COVER_PANEL_TEXT_TOO_LONG');$y=(int)((900-$total)/2);
+            foreach($boxes as &$box){$box+=['x'=>760,'y'=>$y];$box['quad']=self::quad($box);$y+=$box['height']+$gap;}unset($box);
         }
         $x=$social?40:80;$leftW=$social?490:620;$size=$social?47.0:64.0;$title=null;$logo=null;$subSize=$social?24.0:28.0;
         do{$height=(int)ceil($size*1.5);$reserve=0;$logo=null;if($vendor){$dim=getimagesize($vendor);CDCA_Cover_Policy::need($dim&&$dim['mime']==='image/png','LOGO_MIME');$scale=min($height/$dim[1],$height*1.4/$dim[0],1);$logo=['width'=>(int)round($dim[0]*$scale),'height'=>(int)round($dim[1]*$scale)];$reserve=$logo['width']+18;}
@@ -95,30 +92,19 @@ final class CDCA_Cover_Glass {
         // Weak perspective, baked in pixels. Social uses a smaller angle to keep 400px text readable.
         for($x=0;$x<$w;$x++){$t=$x/max(1,$w-1);$u=$t/(1+.08*(1-$t));$top=(int)round(($social?7:13)*(1-$t));$height=(int)round($h*(1-($social?.025:.045)*$t));imagecopyresampled($im,$texture,$box['x']+$x,$box['y']+$top,(int)($u*($w*2-2)),0,1,$height,2,$h*2);}imagedestroy($texture);
     }
-    /** Pinhole camera projection: rotateY -24deg, rotateX 6deg and independent translateZ. */
+    /** Axis-aligned hero corners, recorded for frame/invariant checks. */
     public static function quad(array $box): array {
-        $a=deg2rad($box['rotate_y']);$b=deg2rad($box['rotate_x']);$w=$box['width'];$h=$box['height'];$out=[];
-        foreach([[0,0],[$w,0],[$w,$h],[0,$h]] as [$px,$py]){$x=$px-$w/2;$y=$py-$h/2;$xx=cos($a)*$x;$z=-sin($a)*$x;$yy=cos($b)*$y-sin($b)*$z;$zz=sin($b)*$y+cos($b)*$z;$k=1600/(1600-$zz-$box['depth']);$out[]=[$box['x']+$w/2+$k*$xx,$box['y']+$h/2+$k*$yy];}return $out;
+        $x=$box['x'];$y=$box['y'];$w=$box['width'];$h=$box['height'];return [[$x,$y],[$x+$w,$y],[$x+$w,$y+$h],[$x,$y+$h]];
     }
     private static function heroPanel($im,array $box,string $accent): void {
-        $w=$box['width'];$h=$box['height'];$quad=self::quad($box);$texture=self::canvas($w*2,$h*2);
+        $w=$box['width'];$h=$box['height'];$texture=self::canvas($w*2,$h*2);
         $small=imagecreatetruecolor(max(1,(int)($w/12)),max(1,(int)($h/12)));imagecopyresampled($small,$im,0,0,$box['x'],$box['y'],imagesx($small),imagesy($small),$w,$h);for($i=0;$i<6;$i++){imagefilter($small,IMG_FILTER_GAUSSIAN_BLUR);}imagecopyresampled($texture,$small,0,0,0,0,$w*2,$h*2,imagesx($small),imagesy($small));imagedestroy($small);
         imagefilledrectangle($texture,0,0,$w*2-1,$h*2-1,self::color($texture,'08141E',38));for($y=0;$y<$h*2;$y++){imageline($texture,0,$y,$w*2-1,$y,self::color($texture,'365060',105+(int)(20*$y/($h*2))));}
         foreach($box['nodes'] as $node){self::drawText($texture,$node,2,$accent);}self::round($texture,$w*2,$h*2,34,$accent,45,true);imageline($texture,35,2,$w*2-36,2,self::color($texture,'E7FAFF',97));
         imagealphablending($texture,false);$transparent=self::color($texture,'000000',127);for($y=0;$y<34;$y++){for($x=0;$x<34;$x++){if(($x-34)**2+($y-34)**2>1156){foreach([[$x,$y],[$w*2-1-$x,$y],[$x,$h*2-1-$y],[$w*2-1-$x,$h*2-1-$y]] as [$px,$py]){imagesetpixel($texture,$px,$py,$transparent);}}}}imagealphablending($texture,true);
-        // A layered transparent penumbra. GD's RGB-only blur must not leave a hard alpha polygon.
-        $cx=array_sum(array_column($quad,0))/4;$cy=array_sum(array_column($quad,1))/4;
-        for($spread=28;$spread>=0;$spread-=2){$shadow=self::canvas(1600,900);$points=[];foreach($quad as [$qx,$qy]){$dx=$qx-$cx;$dy=$qy-$cy;$r=max(1,sqrt($dx*$dx+$dy*$dy));$points[]=(int)round($qx+12+$spread*$dx/$r);$points[]=(int)round($qy+20+$spread*$dy/$r);}imagefilledpolygon($shadow,$points,self::color($shadow,'000000',122));imagecopy($im,$shadow,0,0,0,0,1600,900);imagedestroy($shadow);}
-        // Unit-square -> projected quadrilateral homography, inverted for hole-free pixel sampling.
-        [[$x0,$y0],[$x1,$y1],[$x2,$y2],[$x3,$y3]]=$quad;$dx1=$x1-$x2;$dx2=$x3-$x2;$dx3=$x0-$x1+$x2-$x3;$dy1=$y1-$y2;$dy2=$y3-$y2;$dy3=$y0-$y1+$y2-$y3;$det=$dx1*$dy2-$dx2*$dy1;
-        CDCA_Cover_Policy::need(abs($det)>0.001,'COVER_LAYOUT_REQUIRES_EDIT');$g=($dx3*$dy2-$dx2*$dy3)/$det;$j=($dx1*$dy3-$dx3*$dy1)/$det;
-        $a=$x1-$x0+$g*$x1;$b=$x3-$x0+$j*$x3;$c=$x0;$d=$y1-$y0+$g*$y1;$e=$y3-$y0+$j*$y3;$f=$y0;
-        $A=$e-$f*$j;$B=$c*$j-$b;$C=$b*$f-$c*$e;$D=$f*$g-$d;$E=$a-$c*$g;$F=$c*$d-$a*$f;$G=$d*$j-$e*$g;$H=$b*$g-$a*$j;$I=$a*$e-$b*$d;
-        $minX=max(0,(int)floor(min(array_column($quad,0))));$maxX=min(1599,(int)ceil(max(array_column($quad,0))));$minY=max(0,(int)floor(min(array_column($quad,1))));$maxY=min(899,(int)ceil(max(array_column($quad,1))));
-        // Project at 2x and area-resample once: smooth text, diagonal borders and rounded corners.
-        $pw=$maxX-$minX+1;$ph=$maxY-$minY+1;$projected=self::canvas($pw*2,$ph*2);imagealphablending($projected,false);
-        for($sy=0;$sy<$ph*2;$sy++){$y=$minY+($sy+.5)/2;for($sx=0;$sx<$pw*2;$sx++){$x=$minX+($sx+.5)/2;$den=$G*$x+$H*$y+$I;if(abs($den)<1e-8){continue;}$u=($A*$x+$B*$y+$C)/$den;$v=($D*$x+$E*$y+$F)/$den;if($u<0||$u>=1||$v<0||$v>=1){continue;}$pixel=imagecolorat($texture,(int)($u*$w*2),(int)($v*$h*2));imagesetpixel($projected,$sx,$sy,$pixel);}}
-        imagecopyresampled($im,$projected,$minX,$minY,0,0,$pw,$ph,$pw*2,$ph*2);imagedestroy($projected);
+        // Soft transparent shadow; panels share the same width/X with no rotation or depth transform.
+        for($spread=16;$spread>=0;$spread-=2){$shadow=self::canvas($w+2*$spread,$h+2*$spread);imagealphablending($shadow,false);self::round($shadow,$w+2*$spread,$h+2*$spread,17+$spread,'000000',120);imagecopy($im,$shadow,$box['x']+8-$spread,$box['y']+12-$spread,0,0,imagesx($shadow),imagesy($shadow));imagedestroy($shadow);}
+        imagecopyresampled($im,$texture,$box['x'],$box['y'],0,0,$w,$h,$w*2,$h*2);
         imagedestroy($texture);
     }
     private static function logo($im,string $path,array $box): void {$src=imagecreatefrompng($path);imagecopyresampled($im,$src,$box['x'],$box['y'],0,0,$box['width'],$box['height'],imagesx($src),imagesy($src));imagedestroy($src);}

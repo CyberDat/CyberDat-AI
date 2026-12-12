@@ -3,7 +3,7 @@ declare(strict_types=1);
 defined('ABSPATH') || exit;
 /** Presentation facts are read from a server-validated document and its immutable snapshot, never a scene/prompt. */
 final class CDCA_Cover_Policy {
- public const REVISION='c2-cover/4';
+ public const REVISION='c2-cover/5';
  public const LOGO_RULE='Official unmodified logos only. Preserve original colors and aspect ratio. Small editorial identification badge only; never advertising, endorsement or promotion of CyberDat.';
  public static function need(bool $ok,string $code): void {if(!$ok){throw new RuntimeException($code);}}
  public static function line(string $s): string {self::need(mb_check_encoding($s,'UTF-8')&&mb_strlen($s)<=60&&trim($s)!==''&&!preg_match('/[\p{C}\r\n<>]|…|\.{3}/u',$s),'COVER_LINE_INVALID');return trim($s);}

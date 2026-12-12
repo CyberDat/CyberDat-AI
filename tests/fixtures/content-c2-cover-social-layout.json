@@ -1,521 +1,170 @@
 {
-    "base_commit": "b6235dd31af96b7332b485a5c69f3d1398f040e0",
-    "layouts": {
-        "drupal": {
-            "template": "glass",
-            "rubric": {
-                "x": 58,
-                "y": 191,
-                "size": 17
-            },
-            "accent": {
-                "x": 40,
-                "y": 191,
-                "height": 27
-            },
-            "title": {
-                "x": 40,
-                "size": 47,
-                "line_height": 71,
-                "lines": [
-                    "Drupal core"
-                ],
-                "y": 247
-            },
-            "event": {
-                "x": 40,
-                "y": 340,
-                "lines": [
-                    "Installer lets attackers",
-                    "take over a site"
-                ],
-                "size": 24,
-                "line_height": 36
-            },
-            "vendor_logo": null,
-            "cyberdat_logo": {
-                "x": 40,
-                "y": 541,
-                "width": 150,
-                "height": 48
-            },
-            "footer_logos": [
-                "CyberDat"
-            ],
-            "panels": [
-                {
-                    "width": 610,
-                    "height": 558,
-                    "nodes": [
-                        {
-                            "text": "AFFECTED → FIXED",
-                            "size": 28,
-                            "x": 24,
-                            "y": 24,
-                            "face": "bold",
-                            "color": "accent"
-                        },
-                        {
-                            "text": "VULNERABLE",
-                            "size": 24,
-                            "x": 24,
-                            "y": 84,
-                            "face": "bold",
-                            "color": "FF8A7C"
-                        },
-                        {
-                            "text": "FIXED",
-                            "size": 24,
-                            "x": 378,
-                            "y": 84,
-                            "face": "bold",
-                            "color": "5FE3A1"
-                        },
-                        {
-                            "text": "Drupal 11",
-                            "size": 28,
-                            "x": 24,
-                            "y": 126,
-                            "face": "bold",
-                            "color": "D6E4EF"
-                        },
-                        {
-                            "text": ">=11.4.0",
-                            "size": 32,
-                            "x": 24,
-                            "y": 168,
-                            "face": "regular",
-                            "color": "FF8A7C"
-                        },
-                        {
-                            "text": "<11.4.14",
-                            "size": 32,
-                            "x": 24,
-                            "y": 216,
-                            "face": "regular",
-                            "color": "FF8A7C"
-                        },
-                        {
-                            "text": "11.4.14",
-                            "size": 32,
-                            "x": 378,
-                            "y": 168,
-                            "face": "bold",
-                            "color": "5FE3A1"
-                        },
-                        {
-                            "text": "Drupal 11",
-                            "size": 28,
-                            "x": 24,
-                            "y": 278,
-                            "face": "bold",
-                            "color": "D6E4EF"
-                        },
-                        {
-                            "text": ">= 11.0.0",
-                            "size": 32,
-                            "x": 24,
-                            "y": 320,
-                            "face": "regular",
-                            "color": "FF8A7C"
-                        },
-                        {
-                            "text": "<11.3.23",
-                            "size": 32,
-                            "x": 24,
-                            "y": 368,
-                            "face": "regular",
-                            "color": "FF8A7C"
-                        },
-                        {
-                            "text": "11.3.23",
-                            "size": 32,
-                            "x": 378,
-                            "y": 320,
-                            "face": "bold",
-                            "color": "5FE3A1"
-                        },
-                        {
-                            "text": "Drupal 10",
-                            "size": 28,
-                            "x": 24,
-                            "y": 430,
-                            "face": "bold",
-                            "color": "D6E4EF"
-                        },
-                        {
-                            "text": "<10.6.23",
-                            "size": 32,
-                            "x": 24,
-                            "y": 472,
-                            "face": "regular",
-                            "color": "FF8A7C"
-                        },
-                        {
-                            "text": "10.6.23",
-                            "size": 32,
-                            "x": 378,
-                            "y": 472,
-                            "face": "bold",
-                            "color": "5FE3A1"
-                        }
-                    ],
-                    "x": 555,
-                    "y": 26
-                }
-            ],
-            "social_panel_count": 1,
-            "panel_value_size": 32,
-            "panel_cap_height_at_400": 9.666666666666666
-        },
-        "vates": {
-            "template": "glass",
-            "rubric": {
-                "x": 58,
-                "y": 191,
-                "size": 17
-            },
-            "accent": {
-                "x": 40,
-                "y": 191,
-                "height": 27
-            },
-            "title": {
-                "x": 40,
-                "size": 47,
-                "line_height": 71,
-                "lines": [
-                    "Xen Orchestra"
-                ],
-                "y": 247
-            },
-            "event": {
-                "x": 40,
-                "y": 340,
-                "lines": [
-                    "Authentication bypass gives",
-                    "attackers admin privileges"
-                ],
-                "size": 24,
-                "line_height": 36
-            },
-            "vendor_logo": null,
-            "cyberdat_logo": {
-                "x": 40,
-                "y": 541,
-                "width": 150,
-                "height": 48
-            },
-            "footer_logos": [
-                "CyberDat"
-            ],
-            "panels": [
-                {
-                    "width": 610,
-                    "height": 350,
-                    "nodes": [
-                        {
-                            "text": "AFFECTED → FIXED",
-                            "size": 28,
-                            "x": 24,
-                            "y": 24,
-                            "face": "bold",
-                            "color": "accent"
-                        },
-                        {
-                            "text": "VULNERABLE",
-                            "size": 24,
-                            "x": 24,
-                            "y": 84,
-                            "face": "bold",
-                            "color": "FF8A7C"
-                        },
-                        {
-                            "text": "FIXED",
-                            "size": 24,
-                            "x": 378,
-                            "y": 84,
-                            "face": "bold",
-                            "color": "5FE3A1"
-                        },
-                        {
-                            "text": "Xen Orchestra",
-                            "size": 28,
-                            "x": 24,
-                            "y": 126,
-                            "face": "bold",
-                            "color": "D6E4EF"
-                        },
-                        {
-                            "text": "before 6.9.2",
-                            "size": 32,
-                            "x": 24,
-                            "y": 168,
-                            "face": "regular",
-                            "color": "FF8A7C"
-                        },
-                        {
-                            "text": "(stable) and",
-                            "size": 32,
-                            "x": 24,
-                            "y": 216,
-                            "face": "regular",
-                            "color": "FF8A7C"
-                        },
-                        {
-                            "text": "6.10.1 (latest)",
-                            "size": 32,
-                            "x": 24,
-                            "y": 264,
-                            "face": "regular",
-                            "color": "FF8A7C"
-                        },
-                        {
-                            "text": "6.10.1 ·",
-                            "size": 32,
-                            "x": 378,
-                            "y": 168,
-                            "face": "bold",
-                            "color": "5FE3A1"
-                        },
-                        {
-                            "text": "6.9.2",
-                            "size": 32,
-                            "x": 378,
-                            "y": 216,
-                            "face": "bold",
-                            "color": "5FE3A1"
-                        }
-                    ],
-                    "x": 555,
-                    "y": 130
-                }
-            ],
-            "social_panel_count": 1,
-            "panel_value_size": 32,
-            "panel_cap_height_at_400": 9.666666666666666
-        },
-        "msrc-rss": {
-            "template": "glass",
-            "rubric": {
-                "x": 58,
-                "y": 156,
-                "size": 17
-            },
-            "accent": {
-                "x": 40,
-                "y": 156,
-                "height": 27
-            },
-            "title": {
-                "x": 40,
-                "size": 47,
-                "line_height": 71,
-                "lines": [
-                    "Azure API",
-                    "Management"
-                ],
-                "y": 212
-            },
-            "event": {
-                "x": 40,
-                "y": 376,
-                "lines": [
-                    "Classic instances open to",
-                    "unauthorized admin operations"
-                ],
-                "size": 24,
-                "line_height": 36
-            },
-            "vendor_logo": null,
-            "cyberdat_logo": {
-                "x": 40,
-                "y": 541,
-                "width": 150,
-                "height": 48
-            },
-            "footer_logos": [
-                "CyberDat"
-            ],
-            "panels": [
-                {
-                    "width": 610,
-                    "height": 391,
-                    "nodes": [
-                        {
-                            "text": "THREAT CARD",
-                            "size": 28,
-                            "x": 24,
-                            "y": 24,
-                            "face": "bold",
-                            "color": "accent"
-                        },
-                        {
-                            "text": "An attacker can perform",
-                            "size": 32,
-                            "x": 24,
-                            "y": 84,
-                            "face": "bold",
-                            "color": "E9F6F5"
-                        },
-                        {
-                            "text": "unauthorized",
-                            "size": 32,
-                            "x": 24,
-                            "y": 132,
-                            "face": "bold",
-                            "color": "E9F6F5"
-                        },
-                        {
-                            "text": "administrative operations .",
-                            "size": 32,
-                            "x": 24,
-                            "y": 180,
-                            "face": "bold",
-                            "color": "E9F6F5"
-                        },
-                        {
-                            "text": "ACTIVELY EXPLOITED · CISA KEV",
-                            "size": 25,
-                            "x": 24,
-                            "y": 244,
-                            "face": "bold",
-                            "color": "FF8A7C"
-                        },
-                        {
-                            "text": "KNOWN DATES",
-                            "size": 22,
-                            "x": 24,
-                            "y": 297,
-                            "face": "bold",
-                            "color": "9AB5BF"
-                        },
-                        {
-                            "text": "Added to KEV · 2026-12-04",
-                            "size": 25,
-                            "x": 24,
-                            "y": 330,
-                            "face": "regular",
-                            "color": "BBD4DA"
-                        }
-                    ],
-                    "x": 555,
-                    "y": 109
-                }
-            ],
-            "social_panel_count": 1,
-            "panel_value_size": 32,
-            "panel_cap_height_at_400": 9.666666666666666
-        },
-        "ai": {
-            "template": "glass",
-            "rubric": {
-                "x": 58,
-                "y": 209,
-                "size": 17
-            },
-            "accent": {
-                "x": 40,
-                "y": 209,
-                "height": 27
-            },
-            "title": {
-                "x": 40,
-                "size": 47,
-                "line_height": 71,
-                "lines": [
-                    "Kestrel 7B"
-                ],
-                "y": 265
-            },
-            "event": {
-                "x": 40,
-                "y": 358,
-                "lines": [
-                    "Adds image inputs for local use"
-                ],
-                "size": 24,
-                "line_height": 36
-            },
-            "vendor_logo": null,
-            "cyberdat_logo": {
-                "x": 40,
-                "y": 541,
-                "width": 150,
-                "height": 48
-            },
-            "footer_logos": [
-                "CyberDat"
-            ],
-            "panels": [
-                {
-                    "width": 610,
-                    "height": 414,
-                    "nodes": [
-                        {
-                            "text": "MODEL CARD",
-                            "size": 28,
-                            "x": 24,
-                            "y": 24,
-                            "face": "bold",
-                            "color": "accent"
-                        },
-                        {
-                            "text": "License",
-                            "size": 24,
-                            "x": 24,
-                            "y": 84,
-                            "face": "bold",
-                            "color": "9AB5BF"
-                        },
-                        {
-                            "text": "Apache 2.0",
-                            "size": 32,
-                            "x": 24,
-                            "y": 120,
-                            "face": "regular",
-                            "color": "E9F6F5"
-                        },
-                        {
-                            "text": "Modalities",
-                            "size": 24,
-                            "x": 24,
-                            "y": 186,
-                            "face": "bold",
-                            "color": "9AB5BF"
-                        },
-                        {
-                            "text": "text, images",
-                            "size": 32,
-                            "x": 24,
-                            "y": 222,
-                            "face": "regular",
-                            "color": "E9F6F5"
-                        },
-                        {
-                            "text": "Variants",
-                            "size": 24,
-                            "x": 24,
-                            "y": 288,
-                            "face": "bold",
-                            "color": "9AB5BF"
-                        },
-                        {
-                            "text": "7B, 13B",
-                            "size": 32,
-                            "x": 24,
-                            "y": 324,
-                            "face": "regular",
-                            "color": "E9F6F5"
-                        }
-                    ],
-                    "x": 555,
-                    "y": 98
-                }
-            ],
-            "social_panel_count": 1,
-            "panel_value_size": 32,
-            "panel_cap_height_at_400": 9.666666666666666
-        }
+  "base_commit": "b6235dd31af96b7332b485a5c69f3d1398f040e0",
+  "layouts": {
+    "drupal": {
+      "rubric": {
+        "x": 58,
+        "y": 191,
+        "size": 17
+      },
+      "accent": {
+        "x": 40,
+        "y": 191,
+        "height": 27
+      },
+      "title": {
+        "x": 40,
+        "size": 47,
+        "line_height": 71,
+        "lines": [
+          "Drupal core"
+        ],
+        "y": 247
+      },
+      "event": {
+        "x": 40,
+        "y": 340,
+        "lines": [
+          "Installer lets attackers",
+          "take over a site"
+        ],
+        "size": 24,
+        "line_height": 36
+      },
+      "vendor_logo": null,
+      "cyberdat_logo": {
+        "x": 40,
+        "y": 541,
+        "width": 150,
+        "height": 48
+      },
+      "footer_logos": [
+        "CyberDat"
+      ]
+    },
+    "vates": {
+      "rubric": {
+        "x": 58,
+        "y": 191,
+        "size": 17
+      },
+      "accent": {
+        "x": 40,
+        "y": 191,
+        "height": 27
+      },
+      "title": {
+        "x": 40,
+        "size": 47,
+        "line_height": 71,
+        "lines": [
+          "Xen Orchestra"
+        ],
+        "y": 247
+      },
+      "event": {
+        "x": 40,
+        "y": 340,
+        "lines": [
+          "Authentication bypass gives",
+          "attackers admin privileges"
+        ],
+        "size": 24,
+        "line_height": 36
+      },
+      "vendor_logo": null,
+      "cyberdat_logo": {
+        "x": 40,
+        "y": 541,
+        "width": 150,
+        "height": 48
+      },
+      "footer_logos": [
+        "CyberDat"
+      ]
+    },
+    "msrc-rss": {
+      "rubric": {
+        "x": 58,
+        "y": 156,
+        "size": 17
+      },
+      "accent": {
+        "x": 40,
+        "y": 156,
+        "height": 27
+      },
+      "title": {
+        "x": 40,
+        "size": 47,
+        "line_height": 71,
+        "lines": [
+          "Azure API",
+          "Management"
+        ],
+        "y": 212
+      },
+      "event": {
+        "x": 40,
+        "y": 376,
+        "lines": [
+          "Classic instances open to",
+          "unauthorized admin operations"
+        ],
+        "size": 24,
+        "line_height": 36
+      },
+      "vendor_logo": null,
+      "cyberdat_logo": {
+        "x": 40,
+        "y": 541,
+        "width": 150,
+        "height": 48
+      },
+      "footer_logos": [
+        "CyberDat"
+      ]
+    },
+    "ai": {
+      "rubric": {
+        "x": 58,
+        "y": 209,
+        "size": 17
+      },
+      "accent": {
+        "x": 40,
+        "y": 209,
+        "height": 27
+      },
+      "title": {
+        "x": 40,
+        "size": 47,
+        "line_height": 71,
+        "lines": [
+          "Kestrel 7B"
+        ],
+        "y": 265
+      },
+      "event": {
+        "x": 40,
+        "y": 358,
+        "lines": [
+          "Adds image inputs for local use"
+        ],
+        "size": 24,
+        "line_height": 36
+      },
+      "vendor_logo": null,
+      "cyberdat_logo": {
+        "x": 40,
+        "y": 541,
+        "width": 150,
+        "height": 48
+      },
+      "footer_logos": [
+        "CyberDat"
+      ]
     }
+  },
+  "scope": "Frozen left-frame typography and positions only; panel facts/layout expectations follow the owner decision above0a3febe1."
 }
