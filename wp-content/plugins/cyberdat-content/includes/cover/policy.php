@@ -3,16 +3,33 @@ declare(strict_types=1);
 defined('ABSPATH') || exit;
 /** Presentation facts are read from a server-validated document and its immutable snapshot, never a scene/prompt. */
 final class CDCA_Cover_Policy {
- public const REVISION='c2-cover/1';
+ public const REVISION='c2-cover/2';
  public const LOGO_RULE='Official unmodified logos only. Preserve original colors and aspect ratio. Small editorial identification badge only; never advertising, endorsement or promotion of CyberDat.';
  public static function need(bool $ok,string $code): void {if(!$ok){throw new RuntimeException($code);}}
- public static function line(string $s): string {self::need(mb_check_encoding($s,'UTF-8')&&mb_strlen($s)<=60&&trim($s)!==''&&!preg_match('/[\p{C}\r\n<>]/u',$s),'COVER_LINE_INVALID');return trim($s);}
- public static function shorten(string $s,int $max): string {$s=trim(preg_replace('/\[[0-9]+\]/u','',$s));if(mb_strlen($s)<=$max){return $s;}$s=mb_substr($s,0,$max-1);$cut=mb_strrpos($s,' ');if($cut!==false&&$cut>$max/2){$s=mb_substr($s,0,$cut);}return rtrim($s,' ,;:-').'…';}
+ public static function line(string $s): string {self::need(mb_check_encoding($s,'UTF-8')&&mb_strlen($s)<=60&&trim($s)!==''&&!preg_match('/[\p{C}\r\n<>]|…|\.{3}/u',$s),'COVER_LINE_INVALID');return trim($s);}
+ /** Plain word-boundary fallback for legacy callers; never manufacture ellipses. */
+ public static function shorten(string $s,int $max): string {$s=trim(preg_replace('/\[[0-9]+\]/u','',$s));if(mb_strlen($s)<=$max){return $s;}$part=mb_substr($s,0,$max+1);$cut=mb_strrpos($part,' ');return $cut===false?'':rtrim(mb_substr($part,0,$cut),' ,;:-');}
+ public static function prefill(string $headline,string $product,array $snapshot=[]): string {
+  $aliases=[$product];foreach($snapshot['fact_ledger']??[] as $fact){if(($fact['kind']??'')!=='name'){continue;}$names=array_merge([$fact['canonical']??''],$fact['aliases']??[]);foreach($names as $n){if(mb_strtolower($n)===mb_strtolower($product)){$aliases=array_merge($aliases,$names);break;}}}
+  // Only an explicitly declared acronym in the frozen product context is eligible for removal.
+  foreach($snapshot['sources']??[] as $source){if(($source['role']??'')!=='cyberdat_context'){continue;}foreach($source['fragments']??[] as $f){if(preg_match('/'.preg_quote($product,'/').'\s*\(([A-Z][A-Z0-9-]{1,14})\)/u',$f['text']??'',$m)){$aliases[]=$m[1];}}}
+  $aliases=array_values(array_unique(array_filter($aliases)));usort($aliases,static fn($a,$b)=>mb_strlen($b)<=>mb_strlen($a));$line=trim(preg_replace('/\[[0-9]+\]/u','',$headline));
+  foreach($aliases as $alias){$next=preg_replace('/^(?:the\s+)?'.preg_quote($alias,'/').'(?![\p{L}\p{N}_])(?:\s*[:—–-]\s*|\s+)/iu','',$line,1,$n);if($n){$line=$next;break;}}
+  if(mb_strlen($line)>60){$line=preg_replace('/\badministrative\b/iu','admin',$line);}
+  $line=trim($line);if($line===''){return '';}$line=mb_strtoupper(mb_substr($line,0,1)).mb_substr($line,1);
+  // A longer claim needs a human rewrite, rather than a silently incomplete sentence.
+  return mb_strlen($line)<=60&&!preg_match('/…|\.{3}/u',$line)?$line:'';
+ }
+ public static function versions(array $fixed,string $product): array {
+  $versions=[];foreach($fixed as $value){$literal=preg_replace('/(?<![\p{L}\p{N}])'.preg_quote($product,'/').'(?![\p{L}\p{N}.])/iu','',(string)$value);if(preg_match('/\b(?:not|no|none|unknown|unavailable|unfixed)\b/iu',$literal)){continue;}if(preg_match('/^\s*v?([0-9]+)\s*$/D',$literal,$m)){$versions[]=$m[1];continue;}
+   preg_match_all('/(?<![\p{L}\p{N}_.])v?([0-9]+(?:\.[0-9]+){1,5}(?:[-+][0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?)(?![\p{L}\p{N}_.+-])/u',$literal,$m);foreach($m[1] as $v){$versions[]=$v;}
+  }return array_values(array_unique($versions));
+ }
  public static function facts(array $doc,array $snap): array {
   self::need(in_array($doc['schema']??'',['cyberdat-content-document/3','cyberdat-content-document/4'],true),'COVER_DOCUMENT');$f=$doc['key_facts'];$primary=$f['cve']??null;$sources=[];foreach($snap['sources']??[] as $s){$sources[$s['id']]=$s;}$chips=[];$basis=$snap['admission']['basis']??[];
   if(($f['status']??'')==='known_exploited'&&array_filter($sources,static fn($s)=>($s['role']??'')==='cisa_kev')){$chips[]=['kind'=>'kev','text'=>'ACTIVELY EXPLOITED','basis'=>'frozen CISA KEV'];}
   foreach($basis as $b){if(($b['reason']??'')==='ZERO_DAY'&&isset($sources[$b['source_id']])&&in_array($sources[$b['source_id']]['role'],['vendor_advisory','cert_advisory','cisa_kev','researcher'],true)&&($b['fragment_ids']??[])){$chips[]=['kind'=>'zero_day','text'=>'ZERO-DAY','basis'=>$b];break;}}
-  if(is_array($f['fixed_in']??null)&&$f['fixed_in']){$literal=implode(' / ',$f['fixed_in']);$chips[]=['kind'=>'fix','text'=>'FIX: '.self::shorten($literal,33),'basis'=>$literal];}
+  if(is_array($f['fixed_in']??null)&&$f['fixed_in']){$versions=self::versions($f['fixed_in'],(string)$f['product']);if($versions){$chips[]=['kind'=>'fix','text'=>'FIX: '.implode(' · ',$versions),'versions'=>$versions,'basis'=>$f['fixed_in']];}}
   // Only an explicit CVSS score at a number-ledger location in an official frozen source. Ambiguity => omit.
   $scores=[];foreach($snap['fact_ledger']??[] as $fact){if(($fact['kind']??'')!=='number'){continue;}foreach($fact['locations']??[] as $loc){$s=$sources[$loc['source_id']]??null;if(!$s||!in_array($s['role'],['nvd','vendor_advisory','cert_advisory'],true)){continue;}$bits=explode('/',$loc['pointer']??'');$i=array_search('fragments',$bits,true);$fragment=$i!==false?($s['fragments'][(int)($bits[$i+1]??-1)]??null):null;$t=$fragment['text']??'';if(preg_match_all('/\bCVSS(?:\s+v?[234](?:\.[0-9])?)?(?:\s+(?:base\s+)?score)?\s*[:=]?\s*(10(?:\.0)?|[0-9](?:\.[0-9])?)\b/i',$t,$m)){foreach($m[1] as $score){$literal=mb_substr($t,(int)$loc['start'],(int)$loc['end']-(int)$loc['start']);if(trim($literal)===$score){$scores[$score]=$loc;}}}}}
   if(count($scores)===1){$score=(string)array_key_first($scores);$chips[]=['kind'=>'cvss','text'=>'CVSS '.$score,'basis'=>$scores[$score]];}
