@@ -171,6 +171,21 @@ class CDCA_C2_Store extends CDCA_Store {
         CDCA_C2_Error::need(CDCA_C2_JSON::canonical($this->input($m)->generation->allowed_models)===CDCA_C2_JSON::canonical($this->config->models()),'INPUT_CHANGED');
         if(!$fixture){CDCA_C2_Error::need(hash_equals(cdca_hash(cdca_job_brief($j)),$m['brief_hash']),'INPUT_CHANGED');}
     }
+    /** Operator-only immutable re-freeze. Preserve attempts, snapshots, receipts and audit history. */
+    public function operatorRebuild(int $id,callable $builder,string $actor): void {
+        $fixture=defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&PHP_SAPI==='cli';
+        CDCA_C2_Error::need($fixture||(defined('WP_CLI')&&WP_CLI&&current_user_can('manage_options')),'WORKER_FORBIDDEN');
+        $this->tx(function()use($id,$builder,$actor){
+            CDCA_C2_Error::need($this->mode()==='paused','CAPACITY_UNAVAILABLE');$job=$this->read($id,true);
+            CDCA_C2_Error::need($job['status']==='queued'&&!(int)$job['is_test']&&(int)$job['lease_until']===0&&(int)$job['attempts']<3,'STALE_LEASE');
+            CDCA_C2_Error::need((int)$this->db->get_var($this->db->prepare("SELECT COUNT(*) FROM {$this->p}versions WHERE job_id=%d",$id))===0,'IDEMPOTENCY_CONFLICT');
+            $next=$job;$next['revision']=(int)$job['revision']+1;$built=$builder($next);
+            CDCA_C2_Error::need(is_array($built)&&($built['input']??null) instanceof stdClass,'INVALID_SCHEMA');
+            $this->write($id,['revision'=>$next['revision'],'last_error'=>'','next_attempt'=>0,'updated'=>$this->now()]);
+            $this->freeze($id,$built['input'],$built['legacy_brief_hash'],$actor,$built['fixture']??false,$built['audit']??null);
+            $this->event($id,'c2_snapshot_rebuilt','queued','queued',$actor);
+        });
+    }
     private function receipt(string $worker,string $op,string $id,stdClass $body): ?stdClass {
         $key=hash('sha256',($this->schema->protocol()!=='2.1'?$this->schema->protocol().':':'').$worker.':'.$op.':'.$id);$r=$this->row($this->db->prepare("SELECT * FROM {$this->p}c2_receipts WHERE receipt_key=%s FOR UPDATE",$key));if(!$r){return null;}
         CDCA_C2_Error::need(hash_equals($r['body_hash'],CDCA_C2_JSON::hash($body)),'IDEMPOTENCY_CONFLICT');
@@ -203,7 +218,13 @@ class CDCA_C2_Store extends CDCA_Store {
         if(!$eligible){$this->saveReceipt($worker,'claim',$request->claim_id,$body,CDCA_C2_JSON::object(['job_id'=>0]),0,60);return CDCA_C2_JSON::object(['control'=>$this->control(),'job'=>null]);}
         $id=(int)$eligible['id'];$j=$this->read($id,true);$m=$this->meta($id);
         try{$this->fresh($j,$m);}catch(CDCA_C2_Error $e){$this->update('c2_jobs',['blocked'=>$e->getMessage()],['job_id'=>$id]);return $e;}
-        $in=$this->input($m);
+        try{
+            $in=$this->input($m);$this->schema->validate('job.schema.json#/properties/input',$in);
+            (new CDCA_C2_Snapshot($this->schema,$this->facts))->validate($in->evidence_snapshot,defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&PHP_SAPI==='cli');
+        }catch(CDCA_C2_Error $e){
+            // Commit the block/audit without allocating a lease, incrementing attempts or returning invalid evidence.
+            $this->update('c2_jobs',['blocked'=>$e->getMessage()],['job_id'=>$id]);$this->write($id,['last_error'=>'c2_needs_human_review','updated'=>$this->now()]);$this->event($id,'c2_input_blocked','queued','queued','system:'.$e->getMessage());return $e;
+        }
         CDCA_C2_Error::need(($in->brief->schema??'')==='cyberdat-content-worker-brief/'.$this->schema->protocol()&&($in->evidence_snapshot->facts_policy??'')===($this->schema->factsPolicy()),'INPUT_CHANGED');
         CDCA_C2_Error::need($in->brief->gate->generation_allowed===true,'EVIDENCE_INSUFFICIENT');
         if(count($this->rows($this->db->prepare("SELECT id FROM {$this->p}versions WHERE job_id=%d LIMIT 11",$id)))>=10){$this->update('c2_jobs',['blocked'=>'CAPACITY_UNAVAILABLE'],['job_id'=>$id]);return new CDCA_C2_Error('CAPACITY_UNAVAILABLE');}

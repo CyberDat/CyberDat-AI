@@ -11,7 +11,7 @@ final class CDCA_C2_Snapshot {
         CDCA_C2_Error::need(is_string($v),'INPUT_CHANGED');return $v;
     }
     public function validate(stdClass $s,bool $fixture=false): void {
-        $this->schema->validate('snapshot.schema.json',$s);if($this->schema->protocol()==='2.2'){require_once __DIR__.'/article-input.php';CDCA_C2_Article_Input::support($s,$this->schema,$this->facts);}if($this->schema->protocol()==='2.3'){CDCA_C2_Input31::support($s,$this->schema,$this->facts);}$sourceIds=[];$fragmentIds=[];$factIds=[];$fragments=0;
+        self::sourceFlags($s);$this->schema->validate('snapshot.schema.json',$s);if($this->schema->protocol()==='2.2'){require_once __DIR__.'/article-input.php';CDCA_C2_Article_Input::support($s,$this->schema,$this->facts);}if($this->schema->protocol()==='2.3'){CDCA_C2_Input31::support($s,$this->schema,$this->facts);}$sourceIds=[];$fragmentIds=[];$factIds=[];$fragments=0;
         foreach($s->sources as $source){
             CDCA_C2_Error::need(!isset($sourceIds[$source->id]),'INPUT_CHANGED');$sourceIds[$source->id]=true;
             $fixtureAllowed=$fixture&&defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&PHP_SAPI==='cli';
@@ -32,6 +32,20 @@ final class CDCA_C2_Snapshot {
             }
             foreach($fact->aliases as $alias){CDCA_C2_Error::need(CDCA_C2_Facts::canonical($fact->kind,$alias)===$fact->canonical,'INPUT_CHANGED');}
         }
+    }
+    /** Unknown legacy clipping is conservative, not coerced to false. Structured selected records have a known projection boundary. */
+    public static function truncated(array $source,array $fragments): bool {
+        $flag=$source['content']['content_truncated']??null;
+        if(is_bool($flag)){return $flag;}
+        CDCA_C2_Error::need($flag===null,'SOURCE_ORIGIN_INVALID');
+        if(!in_array($source['source']??'',['kev','nvd'],true)){return true;}
+        if(($source['source']??'')==='kev'&&empty($source['cisa_original'])){return true;}
+        // These are finite structured-record projections, not assertions about a full external article.
+        foreach($fragments as $fragment){if(mb_strlen($fragment->text)>=12000){return true;}}
+        return false;
+    }
+    public static function sourceFlags(stdClass $snapshot): void {
+        foreach($snapshot->sources??[] as $source){CDCA_C2_Error::need(isset($source->content_truncated)&&is_bool($source->content_truncated),'SOURCE_ORIGIN_INVALID');}
     }
     /** Complete only genuinely overlapping reviewed company/product spans in one source string.
      * Disjoint spans, different sources/fields and person annotations never create a new alias.
@@ -82,10 +96,10 @@ final class CDCA_C2_Snapshot {
             $sid='S'.($index+1);$sourceMap[$source['id']]=$sid;$fs=[];
             foreach($legacy['evidence']['fragments']??[] as $f){if($f['source_id']!==$source['id']){continue;}$kind=in_array($f['evidence_type'],['source_claim','cve_metadata','official_excerpt','abstract'],true)?$f['evidence_type']:'source_claim';$fs[]=CDCA_C2_JSON::object(['id'=>'E'.$next++,'text'=>$f['text'],'kind'=>$kind,'locator'=>$f['locator'],'verification'=>in_array($f['verification_status'],['unverified','source_reported','human_reviewed'],true)?$f['verification_status']:'unverified']);}
             CDCA_C2_Error::need((bool)$fs,'EVIDENCE_INSUFFICIENT');
-            $s->sources[]=CDCA_C2_JSON::object(['id'=>$sid,'url'=>$source['url'],'publisher'=>$source['publisher'],'title'=>$source['title'],'authors'=>$source['authors']??[],'published_at'=>self::timestamp($source['published']??null),'updated_at'=>self::timestamp($source['source_updated']??null),'content_sha256'=>$source['content_hash'],'content_level'=>$source['content']['level']??'metadata_only','content_truncated'=>$source['content']['content_truncated']??null,'license_note'=>$source['content']['license_or_usage_notes']??null,'fragments'=>$fs,'role'=>($source['source']??'')==='vendor'?'vendor_advisory':((($source['source']??'')==='kev'&&($source['active']??false)&&($source['kev_confirmed']??false))?'cisa_kev':(($source['source']??'')==='nvd'?'nvd':'other_official')),'vendor_bulletin'=>$source['vendor_bulletin']??null]);
+            $s->sources[]=CDCA_C2_JSON::object(['id'=>$sid,'url'=>$source['url'],'publisher'=>$source['publisher'],'title'=>$source['title'],'authors'=>$source['authors']??[],'published_at'=>self::timestamp($source['published']??null),'updated_at'=>self::timestamp($source['source_updated']??null),'content_sha256'=>$source['content_hash'],'content_level'=>$source['content']['level']??'metadata_only','content_truncated'=>self::truncated($source,$fs),'license_note'=>$source['content']['license_or_usage_notes']??null,'fragments'=>$fs,'role'=>($source['source']??'')==='vendor'?'vendor_advisory':((($source['source']??'')==='kev'&&($source['active']??false)&&($source['kev_confirmed']??false))?'cisa_kev':(($source['source']??'')==='nvd'?'nvd':'other_official')),'vendor_bulletin'=>$source['vendor_bulletin']??null]);
         }
         $s->scope=CDCA_C2_JSON::object(['policy'=>'c2-evidence-scope/1','target'=>$scope['target'],'audit_sha256'=>$scope['audit_sha256']]);$s->reference_links=array_map(static fn($v)=>CDCA_C2_JSON::object($v),$scope['reference_links']);
-        $this->schema->validate('snapshot.schema.json',$s);if($this->schema->protocol()==='2.2'){require_once __DIR__.'/article-input.php';CDCA_C2_Article_Input::support($s,$this->schema,$this->facts);}
+        self::sourceFlags($s);$this->schema->validate('snapshot.schema.json',$s);if($this->schema->protocol()==='2.2'){require_once __DIR__.'/article-input.php';CDCA_C2_Article_Input::support($s,$this->schema,$this->facts);}
         $ledger=[];$hints=[];
         $add=static function(string $kind,string $canonical,string $raw,stdClass $location,?string $nameType=null)use(&$ledger): void {
             $key=$kind."\0".$canonical;
