@@ -251,7 +251,7 @@ class StartupRefusal(unittest.TestCase):
         from c2worker.transport import ApiError
         msg = refused(ApiError(426, 'UNSUPPORTED_PROTOCOL', None))
         self.assertTrue(msg.startswith('VPS 426 UNSUPPORTED_PROTOCOL'))
-        self.assertIn('protocol 2.2 with c2-facts/6, c2-context/1, document 3 and c2-caps/2', msg)
+        self.assertIn('protocol 2.3 with c2-facts/7, c2-context/2 (release c2-context/2@2026-12-12.1), document 4, c2-caps/2 and c2-illustrations/1', msg)
         self.assertEqual(refused(ApiError(409, 'LEASE_CONFLICT', None)), 'VPS 409 LEASE_CONFLICT')
 
 

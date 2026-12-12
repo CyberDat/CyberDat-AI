@@ -194,6 +194,43 @@ class Store:
         if p.exists():
             p.unlink()
 
+    # ---------------------------------------------------------------- illustrations (local files, c2-illustrations/1)
+    # Every variant's two renditions stay on this PC (private data dir) so that an expired batch is re-uploaded from the
+    # same bytes without redrawing; the manifest (scenes, FLUX subjects, seeds) is encrypted like the journal.
+    def illustrations_dir(self, job_id, version):
+        d = self.root / 'illustrations' / ('%d-v%d' % (int(job_id), int(version)))
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+    def save_illustrations(self, job_id, version, variants, manifest):
+        self.check_free_space()
+        d = self.illustrations_dir(job_id, version)
+        for v in variants:
+            for r in ('hero', 'social'):
+                ext = 'webp' if v[r]['mime'] == 'image/webp' else 'png'
+                _atomic_write(d / ('%s-%s.%s' % (v['variant_id'], r, ext)), v[r]['data'])
+        self._write(d / 'manifest.bin', manifest, _ENTROPY_JOURNAL)
+        return d
+
+    def load_illustrations(self, job_id, version):
+        """(variants with data, manifest) or None. A file whose sha256 differs from the manifest is refused."""
+        import hashlib
+        d = self.root / 'illustrations' / ('%d-v%d' % (int(job_id), int(version)))
+        manifest = self._read(d / 'manifest.bin', _ENTROPY_JOURNAL)
+        if manifest is None:
+            return None
+        variants = []
+        for v in manifest['variants']:
+            v = dict(v)
+            for r in ('hero', 'social'):
+                ext = 'webp' if v[r]['mime'] == 'image/webp' else 'png'
+                data = (d / ('%s-%s.%s' % (v['variant_id'], r, ext))).read_bytes()
+                if hashlib.sha256(data).hexdigest() != v[r]['sha256']:
+                    raise StorageError('ILLUSTRATION_FILE_CHANGED')
+                v[r] = dict(v[r], data=data)
+            variants.append(v)
+        return variants, manifest
+
     # ---------------------------------------------------------------- journal (prompts, raw responses)
     def journal(self, job_id, attempt, index, stage, record):
         created = int(self.clock())

@@ -24,10 +24,11 @@ import re
 import threading
 import time
 
-from .jsonutil import JSONRejected, loads_strict
+from .jsonutil import JSONRejected, loads_strict, sha256_jcs
 from .storage import StorageError
 from .transport import ApiError, AuthFailure, TransportError
 from . import telegram
+from .illustrations import UploadFailed
 from .worker import MODELS, Heartbeat, Stop, Worker, _LeaseLost
 
 log = logging.getLogger('c2worker.step')
@@ -71,7 +72,9 @@ EXPLAIN = {
     'MODEL_WARMUP_FAILED': 'Ollama не загрузила основную модель; задание не взято — проверьте Ollama (ollama ps, server.log) и запустите сценарий снова',
     'GENERATION_ERROR': 'внутренняя ошибка worker при генерации; на VPS ничего не отправлено, задание остаётся взятым — повтор шага generate начнёт генерацию заново',
     'KEV_CVE_MISMATCH': 'запись CISA KEV в задании относится не к целевому CVE (или не привязана к CVE); статья не генерируется, отказ LOCAL_FACT_CHECK_FAILED',
-    'VPS_UNSUPPORTED_PROTOCOL': 'VPS не предлагает протокол 2.2 с c2-facts/6, c2-context/1, document/3 (426 или другой набор версий); worker ничего не берёт, пока на VPS не установлена версия того же контракта',
+    'ILLUSTRATION_ERROR': 'картинки не нарисованы (ComfyUI / FLUX); черновик уже на VPS, повтор шага illustrate нарисует заново',
+    'NO_DRAFT': 'нет принятого черновика для иллюстраций',
+    'VPS_UNSUPPORTED_PROTOCOL': 'VPS не предлагает протокол 2.3 с c2-facts/7, c2-context/2 (релиз c2-context/2@2026-12-12.1), document/4, c2-illustrations/1 (426 или другой набор версий); worker ничего не берёт, пока на VPS не установлена версия того же контракта',
 }
 
 
@@ -112,11 +115,12 @@ def error_reason(exc):
 
 
 def doc_summary(doc):
-    """Counts for the step summary. attack_steps and affected_table exist only in news_explained (document/3): a
-    news_brief document has neither, so every optional field is read with a default."""
+    """Counts for the step summary. attack_steps and affected_table are optional even in news_explained (document/4)
+    and absent in news_brief, so every optional field is read with a default."""
     return {'format': doc.get('format'), 'fact_bindings': len(doc.get('fact_bindings') or []),
             'sources_used': len(doc.get('sources') or []), 'attack_steps': len(doc.get('attack_steps') or []),
-            'affected_rows': len(doc.get('affected_table') or [])}
+            'affected_rows': len(doc.get('affected_table') or []), 'why_it_matters': len(doc.get('why_it_matters') or []),
+            'related_cve': len(doc.get('related_cve') or [])}
 
 
 def with_message(out):
@@ -135,8 +139,9 @@ def _codes(pairs):
 
 
 class StepRunner:
-    def __init__(self, worker, generate_wait=1800, notifier=None, queue_link=None):
+    def __init__(self, worker, generate_wait=1800, notifier=None, queue_link=None, illustrator=None):
         self.w = worker
+        self.illustrator = illustrator      # illustrate.Illustrator or None (step illustrate then answers 'skipped')
         self.store = worker.store
         self.lock = threading.RLock()       # one step at a time; generation itself runs in its own thread
         self.hb = None                      # heartbeat of the held job (in this process)
@@ -420,8 +425,8 @@ class StepRunner:
         ledger = job['input']['evidence_snapshot']['fact_ledger']
         if route == 'complete':
             v = {'verdict': 'PASS', 'code': None, 'stage': 'verify', 'fact_bindings': len(g['doc']['fact_bindings']),
-                 'ledger_facts': len(ledger), 'checks': ['schema', 'input_hash', 'facts c2-facts/6', 'caps c2-caps/2',
-                                                         'document/3', 'context c2-context/1', 'citations', 'style c2-style/1',
+                 'ledger_facts': len(ledger), 'checks': ['schema', 'input_hash', 'facts c2-facts/7', 'caps c2-caps/2',
+                                                         'document/4', 'context c2-context/2', 'citations', 'style c2-style/2',
                                                          'provenance', 'credentials', 'active_content']}
         else:
             v = {'verdict': 'FAIL', 'code': req['failure']['code'], 'stage': 'verify', 'ledger_facts': len(ledger)}
@@ -475,10 +480,58 @@ class StepRunner:
                    'server_state': ack.get('state'), 'disposition': ack.get('disposition'),
                    'attempts_used': ack.get('attempts_used'), 'next_attempt_at': ack.get('next_attempt_at'),
                    'code': rec.get('code') if route == 'fail' else None}
+        if route == 'complete' and rec.get('outcome') and ack.get('version') is not None:
+            doc = rec['outcome'][1]['result']['document']
+            # kept (encrypted) for the illustrate step: the accepted document version and its JCS hash
+            rec['draft'] = {'doc': doc, 'document_sha256': sha256_jcs(doc), 'version': ack['version']}
         rec.update(state='done', ack=summary)
         rec.pop('outcome', None)
         self._save(rec)
         return dict(summary, status='sent', repeated=repeated, **self._base(rec))
+
+    # ---------------------------------------------------------------- illustrations (after submit, before notify)
+    def step_illustrate(self, body):
+        """c2-illustrations/1: scenes (Gemma) -> unload Gemma -> FLUX 3 Klein via 127.0.0.1 ComfyUI -> montage ->
+        hero + social files -> prepare / PUT (sha256) / commit. The drawn files stay local; a repeat after a failed
+        upload re-uploads them without redrawing. Never selects or approves. Answers counts and timings only."""
+        rec = self._rec(body.get('job_id'))
+        if rec['state'] != 'done' or rec['ack']['route'] != 'complete':
+            raise StepError(409, 'STEP_ORDER', {'state': rec['state'], 'expected': 'done (complete)'})
+        base = self._base(rec)
+        prev = rec.get('illustrations')
+        if prev and prev.get('state') == 'ready':
+            return dict(base, status='uploaded', repeated=True, **prev)
+        if self.illustrator is None:
+            return dict(base, status='skipped', reason='illustrations_not_configured', repeated=False)
+        d = rec.get('draft')
+        if not d:
+            raise StepError(409, 'NO_DRAFT')
+        jid = base['job_id']
+        topic = rec['job']['input'].get('topic') or {}
+        names = [topic.get('product') or '', topic.get('vendor') or '']
+        try:
+            variants, timings = self.illustrator.make(jid, d['version'], d['doc'], d['document_sha256'], names)
+        except (StorageError, StepError):
+            raise
+        except Exception as e:  # noqa: BLE001 - ComfyUI / image errors: the draft is already on the VPS, nothing is lost
+            self.w.event('illustrations_failed', job_id=jid, reason=error_reason(e))
+            rec['illustrations'] = {'state': 'not_drawn', 'code': 'ILLUSTRATION_ERROR'}
+            self._save(rec)
+            raise StepError(503, 'ILLUSTRATION_ERROR', {'reason': error_reason(e)})
+        summary = {'variants': len(variants), 'section_style': variants[0]['section_style'],
+                   'scenes_from_model': sum(1 for v in variants if v.get('local', {}).get('source') == 'gemma'),
+                   'timings': {k: v for k, v in timings.items() if k.endswith('_s')}}
+        try:
+            up = self.illustrator.upload(jid, d['version'], d['document_sha256'], variants)
+            summary.update(state='ready', batch_id=up['batch_id'], batches=up['batches'], files=up['puts'],
+                           upload_s=up['seconds'], reprepared=up['reprepared'])
+        except UploadFailed as e:
+            summary.update(state='not_uploaded', code=e.code, batches=e.batches)
+        rec['illustrations'] = summary
+        self._save(rec)
+        self.w.event('illustrations', job_id=jid, state=summary['state'], variants=summary['variants'],
+                     code=summary.get('code'))
+        return dict(base, status='uploaded' if summary['state'] == 'ready' else 'not_uploaded', repeated=False, **summary)
 
     # ---------------------------------------------------------------- dispatch
     def step_notify(self, body):
@@ -520,7 +573,7 @@ class StepRunner:
         except StorageError:
             rec = None
         detail = detail if isinstance(detail, dict) else {}
-        reason = detail.get('reason') if code == 'GENERATION_ERROR' else None   # only the worker's own error_reason()
+        reason = detail.get('reason') if code in ('GENERATION_ERROR', 'ILLUSTRATION_ERROR') else None   # only the worker's own error_reason()
         self.last_error = {'step': name, 'code': code, 'http': detail.get('http'), 'reason': reason,
                            'job_id': rec['job']['input']['job_id'] if rec else None, 'at': self.w.clock(), 'notified': False}
 
@@ -561,7 +614,7 @@ class StepRunner:
         self.w.event('notified', job_id=jid, route='error', code=code)
         return dict(base, status='sent', kind='error', repeated=False)
 
-    STEPS = ('status', 'claim', 'generate', 'verify', 'submit', 'fail', 'notify', 'notify_error')
+    STEPS = ('status', 'claim', 'generate', 'verify', 'submit', 'fail', 'illustrate', 'notify', 'notify_error')
     NOTIFY_STEPS = ('notify', 'notify_error')
 
     def run_step(self, name, body):
@@ -639,7 +692,7 @@ class StepServer:
                 ('job_id' in body and (not isinstance(body['job_id'], int) or isinstance(body['job_id'], bool))) or \
                 ('code' in body and not (body['code'] is None or isinstance(body['code'], str) and len(body['code']) <= 64)):
             return 400, {'status': 'error', 'error': {'code': 'INVALID_REQUEST', 'detail': {'allowed': ['job_id', 'code']}}}
-        if name in ('generate', 'verify', 'submit', 'fail', 'notify') and 'job_id' not in body:
+        if name in ('generate', 'verify', 'submit', 'fail', 'illustrate', 'notify') and 'job_id' not in body:
             return 400, {'status': 'error', 'error': {'code': 'JOB_ID_REQUIRED', 'detail': None}}
         return self.runner.run_step(name, body)
 

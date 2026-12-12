@@ -1,4 +1,4 @@
-"""Local mock of the five v2 VPS routes (protocol 2.2 / document 3) for full-cycle tests. Binds 127.0.0.1 only; synthetic data only.
+"""Local mock of the five v2 VPS routes (protocol 2.3 / document 4) for full-cycle tests. Binds 127.0.0.1 only; synthetic data only.
 
 Implements the PROTOCOL-v2 behaviour the worker depends on: Basic + worker token auth, revoke/expiry/KEY_EXPIRING,
 426 negotiation, strict JSON + request schemas, 20/min rate with 429 + Retry-After, one active lease per worker,
@@ -19,7 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from c2worker import validate  # noqa: E402
+from c2worker import images, validate  # noqa: E402
 from c2worker.jsonutil import JSONRejected, dumps_wire, loads_strict, sha256_jcs  # noqa: E402
 
 PREFIX = '/wp-json/cyberdat-content/v2/'
@@ -35,7 +35,9 @@ MESSAGES = {400: None, 'INVALID_JSON': 'Invalid JSON.', 'INVALID_SCHEMA': 'Reque
 STATUS = {'INVALID_JSON': 400, 'INVALID_SCHEMA': 400, 'AUTH_REQUIRED': 401, 'WORKER_FORBIDDEN': 403, 'KEY_EXPIRED': 403,
           'KEY_REVOKED': 403, 'KEY_EXPIRING': 403, 'METHOD_NOT_ALLOWED': 405, 'STALE_LEASE': 409, 'INPUT_CHANGED': 409,
           'IDEMPOTENCY_CONFLICT': 409, 'ACTIVE_JOB_EXISTS': 409, 'REQUEST_TOO_LARGE': 413, 'UNSUPPORTED_MEDIA_TYPE': 415,
-          'UNSUPPORTED_PROTOCOL': 426, 'RATE_LIMITED': 429, 'CAPACITY_UNAVAILABLE': 503, 'INTERNAL_ERROR': 500}
+          'UNSUPPORTED_PROTOCOL': 426, 'RATE_LIMITED': 429, 'CAPACITY_UNAVAILABLE': 503, 'INTERNAL_ERROR': 500,
+          'IMAGE_BATCH_EXPIRED': 410, 'IMAGE_SLOT_CONFLICT': 409, 'DRAFT_NOT_READY': 409, 'IMAGE_SIZE': 413,
+          'IMAGE_MIME': 415, 'IMAGE_STORAGE_CAPACITY': 507, 'ILLUSTRATION_DISABLED': 403, 'NOT_FOUND': 404}
 CONTENT_CODES = {'FACT_NOT_IN_EVIDENCE', 'FACT_AMBIGUOUS', 'UNSUPPORTED_FACT_FORMAT', 'UNBOUND_FACT', 'UNKNOWN_NAME',
                  'ILLUSTRATION_DISABLED', 'MODEL_NOT_ALLOWED', 'INVALID_PROVENANCE', 'ACTIVE_CONTENT', 'CREDENTIAL_LIKE_TEXT',
                  'EVIDENCE_INSUFFICIENT'}
@@ -77,6 +79,13 @@ class MockVPS:
         self.rate = []
         self.lock = threading.RLock()
         self.server = None
+        # illustrations (c2-illustrations/1)
+        self.illustrations_enabled = True
+        self.batches = {}          # batch_id -> batch
+        self.prepare_keys = {}     # idempotency_key -> (body hash, batch_id)
+        self.image_inject = []     # list of (kind: prepare|put|commit|status, code) answered once before processing
+        self.image_log = []
+        self.batch_ttl = 1800
 
     def now(self):
         return self.base_clock() + self.offset
@@ -125,11 +134,14 @@ class MockVPS:
     # ---------------------------------------------------------------- routes
     def route_status(self, body):
         a = self._active()
-        return {'schema': 'cyberdat-content-status-response/2.2', 'protocol': '2.2', 'request_id': body['request_id'],
-                'server_time': utc(self.now()), 'supported_protocols': ['2.2'], 'facts_policy': 'c2-facts/6',
+        return {'schema': 'cyberdat-content-status-response/2.3', 'protocol': '2.3', 'request_id': body['request_id'],
+                'server_time': utc(self.now()), 'supported_protocols': ['2.3'], 'facts_policy': 'c2-facts/7',
                 'control': dict(self.control), 'worker_last_seen': utc(self.now()), 'key_expires_at': utc(self.key_expires),
                 'current_lease': None if a is None else {'job_id': a['input']['job_id'], 'lease_id': a['lease']['lease_id'], 'expires_at': utc(a['lease']['expires'])},
-                'context_revision': 'c2-context/1', 'document_revision': '3', 'caps_revision': 'c2-caps/2'} | self.status_override
+                'context_revision': 'c2-context/2', 'document_revision': '4', 'caps_revision': 'c2-caps/2',
+                'context_release_id': 'c2-context/2@2026-12-12.1',
+                'context_release_sha256': '6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82',
+                'illustrations_policy': 'c2-illustrations/1'} | self.status_override
 
     def route_claim(self, body):
         h = sha256_jcs({k: v for k, v in body.items() if k != 'request_id'})
@@ -148,7 +160,7 @@ class MockVPS:
         self._recover()
         if self._active():
             raise Refuse('ACTIVE_JOB_EXISTS')
-        resp = {'schema': 'cyberdat-content-claim-response/2.2', 'protocol': '2.2', 'request_id': body['request_id'],
+        resp = {'schema': 'cyberdat-content-claim-response/2.3', 'protocol': '2.3', 'request_id': body['request_id'],
                 'control': dict(self.control), 'job': None}
         chosen = None
         if self.control['mode'] == 'running':
@@ -162,7 +174,7 @@ class MockVPS:
             lease = {'lease_id': str(__import__('uuid').uuid4()), 'token': pysecrets.token_hex(32), 'attempt': chosen['attempts'] + 1,
                      'issued': now, 'expires': now + 180, 'deadline': now + 900}
             chosen['lease'], chosen['state'] = lease, 'processing'
-            resp['job'] = {'schema': 'cyberdat-content-job/2.2', 'protocol': '2.2', 'input': chosen['input'],
+            resp['job'] = {'schema': 'cyberdat-content-job/2.3', 'protocol': '2.3', 'input': chosen['input'],
                            'input_sha256': chosen['input_sha256'],
                            'lease': {'lease_id': lease['lease_id'], 'lease_token': lease['token'], 'attempt': lease['attempt'],
                                      'issued_at': utc(now), 'expires_at': utc(lease['expires']),
@@ -176,7 +188,7 @@ class MockVPS:
         j = self._identity_job(body['identity'])
         ls = j['lease']
         ls['expires'] = min(self.now() + 180, ls['deadline'])
-        resp = {'schema': 'cyberdat-content-heartbeat-response/2.2', 'protocol': '2.2', 'request_id': body['request_id'],
+        resp = {'schema': 'cyberdat-content-heartbeat-response/2.3', 'protocol': '2.3', 'request_id': body['request_id'],
                 'lease_id': ls['lease_id'], 'expires_at': utc(ls['expires']), 'attempt_deadline': utc(ls['deadline']),
                 'control': dict(self.control)}
         self.hb_receipts[body['request_id']] = resp
@@ -206,10 +218,10 @@ class MockVPS:
         j['versions'].append({'result_sha256': rhash, 'document': body['result']['document'], 'provenance': body['result']['provenance'],
                             'result': body['result']})
         j['state'], j['lease'], j['attempts'] = 'draft_ready', None, ident['attempt']
-        ack = {'schema': 'cyberdat-content-complete-response/2.2', 'protocol': '2.2', 'request_id': body['request_id'],
+        ack = {'schema': 'cyberdat-content-complete-response/2.3', 'protocol': '2.3', 'request_id': body['request_id'],
                'job_id': ident['job_id'], 'submission_id': sub, 'version': len(j['versions']), 'result_sha256': rhash,
                'state': 'draft_ready', 'idempotent': False,
-               'server_checks': {'policy': 'c2-facts/6', 'schema_valid': True, 'input_hash_match': True, 'facts_valid': True,
+               'server_checks': {'policy': 'c2-facts/7', 'schema_valid': True, 'input_hash_match': True, 'facts_valid': True,
                                  'no_active_content': True, 'credentials_absent': True, 'violations': []}}
         j['submissions'][sub] = {'result_sha256': rhash, 'identity': ident, 'ack': ack}
         return ack
@@ -233,11 +245,171 @@ class MockVPS:
         else:
             j['disposition'], j['next_attempt_at'] = 'needs_human_review', None
             disp, nxt = 'needs_human_review', None
-        ack = {'schema': 'cyberdat-content-fail-response/2.2', 'protocol': '2.2', 'request_id': body['request_id'],
+        ack = {'schema': 'cyberdat-content-fail-response/2.3', 'protocol': '2.3', 'request_id': body['request_id'],
                'job_id': ident['job_id'], 'state': 'queued', 'attempts_used': n, 'disposition': disp,
                'next_attempt_at': nxt, 'idempotent': False}
         j['failures'][fid] = {'hash': fhash, 'ack': ack}
         return ack
+
+    # ---------------------------------------------------------------- illustrations (c2-illustrations/1)
+    def _auth(self, headers):
+        if not hmac.compare_digest(headers.get('Authorization', ''), self._basic):
+            return self._edge401()
+        if headers.get('X-CyberDat-Worker-Id') != self.worker_id or headers.get('X-CyberDat-Key-Id') != self.key_id or \
+                not hmac.compare_digest(hashlib.sha256(headers.get('X-CyberDat-Worker-Token', '').encode()).hexdigest(), self._token_hash):
+            return self._error('WORKER_FORBIDDEN', None)
+        if self.revoked:
+            return self._error('KEY_REVOKED', None)
+        if headers.get('X-CyberDat-Protocol') != '2.3':
+            return self._error('UNSUPPORTED_PROTOCOL', None)
+        return None
+
+    def _batch_for(self, batch_id, headers):
+        b = self.batches.get(batch_id)
+        if b is None:
+            raise Refuse('WORKER_FORBIDDEN')
+        tok = headers.get('X-C2-Image-Batch-Token', '')
+        if not hmac.compare_digest(hashlib.sha256(tok.encode()).hexdigest(), b['token_hash']):
+            raise Refuse('WORKER_FORBIDDEN')
+        if self.now() >= b['expires']:
+            b['state'] = 'expired'
+            raise Refuse('IMAGE_BATCH_EXPIRED')
+        return b
+
+    def _status_body(self, b, req_id):
+        return {'schema': 'cyberdat-content-illustration-status/1', 'protocol': '2.3', 'request_id': req_id,
+                'batch_id': b['batch_id'], 'state': b['state'], 'receipts': [b['receipts'][k] for k in sorted(b['receipts'])],
+                'selected_variant_id': None, 'private': True, 'error_code': None}
+
+    def handle_image(self, method, route, headers, raw):
+        denied = self._auth(headers)
+        if denied:
+            return denied
+        parts = route.split('/')
+        kind = 'put' if parts[1] == 'blob' else parts[1]
+        for k, (kd, code) in enumerate(list(self.image_inject)):
+            if kd == kind:
+                del self.image_inject[k]
+                self.image_log.append((kind, code))
+                return self._error(code, None)
+        if not self.illustrations_enabled:
+            return self._error('ILLUSTRATION_DISABLED', None)
+        if kind == 'put':
+            if method != 'PUT' or len(parts) != 5:
+                return self._error('METHOD_NOT_ALLOWED', None, extra={'Allow': 'PUT'})
+            try:
+                resp, st = self._image_put(parts[2], parts[3], parts[4], headers, raw)
+            except Refuse as e:
+                self.image_log.append((kind, e.code))
+                return self._error(e.code, None)
+            self.image_log.append((kind, st))
+            return st, self._headers(), dumps_wire(resp)
+        if method != 'POST' or kind not in ('prepare', 'commit', 'status') or len(parts) != 2:
+            return self._error('METHOD_NOT_ALLOWED', None, extra={'Allow': 'POST'})
+        if len(raw) > 32768:
+            return self._error('REQUEST_TOO_LARGE', None)
+        try:
+            body = loads_strict(raw)
+        except JSONRejected:
+            return self._error('INVALID_JSON', None)
+        req_id = body.get('request_id') if isinstance(body, dict) and isinstance(body.get('request_id'), str) else None
+        schema = 'illustration-prepare.schema.json' if kind == 'prepare' else 'illustration-command.schema.json'
+        if not self.schemas.is_valid(schema, body):
+            return self._error('ALT_UNSUPPORTED' if kind == 'prepare' and self._alt_bad(body) else 'INVALID_SCHEMA', req_id)
+        try:
+            resp, st = getattr(self, '_image_' + kind)(body, headers)
+        except Refuse as e:
+            self.image_log.append((kind, e.code))
+            return self._error(e.code, req_id)
+        self.image_log.append((kind, st))
+        return st, self._headers(), dumps_wire(resp)
+
+    @staticmethod
+    def _alt_bad(body):
+        alts = {'AI-generated illustration of a server room.', 'AI-generated illustration of a network.',
+                'AI-generated illustration of a computer chip.', 'AI-generated illustration of a terminal.',
+                'AI-generated abstract illustration.'}
+        return any(isinstance(v, dict) and v.get('alt') not in alts for v in body.get('variants') or [])
+
+    def _image_prepare(self, body, headers):
+        key = body['idempotency_key']
+        bhash = sha256_jcs(body)
+        if key in self.prepare_keys:
+            prev_hash, batch_id = self.prepare_keys[key]
+            if prev_hash != bhash:
+                raise Refuse('IDEMPOTENCY_CONFLICT')
+            b = self.batches[batch_id]
+            token = pysecrets.token_hex(32)          # deterministic reissue: same batch, rotated token
+            b['token_hash'] = hashlib.sha256(token.encode()).hexdigest()
+            return self._prepared(b, body['request_id'], token), 200
+        j = self.jobs.get(body['job_id'])
+        if j is None or j['state'] not in ('draft_ready', 'in_review') or not j['versions']:
+            raise Refuse('DRAFT_NOT_READY')
+        if body['draft_version'] != len(j['versions']):
+            raise Refuse('INPUT_CHANGED')
+        if body['document_sha256'] != sha256_jcs(j['versions'][-1]['document']):
+            raise Refuse('INPUT_CHANGED')
+        same = [b for b in self.batches.values() if b['job_id'] == body['job_id'] and b['version'] == body['draft_version']]
+        if len(same) >= 3:
+            raise Refuse('IDEMPOTENCY_CONFLICT')
+        token = pysecrets.token_hex(32)
+        batch_id = '%08x-0000-4000-8000-%012x' % (len(self.batches) + 1, int(self.now()) % (1 << 48))
+        slots = {}
+        for v in body['variants']:
+            for r in ('hero', 'social'):
+                slots[(v['variant_id'], r)] = v[r]
+        b = {'batch_id': batch_id, 'job_id': body['job_id'], 'version': body['draft_version'],
+             'document_sha256': body['document_sha256'], 'slots': slots, 'receipts': {}, 'state': 'prepared',
+             'token_hash': hashlib.sha256(token.encode()).hexdigest(), 'expires': self.now() + self.batch_ttl,
+             'variants': body['variants']}
+        self.batches[batch_id] = b
+        self.prepare_keys[key] = (bhash, batch_id)
+        return self._prepared(b, body['request_id'], token), 201
+
+    def _prepared(self, b, req_id, token):
+        return {'schema': 'cyberdat-content-illustration-prepared/1', 'protocol': '2.3', 'request_id': req_id,
+                'batch_id': b['batch_id'], 'batch_token': token, 'expires_at': utc(b['expires']),
+                'upload_path_template': '/wp-json/cyberdat-content/v2/illustrations/blob/{batch_id}/{variant_id}/{rendition}',
+                'state': 'prepared'}
+
+    def _image_put(self, batch_id, variant_id, rendition, headers, raw):
+        b = self._batch_for(batch_id, headers)
+        slot = b['slots'].get((variant_id, rendition))
+        if slot is None:
+            raise Refuse('WORKER_FORBIDDEN')
+        if int(headers.get('Content-Length') or -1) != len(raw) or len(raw) > images.MAX_BYTES:
+            raise Refuse('IMAGE_SIZE')
+        if headers.get('X-Content-SHA256') != slot['sha256']:
+            raise Refuse('IMAGE_HASH')
+        prev = b['receipts'].get((variant_id, rendition))
+        sha = hashlib.sha256(raw).hexdigest()
+        if prev is not None:
+            if prev['original_sha256'] != sha:
+                raise Refuse('IMAGE_SLOT_CONFLICT')
+            return prev, 200
+        try:
+            images.check(raw, headers.get('Content-Type'), slot['width'], slot['height'], slot['sha256'])
+        except images.ImageRejected as e:
+            raise Refuse(e.code)
+        receipt = {'variant_id': variant_id, 'rendition': rendition, 'original_sha256': sha, 'sanitized_sha256': sha,
+                   'mime': slot['mime'], 'width': slot['width'], 'height': slot['height'], 'sanitized_bytes': len(raw),
+                   'metadata_removed': True}
+        b['receipts'][(variant_id, rendition)] = receipt
+        b['state'] = 'uploading'
+        return receipt, 201
+
+    def _image_commit(self, body, headers):
+        b = self._batch_for(body['batch_id'], headers)
+        if body['document_sha256'] != b['document_sha256']:
+            raise Refuse('INPUT_CHANGED')
+        if set(b['receipts']) != set(b['slots']):
+            raise Refuse('ILLUSTRATION_NOT_READY')
+        b['state'] = 'ready'
+        return self._status_body(b, body['request_id']), 200
+
+    def _image_status(self, body, headers):
+        b = self._batch_for(body['batch_id'], headers)
+        return self._status_body(b, body['request_id']), 200
 
     # ---------------------------------------------------------------- HTTP
     def handle(self, method, path, headers, raw):
@@ -251,6 +423,8 @@ class MockVPS:
                         return self._edge401()
                     code = {429: 'RATE_LIMITED', 503: 'CAPACITY_UNAVAILABLE', 500: 'INTERNAL_ERROR'}.get(st, 'INTERNAL_ERROR')
                     return self._error(code, None)
+            if route is not None and route.startswith('illustrations/') and '?' not in path:
+                return self.handle_image(method, route, headers, raw)
             if route not in ('status', 'claim', 'heartbeat', 'complete', 'fail') or '?' in path:
                 return 404, {'Content-Type': 'text/plain'}, b'not found'
             if method != 'POST':
@@ -270,7 +444,7 @@ class MockVPS:
                 return self._error('RATE_LIMITED', None)
             if len(raw) > 65000:
                 return self._error('REQUEST_TOO_LARGE', None)
-            if headers.get('X-CyberDat-Protocol') != '2.2':
+            if headers.get('X-CyberDat-Protocol') != '2.3':
                 return self._error('UNSUPPORTED_PROTOCOL', None)
             ctype = (headers.get('Content-Type') or '').lower().replace(' ', '')
             if ctype not in ('application/json', 'application/json;charset=utf-8'):
@@ -280,7 +454,7 @@ class MockVPS:
             except JSONRejected:
                 return self._error('INVALID_JSON', None)
             req_id = body.get('request_id') if isinstance(body, dict) and isinstance(body.get('request_id'), str) else None
-            if isinstance(body, dict) and body.get('protocol') != '2.2':
+            if isinstance(body, dict) and body.get('protocol') != '2.3':
                 return self._error('UNSUPPORTED_PROTOCOL', None)
             if not self.schemas.is_valid(route + '.schema.json#/$defs/request', body):
                 return self._error('INVALID_SCHEMA', None)
@@ -297,7 +471,7 @@ class MockVPS:
 
     def _headers(self):
         return {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
-                'X-Robots-Tag': 'noindex, nofollow', 'X-CyberDat-Protocol': '2.2'}
+                'X-Robots-Tag': 'noindex, nofollow', 'X-CyberDat-Protocol': '2.3'}
 
     def _edge401(self):
         self.log.append(('edge', 401, 'AUTH_REQUIRED'))
@@ -306,15 +480,15 @@ class MockVPS:
     def _error(self, code, req_id, extra=None):
         st = STATUS.get(code, 422)
         retry = 60 if code in ('RATE_LIMITED', 'CAPACITY_UNAVAILABLE', 'DATABASE_UNAVAILABLE') else None
-        body = {'schema': 'cyberdat-content-error/2.2', 'protocol': '2.2', 'request_id': req_id,
+        body = {'schema': 'cyberdat-content-error/2.3', 'protocol': '2.3', 'request_id': req_id,
                 'error': {'code': code, 'message': MESSAGES.get(code, 'Content validation failed.'),
                           'retryable': retry is not None, 'retry_after_seconds': retry, 'field': None, 'offset': None}}
         h = self._headers()
         if retry:
             h['Retry-After'] = str(retry)
         if code == 'UNSUPPORTED_PROTOCOL':
-            h['X-CyberDat-Supported-Protocols'] = '2.2'
-            h['X-CyberDat-Supported-Facts-Policies'] = 'c2-facts/6'
+            h['X-CyberDat-Supported-Protocols'] = '2.3'
+            h['X-CyberDat-Supported-Facts-Policies'] = 'c2-facts/7'
         h.update(extra or {})
         self.log.append(('error', st, code))
         return st, h, dumps_wire(body)
@@ -343,6 +517,7 @@ class MockVPS:
 
             do_POST = _go
             do_GET = _go
+            do_PUT = _go
 
             def log_message(self, *a):
                 pass

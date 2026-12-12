@@ -255,7 +255,7 @@ class StepFailures(unittest.TestCase):
 
 
 class N8nWorkflow(unittest.TestCase):
-    """The importable scenario only calls the local step API; it holds no secret and keeps the FLUX stub disabled."""
+    """The importable scenario only calls the local step API and holds no secret; illustrations run after complete."""
 
     def test_workflow_file(self):
         from pathlib import Path
@@ -268,14 +268,17 @@ class N8nWorkflow(unittest.TestCase):
             self.assertTrue(n['parameters']['url'].startswith('http://host.docker.internal:8765/v1/'))
             self.assertEqual(n['parameters']['authentication'], 'genericCredentialType')
             self.assertEqual(n['credentials']['httpHeaderAuth']['name'], 'C2 worker — локальный ключ')
-        self.assertTrue(by['Иллюстрация FLUX (заглушка)']['disabled'])
+        ill = '5c. Иллюстрации (FLUX 3 Klein)'
+        self.assertEqual(by[ill]['onError'], 'continueRegularOutput')        # pictures never block the draft message
+        self.assertEqual(by[ill]['parameters']['options']['timeout'], 1500000)
         self.assertFalse(wf['active'])
         c = wf['connections']
         self.assertEqual([x['node'] for x in c['Есть задание?']['main'][0]], ['3. Генерация (Ollama)'])
         self.assertEqual([x['node'] for x in c['Есть задание?']['main'][1]], ['Нет задания — стоп'])
-        self.assertEqual([x['node'] for x in c['Проверка пройдена?']['main'][0]], ['Иллюстрация FLUX (заглушка)'])
+        self.assertEqual([x['node'] for x in c['Проверка пройдена?']['main'][0]], ['5a. Отправить статью (complete)'])
         self.assertEqual([x['node'] for x in c['Проверка пройдена?']['main'][1]], ['5b. Сообщить об отказе (fail)'])
-        self.assertEqual([x['node'] for x in c['5a. Отправить статью (complete)']['main'][0]], ['6a. Уведомление в Telegram (готово)'])
+        self.assertEqual([x['node'] for x in c['5a. Отправить статью (complete)']['main'][0]], [ill])
+        self.assertEqual([x['node'] for x in c[ill]['main'][0]], ['6a. Уведомление в Telegram (готово)'])
         self.assertEqual([x['node'] for x in c['5b. Сообщить об отказе (fail)']['main'][0]], ['6b. Уведомление в Telegram (отказ)'])
         for n in ('6a. Уведомление в Telegram (готово)', '6b. Уведомление в Telegram (отказ)', '7. Уведомление об ошибке (Telegram)'):
             self.assertEqual(by[n]['onError'], 'continueRegularOutput')
@@ -605,8 +608,11 @@ class StepFormats(unittest.TestCase):
     def test_news_explained(self):
         g = self.run_cycle(Env())
         self.assertEqual(g['format'], 'news_explained')
-        self.assertEqual((g['attack_steps'], g['affected_rows']), (len(DOC['attack_steps']), len(DOC['affected_table'])))
-        self.assertGreater(g['attack_steps'], 0)
+        # the v2.3 example article has no researcher units: no attack steps (optional), literal vendor rows
+        self.assertNotIn('attack_steps', DOC)
+        self.assertEqual((g['attack_steps'], g['affected_rows']), (0, len(DOC['affected_table'])))
+        self.assertGreater(g['affected_rows'], 0)
+        self.assertEqual((g['why_it_matters'], g['related_cve']), (len(DOC['why_it_matters']), 1))
         self.assertTrue(text_free(g))
 
     def test_news_brief(self):

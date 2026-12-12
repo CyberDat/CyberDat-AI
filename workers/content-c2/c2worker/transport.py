@@ -6,8 +6,9 @@
 * one request at a time (lock), <= 20 requests/min client-side budget, 3 transport attempts x 20 s,
   429/503 obey Retry-After (also > 60 s), same body + request_id on retries
 * responses: size <= 256000, strict JSON, schema of the route, request_id echo, protocol header
-* status: the VPS must offer exactly protocol 2.2 / c2-facts/6 / c2-context/1 / document 3 / c2-caps/2; any other
-  tuple is answered like a 426 (UNSUPPORTED_PROTOCOL: the worker waits and claims nothing)
+* status: the VPS must offer exactly protocol 2.3 / c2-facts/7 / c2-context/2 (release c2-context/2@2026-12-12.1 and
+  its manifest SHA256) / document 4 / c2-caps/2 / c2-illustrations/1; any other tuple is answered like a 426
+  (UNSUPPORTED_PROTOCOL: the worker waits and claims nothing)
 """
 import base64
 import http.client
@@ -19,11 +20,21 @@ import urllib.error
 import urllib.request
 from collections import deque
 
-from . import CAPS_REVISION, CONTEXT_REVISION, DOCUMENT_REVISION, FACTS_POLICY, PROTOCOL
+from . import (CAPS_REVISION, CONTEXT_RELEASE_ID, CONTEXT_RELEASE_SHA256, CONTEXT_REVISION, DOCUMENT_REVISION, FACTS_POLICY,
+               ILLUSTRATIONS_POLICY, PROTOCOL)
 from .jsonutil import JSONRejected, dumps_wire, loads_strict
 
 PREFIX = '/wp-json/cyberdat-content/v2'
 ROUTES = ('status', 'claim', 'heartbeat', 'complete', 'fail')
+# ILLUSTRATIONS-v3.1: separate image phase, scope illustrations.upload, own per-route budgets (prepare <= 3/min,
+# upload <= 8/min, commit/status <= 12/min), one in-flight PUT, 32 KiB JSON bodies, 30 s network budget per upload
+IMAGE_ROUTES = {'illustrations/prepare': ('illustration-prepared.schema.json', (200, 201), 3),
+                'illustrations/commit': ('illustration-status.schema.json', (200,), 12),
+                'illustrations/status': ('illustration-status.schema.json', (200,), 12)}
+IMAGE_UPLOAD_PER_MINUTE = 8
+IMAGE_JSON_BODY = 32768
+IMAGE_UPLOAD_SECONDS = 30
+RENDITIONS = ('hero', 'social')
 STAGING_ORIGIN = 'https://staging.cyberdat.eu'
 MAX_BODY = 65000
 MAX_RESPONSE = 256000
@@ -59,7 +70,10 @@ def tuple_matches(value):
         return True   # left to the schema check
     return (value.get('protocol') == PROTOCOL and value.get('supported_protocols') == [PROTOCOL]
             and value.get('facts_policy') == FACTS_POLICY and value.get('context_revision') == CONTEXT_REVISION
-            and value.get('document_revision') == DOCUMENT_REVISION and value.get('caps_revision') == CAPS_REVISION)
+            and value.get('document_revision') == DOCUMENT_REVISION and value.get('caps_revision') == CAPS_REVISION
+            and value.get('context_release_id') == CONTEXT_RELEASE_ID
+            and value.get('context_release_sha256') == CONTEXT_RELEASE_SHA256
+            and value.get('illustrations_policy') == ILLUSTRATIONS_POLICY)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -100,6 +114,7 @@ class Transport:
         self.max_attempts = max_attempts
         self.rate = rate_per_minute
         self._sent = deque()
+        self._route_sent = {}
         self._lock = threading.Lock()
         handlers = [urllib.request.ProxyHandler({}), _NoRedirect()]
         if origin.startswith('https://'):
@@ -124,6 +139,16 @@ class Transport:
             return self._rate_gate()
         self._sent.append(self.monotonic())
 
+    def _route_gate(self, key, per_minute):
+        q = self._route_sent.setdefault(key, deque())
+        now = self.monotonic()
+        while q and now - q[0] >= 60:
+            q.popleft()
+        if len(q) >= per_minute:
+            self.sleep(60 - (now - q[0]) + 0.05)
+            return self._route_gate(key, per_minute)
+        q.append(self.monotonic())
+
     def call(self, route, body, budget_seconds=None):
         """POST body to the route. Returns the parsed, schema-valid response. Same body/request_id on every retry."""
         if route not in ROUTES:
@@ -131,19 +156,80 @@ class Transport:
         raw = dumps_wire(body)
         if len(raw) > MAX_BODY:
             raise ApiError(413, 'REQUEST_TOO_LARGE')
+        return self._send('POST', route, raw, 'application/json; charset=utf-8', {}, (200,),
+                          lambda headers, data: self._accept(route, body, headers, data), budget_seconds)
+
+    def image_call(self, route, body, batch_token=None, budget_seconds=None):
+        """POST an illustration command (prepare / commit / status). The batch token (commit, status) is sent only in
+        X-C2-Image-Batch-Token and never logged. Returns (http_status, schema-valid response)."""
+        if route not in IMAGE_ROUTES:
+            raise TransportError('ROUTE')
+        schema, ok, per_minute = IMAGE_ROUTES[route]
+        raw = dumps_wire(body)
+        if len(raw) > IMAGE_JSON_BODY:
+            raise ApiError(413, 'REQUEST_TOO_LARGE')
+        extra = {} if batch_token is None else {'X-C2-Image-Batch-Token': batch_token}
+        got = {}
+
+        def accept(headers, data):
+            value = self._accept_image(schema, headers, data)
+            if value.get('request_id') != body['request_id']:
+                raise TransportError('RESPONSE_REQUEST_ID')
+            return value
+        value = self._send('POST', route, raw, 'application/json; charset=utf-8', extra, ok, accept, budget_seconds,
+                           gate=(route, per_minute), status_out=got)
+        return got.get('status'), value
+
+    def image_put(self, batch_id, variant_id, rendition, data, mime, sha256_hex, batch_token):
+        """PUT one raw image file (Content-Length, X-Content-SHA256, X-C2-Image-Batch-Token). Returns (status, receipt)."""
+        if rendition not in RENDITIONS or mime not in ('image/png', 'image/webp'):
+            raise TransportError('ROUTE')
+        for part in (batch_id, variant_id):
+            if not re.fullmatch(r'[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}', part):
+                raise TransportError('ROUTE')
+        route = 'illustrations/blob/%s/%s/%s' % (batch_id, variant_id, rendition)
+        extra = {'X-Content-SHA256': sha256_hex, 'X-C2-Image-Batch-Token': batch_token, 'Content-Length': str(len(data))}
+        got = {}
+        value = self._send('PUT', route, data, mime, extra, (200, 201),
+                           lambda headers, body: self._accept_image('illustration-receipt.schema.json', headers, body),
+                           None, gate=('illustrations/upload', IMAGE_UPLOAD_PER_MINUTE), status_out=got,
+                           timeout=IMAGE_UPLOAD_SECONDS)
+        return got.get('status'), value
+
+    def _accept_image(self, schema, headers, data):
+        if len(data) > MAX_RESPONSE:
+            raise TransportError('RESPONSE_TOO_LARGE')
+        if headers.get('X-CyberDat-Protocol') != PROTOCOL:
+            raise TransportError('RESPONSE_PROTOCOL')
+        if not (headers.get('Content-Type') or '').lower().startswith('application/json'):
+            raise TransportError('RESPONSE_TYPE')
+        try:
+            value = loads_strict(data)
+        except JSONRejected:
+            raise TransportError('RESPONSE_JSON')
+        if not self.schemas.is_valid(schema, value):
+            raise TransportError('RESPONSE_SCHEMA')
+        return value
+
+    def _send(self, method, route, raw, content_type, extra_headers, ok_statuses, accept, budget_seconds, gate=None,
+              status_out=None, timeout=None):
         deadline = None if budget_seconds is None else self.monotonic() + budget_seconds
         with self._lock:
             last = 'TRANSPORT'
             for attempt in range(self.max_attempts):
                 self._rate_gate()
-                req = urllib.request.Request(self.origin + PREFIX + '/' + route, data=raw, method='POST', headers={
-                    'Content-Type': 'application/json; charset=utf-8', 'Accept': 'application/json',
+                if gate is not None:
+                    self._route_gate(*gate)
+                headers = {
+                    'Content-Type': content_type, 'Accept': 'application/json',
                     'Accept-Encoding': 'identity', 'X-CyberDat-Protocol': PROTOCOL,
                     'X-CyberDat-Worker-Id': self.worker_id, 'X-CyberDat-Key-Id': self.key_id,
                     'X-CyberDat-Worker-Token': self._token.reveal(), 'Authorization': self._basic,
-                    'User-Agent': 'cyberdat-c2-worker'})
+                    'User-Agent': 'cyberdat-c2-worker'}
+                headers.update(extra_headers)
+                req = urllib.request.Request(self.origin + PREFIX + '/' + route, data=raw, method=method, headers=headers)
                 try:
-                    with self.opener.open(req, timeout=self.timeout) as resp:
+                    with self.opener.open(req, timeout=timeout or self.timeout) as resp:
                         status, headers, data = resp.status, resp.headers, resp.read(MAX_RESPONSE + 1)
                 except urllib.error.HTTPError as e:
                     status, headers = e.code, e.headers
@@ -160,8 +246,10 @@ class Transport:
                     continue
                 if 300 <= status < 400:
                     raise TransportError('REDIRECT_REFUSED')
-                if status == 200:
-                    return self._accept(route, body, headers, data)
+                if status in ok_statuses:
+                    if status_out is not None:
+                        status_out['status'] = status
+                    return accept(headers, data)
                 code, retry_after = self._error(status, headers, data)
                 if status in (429, 503):
                     last = code

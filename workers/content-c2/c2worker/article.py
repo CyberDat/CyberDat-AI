@@ -1,11 +1,14 @@
-"""document/3 generation for protocol 2.2: frozen-support plan, deterministic assembly, local diagnostics, pipeline.
+"""document/4 generation for protocol 2.3: frozen-support plan, deterministic assembly, local diagnostics, pipeline.
 
 The model returns prose slots (prompts3). Everything else is built here by code from the frozen job:
-  key_facts (cve, status, product, fixed_in, cwe), affected_table (literal frozen rows), the Azure cloud template,
-  attributions (claim by source role from the support units each text names as its basis), source numbering,
-  [n] markers (end of each cited prose leaf, before the final punctuation), fact bindings with location_index.
+  key_facts (cve, status, product, fixed_in, cwe from CISA KEV / NVD atoms only), related_cve (the topic's primary CVE),
+  affected_table (literal frozen vendor rows, articles only), the Azure cloud template, attributions (claim by source
+  role from the support units each text names as its basis, c2-facts/7 authority incl. CERT and researcher),
+  source numbering, [n] markers (end of each cited prose leaf, before the final punctuation), fact bindings.
+Attack steps are written only from researcher support units (at least three); otherwise the article has none.
+why_it_matters comes from the frozen why_support units and the approved context (generic product consequence only).
 No text is repaired or invented by code: a field that fails a check goes back to the model in the verify call, and
-the final document is checked as a whole by document3 (validate.validate_result) before anything is submitted.
+the final document is checked as a whole by document4 (validate.validate_result) before anything is submitted.
 """
 import copy
 import datetime
@@ -13,19 +16,24 @@ import json
 import re
 import time
 
-from . import document3, facts, prompts, prompts3
+from . import document3, document4, facts, prompts, prompts3
 from .ollama import CallFailed
 from .validate import BACKUP, FALLBACK_FOR, PRIMARY
 
 STAGES = ('plan', 'draft', 'verify')
 GENERAL = ('about', 'why_it_matters', 'how_fixes_work')
-CITED = re.compile(r'^/(dek|tldr/\d+|what_happened/\d+|attack_steps/\d+/text|how_to_check/\d+/text|what_to_do/\d+/text|unknowns/\d+|about_product)$')
+CITED = re.compile(r'^/(dek|tldr/\d+|what_happened/\d+|why_it_matters/\d+|attack_steps/\d+/text|how_to_check/\d+/text|what_to_do/\d+/text|unknowns/\d+|about_product)$')
 LIMITS = {'/headline_hook': 110, '/dek': 700, '/key_facts/impact': 300, '/about_product': 1600}
-LIMIT_PATTERNS = [(re.compile(r'^/tldr/\d+$'), 450), (re.compile(r'^/what_happened/\d+$'), 1600),
+LIMIT_PATTERNS = [(re.compile(r'^/tldr/\d+$'), 450), (re.compile(r'^/what_happened/\d+$'), 1600), (re.compile(r'^/why_it_matters/\d+$'), 1600),
                   (re.compile(r'^/attack_steps/\d+/title$'), 100), (re.compile(r'^/attack_steps/\d+/text$'), 700),
                   (re.compile(r'^/how_to_check/\d+/text$'), 600), (re.compile(r'^/what_to_do/\d+/text$'), 600),
                   (re.compile(r'^/unknowns/\d+$'), 600), (re.compile(r'^/cover/(hook|scene_lines/\d+)$'), 40)]
 MARKER_ROOM = 12   # code adds up to a few [n] markers to a cited leaf
+# CONTRACT-v3.1 minimum lengths in code points (markers included; the model is asked for more)
+MIN_WHAT_HAPPENED_ARTICLE = 120
+MIN_WHY = {'news_explained': 100, 'news_brief': 60}
+IMPACT_ROLES = ('nvd', 'vendor_advisory', 'cert_advisory', 'researcher')
+CVE_ROLES = ('nvd', 'vendor_advisory', 'cisa_kev', 'cert_advisory', 'researcher')
 
 
 class PipelineFailed(Exception):
@@ -50,6 +58,14 @@ def limit_of(field):
     return None
 
 
+def min_of(plan, field):
+    if field.startswith('/what_happened/') and plan.explained:
+        return MIN_WHAT_HAPPENED_ARTICLE
+    if field.startswith('/why_it_matters/'):
+        return MIN_WHY[plan.brief['allowed_format']]
+    return None
+
+
 def action_claim(unit):
     t = facts.fold(unit['text'])
     return 'fix' if re.search(r'\b(update|upgrade|install|apply|patch|fixed|fix|release|run)\b', t) else 'workaround'
@@ -69,27 +85,33 @@ class Plan:
         self.sources = self.snap['sources']
         self.by_id = {s['id']: s for s in self.sources}
         self.explained = self.brief['allowed_format'] == 'news_explained'
-        self.context = next(s for s in self.sources if s['role'] == 'cyberdat_context')
-        self.fmap = self.context['context_provenance']['field_map']
+        self.topic = self.snap['topic']
+        self.context = next((s for s in self.sources if s['role'] == 'cyberdat_context'), None)
+        self.fmap = self.context['context_provenance']['field_map'] if self.context else {}
         self.kev = next((s for s in self.sources if s['role'] == 'cisa_kev'), None)
-        self.display_name = contexts.display_name(self.support['context_key'])
         sup = self.support
+        self.display_name = contexts.display_name(sup['context_key']) if sup['context_key'] else self.topic['product']
         self.cloud_absent = sup['context_key'] == document3.CLOUD_KEY and sup['cloud_action_state'] == document3.CLOUD_STATE
         self.paragraphs = min(3, len(sup['paragraph_support'])) if self.explained else 1
-        self.steps = list(sup['attack_step_support'])[:5] if self.explained else []
+        # attack detail needs original registered researcher evidence (c2-facts/7); 3-5 steps or none
+        research = [u for u in sup['attack_step_support'] if self.by_id[u['source_id']]['role'] == 'researcher']
+        self.steps = research[:5] if self.explained and len(research) >= 3 else []
         self.rows = list(sup['affected_rows'])[:10] if self.explained else []
+        self.why_units = [u for u in sup['why_support'] if self._why_claim(u) is not None][:4]
+        self.whys = 2 if (self.explained and len(self.why_units) + (1 if self.context else 0) >= 2) else 1
         self.checks = list(sup['how_to_check_support'])[:8 if self.explained else 3]
         self.actions = [] if self.cloud_absent else list(sup['action_support'])[:8 if self.explained else 3]
         self.omissions = list(sup['omissions'])[:5]
         self.cover_hints = list(sup['allowed_cover_hints'])
         self.numbers = {s['id']: i + 1 for i, s in enumerate(self.sources)}   # prompt view only; final numbers are dense
-        self.general = [f['id'] for f in self.context['fragments'] if self.fmap[f['id']] in GENERAL]
-        prim = [u for u in sup['paragraph_support'] if self.by_id[u['source_id']]['role'] in ('nvd', 'vendor_advisory')]
-        prim += [u for u in self.steps if self.by_id[u['source_id']]['role'] in ('nvd', 'vendor_advisory')]
+        self.general = [f['id'] for f in self.context['fragments'] if self.fmap[f['id']] in GENERAL] if self.context else []
+        prim = [u for u in sup['paragraph_support'] + sup['why_support'] if self.by_id[u['source_id']]['role'] in IMPACT_ROLES]
         self.impact_unit = prim[0] if prim else None
         self.units, self.basis = [], {}
         for i, u in enumerate(sup['paragraph_support'][:self.paragraphs] if self.explained else sup['paragraph_support'][:1]):
             self._unit('para%d' % (i + 1), 'paragraph', u, self._role_claim(u, i == 0), None)
+        for i, u in enumerate(self.why_units):
+            self._unit('why%d' % (i + 1), 'why_it_matters', u, self._why_claim(u), None)
         for u in self.steps:
             self._unit(u['id'], 'attack_step', u, 'attack_mechanism', u['id'], text=u['text'])
         for u in self.rows:
@@ -107,7 +129,7 @@ class Plan:
             self.basis[u['id']] = [{'claim': 'source_limit', 'source_id': sid, 'fragment_ids': [f['id'] for f in self.by_id[sid]['fragments']],
                                     'support_id': u['id']} for sid in u['sources_reviewed']]
         if self.general:
-            self.units.append({'key': 'context', 'what': 'owner-approved product notes (about, why_it_matters, how_fixes_work)',
+            self.units.append({'key': 'context', 'what': 'owner-approved product notes (about, why_it_matters, how_fixes_work): generic product importance only, never the impact of this flaw',
                                'source': self.numbers[self.context['id']]})
             self.basis['context'] = [{'claim': 'product_context', 'source_id': self.context['id'], 'fragment_ids': list(self.general), 'support_id': None}]
         if self.kev is not None:
@@ -119,14 +141,31 @@ class Plan:
 
     def _role_claim(self, unit, first):
         role = self.by_id[unit['source_id']]['role']
-        return {'cisa_kev': 'exploitation', 'nvd': 'impact' if first else 'vulnerability_description',
-                'vendor_advisory': 'impact' if first else 'vulnerability_description', 'other_official': 'cve_identity',
-                'cyberdat_context': 'product_context'}[role]
+        if role == 'cisa_kev':
+            return 'exploitation'
+        if role in IMPACT_ROLES:
+            return 'impact' if first else 'vulnerability_description'
+        if role == 'cyberdat_context':
+            return 'product_context'
+        # other_official may support only a source limit (c2-facts/7): bind it to an omission that reviewed it
+        om = next((o for o in self.support['omissions'] if unit['source_id'] in o['sources_reviewed']), None)
+        return 'source_limit' if om else None
+
+    def _why_claim(self, unit):
+        role = self.by_id[unit['source_id']]['role']
+        if role == 'cisa_kev':
+            return 'exploitation'
+        if role in IMPACT_ROLES:
+            return 'impact'
+        return None
 
     def _unit(self, key, what, unit, claim, support_id, **extra):
         view = {'key': key, 'what': what, 'source': self.numbers[unit['source_id']], 'fragments': list(unit['fragment_ids'])}
         view.update(extra)
         self.units.append(view)
+        if claim == 'source_limit' and support_id is None:
+            om = next(o for o in self.support['omissions'] if unit['source_id'] in o['sources_reviewed'])
+            support_id = om['id']
         if claim is not None:
             self.basis[key] = [{'claim': claim, 'source_id': unit['source_id'], 'fragment_ids': list(unit['fragment_ids']),
                                 'support_id': support_id}]
@@ -174,13 +213,22 @@ def slots_from(plan, lead, body):
     units = plan.support['paragraph_support']
     for i, p in enumerate(lead['what_happened'][:plan.paragraphs]):
         f = '/what_happened/%d' % i
-        own = [_attr(f, plan.basis['para%d' % (i + 1)][0])] if 'para%d' % (i + 1) in plan.basis else [
+        own = [_attr(f, plan.basis['para%d' % (i + 1)][0])] if plan.basis.get('para%d' % (i + 1)) else [
             _attr(f, {'claim': plan._role_claim(units[i], i == 0), 'source_id': units[i]['source_id'], 'fragment_ids': units[i]['fragment_ids'], 'support_id': None})]
         extra = [a for a in _basis_attrs(plan, f, p['basis']) if (a['source_id'], a['claim']) != (own[0]['source_id'], own[0]['claim'])]
         if i == 0 and own[0]['claim'] not in ('impact', 'exploitation') and not any(a['claim'] in ('impact', 'exploitation') for a in extra):
             extra += [_attr(f, a) for a in plan.default_basis() if a['claim'] in ('impact', 'exploitation')]
         slots[f] = [p['text'], own + extra]
-    if plan.explained:
+    whys = [k for k in plan.basis if k.startswith('why')]
+    for i, w in enumerate(lead.get('why_it_matters', [])[:plan.whys]):
+        f = '/why_it_matters/%d' % i
+        seeds = [_attr(f, a) for a in _basis_attrs(plan, f, w['basis'])]
+        # a why paragraph needs a frozen why unit (or the approved notes) as its basis
+        if not any(a['support_id'] is None and any(a['source_id'] == plan.basis[k][0]['source_id'] for k in whys) for a in seeds) \
+                and not any(a['source_id'] == (plan.context or {}).get('id') for a in seeds):
+            seeds += [_attr(f, plan.basis[k][0]) for k in whys[:1]] or [_attr(f, a) for a in plan.basis.get('context', [])]
+        slots[f] = [w['text'], seeds]
+    if plan.steps:
         got = {s['support_id']: s for s in body.get('attack_steps', [])}
         ordered = [got[u['id']] for u in plan.steps] if set(got) == {u['id'] for u in plan.steps} else body.get('attack_steps', [])
         for i, (u, s) in enumerate(zip(plan.steps, ordered)):
@@ -201,11 +249,21 @@ def slots_from(plan, lead, body):
     for i, (u, s) in enumerate(zip(plan.omissions, ordered)):
         f = '/unknowns/%d' % i
         slots[f] = [s['text'], [_attr(f, a) for a in plan.basis[u['id']]]]
-    slots['/about_product'] = [body['about_product'], [_attr('/about_product', a) for a in plan.basis.get('context', [])]]
+    slots['/about_product'] = [body['about_product'], [_attr('/about_product', a) for a in plan.basis.get('context', [])]
+                               or [_attr('/about_product', a) for a in product_basis(plan)]]
     slots['/cover/hook'] = [lead['cover']['hook'], _basis_attrs(plan, '/cover/hook', lead['cover']['basis'])]
     for i, line in enumerate(lead['cover']['scene_lines'][:5]):
         slots['/cover/scene_lines/%d' % i] = [line, _basis_attrs(plan, '/cover/scene_lines/%d' % i, lead['cover']['basis'])]
     return {'slots': slots, 'template_hint': lead['cover']['template_hint']}
+
+
+def product_basis(plan):
+    """Without approved context: about_product from a primary source that may support product_context."""
+    for role in ('vendor_advisory', 'nvd', 'researcher'):
+        src = next((s for s in plan.sources if s['role'] == role), None)
+        if src is not None:
+            return [{'claim': 'product_context', 'source_id': src['id'], 'fragment_ids': [f['id'] for f in src['fragments']], 'support_id': None}]
+    return []
 
 
 def _clean(text):
@@ -215,25 +273,29 @@ def _clean(text):
 def _fixed_parts(plan, scanner):
     """Code-built leaves: key_facts atoms, table cells, cloud template, status. [(field, text, [attributions])]."""
     snap, out = plan.snap, []
-    cve = plan.snap['scope']['target']['cve']
-    prefer = ('nvd', 'vendor_advisory', 'cisa_kev', 'other_official')
-    cve_fact = next((f for f in snap['fact_ledger'] if f['kind'] == 'cve' and f['canonical'] == cve), None)
-    if cve_fact is not None:
-        locs = sorted(cve_fact['locations'], key=lambda l: prefer.index(plan.by_id[l['source_id']]['role']) if plan.by_id[l['source_id']]['role'] in prefer else 9)
-        loc = locs[0]
+    cve = plan.topic['primary_cve']
+
+    def cve_attr(field, value):
+        fact = next((f for f in snap['fact_ledger'] if f['kind'] == 'cve' and f['canonical'] == value), None)
+        locs = [l for l in (fact['locations'] if fact else []) if plan.by_id[l['source_id']]['role'] in CVE_ROLES]
+        if not locs:
+            return []
+        loc = sorted(locs, key=lambda l: CVE_ROLES.index(plan.by_id[l['source_id']]['role']))[0]
         frag = document3.fragment_of(snap, loc)[1]['id']
-        out.append(('/key_facts/cve', cve, [_attr('/key_facts/cve', {'claim': 'cve_identity', 'source_id': loc['source_id'], 'fragment_ids': [frag]})]))
-    else:
-        out.append(('/key_facts/cve', cve, []))
+        return [_attr(field, {'claim': 'cve_identity', 'source_id': loc['source_id'], 'fragment_ids': [frag]})]
+    if cve is not None:
+        out.append(('/key_facts/cve', cve, cve_attr('/key_facts/cve', cve)))
+    for i, rc in enumerate(related_cves(plan)):
+        out.append(('/related_cve/%d' % i, rc, cve_attr('/related_cve/%d' % i, rc)))
     out.append(('/key_facts/product', plan.display_name, []))   # attributed from its binding location (product_context)
     if plan.rows or plan.support['affected_rows']:
         for i, fixed in enumerate(document3.expected_fixed_in(plan.support) or []):
             row = next(r for r in plan.support['affected_rows'] if r['fixed'] == fixed)
             out.append(('/key_facts/fixed_in/%d' % i, fixed, [_attr('/key_facts/fixed_in/%d' % i, {'claim': 'fix', 'source_id': row['source_id'],
                                                                                                  'fragment_ids': row['fragment_ids'], 'support_id': row['id']})]))
-    for i, cwe in enumerate(document3.expected_cwes(snap)):
+    for i, cwe in enumerate(document4.expected_cwes(snap)):
         fact = next(f for f in snap['fact_ledger'] if f['kind'] == 'cwe' and f['canonical'] == cwe)
-        loc = next(l for l in fact['locations'] if plan.by_id[l['source_id']]['role'] in ('nvd', 'vendor_advisory'))
+        loc = next(l for l in fact['locations'] if plan.by_id[l['source_id']]['role'] in document4.CWE_ROLES)
         out.append(('/key_facts/cwe/%d' % i, cwe, [_attr('/key_facts/cwe/%d' % i, {'claim': 'cwe_identity', 'source_id': loc['source_id'],
                                                                                     'fragment_ids': [document3.fragment_of(snap, loc)[1]['id']]})]))
     for i, row in enumerate(plan.rows):
@@ -250,31 +312,40 @@ def _fixed_parts(plan, scanner):
     return out
 
 
+def related_cves(plan):
+    """related_cve: exactly the primary CVE for a CVE topic; none otherwise (no unscoped CVE from a roundup)."""
+    return [plan.topic['primary_cve']] if plan.topic['kind'] == 'cve' and plan.topic['primary_cve'] else []
+
+
 def _claim_for(plan, field, fact_kind, src, frag_id):
+    """The claim with which a source may support a located fact in a field (c2-facts/7 authority), or None."""
     role = src['role']
     if role == 'cyberdat_context':
         if fact_kind in ('version', 'cve', 'cwe'):
             return None
         cf = plan.fmap[frag_id]
         for claim in ('product_context', 'how_to_check'):
-            if document3.context_scope_ok(field, claim, cf):
+            if document4.role_allowed(role, claim, field) and document4.context_scope_ok(field, claim, cf):
                 return claim
         return None
     if fact_kind == 'cve':
-        return 'cve_identity'
-    if fact_kind == 'cwe':
-        return 'cwe_identity' if role in ('nvd', 'vendor_advisory') else None
-    if role == 'cisa_kev':
-        return 'exploitation'
-    if role == 'other_official':
-        return 'cve_identity'
-    if fact_kind == 'version':
-        if role == 'vendor_advisory':
-            return 'fix' if field.startswith(('/what_to_do/', '/key_facts/fixed_in')) else 'affected_versions'
-        return 'vulnerability_description'
-    if fact_kind == 'name':
-        return 'product_context'
-    return 'vulnerability_description'
+        claim = 'cve_identity'
+    elif fact_kind == 'cwe':
+        claim = 'cwe_identity'
+    elif role == 'cisa_kev':
+        claim = 'exploitation'
+    elif role == 'other_official':
+        claim = 'source_limit'
+    elif fact_kind == 'version':
+        claim = ('fix' if field.startswith(('/what_to_do/', '/key_facts/fixed_in')) else 'affected_versions') \
+            if role == 'vendor_advisory' else 'vulnerability_description'
+    elif fact_kind == 'name':
+        claim = 'product_context' if role in ('vendor_advisory', 'researcher', 'nvd') else 'vulnerability_description'
+    else:
+        claim = 'vulnerability_description'
+    if claim == 'source_limit':
+        return None   # needs an omission support id; never added implicitly
+    return claim if document4.role_allowed(role, claim, field) else None
 
 
 def _location_ok(plan, field, text, fact, loc, attrs):
@@ -287,15 +358,16 @@ def _location_ok(plan, field, text, fact, loc, attrs):
         template = (field.startswith('/what_to_do/') and text == document3.CLOUD_TEXT and plan.cloud_absent
                     and fact['kind'] == 'name' and fact['canonical'] == facts.canonical('name', 'Microsoft'))
         cf = plan.fmap[frag['id']]
-        return template or any(document3.context_scope_ok(field, a['claim'], cf) for a in attrs)
+        return template or any(document4.role_allowed('cyberdat_context', a['claim'], field)
+                               and document4.context_scope_ok(field, a['claim'], cf) for a in attrs)
     return True
 
 
 def _role_rank(plan, attrs, loc, kind):
     """Prefer a source this field already cites; then the primary records; names also from the product notes."""
     role = plan.by_id[loc['source_id']]['role']
-    order = (['nvd', 'vendor_advisory', 'cyberdat_context', 'cisa_kev', 'other_official'] if kind == 'name'
-             else ['nvd', 'vendor_advisory', 'cisa_kev', 'other_official', 'cyberdat_context'])
+    order = (['nvd', 'vendor_advisory', 'researcher', 'cert_advisory', 'cyberdat_context', 'cisa_kev', 'other_official'] if kind == 'name'
+             else ['nvd', 'vendor_advisory', 'cisa_kev', 'cert_advisory', 'researcher', 'other_official', 'cyberdat_context'])
     return (0 if any(a['source_id'] == loc['source_id'] for a in attrs) else 1, order.index(role) if role in order else 9)
 
 
@@ -345,7 +417,7 @@ def insert_markers(text, numbers):
 
 
 def assemble(plan, scanner, parts):
-    """The complete document/3 from prose slots + code-built parts. Returns (doc, problems{field: [...]})."""
+    """The complete document/4 from prose slots + code-built parts. Returns (doc, problems{field: [...]})."""
     leaves = []
     for field, (text, seeds) in parts['slots'].items():
         leaves.append((field, _clean(text), [dict(a) for a in seeds]))
@@ -420,11 +492,12 @@ def _set(doc, field, value):
 
 def build_doc(plan, texts, template_hint, sources, bindings, attributions):
     snap = plan.snap
-    doc = {'schema': 'cyberdat-content-document/3', 'format': plan.brief['allowed_format']}
+    doc = {'schema': 'cyberdat-content-document/4', 'format': plan.brief['allowed_format']}
     for field, text in texts.items():
         _set(doc, field, text)
     kf = doc.setdefault('key_facts', {})
-    kf['status'] = document3.expected_status(snap)
+    kf['status'] = document4.expected_status(snap)
+    kf.setdefault('cve', None)
     kf.setdefault('impact', None)
     kf.setdefault('fixed_in', None)
     kf.setdefault('cwe', [])
@@ -445,11 +518,13 @@ def build_doc(plan, texts, template_hint, sources, bindings, attributions):
         doc['what_to_do'] = [{'kind': 'action', 'support_id': u['id'], 'text': doc['what_to_do'][i]['text']}
                              for i, u in enumerate(plan.actions) if i < len(doc.get('what_to_do', []))]
     doc['cover'] = {'hook': doc['cover']['hook'], 'scene_lines': doc['cover']['scene_lines'], 'template_hint': template_hint}
+    doc.setdefault('related_cve', [])
     doc['sources'] = [{'number': s['number'], 'source_id': s['source_id'], 'fragment_ids': s['fragment_ids']} for s in sources]
     doc['fact_bindings'] = bindings
     doc['attributions'] = attributions
-    order = ['schema', 'format', 'headline_hook', 'dek', 'tldr', 'key_facts', 'what_happened', 'attack_steps', 'affected_table',
-             'how_to_check', 'what_to_do', 'unknowns', 'about_product', 'sources', 'cover', 'fact_bindings', 'attributions']
+    order = ['schema', 'format', 'headline_hook', 'dek', 'tldr', 'key_facts', 'why_it_matters', 'what_happened', 'attack_steps',
+             'affected_table', 'how_to_check', 'what_to_do', 'unknowns', 'about_product', 'related_cve', 'sources', 'cover',
+             'fact_bindings', 'attributions']
     return {k: doc[k] for k in order if k in doc}
 
 
@@ -472,6 +547,7 @@ _HINT = {
     'FIELD_TEXT_INVALID': 'is empty or contains markup, brackets or invisible characters',
     'CITATION_SYNTAX': 'contains square brackets; remove them (citations are added by code)',
     'TOO_LONG': 'is longer than its limit; shorten it',
+    'TOO_SHORT': 'is shorter than the minimum; add the supported detail from the evidence named in its basis (no padding, no repetition, no speculation)',
 }
 
 
@@ -534,12 +610,15 @@ def version_role_findings(plan, field, text):
 def diagnose(plan, scanner, doc, problems):
     """All findings of an assembled document, per field: [(field, message)]. Local only (verify prompt, local log)."""
     out = []
-    leaves = dict(document3.display_leaves(doc))
+    leaves = dict(document4.leaves(doc))
     for field, text in leaves.items():
         plain = re.sub(r' ?(\[[0-9]+\])+(?=[.!?]?$)', '', text)
         n = limit_of(field)
         if n is not None and len(text) > n:
             out.append((field, '%s (%d of %d characters)' % (_HINT['TOO_LONG'], len(text), n)))
+        lo = min_of(plan, field)
+        if lo is not None and len(text) < lo:
+            out.append((field, '%s (%d of at least %d characters; write at least %d)' % (_HINT['TOO_SHORT'], len(text), lo, lo + 40)))
         if not plain.strip() or '\n' in plain or document3.ACTIVE.search(plain):
             out.append((field, _HINT['FIELD_TEXT_INVALID']))
         if '[' in plain or ']' in plain:
@@ -744,7 +823,7 @@ def scope_finding(plan, field, text, excerpt, kind):
 
 
 def plain_fields(doc, editable):
-    leaves = dict(document3.display_leaves(doc))
+    leaves = dict(document4.leaves(doc))
     return {f: re.sub(r' ?(\[[0-9]+\])+(?=[.!?]?$)', '', leaves[f]) for f in editable if f in leaves}
 
 
@@ -760,7 +839,7 @@ def apply_fixes(parts, fixes, editable):
     return out
 
 
-LEAD = re.compile(r'^/(headline_hook|dek|tldr/|key_facts/impact|what_happened/|cover/)')
+LEAD = re.compile(r'^/(headline_hook|dek|tldr/|key_facts/impact|what_happened/|why_it_matters/|cover/)')
 
 
 def lead_findings(plan, scanner, lead):
@@ -807,8 +886,8 @@ def _shape(stage, value, plan, editable):
         return False
     try:
         if stage == 'plan':
-            items = [value['headline_hook'], value['dek']] + list(value['tldr']) + list(value['what_happened'])
-            ok = len(value['tldr']) == 3 and len(value['what_happened']) == plan.paragraphs
+            items = [value['headline_hook'], value['dek']] + list(value['tldr']) + list(value['what_happened']) + list(value['why_it_matters'])
+            ok = len(value['tldr']) == 3 and len(value['what_happened']) == plan.paragraphs and 1 <= len(value['why_it_matters']) <= plan.whys
             ok = ok and all(isinstance(i['text'], str) and i['text'].strip() and all(k in plan.basis for k in i['basis']) for i in items)
             c = value['cover']
             ok = ok and isinstance(c['hook'], str) and c['hook'].strip() and 1 <= len(c['scene_lines']) <= 5 \
@@ -819,7 +898,7 @@ def _shape(stage, value, plan, editable):
         if stage == 'draft':
             ok = isinstance(value['about_product'], str) and value['about_product'].strip()
             ok = ok and isinstance(value.get('lead_fixes', []), list)
-            if plan.explained:
+            if plan.steps:
                 ok = ok and len(value['attack_steps']) == len(plan.steps) and all(
                     s['title'].strip() and s['text'].strip() for s in value['attack_steps'])
             for name, units in (('how_to_check', plan.checks), ('what_to_do', plan.actions), ('unknowns', plan.omissions)):
@@ -965,9 +1044,9 @@ class Pipeline:
         # field already had an advisory finding), then the document is checked again; at most once per field.
         while True:
             try:
-                document3.check(doc, plan.snap, self.scanner, self.contexts)
+                document4.check(doc, plan.snap, self.scanner, self.contexts)
                 rejected = None
-            except document3.Rejected as e:
+            except document4.Rejected as e:
                 rejected = e
             f = rejected.field if rejected is not None else None
             if f is None or f in reverted or f not in fixed['slots'] or fixed['slots'][f][0] == parts['slots'][f][0]:

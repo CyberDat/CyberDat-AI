@@ -1,9 +1,9 @@
 """Local draft 2020-12 schema registry with asserted formats. No $ref is ever fetched from the network.
 
 The contract files are read from the repository (schemas/content-agent-c2) and must be byte-identical (after CRLF->LF)
-to the contract commit pinned in contract-pin.json (all files: 2.1 root, v2.2/ and contexts/); otherwise the worker
-refuses to start. The worker speaks only protocol 2.2 (revision='2.2', the default). revision='2.1' loads the immutable
-historical root schemas for the old contract vectors only; it is never used on the wire.
+to the contract commit pinned in contract-pin.json (all files: 2.1 root, v2.2/, contexts/ and v2.3/); otherwise the
+worker refuses to start. The worker speaks only protocol 2.3 (revision='2.3', the default). revision='2.2' and '2.1'
+load the immutable historical schemas for the old contract vectors only; they are never used on the wire.
 """
 import datetime
 import hashlib
@@ -18,7 +18,7 @@ from referencing.jsonschema import DRAFT202012
 
 PIN = json.loads(Path(__file__).with_name('contract-pin.json').read_text(encoding='utf-8'))
 BASE_ROOT = 'https://cyberdat.eu/schemas/content-agent-c2/'
-BASES = {'2.1': BASE_ROOT, '2.2': BASE_ROOT + 'v2.2/'}
+BASES = {'2.1': BASE_ROOT, '2.2': BASE_ROOT + 'v2.2/', '2.3': BASE_ROOT + 'v2.3/'}
 
 
 class ContractMismatch(Exception):
@@ -86,13 +86,13 @@ def _uuid(value):
 class Schemas:
     """root: schemas/content-agent-c2 (pinned contract root). dir: the schema directory of `revision`."""
 
-    def __init__(self, schema_dir=None, check_pin=True, revision='2.2'):
+    def __init__(self, schema_dir=None, check_pin=True, revision='2.3'):
         self.root = Path(schema_dir or default_schema_dir())
         if check_pin:
             verify_pin(self.root)
         self.revision = revision
         self.base = BASES[revision]
-        self.dir = self.root / 'v2.2' if revision == '2.2' else self.root
+        self.dir = self.root / ('v' + revision) if revision in ('2.2', '2.3') else self.root
         self.docs = {}
         resources = []
         for p in sorted(self.dir.glob('*.schema.json')):

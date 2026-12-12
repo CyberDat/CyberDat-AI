@@ -217,7 +217,7 @@ def job_facts(job):
     return {'cve': [shown(f) for f in main], 'vendor': chosen['vendor'], 'product': chosen['product']}
 
 
-def draft_message(job_id, version, title, facts, model, duration_ms, url):
+def draft_message(job_id, version, title, facts, model, duration_ms, url, illustrations=None):
     def j(xs):
         return ', '.join(xs) if xs else '—'
     fmt = {'news_explained': 'новость с объяснением', 'news_brief': 'краткая новость'}.get(facts.get('format'))
@@ -229,9 +229,19 @@ def draft_message(job_id, version, title, facts, model, duration_ms, url):
         + (['Ссылки без текста (не прочитаны): %d' % links] if links else []) + [
         'Проверка фактов: PASS',
         'Модель: %s · генерация %.0f с' % (clean(model or '—', 40), (duration_ms or 0) / 1000),
-        'Задание #%s · версия %s' % (job_id, version if version is not None else '—'),
+        'Задание #%s · версия %s' % (job_id, version if version is not None else '—')]
+        + ([illustrations_line(illustrations)] if illustrations else []) + [
         'Черновик в админке (задание #%s): %s' % (job_id, url),
         'Утверждение — только в админке WordPress.'])
+
+
+def illustrations_line(ill):
+    """Counts and state only: never a scene, prompt or file name."""
+    if ill.get('state') == 'ready':
+        return 'Иллюстрации: %d варианта загружены (выбор и утверждение — редактор)' % int(ill.get('variants') or 0)
+    if ill.get('state') == 'not_drawn':
+        return 'Иллюстрации: не нарисованы (%s); повтор — шаг illustrate' % clean(ill.get('code') or '—', 40)
+    return 'Иллюстрации: не загружены (%s), файлы сохранены на ПК worker' % clean(ill.get('code') or '—', 40)
 
 
 def failure_message(job_id, code, stage, disposition, url):

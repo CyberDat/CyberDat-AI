@@ -16,25 +16,27 @@ sys.path.insert(0, str(ROOT))
 
 from c2mock.server import MockVPS  # noqa: E402
 from c2worker import facts, storage  # noqa: E402
-from c2worker.contexts import Contexts  # noqa: E402
+from c2worker.contexts import Contexts, ContextsV1  # noqa: E402
 from c2worker.ollama import CallFailed  # noqa: E402
 from c2worker.schemas import Schemas  # noqa: E402
 from c2worker.transport import Transport  # noqa: E402
 from c2worker.vault import Secret  # noqa: E402
 from c2worker.worker import Worker  # noqa: E402
 
-SCHEMAS = Schemas()                       # protocol 2.2 (document/3)
+SCHEMAS = Schemas()                       # protocol 2.3 (document/4): the wire protocol
+SCHEMAS22 = Schemas(revision='2.2')       # historical 2.2 / document 3 vectors
 SCHEMAS21 = Schemas(revision='2.1')       # historical 2.1 vectors
 CAPS = facts.load_caps(SCHEMAS.root)
 SCANNER = facts.Scanner(CAPS)
-CONTEXTS = Contexts(SCHEMAS.root)
-# The contract's v2.2 cycles as published (synthetic context release identifier: refused by the worker runtime) and the
-# same cycles moved onto the owner-approved release (contract_examples.approve) for every worker test.
-from contract_examples import approve  # noqa: E402
-CYCLE_CONTRACT = json.loads(Path(SCHEMAS.dir, 'example.explained-cycle.json').read_text(encoding='utf-8'))
-BRIEF_CYCLE_CONTRACT = json.loads(Path(SCHEMAS.dir, 'example.brief-cycle.json').read_text(encoding='utf-8'))
-CYCLE = approve(CYCLE_CONTRACT)
-BRIEF_CYCLE = approve(BRIEF_CYCLE_CONTRACT)
+CONTEXTS = Contexts(SCHEMAS.root)         # c2-context/2 release c2-context/2@2026-12-12.1
+CONTEXTS22 = ContextsV1(SCHEMAS.root)     # historical c2-context/1 (release bf540272)
+# The contract's v2.3 cycles (approved release c2-context/2@2026-12-12.1) drive every worker test.
+CYCLE = json.loads(Path(SCHEMAS.dir, 'example.explained-cycle.json').read_text(encoding='utf-8'))
+BRIEF_CYCLE = json.loads(Path(SCHEMAS.dir, 'example.brief-cycle.json').read_text(encoding='utf-8'))
+CYCLE_CONTRACT, BRIEF_CYCLE_CONTRACT = CYCLE, BRIEF_CYCLE
+# historical 2.2 cycles (corrected to the approved c2-context/1 release bf540272 in contract 6398b73)
+CYCLE22 = json.loads(Path(SCHEMAS22.dir, 'example.explained-cycle.json').read_text(encoding='utf-8'))
+BRIEF_CYCLE22 = json.loads(Path(SCHEMAS22.dir, 'example.brief-cycle.json').read_text(encoding='utf-8'))
 CYCLE21 = json.loads(Path(SCHEMAS21.dir, 'examples.cycle.json').read_text(encoding='utf-8'))
 WINDOWS = os.name == 'nt'
 MARK = re.compile(r' ?(\[[0-9]+\])+')
@@ -80,7 +82,7 @@ def stage_of(schema):
 
 
 class FakeOllama:
-    """Deterministic stand-in for loopback Ollama (document/3 stages). It answers with the texts of the contract's
+    """Deterministic stand-in for loopback Ollama (document/4 stages). It answers with the texts of the contract's
     example document (markers removed), so the worker's own assembly + checks run on real contract data.
     verify_text: {field: text} replacements returned by the verify call. Digests equal the fixture's synthetic pins."""
 
@@ -136,10 +138,14 @@ class FakeOllama:
         d = self.doc
         keys = props['headline_hook']['properties']['basis']['items']['enum']
         para = [k for k in keys if k.startswith('para')]
+        whys = [k for k in keys if k.startswith('why')] or (['context'] if 'context' in keys else [])
         b = [para[0]] if para else [keys[0]]
+        n_why = props['why_it_matters']['maxItems']
         v = {'headline_hook': {'text': plain(d['headline_hook']), 'basis': b}, 'dek': {'text': plain(d['dek']), 'basis': b},
              'tldr': [{'text': plain(t), 'basis': b} for t in d['tldr']],
-             'what_happened': [{'text': plain(t), 'basis': [para[i]] if i < len(para) else b} for i, t in enumerate(d['what_happened'])],
+             'what_happened': [{'text': plain(t), 'basis': ([para[i]] + para[1:2] * (i == 0)) if i < len(para) else b}
+                               for i, t in enumerate(d['what_happened'])],
+             'why_it_matters': [{'text': plain(t), 'basis': whys[:1] or b} for t in d.get('why_it_matters', [])[:n_why]],
              'cover': dict(d['cover'], basis=b)}
         if 'impact' in props:
             v['impact'] = d['key_facts']['impact']

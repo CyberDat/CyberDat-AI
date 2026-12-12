@@ -1,13 +1,14 @@
 # Content Agent C2 worker (PC side)
 
-Implements the PC part of `docs/content-agent-c2/WORK-SPLIT-v3.md` against contract commit
-`bf540272c1c20e094d8923f37c9ec7536e9f833b`: protocol 2.2, document 3 (`ARTICLE-v3.md`), facts policy c2-facts/6, caps
-c2-caps/2, approved product context c2-context/1, style c2-style/1, prompts c2-prompts/1 (text revision 7). The worker
-negotiates exactly this tuple before any claim: a VPS that offers another protocol, facts policy, context, document or caps
-revision (also a VPS that offers 2.1 and 2.2 together) is treated as 426 `UNSUPPORTED_PROTOCOL`, nothing is claimed and
-`serve` keeps running and prints `WAITING`. Historical 2.1 jobs/results keep their own schemas and validators
-(`validate_job_21`, `validate_result_21`, `Schemas(revision='2.1')`) and are regression-tested; the worker never sends a
-document 3 result for a 2.1 lease.
+Implements the PC part of `docs/content-agent-c2/WORK-SPLIT-v31.md` against contract commit
+`6398b7398e3a095f064416af6c8595d5541439b8` (v3.1): protocol 2.3, document 4, facts policy c2-facts/7, caps c2-caps/2,
+product context c2-context/2 pinned by its release id `c2-context/2@2026-12-12.1` and release SHA256 (JCS of
+`contexts/release.json`), style c2-style/2, article support c2-article-support/2, admission c2-admission/1, source domains
+c2-source-domains/1, illustrations c2-illustrations/1 with alt list c2-alt/1, prompts c2-prompts/2 (text revision 8). The
+worker negotiates exactly this tuple (including the release id/sha and the illustrations policy) before any claim: any
+other offer is treated as 426 `UNSUPPORTED_PROTOCOL`, nothing is claimed and `serve` keeps running and prints `WAITING`.
+The previous 2.2 / document 3 code (`validate_job_22`, `ContextsV1`, release bf540272) and the historical 2.1 code stay
+regression-tested; the worker never sends a document of another revision than the lease's.
 The vendor host allowlist and the Microsoft JSON adapter are VPS enrichment (per-environment configuration); the worker does
 not fetch anything and does not re-apply the host list (the contract's own explained cycle uses `example.invalid`).
 Not connected to any VPS. The staging profile exists but needs owner-provisioned credentials (below).
@@ -17,12 +18,14 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | Path | Purpose |
 |---|---|
 | `c2worker/jsonutil.py` | strict JSON (no BOM, duplicate names, NaN, surrogates, depth > 32), RFC 8785 JCS, hashes |
-| `c2worker/schemas.py` | local draft 2020-12 registry, asserted formats; the 2.1 root files, the v2.2 schemas and the approved context records are pinned byte-exactly (LF) to the contract commit (`contract-pin.json`, 50 files) |
-| `c2worker/contexts.py` | c2-context/1: registry, annotations and records of the approved product notes; verifies the frozen context source (raw and JCS hashes, release commit = exactly the owner-approved release bf540272 (the pinned contract commit, the same as the VPS; the contract examples' synthetic identifier is refused), fragment texts, field map, name-fact locations) |
-| `c2worker/document3.py` | independent document 3 validator in the contract's check order and codes (structure, citations [n], key facts, literal version table, roles and context scope of every attribution, c2-facts/6 bindings, style) |
-| `c2worker/article.py`, `prompts3.py` | document 3 generation: plan (lead) -> draft (body + lead fixes) -> verify (fixes), on one model; code builds key facts, the version table, source numbers, [n] markers, attributions and bindings; per-field findings with concrete causes; a verify replacement that adds a finding is reverted; the final document is checked whole |
+| `c2worker/schemas.py` | local draft 2020-12 registry, asserted formats; the 2.1 root files, the v2.2 and v2.3 schemas and the context records are pinned byte-exactly (LF) to the contract commit (`contract-pin.json`, 94 files, plus the context release id/sha) |
+| `c2worker/contexts.py` | c2-context/2 (`Contexts`): release.json JCS hash = the pinned release sha, registry / annotations / record hashes, then per snapshot the reference order (release id/sha, record, provenance, product alias, field map, fragments, name annotations); `SourceRegistry` (c2-source-domains/1); `ContextsV1` keeps c2-context/1 for 2.2 |
+| `c2worker/document4.py` | document 4 validator: `contract_check` in the reference order and codes (format gate, editor review, target, KEV/NVD CWEs, related CVEs, independent reports, support, attribution roles incl. CERT and researcher, leaves incl. why_it_matters, literal rows) + `worker_check` (stricter worker rules) |
+| `c2worker/policy31.py` | c2-admission/1 decision (worker refuses an inconsistent frozen admission), c2-source-domains/1 URL entries, illustration upload lifecycle |
+| `c2worker/document3.py` | document 3 validator (2.2 legacy) |
+| `c2worker/article.py`, `prompts3.py` | document 4 generation (why_it_matters, CWEs in key facts, related CVEs, minimum section lengths, CERT / researcher attribution roles; earlier: document 3): plan (lead) -> draft (body + lead fixes) -> verify (fixes), on one model; code builds key facts, the version table, source numbers, [n] markers, attributions and bindings; per-field findings with concrete causes; a verify replacement that adds a finding is reverted; the final document is checked whole |
 | `c2worker/facts.py` | c2-facts/5 scanner (Unicode 15.1; list prefixes `- `, `* `, `N. ` are syntax, replaced by a same-length sentinel before the NFC comparison copy with code-point map; ASCII folding; longest ledger alias first, no glued names, then chains, caps, markers); builds fact bindings |
-| `c2worker/validate.py` | 2.2 job/result checks (support units, context, document 3, provenance, credentials) and the historical 2.1 job checks (hashes, ledger re-verification, fragment-only ledger, reference links, brief target = scope target, gate) and result checks (model policy, provenance, credentials, facts, references, format and sections of the brief, attributions) |
+| `c2worker/validate.py` | 2.3 job/result checks (sections, context v2 + key, CWEs, support v2, retrieval URLs, admission, document 4); 2.2 job/result checks (support units, context, document 3, provenance, credentials) and the historical 2.1 job checks (hashes, ledger re-verification, fragment-only ledger, reference links, brief target = scope target, gate) and result checks (model policy, provenance, credentials, facts, references, format and sections of the brief, attributions) |
 | `c2worker/attribution.py` | v2.1 claim attribution built by code: exploitation -> CISA KEV, affected versions / fix / workaround -> received vendor bulletin, description -> NVD or bulletin; every entry cites a passage that states its claim (the same lexical explicit-passage test as the VPS, "locator text"; a KEV record without such a passage supports no exploitation sentence); news_explained needs what_happened / who_is_affected / what_to_do entries; a lexical guard (not semantic entailment), failures are `EVIDENCE_INSUFFICIENT` on the wire |
 | `c2worker/transport.py` | outbound HTTPS client for the five routes: exact origin, no proxy/redirect, TLS >= 1.2, retries, 429/503 Retry-After, 20/min |
 | `c2worker/ollama.py` | loopback-only Ollama (127.0.0.1:11434), structured JSON via `format`, no pull, one model in VRAM |
@@ -30,12 +33,18 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `c2worker/pipeline.py` | plan -> draft -> verify, at most one fallback restart on the backup, provenance per call |
 | `c2worker/worker.py` | status/claim loop, heartbeat thread (45 s), pause/drain, spool replay, failure handling; job phases (begin, check, generate, local checks, finish) shared by both modes |
 | `c2worker/telegram.py` | outbound-only Telegram Bot API (sendMessage; one getUpdates for the chat id); token from the vault, never logged |
-| `c2worker/stepapi.py` | step mode for n8n: local HTTP API on 127.0.0.1 (status, claim, generate, verify, submit, fail) over the same phases; state in the spool |
+| `c2worker/stepapi.py` | step mode for n8n: local HTTP API on 127.0.0.1 (status, claim, generate, verify, submit, fail, illustrate, notify) over the same phases; state in the spool |
+| `c2worker/illustrate.py` | c2-illustrations/1 drawing: Gemma writes 3-4 scenes (private label, FLUX subject, alt from c2-alt/1, screens flag; digits, quotes, CVE ids and names refused -> STYLE.md fallbacks), STYLE.md prefix (cyber or ai_news palette, chroma-key sentence for screens), Gemma unloaded -> ComfyUI -> Gemma warmed again |
+| `c2worker/comfy.py` | ComfyUI client, 127.0.0.1 only, no proxy: FLUX 3 Image Klein graph (STYLE.md section 2), starts the portable install with `--listen 127.0.0.1` and stops only its own process |
+| `c2worker/montage.py` | screens per STYLE.md section 3: chroma-key panels found, at most 4, harmless code-rendered output (RFC 5737 addresses), glass finish; unreliable panels (hidden corners) become dark panels; no green left |
+| `c2worker/images.py` | export hero 1600x900 + social 1200x630 (WEBP, metadata-free) and `check()` mirroring the reference (signature, structural chunks only, single frame, hash, size, lossless re-encode within 1.5 MiB) |
+| `c2worker/illustrations.py` | upload step: prepare -> PUT (sha256, token header) -> commit -> status; token rotation by idempotent re-prepare, new batch (max 3) on expiry / slot conflict from the same local files; never selects or approves |
 | `c2worker/storage.py`, `vault.py` | owner-only ACL, DPAPI-encrypted spool and 30-day journal, Windows Credential Manager (read only) |
 | `c2mock/server.py` | local mock of the VPS routes (127.0.0.1) for tests |
-| `tests/` | v2.2 schema + policy vectors, both 2.2 cycles, context negatives, historical 2.1 vectors (incl. 290 facts vectors), full cycle against the mock, resilience, step API (`python -X utf8 -B -m unittest discover -s tests`) |
+| `tests/` | v3.1: 61 schema + 139 policy vectors, both 2.3 cycles, the illustration cycle, release / admission negatives, illustrations (scenes, VRAM order, montage, export, uploader against the mock, step); v2.2 schema + policy vectors, both 2.2 cycles, context negatives, historical 2.1 vectors (incl. 290 facts vectors), full cycle against the mock, resilience, step API (`python -X utf8 -B -m unittest discover -s tests`) |
 | `e2e/` | synthetic v2.1 cards (five base, five long-name) and the end-to-end runner with real Ollama: `run_e2e.py <out> [base\|facts4\|spec.json] [frozen-input.json ...]`; a local card spec (for example pilot evidence plus synthetic bulletin fixtures) builds news_explained / news_brief jobs (outputs only outside the repository) |
 | `tools/diff_vps_php.py` | differential check against the VPS PHP checker (run in the pinned offline PHP image) |
+| `tools/xcheck_contract_v31.py` | worker vs the v3.1 reference: 139 policy vectors, both examples, seeded fuzz of documents, images, URLs and admission (run on an LF checkout; CI) |
 | `tools/xcheck_contract_v3.py` | worker vs the contract's reference implementation: 106 policy vectors, both cycles, seeded mutation fuzz (run on an LF checkout; CI) |
 | `tools/dump_vps21_inputs.php`, `e2e/fixtures/` | offline dump of the vps-21 parser/scope/ledger path for the three saved bulletins (Drupal, Vates, MSRC RSS); the CISA KEV records are the verbatim catalog entries in `e2e/fixtures/cisa-kev-targets.json` (public feed, catalog 2026.12.10), not the VPS test's synthetic KEV template |
 | `e2e/bench3.py`, `run_bench3.py`, `render3.py` | document 3 benchmark with real Ollama on those fixtures (hand-made, labelled synthetic support; context source from the approved release bf540272): time per call, local result check, JSON + text view (outputs only outside the repository) |
@@ -54,10 +63,19 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
   a sentence that calls a fixed version affected (no before / prior to / < in front of it) fails the job
   (`LOCAL_VERSION_ROLE` in the local log, `LOCAL_FACT_CHECK_FAILED` on the wire). The cross-check tool shows that without the
   first rule the worker equals the reference implementation on every fuzz case.
-* **Context release vs the contract's reference implementation:** the worker and the VPS accept only the approved
-  release bf540272; the contract examples and `policy_reference.py` use (and the latter requires) the synthetic
-  identifier. Tests move the examples onto the approved release (`tests/contract_examples.py`, a labelled fixture), and
-  the cross-check gives the oracle each snapshot as published and the worker the same snapshot on the approved release.
+* **Context release:** 2.3 pins a separate release id (`c2-context/2@2026-12-12.1`) and its JCS SHA256 from the
+  contract, not a commit SHA; the snapshot, every context provenance and the status response must carry exactly these.
+  (2.2 legacy: release bf540272, synthetic identifier moved onto it only in tests.)
+* **Illustrations (c2-illustrations/1, step `illustrate`, off unless config `illustrations.enabled`):** text first, then
+  pictures: scenes by the warm Gemma, Gemma unloaded (keep_alive 0), FLUX 3 Klein via the loopback ComfyUI, ComfyUI freed
+  and stopped (if the worker started it), Gemma warmed again. The private scene label goes only into the prepare body;
+  FLUX prompts, upsampler captions and seeds stay in the encrypted local manifest. Files are saved before the upload, so a
+  failed or expired upload is repeated from the same bytes without redrawing or regenerating the text.
+* **Lossless cap:** the server re-encodes accepted pixels losslessly and refuses a copy over 1.5 MiB. A 1600x900 FLUX
+  frame with rain and smoke can need ~1.9 MiB lossless, so the export walks a ladder (WEBP quality 90 -> 60, then a light
+  Gaussian smoothing 0.5 -> 1.8 px) and keeps the first step whose exact bytes pass the same check.
+* **Reference URL check:** a non-numeric port (`https://host:x/...`) makes the reference raise ValueError; the worker
+  refuses it with `SOURCE_URL_DENIED` (counted separately by the cross-check).
 * **KEV record of another CVE (worker-local guard, not a contract rule):** every `cisa_kev` source must name exactly the
   job's target CVE (`scope.target.cve`) in its cve_metadata (`cves` / `cveID`) and fragment texts, and no other CVE.
   Otherwise the job is refused before any model call: `KEV_CVE_MISMATCH` in the local log and step API,
@@ -86,7 +104,8 @@ leave the worker. Requests with a browser `Origin` or another `Host` are refused
 | `generate` | `Worker.generate` (plan -> draft -> verify, fallback) | returns the saved summary; a repeat while running waits for the same run |
 | `verify` | `Worker.local_checks` -> PASS (complete prepared) / FAIL (fail prepared, code) | returns the saved verdict |
 | `submit` / `fail` | `finish_job` -> spool -> send; then `flush_pending` | resends the saved body (same submission_id / failure_id) until an ack |
-| `notify` | Telegram message after the ack (draft or failure); problems answer `notify_failed`, never fail the job | a sent message is not repeated |
+| `illustrate` | after `submit` (complete): scenes -> FLUX -> montage -> hero + social -> prepare / PUT / commit; answers counts and timings only (never a scene) | an uploaded batch is not repeated; after a failed upload the saved files are uploaded again |
+| `notify` | Telegram message after the ack (draft or failure; with the illustrations state); problems answer `notify_failed`, never fail the job | a sent message is not repeated |
 | `notify_error` | n8n error branch: Telegram message with the step and code of the last step error this process recorded (nothing from the request is used); generic `NO_WORKER_CODE` without one | same step+code+job at most once in 6 h |
 
 Responses are summaries (status, duration, job id, attempt, model, fact counts, rule codes), never evidence or article

@@ -132,7 +132,7 @@ class FullCycle(unittest.TestCase):
             body = dumps_wire(CYCLE['status'])
             st, h, _ = raw('POST', '/wp-json/cyberdat-content/v2/status', body, dict(hdr, **{'X-CyberDat-Protocol': '1.0'}))
             self.assertEqual((st, h.get('X-CyberDat-Supported-Protocols'), h.get('X-CyberDat-Supported-Facts-Policies')),
-                             (426, '2.2', 'c2-facts/6'))
+                             (426, '2.3', 'c2-facts/7'))
             st, h, _ = raw('GET', '/wp-json/cyberdat-content/v2/status', None, dict(hdr, **{'X-CyberDat-Protocol': PROTOCOL}))
             self.assertEqual((st, h.get('Allow')), (405, 'POST'))
             st, _h, _ = raw('POST', '/wp-json/cyberdat-content/v2/status/', body, dict(hdr, **{'X-CyberDat-Protocol': PROTOCOL}))
@@ -144,12 +144,15 @@ class FullCycle(unittest.TestCase):
 
 
 class Negotiation(unittest.TestCase):
-    """Strict tuple before claim: protocol 2.2 + c2-facts/6 + c2-context/1 + document 3 + c2-caps/2, nothing else."""
+    """Strict tuple before claim: protocol 2.3 + c2-facts/7 + c2-context/2 (release id + manifest SHA256) + document 4 +
+    c2-caps/2 + c2-illustrations/1, nothing else (an incompatible VPS -> UNSUPPORTED_PROTOCOL, the worker waits)."""
 
     def test_other_tuple_is_unsupported_and_nothing_is_claimed(self):
         from c2worker.transport import ApiError
-        for override in ({'context_revision': 'c2-context/2'}, {'document_revision': '4'}, {'facts_policy': 'c2-facts/7'},
-                         {'caps_revision': 'c2-caps/3'}, {'supported_protocols': ['2.1', '2.2']}):
+        for override in ({'context_revision': 'c2-context/1'}, {'document_revision': '3'}, {'facts_policy': 'c2-facts/6'},
+                         {'caps_revision': 'c2-caps/3'}, {'supported_protocols': ['2.2', '2.3']}, {'protocol': '2.2'},
+                         {'context_release_id': 'c2-context/2@2026-12-11.9'}, {'context_release_sha256': '0' * 64},
+                         {'illustrations_policy': 'c2-illustrations/2'}):
             env = Env()
             try:
                 env.mock.status_override = override
@@ -165,8 +168,8 @@ class Negotiation(unittest.TestCase):
         env = Env()
         try:
             self.assertEqual(env.worker.capabilities(), {
-                'protocols': ['2.2'], 'facts_policies': ['c2-facts/6'], 'models': ['gemma4:31b', 'qwen3.8:27b'],
-                'context_revisions': ['c2-context/1'], 'document_revisions': ['3']})
+                'protocols': ['2.3'], 'facts_policies': ['c2-facts/7'], 'models': ['gemma4:31b', 'qwen3.8:27b'],
+                'context_revisions': ['c2-context/2'], 'document_revisions': ['4'], 'illustrations_policies': ['c2-illustrations/1']})
         finally:
             env.close()
 

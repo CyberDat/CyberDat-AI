@@ -1,4 +1,6 @@
-"""Protocol 2.2 / document 3 contract vectors in the worker (contract bf540272):
+"""Historical protocol 2.2 / document 3 contract vectors in the worker (immutable since bf540272; the v2.2 examples carry
+the approved c2-context/1 release bf540272 since contract 6398b73, historical-migration.json). The worker no longer
+speaks 2.2 on the wire; these validators stay for the immutable vectors:
 107 v2.2 schema vectors, 106 policy vectors (82 document + 24 role) with the expected verdict AND code, both 8-message
 example cycles (schemas, hashes, byte limits, worker job + result checks) and job-level context negatives.
 The cross-check against the contract's reference implementation (incl. mutation fuzz) is tools/xcheck_contract_v3.py,
@@ -8,7 +10,7 @@ import json
 import unittest
 from pathlib import Path
 
-from helpers import CONTEXTS, SCANNER, SCHEMAS
+from helpers import CONTEXTS22 as CONTEXTS, SCANNER, SCHEMAS22 as SCHEMAS
 from contract_examples import SYNTHETIC_TEST_COMMIT, approve, with_release
 
 from c2worker import document3, validate
@@ -118,8 +120,8 @@ class Cycles(unittest.TestCase):
             self.assertEqual(sha256_jcs(cyc['complete']['result']), cyc['hashes']['result_sha256'], name)
             self.assertLessEqual(len(jcs_bytes(job)), 240000, name)
             self.assertLessEqual(len(jcs_bytes(cyc['complete'])), 65000, name)
-            self.assertTrue(validate.validate_job(job, SCHEMAS, SCANNER, CONTEXTS), name)
-            self.assertTrue(validate.validate_result(cyc['complete']['result'], job, SCHEMAS, SCANNER, CONTEXTS,
+            self.assertTrue(validate.validate_job_22(job, SCHEMAS, SCANNER, CONTEXTS), name)
+            self.assertTrue(validate.validate_result_22(cyc['complete']['result'], job, SCHEMAS, SCANNER, CONTEXTS,
                                                      [job['lease']['lease_token']]), name)
 
 
@@ -131,37 +133,45 @@ class ContextRelease(unittest.TestCase):
         from c2worker.contexts import RELEASE
         from c2worker.schemas import PIN
         self.assertEqual(RELEASE, 'bf540272c1c20e094d8923f37c9ec7536e9f833b')
-        self.assertEqual(PIN['context_release_commits'], [PIN['contract_commit']])
+        self.assertEqual(PIN['legacy_context_release_commit'], RELEASE)
         self.assertNotEqual(RELEASE, SYNTHETIC_TEST_COMMIT)
+
+    def test_contract_examples_carry_the_approved_release(self):
+        # contract 6398b73 corrected the four v2.2 example files (provenance + dependent hashes only)
+        for name, cyc in CYCLES_CONTRACT.items():
+            job = cyc['claim_response']['job']
+            ctx = next(s for s in job['input']['evidence_snapshot']['sources'] if s['role'] == 'cyberdat_context')
+            self.assertEqual(ctx['context_provenance']['git_commit'], 'bf540272c1c20e094d8923f37c9ec7536e9f833b', name)
 
     def test_approved_release_job_and_document_pass(self):
         for name, cyc in CYCLES.items():
             job = cyc['claim_response']['job']
             ctx = next(s for s in job['input']['evidence_snapshot']['sources'] if s['role'] == 'cyberdat_context')
             self.assertEqual(ctx['context_provenance']['git_commit'], 'bf540272c1c20e094d8923f37c9ec7536e9f833b')
-            self.assertTrue(validate.validate_job(job, SCHEMAS, SCANNER, CONTEXTS), name)
+            self.assertTrue(validate.validate_job_22(job, SCHEMAS, SCANNER, CONTEXTS), name)
             document3.check(cyc['complete']['result']['document'], job['input']['evidence_snapshot'], SCANNER, CONTEXTS)
 
     def test_synthetic_release_job_and_document_are_refused(self):
-        for name, cyc in CYCLES_CONTRACT.items():
+        for name, cyc0 in CYCLES_CONTRACT.items():
+            cyc = with_release(cyc0, SYNTHETIC_TEST_COMMIT, replace=None)
             job = cyc['claim_response']['job']
             ctx = next(s for s in job['input']['evidence_snapshot']['sources'] if s['role'] == 'cyberdat_context')
             self.assertEqual(ctx['context_provenance']['git_commit'], SYNTHETIC_TEST_COMMIT)
             with self.assertRaises(validate.Invalid) as cm:
-                validate.validate_job(job, SCHEMAS, SCANNER, CONTEXTS)
+                validate.validate_job_22(job, SCHEMAS, SCANNER, CONTEXTS)
             self.assertEqual(cm.exception.code, 'CONTEXT_INTEGRITY', name)
             with self.assertRaises(document3.Rejected) as cm:
                 document3.check(cyc['complete']['result']['document'], job['input']['evidence_snapshot'], SCANNER, CONTEXTS)
             self.assertEqual(cm.exception.code, 'CONTEXT_INTEGRITY', name)
             with self.assertRaises(validate.Invalid) as cm:
-                validate.validate_result(cyc['complete']['result'], job, SCHEMAS, SCANNER, CONTEXTS, [job['lease']['lease_token']])
+                validate.validate_result_22(cyc['complete']['result'], job, SCHEMAS, SCANNER, CONTEXTS, [job['lease']['lease_token']])
             self.assertEqual(cm.exception.code, 'CONTEXT_INTEGRITY', name)
 
     def test_synthetic_release_with_consistent_hashes_is_refused(self):
         # the synthetic identifier on an otherwise approved, correctly hashed job: still CONTEXT_INTEGRITY
         job = with_release(CYCLES['explained'], SYNTHETIC_TEST_COMMIT, replace=None)['claim_response']['job']
         with self.assertRaises(validate.Invalid) as cm:
-            validate.validate_job(job, SCHEMAS, SCANNER, CONTEXTS)
+            validate.validate_job_22(job, SCHEMAS, SCANNER, CONTEXTS)
         self.assertEqual(cm.exception.code, 'CONTEXT_INTEGRITY')
 
 
@@ -178,7 +188,7 @@ class ContextNegatives(unittest.TestCase):
 
     def code(self, job):
         with self.assertRaises(validate.Invalid) as cm:
-            validate.validate_job(self.reseal(job), SCHEMAS, SCANNER, CONTEXTS)
+            validate.validate_job_22(self.reseal(job), SCHEMAS, SCANNER, CONTEXTS)
         return cm.exception.code
 
     def context(self, job):

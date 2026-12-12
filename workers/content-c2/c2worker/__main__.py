@@ -17,7 +17,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import CAPS_REVISION, CONTEXT_REVISION, DOCUMENT_REVISION, FACTS_POLICY, PROTOCOL, WORKER_VERSION, facts
+from . import (CAPS_REVISION, CONTEXT_RELEASE_ID, CONTEXT_REVISION, DOCUMENT_REVISION, FACTS_POLICY, ILLUSTRATIONS_POLICY,
+               PROTOCOL, WORKER_VERSION, facts)
 from .contexts import Contexts
 from .ollama import Ollama
 from .schemas import Schemas
@@ -28,7 +29,7 @@ from .telegram import Telegram, TelegramError, queue_url
 from .vault import Secret, VaultError, WindowsVault
 from .worker import MODELS, Stop, Worker
 
-CONFIG_KEYS = {'profile', 'origin', 'worker_id', 'key_id', 'vault', 'data_dir', 'step_port', 'telegram_chat_id'}
+CONFIG_KEYS = {'profile', 'origin', 'worker_id', 'key_id', 'vault', 'data_dir', 'step_port', 'telegram_chat_id', 'illustrations'}
 VAULT_KEYS = {'worker_token', 'basic'}
 
 
@@ -46,7 +47,28 @@ def load_config(path):
     if c['profile'] != 'staging':
         raise SystemExit('BLOCKED: only the staging profile reads the Windows vault')
     check_origin(c['profile'], c['origin'])
+    ill = c.get('illustrations')
+    if ill is not None:
+        if not isinstance(ill, dict) or set(ill) - {'enabled', 'section_style', 'count', 'comfy_port', 'comfy_root', 'workflow'} \
+                or not isinstance(ill.get('enabled', False), bool) or ill.get('section_style', 'cyber') not in ('cyber', 'ai_news') \
+                or ill.get('count', 4) not in (3, 4) or not isinstance(ill.get('comfy_port', 8188), int) \
+                or not 1024 <= ill.get('comfy_port', 8188) <= 65535:
+            raise SystemExit('BLOCKED: illustrations = {enabled, section_style cyber|ai_news, count 3|4, comfy_port, comfy_root, workflow}')
     return c
+
+
+def build_illustrator(c, w):
+    """c2-illustrations/1 for the step API (off unless config illustrations.enabled). ComfyUI only on 127.0.0.1."""
+    ill = c.get('illustrations') or {}
+    if not ill.get('enabled'):
+        return None, 'off (config illustrations.enabled)'
+    from .comfy import Comfy, DEFAULT_ROOT, DEFAULT_WORKFLOW
+    from .illustrate import Illustrator
+    from .illustrations import Uploader
+    comfy = Comfy(port=ill.get('comfy_port', 8188), root=ill.get('comfy_root', DEFAULT_ROOT),
+                  workflow=ill.get('workflow', DEFAULT_WORKFLOW), log_dir=w.store.root / 'comfyui')
+    up = Uploader(w.transport, w.schemas, log=w.event)
+    return Illustrator(w.ollama, MODELS[0], comfy, up, w.store, ill.get('section_style', 'cyber'), ill.get('count', 4)), None
 
 
 def ollama_loopback_only():
@@ -242,9 +264,10 @@ def cmd_run(a):
 def refused(e):
     """One line for a VPS refusal at startup (no traceback)."""
     if e.code == 'UNSUPPORTED_PROTOCOL':
-        return ('VPS %s UNSUPPORTED_PROTOCOL: the VPS does not offer protocol %s with %s, %s, document %s and %s; install '
-                'the VPS version of the same contract before starting this worker'
-                % (e.status, PROTOCOL, FACTS_POLICY, CONTEXT_REVISION, DOCUMENT_REVISION, CAPS_REVISION))
+        return ('VPS %s UNSUPPORTED_PROTOCOL: the VPS does not offer protocol %s with %s, %s (release %s), document %s, %s '
+                'and %s; install the VPS version of the same contract before starting this worker'
+                % (e.status, PROTOCOL, FACTS_POLICY, CONTEXT_REVISION, CONTEXT_RELEASE_ID, DOCUMENT_REVISION, CAPS_REVISION,
+                   ILLUSTRATIONS_POLICY))
     return 'VPS %s %s' % (e.status, e.code)
 
 
@@ -265,7 +288,9 @@ def cmd_serve(a):
         return 1
     notifier, why = build_notifier(c)
     print('telegram notifications: ' + ('on (chat %s)' % notifier.chat_id if notifier else 'off (%s)' % why))
-    runner = StepRunner(w, notifier=notifier, queue_link=queue_url(c['origin']))
+    illustrator, why = build_illustrator(c, w)
+    print('illustrations: ' + ('on (%s, %d variants)' % (illustrator.style, illustrator.count) if illustrator else why))
+    runner = StepRunner(w, notifier=notifier, queue_link=queue_url(c['origin']), illustrator=illustrator)
     try:
         runner.startup()
     except ApiError as e:
