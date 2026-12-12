@@ -66,8 +66,13 @@
               "maxItems": 1
             },
             "illustrations_policies": {
-              "const": [
-                "c2-illustrations/1"
+              "enum": [
+                [
+                  "c2-illustrations/1"
+                ],
+                [
+                  "c2-illustrations/2"
+                ]
               ]
             }
           },
