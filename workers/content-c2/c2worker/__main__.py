@@ -288,6 +288,15 @@ def cmd_serve(a):
     except (TransportError, StorageError) as e:
         print('STOPPED: ' + e.code)
         return 2
+    import time
+    from .stepapi import WARM_MODEL
+    t0 = time.monotonic()
+    if runner.warm_model(600):
+        how = runner.warm_result and runner.warm_result[0] and 'loaded in %.1f s' % (runner.warm_result[1] / 1000)
+        print('model %s in video memory (%s); no job is claimed before that' % (WARM_MODEL, how or 'already loaded'), flush=True)
+    else:
+        print('model %s not loaded after %.0f s (%s); claim retries the warm-up' % (
+            WARM_MODEL, time.monotonic() - t0, (runner.warm_result or (None, 'still loading'))[1]), flush=True)
     server = StepServer(runner, step_secret, c.get('step_port', 8765))
     print('step mode on http://127.0.0.1:%d (n8n: http://host.docker.internal:%d); Ctrl+C stops' % (server.port, server.port))
     try:

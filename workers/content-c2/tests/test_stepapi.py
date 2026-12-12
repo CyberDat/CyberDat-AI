@@ -677,3 +677,52 @@ class GenerationErrorReason(unittest.TestCase):
         for s in (json.dumps(g, ensure_ascii=False), self.tg.sent[0]['text']):
             self.assertNotIn(quote, s)
             self.assertNotIn('evidence says', s)
+
+
+class ClaimWarmUp(unittest.TestCase):
+    """No job is claimed before the main model is in video memory (pilot 3, 2026-12-12)."""
+
+    def make(self, **attrs):
+        self.env = Env()
+        for k, v in attrs.items():
+            setattr(self.env.ollama, k, v)
+        self.s = Steps(self.env)
+        self.s.runner.startup()
+
+    def tearDown(self):
+        self.s.close()
+        self.env.close()
+
+    def claims(self):
+        return sum(1 for x in self.env.mock.log if x[0] == 'claim')
+
+    def test_fallback_in_memory_main_model_is_loaded_before_the_claim(self):
+        self.make(loaded_model='qwen3.8:27b')
+        st, c = self.s('claim')
+        self.assertEqual((st, c['status'], c['job_id']), (200, 'claimed', 1))
+        self.assertEqual((self.env.ollama.warms, self.env.ollama.loaded_model), (['gemma4:31b'], 'gemma4:31b'))
+
+    def test_main_model_loaded_no_warm_up(self):
+        self.make(loaded_model='gemma4:31b')
+        self.assertEqual(self.s('claim')[1]['status'], 'claimed')
+        self.assertEqual(getattr(self.env.ollama, 'warms', []), [])
+
+    def test_still_loading_takes_no_job_then_claims_once_loaded(self):
+        from unittest import mock
+        from c2worker import stepapi
+        self.make(warm_delay=1.0)
+        with mock.patch.object(stepapi, 'CLAIM_WARM_WAIT', 0.2):
+            st, r = self.s('claim')
+        self.assertEqual((st, r['error']['code']), (503, 'MODEL_WARMING'))
+        self.assertEqual(self.claims(), 0)
+        self.s.runner.warm_thread.join(5)
+        st, c = self.s('claim')
+        self.assertEqual((st, c['status']), (200, 'claimed'))
+        self.assertEqual(self.env.ollama.warms, ['gemma4:31b'])            # one load, joined, not repeated
+
+    def test_warm_up_failure_takes_no_job(self):
+        self.make(warm_fail='unavailable')
+        st, r = self.s('claim')
+        self.assertEqual((st, r['error']['code'], r['error']['detail']['outcome']), (503, 'MODEL_WARMUP_FAILED', 'unavailable'))
+        self.assertIn('Ollama не загрузила основную модель', r['message'])
+        self.assertEqual(self.claims(), 0)

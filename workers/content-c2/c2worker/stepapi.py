@@ -28,7 +28,7 @@ from .jsonutil import JSONRejected, loads_strict
 from .storage import StorageError
 from .transport import ApiError, AuthFailure, TransportError
 from . import telegram
-from .worker import Heartbeat, Stop, Worker, _LeaseLost
+from .worker import MODELS, Heartbeat, Stop, Worker, _LeaseLost
 
 log = logging.getLogger('c2worker.step')
 LIVE = ('claimed', 'generating', 'generated', 'checked', 'submitting')
@@ -36,6 +36,8 @@ MAX_REQUEST = 4096
 DEFAULT_PORT = 8765
 ERROR_FRESH_SECONDS = 600           # notify_error uses a step error recorded at most this long ago
 ERROR_REPEAT_SECONDS = 6 * 3600     # the same step+code+job is sent to Telegram at most once in this time
+WARM_MODEL = MODELS[0]              # the main model is loaded before a job is claimed (fallback is not kept in memory)
+CLAIM_WARM_WAIT = 45                # claim waits this long for a running warm-up (the n8n claim node times out at 60 s)
 
 
 class StepError(Exception):
@@ -65,6 +67,8 @@ EXPLAIN = {
     'VPS_UNREACHABLE': 'VPS не ответил; результат сохранён в spool, запустите сценарий снова — уйдёт тот же запрос',
     'LOCAL_AUTH_REQUIRED': 'неверный локальный ключ в учётных данных n8n',
     'HOST_OR_ORIGIN_REFUSED': 'запрос не с разрешённого адреса',
+    'MODEL_WARMING': 'основная модель ещё загружается в видеопамять; задание не взято — запустите сценарий через минуту',
+    'MODEL_WARMUP_FAILED': 'Ollama не загрузила основную модель; задание не взято — проверьте Ollama (ollama ps, server.log) и запустите сценарий снова',
     'GENERATION_ERROR': 'внутренняя ошибка worker при генерации; на VPS ничего не отправлено, задание остаётся взятым — повтор шага generate начнёт генерацию заново',
     'KEV_CVE_MISMATCH': 'запись CISA KEV в задании относится не к целевому CVE (или не привязана к CVE); статья не генерируется, отказ LOCAL_FACT_CHECK_FAILED',
     'VPS_UNSUPPORTED_PROTOCOL': 'VPS не предлагает протокол 2.2 с c2-facts/6, c2-context/1, document/3 (426 или другой набор версий); worker ничего не берёт, пока на VPS не установлена версия того же контракта',
@@ -144,6 +148,35 @@ class StepRunner:
         self.last_error = None              # last failed step (notify_error); in memory only
         self.error_sent = {}                # (step, code, job_id) -> time of the last error message
         self.needs_startup = False          # startup was refused by the VPS (426): retried before the next VPS step
+        self.warm_thread = None             # one background load of WARM_MODEL at a time
+        self.warm_result = None             # (True, ms) | (False, outcome) of the last warm-up
+
+    # ---------------------------------------------------------------- warm-up
+    def warm_model(self, wait):
+        """True once WARM_MODEL is in video memory. Otherwise starts (or joins) one background load and waits up to
+        wait seconds; the load goes on after a timeout, so a later claim finds the model ready."""
+        try:
+            if WARM_MODEL in self.w.ollama.loaded():
+                return True
+        except Exception:
+            pass
+        t = self.warm_thread
+        if t is None or not t.is_alive():
+            self.warm_result = None
+            t = threading.Thread(target=self._warm, daemon=True)
+            self.warm_thread = t
+            t.start()
+        t.join(wait)
+        return not t.is_alive() and bool(self.warm_result and self.warm_result[0])
+
+    def _warm(self):
+        try:
+            ms = self.w.ollama.warm(WARM_MODEL)
+            self.warm_result = (True, ms)
+            self.w.event('model_warmed', model=WARM_MODEL, ms=ms)
+        except Exception as e:
+            self.warm_result = (False, getattr(e, 'outcome', type(e).__name__))
+            self.w.event('model_warm_failed', model=WARM_MODEL, outcome=self.warm_result[1])
 
     # ---------------------------------------------------------------- state
     def _rec(self, job_id=None):
@@ -252,6 +285,10 @@ class StepRunner:
             return {'status': 'no_job', 'reason': mode, 'poll_after_seconds': r['control']['poll_after_seconds']}
         if r['current_lease'] is not None:
             raise StepError(409, 'SERVER_LEASE_ACTIVE', {'job_id': r['current_lease']['job_id'], 'expires_at': r['current_lease']['expires_at']})
+        if not self.warm_model(CLAIM_WARM_WAIT):      # no job is taken before the main model is in memory
+            if self.warm_thread is not None and self.warm_thread.is_alive():
+                raise StepError(503, 'MODEL_WARMING', {'model': WARM_MODEL})
+            raise StepError(503, 'MODEL_WARMUP_FAILED', {'model': WARM_MODEL, 'outcome': (self.warm_result or (None, None))[1]})
         job = self.w.claim()
         if job is None:
             return {'status': 'no_job', 'reason': self.w.control['mode'] if self.w.control['mode'] != 'running' else 'queue_empty',

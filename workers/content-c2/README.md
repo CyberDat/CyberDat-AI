@@ -115,5 +115,9 @@ Run either `run` or `serve`, not both at once (they share the spool and the work
 `run` and `serve` start only when every socket on port 11434 is `127.0.0.1:11434`. A socket on any other address
 blocks at once (`Ollama is reachable beyond 127.0.0.1: <addresses>`). When nothing listens yet (a logon task started
 before the Ollama app from the Startup folder), they wait up to 300 s and then block with `Ollama is not running`.
+`serve` then loads the main model (gemma4:31b, keep_alive 30m, the fallback unloaded) before it opens the step port;
+the claim step loads it again when it has left video memory, and takes no job until it is there (`MODEL_WARMING`).
+A model call waits for the first answer within its whole budget (a cold load sends nothing); afterwards a gap of 30 s
+between two stream chunks ends the call.
 Keep `OLLAMA_HOST=127.0.0.1:11434` in the user environment and the Ollama app setting "Expose Ollama to the network"
 off.

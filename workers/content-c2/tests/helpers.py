@@ -106,6 +106,17 @@ class FakeOllama:
     def unload(self, model):
         self.loaded_model = None
 
+    def loaded(self):
+        return [self.loaded_model] if self.loaded_model else []
+
+    def warm(self, model, timeout_s=600):
+        self.warms = getattr(self, 'warms', []) + [model]
+        if getattr(self, 'warm_fail', None):
+            raise CallFailed(self.warm_fail, 1)
+        time.sleep(getattr(self, 'warm_delay', 0))
+        self.loaded_model = model
+        return 1
+
     def chat(self, model, messages, parameters, schema, timeout_s, cancel=None):
         stage = stage_of(schema)
         self.calls.append((model, stage))

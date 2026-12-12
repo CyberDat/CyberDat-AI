@@ -1,6 +1,10 @@
 """Loopback-only Ollama adapter. Never pulls, never uses OLLAMA_HOST, never exposes a port.
 
 Exactly one model in video memory: other loaded models are unloaded (keep_alive 0) before a model is used.
+
+Timeouts of one chat call: until the first bytes of the answer the whole call budget (timeout_s) applies, because a
+cold model load sends nothing (pilot 3, #13 attempt 2: gemma4:31b needed more than 30 s after power-on); after the first
+bytes a gap between two stream chunks may not exceed chunk_timeout (still bounded by the budget).
 """
 import http.client
 import json
@@ -22,12 +26,14 @@ class CallFailed(Exception):
 
 
 class Ollama:
-    def __init__(self, keep_alive='30m', monotonic=time.monotonic):
+    def __init__(self, keep_alive='30m', monotonic=time.monotonic, port=PORT, chunk_timeout=30.0):
         self.keep_alive = keep_alive
         self.monotonic = monotonic
+        self.port = port                    # the host is always 127.0.0.1; the port is a parameter for tests only
+        self.chunk_timeout = chunk_timeout
 
     def _request(self, method, path, body=None, timeout=10):
-        conn = http.client.HTTPConnection(HOST, PORT, timeout=timeout)
+        conn = http.client.HTTPConnection(HOST, self.port, timeout=timeout)
         try:
             conn.request(method, path, body=None if body is None else json.dumps(body).encode('utf-8'),
                          headers={'Content-Type': 'application/json'})
@@ -66,6 +72,20 @@ class Ollama:
             if name != model:
                 self.unload(name)
 
+    def warm(self, model, timeout_s=600):
+        """Load model into video memory ahead of a job (other models are unloaded first), kept for self.keep_alive.
+        Returns the wall time in ms. CallFailed('unavailable') when Ollama refuses or does not answer in timeout_s."""
+        t0 = self.monotonic()
+        try:
+            self.only(model)
+            status, data = self._request('POST', '/api/generate', {'model': model, 'keep_alive': self.keep_alive},
+                                         timeout=timeout_s)
+        except (OSError, http.client.HTTPException, ValueError):
+            raise CallFailed('unavailable', int((self.monotonic() - t0) * 1000))
+        if status != 200:
+            raise CallFailed('unavailable', int((self.monotonic() - t0) * 1000))
+        return int((self.monotonic() - t0) * 1000)
+
     def chat(self, model, messages, parameters, schema, timeout_s, cancel=None):
         """One structured-JSON call. Returns (parsed_json, raw_text, meta). Streams so that timeout/cancel are exact."""
         cancel = cancel or threading.Event()
@@ -75,17 +95,22 @@ class Ollama:
                             'num_predict': parameters['max_output_tokens']}}
         t0 = self.monotonic()
         deadline = t0 + timeout_s
-        conn = http.client.HTTPConnection(HOST, PORT, timeout=min(timeout_s, 30))
+        conn = http.client.HTTPConnection(HOST, self.port, timeout=max(timeout_s, 0.1))   # first answer: whole budget
         content, final = [], None
+        got_data = False
 
         def elapsed():
             return int((self.monotonic() - t0) * 1000)
+
+        def late():
+            return self.monotonic() > deadline - 1
         try:
             try:
                 conn.request('POST', '/api/chat', body=json.dumps(body).encode('utf-8'), headers={'Content-Type': 'application/json'})
+                sock = conn.sock
                 resp = conn.getresponse()
             except (OSError, http.client.HTTPException):
-                raise CallFailed('unavailable', elapsed())
+                raise CallFailed('timeout' if late() else 'unavailable', elapsed())
             if resp.status != 200:
                 resp.read(65536)
                 raise CallFailed('unavailable', elapsed())
@@ -93,14 +118,18 @@ class Ollama:
             while True:
                 if cancel.is_set():
                     raise CallFailed('cancelled', elapsed())
-                if self.monotonic() > deadline:
+                remaining = deadline - self.monotonic()
+                if remaining <= 0:
                     raise CallFailed('timeout', elapsed())
+                if sock is not None:
+                    sock.settimeout(min(self.chunk_timeout, remaining) if got_data else remaining)
                 try:
                     chunk = resp.read1(65536) if hasattr(resp, 'read1') else resp.read(65536)
                 except (TimeoutError, OSError):
-                    raise CallFailed('timeout' if self.monotonic() > deadline - 1 else 'unavailable', elapsed())
+                    raise CallFailed('timeout' if late() else 'unavailable', elapsed())
                 if not chunk:
                     break
+                got_data = True
                 buf += chunk
                 while b'\n' in buf:
                     line, buf = buf.split(b'\n', 1)
