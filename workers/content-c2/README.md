@@ -52,6 +52,8 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `tools/dump_vps21_inputs.php`, `e2e/fixtures/` | offline dump of the vps-21 parser/scope/ledger path for the three saved bulletins (Drupal, Vates, MSRC RSS); the CISA KEV records are the verbatim catalog entries in `e2e/fixtures/cisa-kev-targets.json` (public feed, catalog 2026.12.10), not the VPS test's synthetic KEV template |
 | `e2e/bench3.py`, `run_bench3.py`, `render3.py` | document 3 benchmark with real Ollama on those fixtures (hand-made, labelled synthetic support; context source from the approved release bf540272): time per call, local result check, JSON + text view (outputs only outside the repository) |
 | `e2e/bench4.py`, `run_bench4.py` | document 4 + illustrations demo on the same fixtures (2.3 jobs: KEV cwes verbatim from the catalog, origins, c2-context/2, hand-made support v2 and admission; labelled synthetic): text time, local result check, 3-4 variants with scene / generation / export times (outputs only outside the repository) |
+| `c2worker/n8nsync.py` | `install`: compares the n8n scenario with `n8n/content-c2.workflow.json` (docker exec, n8n CLI), backs up and imports on a difference |
+| `c2worker/watchdog.py` | `watchdog`: local checks + outbound Telegram, once per hour per reason; `watch.json` written by `serve` |
 | `n8n/content-c2.workflow.json`, `n8n/README.md` | n8n scenario (import) and the owner's instructions (Russian) |
 | `e2e/n8n_harness.py` | test bench for the n8n scenario: mock VPS with a control port + worker in step mode |
 
@@ -125,6 +127,41 @@ text. A restart of `serve` resumes a job that already has a result (heartbeat re
 a job without a result is not regenerated: `claim` answers `LEASE_ABANDONED_AFTER_RESTART` until the server lease
 expires. A 401/403 from the VPS halts the step mode (`WORKER_HALTED`) until the operator restarts it; the spool is kept.
 Run either `run` or `serve`, not both at once (they share the spool and the worker identity).
+
+## Automatic mode: `install` and `watchdog`
+
+After every worker update run `python -X utf8 -m c2worker install --config <config>`:
+
+1. **Scenario sync** (`n8nsync.py`). The C2 workflow in the local n8n container (id `xmtsopCt4DSHNnYQ`) is exported and
+   compared with `n8n/content-c2.workflow.json`. The comparison covers node names, types, versions, parameters, credential
+   *types* and connections; ids, positions, credential ids/names and metadata do not count. On a difference:
+   - the current workflow is saved to `Documents\n8n-backups\<id>-<stamp>.json`;
+   - the repository file is imported under the same id and name, its credential references pointing at the credential
+     the owner's workflow already uses (same type; exactly one per type, otherwise refused; no secret is read);
+   - the workflow is published and n8n restarted, but only when the worker has no job between claim and notify
+     (waits up to 30 min);
+   - the result is exported again and must equal the repository file.
+   An equal but unpublished workflow is just published.
+2. **Watchdog task.** Registers the scheduled task `CyberDat C2 watchdog` (every 15 minutes, `pythonw`, no window).
+
+`python -m c2worker watchdog --config <config> [--log FILE]` does one pass and sends a single plain-text Telegram message
+listing every reason found. Each reason is sent at most once per hour; the times are kept in `watchdog-state.json`
+in the data dir. It never calls the VPS and never claims. The reasons:
+
+| Reason | When |
+|---|---|
+| `docker_down` | `docker info` fails |
+| `n8n_down` | `127.0.0.1:5678/healthz` is not 200 |
+| `n8n_schedule_off` | the workflow is not published |
+| `n8n_workflow_differs` | the workflow differs from the repository file (`install` not run) |
+| `ollama_down` | `127.0.0.1:11434/api/version` does not answer |
+| `comfy_missing` | portable ComfyUI or its workflow file is missing (ComfyUI itself runs only while drawing) |
+| `comfy_failed` | the last `illustrate` step failed, less than 24 h ago |
+| `serve_down` | `127.0.0.1:<step_port>` does not answer |
+| `n8n_silent` | no step started or finished for more than 60 min, none in flight, VPS last seen in mode `running` |
+
+The status contract has no queue counter and the watchdog must not claim, so `n8n_silent` takes its picture of the queue
+from the status/claim answers that `serve` writes to `watch.json`: times, step names and statuses only.
 
 ## Connecting to the VPS (owner steps, not done)
 

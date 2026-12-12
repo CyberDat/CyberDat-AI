@@ -24,6 +24,7 @@ import re
 import threading
 import time
 
+from . import watchdog
 from .jsonutil import JSONRejected, loads_strict, sha256_jcs
 from .storage import StorageError
 from .transport import ApiError, AuthFailure, TransportError
@@ -628,6 +629,9 @@ class StepRunner:
     def run_step(self, name, body):
         """Returns (http_status, response dict). Errors keep a safe code and a reason; never a secret or text."""
         t0 = time.monotonic()
+        watch_root = getattr(self.store, 'root', None)
+        if watch_root is not None:
+            watchdog.record_step(watch_root, name, 'start')
         try:
             if self.halted and name not in ('status',) + self.NOTIFY_STEPS:
                 raise StepError(503, 'WORKER_HALTED', {'why': self.halted})
@@ -660,6 +664,8 @@ class StepRunner:
                 self._remember_error(name, out['error']['code'], out['error']['detail'])
             out = with_message(out)
         out = dict(out, step=name, duration_ms=int((time.monotonic() - t0) * 1000))
+        if watch_root is not None:
+            watchdog.record_step(watch_root, name, 'done', out)
         log.info('step %s -> %s %s %s', name, status, out.get('status'), (out.get('error') or {}).get('code', ''))
         return status, out
 

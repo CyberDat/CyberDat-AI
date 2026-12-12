@@ -1,4 +1,4 @@
-"""CLI: python -m c2worker {digests|check|run|serve|step-secret} [--config PATH]
+"""CLI: python -m c2worker {digests|check|run|serve|step-secret|telegram-chat|telegram-test|install|watchdog} [--config PATH]
 
 The configuration file holds no secrets: only origin, worker id, key id (not secret) and the Windows Credential
 Manager target names. Output never contains credential values, prompts or model responses.
@@ -7,6 +7,9 @@ Manager target names. Output never contains credential values, prompts or model 
   step-secret  create the local step-API secret in the Windows vault and copy it to the clipboard (never printed)
   telegram-chat  one getUpdates call: find the private chat that sent /start to the bot, save its id (--save)
   telegram-test  send one test message to the saved chat
+  install      after every worker update: sync the n8n scenario with n8n/content-c2.workflow.json (backup first) and
+               (re)register the watchdog scheduled task
+  watchdog     one check of Docker / n8n / Ollama / ComfyUI / serve / n8n calls; Telegram message per reason, max 1/hour
 """
 import secrets as pysecrets
 import argparse
@@ -331,6 +334,8 @@ def cmd_serve(a):
         print('model %s not loaded after %.0f s (%s); claim retries the warm-up' % (
             WARM_MODEL, time.monotonic() - t0, (runner.warm_result or (None, 'still loading'))[1]), flush=True)
     server = StepServer(runner, step_secret, c.get('step_port', 8765))
+    from . import watchdog
+    watchdog.record_step(w.store.root, 'serve', 'startup')
     print('step mode on http://127.0.0.1:%d (n8n: http://host.docker.internal:%d); Ctrl+C stops' % (server.port, server.port))
     try:
         server.serve()
@@ -411,6 +416,69 @@ def cmd_telegram_test(a):
     return 0
 
 
+def comfy_paths(c):
+    from .comfy import DEFAULT_ROOT, DEFAULT_WORKFLOW
+    ill = c.get('illustrations') or {}
+    return ill.get('comfy_root', DEFAULT_ROOT), ill.get('workflow', DEFAULT_WORKFLOW)
+
+
+def default_log_dir():
+    import os
+    return Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'CyberDat' / 'content-c2-logs'
+
+
+def cmd_watchdog(a):
+    from . import watchdog
+    c = load_config(a.config)
+    log_file = Path(a.log) if a.log else None
+
+    def log(line):
+        print(line, flush=True)
+        if log_file:
+            with open(log_file, 'a', encoding='utf-8') as f:
+                f.write(line + '\n')
+    notifier, why = build_notifier(c)
+    if notifier is None:
+        log('watchdog BLOCKED: telegram ' + why)
+        return 1
+    store = Store(c.get('data_dir'))
+    root, wf = comfy_paths(c)
+    probes = watchdog.Probes(c.get('step_port', 8765), root, wf)
+    r = watchdog.run(store.root, probes, notifier.send, illustrations_on=bool((c.get('illustrations') or {}).get('enabled')),
+                     log=log)
+    return 1 if r['send_error'] else 0
+
+
+def cmd_install(a):
+    from . import n8nsync, watchdog
+    c = load_config(a.config)
+    store = Store(c.get('data_dir'))
+    backup_dir = Path(a.backup_dir) if a.backup_dir else Path.home() / 'Documents' / 'n8n-backups'
+    try:
+        r = n8nsync.sync(backup_dir, store=store, log=lambda m: print(m, flush=True))
+    except n8nsync.SyncError as e:
+        print('BLOCKED: n8n scenario sync: %s' % e)
+        return 1
+    print('n8n scenario %s: %s (repo %s, n8n before %s%s); published=%s%s' % (
+        r['workflow_id'], r['action'], r['repo_digest'][:12], r['n8n_digest_before'][:12],
+        ', after %s' % r['n8n_digest_after'][:12] if 'n8n_digest_after' in r else '',
+        r.get('active_after', r.get('published', r['active_before'])),
+        '; backup ' + r['backup'] if r.get('backup') else ''))
+    if a.no_watchdog_task:
+        return 0
+    logs = default_log_dir()
+    logs.mkdir(parents=True, exist_ok=True)
+    py = Path(sys.executable)
+    pyw = py.with_name('pythonw.exe') if py.with_name('pythonw.exe').is_file() else py
+    script = watchdog.task_script(pyw, Path(__file__).resolve().parent.parent, Path(a.config).resolve(), logs / 'watchdog.log')
+    p = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', script], capture_output=True)
+    if p.returncode != 0:
+        print('BLOCKED: watchdog task not registered (exit %d)' % p.returncode)
+        return 1
+    print('scheduled task "%s": every 15 min (log %s)' % (watchdog.TASK_NAME, logs / 'watchdog.log'))
+    return 0
+
+
 def cmd_step_secret(a):
     c = load_config(a.config)
     target = c['vault'].get('step_api')
@@ -454,10 +522,17 @@ def main(argv=None):
     pm = sub.add_parser('telegram-test')
     pm.add_argument('--config', required=True)
     pm.add_argument('--text', default='тест уведомлений CyberDat')
+    pi = sub.add_parser('install')
+    pi.add_argument('--config', required=True)
+    pi.add_argument('--backup-dir')
+    pi.add_argument('--no-watchdog-task', action='store_true')
+    pw = sub.add_parser('watchdog')
+    pw.add_argument('--config', required=True)
+    pw.add_argument('--log')
     a = p.parse_args(argv)
     return {'digests': cmd_digests, 'check': cmd_check, 'run': cmd_run, 'serve': cmd_serve,
             'step-secret': cmd_step_secret, 'telegram-chat': cmd_telegram_chat,
-            'telegram-test': cmd_telegram_test}[a.cmd](a) or 0
+            'telegram-test': cmd_telegram_test, 'install': cmd_install, 'watchdog': cmd_watchdog}[a.cmd](a) or 0
 
 
 if __name__ == '__main__':
