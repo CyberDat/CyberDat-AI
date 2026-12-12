@@ -157,6 +157,47 @@
               "type": "null"
             }
           ]
+        },
+        "claim": {
+          "anyOf": [
+            {
+              "enum": [
+                "affected_versions",
+                "attack_mechanism",
+                "cve_identity",
+                "cwe_identity",
+                "exploitation",
+                "fix",
+                "how_to_check",
+                "impact",
+                "product_context",
+                "source_limit",
+                "vulnerability_description",
+                "workaround"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "cisa_kev",
+                "nvd",
+                "vendor_advisory",
+                "cert_advisory",
+                "researcher",
+                "other_official",
+                "cyberdat_context"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [

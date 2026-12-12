@@ -5,7 +5,14 @@ defined('ABSPATH') || exit;
 final class CDCA_C2_Error extends RuntimeException {
     public readonly int $http;
     public readonly bool $retryable;
-    public function __construct(string $code) {
+    public readonly ?string $field;
+    public readonly ?string $claim;
+    public readonly ?string $role;
+    public function __construct(string $code,?string $field=null,?string $claim=null,?string $role=null) {
+        // Bounded machine identifiers only; never carry rejected prose, credentials or arbitrary URLs.
+        $this->field=$field!==null&&strlen($field)<=250&&preg_match('#^/[A-Za-z0-9_./~\-]*$#D',$field)?$field:null;
+        $this->claim=$claim!==null&&preg_match('/^[a-z_]{1,40}$/D',$claim)?$claim:null;
+        $this->role=$role!==null&&preg_match('/^[a-z_]{1,40}$/D',$role)?$role:null;
         $groups = [
             400 => ['INVALID_JSON','INVALID_SCHEMA'],
             401 => ['AUTH_REQUIRED'],

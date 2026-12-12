@@ -78,6 +78,7 @@ jobs:
           php tests/content-c2-migrations.test.php
           php tests/content-c2-article-freeze.test.php
           php tests/content-c2-article31-freeze.test.php
+          php tests/content-c2-role-submit.test.php
           php tests/content-c2-images.test.php
           CDCA_C2_TEST_IMAGE_POLICY=c2-illustrations/2 CDCA_C2_TEST_IMAGE_VARIANTS=4 php tests/content-c2-images.test.php
           php tests/content-c2-image-preview.test.php

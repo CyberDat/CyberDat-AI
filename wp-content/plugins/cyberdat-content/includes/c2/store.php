@@ -172,18 +172,18 @@ class CDCA_C2_Store extends CDCA_Store {
         if(!$fixture){CDCA_C2_Error::need(hash_equals(cdca_hash(cdca_job_brief($j)),$m['brief_hash']),'INPUT_CHANGED');}
     }
     /** Operator-only immutable re-freeze. Preserve attempts, snapshots, receipts and audit history. */
-    public function operatorRebuild(int $id,callable $builder,string $actor): void {
+    public function operatorRebuild(int $id,callable $builder,string $actor,bool $resetAttempts=false): void {
         $fixture=defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&PHP_SAPI==='cli';
         CDCA_C2_Error::need($fixture||(defined('WP_CLI')&&WP_CLI&&current_user_can('manage_options')),'WORKER_FORBIDDEN');
-        $this->tx(function()use($id,$builder,$actor){
+        $this->tx(function()use($id,$builder,$actor,$resetAttempts){
             CDCA_C2_Error::need($this->mode()==='paused','CAPACITY_UNAVAILABLE');$job=$this->read($id,true);
-            CDCA_C2_Error::need($job['status']==='queued'&&!(int)$job['is_test']&&(int)$job['lease_until']===0&&(int)$job['attempts']<3,'STALE_LEASE');
+            CDCA_C2_Error::need($job['status']==='queued'&&!(int)$job['is_test']&&(int)$job['lease_until']===0&&($resetAttempts||(int)$job['attempts']<3),'STALE_LEASE');
             CDCA_C2_Error::need((int)$this->db->get_var($this->db->prepare("SELECT COUNT(*) FROM {$this->p}versions WHERE job_id=%d",$id))===0,'IDEMPOTENCY_CONFLICT');
             $next=$job;$next['revision']=(int)$job['revision']+1;$built=$builder($next);
             CDCA_C2_Error::need(is_array($built)&&($built['input']??null) instanceof stdClass,'INVALID_SCHEMA');
-            $this->write($id,['revision'=>$next['revision'],'last_error'=>'','next_attempt'=>0,'updated'=>$this->now()]);
+            $changes=['revision'=>$next['revision'],'last_error'=>'','next_attempt'=>0,'updated'=>$this->now()];if($resetAttempts){$changes['attempts']=0;}$this->write($id,$changes);
             $this->freeze($id,$built['input'],$built['legacy_brief_hash'],$actor,$built['fixture']??false,$built['audit']??null);
-            $this->event($id,'c2_snapshot_rebuilt','queued','queued',$actor);
+            $this->event($id,'c2_snapshot_rebuilt','queued','queued',$actor);if($resetAttempts){$this->event($id,'c2_attempt_counter_reset','queued','queued',$actor);}
         });
     }
     private function receipt(string $worker,string $op,string $id,stdClass $body): ?stdClass {

@@ -1,5 +1,5 @@
 {
-  "contract_commit": "7d68caa6a9306868de32c5e90a9bbee8c0e0a097",
+  "contract_commit": "f55c32a73cbf7c973913817e03b37b97514948fe",
   "protocol": "2.3",
   "facts_policy": "c2-facts/7",
   "context_revision": "c2-context/2",
@@ -12,6 +12,10 @@
     {
       "path": "article-support.schema.json",
       "sha256": "17d2aea8d79cb6c40afe3db314d1fb9e022da7469c87059b6ff95f364f96e26c"
+    },
+    {
+      "path": "attribution-roles.json",
+      "sha256": "1ca9c2ed630b0e88b0c6b7abcd334066f604cab12649719f5be100a9d331967a"
     },
     {
       "path": "brief.schema.json",
@@ -71,7 +75,7 @@
     },
     {
       "path": "error.schema.json",
-      "sha256": "5dfcc8b2eef4e3b3973c423a316fa6ec8084c40927e07ed84dc961f7650092b1"
+      "sha256": "9d95340b4fc427c85ef093470b33fae80f9a9865299102a22819b95d65dd288c"
     },
     {
       "path": "evidence.schema.json",
@@ -143,8 +147,8 @@
     },
     {
       "path": "versions.json",
-      "sha256": "416db8c684969e7c79539f62374f3a6c1e96a8ba7c1744bafdb5ba335134b175"
+      "sha256": "2768b5e8821881f6c8c8c2ef3fdf24ecf6bb0c47130e579c4dd6dc874a84aca4"
     }
   ],
-  "contract_release_id": "c2-v3.1@2026-12-12.2"
+  "contract_release_id": "c2-v3.1@2026-12-12.3"
 }

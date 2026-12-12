@@ -3,6 +3,8 @@ r=pathlib.Path(__file__).resolve().parents[1];n=r/'schemas/content-agent-c2/v2.3
 for c in read(n/'examples.schema-cases.json')['cases']:
  # Source/admission registry tests belong to contract; schemas are still validated locally in Stage A.
  vectors.append({'id':'schema/'+c['id'],'kind':'schema','schema':c['schema'],'instance':c['instance']});expected.append(('PASS' if c['valid'] else 'REJECT',None if c['valid'] else 'INVALID_SCHEMA'))
+policy=read(n/'attribution-roles.json');bundled=r/'wp-content/plugins/cyberdat-content/resources/c2/v31/attribution-roles.json';assert bundled.read_bytes()==(n/'attribution-roles.json').read_bytes(), 'Bundled roles differ from contract'
+role_cases=[c for c in read(n/'examples.policy-cases.json')['cases'] if c['kind']=='role'];covered={(c['instance']['claim'],c['instance']['role']) for c in role_cases};assert all((c,role) in covered for c in policy['claims'] for role in policy['non_context_roles']), 'Incomplete role matrix'
 examples={k:read(n/('example.'+k+'.json')) for k in ['brief','explained']};pictures=read(n/'image-fixtures.json')['base64']
 def patch(v,path,val):
  parts=path.split('/')[1:]
@@ -10,11 +12,12 @@ def patch(v,path,val):
  if isinstance(v,list):v[int(parts[-1])]=val
  else:v[parts[-1]]=val
 for c in read(n/'examples.policy-cases.json')['cases']:
- if c['kind'] not in ['document','context','image']:continue
+ if c['kind'] not in ['document','context','image','role']:continue
  if c['kind']=='document':
   x=copy.deepcopy(examples[c['instance']['base']])
   for p in c['instance']['patch']:patch(x,p['path'],p['value'])
   vectors.append({'id':c['id'],'kind':'document',**x})
+ elif c['kind']=='role':vectors.append({'id':c['id'],'kind':'role','instance':c['instance']})
  elif c['kind']=='context':vectors.append({'id':c['id'],'kind':'context','instance':c['instance']})
  else:
   x=c['instance'];b=base64.b64decode(pictures[x['fixture']]);vectors.append({'id':c['id'],'kind':'image','instance':{'base64':pictures[x['fixture']],'meta':{'mime':x['mime'],'width':x['width'],'height':x['height'],'bytes':len(b),'sha256':x['sha256']}}})

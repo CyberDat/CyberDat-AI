@@ -1,0 +1,69 @@
+{
+  "revision": "c2-attribution-roles/1",
+  "non_context_roles": [
+    "cisa_kev",
+    "nvd",
+    "vendor_advisory",
+    "cert_advisory",
+    "researcher",
+    "other_official"
+  ],
+  "claims": {
+    "affected_versions": [
+      "vendor_advisory"
+    ],
+    "attack_mechanism": [
+      "researcher"
+    ],
+    "cve_identity": [
+      "cisa_kev",
+      "nvd",
+      "vendor_advisory",
+      "cert_advisory",
+      "researcher"
+    ],
+    "cwe_identity": [
+      "cisa_kev",
+      "nvd"
+    ],
+    "exploitation": [
+      "cisa_kev",
+      "vendor_advisory",
+      "cert_advisory"
+    ],
+    "fix": [
+      "vendor_advisory"
+    ],
+    "how_to_check": [
+      "vendor_advisory"
+    ],
+    "impact": [
+      "nvd",
+      "vendor_advisory",
+      "cert_advisory",
+      "researcher"
+    ],
+    "product_context": [
+      "nvd",
+      "vendor_advisory",
+      "researcher"
+    ],
+    "source_limit": [
+      "cisa_kev",
+      "nvd",
+      "vendor_advisory",
+      "cert_advisory",
+      "researcher",
+      "other_official"
+    ],
+    "vulnerability_description": [
+      "nvd",
+      "vendor_advisory",
+      "cert_advisory",
+      "researcher"
+    ],
+    "workaround": [
+      "vendor_advisory"
+    ]
+  }
+}

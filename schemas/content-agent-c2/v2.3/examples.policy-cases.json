@@ -6817,6 +6817,798 @@
       },
       "expect": "REJECT",
       "code": "SOURCE_URL_DENIED"
+    },
+    {
+      "id": "role-matrix/affected_versions/cisa_kev",
+      "kind": "role",
+      "instance": {
+        "role": "cisa_kev",
+        "claim": "affected_versions",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/affected_versions/nvd",
+      "kind": "role",
+      "instance": {
+        "role": "nvd",
+        "claim": "affected_versions",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/affected_versions/vendor_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "vendor_advisory",
+        "claim": "affected_versions",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/affected_versions/cert_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "cert_advisory",
+        "claim": "affected_versions",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/affected_versions/researcher",
+      "kind": "role",
+      "instance": {
+        "role": "researcher",
+        "claim": "affected_versions",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/affected_versions/other_official",
+      "kind": "role",
+      "instance": {
+        "role": "other_official",
+        "claim": "affected_versions",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/attack_mechanism/cisa_kev",
+      "kind": "role",
+      "instance": {
+        "role": "cisa_kev",
+        "claim": "attack_mechanism",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/attack_mechanism/nvd",
+      "kind": "role",
+      "instance": {
+        "role": "nvd",
+        "claim": "attack_mechanism",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/attack_mechanism/vendor_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "vendor_advisory",
+        "claim": "attack_mechanism",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/attack_mechanism/cert_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "cert_advisory",
+        "claim": "attack_mechanism",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/attack_mechanism/researcher",
+      "kind": "role",
+      "instance": {
+        "role": "researcher",
+        "claim": "attack_mechanism",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/attack_mechanism/other_official",
+      "kind": "role",
+      "instance": {
+        "role": "other_official",
+        "claim": "attack_mechanism",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/cve_identity/cisa_kev",
+      "kind": "role",
+      "instance": {
+        "role": "cisa_kev",
+        "claim": "cve_identity",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/cve_identity/nvd",
+      "kind": "role",
+      "instance": {
+        "role": "nvd",
+        "claim": "cve_identity",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/cve_identity/vendor_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "vendor_advisory",
+        "claim": "cve_identity",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/cve_identity/cert_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "cert_advisory",
+        "claim": "cve_identity",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/cve_identity/researcher",
+      "kind": "role",
+      "instance": {
+        "role": "researcher",
+        "claim": "cve_identity",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/cve_identity/other_official",
+      "kind": "role",
+      "instance": {
+        "role": "other_official",
+        "claim": "cve_identity",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/cwe_identity/cisa_kev",
+      "kind": "role",
+      "instance": {
+        "role": "cisa_kev",
+        "claim": "cwe_identity",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/cwe_identity/nvd",
+      "kind": "role",
+      "instance": {
+        "role": "nvd",
+        "claim": "cwe_identity",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/cwe_identity/vendor_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "vendor_advisory",
+        "claim": "cwe_identity",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/cwe_identity/cert_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "cert_advisory",
+        "claim": "cwe_identity",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/cwe_identity/researcher",
+      "kind": "role",
+      "instance": {
+        "role": "researcher",
+        "claim": "cwe_identity",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/cwe_identity/other_official",
+      "kind": "role",
+      "instance": {
+        "role": "other_official",
+        "claim": "cwe_identity",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/exploitation/cisa_kev",
+      "kind": "role",
+      "instance": {
+        "role": "cisa_kev",
+        "claim": "exploitation",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/exploitation/nvd",
+      "kind": "role",
+      "instance": {
+        "role": "nvd",
+        "claim": "exploitation",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/exploitation/vendor_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "vendor_advisory",
+        "claim": "exploitation",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/exploitation/cert_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "cert_advisory",
+        "claim": "exploitation",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/exploitation/researcher",
+      "kind": "role",
+      "instance": {
+        "role": "researcher",
+        "claim": "exploitation",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/exploitation/other_official",
+      "kind": "role",
+      "instance": {
+        "role": "other_official",
+        "claim": "exploitation",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/fix/cisa_kev",
+      "kind": "role",
+      "instance": {
+        "role": "cisa_kev",
+        "claim": "fix",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/fix/nvd",
+      "kind": "role",
+      "instance": {
+        "role": "nvd",
+        "claim": "fix",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/fix/vendor_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "vendor_advisory",
+        "claim": "fix",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/fix/cert_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "cert_advisory",
+        "claim": "fix",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/fix/researcher",
+      "kind": "role",
+      "instance": {
+        "role": "researcher",
+        "claim": "fix",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/fix/other_official",
+      "kind": "role",
+      "instance": {
+        "role": "other_official",
+        "claim": "fix",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/how_to_check/cisa_kev",
+      "kind": "role",
+      "instance": {
+        "role": "cisa_kev",
+        "claim": "how_to_check",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/how_to_check/nvd",
+      "kind": "role",
+      "instance": {
+        "role": "nvd",
+        "claim": "how_to_check",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/how_to_check/vendor_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "vendor_advisory",
+        "claim": "how_to_check",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/how_to_check/cert_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "cert_advisory",
+        "claim": "how_to_check",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/how_to_check/researcher",
+      "kind": "role",
+      "instance": {
+        "role": "researcher",
+        "claim": "how_to_check",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/how_to_check/other_official",
+      "kind": "role",
+      "instance": {
+        "role": "other_official",
+        "claim": "how_to_check",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/impact/cisa_kev",
+      "kind": "role",
+      "instance": {
+        "role": "cisa_kev",
+        "claim": "impact",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/impact/nvd",
+      "kind": "role",
+      "instance": {
+        "role": "nvd",
+        "claim": "impact",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/impact/vendor_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "vendor_advisory",
+        "claim": "impact",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/impact/cert_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "cert_advisory",
+        "claim": "impact",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/impact/researcher",
+      "kind": "role",
+      "instance": {
+        "role": "researcher",
+        "claim": "impact",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/impact/other_official",
+      "kind": "role",
+      "instance": {
+        "role": "other_official",
+        "claim": "impact",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/product_context/cisa_kev",
+      "kind": "role",
+      "instance": {
+        "role": "cisa_kev",
+        "claim": "product_context",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/product_context/nvd",
+      "kind": "role",
+      "instance": {
+        "role": "nvd",
+        "claim": "product_context",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/product_context/vendor_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "vendor_advisory",
+        "claim": "product_context",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/product_context/cert_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "cert_advisory",
+        "claim": "product_context",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/product_context/researcher",
+      "kind": "role",
+      "instance": {
+        "role": "researcher",
+        "claim": "product_context",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/product_context/other_official",
+      "kind": "role",
+      "instance": {
+        "role": "other_official",
+        "claim": "product_context",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/source_limit/cisa_kev",
+      "kind": "role",
+      "instance": {
+        "role": "cisa_kev",
+        "claim": "source_limit",
+        "field": "/unknowns/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/source_limit/nvd",
+      "kind": "role",
+      "instance": {
+        "role": "nvd",
+        "claim": "source_limit",
+        "field": "/unknowns/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/source_limit/vendor_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "vendor_advisory",
+        "claim": "source_limit",
+        "field": "/unknowns/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/source_limit/cert_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "cert_advisory",
+        "claim": "source_limit",
+        "field": "/unknowns/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/source_limit/researcher",
+      "kind": "role",
+      "instance": {
+        "role": "researcher",
+        "claim": "source_limit",
+        "field": "/unknowns/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/source_limit/other_official",
+      "kind": "role",
+      "instance": {
+        "role": "other_official",
+        "claim": "source_limit",
+        "field": "/unknowns/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/vulnerability_description/cisa_kev",
+      "kind": "role",
+      "instance": {
+        "role": "cisa_kev",
+        "claim": "vulnerability_description",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/vulnerability_description/nvd",
+      "kind": "role",
+      "instance": {
+        "role": "nvd",
+        "claim": "vulnerability_description",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/vulnerability_description/vendor_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "vendor_advisory",
+        "claim": "vulnerability_description",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/vulnerability_description/cert_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "cert_advisory",
+        "claim": "vulnerability_description",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/vulnerability_description/researcher",
+      "kind": "role",
+      "instance": {
+        "role": "researcher",
+        "claim": "vulnerability_description",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/vulnerability_description/other_official",
+      "kind": "role",
+      "instance": {
+        "role": "other_official",
+        "claim": "vulnerability_description",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/workaround/cisa_kev",
+      "kind": "role",
+      "instance": {
+        "role": "cisa_kev",
+        "claim": "workaround",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/workaround/nvd",
+      "kind": "role",
+      "instance": {
+        "role": "nvd",
+        "claim": "workaround",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/workaround/vendor_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "vendor_advisory",
+        "claim": "workaround",
+        "field": "/what_happened/0"
+      },
+      "expect": "PASS",
+      "code": null
+    },
+    {
+      "id": "role-matrix/workaround/cert_advisory",
+      "kind": "role",
+      "instance": {
+        "role": "cert_advisory",
+        "claim": "workaround",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/workaround/researcher",
+      "kind": "role",
+      "instance": {
+        "role": "researcher",
+        "claim": "workaround",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "role-matrix/workaround/other_official",
+      "kind": "role",
+      "instance": {
+        "role": "other_official",
+        "claim": "workaround",
+        "field": "/what_happened/0"
+      },
+      "expect": "REJECT",
+      "code": "ATTRIBUTION_ROLE"
     }
   ]
 }

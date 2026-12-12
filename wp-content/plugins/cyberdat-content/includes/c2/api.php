@@ -50,7 +50,8 @@ final class CDCA_C2_API {
             $headers=self::headers($protocol,$this->store->imagePolicy);if($e->retryable){$headers['Retry-After']='60';}if($e->http===405){$headers['Allow']='POST';}
             if($e->http===426){$headers['X-CyberDat-Supported-Protocols']=$protocol;$headers['X-CyberDat-Supported-Facts-Policies']=$policy;}
             $body=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-error/'.$protocol,'protocol'=>$protocol,'request_id'=>$id,'error'=>['code'=>$e->getMessage(),'message'=>$e->safeMessage(),'retryable'=>$e->retryable,'retry_after_seconds'=>$e->retryable?60:null]]);
-            if(in_array($protocol,['2.2','2.3'],true)){$body->error->field=null;$body->error->offset=null;}
+            if(in_array($protocol,['2.2','2.3'],true)){$body->error->field=$e->field;$body->error->offset=null;}
+            if($protocol==='2.3'&&$action==='complete'&&$e->http===422){$body->error->field=$e->field??'/result/document';if($e->claim!==null){$body->error->claim=$e->claim;}if($e->role!==null){$body->error->role=$e->role;}}
             return ['status'=>$e->http,'headers'=>$headers,'body'=>$body];
         }
     }
@@ -72,7 +73,8 @@ function cdca_c2_dispatch($request){
     }catch(Throwable $e){
         $error=$e instanceof CDCA_C2_Error?$e:new CDCA_C2_Error('CAPACITY_UNAVAILABLE');$protocol=in_array($protocol??'', ['2.1','2.2','2.3'],true)?$protocol:'2.2';
         $body=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-error/'.$protocol,'protocol'=>$protocol,'request_id'=>null,'error'=>['code'=>$error->getMessage(),'message'=>$error->safeMessage(),'retryable'=>$error->retryable,'retry_after_seconds'=>$error->retryable?60:null]]);
-        if(in_array($protocol,['2.2','2.3'],true)){$body->error->field=null;$body->error->offset=null;}
+        if(in_array($protocol,['2.2','2.3'],true)){$body->error->field=$e->field;$body->error->offset=null;}
+            if($protocol==='2.3'&&$action==='complete'&&$e->http===422){$body->error->field=$e->field??'/result/document';if($e->claim!==null){$body->error->claim=$e->claim;}if($e->role!==null){$body->error->role=$e->role;}}
         $out=['status'=>$error->http,'headers'=>CDCA_C2_API::headers($protocol)+($error->retryable?['Retry-After'=>'60']:[]),'body'=>$body];
     }
     return new WP_REST_Response($out['body'],$out['status'],$out['headers']);

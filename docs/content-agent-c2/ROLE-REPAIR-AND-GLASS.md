@@ -1,0 +1,13 @@
+# VPS role repair and Glass installation —12 December2026
+
+Contract release c2-v3.1@2026-12-12.3, source feat/content-agent-c2-contract@f55c32a73cbf7c973913817e03b37b97514948fe. The shared attribution-roles.json is bundled byte-for-byte; its SHA256 is checked against the resource manifest at runtime and against the contract in CI. The PHP hand-maintained role table is removed. All12 external claims ×6 roles and previous context controls execute in PHP conformance tests. Source-limit/support/citation/ledger/privacy rules are unchanged.
+
+Article31 diagnostics retain the current document field and active attribution's claim/source role. Complete422 responses include a bounded field path; ATTRIBUTION_ROLE includes claim and role enums. No rejected prose is returned or stored. The role-submit SQL test performs a real isolated claim/complete: source_limit/cert_advisory PASS; cve_identity/other_official422 with exact metadata, no saved version; then a valid retry creates one draft_ready version. Other field errors and forbidden worker reset/publish routes are checked.
+
+operatorRebuild gains an explicit resetAttempts=false option. Only authenticated CLI administrators can use it with a paused queue and no active lease/draft. With the owner-authorized reset, only the current counter resets; existing snapshots, attempt rows, receipts and events remain. It creates a new immutable snapshot and an audited c2_attempt_counter_reset event. It does not expose a worker/admin HTTP reset route.
+
+Authorized staging scope: existing installed600c8729 + source-flags0a3febe subset, then one installation of current VPS plugin including Glass4eb1e959. Back up plugin and Content tables; verify restoration/gzip. Verify target manifest in a temporary copy, preserve dependencies/owners/modes and atomically exchange the plugin. No theme, migrations, Nginx/FPM, safety, Research, map or schedule changes. The existing pinned SVG runtime and private storage remain as installed. Check both2.3/2.2 status, image profiles, live owner editor, application-UID raster smoke, site/map and unchanged8 timers.
+
+Queue operations: rebuild only14, reset its two failed attempts, preserve all history; verify15–17 are unaffected byte-for-byte across their job/snapshot/attempt/version/receipt/event rows. Before reopening verify exactly14–17 are claim-eligible. Do not generate or publish. Close the one-use installation/sudo authorization afterward.
+
+Rollback if this installation breaks another component: pause, atomically restore the original plugin, retain all C2 history and do not restore the entire DB. Leave an input requiring repair blocked until reviewed. Do not revert unrelated live source ingestion.
