@@ -41,6 +41,9 @@ for c in policy:
  except P.Rejected as e:actual='REJECT';code=e.code
  except Exception as e:actual='INTERNAL_ERROR';code=type(e).__name__+': '+str(e)
  check('policy/'+c['id'],actual==c['expect'] and code==c['code'],{'actual':actual,'code':code} if actual!=c['expect'] or code!=c['code'] else None)
+matrix={(c['instance']['claim'],c['instance']['role']) for c in policy if c['kind']=='role'}
+for claim in P.ROLE_POLICY['claims']:
+ for role in P.ROLE_POLICY['non_context_roles']:check('role-matrix-complete/'+claim+'/'+role,(claim,role) in matrix)
 # Context manifest, exact previous text and every annotation span.
 check('context-release-hash',P.digest(P.RELEASE)==P.VERSIONS['context_release_sha256'])
 for r in P.CTX['records']:

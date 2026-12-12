@@ -15603,6 +15603,66 @@
         ]
       },
       "valid": false
+    },
+    {
+      "id": "role-diagnostic-valid",
+      "schema": "error.schema.json",
+      "valid": true,
+      "instance": {
+        "schema": "cyberdat-content-error/2.3",
+        "protocol": "2.3",
+        "request_id": null,
+        "error": {
+          "code": "ATTRIBUTION_ROLE",
+          "message": "Content validation failed.",
+          "retryable": false,
+          "retry_after_seconds": null,
+          "field": "/unknowns/0",
+          "offset": null,
+          "claim": "cve_identity",
+          "role": "other_official"
+        }
+      }
+    },
+    {
+      "id": "role-diagnostic-invalid-claim",
+      "schema": "error.schema.json",
+      "valid": false,
+      "instance": {
+        "schema": "cyberdat-content-error/2.3",
+        "protocol": "2.3",
+        "request_id": null,
+        "error": {
+          "code": "ATTRIBUTION_ROLE",
+          "message": "Content validation failed.",
+          "retryable": false,
+          "retry_after_seconds": null,
+          "field": "/unknowns/0",
+          "offset": null,
+          "claim": "invented_claim",
+          "role": "other_official"
+        }
+      }
+    },
+    {
+      "id": "role-diagnostic-invalid-role",
+      "schema": "error.schema.json",
+      "valid": false,
+      "instance": {
+        "schema": "cyberdat-content-error/2.3",
+        "protocol": "2.3",
+        "request_id": null,
+        "error": {
+          "code": "ATTRIBUTION_ROLE",
+          "message": "Content validation failed.",
+          "retryable": false,
+          "retry_after_seconds": null,
+          "field": "/unknowns/0",
+          "offset": null,
+          "claim": "cve_identity",
+          "role": "invented_role"
+        }
+      }
     }
   ]
 }

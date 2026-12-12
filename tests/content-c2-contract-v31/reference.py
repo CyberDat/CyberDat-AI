@@ -44,9 +44,10 @@ def admission(c):
  decision='card' if any(x!='EDITOR_REVIEW_REQUIRED' for x in errors) else ('editor_review' if errors else 'article')
  return {'decision':decision,'reason_codes':reasons,'downgrade_codes':errors,'independent_report_ids':reports}
 
+ROLE_POLICY=load(N/'attribution-roles.json')
 def role_allowed(role,claim,field=''):
  if role=='cyberdat_context':return claim in ['product_context','how_to_check'] and (field in ['/about_product'] or field.startswith(('/why_it_matters/','/how_to_check/','/headline_hook','/dek','/tldr/','/cover/')))
- return role in {'exploitation':{'cisa_kev','vendor_advisory','cert_advisory'},'attack_mechanism':{'researcher'},'affected_versions':{'vendor_advisory'},'fix':{'vendor_advisory'},'workaround':{'vendor_advisory'},'cwe_identity':{'cisa_kev','nvd'},'cve_identity':{'cisa_kev','nvd','vendor_advisory','cert_advisory','researcher'},'impact':{'nvd','vendor_advisory','cert_advisory','researcher'},'vulnerability_description':{'nvd','vendor_advisory','cert_advisory','researcher'},'how_to_check':{'vendor_advisory'},'product_context':{'vendor_advisory','researcher','nvd'},'source_limit':{'cisa_kev','nvd','vendor_advisory','cert_advisory','researcher','other_official'}}.get(claim,set())
+ return role in ROLE_POLICY['claims'].get(claim,[])
 
 def validate_context(snap):
  need(snap['context_release_id']==VERSIONS['context_release_id'] and snap['context_release_sha256']==digest(RELEASE),'CONTEXT_INTEGRITY');need(hashlib.sha256((N/'contexts/registry.json').read_bytes()).hexdigest()==RELEASE['registry_sha256'],'CONTEXT_INTEGRITY');need(hashlib.sha256((ROOT/CTX['annotations_path']).read_bytes()).hexdigest()==RELEASE['annotations_sha256'],'CONTEXT_INTEGRITY')
