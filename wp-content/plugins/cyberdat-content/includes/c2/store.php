@@ -9,7 +9,8 @@ class CDCA_C2_Store extends CDCA_Store {
     private array $sourceGuards=[];
     private $freshness;
     private $uuid;
-    public function __construct(public readonly CDCA_C2_Config $config,public readonly CDCA_C2_Schema $schema,public readonly CDCA_C2_Facts $facts,$db=null,$prefix=null,$clock=null,?callable $freshness=null,?callable $uuid=null) {
+    public function __construct(public readonly CDCA_C2_Config $config,public readonly CDCA_C2_Schema $schema,public readonly CDCA_C2_Facts $facts,$db=null,$prefix=null,$clock=null,?callable $freshness=null,?callable $uuid=null,public readonly string $imagePolicy='c2-illustrations/1') {
+        CDCA_C2_Error::need(in_array($imagePolicy,['c2-illustrations/1','c2-illustrations/2'],true),'UNSUPPORTED_PROTOCOL');
         parent::__construct($db,$prefix,$clock);$this->freshness=$freshness??static fn($j)=>cdca_research_current($j);$this->uuid=$uuid??static function(){ $b=random_bytes(16);$b[6]=chr((ord($b[6])&15)|64);$b[8]=chr((ord($b[8])&63)|128);$h=bin2hex($b);return substr($h,0,8).'-'.substr($h,8,4).'-'.substr($h,12,4).'-'.substr($h,16,4).'-'.substr($h,20); };
     }
     public function tx($f){
@@ -257,7 +258,7 @@ class CDCA_C2_Store extends CDCA_Store {
     public function statusV2(string $worker,array $key): stdClass {
         $row=$this->row($this->db->prepare("SELECT j.id,j.lease_until,m.lease_id FROM {$this->p}jobs j JOIN {$this->p}c2_jobs m ON m.job_id=j.id WHERE j.worker_id=%s AND j.status='processing' AND j.lease_until>%d LIMIT 1",$worker,$this->now()));
         $extra=$this->schema->protocol()==='2.2'?['context_revision'=>'c2-context/1','document_revision'=>'3','caps_revision'=>'c2-caps/2']:[];
-        if($this->schema->protocol()==='2.3'){$extra=['context_revision'=>'c2-context/2','document_revision'=>'4','caps_revision'=>'c2-caps/2','context_release_id'=>CDCA_C2_Context31::RELEASE,'context_release_sha256'=>CDCA_C2_Context31::MANIFEST_SHA256,'illustrations_policy'=>'c2-illustrations/1'];}
+        if($this->schema->protocol()==='2.3'){$extra=['context_revision'=>'c2-context/2','document_revision'=>'4','caps_revision'=>'c2-caps/2','context_release_id'=>CDCA_C2_Context31::RELEASE,'context_release_sha256'=>CDCA_C2_Context31::MANIFEST_SHA256,'illustrations_policy'=>$this->imagePolicy];}
         return CDCA_C2_JSON::object(array_merge($extra,['server_time'=>gmdate('Y-m-d\TH:i:s\Z',$this->now()),'supported_protocols'=>[$this->schema->protocol()],'facts_policy'=>$this->schema->factsPolicy(),'control'=>$this->control(),'worker_last_seen'=>gmdate('Y-m-d\TH:i:s\Z',$this->now()),'key_expires_at'=>gmdate('Y-m-d\TH:i:s\Z',(int)$key['expires_at']),'current_lease'=>$row?['job_id'=>(int)$row['id'],'lease_id'=>$row['lease_id'],'expires_at'=>gmdate('Y-m-d\TH:i:s\Z',(int)$row['lease_until'])]:null]));
     }
 }

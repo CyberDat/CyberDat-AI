@@ -6777,6 +6777,46 @@
       },
       "expect": "REJECT",
       "code": "CONTEXT_INTEGRITY"
+    },
+    {
+      "id": "domain-negative/nonnumeric-port",
+      "kind": "url",
+      "instance": {
+        "url": "https://docs.vates.tech:x/security",
+        "id": "vates"
+      },
+      "expect": "REJECT",
+      "code": "SOURCE_URL_DENIED"
+    },
+    {
+      "id": "domain-negative/foreign-nonnumeric-port",
+      "kind": "url",
+      "instance": {
+        "url": "https://host:x/path",
+        "id": "vates"
+      },
+      "expect": "REJECT",
+      "code": "SOURCE_URL_DENIED"
+    },
+    {
+      "id": "domain-negative/port-out-of-range",
+      "kind": "url",
+      "instance": {
+        "url": "https://docs.vates.tech:65536/security",
+        "id": "vates"
+      },
+      "expect": "REJECT",
+      "code": "SOURCE_URL_DENIED"
+    },
+    {
+      "id": "domain-negative/invalid-ipv6",
+      "kind": "url",
+      "instance": {
+        "url": "https://[broken/security",
+        "id": "vates"
+      },
+      "expect": "REJECT",
+      "code": "SOURCE_URL_DENIED"
     }
   ]
 }

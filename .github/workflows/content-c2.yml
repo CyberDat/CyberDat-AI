@@ -44,6 +44,7 @@ jobs:
           find wp-content/plugins/cyberdat-content -path '*/vendor' -prune -o -name '*.php' -print0 | xargs -0 -n 1 php -l
           python tests/content-c2-contract-v31/validate.py
           python tests/content-c2-v31-policy.test.py
+          php tests/content-c2-image-policy.test.php
           python tests/content-c2-article-v3.test.py
           find wp-content/themes/cyberdat -name '*.php' -print0 | xargs -0 -n 1 php -l
           php tests/content-c2-kev-fixture.test.php
@@ -76,6 +77,7 @@ jobs:
           php tests/content-c2-article-freeze.test.php
           php tests/content-c2-article31-freeze.test.php
           php tests/content-c2-images.test.php
+          CDCA_C2_TEST_IMAGE_POLICY=c2-illustrations/2 CDCA_C2_TEST_IMAGE_VARIANTS=4 php tests/content-c2-images.test.php
           php tests/content-c2-image-preview.test.php
           php tests/content-c2-article-store.test.php
           php tests/content-c2-article-preview.test.php

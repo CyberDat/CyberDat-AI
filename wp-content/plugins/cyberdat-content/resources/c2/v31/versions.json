@@ -11,5 +11,14 @@
   "source_policy": "c2-source-domains/1",
   "popular_products_policy": "c2-popular-products/1",
   "illustrations_policy": "c2-illustrations/1",
-  "alt_policy": "c2-alt/1"
+  "alt_policy": "c2-alt/1",
+  "contract_release_id": "c2-v3.1@2026-12-12.2",
+  "illustrations_policies": {
+    "c2-illustrations/1": {
+      "max_file_bytes": 1572864
+    },
+    "c2-illustrations/2": {
+      "max_file_bytes": 2097152
+    }
+  }
 }
