@@ -1,0 +1,27 @@
+{
+  "font": "Space Grotesk",
+  "upstream_commit": "03507d024a01282884232081fc6011c09ff4e849",
+  "license": "OFL-1.1",
+  "files": {
+    "SpaceGrotesk-Bold.ttf": {
+      "url": "https://raw.githubusercontent.com/floriankarsten/space-grotesk/03507d024a01282884232081fc6011c09ff4e849/fonts/ttf/static/SpaceGrotesk-Bold.ttf",
+      "sha256": "7209bbb75fc0f5c546a5f5773b0db74ffc6abf04c2148c1105cace5765a96bdb"
+    },
+    "SpaceGrotesk-Regular.ttf": {
+      "url": "https://raw.githubusercontent.com/floriankarsten/space-grotesk/03507d024a01282884232081fc6011c09ff4e849/fonts/ttf/static/SpaceGrotesk-Regular.ttf",
+      "sha256": "5ede28c4425f3fe4830c8f4754b39e9a87a93d0c3baa5e0a9924532aaa8a98bd"
+    },
+    "OFL.txt": {
+      "url": "https://raw.githubusercontent.com/floriankarsten/space-grotesk/03507d024a01282884232081fc6011c09ff4e849/OFL.txt",
+      "sha256": "18a4de52385f6b988782639d5d0cc1326e5a8c2de9a7f01d7b20d9aedcc60943",
+      "upstream_sha256": "564ce565c371c5e5bbf286006565a7c9aa55a9f56e7ca58d56e05d649dd61a72",
+      "text_normalization": "LF; trailing whitespace removed; license wording unchanged"
+    }
+  },
+  "cyberdat_logo": {
+    "source": "wp-content/themes/cyberdat/assets/branding/3b/cyberdat-3b-horizontal-dark-bg.svg",
+    "source_sha256": "1dbe117e9acf68ef28d435d02d99540684771c407a9c73f243d7fb0d3ecb4b0a",
+    "png_sha256": "218fffcf49588b3b5b0ba43ad055cb3309bae3d0f1b4082a922abd3d74b7fc26",
+    "conversion": "strict SVG -> fresh RGBA PNG; original colors/aspect ratio"
+  }
+}

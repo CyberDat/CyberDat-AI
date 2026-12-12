@@ -34,7 +34,7 @@ jobs:
       - name: Install isolated runner dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y php-cli php-intl php-mbstring php-mysql php-xml php-curl php-zip php-gd composer mariadb-server
+          sudo apt-get install -y php-cli php-intl php-mbstring php-mysql php-xml php-curl php-zip php-gd composer mariadb-server librsvg2-bin
           composer --working-dir=wp-content/plugins/cyberdat-content install --no-dev --no-scripts --no-plugins --no-interaction --prefer-dist
       - name: Contract review dependencies
         run: python -m pip install --disable-pip-version-check -r tests/content-c2-contract-v31/requirements.txt
@@ -45,6 +45,7 @@ jobs:
           python tests/content-c2-contract-v31/validate.py
           python tests/content-c2-v31-policy.test.py
           php tests/content-c2-image-policy.test.php
+          php tests/content-c2-cover.test.php
           python tests/content-c2-article-v3.test.py
           find wp-content/themes/cyberdat -name '*.php' -print0 | xargs -0 -n 1 php -l
           php tests/content-c2-kev-fixture.test.php
@@ -79,6 +80,7 @@ jobs:
           php tests/content-c2-images.test.php
           CDCA_C2_TEST_IMAGE_POLICY=c2-illustrations/2 CDCA_C2_TEST_IMAGE_VARIANTS=4 php tests/content-c2-images.test.php
           php tests/content-c2-image-preview.test.php
+          CDCA_COVER_UI_DIR=/tmp/c2-cover-ui php tests/content-c2-cover-wp.test.php
           php tests/content-c2-article-store.test.php
           php tests/content-c2-article-preview.test.php
           php tests/content-c2-bulletin-freeze.test.php
@@ -98,6 +100,20 @@ jobs:
           trap 'kill "$c2_image_server"' EXIT
           for attempt in $(seq 1 50); do curl --fail --silent http://127.0.0.1:8898/preview/article-v31.php > /dev/null && break; sleep 0.1; done
           PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" ARTICLE_SCREENSHOT_DIR="$RUNNER_TEMP/c2-v31-screenshots" node tests/article-v31-browser.test.cjs
+      - name: Cover editor and vendor library in three browsers / four widths
+        run: |
+          set -euo pipefail
+          CDCA_COVER_UI_DIR=/tmp/c2-cover-ui php -S 127.0.0.1:8896 -t . > /tmp/c2-cover-http.log 2>&1 &
+          c2_cover_server=$!
+          trap 'kill "$c2_cover_server"' EXIT
+          for attempt in $(seq 1 50); do curl --fail --silent http://127.0.0.1:8896/preview/cover-v31.php > /dev/null && break; sleep 0.1; done
+          PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" COVER_SCREENSHOT_DIR="$RUNNER_TEMP/c2-cover-screenshots" node tests/content-c2-cover-browser.test.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c2-cover-editor-vendor-library
+          path: ${{ runner.temp }}/c2-cover-screenshots
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: c2-v31-article-review-four-widths

@@ -1,0 +1,3 @@
+<?php
+if(PHP_SAPI!=='cli'){exit(2);}set_error_handler(static function(){throw new RuntimeException('decode');});
+try{$raw=stream_get_contents(STDIN,2097153);if(strlen($raw)>2097152){exit(3);}$i=getimagesizefromstring($raw);if(!$i||$i[0]<8||$i[1]<8||$i[0]>2048||$i[1]>2048||!in_array($i['mime'],['image/png','image/webp','image/jpeg'],true)){exit(4);}$src=imagecreatefromstring($raw);$out=imagecreatetruecolor($i[0],$i[1]);imagealphablending($out,false);imagesavealpha($out,true);imagefill($out,0,0,imagecolorallocatealpha($out,0,0,0,127));imagecopy($out,$src,0,0,0,0,$i[0],$i[1]);ob_start();imagepng($out,null,9);$b=ob_get_clean();if(!$b||strlen($b)>2097152){exit(5);}fwrite(STDOUT,$b);}catch(Throwable $e){exit(6);}
