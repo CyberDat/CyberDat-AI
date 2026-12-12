@@ -4,7 +4,7 @@ define('ABSPATH','/isolated/');
 $p=__DIR__.'/../wp-content/plugins/cyberdat-content/includes/';foreach(['c2/error','c2/json','c2/schema','c2/image','article-render'] as $m){require_once $p.$m.'.php';}
 $checks=[];function check($id,$ok){global $checks;$checks[$id]=(bool)$ok;if(!$ok){throw new RuntimeException('FAIL '.$id);}}
 function deny($id,$code,$fn){try{$fn();check($id,false);}catch(CDCA_C2_Error $e){check($id,$e->getMessage()===$code);}}
-$schema=CDCA_C2_Schema::article31();$r=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/v2.3/example.illustration-prepare.json'));
+deny('unknown-profile-426','UNSUPPORTED_PROTOCOL',fn()=>CDCA_C2_Image::limit('c2-illustrations/99'));$schema=CDCA_C2_Schema::article31();$r=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/v2.3/example.illustration-prepare.json'));
 foreach([['c2-illustrations/1',1572864],['c2-illustrations/2',2097152]] as [$policy,$max]){$r->policy=$policy;foreach($r->variants as $v){$v->hero->bytes=$max;$v->social->bytes=$max;}$schema->validate('illustration-prepare.schema.json',$r);check($policy.'-boundary',true);$r->variants[0]->hero->bytes=$max+1;deny($policy.'-above-limit','INVALID_SCHEMA',fn()=>$schema->validate('illustration-prepare.schema.json',$r));}
 // Deterministic noisy RGB fixture that genuinely requires more than 1.5 MiB after lossless encoding.
 $im=imagecreatetruecolor(1600,900);$state=12345;for($y=0;$y<900;$y++){for($x=0;$x<1600;$x++){$state=($state*1103515245+12345)&0x7fffffff;$v=($state>>16)&255;$g=(($state>>24)&3)*85;imagesetpixel($im,$x,$y,($v<<16)|($g<<8));}}

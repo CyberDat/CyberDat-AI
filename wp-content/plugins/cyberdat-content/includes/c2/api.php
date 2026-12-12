@@ -70,10 +70,10 @@ function cdca_c2_dispatch($request){
         $transport=['tls'=>is_ssl(),'origin'=>'https://'.($_SERVER['HTTP_HOST']??''),'path'=>$path,'query'=>$_SERVER['QUERY_STRING']??'','method'=>$request->get_method(),'basic_user'=>$_SERVER['REMOTE_USER']??''];
         if(str_starts_with((string)$path,'/wp-json/cyberdat-content/v2/illustrations/')){$out=(new CDCA_C2_Image_API($store))->handle($path,$request->get_method(),$request->get_body(),$headers,$transport);}else{$out=(new CDCA_C2_API($store))->handle($action,$request->get_body(),$headers,$transport);}
     }catch(Throwable $e){
-        $error=new CDCA_C2_Error('CAPACITY_UNAVAILABLE');$protocol=in_array($protocol??'', ['2.1','2.2','2.3'],true)?$protocol:'2.2';
-        $body=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-error/'.$protocol,'protocol'=>$protocol,'request_id'=>null,'error'=>['code'=>$error->getMessage(),'message'=>$error->safeMessage(),'retryable'=>true,'retry_after_seconds'=>60]]);
+        $error=$e instanceof CDCA_C2_Error?$e:new CDCA_C2_Error('CAPACITY_UNAVAILABLE');$protocol=in_array($protocol??'', ['2.1','2.2','2.3'],true)?$protocol:'2.2';
+        $body=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-error/'.$protocol,'protocol'=>$protocol,'request_id'=>null,'error'=>['code'=>$error->getMessage(),'message'=>$error->safeMessage(),'retryable'=>$error->retryable,'retry_after_seconds'=>$error->retryable?60:null]]);
         if(in_array($protocol,['2.2','2.3'],true)){$body->error->field=null;$body->error->offset=null;}
-        $out=['status'=>503,'headers'=>CDCA_C2_API::headers($protocol)+['Retry-After'=>'60'],'body'=>$body];
+        $out=['status'=>$error->http,'headers'=>CDCA_C2_API::headers($protocol)+($error->retryable?['Retry-After'=>'60']:[]),'body'=>$body];
     }
     return new WP_REST_Response($out['body'],$out['status'],$out['headers']);
 }
