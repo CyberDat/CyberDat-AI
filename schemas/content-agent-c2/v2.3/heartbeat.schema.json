@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.3/heartbeat.schema.json",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    }
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "cyberdat-content-heartbeat-request/2.3"
+        },
+        "protocol": {
+          "const": "2.3"
+        },
+        "request_id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "identity": {
+          "$ref": "common.schema.json#/$defs/job_identity"
+        },
+        "phase": {
+          "enum": [
+            "plan",
+            "draft",
+            "verify",
+            "submitting"
+          ]
+        }
+      },
+      "required": [
+        "schema",
+        "protocol",
+        "request_id",
+        "identity",
+        "phase"
+      ]
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "cyberdat-content-heartbeat-response/2.3"
+        },
+        "protocol": {
+          "const": "2.3"
+        },
+        "request_id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "lease_id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "expires_at": {
+          "$ref": "common.schema.json#/$defs/utc"
+        },
+        "attempt_deadline": {
+          "$ref": "common.schema.json#/$defs/utc"
+        },
+        "control": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "running",
+                "paused",
+                "draining"
+              ]
+            },
+            "poll_after_seconds": {
+              "$ref": "common.schema.json#/$defs/poll"
+            },
+            "stop_after_current": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "mode",
+            "poll_after_seconds",
+            "stop_after_current"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "mode": {
+                    "const": "draining"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "stop_after_current": {
+                    "const": true
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "stop_after_current": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema",
+        "protocol",
+        "request_id",
+        "lease_id",
+        "expires_at",
+        "attempt_deadline",
+        "control"
+      ]
+    }
+  }
+}

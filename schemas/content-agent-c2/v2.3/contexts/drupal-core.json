@@ -1,0 +1,12 @@
+{
+  "schema": "cyberdat-context/2",
+  "key": "drupal-core",
+  "record_revision": 1,
+  "policy_revision": "c2-context/2",
+  "fields": {
+    "about": "Drupal is an open-source content management system written in PHP. It is widely used for government, university, media and enterprise websites. \"Drupal core\" is the base package every Drupal site runs; contributed modules are installed on top of it.",
+    "check_version": "Reports → Status report (/admin/reports/status) shows the Drupal core version; on the server, `drush status` prints it as \"Drupal version\".",
+    "check_exposure": "the web installer lives at /core/install.php; on a correctly installed site it must not offer a new installation.",
+    "after_patching": "review the user list and the administrator account (user 1) for unexpected changes, and check web server logs for requests to /core/install.php."
+  }
+}

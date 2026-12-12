@@ -1,0 +1,12 @@
+{
+  "schema": "cyberdat-context/2",
+  "key": "xen-orchestra",
+  "record_revision": 1,
+  "policy_revision": "c2-context/2",
+  "fields": {
+    "about": "Xen Orchestra (XO) is a web-based management console for XCP-ng and Citrix Hypervisor (XenServer) hosts, developed by Vates. Administrators use it to run virtual machines, take backups and manage whole pools of hosts. XOA (Xen Orchestra Appliance) is the packaged appliance; XO can also be built from source.",
+    "why_it_matters": "whoever controls the XO console controls every host and VM it manages.",
+    "check_version": "the About page of the XO web interface shows the xo-server and xo-web versions.",
+    "check_exposure": "XO should be reachable only from an internal management network or VPN."
+  }
+}

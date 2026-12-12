@@ -1,0 +1,183 @@
+{
+  "note": "Synthetic dummy token, no credential. Text complete precedes this separate image batch. Raw upload bytes are in image-fixtures.json.",
+  "prepare": {
+    "schema": "cyberdat-content-illustration-prepare/1",
+    "protocol": "2.3",
+    "request_id": "00000000-0000-4000-8000-000000000100",
+    "idempotency_key": "00000000-0000-4000-8000-000000000101",
+    "job_id": 1,
+    "draft_version": 1,
+    "document_sha256": "d7439784f0d39672b7bec7bc65d01d635dee266b8e39b5ee62da0458f0527a34",
+    "policy": "c2-illustrations/1",
+    "variants": [
+      {
+        "variant_id": "00000000-0000-4000-8000-000000000110",
+        "section_style": "cyber",
+        "scene": "synthetic abstract server scene",
+        "alt": "AI-generated illustration of a server room.",
+        "caption": "Illustration: AI-generated",
+        "hero": {
+          "mime": "image/png",
+          "width": 1600,
+          "height": 900,
+          "bytes": 6390,
+          "sha256": "0d4f6dd3e23f2b8ea34d1aeed8b67be6e34b3cb879a9caaa33d7c7829759ccc6"
+        },
+        "social": {
+          "mime": "image/png",
+          "width": 1200,
+          "height": 630,
+          "bytes": 3633,
+          "sha256": "fb28bf6efff9911d1f9e6b47427733a042fed2bb209cb78204bd2c7a0a74f986"
+        }
+      },
+      {
+        "variant_id": "00000000-0000-4000-8000-000000000111",
+        "section_style": "cyber",
+        "scene": "synthetic abstract server scene",
+        "alt": "AI-generated illustration of a server room.",
+        "caption": "Illustration: AI-generated",
+        "hero": {
+          "mime": "image/png",
+          "width": 1600,
+          "height": 900,
+          "bytes": 6390,
+          "sha256": "0d4f6dd3e23f2b8ea34d1aeed8b67be6e34b3cb879a9caaa33d7c7829759ccc6"
+        },
+        "social": {
+          "mime": "image/png",
+          "width": 1200,
+          "height": 630,
+          "bytes": 3633,
+          "sha256": "fb28bf6efff9911d1f9e6b47427733a042fed2bb209cb78204bd2c7a0a74f986"
+        }
+      },
+      {
+        "variant_id": "00000000-0000-4000-8000-000000000112",
+        "section_style": "cyber",
+        "scene": "synthetic abstract server scene",
+        "alt": "AI-generated illustration of a server room.",
+        "caption": "Illustration: AI-generated",
+        "hero": {
+          "mime": "image/png",
+          "width": 1600,
+          "height": 900,
+          "bytes": 6390,
+          "sha256": "0d4f6dd3e23f2b8ea34d1aeed8b67be6e34b3cb879a9caaa33d7c7829759ccc6"
+        },
+        "social": {
+          "mime": "image/png",
+          "width": 1200,
+          "height": 630,
+          "bytes": 3633,
+          "sha256": "fb28bf6efff9911d1f9e6b47427733a042fed2bb209cb78204bd2c7a0a74f986"
+        }
+      }
+    ]
+  },
+  "prepared": {
+    "schema": "cyberdat-content-illustration-prepared/1",
+    "protocol": "2.3",
+    "request_id": "00000000-0000-4000-8000-000000000100",
+    "batch_id": "00000000-0000-4000-8000-000000000200",
+    "batch_token": "0000000000000000000000000000000000000000000000000000000000000000",
+    "expires_at": "2026-12-12T12:30:00Z",
+    "upload_path_template": "/wp-json/cyberdat-content/v2/illustrations/blob/{batch_id}/{variant_id}/{rendition}",
+    "state": "prepared"
+  },
+  "commit": {
+    "schema": "cyberdat-content-illustration-command/1",
+    "protocol": "2.3",
+    "request_id": "00000000-0000-4000-8000-000000000201",
+    "idempotency_key": "00000000-0000-4000-8000-000000000202",
+    "batch_id": "00000000-0000-4000-8000-000000000200",
+    "document_sha256": "d7439784f0d39672b7bec7bc65d01d635dee266b8e39b5ee62da0458f0527a34"
+  },
+  "status": {
+    "schema": "cyberdat-content-illustration-status/1",
+    "protocol": "2.3",
+    "request_id": "00000000-0000-4000-8000-000000000201",
+    "batch_id": "00000000-0000-4000-8000-000000000200",
+    "state": "ready",
+    "receipts": [
+      {
+        "variant_id": "00000000-0000-4000-8000-000000000110",
+        "rendition": "hero",
+        "original_sha256": "0d4f6dd3e23f2b8ea34d1aeed8b67be6e34b3cb879a9caaa33d7c7829759ccc6",
+        "sanitized_sha256": "0d4f6dd3e23f2b8ea34d1aeed8b67be6e34b3cb879a9caaa33d7c7829759ccc6",
+        "mime": "image/png",
+        "width": 1600,
+        "height": 900,
+        "sanitized_bytes": 6390,
+        "metadata_removed": true
+      },
+      {
+        "variant_id": "00000000-0000-4000-8000-000000000110",
+        "rendition": "social",
+        "original_sha256": "fb28bf6efff9911d1f9e6b47427733a042fed2bb209cb78204bd2c7a0a74f986",
+        "sanitized_sha256": "fb28bf6efff9911d1f9e6b47427733a042fed2bb209cb78204bd2c7a0a74f986",
+        "mime": "image/png",
+        "width": 1200,
+        "height": 630,
+        "sanitized_bytes": 3633,
+        "metadata_removed": true
+      },
+      {
+        "variant_id": "00000000-0000-4000-8000-000000000111",
+        "rendition": "hero",
+        "original_sha256": "0d4f6dd3e23f2b8ea34d1aeed8b67be6e34b3cb879a9caaa33d7c7829759ccc6",
+        "sanitized_sha256": "0d4f6dd3e23f2b8ea34d1aeed8b67be6e34b3cb879a9caaa33d7c7829759ccc6",
+        "mime": "image/png",
+        "width": 1600,
+        "height": 900,
+        "sanitized_bytes": 6390,
+        "metadata_removed": true
+      },
+      {
+        "variant_id": "00000000-0000-4000-8000-000000000111",
+        "rendition": "social",
+        "original_sha256": "fb28bf6efff9911d1f9e6b47427733a042fed2bb209cb78204bd2c7a0a74f986",
+        "sanitized_sha256": "fb28bf6efff9911d1f9e6b47427733a042fed2bb209cb78204bd2c7a0a74f986",
+        "mime": "image/png",
+        "width": 1200,
+        "height": 630,
+        "sanitized_bytes": 3633,
+        "metadata_removed": true
+      },
+      {
+        "variant_id": "00000000-0000-4000-8000-000000000112",
+        "rendition": "hero",
+        "original_sha256": "0d4f6dd3e23f2b8ea34d1aeed8b67be6e34b3cb879a9caaa33d7c7829759ccc6",
+        "sanitized_sha256": "0d4f6dd3e23f2b8ea34d1aeed8b67be6e34b3cb879a9caaa33d7c7829759ccc6",
+        "mime": "image/png",
+        "width": 1600,
+        "height": 900,
+        "sanitized_bytes": 6390,
+        "metadata_removed": true
+      },
+      {
+        "variant_id": "00000000-0000-4000-8000-000000000112",
+        "rendition": "social",
+        "original_sha256": "fb28bf6efff9911d1f9e6b47427733a042fed2bb209cb78204bd2c7a0a74f986",
+        "sanitized_sha256": "fb28bf6efff9911d1f9e6b47427733a042fed2bb209cb78204bd2c7a0a74f986",
+        "mime": "image/png",
+        "width": 1200,
+        "height": 630,
+        "sanitized_bytes": 3633,
+        "metadata_removed": true
+      }
+    ],
+    "selected_variant_id": null,
+    "private": true,
+    "error_code": null
+  },
+  "selection": {
+    "schema": "cyberdat-content-illustration-selection/1",
+    "job_id": 1,
+    "draft_version": 1,
+    "batch_id": "00000000-0000-4000-8000-000000000200",
+    "variant_id": "00000000-0000-4000-8000-000000000110",
+    "document_sha256": "d7439784f0d39672b7bec7bc65d01d635dee266b8e39b5ee62da0458f0527a34"
+  },
+  "approval_outcome": "approved_unpublished"
+}

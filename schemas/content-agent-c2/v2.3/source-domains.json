@@ -1,0 +1,543 @@
+{
+  "policy": "c2-source-domains/1",
+  "approved_on": "2026-12-12",
+  "entries": [
+    {
+      "id": "msrc",
+      "independence_group": "microsoft",
+      "role": "vendor_advisory",
+      "hosts": [
+        "msrc.microsoft.com",
+        "api.msrc.microsoft.com"
+      ],
+      "path_prefixes": [
+        "/update-guide/",
+        "/cvrf/",
+        "/csaf/"
+      ],
+      "catalog_url": "https://msrc.microsoft.com/update-guide",
+      "formats": [
+        "msrc_json",
+        "link_only_html"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "drupal",
+      "independence_group": "drupal",
+      "role": "vendor_advisory",
+      "hosts": [
+        "drupal.org",
+        "www.drupal.org"
+      ],
+      "path_prefixes": [
+        "/sa-core-",
+        "/sa-contrib-"
+      ],
+      "catalog_url": "https://www.drupal.org/security",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "vates",
+      "independence_group": "vates",
+      "role": "vendor_advisory",
+      "hosts": [
+        "docs.vates.tech"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "catalog_url": "https://docs.vates.tech/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "cisco",
+      "independence_group": "cisco",
+      "role": "vendor_advisory",
+      "hosts": [
+        "sec.cloudapps.cisco.com"
+      ],
+      "path_prefixes": [
+        "/security/center/"
+      ],
+      "catalog_url": "https://sec.cloudapps.cisco.com/security/center/publicationListing.x",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "fortinet",
+      "independence_group": "fortinet",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.fortiguard.com"
+      ],
+      "path_prefixes": [
+        "/psirt"
+      ],
+      "catalog_url": "https://www.fortiguard.com/psirt",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "pan",
+      "independence_group": "palo-alto-networks",
+      "role": "vendor_advisory",
+      "hosts": [
+        "security.paloaltonetworks.com"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "catalog_url": "https://security.paloaltonetworks.com/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "ivanti",
+      "independence_group": "ivanti",
+      "role": "vendor_advisory",
+      "hosts": [
+        "forums.ivanti.com"
+      ],
+      "path_prefixes": [
+        "/s/article/"
+      ],
+      "catalog_url": "https://forums.ivanti.com/s/article/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "broadcom",
+      "independence_group": "broadcom",
+      "role": "vendor_advisory",
+      "hosts": [
+        "support.broadcom.com",
+        "knowledge.broadcom.com"
+      ],
+      "path_prefixes": [
+        "/web/ecx/support-content-notification/",
+        "/external/article/"
+      ],
+      "catalog_url": "https://support.broadcom.com/web/ecx/support-content-notification/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "citrix",
+      "independence_group": "citrix",
+      "role": "vendor_advisory",
+      "hosts": [
+        "support.citrix.com"
+      ],
+      "path_prefixes": [
+        "/s/article/",
+        "/external/article/"
+      ],
+      "catalog_url": "https://support.citrix.com/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "apple",
+      "independence_group": "apple",
+      "role": "vendor_advisory",
+      "hosts": [
+        "support.apple.com"
+      ],
+      "path_prefixes": [
+        "/en-us/"
+      ],
+      "catalog_url": "https://support.apple.com/en-us/100100",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "google-chrome",
+      "independence_group": "google",
+      "role": "vendor_advisory",
+      "hosts": [
+        "chromereleases.googleblog.com"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "catalog_url": "https://chromereleases.googleblog.com/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "google-android",
+      "independence_group": "google",
+      "role": "vendor_advisory",
+      "hosts": [
+        "source.android.com"
+      ],
+      "path_prefixes": [
+        "/docs/security/bulletin/"
+      ],
+      "catalog_url": "https://source.android.com/docs/security/bulletin/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "google-cloud",
+      "independence_group": "google",
+      "role": "vendor_advisory",
+      "hosts": [
+        "cloud.google.com"
+      ],
+      "path_prefixes": [
+        "/support/bulletins"
+      ],
+      "catalog_url": "https://cloud.google.com/support/bulletins",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "mozilla",
+      "independence_group": "mozilla",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.mozilla.org"
+      ],
+      "path_prefixes": [
+        "/en-US/security/advisories/"
+      ],
+      "catalog_url": "https://www.mozilla.org/en-US/security/advisories/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "atlassian",
+      "independence_group": "atlassian",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.atlassian.com",
+        "confluence.atlassian.com"
+      ],
+      "path_prefixes": [
+        "/trust/security/advisories",
+        "/security/"
+      ],
+      "catalog_url": "https://www.atlassian.com/trust/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "cisa",
+      "independence_group": "us-cisa",
+      "role": "cert_advisory",
+      "hosts": [
+        "www.cisa.gov"
+      ],
+      "path_prefixes": [
+        "/news-events/cybersecurity-advisories/",
+        "/news-events/alerts/"
+      ],
+      "catalog_url": "https://www.cisa.gov/news-events/cybersecurity-advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "cert-eu",
+      "independence_group": "eu-cert",
+      "role": "cert_advisory",
+      "hosts": [
+        "cert.europa.eu",
+        "www.cert.europa.eu"
+      ],
+      "path_prefixes": [
+        "/publications/security-advisories/"
+      ],
+      "catalog_url": "https://cert.europa.eu/publications/security-advisories/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "bsi",
+      "independence_group": "de-bsi",
+      "role": "cert_advisory",
+      "hosts": [
+        "www.bsi.bund.de",
+        "wid.cert-bund.de"
+      ],
+      "path_prefixes": [
+        "/SharedDocs/",
+        "/EN/",
+        "/DE/",
+        "/portal/wid/"
+      ],
+      "catalog_url": "https://wid.cert-bund.de/portal/wid/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "ncsc-uk",
+      "independence_group": "uk-ncsc",
+      "role": "cert_advisory",
+      "hosts": [
+        "www.ncsc.gov.uk"
+      ],
+      "path_prefixes": [
+        "/report/",
+        "/news/",
+        "/guidance/"
+      ],
+      "catalog_url": "https://www.ncsc.gov.uk/section/keep-up-to-date/reports-advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "rapid7",
+      "independence_group": "rapid7",
+      "role": "researcher",
+      "hosts": [
+        "www.rapid7.com"
+      ],
+      "path_prefixes": [
+        "/blog/"
+      ],
+      "catalog_url": "https://www.rapid7.com/blog/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "watchtowr",
+      "independence_group": "watchtowr",
+      "role": "researcher",
+      "hosts": [
+        "labs.watchtowr.com"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "catalog_url": "https://labs.watchtowr.com/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "horizon3",
+      "independence_group": "horizon3",
+      "role": "researcher",
+      "hosts": [
+        "horizon3.ai"
+      ],
+      "path_prefixes": [
+        "/attack-research/"
+      ],
+      "catalog_url": "https://horizon3.ai/attack-research/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "gtig-mandiant",
+      "independence_group": "google",
+      "role": "researcher",
+      "hosts": [
+        "cloud.google.com"
+      ],
+      "path_prefixes": [
+        "/blog/topics/threat-intelligence/"
+      ],
+      "catalog_url": "https://cloud.google.com/blog/topics/threat-intelligence/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "unit42",
+      "independence_group": "palo-alto-networks",
+      "role": "researcher",
+      "hosts": [
+        "unit42.paloaltonetworks.com"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "catalog_url": "https://unit42.paloaltonetworks.com/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "talos",
+      "independence_group": "cisco",
+      "role": "researcher",
+      "hosts": [
+        "blog.talosintelligence.com"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "catalog_url": "https://blog.talosintelligence.com/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "microsoft-ti",
+      "independence_group": "microsoft",
+      "role": "researcher",
+      "hosts": [
+        "www.microsoft.com"
+      ],
+      "path_prefixes": [
+        "/en-us/security/blog/"
+      ],
+      "catalog_url": "https://www.microsoft.com/en-us/security/blog/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "checkpoint",
+      "independence_group": "check-point",
+      "role": "researcher",
+      "hosts": [
+        "research.checkpoint.com"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "catalog_url": "https://research.checkpoint.com/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "eset",
+      "independence_group": "eset",
+      "role": "researcher",
+      "hosts": [
+        "www.welivesecurity.com"
+      ],
+      "path_prefixes": [
+        "/en/"
+      ],
+      "catalog_url": "https://www.welivesecurity.com/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner policy 2026-12-12",
+      "redirect_policy": "same_exact_host_only"
+    }
+  ],
+  "offline_roles": {
+    "cisa_kev": {
+      "independence_group": "us-cisa",
+      "role": "cisa_kev"
+    },
+    "nvd": {
+      "independence_group": "us-nist",
+      "role": "nvd"
+    },
+    "msrc_rss": {
+      "independence_group": "microsoft",
+      "role": "other_official"
+    }
+  },
+  "note": "Role authorization is path-scoped, not a claim that every URL is parseable or currently accessible. Unverified formats stay link_only. No domains outside this registry are fetched."
+}

@@ -249,7 +249,7 @@
                 "key": "azure-api-management",
                 "record_revision": 1,
                 "repository_path": "schemas/content-agent-c2/contexts/azure-api-management.json",
-                "git_commit": "84621a556323c5fdfaf5136e8ef88a036430e440",
+                "git_commit": "bf540272c1c20e094d8923f37c9ec7536e9f833b",
                 "annotations_sha256": "35dc15efd1aec5da6e80296e2edd6b58ba34a7c41953b867be7c597b0e1a78c7",
                 "file_sha256": "f39d3cbf64be1b1143ce20d1e91f9109069b61bec50970e9b7155144c06808cc",
                 "content_sha256": "2111d936fa01cc76cff09505faa03e5e977833485b482d06584a72ba7dbddd35",
@@ -590,7 +590,7 @@
             ]
           }
         },
-        "evidence_sha256": "67cec9635e2acdf3bea1b3a6ac45d27b7b8eadb46fd0b7a9f3728922c82c6d3d",
+        "evidence_sha256": "481a6dce376fa93de8b7a579d3be70f9ca82190d3b9e2d83fd77411520d919a8",
         "generation": {
           "allowed_models": [
             {
@@ -619,7 +619,7 @@
           ]
         }
       },
-      "input_sha256": "a0edc3a6db614db7ce79f4dd82dc588bfeb005d9ea3c5d1025dffb7fb76815af",
+      "input_sha256": "447ca0e87419bd9b4f99c4c9d5a7ecf1feba02d4a15f4d1d443115c60063dfcb",
       "lease": {
         "lease_id": "00000000-0000-4000-8000-000000000003",
         "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -640,7 +640,7 @@
       "lease_id": "00000000-0000-4000-8000-000000000003",
       "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
       "attempt": 1,
-      "input_sha256": "a0edc3a6db614db7ce79f4dd82dc588bfeb005d9ea3c5d1025dffb7fb76815af"
+      "input_sha256": "447ca0e87419bd9b4f99c4c9d5a7ecf1feba02d4a15f4d1d443115c60063dfcb"
     },
     "phase": "draft"
   },
@@ -666,13 +666,13 @@
       "lease_id": "00000000-0000-4000-8000-000000000003",
       "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
       "attempt": 1,
-      "input_sha256": "a0edc3a6db614db7ce79f4dd82dc588bfeb005d9ea3c5d1025dffb7fb76815af"
+      "input_sha256": "447ca0e87419bd9b4f99c4c9d5a7ecf1feba02d4a15f4d1d443115c60063dfcb"
     },
     "submission_id": "00000000-0000-4000-8000-000000000005",
     "result": {
       "schema": "cyberdat-content-result/2.2",
-      "input_sha256": "a0edc3a6db614db7ce79f4dd82dc588bfeb005d9ea3c5d1025dffb7fb76815af",
-      "evidence_sha256": "67cec9635e2acdf3bea1b3a6ac45d27b7b8eadb46fd0b7a9f3728922c82c6d3d",
+      "input_sha256": "447ca0e87419bd9b4f99c4c9d5a7ecf1feba02d4a15f4d1d443115c60063dfcb",
+      "evidence_sha256": "481a6dce376fa93de8b7a579d3be70f9ca82190d3b9e2d83fd77411520d919a8",
       "document": {
         "schema": "cyberdat-content-document/3",
         "format": "news_brief",
@@ -1148,6 +1148,6 @@
     }
   },
   "hashes": {
-    "result_sha256": "32b1cc976b5eb99ec2c0a2f9e7185dedd93d60e66a618023161eb7f2860ee2d7"
+    "result_sha256": "7b4afc0df2ca021004feb5764115f9f9a87b2e7fd16ef90296a777086ed9d385"
   }
 }

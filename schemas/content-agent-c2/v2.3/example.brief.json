@@ -1,0 +1,939 @@
+{
+  "snapshot": {
+    "schema": "cyberdat-content-evidence/2.3",
+    "snapshot_id": "00000000-0000-4000-8000-000000000022",
+    "created_at": "2026-12-07T00:00:00Z",
+    "sources": [
+      {
+        "id": "S1",
+        "url": "https://example.invalid/s1",
+        "publisher": "CISA KEV",
+        "title": "Synthetic source S1",
+        "authors": [],
+        "published_at": "2026-12-07T00:00:00Z",
+        "updated_at": null,
+        "content_sha256": "a4903942d98e347d2450483f02b86c0d3cedb7d091d7a5b8c5255d48e72b7b64",
+        "content_level": "summary",
+        "content_truncated": false,
+        "license_note": "Synthetic fixture; no real CVE claim",
+        "role": "cisa_kev",
+        "vendor_bulletin": null,
+        "fragments": [
+          {
+            "id": "E10",
+            "text": "CVE-2026-12345 is in the Known Exploited Vulnerabilities catalog. Active exploitation is reported.",
+            "kind": "official_excerpt",
+            "locator": "synthetic/paragraph/0",
+            "verification": "human_reviewed"
+          }
+        ],
+        "origin": {
+          "registry_entry": "cisa_kev",
+          "independence_group": "us-cisa",
+          "report_id": "synthetic-cisa_kev-brief",
+          "original_reporting": true,
+          "reviewed": true,
+          "derived_from_report_ids": []
+        },
+        "retrieval_provenance": null
+      },
+      {
+        "id": "S2",
+        "url": "https://example.invalid/s2",
+        "publisher": "MSRC RSS",
+        "title": "Synthetic source S2",
+        "authors": [],
+        "published_at": "2026-12-07T00:00:00Z",
+        "updated_at": null,
+        "content_sha256": "f7b4ab7b47ed0ef65dd0ebca28751247d7ea0970d70d61cd16fd2457e659d575",
+        "content_level": "summary",
+        "content_truncated": false,
+        "license_note": "Synthetic fixture; no real CVE claim",
+        "role": "other_official",
+        "vendor_bulletin": null,
+        "fragments": [
+          {
+            "id": "E20",
+            "text": "Incorrect authorization in Azure API Management allows an unauthorized attacker to elevate privileges over a network.",
+            "kind": "official_excerpt",
+            "locator": "synthetic/paragraph/0",
+            "verification": "human_reviewed"
+          }
+        ],
+        "origin": {
+          "registry_entry": "msrc_rss",
+          "independence_group": "microsoft",
+          "report_id": "synthetic-msrc_rss-brief",
+          "original_reporting": true,
+          "reviewed": true,
+          "derived_from_report_ids": []
+        },
+        "retrieval_provenance": null
+      },
+      {
+        "id": "S3",
+        "url": "https://example.invalid/s3",
+        "publisher": "NVD",
+        "title": "Synthetic source S3",
+        "authors": [],
+        "published_at": "2026-12-07T00:00:00Z",
+        "updated_at": null,
+        "content_sha256": "dba8ab5d3a009d28dff5c88cab01fdad4ce31c6cad4453d0edf5197f8a1c5843",
+        "content_level": "summary",
+        "content_truncated": false,
+        "license_note": "Synthetic fixture; no real CVE claim",
+        "role": "nvd",
+        "vendor_bulletin": null,
+        "fragments": [
+          {
+            "id": "E30",
+            "text": "CVE-2026-12345 affects Azure API Management. CWE-863. Incorrect authorization can expose the management service.",
+            "kind": "official_excerpt",
+            "locator": "synthetic/paragraph/0",
+            "verification": "human_reviewed"
+          }
+        ],
+        "origin": {
+          "registry_entry": "nvd",
+          "independence_group": "us-nist",
+          "report_id": "synthetic-nvd-brief",
+          "original_reporting": false,
+          "reviewed": true,
+          "derived_from_report_ids": []
+        },
+        "retrieval_provenance": null
+      },
+      {
+        "id": "S4",
+        "url": null,
+        "publisher": "CyberDat owner-approved context",
+        "title": "azure-api-management owner-approved product context",
+        "authors": [],
+        "published_at": null,
+        "updated_at": null,
+        "content_sha256": "3a74c000fe07ba540db6524b4137b72e1bdda2ab41060f49c2b135b561bd166f",
+        "content_level": "summary",
+        "content_truncated": false,
+        "license_note": "Owner-approved repository text",
+        "role": "cyberdat_context",
+        "vendor_bulletin": null,
+        "fragments": [
+          {
+            "id": "E40",
+            "text": "Azure API Management (APIM) is a Microsoft-managed cloud service that companies place in front of their APIs to publish, secure, throttle and monitor them; classic tiers (Developer, Basic, Standard, Premium) and v2 tiers.",
+            "kind": "official_excerpt",
+            "locator": "schemas/content-agent-c2/contexts/azure-api-management.json#/fields/about",
+            "verification": "human_reviewed"
+          },
+          {
+            "id": "E41",
+            "text": "the platform is patched by Microsoft; whether customers must act is stated in Microsoft's entry for each vulnerability.",
+            "kind": "official_excerpt",
+            "locator": "schemas/content-agent-c2/contexts/azure-api-management.json#/fields/how_fixes_work",
+            "verification": "human_reviewed"
+          },
+          {
+            "id": "E42",
+            "text": "Azure Service Health and the Security Update Guide entry show whether a tenant is affected and whether action is needed.",
+            "kind": "official_excerpt",
+            "locator": "schemas/content-agent-c2/contexts/azure-api-management.json#/fields/check_exposure",
+            "verification": "human_reviewed"
+          }
+        ],
+        "context_provenance": {
+          "policy": "c2-context/2",
+          "key": "azure-api-management",
+          "record_revision": 1,
+          "repository_path": "schemas/content-agent-c2/v2.3/contexts/azure-api-management.json",
+          "annotations_sha256": "b04e81288df78a6a857cd43a23131e7d22cb11d9840f6b3993d5a6345fbb22c5",
+          "file_sha256": "d14674dc6baa53f95fa3304c2a1a7a691a6805fcc77bb9533ec81a4fd4420014",
+          "content_sha256": "3a74c000fe07ba540db6524b4137b72e1bdda2ab41060f49c2b135b561bd166f",
+          "field_map": {
+            "E40": "about",
+            "E41": "how_fixes_work",
+            "E42": "check_exposure"
+          },
+          "release_id": "c2-context/2@2026-12-12.1",
+          "release_sha256": "6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82"
+        },
+        "source_type": "cyberdat-context"
+      }
+    ],
+    "fact_ledger": [
+      {
+        "id": "F1",
+        "kind": "name",
+        "canonical": "known exploited vulnerabilities",
+        "aliases": [
+          "Known Exploited Vulnerabilities"
+        ],
+        "locations": [
+          {
+            "source_id": "S1",
+            "pointer": "/sources/0/fragments/0/text",
+            "start": 25,
+            "end": 56
+          }
+        ],
+        "name_type": "product"
+      },
+      {
+        "id": "F2",
+        "kind": "cve",
+        "canonical": "CVE-2026-12345",
+        "aliases": [
+          "CVE-2026-12345"
+        ],
+        "locations": [
+          {
+            "source_id": "S1",
+            "pointer": "/sources/0/fragments/0/text",
+            "start": 0,
+            "end": 14
+          },
+          {
+            "source_id": "S3",
+            "pointer": "/sources/2/fragments/0/text",
+            "start": 0,
+            "end": 14
+          }
+        ],
+        "name_type": null
+      },
+      {
+        "id": "F3",
+        "kind": "name",
+        "canonical": "azure api management",
+        "aliases": [
+          "Azure API Management"
+        ],
+        "locations": [
+          {
+            "source_id": "S2",
+            "pointer": "/sources/1/fragments/0/text",
+            "start": 27,
+            "end": 47
+          },
+          {
+            "source_id": "S3",
+            "pointer": "/sources/2/fragments/0/text",
+            "start": 23,
+            "end": 43
+          },
+          {
+            "source_id": "S4",
+            "pointer": "/sources/3/fragments/0/text",
+            "start": 0,
+            "end": 20
+          }
+        ],
+        "name_type": "product"
+      },
+      {
+        "id": "F4",
+        "kind": "cwe",
+        "canonical": "CWE-863",
+        "aliases": [
+          "CWE-863"
+        ],
+        "locations": [
+          {
+            "source_id": "S3",
+            "pointer": "/sources/2/fragments/0/text",
+            "start": 45,
+            "end": 52
+          }
+        ],
+        "name_type": null
+      },
+      {
+        "id": "F5",
+        "kind": "name",
+        "canonical": "microsoft",
+        "aliases": [
+          "Microsoft"
+        ],
+        "locations": [
+          {
+            "source_id": "S4",
+            "pointer": "/sources/3/fragments/0/text",
+            "start": 33,
+            "end": 42
+          },
+          {
+            "source_id": "S4",
+            "pointer": "/sources/3/fragments/1/text",
+            "start": 27,
+            "end": 36
+          },
+          {
+            "source_id": "S4",
+            "pointer": "/sources/3/fragments/1/text",
+            "start": 78,
+            "end": 87
+          }
+        ],
+        "name_type": "company"
+      },
+      {
+        "id": "F6",
+        "kind": "name",
+        "canonical": "developer",
+        "aliases": [
+          "Developer"
+        ],
+        "locations": [
+          {
+            "source_id": "S4",
+            "pointer": "/sources/3/fragments/0/text",
+            "start": 171,
+            "end": 180
+          }
+        ],
+        "name_type": "product"
+      },
+      {
+        "id": "F7",
+        "kind": "name",
+        "canonical": "standard",
+        "aliases": [
+          "Standard"
+        ],
+        "locations": [
+          {
+            "source_id": "S4",
+            "pointer": "/sources/3/fragments/0/text",
+            "start": 189,
+            "end": 197
+          }
+        ],
+        "name_type": "product"
+      },
+      {
+        "id": "F8",
+        "kind": "name",
+        "canonical": "premium",
+        "aliases": [
+          "Premium"
+        ],
+        "locations": [
+          {
+            "source_id": "S4",
+            "pointer": "/sources/3/fragments/0/text",
+            "start": 199,
+            "end": 206
+          }
+        ],
+        "name_type": "product"
+      },
+      {
+        "id": "F9",
+        "kind": "name",
+        "canonical": "basic",
+        "aliases": [
+          "Basic"
+        ],
+        "locations": [
+          {
+            "source_id": "S4",
+            "pointer": "/sources/3/fragments/0/text",
+            "start": 182,
+            "end": 187
+          }
+        ],
+        "name_type": "product"
+      },
+      {
+        "id": "F10",
+        "kind": "name",
+        "canonical": "apim",
+        "aliases": [
+          "APIM"
+        ],
+        "locations": [
+          {
+            "source_id": "S4",
+            "pointer": "/sources/3/fragments/0/text",
+            "start": 22,
+            "end": 26
+          }
+        ],
+        "name_type": "product"
+      },
+      {
+        "id": "F11",
+        "kind": "name",
+        "canonical": "apis",
+        "aliases": [
+          "APIs"
+        ],
+        "locations": [
+          {
+            "source_id": "S4",
+            "pointer": "/sources/3/fragments/0/text",
+            "start": 104,
+            "end": 108
+          }
+        ],
+        "name_type": "product"
+      },
+      {
+        "id": "F12",
+        "kind": "name",
+        "canonical": "v2",
+        "aliases": [
+          "v2"
+        ],
+        "locations": [
+          {
+            "source_id": "S4",
+            "pointer": "/sources/3/fragments/0/text",
+            "start": 212,
+            "end": 214
+          }
+        ],
+        "name_type": "product"
+      },
+      {
+        "id": "F13",
+        "kind": "name",
+        "canonical": "security update guide",
+        "aliases": [
+          "Security Update Guide"
+        ],
+        "locations": [
+          {
+            "source_id": "S4",
+            "pointer": "/sources/3/fragments/2/text",
+            "start": 29,
+            "end": 50
+          }
+        ],
+        "name_type": "product"
+      },
+      {
+        "id": "F14",
+        "kind": "name",
+        "canonical": "azure service health",
+        "aliases": [
+          "Azure Service Health"
+        ],
+        "locations": [
+          {
+            "source_id": "S4",
+            "pointer": "/sources/3/fragments/2/text",
+            "start": 0,
+            "end": 20
+          }
+        ],
+        "name_type": "product"
+      }
+    ],
+    "facts_policy": "c2-facts/7",
+    "caps_revision": "c2-caps/2",
+    "context_revision": "c2-context/2",
+    "scope": {
+      "policy": "c2-evidence-scope/1",
+      "target": {
+        "cve": "CVE-2026-12345",
+        "product": "Azure API Management",
+        "vendor": "Microsoft"
+      },
+      "audit_sha256": "fd1b178f3cd12845205e9f6730b7cf4392c7c1e97c8eb55a2297eaecff7d4f6e"
+    },
+    "reference_links": [],
+    "article_support": {
+      "policy": "c2-article-support/2",
+      "context_key": "azure-api-management",
+      "allowed_formats": [
+        "news_brief"
+      ],
+      "paragraph_support": [
+        {
+          "source_id": "S1",
+          "fragment_ids": [
+            "E10"
+          ]
+        }
+      ],
+      "attack_step_support": [],
+      "affected_rows": [],
+      "how_to_check_support": [
+        {
+          "id": "HC1",
+          "text": "Read the product interface.",
+          "source_id": "S4",
+          "fragment_ids": [
+            "E42"
+          ]
+        }
+      ],
+      "action_support": [],
+      "cloud_action_state": "not_stated_in_frozen_vendor_sources",
+      "allowed_cover_hints": [
+        "exploited",
+        "cloud"
+      ],
+      "omissions": [
+        {
+          "id": "U1",
+          "topic": "customer action requirement",
+          "sources_reviewed": [
+            "S1",
+            "S2",
+            "S3"
+          ]
+        }
+      ],
+      "why_support": [
+        {
+          "source_id": "S3",
+          "fragment_ids": [
+            "E30"
+          ],
+          "id": "W1"
+        }
+      ]
+    },
+    "topic": {
+      "kind": "cve",
+      "primary_cve": "CVE-2026-12345",
+      "product": "Azure API Management",
+      "vendor_id": "microsoft",
+      "subject_key": "synthetic-brief"
+    },
+    "context_release_id": "c2-context/2@2026-12-12.1",
+    "context_release_sha256": "6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82",
+    "cwes": [
+      "CWE-863"
+    ],
+    "admission": {
+      "policy": "c2-admission/1",
+      "decision": "card",
+      "reason_codes": [
+        "KEV"
+      ],
+      "downgrade_codes": [
+        "MISSING_ACTION",
+        "INSUFFICIENT_DEPTH"
+      ],
+      "independent_report_ids": [
+        "synthetic-cisa_kev-brief",
+        "synthetic-msrc_rss-brief"
+      ],
+      "why_support": [
+        "W1"
+      ],
+      "check_support": [
+        "HC1"
+      ],
+      "action_support": [],
+      "basis": [
+        {
+          "reason": "KEV",
+          "source_id": "S1",
+          "fragment_ids": [
+            "E10"
+          ],
+          "locator": "synthetic/paragraph/0"
+        }
+      ],
+      "popular_products_policy": "c2-popular-products/1",
+      "reviewed_by_editor": true
+    }
+  },
+  "document": {
+    "schema": "cyberdat-content-document/4",
+    "format": "news_brief",
+    "headline_hook": "Cloud management access faces exploitation",
+    "dek": "Active exploitation can expose the management service [1][3].",
+    "tldr": [
+      "Active exploitation is reported [1].",
+      "The issue concerns the management service [3].",
+      "The sources do not describe customer action [2]."
+    ],
+    "key_facts": {
+      "cve": "CVE-2026-12345",
+      "status": "known_exploited",
+      "product": "Azure API Management",
+      "impact": "Exposure of the management service",
+      "fixed_in": null,
+      "cwe": [
+        "CWE-863"
+      ]
+    },
+    "what_happened": [
+      "Active exploitation can expose the management service [1][3]."
+    ],
+    "how_to_check": [
+      {
+        "support_id": "HC1",
+        "text": "Read the service's Security Update Guide entry [4]."
+      }
+    ],
+    "what_to_do": [
+      {
+        "kind": "cloud_action_unknown",
+        "support_id": null,
+        "text": "Microsoft has not said whether customers need to act"
+      }
+    ],
+    "unknowns": [
+      "The sources do not say whether customers need to act [2]."
+    ],
+    "about_product": "Azure API Management is a Microsoft-managed cloud service [4].",
+    "sources": [
+      {
+        "number": 1,
+        "source_id": "S1",
+        "fragment_ids": [
+          "E10"
+        ]
+      },
+      {
+        "number": 2,
+        "source_id": "S2",
+        "fragment_ids": [
+          "E20"
+        ]
+      },
+      {
+        "number": 3,
+        "source_id": "S3",
+        "fragment_ids": [
+          "E30"
+        ]
+      },
+      {
+        "number": 4,
+        "source_id": "S4",
+        "fragment_ids": [
+          "E40",
+          "E41",
+          "E42"
+        ]
+      }
+    ],
+    "cover": {
+      "hook": "Cloud access faces exploitation",
+      "scene_lines": [
+        "The platform is managed by Microsoft",
+        "Customer action remains unspecified"
+      ],
+      "template_hint": "cloud"
+    },
+    "fact_bindings": [
+      {
+        "field": "/key_facts/cve",
+        "start": 0,
+        "end": 14,
+        "fact_id": "F2",
+        "location_index": 1
+      },
+      {
+        "field": "/key_facts/product",
+        "start": 0,
+        "end": 20,
+        "fact_id": "F3",
+        "location_index": 1
+      },
+      {
+        "field": "/key_facts/cwe/0",
+        "start": 0,
+        "end": 7,
+        "fact_id": "F4",
+        "location_index": 0
+      },
+      {
+        "field": "/how_to_check/0/text",
+        "start": 19,
+        "end": 40,
+        "fact_id": "F13",
+        "location_index": 0
+      },
+      {
+        "field": "/what_to_do/0/text",
+        "start": 0,
+        "end": 9,
+        "fact_id": "F5",
+        "location_index": 0
+      },
+      {
+        "field": "/about_product",
+        "start": 0,
+        "end": 20,
+        "fact_id": "F3",
+        "location_index": 2
+      },
+      {
+        "field": "/about_product",
+        "start": 26,
+        "end": 35,
+        "fact_id": "F5",
+        "location_index": 0
+      },
+      {
+        "field": "/cover/scene_lines/0",
+        "start": 27,
+        "end": 36,
+        "fact_id": "F5",
+        "location_index": 0
+      },
+      {
+        "field": "/related_cve/0",
+        "start": 0,
+        "end": 14,
+        "fact_id": "F2",
+        "location_index": 1
+      }
+    ],
+    "attributions": [
+      {
+        "field": "/headline_hook",
+        "claim": "impact",
+        "source_id": "S3",
+        "fragment_ids": [
+          "E30"
+        ],
+        "marker": 3,
+        "support_id": null
+      },
+      {
+        "field": "/dek",
+        "claim": "impact",
+        "source_id": "S3",
+        "fragment_ids": [
+          "E30"
+        ],
+        "marker": 3,
+        "support_id": null
+      },
+      {
+        "field": "/dek",
+        "claim": "exploitation",
+        "source_id": "S1",
+        "fragment_ids": [
+          "E10"
+        ],
+        "marker": 1,
+        "support_id": null
+      },
+      {
+        "field": "/tldr/0",
+        "claim": "impact",
+        "source_id": "S3",
+        "fragment_ids": [
+          "E30"
+        ],
+        "marker": 3,
+        "support_id": null
+      },
+      {
+        "field": "/tldr/0",
+        "claim": "exploitation",
+        "source_id": "S1",
+        "fragment_ids": [
+          "E10"
+        ],
+        "marker": 1,
+        "support_id": null
+      },
+      {
+        "field": "/tldr/1",
+        "claim": "impact",
+        "source_id": "S3",
+        "fragment_ids": [
+          "E30"
+        ],
+        "marker": 3,
+        "support_id": null
+      },
+      {
+        "field": "/tldr/2",
+        "claim": "source_limit",
+        "source_id": "S2",
+        "fragment_ids": [
+          "E20"
+        ],
+        "marker": 2,
+        "support_id": "U1"
+      },
+      {
+        "field": "/key_facts/cve",
+        "claim": "cve_identity",
+        "source_id": "S3",
+        "fragment_ids": [
+          "E30"
+        ],
+        "marker": 3,
+        "support_id": null
+      },
+      {
+        "field": "/key_facts/product",
+        "claim": "product_context",
+        "source_id": "S3",
+        "fragment_ids": [
+          "E30"
+        ],
+        "marker": 3,
+        "support_id": null
+      },
+      {
+        "field": "/key_facts/impact",
+        "claim": "impact",
+        "source_id": "S3",
+        "fragment_ids": [
+          "E30"
+        ],
+        "marker": 3,
+        "support_id": null
+      },
+      {
+        "field": "/key_facts/cwe/0",
+        "claim": "cwe_identity",
+        "source_id": "S3",
+        "fragment_ids": [
+          "E30"
+        ],
+        "marker": 3,
+        "support_id": null
+      },
+      {
+        "field": "/what_happened/0",
+        "claim": "impact",
+        "source_id": "S3",
+        "fragment_ids": [
+          "E30"
+        ],
+        "marker": 3,
+        "support_id": null
+      },
+      {
+        "field": "/what_happened/0",
+        "claim": "exploitation",
+        "source_id": "S1",
+        "fragment_ids": [
+          "E10"
+        ],
+        "marker": 1,
+        "support_id": null
+      },
+      {
+        "field": "/how_to_check/0/text",
+        "claim": "how_to_check",
+        "source_id": "S4",
+        "fragment_ids": [
+          "E42"
+        ],
+        "marker": 4,
+        "support_id": "HC1"
+      },
+      {
+        "field": "/what_to_do/0/text",
+        "claim": "source_limit",
+        "source_id": "S2",
+        "fragment_ids": [
+          "E20"
+        ],
+        "marker": 2,
+        "support_id": "U1"
+      },
+      {
+        "field": "/unknowns/0",
+        "claim": "source_limit",
+        "source_id": "S2",
+        "fragment_ids": [
+          "E20"
+        ],
+        "marker": 2,
+        "support_id": "U1"
+      },
+      {
+        "field": "/about_product",
+        "claim": "product_context",
+        "source_id": "S4",
+        "fragment_ids": [
+          "E40"
+        ],
+        "marker": 4,
+        "support_id": null
+      },
+      {
+        "field": "/cover/hook",
+        "claim": "impact",
+        "source_id": "S3",
+        "fragment_ids": [
+          "E30"
+        ],
+        "marker": 3,
+        "support_id": null
+      },
+      {
+        "field": "/cover/scene_lines/0",
+        "claim": "product_context",
+        "source_id": "S4",
+        "fragment_ids": [
+          "E40"
+        ],
+        "marker": 4,
+        "support_id": null
+      },
+      {
+        "field": "/cover/scene_lines/1",
+        "claim": "source_limit",
+        "source_id": "S2",
+        "fragment_ids": [
+          "E20"
+        ],
+        "marker": 2,
+        "support_id": "U1"
+      },
+      {
+        "field": "/key_facts/status",
+        "claim": "exploitation",
+        "source_id": "S1",
+        "fragment_ids": [
+          "E10"
+        ],
+        "marker": 1,
+        "support_id": null
+      },
+      {
+        "field": "/what_to_do/0/text",
+        "claim": "product_context",
+        "source_id": "S4",
+        "fragment_ids": [
+          "E40"
+        ],
+        "marker": 4,
+        "support_id": null
+      },
+      {
+        "field": "/why_it_matters/0",
+        "claim": "impact",
+        "source_id": "S3",
+        "fragment_ids": [
+          "E30"
+        ],
+        "marker": 3,
+        "support_id": null
+      },
+      {
+        "field": "/related_cve/0",
+        "claim": "cve_identity",
+        "source_id": "S3",
+        "fragment_ids": [
+          "E30"
+        ],
+        "marker": 3,
+        "support_id": null
+      }
+    ],
+    "related_cve": [
+      "CVE-2026-12345"
+    ],
+    "why_it_matters": [
+      "Control of the service can expose access to the interfaces it manages, which is why the service boundary matters [3]."
+    ]
+  }
+}
