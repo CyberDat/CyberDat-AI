@@ -45,5 +45,33 @@ $r3=avCopy($r);$r3->identity=$hb->identity;$r3->result->input_sha256=$job3->inpu
 $db->breakOn='INSERT INTO `'.$prefix.'versions`';$before=(int)$db->get_var("SELECT COUNT(*) FROM {$prefix}versions");$o=avCall('complete',$r3);avCheck('v3-db-rollback',$o['status']===503&&(int)$db->get_var("SELECT COUNT(*) FROM {$prefix}versions")===$before&&$runtime->read(3)['status']==='processing');$o=avCall('complete',$r3);avCheck('v3-retry-after-db-rollback',$o['status']===200&&$runtime->read(3)['status']==='draft_ready');
 $wrong=avCopy($cycle->status);$wrong->capabilities->context_revisions=[];avCheck('incompatible-context-tuple-426',avCall('status',$wrong)['body']->error->code==='UNSUPPORTED_PROTOCOL');
 
+// Expiry is recovered by the next claim; no status-side reaper and no new timer.
+$makeLeaseJob=static function(int $id)use($runtime,$db,$prefix,$in,&$now){$input=avCopy($in);$input->job_id=$id;$db->insert($prefix.'jobs',['id'=>$id,'job_key'=>hash('sha256','lease-regression-'.$id),'topic_id'=>hash('sha256','lease-topic-'.$id),'source_hash'=>hash('sha256','lease-source-'.$id),'brief'=>'{}','template'=>'news','status'=>'queued','is_test'=>0,'created'=>$now,'updated'=>$now]);$runtime->freeze($id,$input,hash('sha256','lease-brief-'.$id),'fixture',true);};
+$newClaim=static function()use($cycle,$uuid){$c=avCopy($cycle->claim);$c->claim_id=$uuid();$c->request_id=$uuid();return avCall('claim',$c);};
+$runtime->operatorMode('running');$makeLeaseJob(4);$first=$newClaim();$leased4=$first['body']->job;avCheck('expiry-first-attempt-issued',$leased4->input->job_id===4&&$leased4->lease->attempt===1);
+$frozen4=$db->get_var("SELECT input_json FROM {$prefix}c2_snapshots WHERE job_id=4");$firstIdentity=CDCA_C2_JSON::object(['job_id'=>4,'lease_id'=>$leased4->lease->lease_id,'lease_token'=>$leased4->lease->lease_token,'attempt'=>1,'input_sha256'=>$leased4->input_sha256]);
+$now=strtotime($leased4->lease->expires_at)+1;$reaped=$newClaim();$after=$runtime->read(4);$meta4=$db->get_row("SELECT * FROM {$prefix}c2_jobs WHERE job_id=4");$retry=(int)$after['next_attempt'];
+avCheck('expiry-requeues-and-keeps-used-attempt',$after['status']==='queued'&&(int)$after['attempts']===1&&$after['last_error']==='LEASE_EXPIRED');
+avCheck('expiry-clears-lease-and-updates-parent-revision',(int)$after['lease_until']===0&&$after['lease_hash']===''&&$after['worker_id']===''&&$meta4['lease_id']===''&&$meta4['claim_id']===''&&(int)$meta4['parent_revision']===(int)$after['revision']);
+avCheck('expiry-closes-attempt-without-draft',$db->get_var("SELECT outcome FROM {$prefix}c2_attempts WHERE job_id=4 AND attempt=1")==='LEASE_EXPIRED'&&(int)$db->get_var("SELECT closed FROM {$prefix}c2_attempts WHERE job_id=4 AND attempt=1")===$now&&(int)$db->get_var("SELECT COUNT(*) FROM {$prefix}versions WHERE job_id=4")===0);
+avCheck('expiry-first-claim-empty-during-backoff',$reaped['body']->job===null&&$retry===$now+120&&$meta4['blocked']==='');
+$now=$retry-1;avCheck('expiry-not-eligible-before-backoff',$newClaim()['body']->job===null);$now=$retry;$second=$newClaim()['body']->job;
+avCheck('expiry-becomes-claim-eligible-after-backoff',$second->input->job_id===4&&$second->lease->attempt===2&&$second->lease->lease_id!==$leased4->lease->lease_id);
+avCheck('expiry-keeps-frozen-input',$frozen4===$db->get_var("SELECT input_json FROM {$prefix}c2_snapshots WHERE job_id=4"));
+$stale=avCopy($cycle->heartbeat);$stale->request_id=$uuid();$stale->identity=$firstIdentity;avCheck('expiry-fences-previous-lease',avCall('heartbeat',$stale)['body']->error->code==='STALE_LEASE');
+$now=strtotime($second->lease->expires_at)+1;$newClaim();$row=$runtime->read(4);avCheck('expiry-second-retry-is-240-seconds',(int)$row['attempts']===2&&(int)$row['next_attempt']===$now+240);$now=(int)$row['next_attempt'];$third=$newClaim()['body']->job;avCheck('expiry-third-attempt-issued',$third->lease->attempt===3);
+$now=strtotime($third->lease->expires_at)+1;$thirdReap=$newClaim();$row=$runtime->read(4);$blocked=$db->get_var("SELECT blocked FROM {$prefix}c2_jobs WHERE job_id=4");
+avCheck('expiry-third-failure-needs-human-review',$row['status']==='queued'&&(int)$row['attempts']===3&&$row['last_error']==='c2_needs_human_review'&&$blocked==='LEASE_EXPIRED'&&$thirdReap['body']->job===null);
+$now+=10000;avCheck('expiry-never-issues-fourth-attempt',$newClaim()['body']->job===null&&(int)$db->get_var("SELECT COUNT(*) FROM {$prefix}c2_attempts WHERE job_id=4")===3);
+$makeLeaseJob(5);$fifth=$newClaim()['body']->job;$now=strtotime($fifth->lease->expires_at)+1;$db->breakOn='UPDATE `'.$prefix.'c2_attempts`';$failure=$newClaim();
+avCheck('expiry-db-failure-rolls-back-recovery',$failure['status']===503&&$runtime->read(5)['status']==='processing'&&(int)$db->get_var("SELECT closed FROM {$prefix}c2_attempts WHERE job_id=5 AND attempt=1")===0);
+$newClaim();avCheck('expiry-recovery-retries-after-rollback',$runtime->read(5)['status']==='queued'&&(int)$runtime->read(5)['attempts']===1);
+
+
+// An operator can add a new frozen revision after recovery without rewriting its history or retry budget.
+$oldFive=$db->get_var("SELECT input_json FROM {$prefix}c2_snapshots WHERE job_id=5 ORDER BY revision LIMIT 1");$row=$runtime->read(5);$replacement=avCopy($in);$replacement->job_id=5;$replacement->revision=(int)$row['revision'];$runtime->freeze(5,$replacement,hash('sha256','refreshed-brief'),'fixture-refreeze',true);
+avCheck('refreeze-after-expiry-preserves-used-attempt',(int)$runtime->read(5)['attempts']===1&&(int)$db->get_var("SELECT COUNT(*) FROM {$prefix}c2_attempts WHERE job_id=5")===1);
+avCheck('refreeze-after-expiry-preserves-original-input',$oldFive===$db->get_var("SELECT input_json FROM {$prefix}c2_snapshots WHERE job_id=5 ORDER BY revision LIMIT 1")&&(int)$db->get_var("SELECT COUNT(*) FROM {$prefix}c2_snapshots WHERE job_id=5")===2);
+$now=(int)$runtime->read(5)['next_attempt'];$refreshedClaim=$newClaim()['body']->job;avCheck('refreeze-after-expiry-next-claim-is-attempt-two',$refreshedClaim->input->job_id===5&&$refreshedClaim->lease->attempt===2);
 $runtime->operatorRevoke($worker,$key);avCheck('immediate-revoke',avCall('status',$cycle->status)['body']->error->code==='KEY_REVOKED');
 echo json_encode(['pass'=>count($checks),'total'=>count($checks),'checks'=>$checks],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),"\n";

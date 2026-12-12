@@ -6,3 +6,8 @@
 @media(prefers-reduced-motion:reduce){.cdca-article *{scroll-behavior:auto!important}}
 
 .content-column--article-v3{width:100%;max-width:1180px}.c2-article-v3 .site-header{background:#071018}.c2-article-v3 .header-layout{max-width:1180px}.c2-article-v3 .site-brand__logo{width:158px;height:auto}.c2-article-v3{background:#071018}
+
+/* Review has its own dark container: retain a gutter even at desktop widths. */
+.wp-admin .cdca-article{padding-inline:clamp(18px,2vw,28px)}
+/* Reserve a compact notice while no illustration exists; future images keep the full hero geometry. */
+.cdca-article-hero.is-placeholder{aspect-ratio:auto;min-height:56px;max-height:none;margin:20px 0 28px;padding:16px}

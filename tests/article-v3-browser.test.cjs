@@ -20,6 +20,12 @@ const { chromium, firefox, webkit } = require(process.env.PLAYWRIGHT_MODULE || '
    for(const cls of ['.cdca-article-steps','.cdca-article-table-wrap','.cdca-article-todo','.cdca-article-unknowns','.cdca-article-facts','.cdca-article-about'])assert.equal(await page.locator(cls).count(),1);
    assert.equal(await page.locator('.preview-brand img').evaluate(i=>i.complete&&i.naturalWidth>0),true);
    const dimensions=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(dimensions.scroll<=dimensions.width+1,JSON.stringify(dimensions));
+   assert.equal((await page.locator('.cdca-article-hero').innerText()).trim(),'Image will be added');
+   assert.ok(await page.locator('.cdca-article-hero').evaluate(el=>el.getBoundingClientRect().height<=96));
+   await page.evaluate(()=>document.body.classList.add('wp-admin'));
+   const gutter=await page.locator('.cdca-article').evaluate(el=>({padding:parseFloat(getComputedStyle(el).paddingLeft),heading:el.querySelector('h1').getBoundingClientRect().left-el.getBoundingClientRect().left}));
+   assert.ok(gutter.padding>=18&&gutter.heading>=18,JSON.stringify(gutter));
+   await page.evaluate(()=>document.body.classList.remove('wp-admin'));
    const first=page.locator('.cdca-article-citation a').first();const href=await first.getAttribute('href');await first.click();assert.equal(await page.locator(href).count(),1);assert.equal(new URL(page.url()).hash,href);
    await page.goto(base+'/preview/article-v3.php',{waitUntil:'networkidle'});
    const colors=await page.locator('tbody tr').first().evaluate(row=>[getComputedStyle(row.querySelector('.cdca-article-vulnerable')).color,getComputedStyle(row.querySelector('.cdca-article-fixed')).color]);assert.notEqual(colors[0],colors[1]);

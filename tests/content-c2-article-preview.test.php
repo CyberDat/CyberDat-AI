@@ -122,7 +122,7 @@ try{
  previewCheck('v3-script-link-markdown-escaped',!str_contains($rendered,'<script>')&&!str_contains($rendered,'<img')&&str_contains($rendered,'&lt;script&gt;')&&str_contains($rendered,'&lt;a href=')&&str_contains($rendered,'**markdown**'));
  $content=apply_filters('the_content',get_post($postId)->post_content);
  previewCheck('v3-no-shortcode-execution',!str_contains($content,'EXECUTED_SHORTCODE')&&!str_contains($content,'<script>globalThis.article_xss'));
- previewCheck('v3-hero-empty-and-cover-text-only',str_contains($rendered,'Illustration pending')&&str_contains($rendered,'Cover text')&&!str_contains($rendered,'<img'));
+ previewCheck('v3-hero-empty-and-cover-text-only',str_contains($rendered,'Image will be added')&&str_contains($rendered,'cdca-article-hero is-placeholder')&&str_contains($rendered,'Cover text')&&!str_contains($rendered,'<img'));
  $saved=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$store->p}versions WHERE job_id=%d",31),ARRAY_A);ob_start();cdca_admin_draft_version($store,31,$saved,true);$screen=ob_get_clean();
  previewCheck('v3-admin-shared-article-render',str_contains($screen,'cdca-article-table-wrap')&&str_contains($screen,'In 30 seconds')&&str_contains($screen,'&lt;script&gt;'));
  previewCheck('v3-service-data-collapsed',str_contains($screen,'<details class="cdca-draft-service">')&&str_contains($screen,'Server fact check and generation provenance')&&str_contains($screen,'<details class="cdca-draft-technical"'));
