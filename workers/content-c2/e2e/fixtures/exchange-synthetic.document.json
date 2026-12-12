@@ -1,0 +1,28 @@
+{
+ "_note": "SYNTHETIC demo document for the realistic cover demo only (no real advisory, no real CVE). About text = context record microsoft-exchange of c2-context/2 verbatim.",
+ "headline_hook": "Exchange Server flaw lets attackers run code through Outlook on the web",
+ "dek": "A synthetic advisory: a crafted request to the web mail front end runs code on on-premises Exchange servers; Exchange Online is not affected.",
+ "tldr": [
+  "A flaw in on-premises Exchange Server lets an attacker run code with a crafted request to Outlook on the web.",
+  "Exchange Online is patched by Microsoft and needs no action.",
+  "Install the security update and keep /owa and /ecp off the internet where possible."
+ ],
+ "why_it_matters": [
+  "Whoever compromises an Exchange server can read and send mail as any user and often reaches the rest of the domain."
+ ],
+ "what_happened": [
+  "The vendor published a security update for Exchange Server. A crafted request to the Outlook on the web endpoint can run code on the server before any sign-in. Mailboxes, calendars and contacts of the whole organisation sit on the same server."
+ ],
+ "how_to_check": [
+  {"text": "In the Exchange Management Shell, Get-ExchangeServer | Format-List Name,Edition,AdminDisplayVersion shows each server's build; compare it with the list of build numbers."},
+  {"text": "Review which Exchange endpoints are published to the internet."}
+ ],
+ "what_to_do": [
+  {"text": "Install the security update on every Exchange server."},
+  {"text": "Keep Outlook on the web and the admin center unreachable from the internet unless required."},
+  {"text": "Check the server for unknown web shells and new mailbox rules."}
+ ],
+ "unknowns": ["Whether the flaw is already exploited."],
+ "about_product": "Microsoft Exchange Server is Microsoft's on-premises email, calendar and contacts server, widely used by companies and public bodies. Users reach it through Outlook and Outlook on the web (OWA). Exchange Online is the Microsoft-run cloud service and is patched by Microsoft.",
+ "key_facts": {"cve": "SYNTHETIC", "status": "patched", "product": "Microsoft Exchange Server", "impact": "remote code execution", "fixed_in": [], "cwe": []}
+}

@@ -5,7 +5,10 @@ document -> unload Gemma -> FLUX 3 Klein via the loopback ComfyUI (no montage) -
 under the image profile given (default c2-illustrations/2) -> warm Gemma. No VPS, no queue, no claim, no upload.
 
 Usage: python -X utf8 e2e/demo_realistic.py <documents_dir> <out_dir> [--policy c2-illustrations/2] [--no-upsampler]
-       [name ...]
+       [--exchange] [name ...]
+--exchange adds e2e/fixtures/exchange-synthetic.document.json (SYNTHETIC document, context key microsoft-exchange).
+The articles run in order with one shared local scene history (as the worker keeps it), so settings of the last three
+articles are not offered again.
 Writes <name>-v<k>-hero.webp / -social.webp, <name>-v<k>-full.png, <name>.illustrations.json (scenes, the verbatim
 FLUX prompt, upsampler caption, timings; local only), contact-sheet.png, preview-overlay.png (a plain TEST plate on
 the left of every hero: product name + one line, only to see that the space is free; not the final design) and
@@ -23,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
-from c2worker import ILLUSTRATIONS_POLICY_V2, ILLUSTRATIONS_LIMITS, WORKER_VERSION, facts, illustrate  # noqa: E402
+from c2worker import ILLUSTRATIONS_POLICY_V2, ILLUSTRATIONS_LIMITS, WORKER_VERSION, facts, illustrate, realistic  # noqa: E402
 from c2worker.comfy import Comfy  # noqa: E402
 from c2worker.jsonutil import sha256_jcs  # noqa: E402
 from c2worker.ollama import Ollama  # noqa: E402
@@ -95,6 +98,7 @@ def main():
     ap.add_argument('--policy', default=ILLUSTRATIONS_POLICY_V2, choices=sorted(ILLUSTRATIONS_LIMITS))
     ap.add_argument('--no-upsampler', action='store_true')
     ap.add_argument('--count', type=int, default=4, choices=(3, 4))
+    ap.add_argument('--exchange', action='store_true')
     a = ap.parse_args()
     docs, out = Path(a.docs), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -106,18 +110,29 @@ def main():
                'runs': {}}
     t0 = time.monotonic()
     ollama.warm(MODEL)
-    sheet, overlay = [], []
-    for name in a.names or list(jobs):
-        job = jobs[name]
-        doc = json.loads((docs / (name + '.document.json')).read_text(encoding='utf-8'))
-        topic = job['input']['evidence_snapshot']['topic']
-        style = job['input']['brief'].get('section_style') or 'cyber'
-        if style not in illustrate.STYLES:
-            style = 'cyber'
+    sheet, overlay, history = [], [], []
+    names = (a.names or list(jobs)) + (['exchange'] if a.exchange else [])
+    for n_job, name in enumerate(names):
+        if name == 'exchange':
+            doc = json.loads((HERE / 'fixtures' / 'exchange-synthetic.document.json').read_text(encoding='utf-8'))
+            doc.pop('_note', None)
+            topic = {'kind': 'cve', 'product': 'Microsoft Exchange Server'}
+            ctx, extra, style = ['microsoft-exchange'], ['Microsoft Exchange Server', 'Microsoft'], 'cyber'
+        else:
+            job = jobs[name]
+            doc = json.loads((docs / (name + '.document.json')).read_text(encoding='utf-8'))
+            snap = job['input']['evidence_snapshot']
+            topic = snap['topic']
+            ctx = [x['context_provenance']['key'] for x in snap['sources'] if x.get('role') == 'cyberdat_context']
+            extra = [topic['product'], job['input']['brief']['target']['vendor']]
+            style = job['input']['brief'].get('section_style') or 'cyber'
+            if style not in illustrate.STYLES:
+                style = 'cyber'
         comfy = Comfy(log_dir=out / 'comfyui', upsampler=not a.no_upsampler)
         variants, timings = illustrate.run(ollama, MODEL, comfy, doc, sha256_jcs(doc), style, a.count,
-                                           extra_names=[topic['product'], job['input']['brief']['target']['vendor']],
-                                           look='realistic', topic=topic, policy=a.policy)
+                                           extra_names=extra, look='realistic', topic=topic, policy=a.policy,
+                                           context_keys=ctx, recent=realistic.recent_settings(history))
+        history.append({'job_id': n_job, 'settings': [v['local'].get('setting') for v in variants]})
         files, heroes, plated = [], [], []
         for k, v in enumerate(variants, 1):
             for r in ('hero', 'social'):
@@ -136,6 +151,11 @@ def main():
                            'local': {k2: v['local'][k2] for k2 in v['local'] if k2 != 'full'}} for v in variants],
              'timings': timings, 'files': files}, ensure_ascii=False, indent=1), encoding='utf-8')
         summary['runs'][name] = {'topic_kind': topic.get('kind'), 'timings': timings, 'files': files,
+                                 'product_type': timings['scenes'].get('product_type'),
+                                 'rewrites': timings['scenes'].get('rewrites'),
+                                 'fallback': timings['scenes'].get('fallback'),
+                                 'plate_redraws': timings.get('plate_redraws'),
+                                 'plate': [v['local'].get('plate') for v in variants],
                                  'scene_types': [v['local'].get('scene_type') for v in variants],
                                  'settings': [v['local'].get('setting') for v in variants]}
         print(name, len(variants), timings.get('total_s'), 's', flush=True)

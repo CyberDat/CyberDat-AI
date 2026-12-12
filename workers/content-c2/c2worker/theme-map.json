@@ -1,0 +1,96 @@
+{
+ "schema": "c2-theme-map/1",
+ "note": "Realistic cover backgrounds (STYLE.md section 9): real settings per product type. Gemma picks the setting of each scene from the list of the article's type and writes the scene on that base; the prompt of a setting is also the fallback scene. Data only: edit here, not in the code. Every prompt: 20-55 words, main object first, no names, digits, people, logos or readable text (checked by tests).",
+ "default_type": "os_endpoint",
+ "section_types": {"ai_news": "ai"},
+ "contexts": {
+  "drupal-core": "web_cms",
+  "xen-orchestra": "virtualization",
+  "azure-api-management": "cloud",
+  "microsoft-exchange": "email"
+ },
+ "keywords": [
+  ["ai", ["llm", "gpt", "gemma", "llama", "ollama", "pytorch", "tensorflow", "cuda", "inference", "machine learning", "model server"]],
+  ["email", ["exchange", "outlook", "mail", "smtp", "imap", "postfix", "exim", "zimbra", "roundcube", "dovecot", "sendmail"]],
+  ["vpn_firewall", ["vpn", "firewall", "fortigate", "fortios", "fortinet", "palo alto", "pan-os", "globalprotect", "anyconnect", "asa", "sonicwall", "pulse secure", "ivanti connect", "netscaler", "citrix adc", "gateway"]],
+  ["virtualization", ["xen", "vmware", "esxi", "vcenter", "hyper-v", "proxmox", "kvm", "qemu", "virtualbox", "orchestra", "hypervisor", "nutanix"]],
+  ["web_cms", ["drupal", "wordpress", "joomla", "typo3", "magento", "cms", "plugin", "website", "confluence", "sharepoint", "moodle"]],
+  ["cloud", ["azure", "aws", "amazon web services", "google cloud", "gcp", "kubernetes", "openshift", "cloud", "api management", "s3"]],
+  ["network_device", ["router", "switch", "cisco ios", "junos", "juniper", "mikrotik", "routeros", "ubiquiti", "aruba", "netgear", "tp-link", "d-link", "access point"]],
+  ["os_endpoint", ["windows", "macos", "linux kernel", "android", "ios", "chrome", "chromium", "firefox", "safari", "edge", "office", "kernel"]]
+ ],
+ "types": {
+  "web_cms": [
+   {"id": "web_newsroom", "kind": "place", "prompt": "An empty newsroom at night, long rows of desks with dark monitors, stacks of printed pages and paper coffee cups, a large out-of-focus wall screen glowing at the far end.", "light": "cold monitor glow in a dark office"},
+   {"id": "web_studio_laptop", "kind": "product", "prompt": "An open laptop on a wooden table in a small web studio, a blurred page layout on its screen, a sketchbook with wireframe drawings, a pencil and a cup of coffee beside it.", "light": "a warm desk lamp in a dark room"},
+   {"id": "web_university_office", "kind": "place", "prompt": "A university department office at night, old wooden bookshelves full of binders, an empty desk with a desktop computer showing a blurred website, a window with campus lights outside.", "light": "a green-shaded desk lamp"},
+   {"id": "web_hosting_closet", "kind": "product", "prompt": "A shallow rack of small web hosting servers in a narrow office server closet, blue patch cables, a dusty fan grille and a roll of cable ties lying on top.", "light": "a cold fluorescent tube"},
+   {"id": "web_editing_desk", "kind": "product", "prompt": "A large desktop monitor on a newsroom desk showing a blurred content editing page, a keyboard, a closed grey paper folder and a small potted plant.", "light": "cold monitor glow in a dim room"},
+   {"id": "web_municipal_office", "kind": "place", "prompt": "A quiet municipal office corridor at night, glass partitions, rows of empty desks with computers, an out-of-focus information screen on the wall and a polished stone floor.", "light": "dim emergency lights along the ceiling"},
+   {"id": "web_agency_room", "kind": "place", "prompt": "A small agency meeting room at night, a long table with two closed laptops, a whiteboard covered in blurred marker sketches, chairs pushed back from the table.", "light": "city light through window blinds"},
+   {"id": "web_backup_drive", "kind": "product", "prompt": "An external backup drive connected by a short cable to a laptop on a cluttered desk, a blurred progress window on the laptop screen, blank sticky notes scattered around.", "light": "cold monitor glow in a dim room"}
+  ],
+  "cloud": [
+   {"id": "cloud_hot_aisle", "kind": "place", "prompt": "A long cloud data center corridor between two rows of tall black server racks, perforated floor tiles, overhead cable trays and countless small status lights fading into the distance.", "light": "cold white ceiling strips"},
+   {"id": "cloud_cold_aisle", "kind": "place", "prompt": "A cold aisle containment corridor in a data center, sliding transparent doors at the end, racks on both sides, perforated floor tiles venting cool air into a faint haze.", "light": "blue-white containment lights"},
+   {"id": "cloud_roof_chillers", "kind": "place", "prompt": "Rows of large cooling units on a data center roof at night, big round fan grilles, thick insulated pipes, gravel and puddles between the units, a distant city glow.", "light": "sodium lamps on the roof edge"},
+   {"id": "cloud_rack_closeup", "kind": "product", "prompt": "A server rack in a cloud data center seen close up, identical slim servers stacked to the top, neatly bundled yellow and aqua fiber cables, blinking green status lights.", "light": "cold fluorescent server room light"},
+   {"id": "cloud_fiber_frame", "kind": "product", "prompt": "A fiber optic patch frame in a network room, hundreds of thin yellow fiber cables in neat loops, small connector panels with tiny green lights, a metal cable ladder above.", "light": "cold overhead strip lights"},
+   {"id": "cloud_operations_room", "kind": "place", "prompt": "An empty network operations room at night, curved rows of desks with several monitors each, a huge out-of-focus video wall showing blurred maps and graphs.", "light": "the glow of the video wall"},
+   {"id": "cloud_generator_hall", "kind": "place", "prompt": "A row of backup diesel generators in a concrete hall beside a data center, heavy yellow housings, thick power cables on the floor, yellow and black warning stripes on the concrete.", "light": "harsh industrial ceiling lamps"}
+  ],
+  "virtualization": [
+   {"id": "virt_blade_chassis", "kind": "product", "prompt": "A blade server chassis in a rack seen close up, many slim blades side by side with small blue and green lights, ejector handles and thick power cables at the bottom.", "light": "cold fluorescent server room light"},
+   {"id": "virt_kvm_console", "kind": "product", "prompt": "A fold-out console drawer pulled out from a server rack, a small screen with a blurred console, a compact keyboard, cables and the cold metal rack around it.", "light": "the glow of the console screen"},
+   {"id": "virt_host_room", "kind": "place", "prompt": "A compact server room with three rows of racks full of hypervisor hosts, a raised floor, overhead yellow cable trays and an air conditioning unit at the far end.", "light": "cold ceiling panels"},
+   {"id": "virt_storage_array", "kind": "product", "prompt": "A storage array in a rack, rows of small drive bays with flickering activity lights, a thick bundle of orange fiber cables, brushed metal front panels.", "light": "cold fluorescent server room light"},
+   {"id": "virt_infra_office", "kind": "place", "prompt": "A small infrastructure office next to the server room, an empty desk with two monitors showing blurred virtual machine consoles, a window into the lit server room behind it.", "light": "cold monitor glow in a dim room"},
+   {"id": "virt_rack_back", "kind": "product", "prompt": "The back of a server rack seen close up, dense power and network cables, redundant power supplies with green lights, warm air shimmering behind the fans.", "light": "a single cold lamp in the aisle"},
+   {"id": "virt_server_room_entrance", "kind": "place", "prompt": "A server room entrance with a heavy grey door and a small reinforced window, a card reader beside it, a long dim corridor with a polished floor.", "light": "a single cold lamp in the corridor"}
+  ],
+  "email": [
+   {"id": "mail_office_server_room", "kind": "place", "prompt": "A small office server room with a single rack, a mail server with blinking lights on the middle shelf, a network switch above it, cables tied along the wall, a mop bucket in the corner.", "light": "a cold fluorescent tube"},
+   {"id": "mail_empty_office_pcs", "kind": "place", "prompt": "An empty open-plan office at night, a long row of identical desktop computers on white desks, every screen showing a blurred inbox, chairs tucked in.", "light": "cold monitor glow in a dark office"},
+   {"id": "mail_server_closeup", "kind": "product", "prompt": "A rack server seen close up with its front bezel removed, a row of drive bays with blinking amber and green lights, a cooling fan behind the grille, old stickers peeled off.", "light": "cold fluorescent server room light"},
+   {"id": "mail_reception", "kind": "place", "prompt": "An office reception area after hours, a long empty counter, a desktop computer with a blurred calendar on its screen, a row of chairs and a glass entrance door.", "light": "dim night lights in the ceiling"},
+   {"id": "mail_laptop_inbox", "kind": "product", "prompt": "An open laptop on a kitchen table at night with a blurred inbox on its screen, a phone lying screen down beside it, a cup of tea and reading glasses.", "light": "cold laptop glow in a dark kitchen"},
+   {"id": "mail_tape_library", "kind": "product", "prompt": "A shelf of backup tape cartridges next to a tape library in a server room, a small loader slot with a green light, an empty clipboard hanging on a hook.", "light": "cold fluorescent server room light"},
+   {"id": "mail_government_building", "kind": "place", "prompt": "A grey government office building at night with many dark windows, a few lit offices on the upper floors, a bare flagpole and wet steps at the entrance.", "light": "sodium street lights in the rain"}
+  ],
+  "vpn_firewall": [
+   {"id": "fw_network_cabinet", "kind": "product", "prompt": "A wall-mounted network cabinet with its glass door open, a firewall appliance with a row of green port lights, a patch panel with bright blue cables, a small router on top.", "light": "a cold fluorescent tube"},
+   {"id": "fw_turnstiles", "kind": "place", "prompt": "An office lobby entrance with glass security turnstiles, a card reader glowing on each gate, a polished floor reflecting the light, an empty security desk behind.", "light": "cold lobby downlights"},
+   {"id": "fw_hotel_laptop", "kind": "product", "prompt": "A laptop on a hotel room desk at night with a blurred connection window on its screen, a phone charging beside it, curtains half open on city lights.", "light": "cold laptop glow in a dark room"},
+   {"id": "fw_appliance_closeup", "kind": "product", "prompt": "A rack-mounted firewall appliance seen close up, a row of network ports with blinking lights, short patch cables, ventilation slots and a small out-of-focus status display.", "light": "cold fluorescent server room light"},
+   {"id": "fw_branch_office", "kind": "place", "prompt": "A small branch office at night, a few empty desks, a network cabinet in the corner with blinking lights, a printer and boxes of paper along the wall.", "light": "city light through window blinds"},
+   {"id": "fw_perimeter_gate", "kind": "place", "prompt": "A high security fence around an office campus at night, a closed vehicle gate, a small booth with its light on, wet asphalt shining under the lamps.", "light": "cold perimeter floodlights"},
+   {"id": "fw_telecom_corridor", "kind": "place", "prompt": "A narrow corridor between network cabinets in a telecom room, cable ladders overhead, dozens of tiny green and amber lights on both sides, a cold concrete floor.", "light": "a single cold lamp in the corridor"}
+  ],
+  "network_device": [
+   {"id": "net_switch_stack", "kind": "product", "prompt": "A stack of network switches seen close up, rows of ports with blinking green lights, dense blue and yellow patch cables bending in neat arcs.", "light": "cold fluorescent server room light"},
+   {"id": "net_patch_panel", "kind": "product", "prompt": "A patch panel in a network rack seen from the side, hundreds of colored cables plugged in, black cable managers, small port lights reflecting on the metal.", "light": "a cold lamp above the rack"},
+   {"id": "net_closet", "kind": "place", "prompt": "A cramped network closet in an office building, a rack with switches and a router, cables bundled along the ceiling, an exposed brick wall behind the rack.", "light": "a single bare bulb"},
+   {"id": "net_router_shelf", "kind": "product", "prompt": "An enterprise router on a metal shelf, thick fiber cables plugged into its line cards, a console cable dangling from the front, green and amber lights.", "light": "cold fluorescent server room light"},
+   {"id": "net_rooftop_mast", "kind": "place", "prompt": "A wireless antenna mast on an office roof at night, small grey radio units, cables running down into a weatherproof box, a city skyline far behind.", "light": "a red aviation light and distant city glow"},
+   {"id": "net_basement_telecom", "kind": "place", "prompt": "A telecom room in a basement, rows of floor-standing cabinets with mesh doors, cable ladders overhead, a red fire extinguisher by the wall.", "light": "flickering fluorescent tubes"}
+  ],
+  "os_endpoint": [
+   {"id": "os_workstation", "kind": "place", "prompt": "An empty workstation in a dark office, a desktop computer with a blurred login screen, a keyboard and mouse, a coffee mug and an office chair turned away.", "light": "cold monitor glow in a dark office"},
+   {"id": "os_laptop_closeup", "kind": "product", "prompt": "A thin laptop on a desk seen close up, its screen showing a blurred update window, a charging cable plugged in, a notebook and pen beside it.", "light": "cold laptop glow in a dim room"},
+   {"id": "os_home_office", "kind": "place", "prompt": "A home office at night, a laptop on a small desk by a window, a desk lamp, bookshelves and a houseplant, rain running down the window glass.", "light": "a warm desk lamp"},
+   {"id": "os_repair_bench", "kind": "product", "prompt": "A repair bench in an office technology room, an opened laptop with its back cover off, small screwdrivers, a stack of hard drives and an anti-static mat.", "light": "a magnifying lamp with cold light"},
+   {"id": "os_laptop_cart", "kind": "product", "prompt": "A charging cart full of identical laptops standing in rows, small orange charging lights, the cart doors open in a dim school storage room.", "light": "a cold lamp in the storage room"},
+   {"id": "os_open_office", "kind": "place", "prompt": "A wide open-plan office at night, rows of desks with monitors left on showing blurred desktops, chairs pushed in, city lights through tall windows.", "light": "cold monitor glow in a dark office"},
+   {"id": "os_phone_and_laptop", "kind": "product", "prompt": "A smartphone and a laptop side by side on a desk, both screens blurred, a cable between them, a pair of headphones and a blank sticky note.", "light": "cold monitor glow in a dim room"}
+  ],
+  "ai": [
+   {"id": "ai_gpu_rack", "kind": "product", "prompt": "A rack of GPU servers seen close up, thick power cables and liquid cooling pipes, rows of small status lights, brushed aluminium front panels.", "light": "violet-tinted server room light"},
+   {"id": "ai_compute_hall", "kind": "place", "prompt": "A vast compute hall, long rows of tall GPU racks glowing from inside, thick cable bundles and cooling pipes overhead, a faint haze along the aisle.", "light": "violet-tinted ceiling strips"},
+   {"id": "ai_cooling_manifold", "kind": "product", "prompt": "Liquid cooling manifolds on the back of a GPU rack seen close up, blue and red hoses with quick connectors, condensation drops on the cold metal.", "light": "violet-tinted server room light"},
+   {"id": "ai_datacenter_night", "kind": "place", "prompt": "A large windowless data center building at night, cooling units on the roof, a security fence and wet concrete in the foreground.", "light": "cold perimeter floodlights"},
+   {"id": "ai_research_desk", "kind": "place", "prompt": "An empty desk in a dark research lab, a workstation with a large graphics card glowing behind a glass side panel, a blurred monitor, papers and a cup of tea.", "light": "the violet glow of the graphics card"},
+   {"id": "ai_chip_bench", "kind": "product", "prompt": "A large accelerator chip resting on an anti-static mat on a lab bench, tweezers and a magnifying lamp beside it, dust hanging in the air.", "light": "a magnifying lamp with cold light"},
+   {"id": "ai_cloud_corridor", "kind": "place", "prompt": "A cloud data center corridor between GPU racks, perforated floor tiles, overhead cable trays, rows of status lights fading into the distance.", "light": "violet-tinted ceiling strips"}
+  ]
+ }
+}

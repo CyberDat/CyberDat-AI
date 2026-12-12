@@ -2,22 +2,30 @@
 
 The cover is a realistic FLUX photograph used as the BACKGROUND; the VPS draws the product plate on top of it. So:
   * the main subject stands in the right half of the frame and the left ~45 % stays calm dark negative space for the
-    plate (a dark wall, night sky or an out-of-focus background);
+    plate (a dark wall, night sky or an out-of-focus background); after drawing, plate_check() measures the left 45 %
+    and a frame that is too bright or too busy there is drawn once more with another seed;
   * every prompt carries the editorial thriller-still words and one concrete light source; illustration / art /
     painting / neon city / floating windows / hologram / cyberpunk / gas mask / respirator never appear;
   * no logos, brand names, readable text, numbers or signage; screens only out of focus with a blurred interface; no
     screen montage in this style.
 
-Scenes come from the whole document (the trial-thematic-2 method): Gemma reads the full text + key facts and writes
-four scenes of the types place / product / metaphor / person. person only for articles about people (topic kinds
-incident, campaign, research: at most one, seen from behind, face never visible, life-size scale); a product
-vulnerability (topic kind cve) gets none. At least one place and one product scene, exactly one metaphor, four
-different settings, prompt 20-55 words with the main visible object first. Gemma checks and rewrites its own scenes
-(the problems found by code are sent back, at most REWRITES times) before any picture is drawn; what still breaks a rule
-is replaced by a fixed fallback scene of the missing type.
+Scenes come from the whole document: Gemma reads the full text + key facts and writes four scenes of the types place /
+product / metaphor / person. The setting of every place / product / person scene is chosen FROM the list of the
+article's product type in theme-map.json (data, not code; the type comes from the product context key, else from the
+product name, ai_news always 'ai'); settings used by the last three articles are not offered (local history). At least
+count-1 different settings of the list, exactly one metaphor (free setting 'metaphor_object'), person only for
+articles about people (topic kinds incident, campaign, research: at most one, seen from behind, face never visible,
+life-size scale), none for a product vulnerability. Prompt 20-55 words, main visible object first. Gemma checks and
+rewrites its own scenes (the problems found by code are sent back, at most REWRITES times) before any picture is drawn;
+what still breaks a rule is replaced by the list's own prompt of an unused setting (or a fixed metaphor).
 """
+import json
 import re
 import time
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
 
 from . import illustrate
 
@@ -26,6 +34,8 @@ DEFAULT_LOOK = 'realistic'
 TYPES = ('place', 'product', 'metaphor', 'person')
 PEOPLE_TOPICS = ('incident', 'campaign', 'research')     # articles about people (campaign incl. phishing)
 REWRITES = 2
+HISTORY = 3                                              # settings of the last three articles are not offered
+METAPHOR_SETTING = 'metaphor_object'
 
 STYLE = ('Editorial photography, still from a cybersecurity thriller movie, shot on 35mm lens, shallow depth of field, '
          'natural film grain, moody cinematic lighting.')
@@ -43,46 +53,99 @@ PEOPLE_WORDS = re.compile(r'\b(person|people|man|men|woman|women|silhouettes?|fi
                           r'employees?|technicians?|editors?|journalists?|guards?|researchers?|analysts?)\b', re.I)
 FIRST_WORD_BAD = {'in', 'at', 'on', 'inside', 'under', 'during', 'from', 'with', 'within', 'behind', 'through', 'across',
                   'there', 'this', 'it'}
-SETTINGS = ('university_building', 'government_building', 'corporate_campus', 'newsroom', 'web_studio', 'hosting_office',
-            'datacenter_exterior', 'datacenter_aisle', 'server_rack_closeup', 'server_room_door', 'access_reader',
-            'admin_desk', 'mail_server_room', 'network_closet', 'home_office', 'lab_bench', 'street_at_night', 'other')
+
+# plate space (left 45 % of the frame, rows 9-91 %, measured on a 192x108 box-filtered grey copy so film grain does not
+# count): mean brightness, 95th percentile (a bright object) and mean neighbour difference (edges of an object).
+# Tuned on the realistic demo of 2026-12-12: the frames with racks / a lit wall / a cabinet edge in the plate area fail.
+PLATE = {'width': 0.45, 'mean': 0.20, 'p95': 0.30, 'grad': 0.014}
+REDRAW_SEED = 1000003
+
+EXAMPLE = ('A heavy steel server room door left half open at night, a thin strip of cold light across the scratched '
+           'concrete floor, a card reader with a dark display beside the frame, dust hanging in the still air.')
 
 SYSTEM = (
     'You are the photo editor of a cybersecurity news site. You read the WHOLE article and plan realistic photographs '
     'that will be the background of its cover; the site lays a plate with the product name over the left side, so the '
     'left part of every frame stays empty and dark. Each scene has a scene_type:\n'
-    '- place (at least one): where those affected work according to the article, for example a university or '
-    'government building at night, a glass corporate campus at night, a newsroom, a hosting office, a cloud data center '
-    'from outside. No signs, logos or lettering.\n'
-    '- product (at least one): the product or the object itself, for example for a content management system an open '
-    'website on a monitor in an empty office; for virtualization a close-up of a rack of hypervisor servers; for a cloud '
-    'service rows of racks with cables and indicator lights; for e-mail a mail server in a server room.\n'
+    '- place (at least one) and product (at least one): take the setting from the list of settings given with the '
+    'article (setting = its id) and write the scene on the base of that setting, with details that fit this article.\n'
     '- metaphor (exactly one): a real object as a metaphor of the attack, shot as a photo, for example a site takeover '
     'as a server room door left wide open at night; a token or login flaw as a key card left in a reader; changes in a '
-    'console as an empty admin chair with a red warning glowing on an out-of-focus screen.\n'
+    'console as an empty admin chair with a red warning glowing on an out-of-focus screen. Its setting is '
+    'metaphor_object, or a setting of the list.\n'
     '- person: only if the article type below allows it (articles about people: a campaign, phishing, an incident and '
-    'the response, a researcher); the person is seen from behind, the face is never visible.\n'
-    'prompt: 20 to 55 words in English. Begin with the main visible object (a noun phrase, never with In, At, On or '
-    'There), then at most three or four details: real textures and materials. Do not describe the photographic style, '
-    'the composition or the light in prompt; light is a separate field: ONE concrete light source (for example cold '
-    'monitor glow in a dim room, fluorescent server room light, city light through blinds at night, sodium street '
-    'lights). Without a person scene: no people at all. Never the words illustration, art, painting, neon, hologram, '
-    'floating windows, cyberpunk, mask or respirator. No names of companies, products, people or places, no logos, no '
-    'brand names, no readable text, no signage, no digits, no CVE identifiers, no quotation marks. Screens only out of '
-    'focus with a blurred interface.\n'
-    'setting: the closest item of the list; the four scenes use four different settings.\n'
+    'the response, a researcher); the person is seen from behind, the face is never visible; setting from the list.\n'
+    'Every scene uses a different setting.\n'
+    'prompt: 25 to 45 words in English (20 is the minimum, under 20 is refused). Begin with the main visible object (a '
+    'noun phrase, never with In, At, On or There), then three or four details: real textures and materials. Example of '
+    'the right length (%d words): "%s"\n' % (len(EXAMPLE.split()), EXAMPLE) +
+    'Do not describe the photographic style, the composition or the light in prompt; light is a separate field: ONE '
+    'concrete light source (for example cold monitor glow in a dim room, fluorescent server room light, city light '
+    'through blinds at night, sodium street lights). Without a person scene: no people at all. Never the words '
+    'illustration, art, painting, neon, hologram, floating windows, cyberpunk, mask or respirator. No names of '
+    'companies, products, people or places, no logos, no brand names, no readable text, no signage, no digits, no CVE '
+    'identifiers, no quotation marks. Screens only out of focus with a blurred interface.\n'
     'label: three to six plain words for the editor. why_matches_article: one sentence that refers to what the article '
     'says. alt: the closest item of the list; it must not claim anything about the article.')
 
 SCENE_PARAMETERS = {'num_ctx': 8192, 'temperature': 0.7, 'max_output_tokens': 2000}
 
+_THEMES = None
 
-def scene_schema(count):
+
+def themes():
+    global _THEMES
+    if _THEMES is None:
+        _THEMES = json.loads((Path(__file__).with_name('theme-map.json')).read_text(encoding='utf-8'))
+    return _THEMES
+
+
+def product_type(product=None, context_keys=(), section_style='cyber'):
+    """The theme-map type of an article: ai_news -> ai; else the first mapped context key; else the first keyword
+    found in the product name; else the default type."""
+    t = themes()
+    if section_style in t['section_types']:
+        return t['section_types'][section_style]
+    for k in context_keys or ():
+        if k in t['contexts']:
+            return t['contexts'][k]
+    name = ' %s ' % re.sub(r'[^a-z0-9.+-]+', ' ', (product or '').lower())
+    for kind, words in t['keywords']:
+        if any(re.search(r'(?<![a-z0-9])%s(?![a-z0-9])' % re.escape(w), name) for w in words):
+            return kind
+    return t['default_type']
+
+
+def offered_settings(ptype, recent=(), count=4):
+    """The settings of the type minus those used by the recent articles; if fewer than count stay, the least recently
+    used ones come back (recent: newest first)."""
+    all_ = themes()['types'][ptype]
+    used = [s for s in recent if s]
+    out = [s for s in all_ if s['id'] not in used]
+    for sid in reversed(used):                         # oldest first
+        if len(out) >= count:
+            break
+        s = next((x for x in all_ if x['id'] == sid), None)
+        if s is not None and s not in out:
+            out.append(s)
+    return out
+
+
+def recent_settings(history, job_id=None, n=HISTORY):
+    """Settings of the last n articles of the local history (other than job_id), newest first."""
+    out = []
+    for h in [h for h in reversed(history or []) if h.get('job_id') != job_id][:n]:
+        out += [s for s in h.get('settings') or [] if s and s != METAPHOR_SETTING]
+    return out
+
+
+def scene_schema(count, setting_ids):
     return {'type': 'object', 'additionalProperties': False, 'required': ['scenes'],
             'properties': {'scenes': {'type': 'array', 'minItems': count, 'maxItems': count, 'items': {
                 'type': 'object', 'additionalProperties': False,
                 'required': ['scene_type', 'setting', 'label', 'why_matches_article', 'prompt', 'light', 'alt'],
-                'properties': {'scene_type': {'enum': list(TYPES)}, 'setting': {'enum': list(SETTINGS)},
+                'properties': {'scene_type': {'enum': list(TYPES)},
+                               'setting': {'enum': list(setting_ids) + [METAPHOR_SETTING]},
                                'label': {'type': 'string', 'minLength': 3, 'maxLength': 60},
                                'why_matches_article': {'type': 'string', 'minLength': 10, 'maxLength': 300},
                                'prompt': {'type': 'string', 'minLength': 60, 'maxLength': 420},
@@ -90,31 +153,15 @@ def scene_schema(count):
                                'alt': {'enum': list(illustrate.ALTS)}}}}}}
 
 
-# fixed scenes per type (section cyber / ai_news), used when Gemma's scenes still break a rule after the rewrites
-FALLBACK = {
-    'cyber': {
-        'place': ('glass office at night', 'A dark glass office building at night, rain on the facade, a few lit windows '
-                  'on the upper floors, wet asphalt reflecting the light.', 'sodium street lights in the rain', 4),
-        'product': ('server rack close-up', 'A tall server rack seen close up, rows of servers with small green and amber '
-                    'indicator lights, neatly bundled network cables, brushed metal rails.', 'cold fluorescent server room '
-                    'light', 0),
-        'metaphor': ('server room door ajar', 'A heavy steel server room door left half open at night, a thin strip of '
-                     'cold light spilling across the concrete floor, scratched paint on the frame.', 'a single cold lamp '
-                     'in the corridor', 4),
-        'place2': ('empty admin desk', 'An empty office chair in front of a desk with an out-of-focus monitor, a coffee mug '
-                   'and a closed notebook, cables along the desk edge.', 'cold monitor glow in a dim room', 3),
-    },
-    'ai_news': {
-        'place': ('data center at night', 'A large windowless data center building at night, cooling units on the roof, '
-                  'a security fence and wet concrete in the foreground.', 'cold perimeter floodlights', 4),
-        'product': ('GPU servers close-up', 'A rack of GPU servers seen close up, thick power cables and cooling pipes, '
-                    'rows of small status lights, brushed aluminium front panels.', 'cold fluorescent server room light', 0),
-        'metaphor': ('chip on a lab bench', 'A large accelerator chip resting on an anti-static mat on a lab bench, '
-                     'tweezers and a magnifying lamp beside it, dust in the air.', 'a magnifying lamp with cold light', 2),
-        'place2': ('empty research desk', 'An empty desk in a dark research lab with an out-of-focus monitor, a notebook '
-                   'and a cup of tea, cables running to a workstation under the desk.', 'cold monitor glow in a dim room', 3),
-    },
+# fixed metaphor per section (the place / product fallbacks are the theme-map prompts of unused settings)
+FALLBACK_METAPHOR = {
+    'cyber': ('server room door ajar', 'A heavy steel server room door left half open at night, a thin strip of cold '
+              'light spilling across the concrete floor, scratched paint on the frame.', 'a single cold lamp in the '
+              'corridor', 4),
+    'ai_news': ('chip on a lab bench', 'A large accelerator chip resting on an anti-static mat on a lab bench, tweezers '
+                'and a magnifying lamp beside it, dust in the air.', 'a magnifying lamp with cold light', 2),
 }
+FALLBACK_ALT = {'place': 4, 'product': 0}
 
 
 def people_allowed(topic):
@@ -138,7 +185,7 @@ def article_text(doc):
     return '\n'.join(clean(p) for p in parts if p), facts
 
 
-def problems(scenes, people, banned_words):
+def problems(scenes, people, banned_words, setting_ids=None):
     """Rule violations of a scene set, as short English lines for the rewrite request."""
     out = []
     types = [s.get('scene_type') for s in scenes]
@@ -153,8 +200,18 @@ def problems(scenes, people, banned_words):
         out.append('metaphor scenes: %d, need exactly one' % types.count('metaphor'))
     settings = [s.get('setting') for s in scenes]
     for st in sorted(set(settings)):
-        if st != 'other' and settings.count(st) > 1:
+        if settings.count(st) > 1:
             out.append('setting %s is used twice: every scene needs its own setting' % st)
+    for i, s in enumerate(scenes, 1):
+        st = s.get('setting')
+        if s.get('scene_type') != 'metaphor' and st == METAPHOR_SETTING:
+            out.append('scene %d: a %s scene needs a setting from the list, not %s'
+                       % (i, s.get('scene_type'), METAPHOR_SETTING))
+        elif setting_ids is not None and st != METAPHOR_SETTING and st not in setting_ids:
+            out.append('scene %d: setting %s is not in the list' % (i, st))
+    listed = {st for st in settings if st != METAPHOR_SETTING and (setting_ids is None or st in setting_ids)}
+    if scenes and len(listed) < len(scenes) - 1:
+        out.append('only %d different settings from the list; use at least %d' % (len(listed), len(scenes) - 1))
     for i, s in enumerate(scenes, 1):
         out += ['scene %d: %s' % (i, m) for m in scene_problems(s, banned_words)]
     return out
@@ -165,7 +222,7 @@ def scene_problems(s, banned_words):
     p, light = s.get('prompt') or '', s.get('light') or ''
     words = p.split()
     if not 20 <= len(words) <= 55:
-        out.append('prompt has %d words, write 20 to 55' % len(words))
+        out.append('prompt has %d words, write 25 to 45' % len(words))
     if words and words[0].lower().strip(',.') in FIRST_WORD_BAD:
         out.append('prompt starts with %s; begin with the main visible object' % words[0])
     for field, text in (('prompt', p), ('light', light), ('label', s.get('label') or '')):
@@ -186,18 +243,25 @@ def scene_problems(s, banned_words):
     return out
 
 
-def ask_scenes(ollama, model, doc, section_style, count=4, topic=None, timeout_s=300, extra_names=(), monotonic=time.monotonic):
+def ask_scenes(ollama, model, doc, section_style, count=4, topic=None, timeout_s=300, extra_names=(),
+               context_keys=(), recent=(), monotonic=time.monotonic):
     """Returns (scenes, meta). Each scene: label, subject (the prompt), light, alt, scene_type, setting,
-    why_matches_article, source ('gemma' | 'fallback'), screens False."""
+    why_matches_article, source ('gemma' | 'fallback'), screens False. recent: settings of the last articles."""
     text, facts = article_text(doc)
     people = people_allowed(topic)
     banned = illustrate.forbidden_words(doc, extra_names)
-    user = ('Article type: %s. Person scenes allowed: %d.\nWrite exactly %d scenes.\nKey facts: %s\n\nFull article text '
-            '(read it all; never copy names, numbers or identifiers into the scenes):\n%s'
+    ptype = product_type((topic or {}).get('product') or facts.get('product'), context_keys, section_style)
+    offered = offered_settings(ptype, recent, count)
+    ids = [s['id'] for s in offered]
+    listing = '\n'.join('- %s (%s): %s' % (s['id'], s['kind'], s['prompt']) for s in offered)
+    user = ('Article type: %s. Person scenes allowed: %d.\nWrite exactly %d scenes.\nSettings for this article (product '
+            'type %s; choose from these only, each at most once):\n%s\nKey facts: %s\n\nFull article text (read it all; '
+            'never copy names, numbers or identifiers into the scenes):\n%s'
             % ('about people (%s)' % topic.get('kind') if people else 'a vulnerability in a product', people, count,
-               facts, text))
+               ptype, listing, facts, text))
     messages = [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': user}]
-    meta = {'duration_ms': 0, 'outcome': 'ok', 'attempts': 0, 'problems': [], 'refused': 0, 'fallback': 0}
+    meta = {'duration_ms': 0, 'outcome': 'ok', 'attempts': 0, 'problems': [], 'refused': 0, 'fallback': 0,
+            'product_type': ptype, 'offered': ids, 'excluded': [s for s in dict.fromkeys(recent) if s not in ids]}
     t0 = monotonic()
     got = []
     try:
@@ -205,10 +269,10 @@ def ask_scenes(ollama, model, doc, section_style, count=4, topic=None, timeout_s
             left = timeout_s - (monotonic() - t0)
             if left <= 5:
                 break
-            value, raw, _m = ollama.chat(model, messages, SCENE_PARAMETERS, scene_schema(count), left)
+            value, raw, _m = ollama.chat(model, messages, SCENE_PARAMETERS, scene_schema(count, ids), left)
             got = list(value.get('scenes') or [])
             meta['attempts'] = attempt + 1
-            bad = problems(got, people, banned)
+            bad = problems(got, people, banned, ids)
             meta['problems'].append(bad)
             if not bad:
                 break
@@ -217,40 +281,48 @@ def ask_scenes(ollama, model, doc, section_style, count=4, topic=None, timeout_s
                           + '\n- '.join(bad) + '\nKeep the scenes that have no problem unchanged.'}]
     except Exception as e:  # noqa: BLE001 - any model failure falls back to fixed scenes, text is never redone
         meta['outcome'] = getattr(e, 'outcome', type(e).__name__)
+    meta['rewrites'] = max(0, meta['attempts'] - 1)
     meta['duration_ms'] = int((monotonic() - t0) * 1000)
-    return complete(got, people, banned, section_style, count, meta), meta
+    return complete(got, people, banned, section_style, count, meta, offered), meta
 
 
-def complete(got, people, banned, section_style, count, meta):
-    """Keep the valid scenes (type limits respected), then add fallbacks for the missing types."""
+def complete(got, people, banned, section_style, count, meta, offered):
+    """Keep the valid scenes (type limits respected, settings from the list, no repeat), then add the list's own
+    scenes of unused settings (and the fixed metaphor) for the missing types."""
+    ids = {s['id'] for s in offered}
     out, settings = [], set()
     persons = 0
     for s in got[:count]:
-        st = s.get('setting')
-        if scene_problems(s, banned) or (st in settings and st != 'other') or \
-                (s.get('scene_type') == 'person' and persons >= people) or \
-                (s.get('scene_type') == 'metaphor' and any(x['scene_type'] == 'metaphor' for x in out)):
+        st, kind = s.get('setting'), s.get('scene_type')
+        if scene_problems(s, banned) or st in settings or (st != METAPHOR_SETTING and st not in ids) or \
+                (st == METAPHOR_SETTING and kind != 'metaphor') or \
+                (kind == 'person' and persons >= people) or \
+                (kind == 'metaphor' and any(x['scene_type'] == 'metaphor' for x in out)):
             meta['refused'] += 1
             continue
-        persons += s.get('scene_type') == 'person'
+        persons += kind == 'person'
         settings.add(st)
         out.append({'label': s['label'].strip(), 'subject': s['prompt'].strip(), 'light': s['light'].strip(),
-                    'alt': s['alt'], 'scene_type': s['scene_type'], 'setting': st,
+                    'alt': s['alt'], 'scene_type': kind, 'setting': st,
                     'why_matches_article': s.get('why_matches_article', ''), 'screens': False, 'source': 'gemma'})
-    fb = FALLBACK.get(section_style, FALLBACK['cyber'])
     need = [t for t in ('place', 'product', 'metaphor') if not any(x['scene_type'] == t for x in out)]
-    need += ['place2', 'product', 'place'] * count
+    need += ['place', 'product'] * count
     for t in need:
         if len(out) >= count:
             break
-        label, subject, light, alt = fb[t]
-        if any(x['label'] == label for x in out):
-            continue
-        kind = 'place' if t == 'place2' else t
-        if kind == 'metaphor' and any(x['scene_type'] == 'metaphor' for x in out):
-            continue
-        out.append({'label': label, 'subject': subject, 'light': light, 'alt': illustrate.ALTS[alt], 'scene_type': kind,
-                    'setting': 'other', 'why_matches_article': '', 'screens': False, 'source': 'fallback'})
+        if t == 'metaphor':
+            label, subject, light, alt = FALLBACK_METAPHOR.get(section_style, FALLBACK_METAPHOR['cyber'])
+            st = METAPHOR_SETTING
+        else:
+            pick = next((s for s in offered if s['kind'] == t and s['id'] not in settings), None) or \
+                next((s for s in offered if s['id'] not in settings), None)
+            if pick is None:
+                continue
+            label, subject, light, alt, st = pick['id'].replace('_', ' '), pick['prompt'], pick['light'], \
+                FALLBACK_ALT[t], pick['id']
+        settings.add(st)
+        out.append({'label': label, 'subject': subject, 'light': light, 'alt': illustrate.ALTS[alt], 'scene_type': t,
+                    'setting': st, 'why_matches_article': '', 'screens': False, 'source': 'fallback'})
         meta['fallback'] += 1
     return out[:count]
 
@@ -263,3 +335,14 @@ def flux_prompt(scene, section_style):
         parts.append(LIGHT_AI)
     parts += [COMPOSITION, STYLE, PERSON if scene.get('scene_type') == 'person' else NO_PEOPLE, NO_MARKS]
     return ' '.join(parts)
+
+
+def plate_check(im):
+    """(ok, metrics) for the plate space: the left 45 % must be dark and calm."""
+    g = im.convert('L').resize((192, 108), Image.BOX)
+    a = np.asarray(g, dtype=np.float32) / 255.0
+    left = a[10:98, :int(192 * PLATE['width'])]
+    grad = float(np.abs(np.diff(left, axis=1)).mean() + np.abs(np.diff(left, axis=0)).mean())
+    m = {'mean': round(float(left.mean()), 4), 'p95': round(float(np.percentile(left, 95)), 4), 'grad': round(grad, 4)}
+    m['score'] = round(max(m['mean'] / PLATE['mean'], m['p95'] / PLATE['p95'], m['grad'] / PLATE['grad']), 3)
+    return m['score'] <= 1.0, m

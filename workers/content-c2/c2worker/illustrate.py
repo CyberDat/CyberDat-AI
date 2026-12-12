@@ -220,9 +220,27 @@ def render(comfy, scenes, style, document_sha256, prefer='image/webp', on_image=
         prompt = realistic.flux_prompt(scene, style) if look == 'realistic' else flux_prompt(scene, style)
         t0 = time.monotonic()
         png, caption = comfy.generate(prompt, seed, up_seed)
-        t1 = time.monotonic()
         im = Image.open(io.BytesIO(png))
         im.load()
+        plate = None
+        if look == 'realistic':
+            # the left 45 % carries the VPS plate: too bright or busy there -> drawn once more with another seed; the
+            # calmer of the two frames is kept
+            ok, m = realistic.plate_check(im)
+            plate = {'first': m, 'redrawn': False, 'ok': ok}
+            if not ok:
+                seed2, up2 = seed + realistic.REDRAW_SEED, up_seed + realistic.REDRAW_SEED
+                png2, caption2 = comfy.generate(prompt, seed2, up2)
+                im2 = Image.open(io.BytesIO(png2))
+                im2.load()
+                ok2, m2 = realistic.plate_check(im2)
+                plate.update(redrawn=True, second=m2, ok=ok2)
+                if m2['score'] < m['score']:
+                    im, caption, seed, up_seed = im2, caption2, seed2, up2
+                    plate['kept'] = 'second'
+                else:
+                    plate['kept'] = 'first'
+        t1 = time.monotonic()
         # cyberpunk: monitors of a screens scene get the montage; a stray green panel elsewhere never reaches a file
         # either. realistic: no montage at all (screens stay out of focus, as drawn)
         report = []
@@ -236,7 +254,7 @@ def render(comfy, scenes, style, document_sha256, prefer='image/webp', on_image=
              'caption': CAPTION, 'hero': pair['hero'], 'social': pair['social'],
              'local': {'seed': seed, 'upsampler_seed': up_seed, 'subject': scene['subject'], 'source': scene['source'],
                        'look': look, 'scene_type': scene.get('scene_type'), 'setting': scene.get('setting'),
-                       'why_matches_article': scene.get('why_matches_article'), 'policy': policy,
+                       'why_matches_article': scene.get('why_matches_article'), 'policy': policy, 'plate': plate,
                        'screens': scene['screens'], 'montage': [{k: r[k] for k in r if k != 'quad'} for r in report],
                        'prompt': prompt, 'upsampler': bool(caption), 'upsampler_caption': caption,
                        'flux_text': caption or prompt,
@@ -249,7 +267,7 @@ def render(comfy, scenes, style, document_sha256, prefer='image/webp', on_image=
 
 
 def run(ollama, model, comfy, doc, document_sha256, style='cyber', count=4, prefer='image/webp', extra_names=(),
-        warm_after=True, look='cyberpunk', topic=None, policy=ILLUSTRATIONS_POLICY):
+        warm_after=True, look='cyberpunk', topic=None, policy=ILLUSTRATIONS_POLICY, context_keys=(), recent=()):
     """Text is done -> scenes (Gemma) -> unload Gemma -> ComfyUI -> FLUX + montage + export -> free ComfyUI -> warm Gemma.
     Returns (variants, timings)."""
     if not 3 <= count <= 4:
@@ -258,7 +276,8 @@ def run(ollama, model, comfy, doc, document_sha256, style='cyber', count=4, pref
     t0 = time.monotonic()
     if look == 'realistic':
         from . import realistic
-        scenes, meta = realistic.ask_scenes(ollama, model, doc, style, count, topic=topic, extra_names=extra_names)
+        scenes, meta = realistic.ask_scenes(ollama, model, doc, style, count, topic=topic, extra_names=extra_names,
+                                            context_keys=context_keys, recent=recent)
     else:
         scenes, meta = ask_scenes(ollama, model, doc, style, count, extra_names=extra_names)
     t['scenes_s'] = round(time.monotonic() - t0, 1)
@@ -271,6 +290,8 @@ def run(ollama, model, comfy, doc, document_sha256, style='cyber', count=4, pref
         t2 = time.monotonic()
         variants = render(comfy, scenes, style, document_sha256, prefer, look=look, policy=policy)
         t['images_s'] = round(time.monotonic() - t2, 1)
+        if look == 'realistic':
+            t['plate_redraws'] = sum(1 for v in variants if (v['local'].get('plate') or {}).get('redrawn'))
     finally:
         t3 = time.monotonic()
         comfy.stop()
@@ -310,7 +331,7 @@ class Illustrator:
     def policy(self):
         return getattr(getattr(self.uploader, 't', None), 'image_policy', ILLUSTRATIONS_POLICY)
 
-    def make(self, job_id, version, doc, document_sha256, extra_names=(), topic=None):
+    def make(self, job_id, version, doc, document_sha256, extra_names=(), topic=None, context_keys=()):
         policy = self.policy()
         cap = images.limit(policy)
         got = self.store.load_illustrations(job_id, version)
@@ -318,8 +339,16 @@ class Illustrator:
                 all(v[r]['bytes'] <= cap for v in got[0] for r in ('hero', 'social')):
             return got[0], dict(got[1]['timings'], reused_local_files=True)
         # (files drawn for the 2 MiB profile that no longer fit after the VPS fell back to 1.5 MiB are drawn again)
+        from .realistic import recent_settings
+        history = self.store.scene_history() if hasattr(self.store, 'scene_history') else []
         variants, timings = run(self.ollama, self.model, self.comfy, doc, document_sha256, self.style, self.count,
-                                self.prefer, extra_names, look=self.look, topic=topic, policy=policy)
+                                self.prefer, extra_names, look=self.look, topic=topic, policy=policy,
+                                context_keys=context_keys, recent=recent_settings(history, job_id))
+        if self.look == 'realistic' and hasattr(self.store, 'put_scene_history'):
+            # local history: the next articles are not offered these settings (one entry per job, last ten kept)
+            entry = {'job_id': job_id, 'product_type': timings.get('scenes', {}).get('product_type'),
+                     'settings': [v['local'].get('setting') for v in variants]}
+            self.store.put_scene_history([h for h in history if h.get('job_id') != job_id][-9:] + [entry])
         manifest = {'document_sha256': document_sha256, 'timings': timings, 'policy': policy, 'look': self.look,
                     'variants': [{k: v[k] for k in ('variant_id', 'section_style', 'scene', 'alt', 'caption')} |
                                  {'hero': {k: v['hero'][k] for k in ('mime', 'width', 'height', 'bytes', 'sha256')},

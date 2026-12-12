@@ -510,8 +510,12 @@ class StepRunner:
         inp = rec['job']['input']
         topic = inp.get('topic') or (inp.get('evidence_snapshot') or {}).get('topic') or {}
         names = [topic.get('product') or '', topic.get('vendor') or '']
+        snap = inp.get('evidence_snapshot') or {}
+        ctx = [(s.get('context_provenance') or {}).get('key') for s in snap.get('sources') or []
+               if s.get('role') == 'cyberdat_context']
         try:
-            variants, timings = self.illustrator.make(jid, d['version'], d['doc'], d['document_sha256'], names, topic=topic)
+            variants, timings = self.illustrator.make(jid, d['version'], d['doc'], d['document_sha256'], names, topic=topic,
+                                                      context_keys=[k for k in ctx if k])
         except (StorageError, StepError):
             raise
         except Exception as e:  # noqa: BLE001 - ComfyUI / image errors: the draft is already on the VPS, nothing is lost
@@ -522,6 +526,8 @@ class StepRunner:
         summary = {'variants': len(variants), 'section_style': variants[0]['section_style'],
                    'look': variants[0].get('local', {}).get('look'), 'policy': variants[0].get('local', {}).get('policy'),
                    'scenes_from_model': sum(1 for v in variants if v.get('local', {}).get('source') == 'gemma'),
+                   'scene_rewrites': (timings.get('scenes') or {}).get('rewrites'),
+                   'plate_redraws': timings.get('plate_redraws'),
                    'timings': {k: v for k, v in timings.items() if k.endswith('_s')}}
         try:
             up = self.illustrator.upload(jid, d['version'], d['document_sha256'], variants)

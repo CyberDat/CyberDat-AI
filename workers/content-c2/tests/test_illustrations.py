@@ -45,6 +45,13 @@ def green_scene(size=(2432, 1280), quads=((300, 200, 1300, 800), (1500, 300, 190
     return im
 
 
+def dark_left(im, part=0.47):
+    """The frame with its left part a plain dark wall (what a good realistic frame leaves for the plate)."""
+    im = im.convert('RGB').copy()
+    ImageDraw.Draw(im).rectangle((0, 0, int(im.width * part), im.height), fill=(14, 15, 20))
+    return im
+
+
 def png_bytes(im):
     buf = io.BytesIO()
     im.save(buf, format='PNG')
@@ -65,6 +72,8 @@ class FakeComfy:
         self.log.append('comfy.generate')
         self.prompts.append(prompt)
         im = green_scene(seed=seed) if 'chroma-key green' in prompt else green_scene(quads=(), seed=seed)
+        if 'negative space on the left' in prompt:              # realistic: FLUX keeps the plate side dark and calm
+            im = dark_left(im)
         return png_bytes(im), 'caption'
 
     def stop(self):
