@@ -32,7 +32,7 @@ class CDCA_Logo_HTTP {
   return array_slice(array_keys($list),0,4);
  }
  public function discover(array $vendor): array {
-  $host=$vendor['domains'][0];$pages=array_values(array_unique(array_filter([$vendor['brand_url']??null,$vendor['press_url']??null,'https://'.$host.'/brand','https://'.$host.'/press','https://'.$host.'/'])));$last='LOGO_NOT_FOUND';
+  $host=$vendor['domains'][0];$pages=array_values(array_unique(array_filter([($vendor['brand_url']??'')?:'https://'.$host.'/brand',($vendor['press_url']??'')?:'https://'.$host.'/press','https://'.$host.'/'])));$last='LOGO_NOT_FOUND';
   foreach($pages as $page){try{$r=$this->fetch($page);if($r['http']!==200){continue;}$type=strtolower(trim(explode(';',$r['headers']['content-type']??'')[0]));if(str_starts_with($type,'image/')){$image=CDCA_Logo_Image::clean($r['body'],$type);return $image+['source_url'=>$r['url']];}foreach(self::candidates($r['body'],$r['url'],$this->hosts) as $url){$asset=$this->fetch($url);if($asset['http']!==200){continue;}$image=CDCA_Logo_Image::clean($asset['body'],strtolower(trim(explode(';',$asset['headers']['content-type']??'')[0])));return $image+['source_url'=>$asset['url']];}}catch(Throwable $e){$last=$e->getMessage();if(in_array($last,['LOGO_FETCH_BUDGET','LOGO_EGRESS_DENIED','LOGO_SSRF_DENIED'],true)){break;}}}throw new RuntimeException($last);
  }
 }
