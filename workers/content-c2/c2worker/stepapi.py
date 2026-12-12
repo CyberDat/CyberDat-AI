@@ -24,7 +24,7 @@ import re
 import threading
 import time
 
-from . import watchdog
+from . import article, watchdog
 from .jsonutil import JSONRejected, loads_strict, sha256_jcs
 from .storage import StorageError
 from .transport import ApiError, AuthFailure, TransportError
@@ -38,6 +38,7 @@ MAX_REQUEST = 4096
 DEFAULT_PORT = 8765
 ERROR_FRESH_SECONDS = 600           # notify_error uses a step error recorded at most this long ago
 ERROR_REPEAT_SECONDS = 6 * 3600     # the same step+code+job is sent to Telegram at most once in this time
+MAX_REPAIRS = 2                     # VPS pre-check refusals repaired before an ordinary failure
 WARM_MODEL = MODELS[0]              # the main model is loaded before a job is claimed (fallback is not kept in memory)
 CLAIM_WARM_WAIT = 45                # claim waits this long for a running warm-up (the n8n claim node times out at 60 s)
 
@@ -140,7 +141,8 @@ def _codes(pairs):
 
 
 class StepRunner:
-    def __init__(self, worker, generate_wait=1800, notifier=None, queue_link=None, illustrator=None):
+    def __init__(self, worker, generate_wait=1800, notifier=None, queue_link=None, illustrator=None, presubmit=False):
+        self.presubmit = bool(presubmit)     # VPS validate (dry run) before submit, with up to MAX_REPAIRS repairs
         self.w = worker
         self.illustrator = illustrator      # illustrate.Illustrator or None (step illustrate then answers 'skipped')
         self.store = worker.store
@@ -391,7 +393,8 @@ class StepRunner:
     def _record_generation(self, rec, out, ms):
         if out[0] == 'generated':
             doc, prov, diag = out[1]
-            rec['generated'] = {'doc': doc, 'prov': prov, 'diag': json.loads(json.dumps(diag))}
+            rec['generated'] = {'doc': doc, 'prov': prov, 'diag': json.loads(json.dumps(diag)),
+                                'assembly': getattr(self.w, 'last_assembly', None)}
             rec['generation'] = dict({'status': 'generated', 'duration_ms': ms, 'model': prov['model'],
                                       'fallback_reason': prov['fallback_reason'], 'calls': len(prov['calls']),
                                       'tokens': prov['tokens']}, **doc_summary(doc),
@@ -424,17 +427,75 @@ class StepRunner:
         job = rec['job']
         route, req = self.w.local_checks(job, Worker.identity_of(job), g['doc'], g['prov'], g['diag'])
         ledger = job['input']['evidence_snapshot']['fact_ledger']
+        pre = None
+        if route == 'complete' and self.presubmit:
+            req, pre = self._presubmit(rec, req)
+            if req is None:       # refused after the repairs: an ordinary failure (no draft, attempt used by the fail)
+                route = 'fail'
+                req = self.w._fail_body(Worker.identity_of(job), 'LOCAL_FACT_CHECK_FAILED', 'submitting', False)
         if route == 'complete':
-            v = {'verdict': 'PASS', 'code': None, 'stage': 'verify', 'fact_bindings': len(g['doc']['fact_bindings']),
+            v = {'verdict': 'PASS', 'code': None, 'stage': 'verify', 'fact_bindings': len(req['result']['document']['fact_bindings']),
                  'ledger_facts': len(ledger), 'checks': ['schema', 'input_hash', 'facts c2-facts/7', 'caps c2-caps/2',
                                                          'document/4', 'context c2-context/2', 'citations', 'style c2-style/2',
                                                          'provenance', 'credentials', 'active_content']}
         else:
-            v = {'verdict': 'FAIL', 'code': req['failure']['code'], 'stage': 'verify', 'ledger_facts': len(ledger)}
+            v = {'verdict': 'FAIL', 'code': req['failure']['code'], 'stage': 'vps_precheck' if pre else 'verify',
+                 'ledger_facts': len(ledger)}
+        if pre is not None:
+            v['precheck'] = pre
+            if pre['state'] == 'pass' and pre['repairs']:
+                rec['title'] = req['result']['document']['headline_hook']
         rec.update(state='checked', verdict=v['verdict'], code=v['code'], outcome=[route, req], verify=v)
         rec.pop('generated', None)   # the prepared request now holds the document
         self._save(rec)
         return dict(v, status=v['verdict'].lower(), repeated=False, **self._base(rec))
+
+    def _presubmit(self, rec, req):
+        """VPS validate before submit. Returns (complete body or None, summary). A refusal naming field + claim + role
+        (or source) is repaired by reassembling the same prose without that attribution (no model call), then the full
+        local check and validate run again; at most MAX_REPAIRS times. A system error of the VPS is not a failure of the
+        article: the body is submitted as it is and the notification names the error."""
+        job = rec['job']
+        snap = job['input']['evidence_snapshot']
+        roles = {s['id']: s['role'] for s in snap['sources']}
+        g = rec['generated']
+        deny, repairs = [], []
+        while True:
+            try:
+                r = self.w.precheck(req)
+            except AuthFailure:
+                raise
+            except (ApiError, TransportError) as e:
+                # the check itself did not run (endpoint error, 5xx, unreachable): not a verdict on the article
+                reason = ('VPS_%s (HTTP %s)' % (e.code, e.status)) if isinstance(e, ApiError) else 'VPS_UNREACHABLE (%s)' % e.code
+                self.w.event('precheck_system_error', reason=reason)
+                return req, {'state': 'system_error', 'reason': reason, 'repairs': len(repairs)}
+            if r['verdict'] == 'pass':
+                return req, {'state': 'pass', 'repairs': len(repairs), 'repaired': repairs}
+            vio = r.get('violation') or {}
+            if r['verdict'] == 'system_error' or vio.get('code') in ('SYSTEM_ERROR', 'system_error'):
+                reason = r.get('reason') or vio.get('code') or 'system_error'
+                self.w.event('precheck_system_error', reason=reason)
+                return req, {'state': 'system_error', 'reason': reason, 'repairs': len(repairs)}
+            role = vio.get('role') or roles.get(vio.get('source_id'))
+            out = {'state': 'reject', 'code': vio.get('code'), 'field': vio.get('field'), 'claim': vio.get('claim'),
+                   'role': role, 'repairs': len(repairs), 'repaired': repairs}
+            self.w.event('precheck_reject', code=vio.get('code'), field=vio.get('field'), claim=vio.get('claim'), role=role,
+                         round=len(repairs))
+            if len(repairs) >= MAX_REPAIRS or not (vio.get('field') and vio.get('claim') and role) or not g.get('assembly'):
+                return None, out
+            d = {'field': vio['field'], 'claim': vio['claim'], 'role': role}
+            if d in deny:
+                return None, dict(out, why='same_refusal_after_repair')
+            deny.append(d)
+            doc = article.reassemble(job, self.w.contexts, self.w.caps, self.w.scanner, g['assembly'], deny)
+            if doc is None:
+                return None, dict(out, why='section_invalid_without_attribution')
+            route, req2 = self.w.local_checks(job, Worker.identity_of(job), doc, g['prov'], g['diag'])
+            if route != 'complete':
+                return None, dict(out, why='local_check_failed_after_repair', local_code=req2['failure']['code'])
+            repairs.append(d)
+            req = req2
 
     def step_submit(self, body):
         return self._send(body, 'complete')
@@ -576,6 +637,7 @@ class StepRunner:
             stage = gen.get('stage') if gen.get('status') == 'failed' else (rec.get('verify') or {}).get('stage')
             text = telegram.failure_message(jid, ack.get('code'), stage, ack.get('disposition'), self.queue_link,
                                             server_code=ack.get('server_code'))
+        text = '\n'.join([text] + telegram.precheck_lines((rec.get('verify') or {}).get('precheck')))
         try:
             self.notifier.send(text)
         except telegram.TelegramError as e:

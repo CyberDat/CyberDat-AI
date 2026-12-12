@@ -128,6 +128,28 @@ a job without a result is not regenerated: `claim` answers `LEASE_ABANDONED_AFTE
 expires. A 401/403 from the VPS halts the step mode (`WORKER_HALTED`) until the operator restarts it; the spool is kept.
 Run either `run` or `serve`, not both at once (they share the spool and the worker identity).
 
+## VPS pre-submit check (`presubmit_validate`, off by default)
+
+With `"presubmit_validate": true` the `verify` step sends the prepared complete body to the VPS route `validate` (a dry
+run: no attempt used, nothing committed) after the local check passed. The route is **not in the imported contract
+yet**: the response is checked against `validate.schema.json` once the contract ships it. Until then it is checked
+against the provisional shape in `transport.provisional_validate_ok`, which is the only local definition:
+`{verdict: pass|reject|system_error, violation: {code, field, claim, role, source_id} | null, reason}`. Turn the flag on
+only when the VPS serves the endpoint.
+
+- `pass`: submit as usual.
+- `reject` naming a field, a claim and a role (or a source id): the same prose is reassembled without that attribution
+  (no model call; `article.reassemble`). The document must pass the full local check (document/4, facts, schemas) and
+  get no binding problem it did not have before; then `validate` runs again. At most 2 repairs.
+- After 2 repairs, or when the section is not valid without the attribution: an ordinary fail
+  (`LOCAL_FACT_CHECK_FAILED`, stage `vps_precheck`), no complete.
+- `system_error`, an HTTP error of the endpoint, or an unreachable VPS: not a failure of the article. It is not
+  regenerated; the body is submitted as it is, and the notification says «Системная ошибка VPS: <причина>».
+
+The source-authority table is not edited by hand to follow a VPS: `tests/test_contract_rules.py` requires
+`document4.role_allowed` to equal the imported contract reference for every claim × role × field. Pilot 4 #14 shows a
+VPS stricter than the contract (`source_limit` on `cert_advisory`).
+
 ## Automatic mode: `install` and `watchdog`
 
 After every worker update run `python -X utf8 -m c2worker install --config <config>`:

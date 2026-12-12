@@ -61,6 +61,12 @@ class MockVPS:
         self.contexts = contexts
         self.error_codes = set(schemas.docs['error.schema.json']['properties']['error']['properties']['code']['enum'])
         self.status_override = {}  # tests: a VPS that answers status with another revision tuple
+        # provisional pre-submit check (not in the contract yet): off = 404 like the VPS today. validate_script: queued
+        # answers (dict = response fields, or ('http', status, code)); vps_role_claims: a VPS role table that differs
+        # from the contract (as VPS 0a3febe1), applied by validate AND complete
+        self.validate_enabled = False
+        self.validate_script = []
+        self.vps_role_claims = None
         # image profiles as VPS 4d3e9b93 (release c2-v3.1@2026-12-12.2): X-CyberDat-Illustrations-Policy per request,
         # default c2-illustrations/1, echo headers; legacy_image_vps = a VPS before profile 2 (ignores the header,
         # no echo, capabilities must contain c2-illustrations/1)
@@ -201,6 +207,35 @@ class MockVPS:
         self.hb_receipts[body['request_id']] = resp
         return resp
 
+    def _vps_role_violation(self, result, job_input):
+        if self.vps_role_claims is None:
+            return None
+        roles = {s['id']: s['role'] for s in job_input['evidence_snapshot']['sources']}
+        for a in result['document']['attributions']:
+            role = roles[a['source_id']]
+            if role != 'cyberdat_context' and role not in self.vps_role_claims.get(a['claim'], ()):
+                return {'code': 'ATTRIBUTION_ROLE', 'field': a['field'], 'claim': a['claim'], 'role': role, 'source_id': a['source_id']}
+        return None
+
+    def route_validate(self, body):
+        self.validate_log = getattr(self, 'validate_log', []) + [body['result']['document']]
+        base = {'schema': 'cyberdat-content-validate-response/2.3', 'protocol': '2.3', 'request_id': body['request_id'],
+                'verdict': 'pass', 'violation': None, 'reason': None}
+        if self.validate_script:
+            nxt = self.validate_script.pop(0)
+            if isinstance(nxt, tuple):
+                raise Refuse(nxt[2])
+            return dict(base, **nxt)
+        j = self._identity_job(body['identity'])
+        vio = self._vps_role_violation(body['result'], j['input'])
+        if vio is None:
+            try:
+                validate.validate_result(body['result'], {'input': j['input'], 'input_sha256': j['input_sha256']}, self.schemas,
+                                         self.scanner, self.contexts, [self._token, j['lease']['token']])
+            except validate.Invalid as e:
+                vio = {'code': validate.wire_code(e.code), 'field': getattr(e, 'field', None)}
+        return dict(base, verdict='reject', violation=vio) if vio else base
+
     def route_complete(self, body):
         ident, sub = body['identity'], body['submission_id']
         rhash = sha256_jcs(body['result'])
@@ -212,6 +247,8 @@ class MockVPS:
             return dict(prev['ack'], request_id=body['request_id'], idempotent=True)
         j = self._identity_job(ident)
         job = {'input': j['input'], 'input_sha256': j['input_sha256']}
+        if self._vps_role_violation(body['result'], j['input']):
+            raise Refuse('ATTRIBUTION_ROLE')
         try:
             validate.validate_result(body['result'], job, self.schemas, self.scanner, self.contexts, [self._token, j['lease']['token']])
         except validate.Invalid as e:
@@ -442,7 +479,8 @@ class MockVPS:
                     return self._error(code, None)
             if route is not None and route.startswith('illustrations/') and '?' not in path:
                 return self.handle_image(method, route, headers, raw)
-            if route not in ('status', 'claim', 'heartbeat', 'complete', 'fail') or '?' in path:
+            if route not in ('status', 'claim', 'heartbeat', 'complete', 'fail') + (('validate',) if self.validate_enabled else ()) \
+                    or '?' in path:
                 return 404, {'Content-Type': 'text/plain'}, b'not found'
             if method != 'POST':
                 return self._error('METHOD_NOT_ALLOWED', None, extra={'Allow': 'POST'})
@@ -476,7 +514,11 @@ class MockVPS:
             caps = body.get('capabilities') if isinstance(body, dict) else None
             if isinstance(caps, dict) and self.req_policy not in (caps.get('illustrations_policies') or []):
                 return self._error('UNSUPPORTED_PROTOCOL', req_id)    # as the VPS: before the schema
-            if not self.schemas.is_valid(route + '.schema.json#/$defs/request', body):
+            if route == 'validate':
+                if not (isinstance(body, dict) and body.get('schema') == 'cyberdat-content-validate-request/2.3'
+                        and set(body) == {'schema', 'protocol', 'request_id', 'identity', 'result'}):
+                    return self._error('INVALID_SCHEMA', None)
+            elif not self.schemas.is_valid(route + '.schema.json#/$defs/request', body):
                 return self._error('INVALID_SCHEMA', None)
             try:
                 resp = getattr(self, 'route_' + route)(body)

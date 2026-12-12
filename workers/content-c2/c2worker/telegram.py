@@ -253,6 +253,19 @@ def failure_message(job_id, code, stage, disposition, url, server_code=None):
         'Очередь: %s' % url])
 
 
+def precheck_lines(pre):
+    """The VPS pre-submit check in a notification: system error, repairs, or the refusal (code, field, claim, role)."""
+    if not pre:
+        return []
+    if pre['state'] == 'system_error':
+        return ['⚠️ Системная ошибка VPS: %s (пробная проверка не выполнена, статья отправлена как есть)' % clean(pre.get('reason') or '—', 120)]
+    if pre['state'] == 'pass':
+        return ['Пробная проверка VPS: исправлено атрибуций %d' % pre['repairs']] if pre.get('repairs') else []
+    return ['Пробная проверка VPS: отказ %s, поле %s, claim %s, роль %s; исправлений %d%s' % (
+        clean(pre.get('code') or '—', 60), clean(pre.get('field') or '—', 60), clean(pre.get('claim') or '—', 40),
+        clean(pre.get('role') or '—', 40), pre.get('repairs') or 0, (' (%s)' % clean(pre['why'], 60)) if pre.get('why') else '')]
+
+
 def error_message(job_id, step, code, explanation, url):
     """A step of the scenario ended with an error (no submit/fail ack). The code once, then the worker's explanation
     (fixed text and, for GENERATION_ERROR, the one-line reason) without the repeated "CODE: " prefix."""

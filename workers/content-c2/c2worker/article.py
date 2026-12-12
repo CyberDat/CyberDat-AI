@@ -437,8 +437,17 @@ def insert_markers(text, numbers):
     return (text[:m.start()] + ' ' + tag + text[m.start():]) if m else text + ' ' + tag
 
 
-def assemble(plan, scanner, parts):
-    """The complete document/4 from prose slots + code-built parts. Returns (doc, problems{field: [...]})."""
+def denied(plan, field, a, deny):
+    """True when an attribution matches a refusal from the VPS pre-check: same field (or any when the refusal names
+    none), same claim, same source role."""
+    role = plan.by_id[a['source_id']]['role']
+    return any((d.get('field') in (None, field)) and d['claim'] == a['claim'] and d['role'] == role for d in deny or ())
+
+
+def assemble(plan, scanner, parts, deny=None):
+    """The complete document/4 from prose slots + code-built parts. Returns (doc, problems{field: [...]}).
+    deny: attributions refused by the VPS pre-check ({field, claim, role}); they are left out after pass 1, so the
+    markers, the source list and the bindings are built without them (a binding that needed one then fails the check)."""
     leaves = []
     for field, (text, seeds) in parts['slots'].items():
         leaves.append((field, _clean(text), [dict(a) for a in seeds]))
@@ -453,6 +462,9 @@ def assemble(plan, scanner, parts):
             problems[field] = probs
     if plan.kev is not None:
         attrs_by_field['/key_facts/status'] = [_attr('/key_facts/status', plan.basis['kev'][0])]
+    if deny:
+        for field in list(attrs_by_field):
+            attrs_by_field[field] = [a for a in attrs_by_field[field] if not denied(plan, field, a, deny)]
     used = []
     for s in plan.sources:
         frs = []
@@ -953,6 +965,27 @@ def _shape(stage, value, plan, editable):
         return False
 
 
+def reassemble(job, contexts, caps, scanner, assembly, deny):
+    """The same prose parts assembled again without the refused attributions (no model call). Returns the document
+    when the whole-document check passes, otherwise None (the section is not valid without them)."""
+    plan = Plan(job, contexts, caps)
+    rs = ranges_sentence(plan, scanner)
+    plan.ranges_hint = ('write exactly: ' + rs) if rs else None
+    _doc0, before = assemble(plan, scanner, json.loads(json.dumps(assembly)))
+    doc, problems = assemble(plan, scanner, json.loads(json.dumps(assembly)), deny)
+    # nothing may get worse: no binding problem the accepted document did not have, no version-role finding
+    if any(m not in before.get(f, []) for f, ms in problems.items() for m in ms) \
+            or any(m.startswith(VERSION_ROLE) for _f, m in diagnose(plan, scanner, doc, problems)):
+        return None
+    try:
+        document4.check(doc, plan.snap, scanner, contexts)
+    except document4.Rejected:
+        return None
+    if any(denied(plan, a['field'], a, deny) for a in doc['attributions']):
+        return None
+    return doc
+
+
 class Pipeline:
     """plan -> draft -> verify on one model; at most one fallback restart on the approved backup (PROTOCOL-v2 s.7)."""
 
@@ -1110,4 +1143,5 @@ class Pipeline:
         if rejected is not None:
             diagnostics['final_code'] = (rejected.code, rejected.field)
             return None, after
+        self.assembly = json.loads(json.dumps(fixed))      # the final prose parts: a VPS pre-check refusal reassembles them
         return doc, after

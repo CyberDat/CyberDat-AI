@@ -30,6 +30,11 @@ from .jsonutil import JSONRejected, dumps_wire, loads_strict
 
 PREFIX = '/wp-json/cyberdat-content/v2'
 ROUTES = ('status', 'claim', 'heartbeat', 'complete', 'fail')
+# Pre-submit check (dry run, costs no attempt). Not in the imported contract yet: the worker calls it only when the config
+# flag presubmit_validate is on. The response is checked against validate.schema.json once the contract ships it; until
+# then against the provisional shape below (provisional_validate_ok), which is the only local definition.
+PROVISIONAL_ROUTES = ('validate',)
+VALIDATE_VERDICTS = ('pass', 'reject', 'system_error')
 # ILLUSTRATIONS-v3.1: separate image phase, scope illustrations.upload, own per-route budgets (prepare <= 3/min,
 # upload <= 8/min, commit/status <= 12/min), one in-flight PUT, 32 KiB JSON bodies, 30 s network budget per upload
 IMAGE_ROUTES = {'illustrations/prepare': ('illustration-prepared.schema.json', (200, 201), 3),
@@ -169,7 +174,7 @@ class Transport:
 
     def call(self, route, body, budget_seconds=None):
         """POST body to the route. Returns the parsed, schema-valid response. Same body/request_id on every retry."""
-        if route not in ROUTES:
+        if route not in ROUTES + PROVISIONAL_ROUTES:
             raise TransportError('ROUTE')
         raw = dumps_wire(body)
         if len(raw) > MAX_BODY:
@@ -315,7 +320,10 @@ class Transport:
             raise TransportError('RESPONSE_JSON')
         if route == 'status' and not tuple_matches(value, policy):
             raise ApiError(426, 'UNSUPPORTED_PROTOCOL')
-        if not self.schemas.is_valid(route + '.schema.json#/$defs/response', value):
+        if route in PROVISIONAL_ROUTES and route + '.schema.json' not in getattr(self.schemas, 'docs', {}):
+            if not provisional_validate_ok(value):
+                raise TransportError('RESPONSE_SCHEMA')
+        elif not self.schemas.is_valid(route + '.schema.json#/$defs/response', value):
             raise TransportError('RESPONSE_SCHEMA')
         if value['request_id'] != body['request_id']:
             raise TransportError('RESPONSE_REQUEST_ID')
@@ -338,3 +346,24 @@ class Transport:
         if status == 426:
             code = 'UNSUPPORTED_PROTOCOL'
         return code, retry_after
+
+
+def _short(v, n):
+    return v is None or (isinstance(v, str) and 0 < len(v) <= n)
+
+
+def provisional_validate_ok(v):
+    """Strict shape of the provisional validate response (until the contract has validate.schema.json)."""
+    if not isinstance(v, dict) or set(v) != {'schema', 'protocol', 'request_id', 'verdict', 'violation', 'reason'}:
+        return False
+    if v['schema'] != 'cyberdat-content-validate-response/2.3' or v['protocol'] != PROTOCOL or not isinstance(v['request_id'], str):
+        return False
+    if v['verdict'] not in VALIDATE_VERDICTS or not _short(v['reason'], 300):
+        return False
+    vio = v['violation']
+    if vio is None:
+        return v['verdict'] != 'reject'
+    if v['verdict'] != 'reject' or not isinstance(vio, dict) or set(vio) - {'code', 'field', 'claim', 'role', 'source_id'}:
+        return False
+    return isinstance(vio.get('code'), str) and 0 < len(vio['code']) <= 64 and all(
+        _short(vio.get(k), 200) for k in ('field', 'claim', 'role', 'source_id'))

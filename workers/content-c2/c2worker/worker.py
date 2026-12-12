@@ -258,7 +258,9 @@ class Worker:
         def set_phase(p):
             hb.phase = p
         try:
+            self.last_assembly = None
             doc, prov, diag = pipe.run(job, deadline_mono, set_phase, hb.cancel)
+            self.last_assembly = getattr(pipe, 'assembly', None)
         except PipelineFailed as e:
             if hb.cancel.is_set():
                 raise Stop('LEASE_LOST_' + str(hb.reason)) if getattr(hb, 'auth', False) else _LeaseLost(hb.reason)
@@ -286,6 +288,12 @@ class Worker:
             return ('fail', self._fail_body(identity, 'LOCAL_SCHEMA_FAILED', 'submitting', False))
         self.last_result = {'diagnostics': diag, 'provenance': prov}
         return ('complete', body)
+
+    def precheck(self, complete_body):
+        """VPS dry-run check of a prepared complete body (route validate; costs no attempt, commits nothing)."""
+        body = {'schema': 'cyberdat-content-validate-request/2.3', 'protocol': PROTOCOL, 'request_id': rid(),
+                'identity': complete_body['identity'], 'result': complete_body['result']}
+        return self.transport.call('validate', body)
 
     def finish_job(self, identity, hb, outcome):
         """Stop the heartbeat, then spool + send the outcome (or discard the work if the lease was lost)."""

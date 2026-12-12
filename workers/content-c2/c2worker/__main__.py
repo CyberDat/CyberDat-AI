@@ -28,12 +28,13 @@ from .ollama import Ollama
 from .schemas import Schemas
 from .storage import Store, StorageError
 from .transport import ApiError, AuthFailure, Transport, TransportError, check_origin
-from .stepapi import StepRunner, StepServer
+from .stepapi import MAX_REPAIRS, StepRunner, StepServer
 from .telegram import Telegram, TelegramError, queue_url
 from .vault import Secret, VaultError, WindowsVault
 from .worker import MODELS, Stop, Worker
 
-CONFIG_KEYS = {'profile', 'origin', 'worker_id', 'key_id', 'vault', 'data_dir', 'step_port', 'telegram_chat_id', 'illustrations'}
+CONFIG_KEYS = {'profile', 'origin', 'worker_id', 'key_id', 'vault', 'data_dir', 'step_port', 'telegram_chat_id', 'illustrations',
+               'presubmit_validate'}
 VAULT_KEYS = {'worker_token', 'basic'}
 
 
@@ -45,6 +46,8 @@ def load_config(path):
         raise SystemExit('BLOCKED: vault must name the targets worker_token, basic (and step_api for serve); names only')
     if not isinstance(c.get('step_port', 8765), int) or not 1024 <= c.get('step_port', 8765) <= 65535:
         raise SystemExit('BLOCKED: step_port must be an integer 1024-65535')
+    if not isinstance(c.get('presubmit_validate', False), bool):
+        raise SystemExit('BLOCKED: presubmit_validate must be true or false (VPS dry-run check before submit)')
     chat = c.get('telegram_chat_id')
     if chat is not None and (not isinstance(chat, int) or isinstance(chat, bool)):
         raise SystemExit('BLOCKED: telegram_chat_id must be an integer (from telegram-chat --save)')
@@ -301,7 +304,9 @@ def cmd_serve(a):
     print('illustrations: ' + ('on (%s, %s, %d variants, upsampler %s)' % (
         illustrator.look, illustrator.style, illustrator.count, 'on' if illustrator.comfy.upsampler else 'off')
         if illustrator else why))
-    runner = StepRunner(w, notifier=notifier, queue_link=queue_url(c['origin']), illustrator=illustrator)
+    runner = StepRunner(w, notifier=notifier, queue_link=queue_url(c['origin']), illustrator=illustrator,
+                        presubmit=c.get('presubmit_validate', False))
+    print('VPS pre-submit check: ' + ('on (validate, up to %d repairs)' % MAX_REPAIRS if runner.presubmit else 'off'))
     try:
         runner.startup()
     except ApiError as e:
