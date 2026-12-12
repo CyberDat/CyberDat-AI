@@ -1,0 +1,149 @@
+{
+  "contract_commit": "6398b7398e3a095f064416af6c8595d5541439b8",
+  "protocol": "2.3",
+  "facts_policy": "c2-facts/7",
+  "context_revision": "c2-context/2",
+  "document_revision": 4,
+  "files": [
+    {
+      "path": "admission.schema.json",
+      "sha256": "30c94282d39fadc5522821645a33881809935debd6f40927afcf85f6b155cfcb"
+    },
+    {
+      "path": "article-support.schema.json",
+      "sha256": "17d2aea8d79cb6c40afe3db314d1fb9e022da7469c87059b6ff95f364f96e26c"
+    },
+    {
+      "path": "brief.schema.json",
+      "sha256": "01f72b8b1f4bfb3bec44f9d43e1b0c71a58478c463130d564785d42a3b66a991"
+    },
+    {
+      "path": "caps.json",
+      "sha256": "5d00baeca3f6549f41ae7e289865256baf7e9a5e5266737f1c24da171b3bc619"
+    },
+    {
+      "path": "claim.schema.json",
+      "sha256": "157e5d284bc2f8bc8e87abb3ae79a28566a49ebbacf28d19c1e576f6d0ace733"
+    },
+    {
+      "path": "common.schema.json",
+      "sha256": "221f8afa7e1dfe011ab148aedba193eb5a4df5d50b7e1f1a8865bb874578ff93"
+    },
+    {
+      "path": "complete.schema.json",
+      "sha256": "1a063cdcdbb33f8419aff1dbbf5be675071b940ebbe87b2609d5588d8c0712ce"
+    },
+    {
+      "path": "context.schema.json",
+      "sha256": "0426e2876e48445347687d0c5b1e10a0703db6f6d97925308b2330518c52a289"
+    },
+    {
+      "path": "contexts/annotations.json",
+      "sha256": "b04e81288df78a6a857cd43a23131e7d22cb11d9840f6b3993d5a6345fbb22c5"
+    },
+    {
+      "path": "contexts/azure-api-management.json",
+      "sha256": "d14674dc6baa53f95fa3304c2a1a7a691a6805fcc77bb9533ec81a4fd4420014"
+    },
+    {
+      "path": "contexts/drupal-core.json",
+      "sha256": "5943e488b020b9d0c44eaea70f9e75dae402294708a4d1a4269e3358bfc9be4a"
+    },
+    {
+      "path": "contexts/microsoft-exchange.json",
+      "sha256": "11d53661bf02ba2e63fa6b9ad8ddbe10cc169f12c125541789cf75d9de076a5e"
+    },
+    {
+      "path": "contexts/registry.json",
+      "sha256": "141805235a244bb4691f98f8edbf3bad1f7ed3998b3c0d45c409016861daef09"
+    },
+    {
+      "path": "contexts/release.json",
+      "sha256": "1c22f940339c09bbea0796ad409da885e1b07ce0e61289647fa0e3ea009ec073"
+    },
+    {
+      "path": "contexts/xen-orchestra.json",
+      "sha256": "21390ac1bb74f0aefda348044c377f2358ab59ee87b3f9098b42304cc37f2003"
+    },
+    {
+      "path": "document.schema.json",
+      "sha256": "97af03badb13a0d9602f0b8c009798a3b27176e3504aa4296b76cc4eccb81a61"
+    },
+    {
+      "path": "error.schema.json",
+      "sha256": "5dfcc8b2eef4e3b3973c423a316fa6ec8084c40927e07ed84dc961f7650092b1"
+    },
+    {
+      "path": "evidence.schema.json",
+      "sha256": "088c4d899bb123f23dd3ce6af83db43d09aa40c314cbdc66176c08905bde7bfb"
+    },
+    {
+      "path": "fail.schema.json",
+      "sha256": "78f633c7bd5a62a13e9ebb999681990699d3500e0ae8616a268780a4cdbb321e"
+    },
+    {
+      "path": "heartbeat.schema.json",
+      "sha256": "a8e62aa613c0b20355c5eef33e0e7512a76d570f65ab5417fd7c3af9e0b206ff"
+    },
+    {
+      "path": "illustration-command.schema.json",
+      "sha256": "a01119af6db3cd133a468b084fb6c6f988acb564831022f3fedd4d95cc8f51a4"
+    },
+    {
+      "path": "illustration-prepare.schema.json",
+      "sha256": "cff7c67bf693b6fa5a2b40f88db20782d3f2c3f145d335806f5b238f542a6f7d"
+    },
+    {
+      "path": "illustration-prepared.schema.json",
+      "sha256": "c8d8f266bd04ffc42585ada38d551446a2c4495bbe87b4ce14f087e3c54f4c14"
+    },
+    {
+      "path": "illustration-receipt.schema.json",
+      "sha256": "8d1761a6aa190d37cc687a8623962b993c504e7cf11109ff39823ec59364b1b4"
+    },
+    {
+      "path": "illustration-selection.schema.json",
+      "sha256": "f1c0b866d71f7090b36f984401795574b82ac0afd7227fd4cd8086e62eee1a1f"
+    },
+    {
+      "path": "illustration-status.schema.json",
+      "sha256": "8def55f9a3aa5ca9a0f172c470ef903e6d5ebb38e30a1d3979afeb176ad82094"
+    },
+    {
+      "path": "job.schema.json",
+      "sha256": "55b00f9593ae69dad7898916fac88c23c1320d808f6ba995fad216959ab44115"
+    },
+    {
+      "path": "popular-products.json",
+      "sha256": "d5e758cbedccef27cd492cf92eb64aebb4ae3d8ecfda86dc907f48f92cb46c61"
+    },
+    {
+      "path": "result.schema.json",
+      "sha256": "07161a90783f8a978be4d55334d0077b24a213291aa10a3b94bee1e9bd683e3d"
+    },
+    {
+      "path": "snapshot.schema.json",
+      "sha256": "7310960fe88721f7bd6e26fa6128fd827f762aff8bb25c1c9c7516c652169391"
+    },
+    {
+      "path": "source-domains.json",
+      "sha256": "5dcc255cff8972cfe46f6661ae47f16d0ae852ae0afbaab62f52f32539cbc62e"
+    },
+    {
+      "path": "source-registry.schema.json",
+      "sha256": "c39e33c7a799567a37737f7029ef34153009cd09f3b133ca212cf2abd3c6f4a7"
+    },
+    {
+      "path": "status.schema.json",
+      "sha256": "4313e907ad66f1ab12f036757bbdff3c64e861658c244474886d9a7bcc58d7d4"
+    },
+    {
+      "path": "topic.schema.json",
+      "sha256": "6d3e90116e8eec96098fa760a78c92a48a21dafd84889acd4f81275cc7803800"
+    },
+    {
+      "path": "versions.json",
+      "sha256": "b69041f606a917cd62b14a0f06a1971188daa2e10d3fac316e5ff568079edc75"
+    }
+  ]
+}

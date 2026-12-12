@@ -6,7 +6,7 @@ defined('ABSPATH') || exit;
 final class CDCA_C2_API {
     public function __construct(private CDCA_C2_Store $store) {}
     public function handle(string $action,string $raw,array $headers,array $transport): array {
-        $id=null;$validated=false;$protocol=$this->store->schema->protocol();$policy=$protocol==='2.2'?'c2-facts/6':'c2-facts/5';
+        $id=null;$validated=false;$protocol=$this->store->schema->protocol();$policy=$this->store->schema->factsPolicy();
         try{
             CDCA_C2_Error::need(($transport['tls']??false)===true&&($transport['origin']??'')===$this->store->config->origin(),'WORKER_FORBIDDEN');
             CDCA_C2_Error::need(($transport['path']??'')==='/wp-json/cyberdat-content/v2/'.$action&&($transport['query']??'')===''&&in_array($action,['claim','heartbeat','complete','fail','status'],true),'WORKER_FORBIDDEN');
@@ -25,6 +25,7 @@ final class CDCA_C2_API {
             if(isset($body->capabilities)&&is_object($body->capabilities)&&is_array($body->capabilities->protocols??null)&&is_array($body->capabilities->facts_policies??null)){
                 CDCA_C2_Error::need(in_array($protocol,$body->capabilities->protocols??[],true)&&in_array($policy,$body->capabilities->facts_policies??[],true),'UNSUPPORTED_PROTOCOL');
             }
+            if($protocol==='2.3'&&isset($body->capabilities)){CDCA_C2_Error::need(in_array('c2-context/2',$body->capabilities->context_revisions??[],true)&&in_array('4',$body->capabilities->document_revisions??[],true)&&in_array('c2-illustrations/1',$body->capabilities->illustrations_policies??[],true),'UNSUPPORTED_PROTOCOL');}
             if($protocol==='2.2'&&isset($body->capabilities)){CDCA_C2_Error::need(in_array('c2-context/1',$body->capabilities->context_revisions??[],true)&&in_array('3',$body->capabilities->document_revisions??[],true),'UNSUPPORTED_PROTOCOL');}
             if(isset($body->result->local_checks->policy)){CDCA_C2_Error::need($body->result->local_checks->policy===$policy,'UNSUPPORTED_PROTOCOL');}
             $this->store->schema->validate($action.'.schema.json#/$defs/request',$body);
@@ -49,7 +50,7 @@ final class CDCA_C2_API {
             $headers=self::headers($protocol);if($e->retryable){$headers['Retry-After']='60';}if($e->http===405){$headers['Allow']='POST';}
             if($e->http===426){$headers['X-CyberDat-Supported-Protocols']=$protocol;$headers['X-CyberDat-Supported-Facts-Policies']=$policy;}
             $body=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-error/'.$protocol,'protocol'=>$protocol,'request_id'=>$id,'error'=>['code'=>$e->getMessage(),'message'=>$e->safeMessage(),'retryable'=>$e->retryable,'retry_after_seconds'=>$e->retryable?60:null]]);
-            if($protocol==='2.2'){$body->error->field=null;$body->error->offset=null;}
+            if(in_array($protocol,['2.2','2.3'],true)){$body->error->field=null;$body->error->offset=null;}
             return ['status'=>$e->http,'headers'=>$headers,'body'=>$body];
         }
     }
@@ -58,24 +59,27 @@ final class CDCA_C2_API {
 
 function cdca_c2_runtime(string $protocol='2.1'): ?CDCA_C2_Store {
     if(!cdca_stage()){return null;}$config=CDCA_C2_Config::load();if($config===null||!$config->enabled()){return null;}
-    $schema=$protocol==='2.2'?CDCA_C2_Schema::article():new CDCA_C2_Schema();return new CDCA_C2_Store($config,$schema,new CDCA_C2_Facts($schema->caps()));
+    $schema=match($protocol){'2.3'=>CDCA_C2_Schema::article31(),'2.2'=>CDCA_C2_Schema::article(),default=>new CDCA_C2_Schema()};return new CDCA_C2_Store($config,$schema,new CDCA_C2_Facts($schema->caps()));
 }
 function cdca_c2_dispatch($request){
     try{
         $protocol=(string)$request->get_header('x-cyberdat-protocol');$store=cdca_c2_runtime($protocol);CDCA_C2_Error::need($store!==null,'CAPACITY_UNAVAILABLE');
         $path=parse_url($_SERVER['REQUEST_URI']??'',PHP_URL_PATH);$action=basename($request->get_route());$headers=[];
-        foreach(['x-cyberdat-worker-id','x-cyberdat-key-id','x-cyberdat-worker-token','content-type','accept','accept-encoding','content-encoding','x-cyberdat-protocol'] as $key){$headers[$key]=(string)$request->get_header($key);}
+        foreach(['x-cyberdat-worker-id','x-cyberdat-key-id','x-cyberdat-worker-token','content-type','accept','accept-encoding','content-encoding','x-cyberdat-protocol','content-length','transfer-encoding','x-content-sha256','x-c2-image-batch-token'] as $key){$headers[$key]=(string)$request->get_header($key);}
         // REMOTE_USER must be the FastCGI parameter from Nginx $remote_user, never an HTTP header.
-        $out=(new CDCA_C2_API($store))->handle($action,$request->get_body(),$headers,['tls'=>is_ssl(),'origin'=>'https://'.($_SERVER['HTTP_HOST']??''),'path'=>$path,'query'=>$_SERVER['QUERY_STRING']??'','method'=>$request->get_method(),'basic_user'=>$_SERVER['REMOTE_USER']??'']);
+        $transport=['tls'=>is_ssl(),'origin'=>'https://'.($_SERVER['HTTP_HOST']??''),'path'=>$path,'query'=>$_SERVER['QUERY_STRING']??'','method'=>$request->get_method(),'basic_user'=>$_SERVER['REMOTE_USER']??''];
+        if(str_starts_with((string)$path,'/wp-json/cyberdat-content/v2/illustrations/')){$out=(new CDCA_C2_Image_API($store))->handle($path,$request->get_method(),$request->get_body(),$headers,$transport);}else{$out=(new CDCA_C2_API($store))->handle($action,$request->get_body(),$headers,$transport);}
     }catch(Throwable $e){
-        $error=new CDCA_C2_Error('CAPACITY_UNAVAILABLE');$protocol=in_array($protocol??'', ['2.1','2.2'],true)?$protocol:'2.2';
+        $error=new CDCA_C2_Error('CAPACITY_UNAVAILABLE');$protocol=in_array($protocol??'', ['2.1','2.2','2.3'],true)?$protocol:'2.2';
         $body=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-error/'.$protocol,'protocol'=>$protocol,'request_id'=>null,'error'=>['code'=>$error->getMessage(),'message'=>$error->safeMessage(),'retryable'=>true,'retry_after_seconds'=>60]]);
-        if($protocol==='2.2'){$body->error->field=null;$body->error->offset=null;}
+        if(in_array($protocol,['2.2','2.3'],true)){$body->error->field=null;$body->error->offset=null;}
         $out=['status'=>503,'headers'=>CDCA_C2_API::headers($protocol)+['Retry-After'=>'60'],'body'=>$body];
     }
     return new WP_REST_Response($out['body'],$out['status'],$out['headers']);
 }
 function cdca_c2_routes(): void {
+    foreach(['prepare','commit','status'] as $action){register_rest_route('cyberdat-content/v2','/illustrations/'.$action,['methods'=>'POST','permission_callback'=>'__return_true','callback'=>'cdca_c2_dispatch']);}
+    register_rest_route('cyberdat-content/v2','/illustrations/blob/(?P<batch>[a-f0-9-]{36})/(?P<variant>[a-f0-9-]{36})/(?P<rendition>hero|social)',['methods'=>'PUT','permission_callback'=>'__return_true','callback'=>'cdca_c2_dispatch']);
     foreach(['claim','heartbeat','complete','fail','status'] as $action){register_rest_route('cyberdat-content/v2','/'.$action,['methods'=>'POST','permission_callback'=>'__return_true','callback'=>'cdca_c2_dispatch']);}
 }
 function cdca_c2_pre_dispatch($result,$server,$request){

@@ -5,6 +5,7 @@ defined('ABSPATH') || exit;
 final class CDCA_C2_Input {
     /** Operator prepares reviewed aliases; source content is only read, never enriched here. */
     public static function build(array $job,array $legacy,CDCA_C2_Config $config,CDCA_C2_Schema $schema,CDCA_C2_Facts $facts,string $snapshotId,int $now,array $annotations=[]): stdClass {
+        if($schema->protocol()==='2.3'){require_once __DIR__.'/input31.php';return CDCA_C2_Input31::build($job,$legacy,$config,$schema,$facts,$snapshotId,$now,$annotations);}
         if($schema->protocol()==='2.2'){require_once __DIR__.'/article-input.php';return CDCA_C2_Article_Input::build($job,$legacy,$config,$schema,$facts,$snapshotId,$now,$annotations);}
         CDCA_C2_Error::need(!(int)$job['is_test']&&$job['status']==='queued'&&($legacy['sufficiency']['generation_allowed']??false)===true,'EVIDENCE_INSUFFICIENT');
         CDCA_C2_Error::need(isset($legacy['c2_scope']),'EVIDENCE_INSUFFICIENT');

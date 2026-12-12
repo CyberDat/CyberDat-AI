@@ -8,7 +8,9 @@ permissions:
 jobs:
   content-c2:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
+    env:
+      CDCA_C2_IMAGE_PREVIEW_DIR: /tmp/c2-v31-ui
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -32,18 +34,20 @@ jobs:
       - name: Install isolated runner dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y php-cli php-intl php-mbstring php-mysql php-xml php-curl php-zip composer mariadb-server
+          sudo apt-get install -y php-cli php-intl php-mbstring php-mysql php-xml php-curl php-zip php-gd composer mariadb-server
           composer --working-dir=wp-content/plugins/cyberdat-content install --no-dev --no-scripts --no-plugins --no-interaction --prefer-dist
       - name: Contract review dependencies
-        run: python -m pip install --disable-pip-version-check -r tests/content-c2-contract-v3/requirements.txt
+        run: python -m pip install --disable-pip-version-check -r tests/content-c2-contract-v31/requirements.txt
       - name: Contract, facts and existing Content pure checks
         run: |
           set -euo pipefail
           find wp-content/plugins/cyberdat-content -path '*/vendor' -prune -o -name '*.php' -print0 | xargs -0 -n 1 php -l
-          python tests/content-c2-contract-v3/validate.py
+          python tests/content-c2-contract-v31/validate.py
+          python tests/content-c2-v31-policy.test.py
           python tests/content-c2-article-v3.test.py
           find wp-content/themes/cyberdat -name '*.php' -print0 | xargs -0 -n 1 php -l
           php tests/content-c2-kev-fixture.test.php
+          php tests/content-c2-context31.test.php
           php tests/content-c2-contract.test.php
           php tests/content-c2-full-names.test.php
           php tests/content-c2-v21.test.php
@@ -70,6 +74,9 @@ jobs:
           echo "0d1d0e6e9c135452641b5a518ba41f6907e67ac668d27d5e38690f53e846527e  $CDCA_C2_TEST_WP_UPGRADE" | sha256sum --check
           php tests/content-c2-migrations.test.php
           php tests/content-c2-article-freeze.test.php
+          php tests/content-c2-article31-freeze.test.php
+          php tests/content-c2-images.test.php
+          php tests/content-c2-image-preview.test.php
           php tests/content-c2-article-store.test.php
           php tests/content-c2-article-preview.test.php
           php tests/content-c2-bulletin-freeze.test.php
@@ -79,6 +86,22 @@ jobs:
           php tests/content-c2-store.test.php
           php tests/content-c2-concurrency.test.php
           php tests/content-c2-v1-database.test.php
+      - name: Document4 article and native review on four widths / three browsers
+        run: |
+          set -euo pipefail
+          npm ci --prefix tests/article-v3-browser --ignore-scripts
+          node tests/article-v3-browser/node_modules/playwright/cli.js install --with-deps chromium firefox webkit
+          php -S 127.0.0.1:8898 -t . preview/router-v31.php > /tmp/c2-v31-http.log 2>&1 &
+          c2_image_server=$!
+          trap 'kill "$c2_image_server"' EXIT
+          for attempt in $(seq 1 50); do curl --fail --silent http://127.0.0.1:8898/preview/article-v31.php > /dev/null && break; sleep 0.1; done
+          PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" ARTICLE_SCREENSHOT_DIR="$RUNNER_TEMP/c2-v31-screenshots" node tests/article-v31-browser.test.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c2-v31-article-review-four-widths
+          path: ${{ runner.temp }}/c2-v31-screenshots
+          if-no-files-found: error
+          retention-days: 30
       - name: Gitleaks on branch commits, no custom allowlist
         run: |
           set -euo pipefail

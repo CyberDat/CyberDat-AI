@@ -287,7 +287,7 @@
                 "key": "xen-orchestra",
                 "record_revision": 1,
                 "repository_path": "schemas/content-agent-c2/contexts/xen-orchestra.json",
-                "git_commit": "84621a556323c5fdfaf5136e8ef88a036430e440",
+                "git_commit": "bf540272c1c20e094d8923f37c9ec7536e9f833b",
                 "annotations_sha256": "35dc15efd1aec5da6e80296e2edd6b58ba34a7c41953b867be7c597b0e1a78c7",
                 "file_sha256": "e78003d9957aad96fcfc2121239af34962f601167d5e7b86552d2cd17bd8e041",
                 "content_sha256": "b8a281685266123b3db0f02280d8cef4cd32e3ead30b48f8f31dcba5831cb6ee",
@@ -786,7 +786,7 @@
             ]
           }
         },
-        "evidence_sha256": "a3368be62220403ef9fe82ee62c9a92e4031d9d699ae0b29d2258ac81e17126e",
+        "evidence_sha256": "e2929aa7b65b2a3fe97fce1b45efab4b623f3c7cc06ab3eae887dc14d7a3efbe",
         "generation": {
           "allowed_models": [
             {
@@ -815,7 +815,7 @@
           ]
         }
       },
-      "input_sha256": "c5c6fc7b6ba352b0f0f44d80d64b9757a19a58467d1ae426156a6bb74b0d5f77",
+      "input_sha256": "018f4f6c3e1702f703c6edaa9f2ea4a49c2578dd7e5f707ce41e217c850913f4",
       "lease": {
         "lease_id": "00000000-0000-4000-8000-000000000003",
         "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -836,7 +836,7 @@
       "lease_id": "00000000-0000-4000-8000-000000000003",
       "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
       "attempt": 1,
-      "input_sha256": "c5c6fc7b6ba352b0f0f44d80d64b9757a19a58467d1ae426156a6bb74b0d5f77"
+      "input_sha256": "018f4f6c3e1702f703c6edaa9f2ea4a49c2578dd7e5f707ce41e217c850913f4"
     },
     "phase": "draft"
   },
@@ -862,13 +862,13 @@
       "lease_id": "00000000-0000-4000-8000-000000000003",
       "lease_token": "0000000000000000000000000000000000000000000000000000000000000000",
       "attempt": 1,
-      "input_sha256": "c5c6fc7b6ba352b0f0f44d80d64b9757a19a58467d1ae426156a6bb74b0d5f77"
+      "input_sha256": "018f4f6c3e1702f703c6edaa9f2ea4a49c2578dd7e5f707ce41e217c850913f4"
     },
     "submission_id": "00000000-0000-4000-8000-000000000005",
     "result": {
       "schema": "cyberdat-content-result/2.2",
-      "input_sha256": "c5c6fc7b6ba352b0f0f44d80d64b9757a19a58467d1ae426156a6bb74b0d5f77",
-      "evidence_sha256": "a3368be62220403ef9fe82ee62c9a92e4031d9d699ae0b29d2258ac81e17126e",
+      "input_sha256": "018f4f6c3e1702f703c6edaa9f2ea4a49c2578dd7e5f707ce41e217c850913f4",
+      "evidence_sha256": "e2929aa7b65b2a3fe97fce1b45efab4b623f3c7cc06ab3eae887dc14d7a3efbe",
       "document": {
         "schema": "cyberdat-content-document/3",
         "format": "news_explained",
@@ -1612,6 +1612,6 @@
     }
   },
   "hashes": {
-    "result_sha256": "604a392ad9e8ba0e6fe3a69317a7069dd91bdc887d80964a201d74f97389927f"
+    "result_sha256": "76f73e4e295a9375bbe95f191d53efd450fa222dc925a43419dcef10ef3c3597"
   }
 }

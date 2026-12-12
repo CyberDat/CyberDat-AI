@@ -6,7 +6,7 @@ function cyberdat_article_v3_data(){
  return cdca_preview_article_data((int)get_queried_object_id());
 }
 function cyberdat_article_v3_styles(){
- if(is_singular('post')&&get_post_meta(get_queried_object_id(),'_cdca_c2_document_schema',true)==='cyberdat-content-document/3'){
+ if(is_singular('post')&&in_array(get_post_meta(get_queried_object_id(),'_cdca_c2_document_schema',true),['cyberdat-content-document/3','cyberdat-content-document/4'],true)){
   wp_enqueue_style('cyberdat-article-v3',get_theme_file_uri('/assets/css/article-v3.css'),['cyberdat-main'],cyberdat_theme_asset_version('/assets/css/article-v3.css'));
  }
 }
@@ -17,7 +17,7 @@ add_action('admin_enqueue_scripts',static function($hook){
  }
 });
 
-add_filter('body_class',static function($classes){if(is_singular('post')&&get_post_meta(get_queried_object_id(),'_cdca_c2_document_schema',true)==='cyberdat-content-document/3'){$classes[]='c2-article-v3';}return $classes;});
+add_filter('body_class',static function($classes){if(is_singular('post')&&in_array(get_post_meta(get_queried_object_id(),'_cdca_c2_document_schema',true),['cyberdat-content-document/3','cyberdat-content-document/4'],true)){$classes[]='c2-article-v3';}return $classes;});
 
 add_filter('template_include',static function($template){
  if(cyberdat_article_v3_data()!==null){$file=get_theme_file_path('/single-c2-article.php');if(is_file($file)){return $file;}}

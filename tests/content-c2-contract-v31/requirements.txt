@@ -1,0 +1,2 @@
+-r ../content-c2-contract-v3/requirements.txt
+Pillow==13.0.0

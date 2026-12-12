@@ -10,6 +10,11 @@ final class CDCA_C2_Result {
         CDCA_C2_Error::need($input->brief->gate->generation_allowed===true&&$input->brief->gate->scope_approved===true,'EVIDENCE_INSUFFICIENT');
         self::provenance($r->provenance,$input->generation,$now);
         $doc=$r->document;
+        if($schema->protocol()==='2.3'){
+            require_once __DIR__.'/article31.php';CDCA_C2_Input31::validateBrief($input);CDCA_C2_Error::need($doc->format===$input->brief->allowed_format,'FORMAT_GATE');CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($doc))<=60000,'RESULT_TOO_LARGE');
+            CDCA_C2_Image::assertInertResult($r,$secrets);CDCA_C2_Article31::validate($doc,$input->evidence_snapshot,$facts);
+            return CDCA_C2_JSON::object(['policy'=>'c2-facts/7','schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
+        }
         if($schema->protocol()==='2.2'){
             require_once __DIR__.'/article-policy.php';
             CDCA_C2_Error::need($doc->format===$input->brief->allowed_format,'FORMAT_GATE');

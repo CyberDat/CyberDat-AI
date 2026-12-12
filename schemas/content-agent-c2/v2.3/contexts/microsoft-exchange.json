@@ -1,0 +1,12 @@
+{
+  "schema": "cyberdat-context/2",
+  "key": "microsoft-exchange",
+  "record_revision": 1,
+  "policy_revision": "c2-context/2",
+  "fields": {
+    "about": "Microsoft Exchange Server is Microsoft's on-premises email, calendar and contacts server, widely used by companies and public bodies. Users reach it through Outlook and Outlook on the web (OWA). Exchange Online is the Microsoft-run cloud service and is patched by Microsoft.",
+    "check_version": "in the Exchange Management Shell, `Get-ExchangeServer | Format-List Name,Edition,AdminDisplayVersion` shows each server's build; compare it with Microsoft's list of Exchange Server build numbers.",
+    "check_exposure": "Outlook on the web (/owa) and the admin center (/ecp) should not be reachable from the internet unless required; review which Exchange endpoints are published.",
+    "why_it_matters": "whoever compromises an Exchange server can read and send mail as any user and often reaches the rest of the domain."
+  }
+}

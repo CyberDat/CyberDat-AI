@@ -27,7 +27,7 @@ function cdca_admin_draft_version($store,$job_id,$version,$open=false){
  echo '<details class="cdca-draft-version"'.($open&&!$mock?' open':'').'><summary>'.($mock?'TEST MOCK version ':'C2 draft version ').esc_html($version['version']).' · '.esc_html(gmdate('c',(int)$version['created'])).'</summary>';
  if(!$mock&&cdca_article_v3($document)){
   $snapshot=cdca_admin_version_snapshot($store,$job_id,$quality);
-  if($snapshot){echo cdca_article_render($document,$snapshot,['id'=>'review-'.$job_id.'-'.$version['version']]);}else{echo '<p>Frozen evidence unavailable. Preview blocked.</p>';}
+  if($snapshot){echo cdca_article_render($document,$snapshot,['id'=>'review-'.$job_id.'-'.$version['version'],'hero'=>cdca_images_hero($store,$job_id,$version)]);}else{echo '<p>Frozen evidence unavailable. Preview blocked.</p>';}
   echo '<details class="cdca-draft-service"><summary>Server fact check and generation provenance</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'.esc_html(json_encode(['server_checks'=>$quality['server_checks']??null,'provenance'=>$quality['provenance']??null],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)).'</pre></details>';
  }elseif(!$mock){
   echo '<article class="cdca-draft" translate="no" style="white-space:pre-wrap;overflow-wrap:anywhere"><h3>'.esc_html($document['title']??'').'</h3><h4>Summary</h4>';
@@ -55,6 +55,7 @@ function cdca_admin_draft_version($store,$job_id,$version,$open=false){
   }
   echo '</dl></article>';
  }
+ if(function_exists('cdca_images_controls')){cdca_images_controls($store,$job_id,$version);}
  if(function_exists('cdca_preview_controls')){cdca_preview_controls($store,$job_id,$version);}
  echo '<details class="cdca-draft-technical" translate="no"><summary>Technical JSON · document and quality</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'.esc_html(json_encode(['document'=>$document,'quality'=>$quality],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE)).'</pre></details></details>';
 }

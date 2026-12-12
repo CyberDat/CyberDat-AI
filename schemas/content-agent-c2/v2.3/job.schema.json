@@ -1,0 +1,283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.3/job.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "cyberdat-content-job/2.3"
+    },
+    "protocol": {
+      "const": "2.3"
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "job_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "brief": {
+          "$ref": "brief.schema.json"
+        },
+        "evidence_snapshot": {
+          "$ref": "snapshot.schema.json"
+        },
+        "evidence_sha256": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "generation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "allowed_models": {
+              "type": "array",
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2,
+              "prefixItems": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "const": "gemma4:31b"
+                    },
+                    "digest": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "priority": {
+                      "const": 1
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "digest",
+                    "priority"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "const": "qwen3.8:27b"
+                    },
+                    "digest": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "priority": {
+                      "const": 2
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "digest",
+                    "priority"
+                  ]
+                }
+              ]
+            },
+            "parameters": {
+              "$ref": "common.schema.json#/$defs/parameters"
+            },
+            "max_calls": {
+              "const": 6
+            },
+            "call_timeout_seconds": {
+              "const": 90
+            },
+            "total_generation_seconds": {
+              "const": 840
+            },
+            "stages": {
+              "const": [
+                "plan",
+                "draft",
+                "verify"
+              ]
+            }
+          },
+          "required": [
+            "allowed_models",
+            "parameters",
+            "max_calls",
+            "call_timeout_seconds",
+            "total_generation_seconds",
+            "stages"
+          ]
+        }
+      },
+      "required": [
+        "job_id",
+        "revision",
+        "brief",
+        "evidence_snapshot",
+        "evidence_sha256",
+        "generation"
+      ]
+    },
+    "input_sha256": {
+      "$ref": "common.schema.json#/$defs/sha256"
+    },
+    "lease": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lease_id": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "lease_token": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "issued_at": {
+          "$ref": "common.schema.json#/$defs/utc"
+        },
+        "expires_at": {
+          "$ref": "common.schema.json#/$defs/utc"
+        },
+        "attempt_deadline": {
+          "$ref": "common.schema.json#/$defs/utc"
+        },
+        "heartbeat_seconds": {
+          "const": 45
+        }
+      },
+      "required": [
+        "lease_id",
+        "lease_token",
+        "attempt",
+        "issued_at",
+        "expires_at",
+        "attempt_deadline",
+        "heartbeat_seconds"
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "protocol",
+    "input",
+    "input_sha256",
+    "lease"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "input": {
+            "properties": {
+              "brief": {
+                "properties": {
+                  "article_type": {
+                    "enum": [
+                      "news",
+                      "vulnerability"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "properties": {
+              "generation": {
+                "properties": {
+                  "parameters": {
+                    "properties": {
+                      "temperature": {
+                        "const": 0.3
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "input": {
+            "properties": {
+              "generation": {
+                "properties": {
+                  "parameters": {
+                    "properties": {
+                      "temperature": {
+                        "enum": [
+                          0.5,
+                          0.6
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "input": {
+            "properties": {
+              "brief": {
+                "properties": {
+                  "allowed_format": {
+                    "const": "news_explained"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "properties": {
+              "evidence_snapshot": {
+                "properties": {
+                  "sources": {
+                    "contains": {
+                      "properties": {
+                        "role": {
+                          "const": "vendor_advisory"
+                        }
+                      },
+                      "required": [
+                        "role"
+                      ]
+                    },
+                    "minContains": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

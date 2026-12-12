@@ -1,0 +1,15 @@
+{
+  "protocol": "2.3",
+  "document": "4",
+  "facts_policy": "c2-facts/7",
+  "caps_revision": "c2-caps/2",
+  "context_revision": "c2-context/2",
+  "context_release_id": "c2-context/2@2026-12-12.1",
+  "context_release_sha256": "6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82",
+  "style_policy": "c2-style/2",
+  "admission_policy": "c2-admission/1",
+  "source_policy": "c2-source-domains/1",
+  "popular_products_policy": "c2-popular-products/1",
+  "illustrations_policy": "c2-illustrations/1",
+  "alt_policy": "c2-alt/1"
+}

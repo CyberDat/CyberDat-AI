@@ -11,3 +11,5 @@
 .wp-admin .cdca-article{padding-inline:clamp(18px,2vw,28px)}
 /* Reserve a compact notice while no illustration exists; future images keep the full hero geometry. */
 .cdca-article-hero.is-placeholder{aspect-ratio:auto;min-height:56px;max-height:none;margin:20px 0 28px;padding:16px}
+
+.cdca-article-hero.has-image{display:block;aspect-ratio:auto;max-height:none;min-height:0;padding:0;overflow:hidden;border-style:solid}.cdca-article-hero.has-image img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}.cdca-article-hero figcaption{padding:9px 14px;text-align:left;font-size:12px}.cdca-image-picker{margin:20px 0;padding:18px;border:1px solid #8296a6;max-width:1180px}.cdca-image-variants{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px;margin:16px 0}.cdca-image-variants label{display:block;padding:10px;border:1px solid #ccd0d4}.cdca-image-variants img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;margin-bottom:8px}.cdca-image-variants span{display:block}.cdca-article-why{border-left:3px solid var(--cd-a-accent);padding-left:20px}

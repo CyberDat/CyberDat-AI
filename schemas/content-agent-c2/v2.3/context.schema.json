@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.3/context.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "cyberdat-context/2"
+    },
+    "key": {
+      "enum": [
+        "drupal-core",
+        "xen-orchestra",
+        "azure-api-management",
+        "microsoft-exchange"
+      ]
+    },
+    "record_revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "policy_revision": {
+      "const": "c2-context/2"
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "about": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "check_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "check_exposure": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "after_patching": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "why_it_matters": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "how_fixes_work": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": []
+    }
+  },
+  "required": [
+    "schema",
+    "key",
+    "record_revision",
+    "policy_revision",
+    "fields"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "key": {
+            "const": "drupal-core"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "fields": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "about": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "check_version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "check_exposure": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "after_patching": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              }
+            },
+            "required": [
+              "about",
+              "check_version",
+              "check_exposure",
+              "after_patching"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "key": {
+            "const": "xen-orchestra"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "fields": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "about": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "why_it_matters": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "check_version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "check_exposure": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              }
+            },
+            "required": [
+              "about",
+              "why_it_matters",
+              "check_version",
+              "check_exposure"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "key": {
+            "const": "azure-api-management"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "fields": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "about": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "how_fixes_work": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "check_exposure": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              }
+            },
+            "required": [
+              "about",
+              "how_fixes_work",
+              "check_exposure"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

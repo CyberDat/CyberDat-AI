@@ -1,0 +1,64 @@
+{
+  "revision": "c2-context/2",
+  "approved_on": "2026-12-12",
+  "approval": "owner-provided exact text; previous three records retain text",
+  "records": [
+    {
+      "key": "drupal-core",
+      "path": "schemas/content-agent-c2/v2.3/contexts/drupal-core.json",
+      "record_revision": 1,
+      "file_sha256": "5943e488b020b9d0c44eaea70f9e75dae402294708a4d1a4269e3358bfc9be4a",
+      "content_sha256": "a274bc3aec30dd70877db2a4736560d5285db2b81648e823453ec79d404d1201",
+      "display_name": "Drupal core",
+      "reviewed_target_aliases": [
+        "Core",
+        "Drupal Core",
+        "Drupal core"
+      ]
+    },
+    {
+      "key": "xen-orchestra",
+      "path": "schemas/content-agent-c2/v2.3/contexts/xen-orchestra.json",
+      "record_revision": 1,
+      "file_sha256": "21390ac1bb74f0aefda348044c377f2358ab59ee87b3f9098b42304cc37f2003",
+      "content_sha256": "7f89647afa4adafee3059c6e2b5d6899ac57aeda06c4c465baeb80470ae597df",
+      "display_name": "Xen Orchestra",
+      "reviewed_target_aliases": [
+        "Xen Orchestra",
+        "Xen Orchestra Appliance",
+        "XO",
+        "XOA"
+      ]
+    },
+    {
+      "key": "azure-api-management",
+      "path": "schemas/content-agent-c2/v2.3/contexts/azure-api-management.json",
+      "record_revision": 1,
+      "file_sha256": "d14674dc6baa53f95fa3304c2a1a7a691a6805fcc77bb9533ec81a4fd4420014",
+      "content_sha256": "3a74c000fe07ba540db6524b4137b72e1bdda2ab41060f49c2b135b561bd166f",
+      "display_name": "Azure API Management",
+      "reviewed_target_aliases": [
+        "Azure API Management",
+        "Microsoft Azure API Management",
+        "Azure API Management (APIM)",
+        "APIM"
+      ]
+    },
+    {
+      "key": "microsoft-exchange",
+      "path": "schemas/content-agent-c2/v2.3/contexts/microsoft-exchange.json",
+      "record_revision": 1,
+      "file_sha256": "11d53661bf02ba2e63fa6b9ad8ddbe10cc169f12c125541789cf75d9de076a5e",
+      "content_sha256": "93741dc18b8a7e2f1842e40fe87f1ed48cac7b33b357d37bb937a183adcb6dcf",
+      "display_name": "Microsoft Exchange Server",
+      "reviewed_target_aliases": [
+        "Microsoft Exchange Server",
+        "Microsoft Exchange",
+        "Exchange Server",
+        "Exchange Online"
+      ]
+    }
+  ],
+  "annotations_path": "schemas/content-agent-c2/v2.3/contexts/annotations.json",
+  "annotations_sha256": "b04e81288df78a6a857cd43a23131e7d22cb11d9840f6b3993d5a6345fbb22c5"
+}
