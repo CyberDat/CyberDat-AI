@@ -34,11 +34,11 @@ sys.argv = [sys.argv[0]]
 import policy_reference as P  # noqa: E402
 sys.argv = _argv
 from c2worker import document3, facts  # noqa: E402
-from c2worker.contexts import Contexts  # noqa: E402
+from c2worker.contexts import ContextsV1 as Contexts  # noqa: E402  (c2-context/1, release bf540272)
 from c2worker.schemas import Schemas  # noqa: E402
 from contract_examples import approve  # noqa: E402
 
-S = Schemas(R / 'schemas/content-agent-c2')
+S = Schemas(R / "schemas/content-agent-c2", revision="2.2")
 SCANNER = facts.Scanner(facts.load_caps(S.root))
 CTX = Contexts(S.root)
 N = R / 'schemas/content-agent-c2/v2.2'
