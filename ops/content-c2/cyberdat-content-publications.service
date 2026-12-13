@@ -1,0 +1,19 @@
+[Unit]
+Description=CyberDat owner-approved publication slots (staging)
+After=mariadb.service
+
+[Service]
+Type=oneshot
+User=cyberdat-staging
+Group=cyberdat-staging
+WorkingDirectory=/var/www/cyberdat-staging/public
+ExecStart=/usr/bin/php /usr/local/libexec/cyberdat-c2/wp-cli.phar --path=/var/www/cyberdat-staging/public cyberdat-content publication-tick
+TimeoutStartSec=90
+Environment=WP_CLI_DISABLE_AUTO_CHECK_UPDATE=1
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/cyberdat-c2-alerts
+ReadOnlyPaths=/var/lib/cyberdat-staging/content-c2/covers
+RestrictAddressFamilies=AF_UNIX

@@ -1,0 +1,12 @@
+.cdca-publication-calendar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-block:20px}
+.cdca-publication-card{background:#fff;border:1px solid #c3c4c7;border-radius:8px;padding:16px;min-width:0;overflow-wrap:anywhere}
+.cdca-publications form,.cdca-publication-action{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-block:16px}
+.cdca-publications label,.cdca-publication-action label{display:block;max-width:100%}
+.cdca-publications select,.cdca-publications input:not([type=checkbox]){display:block;width:100%;max-width:100%;min-height:44px}
+.cdca-publications .button,.cdca-image-picker .button,.cdca-cover-editor .button{min-height:44px;white-space:normal;height:auto}
+.cdca-publication-free{display:flex;flex-wrap:wrap;gap:10px}
+.cdca-publication-drop{min-height:48px!important}
+.cdca-publication-card[draggable=true]{cursor:grab}
+@media(max-width:600px){.cdca-publications{margin-right:10px}.cdca-publications .button{width:100%;text-align:center}.cdca-publication-free{display:grid;grid-template-columns:1fr;width:100%}.cdca-image-variants{grid-template-columns:minmax(0,1fr)!important}.cdca-cover-editor input,.cdca-cover-editor select{max-width:100%;box-sizing:border-box}.cdca-image-picker img,.cdca-cover-editor img{max-width:100%;height:auto}.cdca-image-picker form,.cdca-cover-editor form{max-width:100%;overflow-wrap:anywhere}}
+
+.cdca-content-review .button{min-height:44px;height:auto;white-space:normal}.cdca-content-review select{min-height:44px;max-width:100%}.cdca-content-review form{max-width:100%;overflow-wrap:anywhere}@media(max-width:600px){.cdca-content-review input:not([type=hidden]),.cdca-content-review select{max-width:100%;box-sizing:border-box}.cdca-content-review form button{margin-top:8px}.cdca-content-review pre{white-space:pre-wrap;overflow-wrap:anywhere}}

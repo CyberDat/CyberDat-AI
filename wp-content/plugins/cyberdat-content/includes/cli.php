@@ -2,7 +2,7 @@
 defined('ABSPATH') || exit;
 class CDCA_CLI {
  public function install(){cdca_need(cdca_stage(),'staging_only');CDCA_Store::install();WP_CLI::success('Additive Content schema ready. No selection, source fetch or publication.');}
- public function status(){cdca_need(cdca_stage(),'staging_only');$s=new CDCA_Store();WP_CLI::line(cdca_json(['mode'=>'mock_only','queue'=>$s->db->get_results("SELECT status,is_test,COUNT(*) AS count FROM {$s->p}jobs GROUP BY status,is_test",ARRAY_A),'draft_versions'=>(int)$s->db->get_var("SELECT COUNT(*) FROM {$s->p}versions"),'automatic_publication'=>false]));}
+ public function status(){cdca_need(cdca_stage(),'staging_only');$s=new CDCA_Store();WP_CLI::line(cdca_json(['mode'=>'mock_only','queue'=>$s->db->get_results("SELECT status,is_test,COUNT(*) AS count FROM {$s->p}jobs GROUP BY status,is_test",ARRAY_A),'draft_versions'=>(int)$s->db->get_var("SELECT COUNT(*) FROM {$s->p}versions"),'automatic_publication'=>class_exists('CDCA_Publications',false)&&CDCA_Publications::enabled()]));}
  public function fixture(){cdca_need(cdca_stage(),'staging_only');$s=new CDCA_Store();$id=$s->create(cdca_fixture(),'news',true,'owner-cli');$j=$s->read($id);if($j['status']==='selected'){$s->transition($id,'queued',(int)$j['revision'],'owner-cli');}WP_CLI::line(cdca_json(['id'=>$id,'is_test'=>true,'status'=>$s->read($id)['status']]));}
  /**
   * Import unchanged editor-selected Research evidence.

@@ -1,0 +1,11 @@
+[Unit]
+Description=Check CyberDat publication reservations every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+Persistent=true
+AccuracySec=1s
+Unit=cyberdat-content-publications.service
+
+[Install]
+WantedBy=timers.target

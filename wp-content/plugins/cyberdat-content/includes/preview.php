@@ -117,6 +117,7 @@ function cdca_preview_hooks(){
 
 /** Read a marked preview from its immutable saved version, never today's evidence or post body. */
 function cdca_preview_article_data($post_id){
+ if(function_exists('cdca_publication_article_data')&&($published=cdca_publication_article_data((int)$post_id))!==null){return $published;}
  if(!cdca_stage()||!cdca_preview_can_edit()||!cdca_preview_owned($post_id)||get_post_status($post_id)!=='draft'||!current_user_can('edit_post',$post_id)){return null;}
  $job_id=(int)get_post_meta($post_id,'_cdca_c2_job_id',true);$version=(int)get_post_meta($post_id,'_cdca_c2_version',true);$store=new CDCA_Store();
  $job=$store->read($job_id);if(!in_array($job['status'],['draft_ready','in_review'],true)){return null;}

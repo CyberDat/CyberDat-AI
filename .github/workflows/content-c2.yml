@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 20
     env:
       CDCA_C2_IMAGE_PREVIEW_DIR: /tmp/c2-v31-ui
+      CDCA_PUBLICATION_UI_DIR: /tmp/c2-publication-ui
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -50,6 +51,7 @@ jobs:
           python tests/content-c2-telegram.test.py
           php tests/content-c2-image-policy.test.php
           php tests/content-c2-image-health.test.php
+          php tests/content-publication-policy.test.php
           python tests/content-c2-image-runtime.test.py
           php tests/content-c2-cover.test.php
           php tests/content-c2-cover-glass.test.php
@@ -98,6 +100,7 @@ jobs:
           php tests/content-c2-templates.test.php
           php tests/content-c2-editor.test.php
           php tests/content-c2-wp-preview.test.php
+          php tests/content-publication-wp.test.php
           php tests/content-c2-store.test.php
           php tests/content-c2-concurrency.test.php
           php tests/content-c2-v1-database.test.php
@@ -111,6 +114,20 @@ jobs:
           trap 'kill "$c2_image_server"' EXIT
           for attempt in $(seq 1 50); do curl --fail --silent http://127.0.0.1:8898/preview/article-v31.php > /dev/null && break; sleep 0.1; done
           PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" ARTICLE_SCREENSHOT_DIR="$RUNNER_TEMP/c2-v31-screenshots" node tests/article-v31-browser.test.cjs
+      - name: Publication schedule and mobile owner review
+        run: |
+          set -euo pipefail
+          CDCA_COVER_UI_DIR=/tmp/c2-cover-ui php -S 127.0.0.1:8894 -t . > /tmp/c2-publications-http.log 2>&1 &
+          c2_publications_server=$!
+          trap 'kill "$c2_publications_server"' EXIT
+          for attempt in $(seq 1 50); do curl --fail --silent http://127.0.0.1:8894/preview/publications.php > /dev/null && break; sleep 0.1; done
+          PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" PUBLICATION_SCREENSHOT_DIR="$RUNNER_TEMP/c2-publication-screenshots" node tests/content-publication-browser.test.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c2-publication-schedule-mobile-review
+          path: ${{ runner.temp }}/c2-publication-screenshots
+          if-no-files-found: error
+          retention-days: 30
       - name: Cover editor and vendor library in three browsers / four widths
         run: |
           set -euo pipefail
