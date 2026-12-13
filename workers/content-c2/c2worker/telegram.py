@@ -276,6 +276,19 @@ def precheck_lines(pre):
         clean(pre.get('role') or '—', 40), pre.get('repairs') or 0, (' (%s)' % clean(pre['why'], 60)) if pre.get('why') else '')]
 
 
+def warning_lines(warnings, repairs=()):
+    """Terms that passed as warnings (soft_unknown_names) and fields repaired locally, for the editor."""
+    out = []
+    if warnings:
+        out.append('Предупреждения для редактора (незнакомые термины): ' + '; '.join(
+            '%s: %s' % (clean(w.get('field') or '—', 40), clean(w.get('word') or '—', 60)) for w in warnings[:6]))
+    if repairs:
+        out.append('Исправлено локально без модели: ' + '; '.join(
+            '%s (%s → %s)' % (clean(r.get('field') or '—', 40), clean(r.get('rule') or '—', 30), clean(r.get('used') or '—', 10))
+            for r in repairs[:6]))
+    return out
+
+
 def error_message(job_id, step, code, explanation, url):
     """A step of the scenario ended with an error (no submit/fail ack). The code once, then the worker's explanation
     (fixed text and, for GENERATION_ERROR, the one-line reason) without the repeated "CODE: " prefix."""

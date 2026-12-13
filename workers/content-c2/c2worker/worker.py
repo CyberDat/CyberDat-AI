@@ -15,6 +15,7 @@ import uuid
 from . import (CONTEXT_REVISION, DOCUMENT_REVISION, FACTS_POLICY, ILLUSTRATIONS_POLICY, ILLUSTRATIONS_POLICY_V2, PROTOCOL,
                WORKER_VERSION, validate)
 from .transport import ApiError
+from . import checklevels, document4, rejects
 from .article import Pipeline, PipelineFailed
 from .storage import StorageError
 from .transport import SYSTEM_ERROR, ApiError, AuthFailure, TransportError
@@ -107,12 +108,49 @@ class Worker:
         self.server_lease = None
         self.events = []
         self.claim_id = None
+        self.soft_unknown_names = False     # config soft_unknown_names: off until the contract / VPS accept warnings
+        self._levels = None
 
     # ---------------------------------------------------------------- helpers
     def event(self, kind, **kw):
         rec = dict(kind=kind, **kw)
         self.events.append(rec)
         log.info('%s %s', kind, ' '.join('%s=%s' % kv for kv in sorted(kw.items())))
+
+    def levels(self, job):
+        if self._levels is None:
+            self._levels = checklevels.load_terms()
+        popular = getattr(self.contexts, 'popular', None) or _popular(self.schemas)
+        return checklevels.Levels(self._levels, checklevels.foreign_names(job['input']['evidence_snapshot'], popular))
+
+    def record_local_fail(self, job, code, stage, problems, document, events=()):
+        """Every local FAIL: one log line per problem (field, rule, bounded message), the rejected draft kept 7 days in
+        the private data directory, the weekly statistics. Never raises (a full disk must not hide the failure)."""
+        jid, att = job['input']['job_id'], job['lease']['attempt']
+        for line in rejects.log_line(jid, code, stage, problems):
+            log.info(line)
+        root = getattr(self.store, 'root', None)
+        if root is None:
+            return None
+        try:
+            path = rejects.RejectStore(root, self.clock).save(jid, att, stage, code, problems, document) if document is not None else None
+        except OSError as e:
+            log.warning('rejected draft not saved: %s', type(e).__name__)
+            path = None
+        try:
+            checklevels.CheckStats(root, self.clock).record(list(events) + [(p.get('rule') or code, 'block', p.get('word'))
+                                                                            for p in (problems or [{'rule': code}])])
+        except OSError:
+            pass
+        return path
+
+    def record_check_events(self, events):
+        root = getattr(self.store, 'root', None)
+        if root is not None and events:
+            try:
+                checklevels.CheckStats(root, self.clock).record(events)
+            except OSError:
+                pass
 
     def server_to_local(self, utc):
         return parse_utc(utc) - self.skew
@@ -260,7 +298,8 @@ class Worker:
         deadline_local = self.server_to_local(job['lease']['attempt_deadline']) - SUBMIT_RESERVE
         deadline_mono = self.monotonic() + (deadline_local - self.clock())
         pipe = Pipeline(self.ollama, self.store, self.scanner, self.caps, self.contexts, WORKER_VERSION, self.ollama.version(),
-                        clock=self.clock, monotonic=self.monotonic)
+                        clock=self.clock, monotonic=self.monotonic, levels=self.levels(job),
+                        soft_unknown_names=self.soft_unknown_names)
 
         def set_phase(p):
             hb.phase = p
@@ -273,9 +312,13 @@ class Worker:
                 raise Stop('LEASE_LOST_' + str(hb.reason)) if getattr(hb, 'auth', False) else _LeaseLost(hb.reason)
             self.event('generation_failed', code=e.code, stage=e.stage, detail=_safe_detail(e.detail))
             self.last_failure = e
+            fc = (e.detail.get('diagnostics') or {}).get('final_code')
+            problems = pipe.problems or ([rejects.problem(fc[1], fc[0])] if fc else [rejects.problem(None, e.code)])
+            self.record_local_fail(job, e.code, e.stage, problems, pipe.rejected, pipe.events)
             return ('fail', self._fail_body(identity, e.code, e.stage, e.retryable))
         if hb.cancel.is_set():
             raise _LeaseLost(hb.reason)
+        self.record_check_events(pipe.events)
         return ('generated', (doc, prov, diag))
 
     def local_checks(self, job, identity, doc, prov, diag):
@@ -288,13 +331,29 @@ class Worker:
             validate.validate_result(result, job, self.schemas, self.scanner, self.contexts, secrets)
         except validate.Invalid as e:
             self.event('local_check_failed', code=e.code)
-            return ('fail', self._fail_body(identity, validate.to_fail_code(e.code), 'submitting', False))
+            fail_code = validate.to_fail_code(e.code)
+            self.record_local_fail(job, fail_code, 'submitting', self.explain_invalid(result, job, e.code), doc)
+            return ('fail', self._fail_body(identity, fail_code, 'submitting', False))
         body = {'schema': 'cyberdat-content-complete-request/2.3', 'protocol': PROTOCOL, 'request_id': rid(),
                 'identity': identity, 'submission_id': rid(), 'result': result}
         if not self.schemas.is_valid('complete.schema.json#/$defs/request', body):
             return ('fail', self._fail_body(identity, 'LOCAL_SCHEMA_FAILED', 'submitting', False))
         self.last_result = {'diagnostics': diag, 'provenance': prov}
         return ('complete', body)
+
+    def explain_invalid(self, result, job, code):
+        """Field, rule and message of a refused result: the schema errors, else the first document/4 rule."""
+        try:
+            probs = rejects.schema_problems(self.schemas.validator('result.schema.json'), result)
+            if probs:
+                return [dict(p, field=p['field'].replace('/document', '', 1) if p['field'].startswith('/document/') else p['field'])
+                        for p in probs]
+            document4.check(result['document'], job['input']['evidence_snapshot'], self.scanner, self.contexts)
+        except document4.Rejected as r:
+            return [rejects.problem(r.field, r.code)]
+        except Exception:  # noqa: BLE001 - diagnostics only; the refusal itself stands
+            pass
+        return [rejects.problem(None, code)]
 
     def precheck(self, complete_body):
         """VPS dry run of a prepared complete body (validate.schema.json: same identity, submission_id and result as
@@ -408,6 +467,20 @@ class Worker:
 
 class _LeaseLost(Exception):
     pass
+
+
+_POPULAR = []
+
+
+def _popular(schemas):
+    if not _POPULAR:
+        import json
+        from pathlib import Path
+        try:
+            _POPULAR.append(json.loads(Path(schemas.dir, 'popular-products.json').read_text(encoding='utf-8')))
+        except (OSError, ValueError, AttributeError):
+            _POPULAR.append({})
+    return _POPULAR[0]
 
 
 def _safe_detail(detail):

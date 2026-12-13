@@ -385,7 +385,7 @@ class StepRunner:
 
     def _generation_error(self, rec, e):
         log.exception('generation error')
-        for key in ('generated', 'generation', 'verdict', 'code', 'outcome', 'verify', 'title'):
+        for key in ('generated', 'generation', 'verdict', 'code', 'outcome', 'verify', 'title', 'warnings', 'local_repairs'):
             rec.pop(key, None)
         rec.update(state='claimed', error='GENERATION_ERROR', error_reason=error_reason(e))
         self._save(rec)
@@ -398,9 +398,12 @@ class StepRunner:
             rec['generation'] = dict({'status': 'generated', 'duration_ms': ms, 'model': prov['model'],
                                       'fallback_reason': prov['fallback_reason'], 'calls': len(prov['calls']),
                                       'tokens': prov['tokens']}, **doc_summary(doc),
-                                     codes_after_draft=_codes(diag.get('after_draft')), codes_final={})
+                                     codes_after_draft=_codes(diag.get('after_draft')), codes_final={},
+                                     local_repairs=len(diag.get('local_repairs') or []), warnings=len(diag.get('warnings') or []))
             rec['state'] = 'generated'
             rec['title'] = doc['headline_hook']     # for the notification only; not part of any step summary
+            rec['warnings'] = diag.get('warnings') or []          # editor highlights (local; the VPS has no field yet)
+            rec['local_repairs'] = [{k: r.get(k) for k in ('field', 'rule', 'used')} for r in diag.get('local_repairs') or []]
         else:
             body = out[1]
             fail = self.w.last_failure
@@ -644,7 +647,8 @@ class StepRunner:
             stage = gen.get('stage') if gen.get('status') == 'failed' else (rec.get('verify') or {}).get('stage')
             text = telegram.failure_message(jid, ack.get('code'), stage, ack.get('disposition'), self.queue_link,
                                             server_code=ack.get('server_code'))
-        text = '\n'.join([text] + telegram.precheck_lines((rec.get('verify') or {}).get('precheck')))
+        text = '\n'.join([text] + telegram.precheck_lines((rec.get('verify') or {}).get('precheck'))
+                          + (telegram.warning_lines(rec.get('warnings'), rec.get('local_repairs')) if accepted else []))
         try:
             self.notifier.send(text)
         except telegram.TelegramError as e:

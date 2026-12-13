@@ -1,0 +1,157 @@
+{
+ "schema": "cyberdat-c2-test-model-answers/1",
+ "note": "gemma4:31b answers recorded in pilot 4 (13.12.2026), job 14 attempt 1",
+ "answers": {
+  "plan": {
+   "headline_hook": {
+    "text": "Drupal core installer lets attackers take over a site",
+    "basis": [
+     "kev"
+    ]
+   },
+   "dek": {
+    "text": "An improper check in the installer allows site takeover. Update your installation to the fixed release.",
+    "basis": [
+     "kev",
+     "AC1"
+    ]
+   },
+   "tldr": [
+    {
+     "text": "An unauthenticated remote attacker can take over a site.",
+     "basis": [
+      "kev"
+     ]
+    },
+    {
+     "text": "Affected versions: >=11.4.0 <11.4.14; >= 11.0.0 <11.3.23; <10.6.23.",
+     "basis": [
+      "AR1",
+      "AR2",
+      "AR3"
+     ]
+    },
+    {
+     "text": "Update your installation and run the update script.",
+     "basis": [
+      "AC1",
+      "AC2"
+     ]
+    }
+   ],
+   "what_happened": [
+    {
+     "text": "A flaw in the installer can let an unauthenticated remote attacker take over a site. This happens if the site is in an unusual or incomplete installation state. The issue remains present on some production sites even after a previous security advisory.",
+     "basis": [
+      "para1"
+     ]
+    },
+    {
+     "text": "The vulnerability is caused by an improper check for unusual or exceptional conditions. This condition exposes the installer to remote access. This flaw is exploited in the wild.",
+     "basis": [
+      "para2"
+     ]
+    },
+    {
+     "text": "The vulnerability is not apparent in the user interface. Sites that are already compromised may no longer show the vulnerable state. You must secure the installer on all new and existing sites.",
+     "basis": [
+      "para3"
+     ]
+    }
+   ],
+   "why_it_matters": [
+    {
+     "text": "This flaw allows an attacker to gain full control over a site. This exposure occurs when the installer remains remotely accessible, which can lead to unauthorized changes to the administrator account.",
+     "basis": [
+      "why1"
+     ]
+    },
+    {
+     "text": "Drupal core is the base package for a content management system. It is used by government, university, media and enterprise websites.",
+     "basis": [
+      "context"
+     ]
+    }
+   ],
+   "cover": {
+    "hook": "Drupal core site takeover",
+    "scene_lines": [
+     "Remote access via installer",
+     "Full site control"
+    ],
+    "template_hint": "versions",
+    "basis": [
+     "kev"
+    ]
+   },
+   "impact": "Full site takeover"
+  },
+  "draft": {
+   "how_to_check": [
+    {
+     "support_id": "HC1",
+     "text": "Check `drush status` on the server."
+    },
+    {
+     "support_id": "HC2",
+     "text": "Check that /core/install.php does not offer a new installation."
+    },
+    {
+     "support_id": "HC3",
+     "text": "Review the user list and the administrator account (user 1) for unexpected changes."
+    }
+   ],
+   "what_to_do": [
+    {
+     "support_id": "AC1",
+     "text": "Update your installation to 11.4.14, 11.3.23, or 10.6.23."
+    },
+    {
+     "support_id": "AC2",
+     "text": "Run the update script."
+    },
+    {
+     "support_id": "AC3",
+     "text": "Secure the installer on all new and existing sites."
+    },
+    {
+     "support_id": "AC4",
+     "text": "Ensure the user 1 email address is set to something you control."
+    }
+   ],
+   "unknowns": [
+    {
+     "support_id": "U1",
+     "text": "The sources do not say the number of affected deployments."
+    }
+   ],
+   "about_product": "Drupal core is the base package every Drupal site runs. It is widely used for government, university, media and enterprise websites.",
+   "lead_fixes": [
+    {
+     "field": "/what_happened/0",
+     "text": "A flaw in the installer can let an unauthenticated remote attacker take over a Drupal core site."
+    }
+   ]
+  },
+  "verify": {
+   "fixes": [
+    {
+     "field": "/what_happened/0",
+     "text": "A flaw in the Drupal core installer can let an unauthenticated remote attacker take over a site. This happens if the site is in an unusual or incomplete installation state. The issue remains present on some production sites even after a previous security advisory."
+    },
+    {
+     "field": "/why_it_matters/1",
+     "text": "It is used by government, university, media and enterprise websites."
+    },
+    {
+     "field": "/how_to_check/1/text",
+     "text": "Check that the installer does not offer a new installation."
+    },
+    {
+     "field": "/what_to_do/2/text",
+     "text": "Follow the instructions for securing the installer."
+    }
+   ]
+  }
+ }
+}

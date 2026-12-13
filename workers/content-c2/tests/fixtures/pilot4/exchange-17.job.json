@@ -1,0 +1,1215 @@
+{
+ "schema": "cyberdat-content-job/2.3",
+ "protocol": "2.3",
+ "input": {
+  "brief": {
+   "admission": {
+    "action_support": [],
+    "basis": [
+     {
+      "fragment_ids": [
+       "E5"
+      ],
+      "locator": "research.payload.cisa_original.dateAdded#template=cisa-kev-catalog-added/1#cp=0:67",
+      "reason": "KEV",
+      "source_id": "S1"
+     }
+    ],
+    "check_support": [
+     "HC1"
+    ],
+    "decision": "card",
+    "downgrade_codes": [
+     "MISSING_ACTION",
+     "INSUFFICIENT_DEPTH",
+     "INSUFFICIENT_INDEPENDENT_SOURCES"
+    ],
+    "independent_report_ids": [
+     "report-3040a7b5c87539b4241e74183eecd942"
+    ],
+    "policy": "c2-admission/1",
+    "popular_products_policy": "c2-popular-products/1",
+    "reason_codes": [
+     "KEV"
+    ],
+    "reviewed_by_editor": true,
+    "why_support": [
+     "W1",
+     "W2"
+    ]
+   },
+   "allowed_format": "news_brief",
+   "article_type": "news",
+   "context_release_id": "c2-context/2@2026-12-12.1",
+   "context_release_sha256": "6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82",
+   "context_revision": "c2-context/2",
+   "cwes": [
+    "CWE-79"
+   ],
+   "derived_from_schema": "cyberdat-content-brief/2",
+   "document_revision": "4",
+   "editorial_guidance": [
+    "Use only supplied evidence and approved context.",
+    "Explain why the supplied issue matters in plain language.",
+    "Keep approved context separate from claims about the issue.",
+    "Use source markers and bind every protected fact.",
+    "Describe unknowns as limits of the supplied sources.",
+    "Upload illustrations separately after accepted text; do not publish."
+   ],
+   "gate": {
+    "generation_allowed": true,
+    "human_review_required": true,
+    "scope_approved": true
+   },
+   "language": "en",
+   "policy": {
+    "illustration_enabled": true,
+    "no_automatic_publication": true,
+    "no_browsing": true,
+    "no_execution": true,
+    "no_new_facts": true,
+    "no_quotes": true,
+    "no_tools": true
+   },
+   "required_sections": [
+    "why_it_matters",
+    "what_happened",
+    "how_to_check",
+    "what_to_do",
+    "unknowns",
+    "about_product"
+   ],
+   "schema": "cyberdat-content-worker-brief/2.3",
+   "subject": "CVE-2026-145693",
+   "target": {
+    "cve": "CVE-2026-145693",
+    "product": "Microsoft Exchange Server",
+    "vendor": "Microsoft"
+   },
+   "topic": {
+    "kind": "cve",
+    "primary_cve": "CVE-2026-145693",
+    "product": "Microsoft Exchange Server",
+    "subject_key": "pilot4-exchange",
+    "vendor_id": "microsoft"
+   }
+  },
+  "evidence_sha256": "12c82c0df188b261a6a4c5b63ebbc0d7f9d60579161105757a3f3e111e84fff8",
+  "evidence_snapshot": {
+   "admission": {
+    "action_support": [],
+    "basis": [
+     {
+      "fragment_ids": [
+       "E5"
+      ],
+      "locator": "research.payload.cisa_original.dateAdded#template=cisa-kev-catalog-added/1#cp=0:67",
+      "reason": "KEV",
+      "source_id": "S1"
+     }
+    ],
+    "check_support": [
+     "HC1"
+    ],
+    "decision": "card",
+    "downgrade_codes": [
+     "MISSING_ACTION",
+     "INSUFFICIENT_DEPTH",
+     "INSUFFICIENT_INDEPENDENT_SOURCES"
+    ],
+    "independent_report_ids": [
+     "report-3040a7b5c87539b4241e74183eecd942"
+    ],
+    "policy": "c2-admission/1",
+    "popular_products_policy": "c2-popular-products/1",
+    "reason_codes": [
+     "KEV"
+    ],
+    "reviewed_by_editor": true,
+    "why_support": [
+     "W1",
+     "W2"
+    ]
+   },
+   "article_support": {
+    "action_support": [],
+    "affected_rows": [],
+    "allowed_cover_hints": [
+     "exploited",
+     "web"
+    ],
+    "allowed_formats": [
+     "news_brief"
+    ],
+    "attack_step_support": [],
+    "cloud_action_state": "not_cloud",
+    "context_key": "microsoft-exchange",
+    "how_to_check_support": [
+     {
+      "fragment_ids": [
+       "E15"
+      ],
+      "id": "HC1",
+      "source_id": "S6",
+      "text": "Read the server build with the supplied command."
+     }
+    ],
+    "omissions": [
+     {
+      "id": "U1",
+      "sources_reviewed": [
+       "S1"
+      ],
+      "topic": "number of affected deployments"
+     }
+    ],
+    "paragraph_support": [
+     {
+      "fragment_ids": [
+       "E3"
+      ],
+      "source_id": "S1"
+     }
+    ],
+    "policy": "c2-article-support/2",
+    "why_support": [
+     {
+      "fragment_ids": [
+       "E3"
+      ],
+      "id": "W1",
+      "source_id": "S1"
+     },
+     {
+      "fragment_ids": [
+       "E17"
+      ],
+      "id": "W2",
+      "source_id": "S6"
+     }
+    ]
+   },
+   "caps_revision": "c2-caps/2",
+   "context_release_id": "c2-context/2@2026-12-12.1",
+   "context_release_sha256": "6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82",
+   "context_revision": "c2-context/2",
+   "created_at": "2026-12-12T17:59:38Z",
+   "cwes": [
+    "CWE-79"
+   ],
+   "fact_ledger": [
+    {
+     "aliases": [
+      "Microsoft"
+     ],
+     "canonical": "microsoft",
+     "id": "F1",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 9,
+       "pointer": "/sources/0/fragments/0/text",
+       "source_id": "S1",
+       "start": 0
+      },
+      {
+       "end": 9,
+       "pointer": "/sources/0/fragments/2/text",
+       "source_id": "S1",
+       "start": 0
+      },
+      {
+       "end": 97,
+       "pointer": "/sources/2/fragments/0/text",
+       "source_id": "S3",
+       "start": 88
+      },
+      {
+       "end": 38,
+       "pointer": "/sources/5/fragments/0/text",
+       "source_id": "S6",
+       "start": 29
+      },
+      {
+       "end": 227,
+       "pointer": "/sources/5/fragments/0/text",
+       "source_id": "S6",
+       "start": 218
+      },
+      {
+       "end": 273,
+       "pointer": "/sources/5/fragments/0/text",
+       "source_id": "S6",
+       "start": 264
+      },
+      {
+       "end": 154,
+       "pointer": "/sources/5/fragments/1/text",
+       "source_id": "S6",
+       "start": 145
+      }
+     ],
+     "name_type": "company"
+    },
+    {
+     "aliases": [
+      "Microsoft Exchange Server"
+     ],
+     "canonical": "microsoft exchange server",
+     "id": "F2",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 25,
+       "pointer": "/sources/0/fragments/0/text",
+       "source_id": "S1",
+       "start": 0
+      },
+      {
+       "end": 25,
+       "pointer": "/sources/0/fragments/2/text",
+       "source_id": "S1",
+       "start": 0
+      },
+      {
+       "end": 113,
+       "pointer": "/sources/2/fragments/0/text",
+       "source_id": "S3",
+       "start": 88
+      },
+      {
+       "end": 25,
+       "pointer": "/sources/5/fragments/0/text",
+       "source_id": "S6",
+       "start": 0
+      }
+     ],
+     "name_type": "product"
+    },
+    {
+     "aliases": [
+      "Microsoft Exchange"
+     ],
+     "canonical": "microsoft exchange",
+     "id": "F3",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 18,
+       "pointer": "/sources/0/fragments/0/text",
+       "source_id": "S1",
+       "start": 0
+      },
+      {
+       "end": 18,
+       "pointer": "/sources/0/fragments/2/text",
+       "source_id": "S1",
+       "start": 0
+      },
+      {
+       "end": 106,
+       "pointer": "/sources/2/fragments/0/text",
+       "source_id": "S3",
+       "start": 88
+      }
+     ],
+     "name_type": "product"
+    },
+    {
+     "aliases": [
+      "Exchange Server"
+     ],
+     "canonical": "exchange server",
+     "id": "F4",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 25,
+       "pointer": "/sources/0/fragments/0/text",
+       "source_id": "S1",
+       "start": 10
+      },
+      {
+       "end": 25,
+       "pointer": "/sources/0/fragments/2/text",
+       "source_id": "S1",
+       "start": 10
+      },
+      {
+       "end": 113,
+       "pointer": "/sources/2/fragments/0/text",
+       "source_id": "S3",
+       "start": 98
+      },
+      {
+       "end": 180,
+       "pointer": "/sources/5/fragments/1/text",
+       "source_id": "S6",
+       "start": 165
+      }
+     ],
+     "name_type": "product"
+    },
+    {
+     "aliases": [
+      "Outlook on the web"
+     ],
+     "canonical": "outlook on the web",
+     "id": "F5",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 133,
+       "pointer": "/sources/0/fragments/2/text",
+       "source_id": "S1",
+       "start": 115
+      },
+      {
+       "end": 187,
+       "pointer": "/sources/5/fragments/0/text",
+       "source_id": "S6",
+       "start": 169
+      },
+      {
+       "end": 18,
+       "pointer": "/sources/5/fragments/2/text",
+       "source_id": "S6",
+       "start": 0
+      }
+     ],
+     "name_type": "product"
+    },
+    {
+     "aliases": [
+      "OWA"
+     ],
+     "canonical": "owa",
+     "id": "F6",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 232,
+       "pointer": "/sources/0/fragments/2/text",
+       "source_id": "S1",
+       "start": 229
+      },
+      {
+       "end": 192,
+       "pointer": "/sources/5/fragments/0/text",
+       "source_id": "S6",
+       "start": 189
+      }
+     ],
+     "name_type": "product"
+    },
+    {
+     "aliases": [
+      "Known Exploited Vulnerabilities"
+     ],
+     "canonical": "known exploited vulnerabilities",
+     "id": "F7",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 44,
+       "pointer": "/sources/0/fragments/4/text",
+       "source_id": "S1",
+       "start": 13
+      }
+     ],
+     "name_type": "product"
+    },
+    {
+     "aliases": [
+      "3.1"
+     ],
+     "canonical": "3.1",
+     "id": "F8",
+     "kind": "version",
+     "locations": [
+      {
+       "end": 67,
+       "pointer": "/sources/2/fragments/1/text",
+       "source_id": "S3",
+       "start": 64
+      },
+      {
+       "end": 172,
+       "pointer": "/sources/2/fragments/1/text",
+       "source_id": "S3",
+       "start": 169
+      }
+     ],
+     "name_type": null
+    },
+    {
+     "aliases": [
+      "9.3"
+     ],
+     "canonical": "9.3|scalar",
+     "id": "F9",
+     "kind": "number",
+     "locations": [
+      {
+       "end": 80,
+       "pointer": "/sources/2/fragments/1/text",
+       "source_id": "S3",
+       "start": 77
+      }
+     ],
+     "name_type": null
+    },
+    {
+     "aliases": [
+      "Exchange Subscription Edition"
+     ],
+     "canonical": "exchange subscription edition",
+     "id": "F10",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 105,
+       "pointer": "/sources/4/fragments/0/text",
+       "source_id": "S5",
+       "start": 76
+      }
+     ],
+     "name_type": "product"
+    },
+    {
+     "aliases": [
+      "2026-12-07"
+     ],
+     "canonical": "2026-12-07",
+     "id": "F11",
+     "kind": "date",
+     "locations": [
+      {
+       "end": 10,
+       "pointer": "/sources/0/fragments/1/text",
+       "source_id": "S1",
+       "start": 0
+      },
+      {
+       "end": 66,
+       "pointer": "/sources/0/fragments/4/text",
+       "source_id": "S1",
+       "start": 56
+      }
+     ],
+     "name_type": null
+    },
+    {
+     "aliases": [
+      "2026"
+     ],
+     "canonical": "year:2026",
+     "id": "F12",
+     "kind": "date",
+     "locations": [
+      {
+       "end": 4,
+       "pointer": "/sources/0/fragments/1/text",
+       "source_id": "S1",
+       "start": 0
+      },
+      {
+       "end": 4,
+       "pointer": "/sources/0/fragments/3/text",
+       "source_id": "S1",
+       "start": 0
+      },
+      {
+       "end": 60,
+       "pointer": "/sources/0/fragments/4/text",
+       "source_id": "S1",
+       "start": 56
+      }
+     ],
+     "name_type": null
+    },
+    {
+     "aliases": [
+      "2026-12-10"
+     ],
+     "canonical": "2026-12-10",
+     "id": "F13",
+     "kind": "date",
+     "locations": [
+      {
+       "end": 10,
+       "pointer": "/sources/0/fragments/3/text",
+       "source_id": "S1",
+       "start": 0
+      }
+     ],
+     "name_type": null
+    },
+    {
+     "aliases": [
+      "CVE-2026-145693"
+     ],
+     "canonical": "CVE-2026-145693",
+     "id": "F14",
+     "kind": "cve",
+     "locations": [
+      {
+       "end": 25,
+       "pointer": "/sources/0/fragments/5/text",
+       "source_id": "S1",
+       "start": 10
+      },
+      {
+       "end": 25,
+       "pointer": "/sources/1/fragments/0/text",
+       "source_id": "S2",
+       "start": 10
+      },
+      {
+       "end": 25,
+       "pointer": "/sources/2/fragments/1/text",
+       "source_id": "S3",
+       "start": 10
+      },
+      {
+       "end": 15,
+       "pointer": "/sources/3/fragments/0/text",
+       "source_id": "S4",
+       "start": 0
+      },
+      {
+       "end": 25,
+       "pointer": "/sources/3/fragments/1/text",
+       "source_id": "S4",
+       "start": 10
+      },
+      {
+       "end": 25,
+       "pointer": "/sources/4/fragments/1/text",
+       "source_id": "S5",
+       "start": 10
+      }
+     ],
+     "name_type": null
+    },
+    {
+     "aliases": [
+      "CWE-79"
+     ],
+     "canonical": "CWE-79",
+     "id": "F15",
+     "kind": "cwe",
+     "locations": [
+      {
+       "end": 42,
+       "pointer": "/sources/0/fragments/5/text",
+       "source_id": "S1",
+       "start": 36
+      },
+      {
+       "end": 42,
+       "pointer": "/sources/2/fragments/1/text",
+       "source_id": "S3",
+       "start": 36
+      }
+     ],
+     "name_type": null
+    },
+    {
+     "aliases": [
+      "1"
+     ],
+     "canonical": "1|scalar",
+     "id": "F16",
+     "kind": "number",
+     "locations": [
+      {
+       "end": 130,
+       "pointer": "/sources/4/fragments/0/text",
+       "source_id": "S5",
+       "start": 129
+      }
+     ],
+     "name_type": null
+    },
+    {
+     "aliases": [
+      "4581076"
+     ],
+     "canonical": "4581076|scalar",
+     "id": "F17",
+     "kind": "number",
+     "locations": [
+      {
+       "end": 322,
+       "pointer": "/sources/4/fragments/0/text",
+       "source_id": "S5",
+       "start": 315
+      }
+     ],
+     "name_type": null
+    },
+    {
+     "aliases": [
+      "Exchange Online"
+     ],
+     "canonical": "exchange online",
+     "id": "F18",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 210,
+       "pointer": "/sources/5/fragments/0/text",
+       "source_id": "S6",
+       "start": 195
+      }
+     ],
+     "name_type": "product"
+    },
+    {
+     "aliases": [
+      "Outlook"
+     ],
+     "canonical": "outlook",
+     "id": "F19",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 164,
+       "pointer": "/sources/5/fragments/0/text",
+       "source_id": "S6",
+       "start": 157
+      }
+     ],
+     "name_type": "product"
+    },
+    {
+     "aliases": [
+      "Exchange Management Shell"
+     ],
+     "canonical": "exchange management shell",
+     "id": "F20",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 32,
+       "pointer": "/sources/5/fragments/1/text",
+       "source_id": "S6",
+       "start": 7
+      }
+     ],
+     "name_type": "product"
+    },
+    {
+     "aliases": [
+      "AdminDisplayVersion"
+     ],
+     "canonical": "admindisplayversion",
+     "id": "F21",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 100,
+       "pointer": "/sources/5/fragments/1/text",
+       "source_id": "S6",
+       "start": 81
+      }
+     ],
+     "name_type": "product"
+    },
+    {
+     "aliases": [
+      "Get-ExchangeServer"
+     ],
+     "canonical": "get-exchangeserver",
+     "id": "F22",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 53,
+       "pointer": "/sources/5/fragments/1/text",
+       "source_id": "S6",
+       "start": 35
+      }
+     ],
+     "name_type": "product"
+    },
+    {
+     "aliases": [
+      "Format-List"
+     ],
+     "canonical": "format-list",
+     "id": "F23",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 67,
+       "pointer": "/sources/5/fragments/1/text",
+       "source_id": "S6",
+       "start": 56
+      }
+     ],
+     "name_type": "product"
+    },
+    {
+     "aliases": [
+      "Edition"
+     ],
+     "canonical": "edition",
+     "id": "F24",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 80,
+       "pointer": "/sources/5/fragments/1/text",
+       "source_id": "S6",
+       "start": 73
+      }
+     ],
+     "name_type": "product"
+    },
+    {
+     "aliases": [
+      "Name"
+     ],
+     "canonical": "name",
+     "id": "F25",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 72,
+       "pointer": "/sources/5/fragments/1/text",
+       "source_id": "S6",
+       "start": 68
+      }
+     ],
+     "name_type": "product"
+    },
+    {
+     "aliases": [
+      "Exchange"
+     ],
+     "canonical": "exchange",
+     "id": "F26",
+     "kind": "name",
+     "locations": [
+      {
+       "end": 134,
+       "pointer": "/sources/5/fragments/2/text",
+       "source_id": "S6",
+       "start": 126
+      },
+      {
+       "end": 31,
+       "pointer": "/sources/5/fragments/3/text",
+       "source_id": "S6",
+       "start": 23
+      }
+     ],
+     "name_type": "product"
+    }
+   ],
+   "facts_policy": "c2-facts/7",
+   "reference_links": [
+    {
+     "bulletin_source_id": null,
+     "id": "R1",
+     "origin": "kev_notes",
+     "retrieval": "link_only",
+     "source_id": "S1",
+     "url": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145693"
+    },
+    {
+     "bulletin_source_id": null,
+     "id": "R2",
+     "origin": "kev_notes",
+     "retrieval": "link_only",
+     "source_id": "S1",
+     "url": "https://techcommunity.microsoft.com/blog/exchange/addressing-the-exchange-server-december-2026-vulnerability-cve-2026-145693/4579588"
+    },
+    {
+     "bulletin_source_id": null,
+     "id": "R3",
+     "origin": "kev_notes",
+     "retrieval": "link_only",
+     "source_id": "S1",
+     "url": "https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk"
+    },
+    {
+     "bulletin_source_id": null,
+     "id": "R4",
+     "origin": "kev_notes",
+     "retrieval": "link_only",
+     "source_id": "S1",
+     "url": "https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk"
+    },
+    {
+     "bulletin_source_id": null,
+     "id": "R5",
+     "origin": "kev_notes",
+     "retrieval": "link_only",
+     "source_id": "S1",
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-145693"
+    },
+    {
+     "bulletin_source_id": null,
+     "id": "R6",
+     "origin": "nvd_references",
+     "retrieval": "link_only",
+     "source_id": "S3",
+     "url": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145693"
+    },
+    {
+     "bulletin_source_id": null,
+     "id": "R7",
+     "origin": "nvd_references",
+     "retrieval": "link_only",
+     "source_id": "S3",
+     "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-145693"
+    }
+   ],
+   "schema": "cyberdat-content-evidence/2.3",
+   "scope": {
+    "audit_sha256": "a514fb8b2f958440829dcbc49108d68a205b6e4ed02aa06c7fad517705a7ed1a",
+    "policy": "c2-evidence-scope/1",
+    "target": {
+     "cve": "CVE-2026-145693",
+     "product": "Microsoft Exchange Server",
+     "vendor": "Microsoft"
+    }
+   },
+   "snapshot_id": "34c16c93-0afd-4de0-8677-07ac10321f44",
+   "sources": [
+    {
+     "authors": [],
+     "content_level": "summary",
+     "content_sha256": "e1868900eadc0e1bee039d38583b1db34f2c75890c7be0eac199f49c98a5d40b",
+     "content_truncated": false,
+     "fragments": [
+      {
+       "id": "E1",
+       "kind": "official_excerpt",
+       "locator": "research.payload.cisa_original.vulnerabilityName#cp=0:122",
+       "text": "Microsoft Exchange Server Improper Neutralization of Input During Web Page Generation (Cross-site Scripting) Vulnerability",
+       "verification": "human_reviewed"
+      },
+      {
+       "id": "E2",
+       "kind": "official_excerpt",
+       "locator": "research.payload.cisa_original.dateAdded#cp=0:10",
+       "text": "2026-12-07",
+       "verification": "human_reviewed"
+      },
+      {
+       "id": "E3",
+       "kind": "official_excerpt",
+       "locator": "research.payload.cisa_original.shortDescription#cp=0:352",
+       "text": "Microsoft Exchange Server contains an improper neutralization of input during web page generation vulnerability in Outlook on the web. An unauthenticated attacker can send a specially crafted email that, when viewed by a user in OWA, can execute attacker-controlled script in the user's session, allowing the attacker to read or send mail as that user.",
+       "verification": "human_reviewed"
+      },
+      {
+       "id": "E4",
+       "kind": "official_excerpt",
+       "locator": "research.payload.cisa_original.dueDate#cp=0:10",
+       "text": "2026-12-10",
+       "verification": "human_reviewed"
+      },
+      {
+       "id": "E5",
+       "kind": "official_excerpt",
+       "locator": "research.payload.cisa_original.dateAdded#template=cisa-kev-catalog-added/1#cp=0:67",
+       "text": "Added to the Known Exploited Vulnerabilities catalog on 2026-12-07.",
+       "verification": "human_reviewed"
+      },
+      {
+       "id": "E6",
+       "kind": "cve_metadata",
+       "locator": "research.payload.cve_ids/assessment",
+       "text": "{\"cves\":[\"CVE-2026-145693\"],\"cwe\":[\"CWE-79\"],\"cvss\":null,\"kev_confirmed\":true}",
+       "verification": "source_reported"
+      }
+     ],
+     "id": "S1",
+     "license_note": null,
+     "origin": {
+      "derived_from_report_ids": [],
+      "independence_group": "us-cisa",
+      "original_reporting": true,
+      "registry_entry": "cisa_kev",
+      "report_id": "report-3040a7b5c87539b4241e74183eecd942",
+      "reviewed": true
+     },
+     "published_at": "2026-12-07T00:00:00Z",
+     "publisher": "CISA KEV",
+     "retrieval_provenance": null,
+     "role": "cisa_kev",
+     "title": "Microsoft Exchange Server Improper Neutralization of Input During Web Page Generation (Cross-site Scripting) Vulnerability",
+     "updated_at": null,
+     "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search=CVE-2026-145693",
+     "vendor_bulletin": null
+    },
+    {
+     "authors": [],
+     "content_level": "summary",
+     "content_sha256": "329ac43908900509238faa87a766d42951b0fad1e2028854c646c400f251c5f9",
+     "content_truncated": true,
+     "fragments": [
+      {
+       "id": "E7",
+       "kind": "cve_metadata",
+       "locator": "research.payload.cve_ids/assessment",
+       "text": "{\"cves\":[\"CVE-2026-145693\"],\"cwe\":[],\"cvss\":null,\"kev_confirmed\":true}",
+       "verification": "source_reported"
+      }
+     ],
+     "id": "S2",
+     "license_note": null,
+     "origin": {
+      "derived_from_report_ids": [],
+      "independence_group": "eu-cert",
+      "original_reporting": false,
+      "registry_entry": "cert-eu",
+      "report_id": "report-9ceaf7931d7edcb5080da60a03021b0f",
+      "reviewed": true
+     },
+     "published_at": "2026-12-07T14:16:17Z",
+     "publisher": "CERT-EU Security Advisories",
+     "retrieval_provenance": null,
+     "role": "cert_advisory",
+     "title": "2026-023: Critical Zero-Day Vulnerability in Microsoft Exchange Server",
+     "updated_at": "2026-12-07T14:16:17Z",
+     "url": "https://cert.europa.eu/publications/security-advisories/2026-023/",
+     "vendor_bulletin": null
+    },
+    {
+     "authors": [],
+     "content_level": "summary",
+     "content_sha256": "80b0b8ef2c599dcffd5d31ecdfe1ead4184e9215e3898e45c7be155f62e2d0de",
+     "content_truncated": false,
+     "fragments": [
+      {
+       "id": "E8",
+       "kind": "official_excerpt",
+       "locator": "research.payload.summary#cp=0:181",
+       "text": "Improper neutralization of input during web page generation ('cross-site scripting') in Microsoft Exchange Server allows an unauthorized attacker to perform spoofing over a network.",
+       "verification": "human_reviewed"
+      },
+      {
+       "id": "E9",
+       "kind": "cve_metadata",
+       "locator": "research.payload.cve_ids/assessment",
+       "text": "{\"cves\":[\"CVE-2026-145693\"],\"cwe\":[\"CWE-79\"],\"cvss\":{\"version\":\"3.1\",\"score\":9.3,\"severity\":\"Critical\",\"source\":\"secure@microsoft.com\",\"type\":\"Secondary\",\"vector\":\"CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:N\",\"legacy_severity\":null,\"source_severity\":\"CRITICAL\"},\"kev_confirmed\":true}",
+       "verification": "source_reported"
+      }
+     ],
+     "id": "S3",
+     "license_note": null,
+     "origin": {
+      "derived_from_report_ids": [],
+      "independence_group": "us-nist",
+      "original_reporting": false,
+      "registry_entry": "nvd",
+      "report_id": "report-84c6f535bef265a1f0fec9a74a07351b",
+      "reviewed": true
+     },
+     "published_at": null,
+     "publisher": "NIST NVD",
+     "retrieval_provenance": null,
+     "role": "nvd",
+     "title": "CVE-2026-145693",
+     "updated_at": null,
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-145693",
+     "vendor_bulletin": null
+    },
+    {
+     "authors": [],
+     "content_level": "summary",
+     "content_sha256": "e973113854f3e5e0a1c50f635c8137f7fc3beb52e57972a1dce172cb7082cf0b",
+     "content_truncated": true,
+     "fragments": [
+      {
+       "id": "E10",
+       "kind": "official_excerpt",
+       "locator": "research.payload.summary#cp=134:272",
+       "text": "CVE-2026-145693 Microsoft Exchange Server Improper Neutralization of Input During Web Page Generation (Cross-site Scripting) Vulnerability",
+       "verification": "human_reviewed"
+      },
+      {
+       "id": "E11",
+       "kind": "cve_metadata",
+       "locator": "research.payload.cve_ids/assessment",
+       "text": "{\"cves\":[\"CVE-2026-145693\"],\"cwe\":[],\"cvss\":null,\"kev_confirmed\":true}",
+       "verification": "source_reported"
+      }
+     ],
+     "id": "S4",
+     "license_note": null,
+     "origin": {
+      "derived_from_report_ids": [],
+      "independence_group": "us-cisa",
+      "original_reporting": false,
+      "registry_entry": "cisa",
+      "report_id": "report-0e3642a4ec95bde4f42a1c3160a728bd",
+      "reviewed": true
+     },
+     "published_at": "2026-12-07T12:00:00Z",
+     "publisher": "CISA Cybersecurity Advisories",
+     "retrieval_provenance": null,
+     "role": "cert_advisory",
+     "title": "CISA Adds One Known Exploited Vulnerability to Catalog",
+     "updated_at": "2026-12-07T12:00:00Z",
+     "url": "https://www.cisa.gov/news-events/alerts/2026/12/07/cisa-adds-one-known-exploited-vulnerability-catalog",
+     "vendor_bulletin": null
+    },
+    {
+     "authors": [],
+     "content_level": "summary",
+     "content_sha256": "5dfe7f0cfb7f8f6cf9bb800219e6f46a4b536e81e8ee39cd1114a3213ccc0c80",
+     "content_truncated": true,
+     "fragments": [
+      {
+       "id": "E12",
+       "kind": "official_excerpt",
+       "locator": "research.payload.summary#cp=0:324",
+       "text": "Added an FAQ explaining special circumstances regarding the installation of Exchange Subscription Edition (SE) Cumulative Update 1. Customer running Exchange Server should read this [Exchange Blog Post](https://techcommunity.microsoft.com/blog/exchange/released-exchange-subscription-edition-se-cumulative-update-1/4581076).",
+       "verification": "human_reviewed"
+      },
+      {
+       "id": "E13",
+       "kind": "cve_metadata",
+       "locator": "research.payload.cve_ids/assessment",
+       "text": "{\"cves\":[\"CVE-2026-145693\"],\"cwe\":[],\"cvss\":null,\"kev_confirmed\":true}",
+       "verification": "source_reported"
+      }
+     ],
+     "id": "S5",
+     "license_note": null,
+     "origin": {
+      "derived_from_report_ids": [],
+      "independence_group": "microsoft",
+      "original_reporting": true,
+      "registry_entry": "msrc_rss",
+      "report_id": "report-358122b13e8074d9b0f700e6c7f2e107",
+      "reviewed": true
+     },
+     "published_at": "2026-12-10T16:00:00Z",
+     "publisher": "Microsoft Security Response Center",
+     "retrieval_provenance": null,
+     "role": "other_official",
+     "title": "CVE-2026-145693 Microsoft Exchange Server Spoofing Vulnerability",
+     "updated_at": "2026-12-10T16:00:00Z",
+     "url": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145693",
+     "vendor_bulletin": null
+    },
+    {
+     "authors": [],
+     "content_level": "summary",
+     "content_sha256": "93741dc18b8a7e2f1842e40fe87f1ed48cac7b33b357d37bb937a183adcb6dcf",
+     "content_truncated": false,
+     "context_provenance": {
+      "annotations_sha256": "b04e81288df78a6a857cd43a23131e7d22cb11d9840f6b3993d5a6345fbb22c5",
+      "content_sha256": "93741dc18b8a7e2f1842e40fe87f1ed48cac7b33b357d37bb937a183adcb6dcf",
+      "field_map": {
+       "E14": "about",
+       "E15": "check_version",
+       "E16": "check_exposure",
+       "E17": "why_it_matters"
+      },
+      "file_sha256": "11d53661bf02ba2e63fa6b9ad8ddbe10cc169f12c125541789cf75d9de076a5e",
+      "key": "microsoft-exchange",
+      "policy": "c2-context/2",
+      "record_revision": 1,
+      "release_id": "c2-context/2@2026-12-12.1",
+      "release_sha256": "6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82",
+      "repository_path": "schemas/content-agent-c2/v2.3/contexts/microsoft-exchange.json"
+     },
+     "fragments": [
+      {
+       "id": "E14",
+       "kind": "official_excerpt",
+       "locator": "context.fields.about",
+       "text": "Microsoft Exchange Server is Microsoft's on-premises email, calendar and contacts server, widely used by companies and public bodies. Users reach it through Outlook and Outlook on the web (OWA). Exchange Online is the Microsoft-run cloud service and is patched by Microsoft.",
+       "verification": "human_reviewed"
+      },
+      {
+       "id": "E15",
+       "kind": "official_excerpt",
+       "locator": "context.fields.check_version",
+       "text": "in the Exchange Management Shell, `Get-ExchangeServer | Format-List Name,Edition,AdminDisplayVersion` shows each server's build; compare it with Microsoft's list of Exchange Server build numbers.",
+       "verification": "human_reviewed"
+      },
+      {
+       "id": "E16",
+       "kind": "official_excerpt",
+       "locator": "context.fields.check_exposure",
+       "text": "Outlook on the web (/owa) and the admin center (/ecp) should not be reachable from the internet unless required; review which Exchange endpoints are published.",
+       "verification": "human_reviewed"
+      },
+      {
+       "id": "E17",
+       "kind": "official_excerpt",
+       "locator": "context.fields.why_it_matters",
+       "text": "whoever compromises an Exchange server can read and send mail as any user and often reaches the rest of the domain.",
+       "verification": "human_reviewed"
+      }
+     ],
+     "id": "S6",
+     "license_note": null,
+     "published_at": null,
+     "publisher": "CyberDat owner-approved context",
+     "role": "cyberdat_context",
+     "source_type": "cyberdat-context",
+     "title": "Microsoft Exchange Server — approved product context",
+     "updated_at": null,
+     "url": null,
+     "vendor_bulletin": null
+    }
+   ],
+   "topic": {
+    "kind": "cve",
+    "primary_cve": "CVE-2026-145693",
+    "product": "Microsoft Exchange Server",
+    "subject_key": "pilot4-exchange",
+    "vendor_id": "microsoft"
+   }
+  },
+  "generation": {
+   "allowed_models": [
+    {
+     "digest": "sha256:17ba34c06c801ba22f6047bab21ced9429c6d43e0e42ecf339b0f3e5a61e8d97",
+     "name": "gemma4:31b",
+     "priority": 1
+    },
+    {
+     "digest": "sha256:aaee06c39dcf2437cde036998d960e1fc1494b8191be7cc9657d01e509097813",
+     "name": "qwen3.8:27b",
+     "priority": 2
+    }
+   ],
+   "call_timeout_seconds": 90,
+   "max_calls": 6,
+   "parameters": {
+    "max_output_tokens": 2048,
+    "num_ctx": 16384,
+    "temperature": 0.3
+   },
+   "stages": [
+    "plan",
+    "draft",
+    "verify"
+   ],
+   "total_generation_seconds": 840
+  },
+  "job_id": 17,
+  "revision": 3
+ },
+ "input_sha256": "0acdddc2ac4fca8e09e46eda1b70bafd555ef0658afe38a4f83c355d2340b484",
+ "lease": {
+  "lease_id": "3d2a4532-7d11-49e3-a259-6706c6590f1e",
+  "attempt": 1,
+  "issued_at": "2026-12-13T17:49:48Z",
+  "expires_at": "2026-12-13T17:52:48Z",
+  "attempt_deadline": "2026-12-13T18:04:48Z",
+  "heartbeat_seconds": 45
+ }
+}

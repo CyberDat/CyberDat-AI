@@ -22,7 +22,7 @@ from . import document3
 from .prompts import _BAN_MARKERS, allowed_lists
 
 REVISION = 'c2-prompts/2'
-TEXT_REVISION = 9
+TEXT_REVISION = 10
 
 SYSTEM = (
     'You are a careful technical writer for a cybersecurity news website. You write drafts that a human editor will '
@@ -300,7 +300,10 @@ def draft_messages(plan, caps, lead, lead_findings=(), lead_text=None):
                      'names what happens, such as Authentication bypass, never an instruction or a verb in the imperative) and text '
                      '(1 or 2 sentences in the third person) that describe exactly that documented step. No invented scenario, no instructions to attack.')
     if plan.checks:
-        parts.append('- how_to_check: one item per check unit, with its support_id: a concrete check the reader can do, taken only from that unit and its source fragment. Commands, paths and page names only exactly as the fragment gives them, and only if they contain no name listed below as not allowed in how_to_check.')
+        parts.append('- how_to_check: one item per check unit, with its support_id: a concrete check the reader can do, taken only from that unit and its source fragment. Commands, paths and page names only exactly as the fragment gives them, and only if they contain no name listed below as not allowed in how_to_check. '
+                     'The name check reads neighbouring capitalised words as ONE name: start the sentence with To and a lowercase verb (To see each server build, run Get-ExchangeServer in the Exchange Management Shell.), '
+                     'never put a capitalised word such as In, Run, Use or Open directly before a name, and never write two names side by side (Format-List Name): '
+                     'when a command line joins several names, give only its first word (the command name).')
     if plan.actions:
         parts.append('- what_to_do: one item per action unit, with its support_id: a short imperative step taken only from that unit; versions only as the bulletin states them.')
     if plan.omissions:
@@ -314,7 +317,8 @@ def draft_messages(plan, caps, lead, lead_findings=(), lead_text=None):
                           _not_here(_with_files(plan, checks), 'attack_steps, what_to_do, unknowns or about_product')) if x]
     if lead_findings:
         parts.append('- lead_fixes: the checker rejected these fields of the lead. For each field below return {field, text} with a '
-                     'corrected full text that keeps the meaning and fixes the finding. Do not copy example wording from a finding.\n'
+                     'corrected full text that keeps the meaning and fixes the finding. Do not copy example wording from a finding. '
+                     'For a length finding count the characters: the new text must be at least 5 characters below the limit.\n'
                      + '\n'.join('  - %s: %s' % (f, m) for f, m in lead_findings[:30]))
     shown = lead_text if lead_text is not None else lead
     user = '\n\n'.join(['\n'.join(parts), _target(plan), STYLE, rules(plan, caps),
@@ -326,7 +330,8 @@ def verify_messages(plan, caps, fields, findings):
     lines = ['TASK: you are the editor. Check the assembled DOCUMENT against the EVIDENCE, the rules and the style, and return '
              'replacements only for the fields that must change, as fixes: [{field, text}]. Fix every CHECKER FINDING. Also fix a '
              'field whose statement the EVIDENCE does not support, a headline_hook or first what_happened sentence that does not '
-             'lead with the consequence, and empty or repeated wording. Keep each replacement within the length limits. Do not '
+             'lead with the consequence, and empty or repeated wording. Keep each replacement within the length limits; for a '
+             'length finding count the characters and return a text at least 5 characters below the limit. Do not '
              'add information. Return an empty list if nothing must change.']
     if findings:
         lines.append('CHECKER FINDINGS (deterministic; each must be fixed):\n' + '\n'.join('- %s: %s' % (f, msg) for f, msg in findings[:40]))

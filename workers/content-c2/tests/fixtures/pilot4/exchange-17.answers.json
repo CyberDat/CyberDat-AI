@@ -1,0 +1,106 @@
+{
+ "schema": "cyberdat-c2-test-model-answers/1",
+ "note": "gemma4:31b answers recorded in pilot 4 (13.12.2026), job 17 attempt 1",
+ "answers": {
+  "plan": {
+   "headline_hook": {
+    "text": "Outlook on the web lets attackers read or send mail as a user",
+    "basis": [
+     "kev"
+    ]
+   },
+   "dek": {
+    "text": "A flaw in the web interface allows script execution in a user session. Update your Microsoft Exchange Server installation.",
+    "basis": [
+     "kev"
+    ]
+   },
+   "tldr": [
+    {
+     "text": "Attackers can read or send mail as a user.",
+     "basis": [
+      "kev"
+     ]
+    },
+    {
+     "text": "The flaw affects Microsoft Exchange Server.",
+     "basis": [
+      "kev"
+     ]
+    },
+    {
+     "text": "Update your Microsoft Exchange Server installation.",
+     "basis": [
+      "kev"
+     ]
+    }
+   ],
+   "what_happened": [
+    {
+     "text": "A flaw in the web interface can let attackers execute script in a user session. This happens because the Microsoft Exchange Server does not properly neutralize input during web page generation. An attacker sends a crafted email that triggers the script when a user views it.",
+     "basis": [
+      "para1"
+     ]
+    }
+   ],
+   "why_it_matters": [
+    {
+     "text": "This matters because Microsoft Exchange Server is an on-premises email, calendar and contacts server used by companies and public bodies. A person who compromises a server can read and send mail as any user and often reaches the rest of the domain.",
+     "basis": [
+      "why1",
+      "context"
+     ]
+    }
+   ],
+   "cover": {
+    "hook": "Mail access via web script",
+    "scene_lines": [
+     "A crafted email",
+     "User session script",
+     "Mail read and sent"
+    ],
+    "template_hint": "web",
+    "basis": [
+     "kev"
+    ]
+   }
+  },
+  "draft": {
+   "how_to_check": [
+    {
+     "support_id": "HC1",
+     "text": "In the Exchange Management Shell, run `Get-ExchangeServer | Format-List Name,Edition,AdminDisplayVersion` to show each server build."
+    }
+   ],
+   "unknowns": [
+    {
+     "support_id": "U1",
+     "text": "The sources do not say the number of affected deployments."
+    }
+   ],
+   "about_product": "Microsoft Exchange Server is Microsoft's on-premises email, calendar and contacts server, widely used by companies and public bodies.",
+   "lead_fixes": [
+    {
+     "field": "/tldr/0",
+     "text": "Attackers can execute script in a user session to read or send mail."
+    },
+    {
+     "field": "/tldr/2",
+     "text": "Apply the latest security updates to your Microsoft Exchange Server installation."
+    }
+   ]
+  },
+  "verify": {
+   "fixes": [
+    {
+     "field": "/how_to_check/0/text",
+     "text": "Use the Exchange Management Shell and run `Get-ExchangeServer | Format-List Name, Edition, AdminDisplayVersion` to show each server build."
+    },
+    {
+     "field": "/why_it_matters/0",
+     "text": "This matters because Microsoft Exchange Server is used by companies and public bodies. A person who compromises a server can read and send mail as any user and often reaches the rest of the domain."
+    }
+   ]
+  }
+ }
+}

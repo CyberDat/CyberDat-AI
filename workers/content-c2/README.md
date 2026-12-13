@@ -156,6 +156,31 @@ checks every `kind=role` vector (2709) and every `role-selftest.json` row (12 cl
 equality with the reference; `tests/test_v31_contract.py` checks the worker's byte limits and image profiles against
 `runtime-policy.json` (c2-runtime/1).
 
+## Local FAIL: record, local repair, check levels
+
+Every local FAIL (pipeline or `local_checks`) writes one `local_fail` line per problem to serve.log: `field`, `rule`
+(schema keyword such as `schema:maxLength`, or the contract code such as `UNKNOWN_NAME`) and the validator message
+(at most 240 characters). The rejected document and its problems are kept as JSON in `<data>/rejected/` (owner-only ACL
+of the data directory, deleted after 7 days, never in git, never sent to the VPS).
+
+The contract allows exactly the three model calls plan -> draft -> verify (PROTOCOL-v2 s.7: no further model call,
+every call is in the provenance), so the self-repair is inside them: the verify call gets each finding with its field
+and rule, and what still blocks afterwards (document schema, length, version role, the whole-document check) is
+repaired by `Pipeline.local_repair` without a model call, only from texts that already exist: the field's earlier
+checked text (draft, plan), the frozen server text of its support unit (how_to_check, what_to_do, unknowns), the product
+name or a word-boundary cut for a cover line. Only when none clears the field without blocking another one is the
+document refused (pilot 4 #16: a 43-character cover hook over the 40 limit; #17: an approved-notes command line read
+as one unknown name).
+
+Check levels (`checklevels.py`): BLOCK for every rule except an unknown plain term (numbers, versions, CVE/CWE, dates,
+quantities, the CVE <-> vendor <-> product match, any company, group or foreign product); WARN for an `UNKNOWN_NAME`
+chain without digits that is no company/group/foreign product; KNOWN for a chain of dictionary terms
+(`c2worker/common-terms.json`, data, extended with confirmed terms). The contract (c2-facts/7) and the VPS still reject
+every `UNKNOWN_NAME`, so WARN/KNOWN apply only with `"soft_unknown_names": true` (default false, after the VPS accepts
+warnings); the term is then kept and listed for the editor (`warnings: [{field, word, rule, level}]`, Telegram line
+«Предупреждения для редактора»). Statistics per ISO week (block / warn / known / repaired per rule, with the words):
+`<data>/check-stats.json`, `python -m c2worker check-stats --config ... [--weeks N]`.
+
 ## Automatic mode: `install` and `watchdog`
 
 After every worker update run `python -X utf8 -m c2worker install --config <config>`:

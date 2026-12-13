@@ -10,6 +10,7 @@ Manager target names. Output never contains credential values, prompts or model 
   install      after every worker update: sync the n8n scenario with n8n/content-c2.workflow.json (backup first) and
                (re)register the watchdog scheduled task
   watchdog     one check of Docker / n8n / Ollama / ComfyUI / serve / n8n calls; Telegram message per reason, max 1/hour
+  check-stats  weekly local-check statistics (block / warn / repaired per rule, and the words), from <data>/check-stats.json
 """
 import secrets as pysecrets
 import argparse
@@ -27,6 +28,7 @@ from .contexts import Contexts
 from .ollama import Ollama
 from .schemas import Schemas
 from .storage import Store, StorageError
+from . import checklevels, rejects
 from .transport import ApiError, AuthFailure, Transport, TransportError, check_origin
 from .stepapi import MAX_REPAIRS, StepRunner, StepServer
 from .telegram import Telegram, TelegramError, queue_url
@@ -34,7 +36,7 @@ from .vault import Secret, VaultError, WindowsVault
 from .worker import MODELS, Stop, Worker
 
 CONFIG_KEYS = {'profile', 'origin', 'worker_id', 'key_id', 'vault', 'data_dir', 'step_port', 'telegram_chat_id', 'illustrations',
-               'presubmit_validate'}
+               'presubmit_validate', 'soft_unknown_names'}
 VAULT_KEYS = {'worker_token', 'basic'}
 
 
@@ -48,6 +50,8 @@ def load_config(path):
         raise SystemExit('BLOCKED: step_port must be an integer 1024-65535')
     if not isinstance(c.get('presubmit_validate', False), bool):
         raise SystemExit('BLOCKED: presubmit_validate must be true or false (VPS dry-run check before submit)')
+    if not isinstance(c.get('soft_unknown_names', False), bool):
+        raise SystemExit('BLOCKED: soft_unknown_names must be true or false (unknown plain terms as warnings; needs VPS support)')
     chat = c.get('telegram_chat_id')
     if chat is not None and (not isinstance(chat, int) or isinstance(chat, bool)):
         raise SystemExit('BLOCKED: telegram_chat_id must be an integer (from telegram-chat --save)')
@@ -237,7 +241,13 @@ def build_worker(c):
     scanner = facts.Scanner(caps)
     contexts = Contexts(schemas.root)
     t = Transport(c['profile'], c['origin'], c['worker_id'], c['key_id'], token, basic_user, basic_secret, schemas)
-    return Worker(t, Store(c.get('data_dir')), schemas, scanner, caps, Ollama(), contexts), None
+    w = Worker(t, Store(c.get('data_dir')), schemas, scanner, caps, Ollama(), contexts)
+    w.soft_unknown_names = c.get('soft_unknown_names', False)
+    try:
+        rejects.RejectStore(w.store.root).cleanup()       # rejected drafts are kept 7 days
+    except OSError:
+        pass
+    return w, None
 
 
 def unload_models():
@@ -517,6 +527,17 @@ def cmd_install(a):
     return 0
 
 
+def cmd_check_stats(a):
+    c = load_config(a.config)
+    store = Store(c.get('data_dir'))
+    stats = checklevels.CheckStats(store.root)
+    weeks = sorted(stats.load()['weeks'])[-a.weeks:] if a.weeks else [None]
+    for wk in weeks:
+        print(stats.report(wk))
+    print('rejected drafts kept (7 days): %d' % len(rejects.RejectStore(store.root).list()))
+    return 0
+
+
 def cmd_step_secret(a):
     c = load_config(a.config)
     target = c['vault'].get('step_api')
@@ -568,6 +589,9 @@ def main(argv=None):
     pd.add_argument('action', choices=('off', 'on', 'status'))
     pd.add_argument('--config', required=True)
     pd.add_argument('--reason')
+    pz = sub.add_parser('check-stats', help='weekly local-check statistics: blocks / warnings / repairs per rule')
+    pz.add_argument('--config', required=True)
+    pz.add_argument('--weeks', type=int, default=0, help='the last N weeks (default: this week)')
     pw = sub.add_parser('watchdog')
     pw.add_argument('--config', required=True)
     pw.add_argument('--log')
@@ -575,7 +599,7 @@ def main(argv=None):
     return {'digests': cmd_digests, 'check': cmd_check, 'run': cmd_run, 'serve': cmd_serve,
             'step-secret': cmd_step_secret, 'telegram-chat': cmd_telegram_chat,
             'telegram-test': cmd_telegram_test, 'install': cmd_install, 'watchdog': cmd_watchdog,
-            'schedule': cmd_schedule}[a.cmd](a) or 0
+            'schedule': cmd_schedule, 'check-stats': cmd_check_stats}[a.cmd](a) or 0
 
 
 if __name__ == '__main__':

@@ -7,8 +7,11 @@ The model returns prose slots (prompts3). Everything else is built here by code 
   source numbering, [n] markers (end of each cited prose leaf, before the final punctuation), fact bindings.
 Attack steps are written only from researcher support units (at least three); otherwise the article has none.
 why_it_matters comes from the frozen why_support units and the approved context (generic product consequence only).
-No text is repaired or invented by code: a field that fails a check goes back to the model in the verify call, and
-the final document is checked as a whole by document4 (validate.validate_result) before anything is submitted.
+No text is invented by code: a field that fails a check goes back to the model in the verify call (the contract allows
+exactly plan -> draft -> verify). What still blocks after it is repaired without a model call only from texts that were
+already there: an earlier checked text of the field, the frozen server text of its support unit, the product name or a
+word-boundary cut of a cover line (Pipeline.local_repair). The final document is checked as a whole by document4 and the
+document schema here, and again by validate.validate_result, before anything is submitted.
 """
 import copy
 import datetime
@@ -832,6 +835,10 @@ def name_finding(plan, text, off):
     names, rest = _names_in(plan, chunk)
     others = [w for w in re.findall(r'[^\W_][\w-]*', rest) if facts.fold(w) not in _JOIN]
     q = json.dumps(chunk, ensure_ascii=False)
+    before = re.findall(r'[^\W_][\w-]*', text[:a])
+    if before and facts.fold(before[-1]) in facts.MARKERS:
+        return ('%s follows the forbidden word %s (rule 6): the checker reads the word after it as a name. Rewrite the '
+                'sentence without %s.' % (q, before[-1], before[-1]))
     if len(names) >= 2:
         return ('%s joins the names %s into ONE unknown name (rule 4a). Never connect two names with and, of or the: '
                 'give each name its own lowercase noun, or name only one of them.' % (q, ' and '.join(names)))
@@ -990,7 +997,12 @@ class Pipeline:
     """plan -> draft -> verify on one model; at most one fallback restart on the approved backup (PROTOCOL-v2 s.7)."""
 
     def __init__(self, ollama, store, scanner, caps, contexts, worker_version, ollama_version, clock=time.time,
-                 monotonic=time.monotonic):
+                 monotonic=time.monotonic, levels=None, soft_unknown_names=False):
+        self.levels = levels                          # checklevels.Levels (WARN / BLOCK of an unknown name)
+        self.soft_unknown_names = soft_unknown_names  # off until the contract / VPS accept warnings
+        self.events = []                              # (rule, level, word) for the weekly statistics
+        self.problems = []                            # [{field, rule, message}] of a refused document
+        self.rejected = None                          # the refused document (kept locally 7 days)
         self.ollama = ollama
         self.store = store
         self.scanner = scanner
@@ -1088,7 +1100,8 @@ class Pipeline:
         set_phase('submitting')
         doc, findings = self.finalize(plan, state, diagnostics)
         if doc is None:
-            raise PipelineFailed('LOCAL_FACT_CHECK_FAILED', 'verify', False, {'calls': calls, 'diagnostics': diagnostics, 'findings': findings})
+            code = 'LOCAL_SCHEMA_FAILED' if diagnostics['final_code'][0] == 'LOCAL_SCHEMA_FAILED' else 'LOCAL_FACT_CHECK_FAILED'
+            raise PipelineFailed(code, 'verify', False, {'calls': calls, 'diagnostics': diagnostics, 'findings': findings})
         duration = int((self.monotonic() - t0) * 1000)
         tokens = ({'input': sum(c['tokens']['input'] for c in calls), 'output': sum(c['tokens']['output'] for c in calls), 'unavailable_reason': None}
                   if all(c['tokens']['unavailable_reason'] is None for c in calls)
@@ -1101,7 +1114,10 @@ class Pipeline:
 
     def finalize(self, plan, state, diagnostics):
         """Apply the verify replacements field by field: a replacement is kept unless it adds a finding to a field that
-        had none, or breaks a length limit its field kept (then the checked earlier text of that field stays). The whole document is then checked."""
+        had none, or breaks a length limit its field kept (then the checked earlier text of that field stays). Whatever
+        still blocks (document schema, length, version role, the whole-document check) is then repaired without a model
+        call (local_repair: an earlier checked text, the frozen server text of the unit, the product name or a word cut
+        for a cover line); only when that fails is the document refused, with field, rule and message."""
         parts = state['parts']
         editable = editable_fields(plan, parts)
         before = field_findings(state['draft_findings'])
@@ -1121,11 +1137,7 @@ class Pipeline:
         # A replacement that makes the whole-document check fail in its own field is reverted as well (even if that
         # field already had an advisory finding), then the document is checked again; at most once per field.
         while True:
-            try:
-                document4.check(doc, plan.snap, self.scanner, self.contexts)
-                rejected = None
-            except document4.Rejected as e:
-                rejected = e
+            rejected = self._rejection(plan, doc)
             f = rejected.field if rejected is not None else None
             if f is None or f in reverted or f not in fixed['slots'] or fixed['slots'][f][0] == parts['slots'][f][0]:
                 break
@@ -1133,15 +1145,212 @@ class Pipeline:
             reverted.add(f)
             doc, problems = assemble(plan, self.scanner, fixed)
             after = diagnose(plan, self.scanner, doc, problems)
-        diagnostics['final'] = after
         diagnostics['verify_fixes'] = [fx['field'] for fx in state['verify']['fixes']]
         diagnostics['reverted'] = sorted(reverted)
+        fixed, doc, after, rejected, blocked = self.local_repair(plan, state, fixed, doc, after, diagnostics)
+        diagnostics['final'] = after
+        self.rejected = doc
+        if rejected is not None and rejected.code == 'UNKNOWN_NAME' and not blocked - {rejected.field} and self.soft_unknown_names:
+            soft = self.soft_names(plan, fixed)
+            if soft is not None:
+                doc, diagnostics['warnings'] = soft
+                rejected = None
         roles = [(f, m) for f, m in after if m.startswith(VERSION_ROLE)]
         if roles:
             diagnostics['final_code'] = ('LOCAL_VERSION_ROLE', roles[0][0])
+            self.problems = [{'field': f, 'rule': 'LOCAL_VERSION_ROLE', 'message': m} for f, m in roles]
             return None, after
         if rejected is not None:
             diagnostics['final_code'] = (rejected.code, rejected.field)
+            self.problems = [self._problem(plan, doc, after, rejected.field, rejected.code)]
             return None, after
+        schema = schema_problems(doc)
+        if schema:
+            diagnostics['final_code'] = ('LOCAL_SCHEMA_FAILED', schema[0]['field'])
+            self.problems = schema
+            return None, after
+        self.rejected = None
         self.assembly = json.loads(json.dumps(fixed))      # the final prose parts: a VPS pre-check refusal reassembles them
         return doc, after
+
+    # ------------------------------------------------------------------ local repair (no model call)
+    def _rejection(self, plan, doc):
+        try:
+            document4.check(doc, plan.snap, self.scanner, self.contexts)
+            return None
+        except document4.Rejected as e:
+            return e
+
+    def _blocking(self, plan, doc, after):
+        """Fields that would make the result fail: schema errors, length findings, version-role findings."""
+        bad = {p['field'] for p in schema_problems(doc)} | length_fields(after)
+        bad |= {f for f, m in after if m.startswith(VERSION_ROLE)}
+        return bad
+
+    def _alternatives(self, plan, state, f, current):
+        """Candidate texts for a blocked field, in order: the draft text, the plan text, the unit's frozen server text
+        (checks, actions, omissions), then for cover lines the product name and a cut at a word boundary."""
+        out = [('draft', state['parts']['slots'].get(f, [None])[0])]
+        try:
+            out.append(('plan', slots_from(plan, state['plan'], state['draft'])['slots'].get(f, [None])[0]))
+        except (KeyError, TypeError, IndexError):
+            pass
+        m = re.match(r'^/(how_to_check|what_to_do)/(\d+)/text$', f)
+        if m:
+            units = plan.checks if m[1] == 'how_to_check' else plan.actions
+            if int(m[2]) < len(units):
+                out.append(('unit', units[int(m[2])].get('text')))
+        m = re.match(r'^/unknowns/(\d+)$', f)
+        if m and int(m[1]) < len(plan.omissions):
+            topic = plan.omissions[int(m[1])]['topic'].strip().rstrip('.')
+            lead = '' if re.match(r'(?i)(the|whether|how|which|what|when|who|if|why)\b', topic) else 'the '
+            out.append(('unit', 'The sources do not say %s%s.' % (lead, topic)))
+        n = limit_of(f)
+        if re.match(r'^/cover/(hook|scene_lines/\d+)$', f):
+            if f == '/cover/hook':
+                out.append(('product', plan.display_name))
+            for _label, t in list(out):
+                if t:
+                    out.append(('trim', word_cut(t, n)))
+        seen, res = {current}, []
+        for label, t in out:
+            if isinstance(t, str) and t.strip() and t not in seen:
+                seen.add(t)
+                res.append((label, t))
+        return res
+
+    def local_repair(self, plan, state, fixed, doc, after, diagnostics):
+        """Repair what still blocks the document without a model call (the contract allows exactly the three calls):
+        for each blocked field try the alternatives in order and keep the first that clears that field without blocking
+        another one. Returns (fixed, doc, after, rejected, blocked fields)."""
+        repairs = []
+        rejected = self._rejection(plan, doc)
+        blocked = self._blocking(plan, doc, after)
+        tried = set()
+        for _round in range(16):
+            targets = ([rejected.field] if rejected is not None and rejected.field in fixed['slots'] else []) + \
+                      sorted(f for f in blocked if f in fixed['slots'])
+            targets = [f for f in targets if f not in tried]
+            if not targets:
+                break
+            f = targets[0]
+            tried.add(f)
+            rule = rejected.code if rejected is not None and rejected.field == f else self._rule_of(plan, doc, after, f)
+            word = unknown_word(plan, self.scanner, dict(document4.leaves(doc)).get(f, '')) if rule == 'UNKNOWN_NAME' else None
+            for label, text in self._alternatives(plan, state, f, fixed['slots'][f][0]):
+                trial = copy.deepcopy(fixed)
+                trial['slots'][f][0] = text
+                d2, p2 = assemble(plan, self.scanner, trial)
+                a2 = diagnose(plan, self.scanner, d2, p2)
+                r2 = self._rejection(plan, d2)
+                b2 = self._blocking(plan, d2, a2)
+                if f in b2 or (r2 is not None and r2.field == f) or (b2 - blocked) or \
+                        (r2 is not None and rejected is not None and r2.field != rejected.field and r2.field not in blocked):
+                    continue
+                fixed, doc, after, rejected, blocked = trial, d2, a2, r2, b2
+                repairs.append({'field': f, 'rule': rule, 'used': label, 'word': word})
+                tried.discard(f)
+                break
+        diagnostics['local_repairs'] = repairs
+        self.events += [(r['rule'], 'repaired', r['word']) for r in repairs]
+        return fixed, doc, after, rejected, blocked
+
+    def _rule_of(self, plan, doc, after, f):
+        for p in schema_problems(doc):
+            if p['field'] == f:
+                return p['rule']
+        if f in length_fields(after):
+            return 'schema:maxLength' if any(g == f and m.startswith('is longer') for g, m in after) else 'schema:minLength'
+        return 'LOCAL_VERSION_ROLE'
+
+    def _problem(self, plan, doc, after, field, code):
+        msgs = [m for g, m in after if g == field]
+        word = unknown_word(plan, self.scanner, dict(document4.leaves(doc)).get(field, '')) if code == 'UNKNOWN_NAME' else None
+        p = {'field': field, 'rule': code, 'message': ' | '.join(msgs)[:240] or _HINT.get(code, 'contract check')}
+        if word:
+            p['word'] = word
+        return p
+
+    def soft_names(self, plan, fixed):
+        """soft_unknown_names: an UNKNOWN_NAME chain without digits that is no company/group/foreign product passes as a
+        warning. The chain is replaced in the prose slot by a lowercase placeholder of the same length, the document is
+        assembled and checked as usual (bindings, citations, every rule), and only then the original word is put back at
+        the same place. Any other rule, or a BLOCK word, refuses. Returns (doc, warnings) or None."""
+        if self.levels is None:
+            return None
+        trial = copy.deepcopy(fixed)
+        swaps = []
+        for _ in range(6):
+            doc, _problems = assemble(plan, self.scanner, trial)
+            r = self._rejection(plan, doc)
+            if r is None:
+                if self._blocking(plan, doc, diagnose(plan, self.scanner, doc, _problems)):
+                    return None
+                for field, word, ph in swaps:
+                    text = dict(document4.leaves(doc))[field]
+                    i = text.find(ph)
+                    if i < 0:
+                        return None
+                    _set(doc, field, text[:i] + word + text[i + len(ph):])
+                warnings = [{'field': f, 'word': w, 'rule': 'UNKNOWN_NAME', 'level': self.levels.level('UNKNOWN_NAME', w)}
+                            for f, w, _ph in swaps]
+                self.events += [('UNKNOWN_NAME', x['level'], x['word']) for x in warnings]
+                return doc, warnings
+            if r.code != 'UNKNOWN_NAME' or r.field not in trial['slots']:
+                return None
+            leaf = dict(document4.leaves(doc)).get(r.field, '')
+            span = unknown_span(plan, self.scanner, leaf)
+            if span is None:
+                return None
+            word = leaf[span[0]:span[1]]
+            slot = trial['slots'][r.field][0]
+            i = slot.find(word)
+            if i < 0 or self.levels.level('UNKNOWN_NAME', word) == 'block':
+                return None
+            ph = re.sub(r'[^\W\d_]', 'q', word).lower()
+            trial['slots'][r.field][0] = slot[:i] + ph + slot[i + len(word):]
+            swaps.append((r.field, word, ph))
+        return None
+
+
+def word_cut(text, n):
+    """At most n characters, cut at a word boundary, without a trailing connector or punctuation."""
+    text = text.strip()
+    if len(text) <= n:
+        return text
+    words = text[:n + 1].split()
+    if len(text) > n and not text[n:n + 1].isspace():
+        words = words[:-1]
+    while words and (facts.fold(words[-1]) in ('of', 'the', 'and', 'to', 'for', 'in', 'on', 'with', 'a', 'an', 'by', 'or', 'after', 'through')
+                     or not re.search(r'\w', words[-1])):
+        words.pop()
+    return re.sub(r'[,;:\-]+$', '', ' '.join(words)).strip()
+
+
+def unknown_span(plan, scanner, text):
+    """(start, end) of the first chain the scanner reads as an unknown name in text, or None."""
+    for off, code, _excerpt in scanner.diagnose(text, plan.snap['fact_ledger']):
+        if code == 'UNKNOWN_NAME':
+            a, b, _t = _chain(plan, text, off)
+            return (a, b) if b > a else None
+    return None
+
+
+def unknown_word(plan, scanner, text):
+    try:
+        span = unknown_span(plan, scanner, text)
+    except Exception:  # noqa: BLE001 - diagnostics only
+        return None
+    return text[span[0]:span[1]] if span else None
+
+
+_DOC_VALIDATOR = []
+
+
+def schema_problems(doc):
+    """document.schema.json errors of an assembled document: [{field, rule, message}] (contract schema, never relaxed)."""
+    from . import rejects
+    if not _DOC_VALIDATOR:
+        from .schemas import Schemas
+        _DOC_VALIDATOR.append(Schemas().validator('document.schema.json'))
+    return rejects.schema_problems(_DOC_VALIDATOR[0], doc)

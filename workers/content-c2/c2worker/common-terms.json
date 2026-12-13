@@ -1,0 +1,18 @@
+{
+ "schema": "cyberdat-c2-common-terms/1",
+ "meaning": "General IT / security terms that are not facts about a case: protocols, operating systems, common tools and products, commands from the owner-approved product notes. A term here never makes a number, date, version, CVE, company, group or other product acceptable. Add only confirmed terms (owner review); one term per entry, written as it is usually written.",
+ "updated_on": "2026-12-13",
+ "terms": [
+  "API", "REST", "HTTP", "HTTPS", "TLS", "SSL", "SSH", "FTP", "SFTP", "SMTP", "IMAP", "POP3", "DNS", "DHCP", "LDAP", "LDAPS",
+  "Kerberos", "NTLM", "SAML", "OAuth", "OpenID Connect", "SSO", "MFA", "VPN", "RDP", "SMB", "NFS", "SNMP", "SQL", "JSON", "XML",
+  "YAML", "HTML", "JavaScript", "CSS", "URL", "IP", "TCP", "UDP", "IPv4", "IPv6", "Wi-Fi", "Bluetooth", "USB", "CPU", "GPU", "RAM",
+  "Windows", "Linux", "macOS", "Unix", "Android", "iOS", "Windows Server",
+  "PowerShell", "Bash", "Command Prompt", "cURL", "Git", "Docker", "Kubernetes", "Nginx", "Apache", "IIS", "Node.js", "Python",
+  "PHP", "Java", "OpenSSL", "Wireshark", "Nmap", "Active Directory", "Group Policy", "Task Scheduler", "Event Viewer",
+  "Registry Editor", "Task Manager", "File Explorer", "Control Panel", "Settings",
+  "XSS", "CSRF", "SSRF", "RCE", "SQL injection", "WAF", "EDR", "SIEM", "IDS", "IPS", "MDM", "IAM", "RBAC", "ACL", "CVSS",
+  "CISA", "KEV", "NVD", "CVE", "CWE", "MITRE", "ATT&CK", "OWASP",
+  "Get-ExchangeServer", "Format-List", "Exchange Management Shell", "Outlook on the web", "Get-Command", "Get-Service",
+  "Get-Process", "Get-HotFix", "Get-WindowsFeature"
+ ]
+}
