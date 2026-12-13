@@ -19,4 +19,6 @@ class Tests(unittest.TestCase):
  def test_spool_consistent_and_outside_private_ancestor(self):
   paths=['ops/content-c2/telegram_sender.py','ops/content-c2/canary_runner.py','ops/content-c2/cyberdat-content-c2-alerts.service','ops/content-c2/cyberdat-content-c2-canary.service','wp-content/plugins/cyberdat-content/includes/c2/guardrails.php']
   for path in paths:self.assertIn(M.ALERT,(R/path).read_text());self.assertNotIn('/var/lib/cyberdat-staging/content-c2/alerts',(R/path).read_text())
+ def test_daily_canary_can_write_only_its_explicit_health_store(self):
+  unit=(R/'ops/content-c2/cyberdat-content-c2-canary.service').read_text();paths=next(l.split('=',1)[1].split() for l in unit.splitlines() if l.startswith('ReadWritePaths='));self.assertIn('/var/lib/cyberdat-staging/content-c2/illustrations',paths);self.assertNotIn('/var/lib/cyberdat-staging',paths);self.assertNotIn('/var/www',paths)
 if __name__=='__main__':unittest.main()
