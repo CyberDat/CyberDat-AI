@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily CyberDat C2 synthetic acceptance
+[Timer]
+OnCalendar=*-*-* 04:13:00 UTC
+RandomizedDelaySec=120
+Persistent=true
+Unit=cyberdat-content-c2-canary.service
+[Install]
+WantedBy=timers.target

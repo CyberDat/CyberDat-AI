@@ -1,0 +1,9 @@
+[Unit]
+Description=Deliver pending CyberDat C2 alerts
+[Timer]
+OnBootSec=60
+OnUnitActiveSec=60
+AccuracySec=5
+Unit=cyberdat-content-c2-alerts.service
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,18 @@
+[Unit]
+Description=CyberDat C2 daily synthetic server path
+After=network-online.target mariadb.service
+Wants=network-online.target
+[Service]
+Type=oneshot
+User=cyberdat-staging
+Group=cyberdat-staging
+ExecStart=/usr/bin/python3 /usr/local/libexec/cyberdat-c2/canary_runner.py
+TimeoutStartSec=120
+UMask=0007
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/cyberdat-staging/content-c2/alerts /var/lib/cyberdat-staging/content-c2/canary
+MemoryMax=256M
+CPUQuota=50%

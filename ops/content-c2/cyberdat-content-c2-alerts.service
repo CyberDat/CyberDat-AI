@@ -1,0 +1,19 @@
+[Unit]
+Description=CyberDat C2 send-only Telegram notifier
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+User=cyberdat-c2-monitor
+Group=cyberdat-c2-monitor
+SupplementaryGroups=cyberdat-staging
+ExecStart=/usr/bin/python3 /usr/local/libexec/cyberdat-c2/telegram_sender.py
+TimeoutStartSec=45
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/cyberdat-staging/content-c2/alerts /var/lib/cyberdat-c2-monitor
+MemoryMax=64M
+CPUQuota=20%

@@ -43,7 +43,11 @@ jobs:
           set -euo pipefail
           find wp-content/plugins/cyberdat-content -path '*/vendor' -prune -o -name '*.php' -print0 | xargs -0 -n 1 php -l
           python tests/content-c2-contract-v31/validate.py
+          python tools/content-c2-contract-resources.py --check
           python tests/content-c2-v31-policy.test.py
+          python tests/content-c2-role-matrix.test.py
+          python tests/content-c2-schema-matrix.test.py
+          python tests/content-c2-telegram.test.py
           php tests/content-c2-image-policy.test.php
           php tests/content-c2-cover.test.php
           php tests/content-c2-cover-glass.test.php
@@ -79,6 +83,8 @@ jobs:
           php tests/content-c2-article-freeze.test.php
           php tests/content-c2-article31-freeze.test.php
           php tests/content-c2-role-submit.test.php
+          php tests/content-c2-guardrails.test.php
+          php tests/content-c2-canary.test.php
           php tests/content-c2-images.test.php
           CDCA_C2_TEST_IMAGE_POLICY=c2-illustrations/2 CDCA_C2_TEST_IMAGE_VARIANTS=4 php tests/content-c2-images.test.php
           php tests/content-c2-image-preview.test.php

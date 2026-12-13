@@ -1,5 +1,5 @@
 {
-  "contract_commit": "f55c32a73cbf7c973913817e03b37b97514948fe",
+  "contract_commit": "3363b7a5d34d79a0183a57846478bafe4429897f",
   "protocol": "2.3",
   "facts_policy": "c2-facts/7",
   "context_revision": "c2-context/2",
@@ -15,7 +15,7 @@
     },
     {
       "path": "attribution-roles.json",
-      "sha256": "1ca9c2ed630b0e88b0c6b7abcd334066f604cab12649719f5be100a9d331967a"
+      "sha256": "883d4c87179f3f14c434b2b076de781f081b8412736f7a7be2c62dc380f702c7"
     },
     {
       "path": "brief.schema.json",
@@ -75,7 +75,7 @@
     },
     {
       "path": "error.schema.json",
-      "sha256": "9d95340b4fc427c85ef093470b33fae80f9a9865299102a22819b95d65dd288c"
+      "sha256": "101110f753fef63276142f034fc006d5e636c572d976687fc804b90882f93568"
     },
     {
       "path": "evidence.schema.json",
@@ -126,6 +126,14 @@
       "sha256": "07161a90783f8a978be4d55334d0077b24a213291aa10a3b94bee1e9bd683e3d"
     },
     {
+      "path": "role-selftest.json",
+      "sha256": "5f3942ce7a39bd9dd99cd975d0817d755eb7cbe9bf35c81d2c3e9681a231ef67"
+    },
+    {
+      "path": "runtime-policy.json",
+      "sha256": "a2b171dc6db9c315f392f5182f2f71c91d5071c38fc3498ee6fd28de851fab77"
+    },
+    {
       "path": "snapshot.schema.json",
       "sha256": "7310960fe88721f7bd6e26fa6128fd827f762aff8bb25c1c9c7516c652169391"
     },
@@ -146,8 +154,12 @@
       "sha256": "6d3e90116e8eec96098fa760a78c92a48a21dafd84889acd4f81275cc7803800"
     },
     {
+      "path": "validate.schema.json",
+      "sha256": "4bf251cce214616c2cb77b4b791dc4a5b38ae4ebeca90f0edea59885e2475267"
+    },
+    {
       "path": "versions.json",
-      "sha256": "2768b5e8821881f6c8c8c2ef3fdf24ecf6bb0c47130e579c4dd6dc874a84aca4"
+      "sha256": "dac9186f5073040fec199e78bd15d86ca0a0135b2859220d1313c985901811b1"
     }
   ],
   "contract_release_id": "c2-v3.1@2026-12-12.3"

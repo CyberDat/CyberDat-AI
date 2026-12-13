@@ -10,9 +10,15 @@ final class CDCA_C2_Schema {
         $autoload=dirname(__DIR__,2).'/vendor/autoload.php';
         CDCA_C2_Error::need(is_file($autoload),'CAPACITY_UNAVAILABLE');require_once $autoload;
         $this->directory=$directory??dirname(__DIR__,2).'/resources/c2';
+        $expectedCount=CDCA_C2_Limits::policy()['protocols'][$this->protocol()]['schema_count'];
+        if($this->protocol()==='2.3'){
+            $manifest=json_decode(file_get_contents($this->directory.'/manifest.json'),true,32,JSON_THROW_ON_ERROR);$expected=[];
+            foreach($manifest['files'] as $entry){if(str_ends_with($entry['path'],'.schema.json')){$expected[]=$entry['path'];$path=$this->directory.'/'.$entry['path'];CDCA_C2_Error::need(is_file($path)&&!is_link($path)&&hash_equals($entry['sha256'],hash_file('sha256',$path)),'CAPACITY_UNAVAILABLE');}}
+            CDCA_C2_Error::need(count($expected)===$expectedCount,'CAPACITY_UNAVAILABLE');
+        }
         $schemas=[];
         foreach(glob($this->directory.'/*.schema.json') as $file){$s=json_decode(file_get_contents($file),false,32,JSON_THROW_ON_ERROR);$schemas[$s->{'$id'}]=$s;$this->ids[basename($file)]=$s->{'$id'};}
-        CDCA_C2_Error::need(count($schemas)===match($this->protocol()){'2.3'=>24,'2.2'=>15,default=>13},'CAPACITY_UNAVAILABLE');
+        CDCA_C2_Error::need(count($schemas)===$expectedCount&&$expectedCount>0,'CAPACITY_UNAVAILABLE');
         $resolver=new class(array_keys($schemas)) extends \Opis\JsonSchema\Resolvers\SchemaResolver {
             public function __construct(private array $known) {}
             public function resolve(\Opis\JsonSchema\Uri $uri) {
@@ -33,7 +39,7 @@ final class CDCA_C2_Schema {
         CDCA_C2_Error::need($ok,'INVALID_SCHEMA');
     }
     public function protocol(): string {return str_ends_with($this->directory,'/v31')?'2.3':(str_ends_with($this->directory,'/v3')?'2.2':'2.1');}
-    public function factsPolicy(): string {return match($this->protocol()){'2.3'=>'c2-facts/7','2.2'=>'c2-facts/6',default=>'c2-facts/5'};}
+    public function factsPolicy(): string {return CDCA_C2_Limits::policy()['protocols'][$this->protocol()]['facts'];}
     public static function article31(): self {return new self(dirname(__DIR__,2).'/resources/c2/v31');}
     public static function article(): self {return new self(dirname(__DIR__,2).'/resources/c2/v3');}
     public function caps(): array {

@@ -6,6 +6,12 @@ defined('ABSPATH') || exit;
 final class CDCA_C2_CLI {
     private function authorize(): void {CDCA_C2_Error::need(defined('WP_CLI')&&WP_CLI&&cdca_stage()&&current_user_can('manage_options'),'WORKER_FORBIDDEN');}
     private function store(string $protocol='2.1'): CDCA_C2_Store {$this->authorize();$c=CDCA_C2_Config::load();CDCA_C2_Error::need($c!==null,'CAPACITY_UNAVAILABLE');$schema=match($protocol){'2.3'=>CDCA_C2_Schema::article31(),'2.2'=>CDCA_C2_Schema::article(),default=>new CDCA_C2_Schema()};return new CDCA_C2_Store($c,$schema,new CDCA_C2_Facts($schema->caps()));}
+    /** Daily synthetic server-side C2 path; no model, real queue change or WordPress post. */
+    public function canary(): void {
+        $s=$this->store('2.3');require_once __DIR__.'/canary.php';
+        try{$result=CDCA_C2_Canary::run($s->db,$s->config);echo json_encode($result,JSON_UNESCAPED_SLASHES),"\n";}
+        catch(Throwable $e){CDCA_C2_Guardrails::alert(0,'CANARY_FAILURE');echo '{"status":"FAIL","code":"CANARY_FAILURE","synthetic":true}',"\n";WP_CLI::halt(1);}
+    }
     /** Adds only C2 metadata tables; existing v1 queue must already be installed. */
     public function install(): void {
         $s=$this->store();global $wpdb;require_once ABSPATH.'wp-admin/includes/upgrade.php';

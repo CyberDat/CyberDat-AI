@@ -9,14 +9,14 @@ final class CDCA_C2_API {
         $id=null;$validated=false;$protocol=$this->store->schema->protocol();$policy=$this->store->schema->factsPolicy();
         try{
             CDCA_C2_Error::need(($transport['tls']??false)===true&&($transport['origin']??'')===$this->store->config->origin(),'WORKER_FORBIDDEN');
-            CDCA_C2_Error::need(($transport['path']??'')==='/wp-json/cyberdat-content/v2/'.$action&&($transport['query']??'')===''&&in_array($action,['claim','heartbeat','complete','fail','status'],true),'WORKER_FORBIDDEN');
+            CDCA_C2_Error::need(($transport['path']??'')==='/wp-json/cyberdat-content/v2/'.$action&&($transport['query']??'')===''&&in_array($action,['claim','heartbeat','complete','fail','status','validate'],true),'WORKER_FORBIDDEN');
             CDCA_C2_Error::need(($transport['method']??'')==='POST','METHOD_NOT_ALLOWED');
             CDCA_C2_Error::need(($transport['basic_user']??'')===$this->store->config->basicUser(),'AUTH_REQUIRED');
             CDCA_C2_Error::need($this->store->config->enabled(),'CAPACITY_UNAVAILABLE');
             $worker=$headers['x-cyberdat-worker-id']??'';$key=$headers['x-cyberdat-key-id']??'';$token=$headers['x-cyberdat-worker-token']??'';
             CDCA_C2_Error::need($worker!==''&&$key!==''&&$token!=='','AUTH_REQUIRED');
             $this->store->chargeAuthenticated($worker,$key,$token);
-            CDCA_C2_Error::need(strlen($raw)<=65000,'REQUEST_TOO_LARGE');
+            CDCA_C2_Error::need(strlen($raw)<=CDCA_C2_Limits::get('request_bytes'),'REQUEST_TOO_LARGE');
             CDCA_C2_Error::need((bool)preg_match('~^application/json(?:;\s*charset=utf-8)?$~iD',$headers['content-type']??'')&&($headers['accept']??'')==='application/json'&&($headers['accept-encoding']??'')==='identity'&&in_array($headers['content-encoding']??'',['','identity'],true),'UNSUPPORTED_MEDIA_TYPE');
             CDCA_C2_Error::need(($headers['x-cyberdat-protocol']??'')===$protocol,'UNSUPPORTED_PROTOCOL');
             $body=CDCA_C2_JSON::decode($raw);CDCA_C2_Error::need($body instanceof stdClass,'INVALID_SCHEMA');
@@ -31,27 +31,36 @@ final class CDCA_C2_API {
             $this->store->schema->validate($action.'.schema.json#/$defs/request',$body);
             $validated=true;
             $answer=$this->store->runAuthenticated($worker,$key,$token,function($k)use($action,$worker,$body,$id,$protocol){$answer=match($action){
-                'claim'=>$this->store->claimV2($worker,$body,$k),'heartbeat'=>$this->store->heartbeatV2($worker,$body),'complete'=>$this->store->completeV2($worker,$body),'fail'=>$this->store->failV2($worker,$body),'status'=>$this->store->statusV2($worker,$k),
+                'claim'=>$this->store->claimV2($worker,$body,$k),'heartbeat'=>$this->store->heartbeatV2($worker,$body),'complete'=>$this->store->completeV2($worker,$body),'validate'=>$this->store->validateV2($worker,$body),'fail'=>$this->store->failV2($worker,$body),'status'=>$this->store->statusV2($worker,$k),
             };
                 if($answer instanceof CDCA_C2_Error){return $answer;}
                 $response=(object)array_merge(['schema'=>'cyberdat-content-'.$action.'-response/'.$protocol,'protocol'=>$protocol,'request_id'=>$id],get_object_vars($answer));
                 $this->store->schema->validate($action.'.schema.json#/$defs/response',$response);
-                CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($response))<=256000,'JOB_TOO_LARGE');return $response;
+                CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($response))<=CDCA_C2_Limits::get('response_bytes'),'JOB_TOO_LARGE');return $response;
             },false);
             // Persist a blocked oversize/stale job, but never a successful lease, before reporting its error.
             if($answer instanceof CDCA_C2_Error){throw $answer;}
             return ['status'=>200,'headers'=>self::headers($protocol,$this->store->imagePolicy),'body'=>$answer];
         }catch(Throwable $e){
+            $systemFault=(!($e instanceof CDCA_C2_Error)&&!($e instanceof CDCA_Error))||($e instanceof CDCA_C2_Error&&$e->getMessage()==='SYSTEM_ERROR');
+            if($systemFault&&$validated&&in_array($action,['complete','validate'],true)&&isset($body->identity)){
+                try{
+                    $reason=$e instanceof CDCA_C2_Error?'CONTRACT_DRIFT':'INTERNAL_ERROR';
+                    // /validate is a true dry-run: it reports the fault but never changes job/attempt/audit.
+                    if($action==='complete'){$this->store->runAuthenticated($worker,$key,$token,fn()=>$this->store->systemFailureV2($worker,$body->identity,$reason),false);CDCA_C2_Guardrails::alert((int)$body->identity->job_id,$reason);}
+                    $e=new CDCA_C2_Error('SYSTEM_ERROR');
+                }catch(Throwable $holdFailure){$e=new CDCA_C2_Error('SYSTEM_ERROR');error_log('CyberDat C2: system-error hold unavailable.');}
+            }
             if($e instanceof CDCA_Error){$code=$e->getMessage()==='worker_rate_limit'?'RATE_LIMITED':'DATABASE_UNAVAILABLE';$e=new CDCA_C2_Error($code);}
             if(!$e instanceof CDCA_C2_Error){$e=new CDCA_C2_Error('INTERNAL_ERROR');}
             if($validated&&$action==='complete'&&$e->http===422){
                 try{$this->store->runAuthenticated($worker,$key,$token,fn()=>$this->store->rejectionV2($worker,$body->identity,$e->getMessage()),false);}catch(Throwable $auditFailure){error_log('CyberDat Content C2: rejection audit unavailable.');}
             }
-            $headers=self::headers($protocol,$this->store->imagePolicy);if($e->retryable){$headers['Retry-After']='60';}if($e->http===405){$headers['Allow']='POST';}
+            $headers=self::headers($protocol,$this->store->imagePolicy);if($e->retryable){$headers['Retry-After']=(string)CDCA_C2_Limits::get('backoff_seconds');}if($e->http===405){$headers['Allow']='POST';}
             if($e->http===426){$headers['X-CyberDat-Supported-Protocols']=$protocol;$headers['X-CyberDat-Supported-Facts-Policies']=$policy;}
-            $body=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-error/'.$protocol,'protocol'=>$protocol,'request_id'=>$id,'error'=>['code'=>$e->getMessage(),'message'=>$e->safeMessage(),'retryable'=>$e->retryable,'retry_after_seconds'=>$e->retryable?60:null]]);
+            $body=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-error/'.$protocol,'protocol'=>$protocol,'request_id'=>$id,'error'=>['code'=>$e->getMessage(),'message'=>$e->safeMessage(),'retryable'=>$e->retryable,'retry_after_seconds'=>$e->retryable?CDCA_C2_Limits::get('backoff_seconds'):null]]);
             if(in_array($protocol,['2.2','2.3'],true)){$body->error->field=$e->field;$body->error->offset=null;}
-            if($protocol==='2.3'&&$action==='complete'&&$e->http===422){$body->error->field=$e->field??'/result/document';if($e->claim!==null){$body->error->claim=$e->claim;}if($e->role!==null){$body->error->role=$e->role;}}
+            if($protocol==='2.3'&&in_array($action,['complete','validate'],true)&&$e->http===422){$body->error->field=$e->field??'/result/document';$body->error->claim=$e->claim;$body->error->role=$e->role;}
             return ['status'=>$e->http,'headers'=>$headers,'body'=>$body];
         }
     }
@@ -74,15 +83,15 @@ function cdca_c2_dispatch($request){
         $error=$e instanceof CDCA_C2_Error?$e:new CDCA_C2_Error('CAPACITY_UNAVAILABLE');$protocol=in_array($protocol??'', ['2.1','2.2','2.3'],true)?$protocol:'2.2';
         $body=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-error/'.$protocol,'protocol'=>$protocol,'request_id'=>null,'error'=>['code'=>$error->getMessage(),'message'=>$error->safeMessage(),'retryable'=>$error->retryable,'retry_after_seconds'=>$error->retryable?60:null]]);
         if(in_array($protocol,['2.2','2.3'],true)){$body->error->field=$e->field;$body->error->offset=null;}
-            if($protocol==='2.3'&&$action==='complete'&&$e->http===422){$body->error->field=$e->field??'/result/document';if($e->claim!==null){$body->error->claim=$e->claim;}if($e->role!==null){$body->error->role=$e->role;}}
-        $out=['status'=>$error->http,'headers'=>CDCA_C2_API::headers($protocol)+($error->retryable?['Retry-After'=>'60']:[]),'body'=>$body];
+
+        $out=['status'=>$error->http,'headers'=>CDCA_C2_API::headers($protocol)+($error->retryable?['Retry-After'=>(string)CDCA_C2_Limits::get('backoff_seconds')]:[]),'body'=>$body];
     }
     return new WP_REST_Response($out['body'],$out['status'],$out['headers']);
 }
 function cdca_c2_routes(): void {
     foreach(['prepare','commit','status'] as $action){register_rest_route('cyberdat-content/v2','/illustrations/'.$action,['methods'=>'POST','permission_callback'=>'__return_true','callback'=>'cdca_c2_dispatch']);}
     register_rest_route('cyberdat-content/v2','/illustrations/blob/(?P<batch>[a-f0-9-]{36})/(?P<variant>[a-f0-9-]{36})/(?P<rendition>hero|social)',['methods'=>'PUT','permission_callback'=>'__return_true','callback'=>'cdca_c2_dispatch']);
-    foreach(['claim','heartbeat','complete','fail','status'] as $action){register_rest_route('cyberdat-content/v2','/'.$action,['methods'=>'POST','permission_callback'=>'__return_true','callback'=>'cdca_c2_dispatch']);}
+    foreach(['claim','heartbeat','complete','fail','status','validate'] as $action){register_rest_route('cyberdat-content/v2','/'.$action,['methods'=>'POST','permission_callback'=>'__return_true','callback'=>'cdca_c2_dispatch']);}
 }
 function cdca_c2_pre_dispatch($result,$server,$request){
     if($result!==null){return $result;}

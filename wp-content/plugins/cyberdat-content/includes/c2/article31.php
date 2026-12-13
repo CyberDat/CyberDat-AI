@@ -22,16 +22,16 @@ final class CDCA_C2_Article31 {
         $tail=trim(implode('',array_slice($cs,$a)));if($tail!==''){$parts[]=$tail;}return $parts;
     }
     public static function contextAllowed(string $field,string $claim,?string $contextField=null): bool {
-        if(in_array($claim,['affected_versions','fix','workaround','impact','exploitation','cve_identity','cwe_identity','attack_mechanism'],true)){return false;}
-        if($field==='/about_product'){return $claim==='product_context'&&in_array($contextField,[null,'about','why_it_matters','how_fixes_work'],true);}
-        if(str_starts_with($field,'/how_to_check/')){return $claim==='how_to_check'&&in_array($contextField,[null,'check_version','check_exposure','after_patching'],true);}
-        foreach(['/headline_hook','/dek','/tldr/','/key_facts/product','/why_it_matters/','/what_happened/','/cover/'] as $prefix){if(str_starts_with($field,$prefix)){return $claim==='product_context'&&in_array($contextField,[null,'about','why_it_matters','how_fixes_work'],true);}}return false;
+        return self::roleAllowed('cyberdat_context',$field,$claim,$contextField);
     }
     public static function roleAllowed(string $role,string $field,string $claim,?string $contextField=null,?string $kind=null): bool {
-        if($role==='cyberdat_context'){return !in_array($kind,['version','cve','cwe'],true)&&self::contextAllowed($field,$claim,$contextField);}
         static $policy=null;
         if($policy===null){$root=dirname(__DIR__,2).'/resources/c2/v31/';$manifest=json_decode(file_get_contents($root.'manifest.json'),true,32,JSON_THROW_ON_ERROR);$expected=null;foreach($manifest['files'] as $entry){if($entry['path']==='attribution-roles.json'){$expected=$entry['sha256'];break;}}
-            self::need(is_string($expected)&&is_file($root.'attribution-roles.json')&&hash_equals($expected,hash_file('sha256',$root.'attribution-roles.json')),'CAPACITY_UNAVAILABLE');$policy=json_decode(file_get_contents($root.'attribution-roles.json'),true,32,JSON_THROW_ON_ERROR);self::need(($policy['revision']??'')==='c2-attribution-roles/1','CAPACITY_UNAVAILABLE');}
+            self::need(is_string($expected)&&is_file($root.'attribution-roles.json')&&hash_equals($expected,hash_file('sha256',$root.'attribution-roles.json')),'CAPACITY_UNAVAILABLE');$policy=json_decode(file_get_contents($root.'attribution-roles.json'),true,32,JSON_THROW_ON_ERROR);self::need(($policy['revision']??'')==='c2-attribution-roles/2','CAPACITY_UNAVAILABLE');}
+        if($role==='cyberdat_context'){
+            $c=$policy['context'];if(in_array($kind,$c['forbidden_fact_kinds'],true)||!in_array($claim,$c['claims'],true)){return false;}
+            if(in_array($field,$c['exact_fields'],true)){return true;}foreach($c['field_prefixes'] as $prefix){if(str_starts_with($field,$prefix)){return true;}}return false;
+        }
         return in_array($role,$policy['claims'][$claim]??[],true);
     }
     private static function subset(array $a,array $b): bool {return !array_diff($a,$b);}
