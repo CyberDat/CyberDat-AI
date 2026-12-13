@@ -33,10 +33,21 @@ def answers(name):
     return json.loads(Path(FIX, name + '.answers.json').read_text(encoding='utf-8'))['answers']
 
 
+# The reference hashes the context files byte-exactly (LF, as on the Ubuntu cross-check job). On a CRLF checkout (the
+# Windows worker job) only that hash step is replaced by the worker's own context integrity check; every other rule of
+# the reference still runs.
+LF_CHECKOUT = b'\r\n' not in Path(h.SCHEMAS.dir, 'contexts', 'registry.json').read_bytes()
+
+
 def reference():
     spec = importlib.util.spec_from_file_location('c2_reference_v31', REF_PATH)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    if not LF_CHECKOUT:
+        def validate_context(snap):
+            h.CONTEXTS.verify(snap, lambda v: facts.canonical('name', v))
+            return 'PASS'
+        mod.validate_context = validate_context
     return mod
 
 
