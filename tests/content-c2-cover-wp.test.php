@@ -81,6 +81,20 @@ try{
  $wpdb->update($wpdb->posts,['post_status'=>'publish'],['ID'=>$post]);clean_post_cache($post);$publicFile=cdca_cover_public_file($post,'social');viCheck('published-approved-cover-is-social-1200x630',getimagesize($publicFile['path'])[0]===1200&&getimagesize($publicFile['path'])[1]===630);
  $manifest=$covers.'/cover-41.json';$savedCover=json_decode(file_get_contents($manifest),true);$pendingCover=$savedCover;$pendingCover['status']='needs_review';file_put_contents($manifest,json_encode($pendingCover));viDeny('unapproved-cover-never-public',fn()=>cdca_cover_public_file($post,'social'));file_put_contents($manifest,json_encode($savedCover));$wpdb->update($wpdb->posts,['post_status'=>'draft'],['ID'=>$post]);clean_post_cache($post);
 
+ // Full integration: reserve and publish the real sanitized/selected/approved cover, not a stand-in.
+ if(!defined('WP_CLI')){define('WP_CLI',true);}require $plugin.'/includes/publication.php';cdca_publication_hooks();
+ $wpdb->query(CDCA_Publications::schema($store->p,$wpdb->get_charset_collate()));update_option('cdca_publication_enabled',true);
+ $GLOBALS['cdca_publication_test_root']=$covers;
+ $j=$store->read(41);$store->transition(41,'in_review',(int)$j['revision'],'user:'.$admin);
+ $clock=time()-86400;$store->clock=static function()use(&$clock){return $clock;};
+ $j=$store->read(41);$store->transition(41,'approved',(int)$j['revision'],'user:'.$admin);
+ $publications=new CDCA_Publications($store);$reservation=$publications->read(41);
+ viCheck('real-approved-cover-freezes-before-state-change',$reservation['status']==='scheduled'&&$store->read(41)['status']==='approved');
+ $pinned=$publications->payload($reservation);viCheck('real-cover-hashes-pinned',$pinned['assets']['hero']['sha256']===$savedCover['outputs']['hero']['sha256']&&$pinned['assets']['social']['sha256']===$savedCover['outputs']['social']['sha256']);
+ $clock=(int)$reservation['scheduled_at']+1;$tick=$publications->tick();
+ viCheck('real-cover-publishes-without-worker',isset($tick['published'][41])&&$tick['errors']===[]);
+ $published=(int)$tick['published'][41];viCheck('old-preview-stays-private-after-real-publication',get_post_status($post)==='draft'&&get_post_status($published)==='publish'&&$published!==$post);
+ viCheck('published-real-cover-featured-route',str_contains(wp_get_attachment_url(get_post_thumbnail_id($published)),'action=cdca_publication_image'));
  viCheck('no-outbound-http',$network===0);
  echo json_encode(['status'=>'PASS','pass'=>count($checks),'total'=>count($checks),'checks'=>$checks],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),"\n";
 }finally{

@@ -64,7 +64,7 @@ KEY due (status,scheduled_at)
     public function approved(int $job, string $actor): void {
         cdca_need(self::enabled() && current_user_can('manage_options') && current_user_can('publish_posts') && $actor === 'user:'.get_current_user_id(), 'publication_owner_required');
         $s = $this->store; $j = $s->read($job, true);
-        cdca_need($j['status'] === 'approved' && !(int)$j['is_test'], 'publication_not_approved');
+        cdca_need($j['status'] === 'in_review' && !(int)$j['is_test'], 'publication_not_reviewable');
         $saved = $s->db->get_row($s->db->prepare("SELECT * FROM {$s->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 1 FOR UPDATE", $job), ARRAY_A);
         cdca_need($saved && !(int)$saved['is_mock'], 'publication_real_draft_required');
         $doc = json_decode($saved['document'], true); $quality = json_decode($saved['quality'], true);
