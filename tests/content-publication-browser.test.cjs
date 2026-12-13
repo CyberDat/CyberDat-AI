@@ -42,6 +42,8 @@ const {chromium, firefox, webkit} = require(process.env.PLAYWRIGHT_MODULE || './
             await radio.check();assert.equal(await radio.isChecked(),true);
             const template=page.locator('select[name=cover_template]').first();
             await template.selectOption('plain');assert.equal(await template.inputValue(),'plain');
+            assert.ok(await page.getByText('Queue for generation sends work to the worker;', {exact:false}).count());
+            assert.equal(await page.locator('select[name=status] option[value=queued]').textContent(),'Queue for generation (worker)');
             const decision=page.locator('select[name=status]');assert.equal(await decision.inputValue(),'');assert.equal(await decision.getAttribute('required'),'');await decision.selectOption('approved');assert.equal(await decision.inputValue(),'approved');await decision.selectOption('');
             await page.screenshot({path:path.join(out,`editor-${name}-${width}.png`),fullPage:true});
           }

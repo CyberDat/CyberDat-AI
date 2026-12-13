@@ -42,13 +42,14 @@ function cdca_publication_schedule(array $rows, array $available): void {
         try { $p=(new CDCA_Publications(new CDCA_Store()))->payload($row);$title=$p['document']['headline_hook']; }
         catch (Throwable $e) { $p=null;$title='Stored article unavailable'; }
         echo '<article class="cdca-publication-card" draggable="'.($row['status']==='scheduled'?'true':'false').'" data-job="'.esc_attr($row['job_id']).'"><h2>'.esc_html($title).'</h2><p>#'.esc_html($row['job_id']).' · '.esc_html($row['status']).' · <strong>'.esc_html(CDCA_Publication_Policy::label((int)$row['scheduled_at'])).'</strong></p>';
+        if (!empty($p['staging_test_only'])) { echo '<p role="note"><strong>STAGING TEST · Release blocked</strong><br>Do not migrate to production. Reservation retained until the owner removes it.</p>'; }
         if ($row['last_error']) { echo '<p role="alert">'.esc_html($row['last_error']).' — publication stopped; review required.</p>'; }
         if ($row['status']==='scheduled') {
             cdca_publication_form_start($row,'move');
             echo '<label>Move to a free slot<select name="slot" required aria-label="Move article '.esc_attr($row['job_id']).'">';
             foreach ($available as $stamp) { echo '<option value="'.esc_attr($stamp).'">'.esc_html(CDCA_Publication_Policy::label($stamp)).'</option>'; }
             echo '</select></label><button class="button">Move</button></form>';
-            if ($p && CDCA_Publication_Policy::urgent($p['document'],$p['snapshot'])) {
+            if ($p && empty($p['staging_test_only']) && CDCA_Publication_Policy::urgent($p['document'],$p['snapshot'])) {
                 cdca_publication_form_start($row,'now');
                 echo '<label><input type="checkbox" name="confirm_now" value="1" required> I confirm immediate publication of this urgent article</label><button class="button">Publish now</button></form>';
             }

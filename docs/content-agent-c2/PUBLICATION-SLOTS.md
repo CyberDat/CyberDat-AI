@@ -56,3 +56,11 @@ Tests use isolated WordPress/SQL, blocked network, synthetic documents and an in
 - Autonomous due publication, repeat/idempotence, urgent confirmation, nonurgent refusal; changed payload/version/cover and post-write failure; disabled runner.
 - Existing C2 preview/editor/illustration/store/v1 regressions.
 - Chromium/Firefox/WebKit at 390 and 1280 px: schedule, drag form, mobile selector, confirmation, background selection, template selection, human decision; no overflow, JS errors or external requests. Screenshots are CI artifacts.
+
+## Owner-authorized staging slot checks
+
+`approveForSlotTest(job, revision, version, document_hash, actor)` is an owner-only WP-CLI operator method, available only on staging while autonomous publication is disabled. It delegates to the existing editorial transition under the publication lock and pins the explicitly approved saved version and hash. It does not briefly enable publication, bypass cover/evidence validation, create a version, or reset attempts. The approval is recorded at the actual decision time.
+
+The hashed frozen publication payload contains `staging_test_only: true`. Timed and urgent publication refuse this marker even if the global publication switch is subsequently enabled. Cancellation/reapproval preserves the marker. The schedule shows **STAGING TEST · Release blocked**, omits Publish now, and permits moving/cancelling the reservation. These test jobs, versions, preview posts and assets must not be migrated to production. Real reservations stay in place until the owner's separate cancellation instruction; cancellation acceptance uses isolated synthetic data. This mechanism is distinct from mock/is_test generation jobs.
+
+The editorial selector explicitly distinguishes **Queue for generation (worker)** from **Approve article & reserve next free slot** (or **Approve article (publication paused)**). A visible hint explains that a generation queue action does not approve an article and cover approval confirms only the image. Blank selection remains the required default.

@@ -61,8 +61,12 @@ function cdca_admin_draft_version($store,$job_id,$version,$open=false){
 }
 function cdca_admin_decision_select($status){
  echo '<label>Human decision <select name="status" required><option value="" selected>— Select a decision —</option>';
- foreach(cdca_statuses() as $key=>$label){if(cdca_transition($status,$key)){echo '<option value="'.esc_attr($key).'">'.esc_html($key==='approved'&&class_exists('CDCA_Publications',false)&&CDCA_Publications::enabled()?'Approve & schedule next free slot':$label).'</option>';}}
- echo '</select></label>';
+ foreach(cdca_statuses() as $key=>$label){if(cdca_transition($status,$key)){
+  if($key==='queued'){$label='Queue for generation (worker)';}
+  if($key==='approved'){$label=class_exists('CDCA_Publications',false)&&CDCA_Publications::enabled()?'Approve article & reserve next free slot':'Approve article (publication paused)';}
+  echo '<option value="'.esc_attr($key).'">'.esc_html($label).'</option>';
+ }}
+ echo '</select></label><p class="description">Queue for generation sends work to the worker; it does not approve an article. Review the saved draft, then approve the article. Approving a cover confirms the image only.</p>';
 }
 function cdca_admin_can_view(){return current_user_can('manage_options')||(function_exists('cdca_preview_can_edit')&&cdca_preview_can_edit());}
 function cdca_admin_hooks(){

@@ -172,6 +172,34 @@ try {
  for($i=100;$i<151;$i++){$history['job_id']=$i;$wpdb->insert($svc->table(),$history);}
  $_GET['publication_page']=2;ob_start();cdca_publication_page();$secondPage=ob_get_clean();unset($_GET['publication_page']);
  previewCheck('schedule-pagination-keeps-history-accessible',str_contains($secondPage,'Page 2 of 2')&&str_contains($secondPage,'#150')&&str_contains($secondPage,'Previous'));
+
+ // Owner-authorized staging reservations never become releasable publications.
+ update_option('cdca_publication_enabled',false);
+ publicationFixture(32);$v=$wpdb->get_row("SELECT version,document_hash FROM {$store->p}versions WHERE job_id=32",ARRAY_A);
+ previewCheck('test-approval-pins-version',previewError('publication_version_changed',fn()=>$svc->approveForSlotTest(32,2,2,$v['document_hash'],$actor))&&$svc->read(32)===null&&$store->read(32)['status']==='in_review');
+ wp_set_current_user($editor);
+ previewCheck('test-approval-owner-only',previewError('publication_slot_test_forbidden',fn()=>$svc->approveForSlotTest(32,2,1,$v['document_hash'],'user:'.$editor)));
+ wp_set_current_user($admin);$postsBefore=(int)$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts}");
+ $svc->approveForSlotTest(32,2,1,$v['document_hash'],$actor);$test=$svc->read(32);
+ previewCheck('test-reserved-with-release-off',!CDCA_Publications::enabled()&&$test['status']==='scheduled'&&$store->read(32)['status']==='approved'&&$svc->payload($test)['staging_test_only']===true);
+ previewCheck('test-approval-creates-no-post',(int)$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts}")===$postsBefore);
+ ob_start();cdca_publication_schedule([$test],[]);$heldHtml=ob_get_clean();
+ previewCheck('test-badge-no-publish-button',str_contains($heldHtml,'STAGING TEST')&&str_contains($heldHtml,'Release blocked')&&!str_contains($heldHtml,'Publish now'));
+ ob_start();cdca_admin_decision_select('in_review');$decision=ob_get_clean();
+ previewCheck('generation-and-approval-distinct',str_contains($decision,'Queue for generation (worker)')&&str_contains($decision,'Approve article (publication paused)')&&str_contains($decision,'does not approve an article'));
+ $future=CDCA_Publication_Policy::calendar($clock,CDCA_Publications::slots());$destination=$future[5];
+ $svc->move(32,(int)$test['revision'],$destination);$test=$svc->read(32);
+ previewCheck('held-reservation-moves-while-off',(int)$test['slot_utc']===$destination&&!CDCA_Publications::enabled());
+ update_option('cdca_publication_enabled',true);
+ previewCheck('test-no-urgent-release',previewError('publication_test_only',fn()=>$svc->publish(32,(int)$test['revision'],true)));
+ previewCheck('test-approval-requires-release-off',previewError('publication_slot_test_forbidden',fn()=>$svc->approveForSlotTest(32,3,1,$v['document_hash'],$actor)));
+ $clock=$destination+1;$tick=$svc->tick();
+ previewCheck('test-no-timed-release-or-error',!isset($tick['published'][32])&&!isset($tick['errors'][32])&&$svc->read(32)['status']==='scheduled'&&(int)$svc->read(32)['post_id']===0);
+ $svc->cancel(32,(int)$svc->read(32)['revision']);
+ previewCheck('test-cancellation-frees-reservation',$svc->read(32)['slot_utc']===null&&$store->read(32)['status']==='in_review');
+ $store->transition(32,'approved',(int)$store->read(32)['revision'],$actor);
+ previewCheck('test-marker-survives-reapproval',$svc->payload($svc->read(32))['staging_test_only']===true);
+ update_option('cdca_publication_enabled',false);
  foreach(['schema','facts','config','snapshot','input','result','api'] as $m){require_once $plugin.'/includes/c2/'.$m.'.php';}
  $config=new CDCA_C2_Config(['enabled'=>true,'origin'=>'https://staging.cyberdat.eu','basic_user'=>'synthetic-worker-basic','lease_secret'=>str_repeat('0',64),'models'=>array_map(static fn($v)=>(array)$v,$cycle->claim_response->job->input->generation->allowed_models)]);
  $c2=new CDCA_C2_Store($config,new CDCA_C2_Schema(),new CDCA_C2_Facts((new CDCA_C2_Schema())->caps()));$token=hash('sha256','synthetic-publication-worker');$key='00000000-0000-4000-8000-000000000001';$c2->operatorIssue('publication-worker',$key,hash('sha256',$token),'synthetic-test');
