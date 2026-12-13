@@ -317,6 +317,18 @@ class CDCA_C2_Store extends CDCA_Store {
             $this->tx(function()use($row){$id=(int)$row['id'];$j=$this->read($id,true);if($j['status']!=='system_error'){return;}$this->update('c2_jobs',['blocked'=>'INPUT_CHANGED'],['job_id'=>$id]);$this->write($id,['last_error'=>'c2_needs_human_review','updated'=>$this->now()]);$this->event($id,'c2_system_error_evidence_changed','system_error','system_error','system');});
         }}
     }
+    /** Image infrastructure is a phase error; an already accepted text/version is immutable. */
+    public function imageInfrastructureFailureV2(string $worker,string $key,?array $context,string $reason): void {
+        if($context===null){return;}$id=(int)$context['job_id'];$j=$this->read($id,true);
+        $v=$this->row($this->db->prepare("SELECT version,quality FROM {$this->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 1 FOR UPDATE",$id));$q=$v?json_decode($v['quality'],true):[];
+        CDCA_C2_Error::need(in_array($j['status'],['draft_ready','in_review'],true)&&$v&&(int)$v['version']===(int)$context['draft_version']&&($q['worker_id']??null)===$worker&&($q['key_id']??null)===$key,'WORKER_FORBIDDEN');
+        $reason=in_array($reason,['IMAGE_STORAGE_UNAVAILABLE','IMAGE_SANITIZER_UNAVAILABLE'],true)?$reason:'IMAGE_STORAGE_UNAVAILABLE';$code='image_system_error:'.$reason;
+        if($j['last_error']!==$code){$this->write($id,['last_error'=>$code]);$this->event($id,'c2_image_system_error',$j['status'],$j['status'],'system:'.$reason);}
+    }
+    public function imageInfrastructureRecoveredV2(string $worker,string $key,?array $context): void {
+        if($context===null){return;}$id=(int)$context['job_id'];$j=$this->read($id,true);
+        if(str_starts_with($j['last_error'],'image_system_error:')){$this->write($id,['last_error'=>'']);$this->event($id,'c2_image_system_recovered',$j['status'],$j['status'],$worker);}
+    }
     public function rejectionV2(string $worker,stdClass $identity,string $code): void {
         // Called only with a schema-valid identity and a closed 422 error code; no rejected body here.
         $error=new CDCA_C2_Error($code);CDCA_C2_Error::need($error->http===422,'INVALID_SCHEMA');

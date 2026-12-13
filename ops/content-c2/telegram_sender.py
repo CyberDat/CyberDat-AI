@@ -2,7 +2,7 @@
 """Send-only C2 notifier. Credentials are read exclusively from the fixed protected file."""
 import datetime, hashlib, json, os, pathlib, re, ssl, stat, sys, time, urllib.error, urllib.request
 SECRET=pathlib.Path('/etc/cyberdat/c2-telegram.env')
-SPOOL=pathlib.Path('/var/lib/cyberdat-staging/content-c2/alerts')
+SPOOL=pathlib.Path('/var/lib/cyberdat-c2-alerts')
 STATE=pathlib.Path('/var/lib/cyberdat-c2-monitor/telegram-state.json')
 def credentials(path=SECRET):
     info=path.lstat()
@@ -46,7 +46,9 @@ def main():
     try:state=json.loads(STATE.read_text())
     except (OSError,ValueError):state={'hour':hour,'sent':0}
     if state.get('hour')!=hour:state={'hour':hour,'sent':0}
-    if not SPOOL.is_dir():print('C2 Telegram: no pending alerts.');return 0
+    try:spool_ready=SPOOL.is_dir() and os.access(SPOOL,os.R_OK|os.W_OK|os.X_OK)
+    except OSError:spool_ready=False
+    if not spool_ready:print('C2 Telegram: alert spool unavailable.');return 1
     done=0;pending=0
     for path in sorted(SPOOL.glob('*.json')):
         try:

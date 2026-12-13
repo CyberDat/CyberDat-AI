@@ -6,6 +6,11 @@ defined('ABSPATH') || exit;
 final class CDCA_C2_CLI {
     private function authorize(): void {CDCA_C2_Error::need(defined('WP_CLI')&&WP_CLI&&cdca_stage()&&current_user_can('manage_options'),'WORKER_FORBIDDEN');}
     private function store(string $protocol='2.1'): CDCA_C2_Store {$this->authorize();$c=CDCA_C2_Config::load();CDCA_C2_Error::need($c!==null,'CAPACITY_UNAVAILABLE');$schema=match($protocol){'2.3'=>CDCA_C2_Schema::article31(),'2.2'=>CDCA_C2_Schema::article(),default=>new CDCA_C2_Schema()};return new CDCA_C2_Store($c,$schema,new CDCA_C2_Facts($schema->caps()));}
+    /** Run as the staging service UID; installation also repeats under real FastCGI route INI. */
+    public function imagehealth(): void {
+        $this->authorize();try{echo json_encode(CDCA_C2_Image_Health::check()),"\n";}
+        catch(Throwable $e){WP_CLI::log(json_encode(['status'=>'FAIL','code'=>$e instanceof CDCA_C2_Image_Infrastructure?$e->getMessage():'IMAGE_HEALTH_FAILED']));WP_CLI::halt(1);}
+    }
     /** Daily synthetic server-side C2 path; no model, real queue change or WordPress post. */
     public function canary(): void {
         $s=$this->store('2.3');require_once __DIR__.'/canary.php';

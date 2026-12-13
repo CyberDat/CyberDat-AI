@@ -2,10 +2,12 @@
 declare(strict_types=1);
 defined('ABSPATH') || exit;
 require_once __DIR__.'/image.php';
+require_once __DIR__.'/image-health.php';
 /** Durable private manifests. All callers lock the existing job row before this filesystem lock. */
 final class CDCA_C2_Images {
     private $space;
     public bool $idempotent=false;
+    public ?array $infrastructureContext=null;
     public function __construct(public readonly CDCA_Store $store,public readonly string $root,?callable $space=null,private int $globalLimit=2147483648,private int $versionLimit=33554432) {
         $fixture=defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&PHP_SAPI==='cli';
         CDCA_C2_Error::need($fixture||$root==='/var/lib/cyberdat-staging/content-c2/illustrations','CAPACITY_UNAVAILABLE');
@@ -29,7 +31,7 @@ final class CDCA_C2_Images {
         $j=$this->store->read($job,true);CDCA_C2_Error::need(in_array($j['status'],['draft_ready','in_review'],true)&&!(int)$j['is_test'],'DRAFT_NOT_READY');
         $v=$this->store->db->get_row($this->store->db->prepare("SELECT * FROM {$this->store->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 1 FOR UPDATE",$job),ARRAY_A);
         CDCA_C2_Error::need($v&&(int)$v['version']===$version&&hash_equals($v['document_hash'],$hash),'INPUT_CHANGED');$doc=json_decode($v['document'],true);$q=json_decode($v['quality'],true);CDCA_C2_Error::need(($doc['schema']??'')==='cyberdat-content-document/4'&&hash_equals($v['document_hash'],CDCA_C2_JSON::hash(CDCA_C2_JSON::object($doc)))&&($q['server_checks']['facts_valid']??null)===true,'DRAFT_NOT_READY');
-        if($worker!==null){CDCA_C2_Error::need(($q['worker_id']??null)===$worker&&($q['key_id']??null)===$key,'WORKER_FORBIDDEN');}return [$j,$v];
+        if($worker!==null){CDCA_C2_Error::need(($q['worker_id']??null)===$worker&&($q['key_id']??null)===$key,'WORKER_FORBIDDEN');}$this->infrastructureContext=['job_id'=>$job,'draft_version'=>$version];return [$j,$v];
     }
     private function quota(int $reserve,int $job,int $version): void {
         $total=0;$own=0;foreach(new DirectoryIterator($this->root) as $f){if($f->isDot()){continue;}CDCA_C2_Error::need(!$f->isLink()&&$f->isFile(),'IMAGE_STORAGE_CAPACITY');$n=$f->getSize();$total+=$n;if(str_starts_with($f->getFilename(),'j'.$job.'v'.$version.'-')){$own+=$n;}}
@@ -40,6 +42,7 @@ final class CDCA_C2_Images {
     }
     public function prepare(string $worker,string $key,stdClass $request): stdClass {
         CDCA_C2_Error::need(($request->policy??'c2-illustrations/1')===$this->policy(),'UNSUPPORTED_PROTOCOL');$this->target($request->job_id,$request->draft_version,$request->document_sha256,$worker,$key);
+        CDCA_C2_Image_Health::check($this->root);
         return $this->locked(function()use($worker,$key,$request){$this->rate($worker,'prepare');$variants=[];foreach($request->variants as $v){CDCA_C2_Error::need(!isset($variants[$v->variant_id]),'INVALID_SCHEMA');$variants[$v->variant_id]=$v;}
             $input=CDCA_C2_JSON::hash(CDCA_C2_JSON::object(['job_id'=>$request->job_id,'draft_version'=>$request->draft_version,'document_sha256'=>$request->document_sha256,'variants'=>$request->variants]+($this->policy()==='c2-illustrations/1'?[]:['policy'=>$this->policy()])));$found=null;$count=0;
             foreach(glob($this->root.'/batch-*.json') as $path){$b=$this->read($path);if($b['job']===$request->job_id&&$b['version']===$request->draft_version){++$count;if($b['worker']===$worker&&$b['idempotency_key']===$request->idempotency_key){CDCA_C2_Error::need($b['key']===$key&&hash_equals($b['input_hash'],$input),'IDEMPOTENCY_CONFLICT');$found=$b;}}}

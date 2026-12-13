@@ -14,6 +14,6 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths=/var/lib/cyberdat-staging/content-c2/alerts /var/lib/cyberdat-c2-monitor
+ReadWritePaths=/var/lib/cyberdat-c2-alerts /var/lib/cyberdat-c2-monitor
 MemoryMax=64M
 CPUQuota=20%

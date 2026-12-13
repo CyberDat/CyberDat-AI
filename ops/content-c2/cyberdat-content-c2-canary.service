@@ -13,6 +13,6 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths=/var/lib/cyberdat-staging/content-c2/alerts /var/lib/cyberdat-staging/content-c2/canary
+ReadWritePaths=/var/lib/cyberdat-c2-alerts /var/lib/cyberdat-staging/content-c2/canary
 MemoryMax=256M
 CPUQuota=50%

@@ -22,7 +22,7 @@ final class CDCA_C2_Guardrails {
     }
     public static function alert(int $id,string $code): void {
         $event=['job_id'=>$id,'code'=>$code,'build'=>self::build(),'at'=>gmdate('Y-m-d\TH:i:s\Z')];
-        $root='/var/lib/cyberdat-staging/content-c2/alerts';
+        $root='/var/lib/cyberdat-c2-alerts';
         if(defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&PHP_SAPI==='cli'&&!($code==='CANARY_FAILURE'&&defined('WP_CLI')&&WP_CLI)){return;}
         if(!is_dir($root)||is_link($root)){error_log('CyberDat C2: alert spool unavailable.');return;}
         $key=hash('sha256',$id.':'.$code.':'.self::build().':'.gmdate('Y-m-d'));$file=$root.'/'.$key.'.json';

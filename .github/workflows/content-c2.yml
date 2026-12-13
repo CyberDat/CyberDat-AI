@@ -49,6 +49,8 @@ jobs:
           python tests/content-c2-schema-matrix.test.py
           python tests/content-c2-telegram.test.py
           php tests/content-c2-image-policy.test.php
+          php tests/content-c2-image-health.test.php
+          python tests/content-c2-image-runtime.test.py
           php tests/content-c2-cover.test.php
           php tests/content-c2-cover-glass.test.php
           python tests/content-c2-article-v3.test.py
@@ -86,6 +88,7 @@ jobs:
           php tests/content-c2-guardrails.test.php
           php tests/content-c2-canary.test.php
           php tests/content-c2-images.test.php
+          php tests/content-c2-images-health.test.php
           CDCA_C2_TEST_IMAGE_POLICY=c2-illustrations/2 CDCA_C2_TEST_IMAGE_VARIANTS=4 php tests/content-c2-images.test.php
           php tests/content-c2-image-preview.test.php
           CDCA_COVER_UI_DIR=/tmp/c2-cover-ui php tests/content-c2-cover-wp.test.php

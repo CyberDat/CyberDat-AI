@@ -6,6 +6,7 @@ final class CDCA_C2_Canary {
     public const TABLES=['jobs','versions','events','agents','c2_workers','c2_keys','c2_control','c2_jobs','c2_snapshots','c2_attempts','c2_receipts'];
     public static function run($db,CDCA_C2_Config $config,?int $now=null): array {
         CDCA_C2_Error::need(PHP_SAPI==='cli'&&((defined('WP_CLI')&&WP_CLI)||(defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST)),'WORKER_FORBIDDEN');
+        if(!defined('CDCA_C2_ISOLATED_TEST')){require_once __DIR__.'/image-health.php';CDCA_C2_Image_Health::check();}
         if(!defined('CDCA_C2_ISOLATED_TEST')){define('CDCA_C2_ISOLATED_TEST',true);}
         $now??=time();$prefix=$db->prefix.'cdca_canary_';CDCA_C2_Error::need((bool)preg_match('/^[a-zA-Z0-9_]+_cdca_canary_$/D',$prefix),'WORKER_FORBIDDEN');
         $lock='cdca_canary_'.substr(hash('sha256',$prefix),0,32);CDCA_C2_Error::need((int)$db->get_var($db->prepare('SELECT GET_LOCK(%s,0)',$lock))===1,'CAPACITY_UNAVAILABLE');

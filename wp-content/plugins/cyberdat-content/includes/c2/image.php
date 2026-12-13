@@ -23,8 +23,8 @@ final class CDCA_C2_Image {
         $limit=self::limit($policy);
         CDCA_C2_Error::need(strlen($data)>0&&strlen($data)<=$limit&&strlen($data)===$meta->bytes,'IMAGE_SIZE');CDCA_C2_Error::need(hash_equals($meta->sha256,hash('sha256',$data)),'IMAGE_HASH');[$mime]=self::container($data,false,$limit);CDCA_C2_Error::need($mime===$meta->mime,'IMAGE_MIME');
         $info=@getimagesizefromstring($data);CDCA_C2_Error::need($info&&$info[0]===$meta->width&&$info[1]===$meta->height&&in_array([$info[0],$info[1]],array_map(static fn($v)=>[$v['width'],$v['height']],CDCA_C2_Limits::policy()['renditions']),true),'IMAGE_DIMENSIONS');
-        CDCA_C2_Error::need($php==='/usr/bin/php'&&is_file($php)&&is_executable($php),'CAPACITY_UNAVAILABLE');
-        $process=proc_open([$php,'-d','memory_limit=128M','-d','max_execution_time=5',__DIR__.'/image-codec.php','c2-pixels',$mime,(string)$limit],[0=>['pipe','r'],1=>['pipe','w'],2=>['file','/dev/null','w']],$pipes,null,[]);CDCA_C2_Error::need(is_resource($process),'CAPACITY_UNAVAILABLE');$deadline=microtime(true)+5;$sent=0;$output='';$exit=null;
+        if($php!=='/usr/bin/php'||!@is_file($php)||!@is_executable($php)||!function_exists('proc_open')){throw new CDCA_C2_Image_Infrastructure('IMAGE_SANITIZER_UNAVAILABLE');}
+        $process=@proc_open([$php,'-d','memory_limit=128M','-d','max_execution_time=5',__DIR__.'/image-codec.php','c2-pixels',$mime,(string)$limit],[0=>['pipe','r'],1=>['pipe','w'],2=>['file','/dev/null','w']],$pipes,null,[]);if(!is_resource($process)){throw new CDCA_C2_Image_Infrastructure('IMAGE_SANITIZER_UNAVAILABLE');}$deadline=microtime(true)+5;$sent=0;$output='';$exit=null;
         foreach($pipes as $pipe){stream_set_blocking($pipe,false);}
         try{while(true){
             if(microtime(true)>=$deadline){proc_terminate($process,9);throw new CDCA_C2_Error('IMAGE_DECODE');}
@@ -32,6 +32,7 @@ final class CDCA_C2_Image {
             $part=fread($pipes[1],32768);CDCA_C2_Error::need(is_string($part),'IMAGE_DECODE');$output.=$part;CDCA_C2_Error::need(strlen($output)<=$limit,'IMAGE_SIZE');$status=proc_get_status($process);
             if(!$status['running']){$exit=$status['exitcode'];$output.=stream_get_contents($pipes[1]);break;}usleep(1000);
         }}finally{foreach($pipes as $pipe){fclose($pipe);}if($exit===null){proc_terminate($process,9);}proc_close($process);}
+        if(in_array($exit,[2,3,126,127,255,-1],true)){throw new CDCA_C2_Image_Infrastructure('IMAGE_SANITIZER_UNAVAILABLE');}
         CDCA_C2_Error::need($exit===0&&$output!==''&&strlen($output)<=$limit,'IMAGE_DECODE');[$outMime,$output]=self::container($output,true,$limit);$decoded=@getimagesizefromstring($output);CDCA_C2_Error::need($outMime===$mime&&$decoded&&$decoded[0]===$info[0]&&$decoded[1]===$info[1],'IMAGE_DECODE');self::container($output,false,$limit);
         return ['bytes'=>$output,'receipt'=>['original_sha256'=>$meta->sha256,'sanitized_sha256'=>hash('sha256',$output),'mime'=>$mime,'width'=>$info[0],'height'=>$info[1],'sanitized_bytes'=>strlen($output),'metadata_removed'=>true]];
     }

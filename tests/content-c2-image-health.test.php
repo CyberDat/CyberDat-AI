@@ -1,0 +1,20 @@
+<?php
+declare(strict_types=1);define('ABSPATH','/isolated/');define('CDCA_C2_ISOLATED_TEST',true);
+$p=__DIR__.'/../wp-content/plugins/cyberdat-content/includes/c2/';foreach(['error','json','image','image-health'] as $m){require_once $p.$m.'.php';}
+$checks=[];function ihCheck($name,$ok){global $checks;$checks[$name]=(bool)$ok;if(!$ok){throw new RuntimeException('FAIL '.$name);}}
+function ihDeny($name,$reason,$fn){try{$fn();ihCheck($name,false);}catch(CDCA_C2_Image_Infrastructure $e){ihCheck($name,$e->getMessage()===$reason);}}
+$root=sys_get_temp_dir().'/c2-image-health-'.bin2hex(random_bytes(6));mkdir($root,0700);chmod($root,0700);
+try{
+ $before=glob($root.'/*');$health=CDCA_C2_Image_Health::check($root);ihCheck('service-uid-health-pass',$health['status']==='PASS');ihCheck('both-renditions',$health['sanitizer']['hero']['width']===1600&&$health['sanitizer']['social']['width']===1200);ihCheck('metadata-stripped',$health['sanitizer']['hero']['metadata_removed']&&$health['sanitizer']['social']['metadata_removed']);ihCheck('health-temp-cleaned',!glob($root.'/.health-*'));ihCheck('private-mode-preserved',(fileperms($root)&0777)===0700);
+ ihDeny('missing-store','IMAGE_STORAGE_UNAVAILABLE',fn()=>CDCA_C2_Image_Health::check($root.'-missing'));
+ chmod($root,0750);ihDeny('non-private-store','IMAGE_STORAGE_UNAVAILABLE',fn()=>CDCA_C2_Image_Health::check($root));chmod($root,0700);
+ $alias=$root.'-alias';symlink($root,$alias);ihDeny('symlink-store','IMAGE_STORAGE_UNAVAILABLE',fn()=>CDCA_C2_Image_Health::check($alias));unlink($alias);
+ unlink($root.'/.lock');symlink('/dev/null',$root.'/.lock');ihDeny('symlink-lock','IMAGE_STORAGE_UNAVAILABLE',fn()=>CDCA_C2_Image_Health::check($root));unlink($root.'/.lock');
+ $h=fopen($root.'/.lock','c');chmod($root.'/.lock',0600);flock($h,LOCK_EX);try{CDCA_C2_Image_Health::check($root);ihCheck('busy-is-rate-limit',false);}catch(CDCA_C2_Error $e){ihCheck('busy-is-rate-limit',$e->getMessage()==='RATE_LIMITED');}flock($h,LOCK_UN);fclose($h);
+ $pic=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/v2.3/image-fixtures.json'),true);$bytes=base64_decode($pic['base64']['png1600']);$meta=(object)['mime'=>'image/png','width'=>1600,'height'=>900,'bytes'=>strlen($bytes),'sha256'=>hash('sha256',$bytes)];
+ ihDeny('wrong-codec-is-infrastructure','IMAGE_SANITIZER_UNAVAILABLE',fn()=>CDCA_C2_Image::sanitize($bytes,$meta,'/not-the-fixed-codec'));
+ $source=realpath(__DIR__.'/..');$inline='define("ABSPATH","/isolated/");foreach(["error","json","image"] as $m){require '.var_export($source.'/wp-content/plugins/cyberdat-content/includes/c2/',true).'.$m.".php";}$x=json_decode(file_get_contents('.var_export($source.'/schemas/content-agent-c2/v2.3/image-fixtures.json',true).'),true);$b=base64_decode($x["base64"]["png1600"]);$m=(object)["mime"=>"image/png","width"=>1600,"height"=>900,"bytes"=>strlen($b),"sha256"=>hash("sha256",$b)];try{CDCA_C2_Image::sanitize($b,$m);echo "PASS";}catch(CDCA_C2_Image_Infrastructure $e){echo $e->getMessage();}';
+ foreach([false,true] as $allowed){$paths=$source.':'.$root.':/dev/null'.($allowed?':/usr/bin/php:/usr/bin/php8.4:/etc/alternatives/php':'');$proc=proc_open([PHP_BINARY,'-d','open_basedir='.$paths,'-r',$inline],[0=>['pipe','r'],1=>['pipe','w'],2=>['file','/dev/null','w']],$pipes);fclose($pipes[0]);$result=stream_get_contents($pipes[1]);fclose($pipes[1]);$exit=proc_close($proc);ihCheck($allowed?'route-runtime-fixed':'route-runtime-reproduces-denial',$exit===0&&$result===($allowed?'PASS':'IMAGE_SANITIZER_UNAVAILABLE'));}
+ $bad=$bytes;$bad[40]=chr(ord($bad[40])^1);$m=clone $meta;$m->sha256=hash('sha256',$bad);try{CDCA_C2_Image::sanitize($bad,$m);ihCheck('bad-pixels-still-content-reject',false);}catch(CDCA_C2_Error $e){ihCheck('bad-pixels-still-content-reject',$e->getMessage()==='IMAGE_DECODE');}
+}finally{foreach(glob($root.'/.*') as $f){if(is_file($f)||is_link($f)){unlink($f);}}rmdir($root);}
+echo json_encode(['status'=>'PASS','pass'=>count($checks),'total'=>count($checks),'checks'=>$checks],JSON_PRETTY_PRINT),"\n";

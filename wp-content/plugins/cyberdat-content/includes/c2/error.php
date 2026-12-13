@@ -33,3 +33,8 @@ final class CDCA_C2_Error extends RuntimeException {
         };
     }
 }
+
+/** Bounded internal phase only, never raw exception text or rejected pixels. */
+final class CDCA_C2_Image_Infrastructure extends RuntimeException {
+    public function __construct(public readonly string $reason){parent::__construct(in_array($reason,['IMAGE_STORAGE_UNAVAILABLE','IMAGE_SANITIZER_UNAVAILABLE'],true)?$reason:'IMAGE_STORAGE_UNAVAILABLE');}
+}
