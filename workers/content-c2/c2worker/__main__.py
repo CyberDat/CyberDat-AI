@@ -454,6 +454,29 @@ def cmd_watchdog(a):
     return 1 if r['send_error'] else 0
 
 
+def cmd_schedule(a):
+    """Turn the n8n schedule off/on on purpose: the watchdog then reports a manual pause once (and a daily reminder)
+    instead of an alarm every few hours."""
+    from . import n8nsync, watchdog
+    c = load_config(a.config)
+    store = Store(c.get('data_dir'))
+    if a.action == 'status':
+        s = watchdog.read_json(store.root / watchdog.SCHEDULE_FILE)
+        print('schedule (recorded intent): %s' % (json.dumps(s, ensure_ascii=False) if s else 'none'))
+        return 0
+    on = a.action == 'on'
+    try:
+        active = n8nsync.set_schedule(on)
+    except n8nsync.SyncError as e:
+        print('BLOCKED: n8n %spublish: %s' % ('' if on else 'un', e))
+        return 1
+    watchdog.record_schedule(store.root, a.action, a.reason)
+    print('n8n workflow %s %s; export shows active=%s; recorded for the watchdog: %s%s' % (
+        n8nsync.WORKFLOW_ID, 'published' if on else 'unpublished', active, a.action,
+        ' (%s)' % a.reason if a.reason else ''))
+    return 0
+
+
 def cmd_install(a):
     from . import n8nsync, watchdog
     c = load_config(a.config)
@@ -464,6 +487,7 @@ def cmd_install(a):
     except n8nsync.SyncError as e:
         print('BLOCKED: n8n scenario sync: %s' % e)
         return 1
+    watchdog.record_schedule(store.root, 'on', 'install')          # install always leaves the schedule published
     print('n8n scenario %s: %s (repo %s, n8n before %s%s); published=%s%s' % (
         r['workflow_id'], r['action'], r['repo_digest'][:12], r['n8n_digest_before'][:12],
         ', after %s' % r['n8n_digest_after'][:12] if 'n8n_digest_after' in r else '',
@@ -531,13 +555,18 @@ def main(argv=None):
     pi.add_argument('--config', required=True)
     pi.add_argument('--backup-dir')
     pi.add_argument('--no-watchdog-task', action='store_true')
+    pd = sub.add_parser('schedule', help='turn the n8n schedule off/on on purpose (the watchdog treats it as a pause)')
+    pd.add_argument('action', choices=('off', 'on', 'status'))
+    pd.add_argument('--config', required=True)
+    pd.add_argument('--reason')
     pw = sub.add_parser('watchdog')
     pw.add_argument('--config', required=True)
     pw.add_argument('--log')
     a = p.parse_args(argv)
     return {'digests': cmd_digests, 'check': cmd_check, 'run': cmd_run, 'serve': cmd_serve,
             'step-secret': cmd_step_secret, 'telegram-chat': cmd_telegram_chat,
-            'telegram-test': cmd_telegram_test, 'install': cmd_install, 'watchdog': cmd_watchdog}[a.cmd](a) or 0
+            'telegram-test': cmd_telegram_test, 'install': cmd_install, 'watchdog': cmd_watchdog,
+            'schedule': cmd_schedule}[a.cmd](a) or 0
 
 
 if __name__ == '__main__':

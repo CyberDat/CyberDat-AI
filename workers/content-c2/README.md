@@ -53,7 +53,7 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `e2e/bench3.py`, `run_bench3.py`, `render3.py` | document 3 benchmark with real Ollama on those fixtures (hand-made, labelled synthetic support; context source from the approved release bf540272): time per call, local result check, JSON + text view (outputs only outside the repository) |
 | `e2e/bench4.py`, `run_bench4.py` | document 4 + illustrations demo on the same fixtures (2.3 jobs: KEV cwes verbatim from the catalog, origins, c2-context/2, hand-made support v2 and admission; labelled synthetic): text time, local result check, 3-4 variants with scene / generation / export times (outputs only outside the repository) |
 | `c2worker/n8nsync.py` | `install`: compares the n8n scenario with `n8n/content-c2.workflow.json` (docker exec, n8n CLI), backs up and imports on a difference |
-| `c2worker/watchdog.py` | `watchdog`: local checks + outbound Telegram, once per hour per reason; `watch.json` written by `serve` |
+| `c2worker/watchdog.py` | `watchdog`: local checks + outbound Telegram (6 h repeat, quiet hours, manual pause, recovery); `watch.json` written by `serve` |
 | `n8n/content-c2.workflow.json`, `n8n/README.md` | n8n scenario (import) and the owner's instructions (Russian) |
 | `e2e/n8n_harness.py` | test bench for the n8n scenario: mock VPS with a control port + worker in step mode |
 
@@ -166,24 +166,41 @@ After every worker update run `python -X utf8 -m c2worker install --config <conf
    An equal but unpublished workflow is just published.
 2. **Watchdog task.** Registers the scheduled task `CyberDat C2 watchdog` (every 15 minutes, `pythonw`, no window).
 
-`python -m c2worker watchdog --config <config> [--log FILE]` does one pass and sends a single plain-text Telegram message
-listing every reason found. Each reason is sent at most once per hour; the times are kept in `watchdog-state.json`
-in the data dir. It never calls the VPS and never claims. The reasons:
+`python -m c2worker schedule off|on|status --config <config> [--reason TEXT]` unpublishes / publishes the C2 workflow
+on purpose and records it in `schedule.json` (data dir). Use it instead of the bare n8n CLI so the watchdog knows the
+stop is intended. `install` always leaves the schedule on and records that.
+
+`python -m c2worker watchdog --config <config> [--log FILE]` does one pass and sends at most one plain-text Telegram
+message (one line per reason). State in `watchdog-state.json`. It never calls the VPS and never claims.
+
+- A reason that is still present is repeated at most every 6 hours.
+- Quiet hours 23:00-07:00 local time: nothing is sent, except an emergency (`docker_down`, `serve_down`, `ollama_down`,
+  `comfy_missing`, `comfy_failed`) while the schedule is on and the queue is not known to be empty (the last claim
+  `serve` saw handed out a job or failed). Held reasons go out at 07:00 if still present.
+- Manual pause (`schedule off`): one message, then silence until the schedule is on again, plus one reminder a day at
+  09:00. A pause seen published again is cleared, so a later unexpected stop is an alarm.
+- When a reported reason is gone: one line "восстановлено: ...". None for one-off events, none when the reason was
+  replaced by its explanation, none for an image failure that only aged out, never for a reason that could not be
+  checked in this pass (n8n reasons while Docker is down).
 
 | Reason | When |
 |---|---|
 | `docker_down` | `docker info` fails |
 | `n8n_down` | `127.0.0.1:5678/healthz` is not 200 |
-| `n8n_schedule_off` | the workflow is not published |
+| `schedule_paused` | the workflow is unpublished and `schedule off` recorded it |
+| `n8n_schedule_off` | the workflow is unpublished and nobody recorded a pause |
 | `n8n_workflow_differs` | the workflow differs from the repository file (`install` not run) |
 | `ollama_down` | `127.0.0.1:11434/api/version` does not answer |
 | `comfy_missing` | portable ComfyUI or its workflow file is missing (ComfyUI itself runs only while drawing) |
-| `comfy_failed` | the last `illustrate` step failed, less than 24 h ago |
+| `comfy_failed` | the last `illustrate` failed with `ILLUSTRATION_ERROR` caused by `ComfyError` (< 24 h): "check ComfyUI" |
+| `images_failed` | the last `illustrate` failed with `ILLUSTRATION_ERROR` for another cause (< 24 h) |
+| `images_vps_refused` | `illustrate` skipped (`no_accepted_draft`) because the VPS refused the article: job and VPS code, once per job; nothing without a VPS code |
 | `serve_down` | `127.0.0.1:<step_port>` does not answer |
-| `n8n_silent` | no step started or finished for more than 60 min, none in flight, VPS last seen in mode `running` |
+| `n8n_silent` | no step for more than 60 min, none in flight, VPS last seen `running`; not while Docker/n8n is down or the schedule is off |
 
-The status contract has no queue counter and the watchdog must not claim, so `n8n_silent` takes its picture of the queue
-from the status/claim answers that `serve` writes to `watch.json`: times, step names and statuses only.
+The status contract has no queue counter and the watchdog must not claim, so `n8n_silent` and the quiet-hours
+emergency rule take their picture of the queue from the status/claim answers that `serve` writes to `watch.json`:
+times, step names, statuses and codes only.
 
 ## Connecting to the VPS (owner steps, not done)
 

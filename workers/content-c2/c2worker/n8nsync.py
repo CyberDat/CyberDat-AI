@@ -57,6 +57,9 @@ class Docker:
     def publish(self, wf_id):
         self.run(['docker', 'exec', self.c, 'n8n', 'publish:workflow', '--id=' + wf_id])
 
+    def unpublish(self, wf_id):
+        self.run(['docker', 'exec', self.c, 'n8n', 'unpublish:workflow', '--id=' + wf_id])
+
     def restart(self):
         self.run(['docker', 'restart', self.c], timeout=180)
 
@@ -140,6 +143,14 @@ def sync(backup_dir, docker=None, repo_file=REPO_FILE, wf_id=WORKFLOW_ID, store=
     if out['n8n_digest_after'] != out['repo_digest']:
         raise SyncError('after the import the n8n workflow still differs from the repository file')
     return out
+
+
+def set_schedule(on, docker=None, wf_id=WORKFLOW_ID):
+    """Publish (on) or unpublish (off) the C2 workflow; a running n8n applies it shortly. Returns the active flag that
+    a fresh export shows (it may lag the CLI by a few seconds: the caller reports it, the watchdog re-checks)."""
+    docker = docker or Docker()
+    (docker.publish if on else docker.unpublish)(wf_id)
+    return bool(docker.export(wf_id).get('active'))
 
 
 def _restart_when_idle(docker, store, wait_s, sleep, clock, log):

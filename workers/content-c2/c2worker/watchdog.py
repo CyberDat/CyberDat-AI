@@ -3,25 +3,42 @@
 Outbound only: it reads local state, asks local services on 127.0.0.1 and sends a plain-text Telegram message. It never
 claims, never calls the VPS and accepts no commands.
 
-Reasons (each at most once per hour, the time of the last message per reason is kept in watchdog-state.json):
+Reasons:
   docker_down          `docker info` fails
   n8n_down             http://127.0.0.1:5678/healthz is not 200
-  n8n_schedule_off     the C2 workflow in n8n is not published (the 30-minute schedule does not run)
+  schedule_paused      the C2 workflow is unpublished and `c2worker schedule off` recorded a manual pause
+                       (schedule.json): one message, then silence until it is published again, except one reminder a
+                       day at 09:00 local time
+  n8n_schedule_off     the C2 workflow is unpublished and nobody recorded a pause (unexpected)
   n8n_workflow_differs the workflow in n8n differs from n8n/content-c2.workflow.json (install was not run)
   n8n_silent           n8n has not called the worker for more than 60 minutes and the VPS was last seen handing out
-                       jobs (mode running). The status contract has no queue counter and the watchdog must not claim,
-                       so "jobs may be waiting" is judged from the last status/claim answers serve saw (watch.json).
+                       jobs (mode running). Not reported while Docker or n8n is down or the schedule is off: that
+                       reason already says why nothing runs. The status contract has no queue counter and the watchdog
+                       must not claim, so the queue is judged from the last status/claim answers serve saw (watch.json).
   ollama_down          http://127.0.0.1:11434/api/version does not answer
   comfy_missing        the portable ComfyUI (python_embeded, ComfyUI/main.py) or the workflow file is missing
                        (ComfyUI itself runs only while images are drawn: the worker starts and stops it)
-  comfy_failed         the last image step failed (ILLUSTRATION_ERROR) less than 24 hours ago
+  comfy_failed         the last image step failed inside ComfyUI (ILLUSTRATION_ERROR caused by ComfyError: did not
+                       start, exited, node errors, timeout) less than 24 hours ago
+  images_failed        the last image step failed for another reason (ILLUSTRATION_ERROR, not ComfyUI), < 24 hours ago
+  images_vps_refused   no images because the VPS refused the article (illustrate skipped, no_accepted_draft, with the
+                       VPS code): one message per job, never "check ComfyUI"; without a VPS code nothing is said
   serve_down           the worker step API on 127.0.0.1:<step_port> does not answer
 
-watch.json is written by serve (record_step) with times, step names and statuses only: no text, no secret.
+Sending (state in watchdog-state.json):
+  * one message per pass, one line per reason; a reason that is still present is repeated at most every 6 hours;
+  * quiet hours 23:00-07:00 local time: nothing is sent, except an emergency - docker_down, serve_down, ollama_down,
+    comfy_missing or comfy_failed while the schedule is on and the queue is not known to be empty (the last claim
+    serve saw handed out a job or failed; not no_job). Held reasons go out at 07:00 if still present;
+  * when a reported reason is gone: one "восстановлено: ..." line. None for a one-off event, none when the cause was
+    replaced by its explanation (an unexpected schedule-off later recorded as a manual pause, a silence explained by
+    the pause), none when an image failure merely aged out without a successful image step. A reason that could not
+    be checked in this pass (n8n reasons while Docker is down) stays open, never "recovered".
+
+watch.json is written by serve (record_step) with times, step names, statuses and codes only: no text, no secret.
 """
 import json
 import os
-import subprocess
 import time
 import urllib.error
 import urllib.request
@@ -32,20 +49,46 @@ from .telegram import clean
 
 WATCH_FILE = 'watch.json'
 STATE_FILE = 'watchdog-state.json'
+SCHEDULE_FILE = 'schedule.json'
 SILENT_S = 3600
-REPEAT_S = 3600
-COMFY_FAIL_WINDOW_S = 24 * 3600
+REPEAT_S = 6 * 3600
+IMAGE_FAIL_WINDOW_S = 24 * 3600
+QUIET_FROM, QUIET_TO = 23, 7          # local hours, [23:00, 07:00)
+REMINDER_HOUR = 9                     # the daily reminder about a manual pause
+
+EMERGENCY = ('docker_down', 'serve_down', 'ollama_down', 'comfy_missing', 'comfy_failed')
+EVENTS = ('images_vps_refused',)      # one message per key, no repeat, no "recovered"
+N8N_REASONS = ('n8n_down', 'schedule_paused', 'n8n_schedule_off', 'n8n_workflow_differs', 'n8n_silent')
 
 TEXT = {
     'docker_down': 'Docker не отвечает (docker info). n8n без Docker не работает.',
     'n8n_down': 'n8n не отвечает на 127.0.0.1:5678/healthz.',
-    'n8n_schedule_off': 'Сценарий n8n выключен: расписание каждые 30 минут не работает.',
+    'schedule_paused': 'Расписание n8n выключено вручную ({at}{why}). Сторож больше не пишет об этом до включения; '
+                       'напоминание раз в день в 09:00.',
+    'schedule_reminder': 'Напоминание: расписание n8n всё ещё выключено вручную (с {at}{why}).',
+    'n8n_schedule_off': 'Сценарий n8n выключен, паузы никто не заказывал: расписание каждые 30 минут не работает.',
     'n8n_workflow_differs': 'Сценарий в n8n отличается от файла в репозитории: запустите python -m c2worker install.',
     'n8n_silent': 'n8n не вызывал worker {minutes} мин (последний шаг: {step} в {at}); VPS: {mode}, последний claim: {claim}.',
     'ollama_down': 'Ollama не отвечает на 127.0.0.1:11434.',
     'comfy_missing': 'ComfyUI не найден ({what}): картинки не будут нарисованы.',
-    'comfy_failed': 'Последняя генерация картинок упала ({code}, {at}): проверьте ComfyUI.',
+    'comfy_failed': 'ComfyUI упал при генерации картинок ({why}, {at}): проверьте ComfyUI.',
+    'images_failed': 'Картинки не нарисованы ({code}: {why}, {at}). ComfyUI тут ни при чём.',
+    'images_vps_refused': 'Картинки не рисовались: VPS не принял статью #{job} ({code}).',
     'serve_down': 'Worker (serve) не отвечает на 127.0.0.1:{port}: задания не обрабатываются.',
+}
+
+RECOVERED = {
+    'docker_down': 'Docker снова отвечает.',
+    'n8n_down': 'n8n снова отвечает.',
+    'schedule_paused': 'расписание n8n снова включено.',
+    'n8n_schedule_off': 'расписание n8n снова включено.',
+    'n8n_workflow_differs': 'сценарий в n8n снова совпадает с репозиторием.',
+    'n8n_silent': 'n8n снова вызывает worker.',
+    'ollama_down': 'Ollama снова отвечает.',
+    'comfy_missing': 'ComfyUI снова на месте.',
+    'comfy_failed': 'картинки снова рисуются (#{job}).',
+    'images_failed': 'картинки снова рисуются (#{job}).',
+    'serve_down': 'worker (serve) снова отвечает.',
 }
 
 
@@ -74,22 +117,36 @@ def record_step(root, name, phase, out=None, now=None):
             w['serve_started_at'] = now
         elif phase == 'start':
             w['step_started_at'], w['step_in_flight'] = now, name
+            if name == 'illustrate':
+                w['illustrate_job'] = None
         else:
             out = out or {}
+            err = out.get('error') or {}
             w.update(last_step=name, last_step_at=now, last_status=out.get('status'), step_in_flight=None)
+            if out.get('job_id'):
+                w['last_job'] = out['job_id']
             if name == 'status' and out.get('mode'):
                 w['mode'] = out['mode']
             if name == 'claim':
                 w['last_claim'] = {'at': now, 'status': out.get('status'), 'reason': out.get('reason'),
-                                   'code': (out.get('error') or {}).get('code')}
+                                   'code': err.get('code')}
                 if out.get('status') == 'no_job' and out.get('reason') in ('paused', 'draining'):
                     w['mode'] = out['reason']
             if name == 'illustrate':
-                w['last_illustrate'] = {'at': now, 'status': out.get('status'),
-                                        'code': (out.get('error') or {}).get('code') or out.get('code')}
+                why = (err.get('detail') or {}).get('reason') if isinstance(err.get('detail'), dict) else None
+                w['last_illustrate'] = {'at': now, 'status': out.get('status'), 'code': err.get('code') or out.get('code'),
+                                        'reason': out.get('reason') or why, 'server_code': out.get('server_code'),
+                                        'job': out.get('job_id') or w.get('last_job')}
         _atomic_json(path, w)
     except Exception:  # noqa: BLE001 - the watch file must never break a step
         pass
+
+
+# ---------------------------------------------------------------- manual pause
+def record_schedule(root, state, reason=None, now=None):
+    """`c2worker schedule off|on` writes the owner's intent next to watch.json."""
+    _atomic_json(Path(root) / SCHEDULE_FILE, {'state': state, 'at': int(now if now is not None else time.time()),
+                                               'reason': (reason or '')[:200] or None})
 
 
 # ---------------------------------------------------------------- probes
@@ -144,74 +201,222 @@ class Probes:
 
 
 # ---------------------------------------------------------------- decision
-def _hm(ts):
-    return time.strftime('%H:%M', time.localtime(ts)) if ts else '—'
+def _hm(ts, localtime=time.localtime):
+    return time.strftime('%H:%M', localtime(ts)) if ts else '—'
 
 
-def findings(probes, watch, now, illustrations_on=True):
-    """[(reason, text)] for everything wrong right now."""
-    out = []
+def _dm_hm(ts, localtime=time.localtime):
+    return time.strftime('%d.%m %H:%M', localtime(ts)) if ts else '—'
+
+
+class Check:
+    """What one pass saw: found {reason: (text, key)}, reasons it could not check, reasons explained away."""
+
+    def __init__(self):
+        self.found, self.unchecked, self.explained = {}, set(), set()
+        self.schedule_on = None          # True / False / None (not known in this pass)
+        self.pause = None                # schedule.json of a manual pause in force
+
+    def add(self, reason, text, key=None):
+        self.found[reason] = (text, key)
+
+
+def _illustration_reason(li, now, localtime):
+    """(reason, text, key) for the last image step, or None. Only a ComfyError is a ComfyUI problem."""
+    if not li:
+        return None
+    at = li.get('at') or 0
+    if li.get('status') == 'skipped' and li.get('reason') == 'no_accepted_draft':
+        if li.get('server_code') and now - at < IMAGE_FAIL_WINDOW_S:      # only a real VPS refusal code
+            return ('images_vps_refused', TEXT['images_vps_refused'].format(job=li.get('job') or '?', code=li['server_code']),
+                    '%s@%s' % (li.get('job'), at))
+        return None
+    if li.get('status') == 'error' and li.get('code') == 'ILLUSTRATION_ERROR' and now - at < IMAGE_FAIL_WINDOW_S:
+        why = li.get('reason') or 'причина не записана'
+        if why.startswith('ComfyError'):
+            return 'comfy_failed', TEXT['comfy_failed'].format(why=why, at=_hm(at, localtime)), None
+        return 'images_failed', TEXT['images_failed'].format(code=li['code'], why=why, at=_hm(at, localtime)), None
+    return None
+
+
+def check(probes, watch, schedule, now, illustrations_on=True, localtime=time.localtime):
+    c = Check()
     if not probes.docker_ok():
-        out.append(('docker_down', TEXT['docker_down']))
+        c.add('docker_down', TEXT['docker_down'])
+        c.unchecked.update(N8N_REASONS)
     elif not probes.n8n_ok():
-        out.append(('n8n_down', TEXT['n8n_down']))
+        c.add('n8n_down', TEXT['n8n_down'])
+        c.unchecked.update(r for r in N8N_REASONS if r != 'n8n_down')
     else:
         wf = probes.n8n_workflow()
-        if wf is not None:
+        if wf is None:
+            c.unchecked.update(('schedule_paused', 'n8n_schedule_off', 'n8n_workflow_differs'))
+        else:
             active, in_sync = wf
+            c.schedule_on = active
             if not active:
-                out.append(('n8n_schedule_off', TEXT['n8n_schedule_off']))
+                if (schedule or {}).get('state') == 'off':
+                    c.pause = schedule
+                    c.add('schedule_paused', None)          # text chosen in run(): first message or reminder
+                    c.explained.add('n8n_schedule_off')
+                else:
+                    c.add('n8n_schedule_off', TEXT['n8n_schedule_off'])
+                    c.explained.add('schedule_paused')
             if not in_sync:
-                out.append(('n8n_workflow_differs', TEXT['n8n_workflow_differs']))
+                c.add('n8n_workflow_differs', TEXT['n8n_workflow_differs'])
     if not probes.ollama_ok():
-        out.append(('ollama_down', TEXT['ollama_down']))
+        c.add('ollama_down', TEXT['ollama_down'])
     if illustrations_on:
         miss = probes.comfy_missing()
         if miss:
-            out.append(('comfy_missing', TEXT['comfy_missing'].format(what=miss)))
-        li = watch.get('last_illustrate') or {}
-        if li.get('status') == 'error' and now - (li.get('at') or 0) < COMFY_FAIL_WINDOW_S:
-            out.append(('comfy_failed', TEXT['comfy_failed'].format(code=li.get('code') or 'error', at=_hm(li.get('at')))))
+            c.add('comfy_missing', TEXT['comfy_missing'].format(what=miss))
+    il = _illustration_reason(watch.get('last_illustrate') or {}, now, localtime)
+    if il and (illustrations_on or il[0] == 'images_vps_refused'):
+        c.add(*il)
     if not probes.serve_ok():
-        out.append(('serve_down', TEXT['serve_down'].format(port=probes.step_port)))
-    # n8n silent: no step started or finished for an hour, nothing in flight, VPS last seen running
-    last = max(watch.get('last_step_at') or 0, watch.get('step_started_at') or 0, watch.get('serve_started_at') or 0)
-    in_flight = watch.get('step_in_flight') and (watch.get('step_started_at') or 0) >= (watch.get('last_step_at') or 0)
-    mode = watch.get('mode') or 'running'
-    if last and not in_flight and now - last > SILENT_S and mode == 'running':
-        lc = watch.get('last_claim') or {}
-        claim = '%s%s в %s' % (lc.get('status') or '—', ' (%s)' % (lc.get('reason') or lc.get('code'))
-                               if lc.get('reason') or lc.get('code') else '', _hm(lc.get('at'))) if lc else '—'
-        out.append(('n8n_silent', TEXT['n8n_silent'].format(minutes=int((now - last) // 60), step=watch.get('last_step') or '—',
-                                                            at=_hm(watch.get('last_step_at')), mode=mode, claim=claim)))
-    return out
+        c.add('serve_down', TEXT['serve_down'].format(port=probes.step_port))
+    # n8n silent: only when n8n is up and the schedule is on; otherwise the reason above already explains the silence
+    if 'n8n_silent' in c.unchecked:
+        pass
+    elif c.schedule_on is False:
+        c.explained.add('n8n_silent')
+    else:
+        last = max(watch.get('last_step_at') or 0, watch.get('step_started_at') or 0, watch.get('serve_started_at') or 0)
+        in_flight = watch.get('step_in_flight') and (watch.get('step_started_at') or 0) >= (watch.get('last_step_at') or 0)
+        mode = watch.get('mode') or 'running'
+        if last and not in_flight and now - last > SILENT_S and mode == 'running':
+            lc = watch.get('last_claim') or {}
+            claim = '%s%s в %s' % (lc.get('status') or '—', ' (%s)' % (lc.get('reason') or lc.get('code'))
+                                   if lc.get('reason') or lc.get('code') else '', _hm(lc.get('at'), localtime)) if lc else '—'
+            c.add('n8n_silent', TEXT['n8n_silent'].format(minutes=int((now - last) // 60), step=watch.get('last_step') or '—',
+                                                          at=_hm(watch.get('last_step_at'), localtime), mode=mode, claim=claim))
+    return c
 
 
-def run(root, probes, send, now=None, illustrations_on=True, log=print):
+def findings(probes, watch, now, illustrations_on=True, schedule=None, localtime=time.localtime):
+    """[(reason, text)] for everything wrong right now (the pause shown as its first message)."""
+    c = check(probes, watch, schedule, now, illustrations_on, localtime)
+    return [(r, t if t is not None else _pause_text('schedule_paused', c.pause, localtime)) for r, (t, _k) in c.found.items()]
+
+
+def _pause_text(kind, pause, localtime):
+    why = (pause or {}).get('reason')
+    return TEXT[kind].format(at=_dm_hm((pause or {}).get('at'), localtime), why=': ' + why if why else '')
+
+
+def quiet(now, localtime=time.localtime):
+    h = localtime(now).tm_hour
+    return h >= QUIET_FROM or h < QUIET_TO
+
+
+def queue_may_wait(watch):
+    """The status contract has no queue counter: the queue counts as not empty when the VPS was last seen running and
+    the last claim serve saw handed out a job or failed (anything but no_job)."""
+    lc = watch.get('last_claim') or {}
+    return (watch.get('mode') or 'running') == 'running' and bool(lc) and lc.get('status') != 'no_job'
+
+
+def _migrate(state):
+    """watchdog-state.json of the first version kept only sent_at per reason."""
+    if 'open' not in state:
+        state['open'] = {r: {'sent_at': int(t), 'first_at': int(t), 'key': None}
+                         for r, t in (state.get('sent_at') or {}).items() if t}
+    state.pop('sent_at', None)
+    return state
+
+
+def run(root, probes, send, now=None, illustrations_on=True, log=print, localtime=time.localtime):
     """One watchdog pass. send(text) delivers one Telegram message (raises on failure). Returns a summary dict."""
     now = int(now if now is not None else time.time())
     root = Path(root)
     watch = read_json(root / WATCH_FILE)
-    state = read_json(root / STATE_FILE)
-    sent_at = state.get('sent_at') or {}
-    found = findings(probes, watch, now, illustrations_on)
-    due = [(r, t) for r, t in found if now - int(sent_at.get(r) or 0) >= REPEAT_S]
-    held = [r for r, _t in found if (r, _t) not in due]
-    result = {'found': [r for r, _t in found], 'sent': [], 'held_back': held, 'send_error': None}
-    if due:
-        text = 'CyberDat C2 — сторож (ПК):\n' + '\n'.join('• ' + clean(t, 400) for _r, t in due)
+    schedule = read_json(root / SCHEDULE_FILE)
+    state = _migrate(read_json(root / STATE_FILE))
+    opened = state['open']
+    events = state.setdefault('events_sent', {})
+    c = check(probes, watch, schedule, now, illustrations_on, localtime)
+    if c.schedule_on is True and schedule.get('state') == 'off':
+        record_schedule(root, 'on', 'published again (seen by the watchdog)', now)    # a stale pause must not hide a later stop
+    schedule_on = c.schedule_on if c.schedule_on is not None else state.get('last_schedule_on')
+    is_quiet = quiet(now, localtime)
+    emergency_ok = bool(schedule_on) and queue_may_wait(watch)
+    today = time.strftime('%Y-%m-%d', localtime(now))
+
+    lines, sent_reasons, held, recovered = [], [], [], []
+    for reason, (text, key) in c.found.items():
+        o = opened.get(reason)
+        if reason in EVENTS:
+            due = key not in events
+        elif reason == 'schedule_paused':
+            if o is None or o.get('key') != (c.pause or {}).get('at'):
+                due, text = True, _pause_text('schedule_paused', c.pause, localtime)
+            else:
+                due = localtime(now).tm_hour >= REMINDER_HOUR and (o.get('reminded_on') or '') < today
+                text = _pause_text('schedule_reminder', c.pause, localtime)
+            key = (c.pause or {}).get('at')
+        else:
+            due = o is None or now - int(o.get('sent_at') or 0) >= REPEAT_S
+        if due and is_quiet and not (reason in EMERGENCY and emergency_ok):
+            due = False
+        if due:
+            lines.append((reason, text, key))
+        else:
+            held.append(reason)
+    gone = [r for r in opened if r not in c.found and r not in c.unchecked]
+    rec_lines = []
+    for r in gone:
+        o = opened[r]
+        text = None
+        if r not in c.explained and r in RECOVERED:
+            if r in ('comfy_failed', 'images_failed'):
+                li = watch.get('last_illustrate') or {}
+                if li.get('status') == 'uploaded' and (li.get('at') or 0) > int(o.get('sent_at') or 0):
+                    text = RECOVERED[r].format(job=li.get('job') or '?')
+            else:
+                text = RECOVERED[r]
+        if text is None:
+            recovered.append((r, None))                  # closed without a message
+        elif not is_quiet or r in EMERGENCY:
+            recovered.append((r, text))
+            rec_lines.append(text)
+        # else: a quiet-hours recovery of a non-emergency waits for 07:00 (stays open)
+    result = {'found': list(c.found), 'sent': [], 'held_back': held, 'recovered': [r for r, t in recovered if t],
+              'closed': [r for r, t in recovered if not t], 'send_error': None, 'quiet': is_quiet}
+    for r, t in recovered:
+        if t is None:
+            opened.pop(r, None)
+    body = ['• ' + clean(t, 400) for _r, t, _k in lines] + ['• восстановлено: ' + clean(t, 300) for t in rec_lines]
+    if body:
         try:
-            send(text)
-            for r, _t in due:
-                sent_at[r] = now
-            result['sent'] = [r for r, _t in due]
+            send('CyberDat C2 — сторож (ПК):\n' + '\n'.join(body))
+            for r, _t, k in lines:
+                if r in EVENTS:
+                    events[k] = now
+                    continue
+                o = opened.get(r)
+                if o is None or o.get('key') != k:            # new reason (or a new pause): starts over
+                    o = opened[r] = {'first_at': now, 'key': k}
+                o['sent_at'] = now
+                if r == 'schedule_paused':
+                    o['reminded_on'] = today
+            for r, t in recovered:
+                if t:
+                    opened.pop(r, None)
+            result['sent'] = [r for r, _t, _k in lines]
         except Exception as e:  # noqa: BLE001 - kept unsent: the next pass tries again
             result['send_error'] = getattr(e, 'code', type(e).__name__)
-    state.update(sent_at=sent_at, last_run_at=now, last_found=result['found'])
+            result['recovered'] = []
+    if len(events) > 50:
+        for k in sorted(events, key=events.get)[:-50]:
+            events.pop(k)
+    if c.schedule_on is not None:
+        state['last_schedule_on'] = c.schedule_on
+    state.update(open=opened, last_run_at=now, last_found=result['found'])
     _atomic_json(root / STATE_FILE, state)
-    log('watchdog %s: found=%s sent=%s held_back=%s%s' % (time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(now)),
-                                                          result['found'] or '-', result['sent'] or '-', held or '-',
-                                                          ' send_error=%s' % result['send_error'] if result['send_error'] else ''))
+    log('watchdog %s: found=%s sent=%s held_back=%s recovered=%s closed=%s%s%s' % (
+        time.strftime('%Y-%m-%d %H:%M:%S', localtime(now)), result['found'] or '-', result['sent'] or '-', held or '-',
+        result['recovered'] or '-', result['closed'] or '-', ' quiet' if is_quiet else '',
+        ' send_error=%s' % result['send_error'] if result['send_error'] else ''))
     return result
 
 
