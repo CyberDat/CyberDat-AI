@@ -77,12 +77,21 @@ function cdca_publication_schedule(array $rows, array $available): void {
 function cdca_publication_page(): void {
     cdca_need(cdca_stage() && current_user_can('manage_options') && current_user_can('publish_posts'), 'publication_forbidden');
     $svc=new CDCA_Publications(new CDCA_Store());
-    $rows=$svc->store->db->get_results('SELECT * FROM '.$svc->table()." ORDER BY CASE status WHEN 'scheduled' THEN 0 WHEN 'error' THEN 1 ELSE 2 END,scheduled_at,job_id LIMIT 200",ARRAY_A);
+    $total=(int)$svc->store->db->get_var('SELECT COUNT(*) FROM '.$svc->table());
+    $pages=max(1,(int)ceil($total/50));$page=min($pages,max(1,(int)($_GET['publication_page']??1)));
+    $rows=$svc->store->db->get_results($svc->store->db->prepare('SELECT * FROM '.$svc->table()." ORDER BY CASE status WHEN 'scheduled' THEN 0 WHEN 'error' THEN 1 ELSE 2 END,scheduled_at,job_id LIMIT 50 OFFSET %d",($page-1)*50),ARRAY_A);
     echo '<div class="wrap cdca-publications"><h1>Publication schedule</h1><p>Europe/Berlin · One article per slot. Only owner-approved versions can be published. Worker and PC are not used by the publication timer.</p><p>Automatic publication: <strong>'.(CDCA_Publications::enabled()?'enabled':'disabled').'</strong>.</p>';
     if ($svc->store->db->last_error) { echo '<p>Publication migration must be installed before enabling this feature.</p></div>';return; }
     $occupied=$svc->occupied();
     $available=array_values(array_diff(CDCA_Publication_Policy::calendar($svc->store->now(),CDCA_Publications::slots(),14),$occupied));
     cdca_publication_schedule($rows,$available);
+    if ($pages>1) {
+        echo '<nav aria-label="Publication pages"><p>Page '.esc_html($page).' of '.esc_html($pages).'</p>';
+        foreach (['Previous'=>$page-1,'Next'=>$page+1] as $label=>$number) {
+            if ($number>=1 && $number<=$pages) { echo '<a class="button" href="'.esc_url(add_query_arg(['page'=>'cyberdat-publications','publication_page'=>$number],admin_url('admin.php'))).'">'.esc_html($label).'</a> '; }
+        }
+        echo '</nav>';
+    }
     echo '<details><summary>Slot settings</summary><form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_publication"><input type="hidden" name="operation" value="settings">';
     wp_nonce_field('cdca_publication');
     echo '<label>Daily slots (HH:MM, Europe/Berlin)<input name="slots" required value="'.esc_attr(implode(', ',CDCA_Publications::slots())).'"></label><p>Existing reservations retain their times. New approvals use the new slots.</p><label><input type="checkbox" name="enabled" value="1"'.(CDCA_Publications::enabled()?' checked':'').'> Enable autonomous publication of owner-approved articles</label><label><input type="checkbox" name="confirm_enable" value="1"> I confirm enabling publication after the pilot</label><button class="button">Save settings</button></form></details></div>';

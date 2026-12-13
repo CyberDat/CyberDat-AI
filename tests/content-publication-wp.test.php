@@ -168,6 +168,10 @@ try {
   ob_start();cdca_publication_page();file_put_contents($ui.'/schedule.html',ob_get_clean());
   ob_start();echo '<form method="post"><input type="hidden" name="operation" value="transition">';cdca_admin_decision_select('in_review');echo '<button class="button">Save decision</button></form>';file_put_contents($ui.'/decision.html',ob_get_clean());
  }
+ $history=$svc->read(22);$history['status']='cancelled';$history['slot_utc']=null;
+ for($i=100;$i<151;$i++){$history['job_id']=$i;$wpdb->insert($svc->table(),$history);}
+ $_GET['publication_page']=2;ob_start();cdca_publication_page();$secondPage=ob_get_clean();unset($_GET['publication_page']);
+ previewCheck('schedule-pagination-keeps-history-accessible',str_contains($secondPage,'Page 2 of 2')&&str_contains($secondPage,'#150')&&str_contains($secondPage,'Previous'));
  foreach(['schema','facts','config','snapshot','input','result','api'] as $m){require_once $plugin.'/includes/c2/'.$m.'.php';}
  $config=new CDCA_C2_Config(['enabled'=>true,'origin'=>'https://staging.cyberdat.eu','basic_user'=>'synthetic-worker-basic','lease_secret'=>str_repeat('0',64),'models'=>array_map(static fn($v)=>(array)$v,$cycle->claim_response->job->input->generation->allowed_models)]);
  $c2=new CDCA_C2_Store($config,new CDCA_C2_Schema(),new CDCA_C2_Facts((new CDCA_C2_Schema())->caps()));$token=hash('sha256','synthetic-publication-worker');$key='00000000-0000-4000-8000-000000000001';$c2->operatorIssue('publication-worker',$key,hash('sha256',$token),'synthetic-test');
