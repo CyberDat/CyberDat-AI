@@ -1,5 +1,7 @@
 # Attribution roles — c2-v3.1@2026-12-12.3
 
+Release.4 supersedes this historical description where noted in GUARDRAILS-v3.1.md: c2-attribution-roles/2 includes the field-sensitive cyberdat_context matrix as well.
+
 The unchanged verdicts of the7d68caa reference are normative. `schemas/content-agent-c2/v2.3/attribution-roles.json` is the single external-source matrix, revision c2-attribution-roles/1. It is initialized from the exact previous reference function, not an edited VPS table. Both the reference and VPS read this file (VPS's bundled byte-identical copy is covered by its resource manifest). Unknown claim/role combinations are denied. Existing cyberdat_context field/fragment restrictions and the cloud-action exception remain separate and unchanged.
 
 The contract contains exhaustive kind=role examples for all12 claims ×6 external roles, including the denied pairs. Previous context-role controls remain. VPS conformance tests MUST execute kind=role; filtering these cases out is a test failure. CI also verifies that the bundled matrix equals the contract file. There is no hand-maintained PHP role table.

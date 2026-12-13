@@ -13893,7 +13893,7 @@
         "policy_revision": "c2-context/2",
         "fields": {
           "about": "Drupal is an open-source content management system written in PHP. It is widely used for government, university, media and enterprise websites. \"Drupal core\" is the base package every Drupal site runs; contributed modules are installed on top of it.",
-          "check_version": "Reports → Status report (/admin/reports/status) shows the Drupal core version; on the server, `drush status` prints it as \"Drupal version\".",
+          "check_version": "Reports \u2192 Status report (/admin/reports/status) shows the Drupal core version; on the server, `drush status` prints it as \"Drupal version\".",
           "check_exposure": "the web installer lives at /core/install.php; on a correctly installed site it must not offer a new installation.",
           "after_patching": "review the user list and the administrator account (user 1) for unexpected changes, and check web server logs for requests to /core/install.php."
         }
@@ -15662,6 +15662,1562 @@
           "claim": "cve_identity",
           "role": "invented_role"
         }
+      }
+    },
+    {
+      "id": "dry-run-request",
+      "valid": true,
+      "schema": "validate.schema.json#/$defs/request",
+      "instance": {
+        "identity": {
+          "attempt": 1,
+          "input_sha256": "98cb27456406f2e55d6167b773174ad555e9893b981c67bf533873b23714929f",
+          "job_id": 1,
+          "lease_id": "00000000-0000-4000-8000-000000000003",
+          "lease_token": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "protocol": "2.3",
+        "request_id": "00000000-0000-4000-8000-000000000103",
+        "result": {
+          "document": {
+            "schema": "cyberdat-content-document/4",
+            "format": "news_explained",
+            "headline_hook": "An open console can expose managed hosts",
+            "dek": "An exposed console can give attackers control of managed hosts [1][2]. Check the affected releases before updating [2].",
+            "tldr": [
+              "Attackers can gain control of the console [1][2].",
+              "The update covers the affected server component [2].",
+              "Check the installed release before updating [2]."
+            ],
+            "key_facts": {
+              "cve": "CVE-2026-12345",
+              "status": "known_exploited",
+              "product": "Xen Orchestra",
+              "impact": "Control of managed hosts",
+              "fixed_in": [
+                "6.9.2",
+                "6.10.1"
+              ],
+              "cwe": [
+                "CWE-287"
+              ]
+            },
+            "what_happened": [
+              "Active exploitation can put managed hosts under an attacker's control when the exposed console accepts the request [1][2].",
+              "A malformed request can bypass the expected authorization check in the console and give control over the managed hosts [2]."
+            ],
+            "how_to_check": [
+              {
+                "support_id": "HC1",
+                "text": "Read the console's About page to find the installed server and web versions [4]."
+              },
+              {
+                "support_id": "HC2",
+                "text": "Compare the installed server release with the affected versions [2]."
+              }
+            ],
+            "what_to_do": [
+              {
+                "kind": "action",
+                "support_id": "AC1",
+                "text": "Apply the fixed release for the installed channel [2]."
+              },
+              {
+                "kind": "action",
+                "support_id": "AC2",
+                "text": "Restrict console access to a management network [2]."
+              }
+            ],
+            "unknowns": [
+              "The sources do not say how many deployments were accessed [1][2]."
+            ],
+            "about_product": "Xen Orchestra is a web-based management console for XCP-ng hosts, developed by Vates [4].",
+            "sources": [
+              {
+                "number": 1,
+                "source_id": "S1",
+                "fragment_ids": [
+                  "E10"
+                ]
+              },
+              {
+                "number": 2,
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20",
+                  "E21",
+                  "E22"
+                ]
+              },
+              {
+                "number": 3,
+                "source_id": "S3",
+                "fragment_ids": [
+                  "E30"
+                ]
+              },
+              {
+                "number": 4,
+                "source_id": "S4",
+                "fragment_ids": [
+                  "E40",
+                  "E41",
+                  "E42",
+                  "E43"
+                ]
+              }
+            ],
+            "cover": {
+              "hook": "An open console puts hosts at risk",
+              "scene_lines": [
+                "The console controls managed hosts",
+                "An update closes the exposed path"
+              ],
+              "template_hint": "versions"
+            },
+            "fact_bindings": [
+              {
+                "field": "/key_facts/cve",
+                "start": 0,
+                "end": 14,
+                "fact_id": "F2",
+                "location_index": 1
+              },
+              {
+                "field": "/key_facts/product",
+                "start": 0,
+                "end": 13,
+                "fact_id": "F3",
+                "location_index": 3
+              },
+              {
+                "field": "/key_facts/fixed_in/0",
+                "start": 0,
+                "end": 5,
+                "fact_id": "F4",
+                "location_index": 0
+              },
+              {
+                "field": "/key_facts/fixed_in/1",
+                "start": 0,
+                "end": 6,
+                "fact_id": "F5",
+                "location_index": 0
+              },
+              {
+                "field": "/key_facts/cwe/0",
+                "start": 0,
+                "end": 7,
+                "fact_id": "F6",
+                "location_index": 0
+              },
+              {
+                "field": "/affected_table/0/component",
+                "start": 0,
+                "end": 13,
+                "fact_id": "F3",
+                "location_index": 1
+              },
+              {
+                "field": "/affected_table/0/vulnerable",
+                "start": 7,
+                "end": 12,
+                "fact_id": "F4",
+                "location_index": 0
+              },
+              {
+                "field": "/affected_table/0/fixed",
+                "start": 0,
+                "end": 5,
+                "fact_id": "F4",
+                "location_index": 0
+              },
+              {
+                "field": "/affected_table/1/component",
+                "start": 0,
+                "end": 13,
+                "fact_id": "F3",
+                "location_index": 1
+              },
+              {
+                "field": "/affected_table/1/vulnerable",
+                "start": 7,
+                "end": 13,
+                "fact_id": "F5",
+                "location_index": 0
+              },
+              {
+                "field": "/affected_table/1/fixed",
+                "start": 0,
+                "end": 6,
+                "fact_id": "F5",
+                "location_index": 0
+              },
+              {
+                "field": "/how_to_check/0/text",
+                "start": 19,
+                "end": 24,
+                "fact_id": "F16",
+                "location_index": 0
+              },
+              {
+                "field": "/about_product",
+                "start": 0,
+                "end": 13,
+                "fact_id": "F3",
+                "location_index": 4
+              },
+              {
+                "field": "/about_product",
+                "start": 52,
+                "end": 58,
+                "fact_id": "F10",
+                "location_index": 0
+              },
+              {
+                "field": "/about_product",
+                "start": 79,
+                "end": 84,
+                "fact_id": "F11",
+                "location_index": 0
+              },
+              {
+                "field": "/related_cve/0",
+                "start": 0,
+                "end": 14,
+                "fact_id": "F2",
+                "location_index": 1
+              }
+            ],
+            "attributions": [
+              {
+                "field": "/headline_hook",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/dek",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/dek",
+                "claim": "exploitation",
+                "source_id": "S1",
+                "fragment_ids": [
+                  "E10"
+                ],
+                "marker": 1,
+                "support_id": null
+              },
+              {
+                "field": "/tldr/0",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/tldr/0",
+                "claim": "exploitation",
+                "source_id": "S1",
+                "fragment_ids": [
+                  "E10"
+                ],
+                "marker": 1,
+                "support_id": null
+              },
+              {
+                "field": "/tldr/1",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/tldr/2",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/key_facts/cve",
+                "claim": "cve_identity",
+                "source_id": "S3",
+                "fragment_ids": [
+                  "E30"
+                ],
+                "marker": 3,
+                "support_id": null
+              },
+              {
+                "field": "/key_facts/product",
+                "claim": "product_context",
+                "source_id": "S3",
+                "fragment_ids": [
+                  "E30"
+                ],
+                "marker": 3,
+                "support_id": null
+              },
+              {
+                "field": "/key_facts/impact",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/key_facts/fixed_in/0",
+                "claim": "fix",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ],
+                "marker": 2,
+                "support_id": "AR1"
+              },
+              {
+                "field": "/key_facts/fixed_in/1",
+                "claim": "fix",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ],
+                "marker": 2,
+                "support_id": "AR2"
+              },
+              {
+                "field": "/key_facts/cwe/0",
+                "claim": "cwe_identity",
+                "source_id": "S3",
+                "fragment_ids": [
+                  "E30"
+                ],
+                "marker": 3,
+                "support_id": null
+              },
+              {
+                "field": "/what_happened/0",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/what_happened/0",
+                "claim": "exploitation",
+                "source_id": "S1",
+                "fragment_ids": [
+                  "E10"
+                ],
+                "marker": 1,
+                "support_id": null
+              },
+              {
+                "field": "/what_happened/1",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/affected_table/0/component",
+                "claim": "affected_versions",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ],
+                "marker": 2,
+                "support_id": "AR1"
+              },
+              {
+                "field": "/affected_table/0/vulnerable",
+                "claim": "affected_versions",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ],
+                "marker": 2,
+                "support_id": "AR1"
+              },
+              {
+                "field": "/affected_table/0/fixed",
+                "claim": "fix",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ],
+                "marker": 2,
+                "support_id": "AR1"
+              },
+              {
+                "field": "/affected_table/1/component",
+                "claim": "affected_versions",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ],
+                "marker": 2,
+                "support_id": "AR2"
+              },
+              {
+                "field": "/affected_table/1/vulnerable",
+                "claim": "affected_versions",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ],
+                "marker": 2,
+                "support_id": "AR2"
+              },
+              {
+                "field": "/affected_table/1/fixed",
+                "claim": "fix",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ],
+                "marker": 2,
+                "support_id": "AR2"
+              },
+              {
+                "field": "/how_to_check/0/text",
+                "claim": "how_to_check",
+                "source_id": "S4",
+                "fragment_ids": [
+                  "E42"
+                ],
+                "marker": 4,
+                "support_id": "HC1"
+              },
+              {
+                "field": "/how_to_check/1/text",
+                "claim": "how_to_check",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E22"
+                ],
+                "marker": 2,
+                "support_id": "HC2"
+              },
+              {
+                "field": "/what_to_do/0/text",
+                "claim": "fix",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E22"
+                ],
+                "marker": 2,
+                "support_id": "AC1"
+              },
+              {
+                "field": "/what_to_do/1/text",
+                "claim": "fix",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E22"
+                ],
+                "marker": 2,
+                "support_id": "AC2"
+              },
+              {
+                "field": "/unknowns/0",
+                "claim": "source_limit",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20",
+                  "E21",
+                  "E22"
+                ],
+                "marker": 2,
+                "support_id": "U1"
+              },
+              {
+                "field": "/unknowns/0",
+                "claim": "exploitation",
+                "source_id": "S1",
+                "fragment_ids": [
+                  "E10"
+                ],
+                "marker": 1,
+                "support_id": null
+              },
+              {
+                "field": "/about_product",
+                "claim": "product_context",
+                "source_id": "S4",
+                "fragment_ids": [
+                  "E40"
+                ],
+                "marker": 4,
+                "support_id": null
+              },
+              {
+                "field": "/cover/hook",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/cover/scene_lines/0",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/cover/scene_lines/1",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/key_facts/status",
+                "claim": "exploitation",
+                "source_id": "S1",
+                "fragment_ids": [
+                  "E10"
+                ],
+                "marker": 1,
+                "support_id": null
+              },
+              {
+                "field": "/why_it_matters/0",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/related_cve/0",
+                "claim": "cve_identity",
+                "source_id": "S3",
+                "fragment_ids": [
+                  "E30"
+                ],
+                "marker": 3,
+                "support_id": null
+              }
+            ],
+            "affected_table": [
+              {
+                "component": "Xen Orchestra (stable)",
+                "vulnerable": "before 6.9.2",
+                "fixed": "6.9.2",
+                "support_id": "AR1"
+              },
+              {
+                "component": "Xen Orchestra (latest)",
+                "vulnerable": "before 6.10.1",
+                "fixed": "6.10.1",
+                "support_id": "AR2"
+              }
+            ],
+            "related_cve": [
+              "CVE-2026-12345"
+            ],
+            "why_it_matters": [
+              "Control of the console can also expose the hosts it manages, so access to the console matters beyond the console itself [2]."
+            ]
+          },
+          "evidence_sha256": "2a6e9264c9283fb29744692d50b1a31d8ba670b87c776637464154bc12d51bd8",
+          "input_sha256": "98cb27456406f2e55d6167b773174ad555e9893b981c67bf533873b23714929f",
+          "local_checks": {
+            "article_structure_valid": true,
+            "citations_valid": true,
+            "context_scope_valid": true,
+            "credentials_absent": true,
+            "facts_valid": true,
+            "input_hash_match": true,
+            "no_active_content": true,
+            "policy": "c2-facts/7",
+            "schema_valid": true,
+            "style_policy": "c2-style/2",
+            "style_valid": true,
+            "violations": []
+          },
+          "provenance": {
+            "calls": [
+              {
+                "duration_ms": 15000,
+                "index": 1,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                }
+              },
+              {
+                "duration_ms": 15000,
+                "index": 2,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                }
+              },
+              {
+                "duration_ms": 15000,
+                "index": 3,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                }
+              }
+            ],
+            "completed_at": "2026-12-07T15:00:45Z",
+            "duration_ms": 45000,
+            "fallback_reason": null,
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "ollama_version": "synthetic",
+            "parameters": {
+              "max_output_tokens": 2048,
+              "num_ctx": 16384,
+              "temperature": 0.3
+            },
+            "prompt_template_revision": "c2-prompts/2",
+            "started_at": "2026-12-07T15:00:00Z",
+            "tokens": {
+              "input": 360,
+              "output": 240,
+              "unavailable_reason": null
+            },
+            "worker_version": "synthetic-2.0"
+          },
+          "schema": "cyberdat-content-result/2.3"
+        },
+        "schema": "cyberdat-content-validate-request/2.3",
+        "submission_id": "00000000-0000-4000-8000-000000000005"
+      }
+    },
+    {
+      "id": "dry-run-request-missing-id",
+      "valid": false,
+      "schema": "validate.schema.json#/$defs/request",
+      "instance": {
+        "identity": {
+          "attempt": 1,
+          "input_sha256": "98cb27456406f2e55d6167b773174ad555e9893b981c67bf533873b23714929f",
+          "job_id": 1,
+          "lease_id": "00000000-0000-4000-8000-000000000003",
+          "lease_token": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "protocol": "2.3",
+        "result": {
+          "document": {
+            "schema": "cyberdat-content-document/4",
+            "format": "news_explained",
+            "headline_hook": "An open console can expose managed hosts",
+            "dek": "An exposed console can give attackers control of managed hosts [1][2]. Check the affected releases before updating [2].",
+            "tldr": [
+              "Attackers can gain control of the console [1][2].",
+              "The update covers the affected server component [2].",
+              "Check the installed release before updating [2]."
+            ],
+            "key_facts": {
+              "cve": "CVE-2026-12345",
+              "status": "known_exploited",
+              "product": "Xen Orchestra",
+              "impact": "Control of managed hosts",
+              "fixed_in": [
+                "6.9.2",
+                "6.10.1"
+              ],
+              "cwe": [
+                "CWE-287"
+              ]
+            },
+            "what_happened": [
+              "Active exploitation can put managed hosts under an attacker's control when the exposed console accepts the request [1][2].",
+              "A malformed request can bypass the expected authorization check in the console and give control over the managed hosts [2]."
+            ],
+            "how_to_check": [
+              {
+                "support_id": "HC1",
+                "text": "Read the console's About page to find the installed server and web versions [4]."
+              },
+              {
+                "support_id": "HC2",
+                "text": "Compare the installed server release with the affected versions [2]."
+              }
+            ],
+            "what_to_do": [
+              {
+                "kind": "action",
+                "support_id": "AC1",
+                "text": "Apply the fixed release for the installed channel [2]."
+              },
+              {
+                "kind": "action",
+                "support_id": "AC2",
+                "text": "Restrict console access to a management network [2]."
+              }
+            ],
+            "unknowns": [
+              "The sources do not say how many deployments were accessed [1][2]."
+            ],
+            "about_product": "Xen Orchestra is a web-based management console for XCP-ng hosts, developed by Vates [4].",
+            "sources": [
+              {
+                "number": 1,
+                "source_id": "S1",
+                "fragment_ids": [
+                  "E10"
+                ]
+              },
+              {
+                "number": 2,
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20",
+                  "E21",
+                  "E22"
+                ]
+              },
+              {
+                "number": 3,
+                "source_id": "S3",
+                "fragment_ids": [
+                  "E30"
+                ]
+              },
+              {
+                "number": 4,
+                "source_id": "S4",
+                "fragment_ids": [
+                  "E40",
+                  "E41",
+                  "E42",
+                  "E43"
+                ]
+              }
+            ],
+            "cover": {
+              "hook": "An open console puts hosts at risk",
+              "scene_lines": [
+                "The console controls managed hosts",
+                "An update closes the exposed path"
+              ],
+              "template_hint": "versions"
+            },
+            "fact_bindings": [
+              {
+                "field": "/key_facts/cve",
+                "start": 0,
+                "end": 14,
+                "fact_id": "F2",
+                "location_index": 1
+              },
+              {
+                "field": "/key_facts/product",
+                "start": 0,
+                "end": 13,
+                "fact_id": "F3",
+                "location_index": 3
+              },
+              {
+                "field": "/key_facts/fixed_in/0",
+                "start": 0,
+                "end": 5,
+                "fact_id": "F4",
+                "location_index": 0
+              },
+              {
+                "field": "/key_facts/fixed_in/1",
+                "start": 0,
+                "end": 6,
+                "fact_id": "F5",
+                "location_index": 0
+              },
+              {
+                "field": "/key_facts/cwe/0",
+                "start": 0,
+                "end": 7,
+                "fact_id": "F6",
+                "location_index": 0
+              },
+              {
+                "field": "/affected_table/0/component",
+                "start": 0,
+                "end": 13,
+                "fact_id": "F3",
+                "location_index": 1
+              },
+              {
+                "field": "/affected_table/0/vulnerable",
+                "start": 7,
+                "end": 12,
+                "fact_id": "F4",
+                "location_index": 0
+              },
+              {
+                "field": "/affected_table/0/fixed",
+                "start": 0,
+                "end": 5,
+                "fact_id": "F4",
+                "location_index": 0
+              },
+              {
+                "field": "/affected_table/1/component",
+                "start": 0,
+                "end": 13,
+                "fact_id": "F3",
+                "location_index": 1
+              },
+              {
+                "field": "/affected_table/1/vulnerable",
+                "start": 7,
+                "end": 13,
+                "fact_id": "F5",
+                "location_index": 0
+              },
+              {
+                "field": "/affected_table/1/fixed",
+                "start": 0,
+                "end": 6,
+                "fact_id": "F5",
+                "location_index": 0
+              },
+              {
+                "field": "/how_to_check/0/text",
+                "start": 19,
+                "end": 24,
+                "fact_id": "F16",
+                "location_index": 0
+              },
+              {
+                "field": "/about_product",
+                "start": 0,
+                "end": 13,
+                "fact_id": "F3",
+                "location_index": 4
+              },
+              {
+                "field": "/about_product",
+                "start": 52,
+                "end": 58,
+                "fact_id": "F10",
+                "location_index": 0
+              },
+              {
+                "field": "/about_product",
+                "start": 79,
+                "end": 84,
+                "fact_id": "F11",
+                "location_index": 0
+              },
+              {
+                "field": "/related_cve/0",
+                "start": 0,
+                "end": 14,
+                "fact_id": "F2",
+                "location_index": 1
+              }
+            ],
+            "attributions": [
+              {
+                "field": "/headline_hook",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/dek",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/dek",
+                "claim": "exploitation",
+                "source_id": "S1",
+                "fragment_ids": [
+                  "E10"
+                ],
+                "marker": 1,
+                "support_id": null
+              },
+              {
+                "field": "/tldr/0",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/tldr/0",
+                "claim": "exploitation",
+                "source_id": "S1",
+                "fragment_ids": [
+                  "E10"
+                ],
+                "marker": 1,
+                "support_id": null
+              },
+              {
+                "field": "/tldr/1",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/tldr/2",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/key_facts/cve",
+                "claim": "cve_identity",
+                "source_id": "S3",
+                "fragment_ids": [
+                  "E30"
+                ],
+                "marker": 3,
+                "support_id": null
+              },
+              {
+                "field": "/key_facts/product",
+                "claim": "product_context",
+                "source_id": "S3",
+                "fragment_ids": [
+                  "E30"
+                ],
+                "marker": 3,
+                "support_id": null
+              },
+              {
+                "field": "/key_facts/impact",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/key_facts/fixed_in/0",
+                "claim": "fix",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ],
+                "marker": 2,
+                "support_id": "AR1"
+              },
+              {
+                "field": "/key_facts/fixed_in/1",
+                "claim": "fix",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ],
+                "marker": 2,
+                "support_id": "AR2"
+              },
+              {
+                "field": "/key_facts/cwe/0",
+                "claim": "cwe_identity",
+                "source_id": "S3",
+                "fragment_ids": [
+                  "E30"
+                ],
+                "marker": 3,
+                "support_id": null
+              },
+              {
+                "field": "/what_happened/0",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/what_happened/0",
+                "claim": "exploitation",
+                "source_id": "S1",
+                "fragment_ids": [
+                  "E10"
+                ],
+                "marker": 1,
+                "support_id": null
+              },
+              {
+                "field": "/what_happened/1",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/affected_table/0/component",
+                "claim": "affected_versions",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ],
+                "marker": 2,
+                "support_id": "AR1"
+              },
+              {
+                "field": "/affected_table/0/vulnerable",
+                "claim": "affected_versions",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ],
+                "marker": 2,
+                "support_id": "AR1"
+              },
+              {
+                "field": "/affected_table/0/fixed",
+                "claim": "fix",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ],
+                "marker": 2,
+                "support_id": "AR1"
+              },
+              {
+                "field": "/affected_table/1/component",
+                "claim": "affected_versions",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ],
+                "marker": 2,
+                "support_id": "AR2"
+              },
+              {
+                "field": "/affected_table/1/vulnerable",
+                "claim": "affected_versions",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ],
+                "marker": 2,
+                "support_id": "AR2"
+              },
+              {
+                "field": "/affected_table/1/fixed",
+                "claim": "fix",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ],
+                "marker": 2,
+                "support_id": "AR2"
+              },
+              {
+                "field": "/how_to_check/0/text",
+                "claim": "how_to_check",
+                "source_id": "S4",
+                "fragment_ids": [
+                  "E42"
+                ],
+                "marker": 4,
+                "support_id": "HC1"
+              },
+              {
+                "field": "/how_to_check/1/text",
+                "claim": "how_to_check",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E22"
+                ],
+                "marker": 2,
+                "support_id": "HC2"
+              },
+              {
+                "field": "/what_to_do/0/text",
+                "claim": "fix",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E22"
+                ],
+                "marker": 2,
+                "support_id": "AC1"
+              },
+              {
+                "field": "/what_to_do/1/text",
+                "claim": "fix",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E22"
+                ],
+                "marker": 2,
+                "support_id": "AC2"
+              },
+              {
+                "field": "/unknowns/0",
+                "claim": "source_limit",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20",
+                  "E21",
+                  "E22"
+                ],
+                "marker": 2,
+                "support_id": "U1"
+              },
+              {
+                "field": "/unknowns/0",
+                "claim": "exploitation",
+                "source_id": "S1",
+                "fragment_ids": [
+                  "E10"
+                ],
+                "marker": 1,
+                "support_id": null
+              },
+              {
+                "field": "/about_product",
+                "claim": "product_context",
+                "source_id": "S4",
+                "fragment_ids": [
+                  "E40"
+                ],
+                "marker": 4,
+                "support_id": null
+              },
+              {
+                "field": "/cover/hook",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/cover/scene_lines/0",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/cover/scene_lines/1",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/key_facts/status",
+                "claim": "exploitation",
+                "source_id": "S1",
+                "fragment_ids": [
+                  "E10"
+                ],
+                "marker": 1,
+                "support_id": null
+              },
+              {
+                "field": "/why_it_matters/0",
+                "claim": "impact",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "marker": 2,
+                "support_id": null
+              },
+              {
+                "field": "/related_cve/0",
+                "claim": "cve_identity",
+                "source_id": "S3",
+                "fragment_ids": [
+                  "E30"
+                ],
+                "marker": 3,
+                "support_id": null
+              }
+            ],
+            "affected_table": [
+              {
+                "component": "Xen Orchestra (stable)",
+                "vulnerable": "before 6.9.2",
+                "fixed": "6.9.2",
+                "support_id": "AR1"
+              },
+              {
+                "component": "Xen Orchestra (latest)",
+                "vulnerable": "before 6.10.1",
+                "fixed": "6.10.1",
+                "support_id": "AR2"
+              }
+            ],
+            "related_cve": [
+              "CVE-2026-12345"
+            ],
+            "why_it_matters": [
+              "Control of the console can also expose the hosts it manages, so access to the console matters beyond the console itself [2]."
+            ]
+          },
+          "evidence_sha256": "2a6e9264c9283fb29744692d50b1a31d8ba670b87c776637464154bc12d51bd8",
+          "input_sha256": "98cb27456406f2e55d6167b773174ad555e9893b981c67bf533873b23714929f",
+          "local_checks": {
+            "article_structure_valid": true,
+            "citations_valid": true,
+            "context_scope_valid": true,
+            "credentials_absent": true,
+            "facts_valid": true,
+            "input_hash_match": true,
+            "no_active_content": true,
+            "policy": "c2-facts/7",
+            "schema_valid": true,
+            "style_policy": "c2-style/2",
+            "style_valid": true,
+            "violations": []
+          },
+          "provenance": {
+            "calls": [
+              {
+                "duration_ms": 15000,
+                "index": 1,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                }
+              },
+              {
+                "duration_ms": 15000,
+                "index": 2,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                }
+              },
+              {
+                "duration_ms": 15000,
+                "index": 3,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                }
+              }
+            ],
+            "completed_at": "2026-12-07T15:00:45Z",
+            "duration_ms": 45000,
+            "fallback_reason": null,
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "ollama_version": "synthetic",
+            "parameters": {
+              "max_output_tokens": 2048,
+              "num_ctx": 16384,
+              "temperature": 0.3
+            },
+            "prompt_template_revision": "c2-prompts/2",
+            "started_at": "2026-12-07T15:00:00Z",
+            "tokens": {
+              "input": 360,
+              "output": 240,
+              "unavailable_reason": null
+            },
+            "worker_version": "synthetic-2.0"
+          },
+          "schema": "cyberdat-content-result/2.3"
+        },
+        "schema": "cyberdat-content-validate-request/2.3",
+        "submission_id": "00000000-0000-4000-8000-000000000005"
+      }
+    },
+    {
+      "id": "dry-run-response",
+      "valid": true,
+      "schema": "validate.schema.json#/$defs/response",
+      "instance": {
+        "schema": "cyberdat-content-validate-response/2.3",
+        "protocol": "2.3",
+        "request_id": "00000000-0000-4000-8000-000000000103",
+        "job_id": 1,
+        "valid": true,
+        "server_checks": {
+          "credentials_absent": true,
+          "facts_valid": true,
+          "input_hash_match": true,
+          "no_active_content": true,
+          "policy": "c2-facts/7",
+          "schema_valid": true,
+          "violations": []
+        }
+      }
+    },
+    {
+      "id": "dry-run-response-missing-id",
+      "valid": false,
+      "schema": "validate.schema.json#/$defs/response",
+      "instance": {
+        "schema": "cyberdat-content-validate-response/2.3",
+        "protocol": "2.3",
+        "job_id": 1,
+        "valid": true,
+        "server_checks": {
+          "credentials_absent": true,
+          "facts_valid": true,
+          "input_hash_match": true,
+          "no_active_content": true,
+          "policy": "c2-facts/7",
+          "schema_valid": true,
+          "violations": []
+        }
+      }
+    },
+    {
+      "id": "fail-full-request",
+      "valid": true,
+      "schema": "fail.schema.json#/$defs/request",
+      "instance": {
+        "schema": "cyberdat-content-fail-request/2.3",
+        "protocol": "2.3",
+        "request_id": "00000000-0000-4000-8000-000000000103",
+        "identity": {
+          "attempt": 1,
+          "input_sha256": "98cb27456406f2e55d6167b773174ad555e9893b981c67bf533873b23714929f",
+          "job_id": 1,
+          "lease_id": "00000000-0000-4000-8000-000000000003",
+          "lease_token": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "failure_id": "00000000-0000-4000-8000-000000000005",
+        "failure": {
+          "code": "MODEL_TIMEOUT",
+          "retryable": true,
+          "stage": "draft"
+        }
+      }
+    },
+    {
+      "id": "fail-full-response",
+      "valid": true,
+      "schema": "fail.schema.json#/$defs/response",
+      "instance": {
+        "schema": "cyberdat-content-fail-response/2.3",
+        "protocol": "2.3",
+        "request_id": "00000000-0000-4000-8000-000000000103",
+        "job_id": 1,
+        "state": "queued",
+        "attempts_used": 1,
+        "disposition": "retry_scheduled",
+        "next_attempt_at": "2026-12-13T00:00:00Z",
+        "idempotent": false
+      }
+    },
+    {
+      "id": "status-active-lease",
+      "valid": true,
+      "schema": "status.schema.json#/$defs/response",
+      "instance": {
+        "caps_revision": "c2-caps/2",
+        "context_release_id": "c2-context/2@2026-12-12.1",
+        "context_release_sha256": "6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82",
+        "context_revision": "c2-context/2",
+        "control": {
+          "mode": "running",
+          "poll_after_seconds": 45,
+          "stop_after_current": false
+        },
+        "current_lease": {
+          "job_id": 1,
+          "lease_id": "00000000-0000-4000-8000-000000000003",
+          "expires_at": "2026-12-07T15:03:00Z"
+        },
+        "document_revision": "4",
+        "facts_policy": "c2-facts/7",
+        "illustrations_policy": "c2-illustrations/1",
+        "key_expires_at": "2027-02-26T15:00:00Z",
+        "protocol": "2.3",
+        "request_id": "00000000-0000-4000-8000-000000000100",
+        "schema": "cyberdat-content-status-response/2.3",
+        "server_time": "2026-12-07T15:00:00Z",
+        "supported_protocols": [
+          "2.3"
+        ],
+        "worker_last_seen": "2026-12-07T15:00:00Z"
+      }
+    },
+    {
+      "id": "vendor-full",
+      "valid": true,
+      "schema": "evidence.schema.json#/$defs/vendor_bulletin",
+      "instance": {
+        "advisory_id": "SYNTHETIC-ADVISORY",
+        "retrieved_at": "2026-12-07T00:00:00Z",
+        "final_url": "https://example.invalid/s2",
+        "response_sha256": "466ef296d1f458fdabde38034bdea3ff6bd2a093729d6881e834ec5421fddead",
+        "text_sha256": "466ef296d1f458fdabde38034bdea3ff6bd2a093729d6881e834ec5421fddead",
+        "extractor_revision": "c2-vendor-text/1",
+        "domain_policy_revision": "c2-source-domains/1",
+        "detector": {
+          "engine_version": "1.0.5",
+          "rules_revision": "2026-11-14.1",
+          "artifact_sha256": "05794e544b7a1185858afbae4d9d3945968c983f8dbaaafce16039f9fa226c8a",
+          "decision": "clear",
+          "finding_count": 0
+        }
+      }
+    },
+    {
+      "id": "detector-full",
+      "valid": true,
+      "schema": "evidence.schema.json#/$defs/detector",
+      "instance": {
+        "engine_version": "1.0.5",
+        "rules_revision": "2026-11-14.1",
+        "artifact_sha256": "05794e544b7a1185858afbae4d9d3945968c983f8dbaaafce16039f9fa226c8a",
+        "decision": "clear",
+        "finding_count": 0
+      }
+    },
+    {
+      "id": "reference-link-full",
+      "valid": true,
+      "schema": "evidence.schema.json#/$defs/reference_link",
+      "instance": {
+        "id": "R1",
+        "source_id": "S1",
+        "origin": "nvd_references",
+        "url": "https://example.invalid/advisory",
+        "retrieval": "link_only",
+        "bulletin_source_id": null
       }
     }
   ]
