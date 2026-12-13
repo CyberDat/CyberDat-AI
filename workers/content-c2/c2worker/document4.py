@@ -20,6 +20,7 @@ Raises Rejected(code, field) with a bounded contract code; never repairs a docum
 import json
 import re
 import unicodedata
+from pathlib import Path
 
 from . import facts
 from .contexts import ContextRejected, SourceRegistry
@@ -31,23 +32,35 @@ __all__ = ['Rejected', 'check', 'contract_check', 'worker_check', 'role_allowed'
            'expected_status', 'independent_reports', 'SourceRegistry']
 
 ACTIVE = re.compile(r'<\s*[A-Za-z!/]|\]\(|javascript:', re.I)
-CONTEXT_PREFIXES = ('/why_it_matters/', '/how_to_check/', '/headline_hook', '/dek', '/tldr/', '/cover/')
-ROLE_CLAIMS = {
-    'exploitation': {'cisa_kev', 'vendor_advisory', 'cert_advisory'}, 'attack_mechanism': {'researcher'},
-    'affected_versions': {'vendor_advisory'}, 'fix': {'vendor_advisory'}, 'workaround': {'vendor_advisory'},
-    'cwe_identity': {'cisa_kev', 'nvd'}, 'cve_identity': {'cisa_kev', 'nvd', 'vendor_advisory', 'cert_advisory', 'researcher'},
-    'impact': {'nvd', 'vendor_advisory', 'cert_advisory', 'researcher'},
-    'vulnerability_description': {'nvd', 'vendor_advisory', 'cert_advisory', 'researcher'},
-    'how_to_check': {'vendor_advisory'}, 'product_context': {'vendor_advisory', 'researcher', 'nvd'},
-    'source_limit': {'cisa_kev', 'nvd', 'vendor_advisory', 'cert_advisory', 'researcher', 'other_official'}}
+
+
+def load_role_policy(root=None):
+    """c2-attribution-roles (v2.3/attribution-roles.json of the pinned contract): the only source of the role rules.
+    The VPS reads the same file; the worker keeps no hand copy. Refuses a file that differs from the pin."""
+    import hashlib
+    from .schemas import PIN, ContractMismatch, default_schema_dir, read_lf
+    name = 'v2.3/attribution-roles.json'
+    raw = read_lf(Path(root or default_schema_dir()) / name)
+    if 'sha256:' + hashlib.sha256(raw).hexdigest() != PIN['files'].get(name):
+        raise ContractMismatch(name)
+    return json.loads(raw.decode('utf-8'))
+
+
+ROLE_POLICY = load_role_policy()
+ROLE_POLICY_REVISION = ROLE_POLICY['revision']
+ROLE_CLAIMS = {claim: frozenset(roles) for claim, roles in ROLE_POLICY['claims'].items()}
+CONTEXT_CLAIMS = tuple(ROLE_POLICY['context']['claims'])
+CONTEXT_FIELDS = tuple(ROLE_POLICY['context']['exact_fields'])
+CONTEXT_PREFIXES = tuple(ROLE_POLICY['context']['field_prefixes'])
+CONTEXT_FORBIDDEN_KINDS = tuple(ROLE_POLICY['context']['forbidden_fact_kinds'])
 CWE_ROLES = ('cisa_kev', 'nvd')
 REPORT_ROLES = ('vendor_advisory', 'cert_advisory', 'researcher', 'other_official', 'nvd', 'cisa_kev')
 
 
 def role_allowed(role, claim, field=''):
-    """c2-facts/7 source authority (FACTS7-REVIEW): which source role may support which claim (in which field)."""
+    """Which source role may support which claim (in which field): attribution-roles.json, exactly as the reference."""
     if role == 'cyberdat_context':
-        return claim in ('product_context', 'how_to_check') and (field == '/about_product' or field.startswith(CONTEXT_PREFIXES))
+        return claim in CONTEXT_CLAIMS and (field in CONTEXT_FIELDS or field.startswith(CONTEXT_PREFIXES))
     return role in ROLE_CLAIMS.get(claim, ())
 
 
@@ -196,7 +209,7 @@ def contract_check(doc, snap, scanner, contexts, registry):
             need(any(a['source_id'] == src['id'] and frag['id'] in a['fragment_ids'] for a in mine), 'UNBOUND_FACT', field)
             if src['role'] == 'cyberdat_context':
                 template = field.startswith('/what_to_do/') and text == CLOUD_TEXT and sup['context_key'] == CLOUD_KEY
-                need(fact['kind'] not in ('cve', 'cwe', 'version')
+                need(fact['kind'] not in CONTEXT_FORBIDDEN_KINDS
                      and (any(role_allowed('cyberdat_context', a['claim'], field) for a in mine) or template),
                      'CONTEXT_SCOPE_DENIED', field)
     for i, row in enumerate(doc.get('affected_table', [])):

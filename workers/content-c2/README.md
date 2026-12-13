@@ -1,7 +1,7 @@
 # Content Agent C2 worker (PC side)
 
 Implements the PC part of `docs/content-agent-c2/WORK-SPLIT-v31.md` against contract commit
-`7d68caa6a9306868de32c5e90a9bbee8c0e0a097` (v3.1, release `c2-v3.1@2026-12-12.2`): protocol 2.3, document 4, facts policy c2-facts/7, caps c2-caps/2,
+`3363b7a5d34d79a0183a57846478bafe4429897f` (v3.1, release `c2-v3.1@2026-12-12.4`): protocol 2.3, document 4, facts policy c2-facts/7, caps c2-caps/2,
 product context c2-context/2 pinned by its release id `c2-context/2@2026-12-12.1` and release SHA256 (JCS of
 `contexts/release.json`), style c2-style/2, article support c2-article-support/2, admission c2-admission/1, source domains
 c2-source-domains/1, illustrations c2-illustrations/2 (2 MiB; c2-illustrations/1, 1.5 MiB, as fallback) with alt list c2-alt/1, prompts c2-prompts/2 (text revision 8). The
@@ -128,27 +128,33 @@ a job without a result is not regenerated: `claim` answers `LEASE_ABANDONED_AFTE
 expires. A 401/403 from the VPS halts the step mode (`WORKER_HALTED`) until the operator restarts it; the spool is kept.
 Run either `run` or `serve`, not both at once (they share the spool and the worker identity).
 
-## VPS pre-submit check (`presubmit_validate`, off by default)
+## VPS pre-submit check (`presubmit_validate`)
 
-With `"presubmit_validate": true` the `verify` step sends the prepared complete body to the VPS route `validate` (a dry
-run: no attempt used, nothing committed) after the local check passed. The route is **not in the imported contract
-yet**: the response is checked against `validate.schema.json` once the contract ships it. Until then it is checked
-against the provisional shape in `transport.provisional_validate_ok`, which is the only local definition:
-`{verdict: pass|reject|system_error, violation: {code, field, claim, role, source_id} | null, reason}`. Turn the flag on
-only when the VPS serves the endpoint.
+With `"presubmit_validate": true` the `verify` step sends the prepared complete body to the VPS route `validate` after
+the local check passed (release `c2-v3.1@2026-12-12.4`, `validate.schema.json`): the same identity, `submission_id` and
+result as complete. It is a dry run: no attempt used, nothing committed. Success is `valid: true` with the server
+checks (schema-checked); a refusal is the 422 complete would give, with `field` and, for `ATTRIBUTION_ROLE`, `claim`
+and `role`.
 
-- `pass`: submit as usual.
-- `reject` naming a field, a claim and a role (or a source id): the same prose is reassembled without that attribution
-  (no model call; `article.reassemble`). The document must pass the full local check (document/4, facts, schemas) and
-  get no binding problem it did not have before; then `validate` runs again. At most 2 repairs.
-- After 2 repairs, or when the section is not valid without the attribution: an ordinary fail
+- `valid: true`: submit as usual.
+- 422 naming a field, a claim and a role: the same prose is reassembled without that attribution (no model call;
+  `article.reassemble`). The document must pass the full local check (document/4, facts, schemas) and get no binding
+  problem it did not have before; then `validate` runs again. At most 2 repairs.
+- After 2 repairs, a 422 without claim/role, or a section that is not valid without the attribution: an ordinary fail
   (`LOCAL_FACT_CHECK_FAILED`, stage `vps_precheck`), no complete.
-- `system_error`, an HTTP error of the endpoint, or an unreachable VPS: not a failure of the article. It is not
-  regenerated; the body is submitted as it is, and the notification says «Системная ошибка VPS: <причина>».
+- `SYSTEM_ERROR` (a confirmed VPS fault): not a failure of the article, not regenerated, never retried; the body is
+  submitted as it is and the notification says «Системная ошибка VPS: …». Any other answer without a content verdict
+  (404, 5xx, rate limit, unreachable): submitted as it is, «Пробная проверка VPS не выполнена: …».
 
-The source-authority table is not edited by hand to follow a VPS: `tests/test_contract_rules.py` requires
-`document4.role_allowed` to equal the imported contract reference for every claim × role × field. Pilot 4 #14 shows a
-VPS stricter than the contract (`source_limit` on `cert_advisory`).
+`complete` answering `SYSTEM_ERROR` (GUARDRAILS release.4: the VPS rolled back, refunded the attempt and holds the job
+until a fixed build requeues it) ends the step as route `system_error`: no fail is sent, nothing is resent, illustrate
+answers `skipped` (`vps_system_error`) and the notification is «⚠️ Системная ошибка VPS: задание #N».
+
+Rules come only from the imported contract: `document4` reads `v2.3/attribution-roles.json` (c2-attribution-roles/2,
+the file the VPS bundles; refused if it differs from the pin) and keeps no table of its own. `tests/test_contract_rules.py`
+checks every `kind=role` vector (2709) and every `role-selftest.json` row (12 claims × 7 roles × 31 fields) and the
+equality with the reference; `tests/test_v31_contract.py` checks the worker's byte limits and image profiles against
+`runtime-policy.json` (c2-runtime/1).
 
 ## Automatic mode: `install` and `watchdog`
 

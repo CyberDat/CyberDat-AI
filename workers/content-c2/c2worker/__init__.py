@@ -1,7 +1,8 @@
 """CyberDat Content Agent C2 worker (PC side): protocol 2.3, document 4, facts c2-facts/7, context c2-context/2
 (release c2-context/2@2026-12-12.1), style c2-style/2, caps c2-caps/2, illustrations c2-illustrations/2 (2 MiB,
 negotiated per request) with c2-illustrations/1 (1.5 MiB) while the VPS offers only that profile.
-Contract feat/content-agent-c2-contract @ 7d68caa, release c2-v3.1@2026-12-12.2 (contract-pin.json). Protocol 2.2 / document 3 are historical:
+Contract feat/content-agent-c2-contract @ 3363b7a, release c2-v3.1@2026-12-12.4 (contract-pin.json): validate route,
+attribution roles c2-attribution-roles/2 and limits c2-runtime/1 read from the contract files. Protocol 2.2 / document 3 are historical:
 their validators stay for the immutable contract vectors only and are never negotiated on the wire."""
 WORKER_VERSION = 'cyberdat-c2-worker/3.1.0'
 PROTOCOL = '2.3'
@@ -18,10 +19,12 @@ SOURCE_POLICY = 'c2-source-domains/1'
 ILLUSTRATIONS_POLICY = 'c2-illustrations/1'          # the contract default (no header) and the fallback profile
 ILLUSTRATIONS_POLICY_V2 = 'c2-illustrations/2'       # negotiated with X-CyberDat-Illustrations-Policy on every request
 ILLUSTRATIONS_LIMITS = {ILLUSTRATIONS_POLICY: 1572864, ILLUSTRATIONS_POLICY_V2: 2097152}
-CONTRACT_RELEASE_ID = 'c2-v3.1@2026-12-12.2'
+CONTRACT_RELEASE_ID = 'c2-v3.1@2026-12-12.4'
+ATTRIBUTION_ROLES_POLICY = 'c2-attribution-roles/2'
+RUNTIME_POLICY = 'c2-runtime/1'
 ALT_POLICY = 'c2-alt/1'
 PROMPT_TEMPLATE_REVISION = 'c2-prompts/2'
-CONTRACT_COMMIT = '7d68caa6a9306868de32c5e90a9bbee8c0e0a097'
+CONTRACT_COMMIT = '3363b7a5d34d79a0183a57846478bafe4429897f'
 
 # historical protocol 2.2 / document 3 (immutable contract vectors only)
 LEGACY = {'protocol': '2.2', 'facts': 'c2-facts/6', 'context': 'c2-context/1', 'document': '3', 'style': 'c2-style/1',

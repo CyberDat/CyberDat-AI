@@ -82,10 +82,30 @@ class Versions(unittest.TestCase):
         self.assertTrue(CONTEXTS.ok)
 
 
+class RuntimePolicy(unittest.TestCase):
+    """runtime-policy.json (c2-runtime/1) is normative for limits and image profiles: the worker's constants equal it."""
+
+    def test_worker_limits_equal_runtime_policy(self):
+        import json as _json
+        from c2worker import ATTRIBUTION_ROLES_POLICY, ILLUSTRATIONS_LIMITS, RUNTIME_POLICY, images, transport
+        from c2worker import validate as v
+        rt = _json.loads(Path(SCHEMAS.root, 'runtime-policy.json').read_text(encoding='utf-8'))
+        self.assertEqual((rt['revision'], VERSIONS['runtime_policy']), (RUNTIME_POLICY, RUNTIME_POLICY))
+        self.assertEqual(VERSIONS['attribution_roles_policy'], ATTRIBUTION_ROLES_POLICY)
+        lim = rt['limits']
+        self.assertEqual((transport.MAX_BODY, transport.MAX_RESPONSE), (lim['request_bytes'], lim['response_bytes']))
+        self.assertEqual((v.BODY_LIMIT, v.JOB_LIMIT, v.DOCUMENT_LIMIT), (lim['request_bytes'], lim['job_bytes'], lim['document_bytes']))
+        self.assertEqual(ILLUSTRATIONS_LIMITS, {k: x['max_file_bytes'] for k, x in rt['illustrations_policies'].items()})
+        self.assertEqual((images.HERO, images.SOCIAL), tuple((rt['renditions'][k]['width'], rt['renditions'][k]['height'])
+                                                             for k in ('hero', 'social')))
+        self.assertIn('SYSTEM_ERROR', rt['errors']['503'])
+        self.assertEqual(transport.SYSTEM_ERROR, 'SYSTEM_ERROR')
+
+
 class SchemaVectors(unittest.TestCase):
-    def test_all_66_schema_vectors(self):
-        self.assertEqual(len(SCHEMA_CASES), 66)
-        self.assertEqual(sum(1 for c in SCHEMA_CASES if c['valid']), 44)
+    def test_all_79_schema_vectors(self):
+        self.assertEqual(len(SCHEMA_CASES), 79)                 # release.4: + validate, error claim/role, SYSTEM_ERROR
+        self.assertEqual(sum(1 for c in SCHEMA_CASES if c['valid']), 53)
         for c in SCHEMA_CASES:
             with self.subTest(c['id']):
                 self.assertEqual(SCHEMAS.is_valid(c['schema'], c['instance']), c['valid'])
@@ -94,9 +114,9 @@ class SchemaVectors(unittest.TestCase):
 class PolicyVectors(unittest.TestCase):
     def test_counts(self):
         from collections import Counter
-        self.assertEqual(len(POLICY), 143)
-        self.assertEqual(Counter(c['kind'] for c in POLICY), Counter(
-            url=39, role=33, admission=25, document=16, image=13, approve=8, lifecycle=7, context=2))
+        self.assertEqual(len(POLICY), 2819)
+        self.assertEqual(Counter(c['kind'] for c in POLICY), Counter(      # release.4: exhaustive claim x role x field
+            url=39, role=2709, admission=25, document=16, image=13, approve=8, lifecycle=7, context=2))
 
     def test_every_worker_side_vector(self):
         done = 0
@@ -106,7 +126,7 @@ class PolicyVectors(unittest.TestCase):
             with self.subTest(c['id']):
                 self.assertEqual(run_policy(c), (c['expect'], c['code']))
             done += 1
-        self.assertEqual(done, 135)
+        self.assertEqual(done, 2811)
 
     def test_approve_vectors_are_editor_only(self):
         """The 8 approve vectors describe the editor's action. The worker has no route to select or approve."""

@@ -30,11 +30,11 @@ from .jsonutil import JSONRejected, dumps_wire, loads_strict
 
 PREFIX = '/wp-json/cyberdat-content/v2'
 ROUTES = ('status', 'claim', 'heartbeat', 'complete', 'fail')
-# Pre-submit check (dry run, costs no attempt). Not in the imported contract yet: the worker calls it only when the config
-# flag presubmit_validate is on. The response is checked against validate.schema.json once the contract ships it; until
-# then against the provisional shape below (provisional_validate_ok), which is the only local definition.
-PROVISIONAL_ROUTES = ('validate',)
-VALIDATE_VERDICTS = ('pass', 'reject', 'system_error')
+# Pre-submit dry run (release c2-v3.1@2026-12-12.4, validate.schema.json): same identity, submission_id and result as
+# complete; success = valid:true + server_checks, a refusal = the 422 error of complete (code, field, claim, role). It
+# commits nothing and costs no attempt. Called only when the config flag presubmit_validate is on.
+VALIDATE_ROUTES = ('validate',)
+SYSTEM_ERROR = 'SYSTEM_ERROR'      # confirmed VPS fault: the VPS rolled back and holds the item; never retried by the worker
 # ILLUSTRATIONS-v3.1: separate image phase, scope illustrations.upload, own per-route budgets (prepare <= 3/min,
 # upload <= 8/min, commit/status <= 12/min), one in-flight PUT, 32 KiB JSON bodies, 30 s network budget per upload
 IMAGE_ROUTES = {'illustrations/prepare': ('illustration-prepared.schema.json', (200, 201), 3),
@@ -61,11 +61,13 @@ class TransportError(Exception):
 class ApiError(Exception):
     """Application (or edge) refusal with a safe code. Never contains a body excerpt."""
 
-    def __init__(self, status, code, retry_after=None):
+    def __init__(self, status, code, retry_after=None, field=None, claim=None, role=None):
         super().__init__('%s %s' % (status, code))
         self.status = status
         self.code = code
         self.retry_after = retry_after
+        # bounded diagnostics of a 422 (error.schema.json): the document field, and for ATTRIBUTION_ROLE the claim + role
+        self.field, self.claim, self.role = field, claim, role
 
 
 class AuthFailure(ApiError):
@@ -174,7 +176,7 @@ class Transport:
 
     def call(self, route, body, budget_seconds=None):
         """POST body to the route. Returns the parsed, schema-valid response. Same body/request_id on every retry."""
-        if route not in ROUTES + PROVISIONAL_ROUTES:
+        if route not in ROUTES + VALIDATE_ROUTES:
             raise TransportError('ROUTE')
         raw = dumps_wire(body)
         if len(raw) > MAX_BODY:
@@ -282,7 +284,9 @@ class Transport:
                     if status_out is not None:
                         status_out['status'] = status
                     return accept(headers, data)
-                code, retry_after = self._error(status, headers, data)
+                code, retry_after, diag = self._error(status, headers, data)
+                if code == SYSTEM_ERROR:
+                    raise ApiError(status, code, None)
                 if status in (429, 503):
                     last = code
                     if attempt + 1 < self.max_attempts and retry_after is not None:
@@ -297,7 +301,7 @@ class Transport:
                     raise TransportError(code)
                 if status in (401, 403) and (code in AUTH_CODES or code.startswith('HTTP_')):
                     raise AuthFailure(status, code)
-                raise ApiError(status, code, retry_after)
+                raise ApiError(status, code, retry_after, **diag)
             raise TransportError(last)
 
     def _wait(self, seconds, deadline):
@@ -320,10 +324,7 @@ class Transport:
             raise TransportError('RESPONSE_JSON')
         if route == 'status' and not tuple_matches(value, policy):
             raise ApiError(426, 'UNSUPPORTED_PROTOCOL')
-        if route in PROVISIONAL_ROUTES and route + '.schema.json' not in getattr(self.schemas, 'docs', {}):
-            if not provisional_validate_ok(value):
-                raise TransportError('RESPONSE_SCHEMA')
-        elif not self.schemas.is_valid(route + '.schema.json#/$defs/response', value):
+        if not self.schemas.is_valid(route + '.schema.json#/$defs/response', value):
             raise TransportError('RESPONSE_SCHEMA')
         if value['request_id'] != body['request_id']:
             raise TransportError('RESPONSE_REQUEST_ID')
@@ -334,36 +335,17 @@ class Transport:
         retry = headers.get('Retry-After') if headers is not None else None
         retry_after = int(retry) if retry and retry.isdigit() and 1 <= int(retry) <= 86400 else None
         code = 'HTTP_%d' % status
+        diag = {}
         if len(data) <= MAX_RESPONSE and headers is not None and (headers.get('Content-Type') or '').lower().startswith('application/json'):
             try:
                 value = loads_strict(data)
                 if self.schemas.is_valid('error.schema.json', value):
                     code = value['error']['code']
+                    diag = {k: value['error'].get(k) for k in ('field', 'claim', 'role')}
                     if value['error']['retry_after_seconds'] is not None:
                         retry_after = max(retry_after or 0, value['error']['retry_after_seconds'])
             except JSONRejected:
                 pass
         if status == 426:
             code = 'UNSUPPORTED_PROTOCOL'
-        return code, retry_after
-
-
-def _short(v, n):
-    return v is None or (isinstance(v, str) and 0 < len(v) <= n)
-
-
-def provisional_validate_ok(v):
-    """Strict shape of the provisional validate response (until the contract has validate.schema.json)."""
-    if not isinstance(v, dict) or set(v) != {'schema', 'protocol', 'request_id', 'verdict', 'violation', 'reason'}:
-        return False
-    if v['schema'] != 'cyberdat-content-validate-response/2.3' or v['protocol'] != PROTOCOL or not isinstance(v['request_id'], str):
-        return False
-    if v['verdict'] not in VALIDATE_VERDICTS or not _short(v['reason'], 300):
-        return False
-    vio = v['violation']
-    if vio is None:
-        return v['verdict'] != 'reject'
-    if v['verdict'] != 'reject' or not isinstance(vio, dict) or set(vio) - {'code', 'field', 'claim', 'role', 'source_id'}:
-        return False
-    return isinstance(vio.get('code'), str) and 0 < len(vio['code']) <= 64 and all(
-        _short(vio.get(k), 200) for k in ('field', 'claim', 'role', 'source_id'))
+        return code, retry_after, diag

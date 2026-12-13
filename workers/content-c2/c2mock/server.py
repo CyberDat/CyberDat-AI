@@ -35,7 +35,7 @@ MESSAGES = {400: None, 'INVALID_JSON': 'Invalid JSON.', 'INVALID_SCHEMA': 'Reque
 STATUS = {'INVALID_JSON': 400, 'INVALID_SCHEMA': 400, 'AUTH_REQUIRED': 401, 'WORKER_FORBIDDEN': 403, 'KEY_EXPIRED': 403,
           'KEY_REVOKED': 403, 'KEY_EXPIRING': 403, 'METHOD_NOT_ALLOWED': 405, 'STALE_LEASE': 409, 'INPUT_CHANGED': 409,
           'IDEMPOTENCY_CONFLICT': 409, 'ACTIVE_JOB_EXISTS': 409, 'REQUEST_TOO_LARGE': 413, 'UNSUPPORTED_MEDIA_TYPE': 415,
-          'UNSUPPORTED_PROTOCOL': 426, 'RATE_LIMITED': 429, 'CAPACITY_UNAVAILABLE': 503, 'INTERNAL_ERROR': 500,
+          'UNSUPPORTED_PROTOCOL': 426, 'RATE_LIMITED': 429, 'CAPACITY_UNAVAILABLE': 503, 'SYSTEM_ERROR': 503, 'INTERNAL_ERROR': 500,
           'IMAGE_BATCH_EXPIRED': 410, 'IMAGE_SLOT_CONFLICT': 409, 'DRAFT_NOT_READY': 409, 'IMAGE_SIZE': 413,
           'IMAGE_MIME': 415, 'IMAGE_STORAGE_CAPACITY': 507, 'ILLUSTRATION_DISABLED': 403, 'NOT_FOUND': 404}
 CONTENT_CODES = {'FACT_NOT_IN_EVIDENCE', 'FACT_AMBIGUOUS', 'UNSUPPORTED_FACT_FORMAT', 'UNBOUND_FACT', 'UNKNOWN_NAME',
@@ -49,9 +49,10 @@ def utc(ts):
 
 
 class Refuse(Exception):
-    def __init__(self, code):
+    def __init__(self, code, field=None, claim=None, role=None):
         super().__init__(code)
         self.code = code
+        self.diag = {'field': field, 'claim': claim, 'role': role}
 
 
 class MockVPS:
@@ -61,12 +62,14 @@ class MockVPS:
         self.contexts = contexts
         self.error_codes = set(schemas.docs['error.schema.json']['properties']['error']['properties']['code']['enum'])
         self.status_override = {}  # tests: a VPS that answers status with another revision tuple
-        # provisional pre-submit check (not in the contract yet): off = 404 like the VPS today. validate_script: queued
-        # answers (dict = response fields, or ('http', status, code)); vps_role_claims: a VPS role table that differs
-        # from the contract (as VPS 0a3febe1), applied by validate AND complete
-        self.validate_enabled = False
+        # pre-submit dry run (validate.schema.json, release.4); validate_enabled=False = 404 as a VPS without the route.
+        # validate_script: queued answers ('ok', or a Refuse to raise); vps_role_claims: a VPS role table that differs
+        # from the contract (as VPS 0a3febe1), applied by validate AND complete; complete_system_error: how many
+        # complete calls answer SYSTEM_ERROR (rolled back, nothing committed)
+        self.validate_enabled = True
         self.validate_script = []
         self.vps_role_claims = None
+        self.complete_system_error = 0
         # image profiles as VPS 4d3e9b93 (release c2-v3.1@2026-12-12.2): X-CyberDat-Illustrations-Policy per request,
         # default c2-illustrations/1, echo headers; legacy_image_vps = a VPS before profile 2 (ignores the header,
         # no echo, capabilities must contain c2-illustrations/1)
@@ -214,27 +217,31 @@ class MockVPS:
         for a in result['document']['attributions']:
             role = roles[a['source_id']]
             if role != 'cyberdat_context' and role not in self.vps_role_claims.get(a['claim'], ()):
-                return {'code': 'ATTRIBUTION_ROLE', 'field': a['field'], 'claim': a['claim'], 'role': role, 'source_id': a['source_id']}
+                return Refuse('ATTRIBUTION_ROLE', a['field'], a['claim'], role)
         return None
 
     def route_validate(self, body):
+        """Same checks as complete, nothing committed: valid:true + server_checks, or the 422 complete would give."""
         self.validate_log = getattr(self, 'validate_log', []) + [body['result']['document']]
-        base = {'schema': 'cyberdat-content-validate-response/2.3', 'protocol': '2.3', 'request_id': body['request_id'],
-                'verdict': 'pass', 'violation': None, 'reason': None}
         if self.validate_script:
             nxt = self.validate_script.pop(0)
-            if isinstance(nxt, tuple):
-                raise Refuse(nxt[2])
-            return dict(base, **nxt)
-        j = self._identity_job(body['identity'])
-        vio = self._vps_role_violation(body['result'], j['input'])
-        if vio is None:
+            if isinstance(nxt, Refuse):
+                raise nxt
+        else:
+            j = self._identity_job(body['identity'])
+            vio = self._vps_role_violation(body['result'], j['input'])
+            if vio is not None:
+                raise vio
             try:
                 validate.validate_result(body['result'], {'input': j['input'], 'input_sha256': j['input_sha256']}, self.schemas,
                                          self.scanner, self.contexts, [self._token, j['lease']['token']])
             except validate.Invalid as e:
-                vio = {'code': validate.wire_code(e.code), 'field': getattr(e, 'field', None)}
-        return dict(base, verdict='reject', violation=vio) if vio else base
+                code = validate.wire_code(e.code)
+                raise Refuse(code if code in self.error_codes or code in STATUS else 'INVALID_SCHEMA', getattr(e, 'field', None))
+        return {'schema': 'cyberdat-content-validate-response/2.3', 'protocol': '2.3', 'request_id': body['request_id'],
+                'job_id': body['identity']['job_id'], 'valid': True,
+                'server_checks': {'policy': 'c2-facts/7', 'schema_valid': True, 'input_hash_match': True, 'facts_valid': True,
+                                  'no_active_content': True, 'credentials_absent': True, 'violations': []}}
 
     def route_complete(self, body):
         ident, sub = body['identity'], body['submission_id']
@@ -247,8 +254,12 @@ class MockVPS:
             return dict(prev['ack'], request_id=body['request_id'], idempotent=True)
         j = self._identity_job(ident)
         job = {'input': j['input'], 'input_sha256': j['input_sha256']}
-        if self._vps_role_violation(body['result'], j['input']):
-            raise Refuse('ATTRIBUTION_ROLE')
+        if self.complete_system_error:
+            self.complete_system_error -= 1
+            raise Refuse('SYSTEM_ERROR')          # VPS: rolled back, attempt refunded, item held
+        vio = self._vps_role_violation(body['result'], j['input'])
+        if vio is not None:
+            raise vio
         try:
             validate.validate_result(body['result'], job, self.schemas, self.scanner, self.contexts, [self._token, j['lease']['token']])
         except validate.Invalid as e:
@@ -514,17 +525,13 @@ class MockVPS:
             caps = body.get('capabilities') if isinstance(body, dict) else None
             if isinstance(caps, dict) and self.req_policy not in (caps.get('illustrations_policies') or []):
                 return self._error('UNSUPPORTED_PROTOCOL', req_id)    # as the VPS: before the schema
-            if route == 'validate':
-                if not (isinstance(body, dict) and body.get('schema') == 'cyberdat-content-validate-request/2.3'
-                        and set(body) == {'schema', 'protocol', 'request_id', 'identity', 'result'}):
-                    return self._error('INVALID_SCHEMA', None)
-            elif not self.schemas.is_valid(route + '.schema.json#/$defs/request', body):
+            if not self.schemas.is_valid(route + '.schema.json#/$defs/request', body):
                 return self._error('INVALID_SCHEMA', None)
             try:
                 resp = getattr(self, 'route_' + route)(body)
             except Refuse as e:
                 self.log.append((route, STATUS.get(e.code, 422), e.code))
-                return self._error(e.code, req_id)
+                return self._error(e.code, req_id, diag=e.diag)
             self.log.append((route, 200, None))
             if self.drop_ack.get(route):
                 self.drop_ack[route] -= 1
@@ -543,12 +550,15 @@ class MockVPS:
         self.log.append(('edge', 401, 'AUTH_REQUIRED'))
         return 401, {'Content-Type': 'text/html', 'WWW-Authenticate': 'Basic realm="staging"'}, b'<html>401 Authorization Required</html>'
 
-    def _error(self, code, req_id, extra=None):
+    def _error(self, code, req_id, extra=None, diag=None):
         st = STATUS.get(code, 422)
-        retry = 60 if code in ('RATE_LIMITED', 'CAPACITY_UNAVAILABLE', 'DATABASE_UNAVAILABLE') else None
-        body = {'schema': 'cyberdat-content-error/2.3', 'protocol': '2.3', 'request_id': req_id,
-                'error': {'code': code, 'message': MESSAGES.get(code, 'Content validation failed.'),
-                          'retryable': retry is not None, 'retry_after_seconds': retry, 'field': None, 'offset': None}}
+        retry = 60 if code in ('RATE_LIMITED', 'CAPACITY_UNAVAILABLE', 'DATABASE_UNAVAILABLE', 'SYSTEM_ERROR') else None
+        diag = diag or {}
+        err = {'code': code, 'message': MESSAGES.get(code, 'Content validation failed.'),
+               'retryable': retry is not None, 'retry_after_seconds': retry, 'field': diag.get('field'), 'offset': None}
+        if diag.get('claim') or diag.get('role'):
+            err.update(claim=diag.get('claim'), role=diag.get('role'))
+        body = {'schema': 'cyberdat-content-error/2.3', 'protocol': '2.3', 'request_id': req_id, 'error': err}
         h = self._headers()
         if retry:
             h['Retry-After'] = str(retry)

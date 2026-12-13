@@ -27,7 +27,7 @@ import time
 from . import article, watchdog
 from .jsonutil import JSONRejected, loads_strict, sha256_jcs
 from .storage import StorageError
-from .transport import ApiError, AuthFailure, TransportError
+from .transport import SYSTEM_ERROR, ApiError, AuthFailure, TransportError
 from . import telegram
 from .illustrations import UploadFailed
 from .worker import MODELS, Heartbeat, Stop, Worker, _LeaseLost
@@ -451,40 +451,40 @@ class StepRunner:
         return dict(v, status=v['verdict'].lower(), repeated=False, **self._base(rec))
 
     def _presubmit(self, rec, req):
-        """VPS validate before submit. Returns (complete body or None, summary). A refusal naming field + claim + role
-        (or source) is repaired by reassembling the same prose without that attribution (no model call), then the full
-        local check and validate run again; at most MAX_REPAIRS times. A system error of the VPS is not a failure of the
-        article: the body is submitted as it is and the notification names the error."""
+        """VPS validate before submit. Returns (complete body or None, summary). A 422 naming field + claim + role is
+        repaired by reassembling the same prose without that attribution (no model call), then the full
+        local check and validate run again; at most MAX_REPAIRS times. SYSTEM_ERROR (a confirmed VPS fault) or a check
+        that gave no content verdict is not a failure of the article: the body is submitted as it is and the
+        notification names the reason."""
         job = rec['job']
-        snap = job['input']['evidence_snapshot']
-        roles = {s['id']: s['role'] for s in snap['sources']}
         g = rec['generated']
         deny, repairs = [], []
         while True:
             try:
-                r = self.w.precheck(req)
+                self.w.precheck(req)                     # valid:true (schema-checked) or ApiError
+                return req, {'state': 'pass', 'repairs': len(repairs), 'repaired': repairs}
             except AuthFailure:
                 raise
-            except (ApiError, TransportError) as e:
-                # the check itself did not run (endpoint error, 5xx, unreachable): not a verdict on the article
-                reason = ('VPS_%s (HTTP %s)' % (e.code, e.status)) if isinstance(e, ApiError) else 'VPS_UNREACHABLE (%s)' % e.code
-                self.w.event('precheck_system_error', reason=reason)
-                return req, {'state': 'system_error', 'reason': reason, 'repairs': len(repairs)}
-            if r['verdict'] == 'pass':
-                return req, {'state': 'pass', 'repairs': len(repairs), 'repaired': repairs}
-            vio = r.get('violation') or {}
-            if r['verdict'] == 'system_error' or vio.get('code') in ('SYSTEM_ERROR', 'system_error'):
-                reason = r.get('reason') or vio.get('code') or 'system_error'
-                self.w.event('precheck_system_error', reason=reason)
-                return req, {'state': 'system_error', 'reason': reason, 'repairs': len(repairs)}
-            role = vio.get('role') or roles.get(vio.get('source_id'))
-            out = {'state': 'reject', 'code': vio.get('code'), 'field': vio.get('field'), 'claim': vio.get('claim'),
-                   'role': role, 'repairs': len(repairs), 'repaired': repairs}
-            self.w.event('precheck_reject', code=vio.get('code'), field=vio.get('field'), claim=vio.get('claim'), role=role,
-                         round=len(repairs))
-            if len(repairs) >= MAX_REPAIRS or not (vio.get('field') and vio.get('claim') and role) or not g.get('assembly'):
+            except ApiError as e:
+                if e.code == SYSTEM_ERROR:
+                    reason = 'SYSTEM_ERROR (HTTP %s)' % e.status
+                    self.w.event('precheck_system_error', reason=reason)
+                    return req, {'state': 'system_error', 'reason': reason, 'repairs': len(repairs)}
+                if e.status != 422:
+                    # the check did not give a content verdict (rate limit, lease, 5xx): submit as it is
+                    reason = 'VPS_%s (HTTP %s)' % (e.code, e.status)
+                    self.w.event('precheck_not_run', reason=reason)
+                    return req, {'state': 'not_run', 'reason': reason, 'repairs': len(repairs)}
+                vio = {'code': e.code, 'field': e.field, 'claim': e.claim, 'role': e.role}
+            except TransportError as e:
+                reason = 'VPS_UNREACHABLE (%s)' % e.code
+                self.w.event('precheck_not_run', reason=reason)
+                return req, {'state': 'not_run', 'reason': reason, 'repairs': len(repairs)}
+            out = dict(vio, state='reject', repairs=len(repairs), repaired=repairs)
+            self.w.event('precheck_reject', round=len(repairs), **vio)
+            if len(repairs) >= MAX_REPAIRS or not (vio['field'] and vio['claim'] and vio['role']) or not g.get('assembly'):
                 return None, out
-            d = {'field': vio['field'], 'claim': vio['claim'], 'role': role}
+            d = {'field': vio['field'], 'claim': vio['claim'], 'role': vio['role']}
             if d in deny:
                 return None, dict(out, why='same_refusal_after_repair')
             deny.append(d)
@@ -506,7 +506,8 @@ class StepRunner:
     def _send(self, body, route):
         rec = self._rec(body.get('job_id'))
         if rec['state'] == 'done':
-            if rec['ack']['route'] != route:
+            sent = 'complete' if rec['ack']['route'] == 'system_error' else rec['ack']['route']
+            if sent != route:
                 raise StepError(409, 'ALREADY_SENT_OTHER', {'route': rec['ack']['route']})
             return dict(rec['ack'], status='sent', repeated=True, **self._base(rec))
         if rec['state'] not in ('checked', 'submitting'):
@@ -543,6 +544,9 @@ class StepRunner:
             route = 'fail'
             rec['code'] = ack.get('fail_code')
             rec['verify'] = dict(rec.get('verify') or {}, stage='submitting', server_code=ack.get('server_code'))
+        elif ack.get('system_error') and route == 'complete':
+            # a confirmed VPS fault: the VPS refunded the attempt and holds the job; neither a draft nor a failure
+            route = 'system_error'
         summary = {'route': route, 'version': ack.get('version'), 'idempotent': ack.get('idempotent'),
                    'server_state': ack.get('state'), 'disposition': ack.get('disposition'),
                    'attempts_used': ack.get('attempts_used'), 'next_attempt_at': ack.get('next_attempt_at'),
@@ -563,10 +567,11 @@ class StepRunner:
         hero + social files -> prepare / PUT (sha256) / commit. The drawn files stay local; a repeat after a failed
         upload re-uploads them without redrawing. Never selects or approves. Answers counts and timings only."""
         rec = self._rec(body.get('job_id'))
-        if rec['state'] == 'done' and rec['ack']['route'] == 'fail':
-            # n8n calls illustrate after submit; when the VPS refused the article there is nothing to illustrate
-            return dict(self._base(rec), status='skipped', reason='no_accepted_draft', server_code=rec['ack'].get('server_code'),
-                        repeated=False)
+        if rec['state'] == 'done' and rec['ack']['route'] in ('fail', 'system_error'):
+            # n8n calls illustrate after submit; when the VPS refused the article (or failed itself) there is no draft
+            return dict(self._base(rec), status='skipped',
+                        reason='no_accepted_draft' if rec['ack']['route'] == 'fail' else 'vps_system_error',
+                        server_code=rec['ack'].get('server_code'), repeated=False)
         if rec['state'] != 'done' or rec['ack']['route'] != 'complete':
             raise StepError(409, 'STEP_ORDER', {'state': rec['state'], 'expected': 'done (complete)'})
         base = self._base(rec)
@@ -628,7 +633,9 @@ class StepRunner:
         ack, gen = rec['ack'], rec.get('generation') or {}
         jid = base['job_id']
         accepted = ack['route'] == 'complete' and ack.get('version') is not None
-        if accepted:      # "draft ready" only after the VPS accepted the article and returned its version
+        if ack['route'] == 'system_error':
+            text = telegram.system_error_message(jid, ack.get('server_code'), self.queue_link)
+        elif accepted:      # "draft ready" only after the VPS accepted the article and returned its version
             text = telegram.draft_message(jid, ack.get('version'), rec.get('title') or '—', rec.get('facts') or
                                           telegram.job_facts(rec['job']), gen.get('model'), gen.get('duration_ms'),
                                           self.queue_link)

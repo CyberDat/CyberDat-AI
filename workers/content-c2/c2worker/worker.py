@@ -17,7 +17,7 @@ from . import (CONTEXT_REVISION, DOCUMENT_REVISION, FACTS_POLICY, ILLUSTRATIONS_
 from .transport import ApiError
 from .article import Pipeline, PipelineFailed
 from .storage import StorageError
-from .transport import ApiError, AuthFailure, TransportError
+from .transport import SYSTEM_ERROR, ApiError, AuthFailure, TransportError
 
 log = logging.getLogger('c2worker')
 MODELS = ['gemma4:31b', 'qwen3.8:27b']
@@ -193,6 +193,13 @@ class Worker:
                 self.store.clear_pending()
                 self.event('pending_discarded', route=route, code=e.code)
                 return {'discarded': e.code}
+            if e.code == SYSTEM_ERROR and route == 'complete':
+                # confirmed VPS fault (GUARDRAILS release.4): the VPS rolled the submit back, refunded this attempt and holds
+                # the item until a fixed build requeues it. Not a failure of the article: no fail is sent, nothing is
+                # resent, no generation is repeated.
+                self.store.clear_pending()
+                self.event('server_system_error', route=route, code=e.code)
+                return {'sent_route': 'none', 'system_error': True, 'server_code': e.code}
             if e.status == 422 and route == 'complete':
                 # the server rejected content the worker accepted: never resend it; report a bounded fail instead
                 self.store.clear_pending()
@@ -290,9 +297,12 @@ class Worker:
         return ('complete', body)
 
     def precheck(self, complete_body):
-        """VPS dry-run check of a prepared complete body (route validate; costs no attempt, commits nothing)."""
+        """VPS dry run of a prepared complete body (validate.schema.json: same identity, submission_id and result as
+        complete; costs no attempt, commits nothing). Returns valid:true or raises ApiError (422 with field/claim/role,
+        or SYSTEM_ERROR)."""
         body = {'schema': 'cyberdat-content-validate-request/2.3', 'protocol': PROTOCOL, 'request_id': rid(),
-                'identity': complete_body['identity'], 'result': complete_body['result']}
+                'identity': complete_body['identity'], 'submission_id': complete_body['submission_id'],
+                'result': complete_body['result']}
         return self.transport.call('validate', body)
 
     def finish_job(self, identity, hb, outcome):

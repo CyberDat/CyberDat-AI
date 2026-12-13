@@ -51,6 +51,38 @@ class RoleTableEqualsContract(unittest.TestCase):
         for r in article.CVE_ROLES:
             self.assertTrue(self.ref.role_allowed(r, 'cve_identity', '/key_facts/cve'), r)
 
+    def test_rules_are_read_from_the_contract_file_not_copied(self):
+        policy = json.loads(Path(SCHEMAS.root, 'v2.3', 'attribution-roles.json').read_text(encoding='utf-8'))
+        self.assertEqual(document4.ROLE_POLICY, policy)
+        self.assertEqual(document4.ROLE_POLICY, self.ref.ROLE_POLICY)
+        self.assertEqual(document4.ROLE_POLICY_REVISION, 'c2-attribution-roles/2')
+        self.assertEqual({c: set(r) for c, r in document4.ROLE_CLAIMS.items()}, {c: set(r) for c, r in policy['claims'].items()})
+        src = Path(document4.__file__).read_text(encoding='utf-8')
+        self.assertNotIn("'source_limit': {", src)                  # no hand table left in the worker
+
+    def test_every_contract_role_vector_and_selftest_row(self):
+        cases = json.loads(Path(SCHEMAS.root, 'v2.3', 'examples.policy-cases.json').read_text(encoding='utf-8'))['cases']
+        roles = [c for c in cases if c['kind'] == 'role']
+        self.assertGreater(len(roles), 2000)
+        bad = [c['id'] for c in roles if ('PASS' if document4.role_allowed(**c['instance']) else 'REJECT') != c['expect']]
+        self.assertEqual(bad, [])
+        st = json.loads(Path(SCHEMAS.root, 'v2.3', 'role-selftest.json').read_text(encoding='utf-8'))
+        self.assertEqual(len(st['cases']), st['claims'] * st['roles'] * st['fields'])
+        bad = [c for c in st['cases'] if bool(document4.role_allowed(c['role'], c['claim'], c['field'])) != c['allowed']]
+        self.assertEqual(bad, [])
+
+    def test_a_changed_role_file_is_refused(self):
+        import tempfile
+        from c2worker.schemas import ContractMismatch
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, 'v2.3').mkdir()
+            src = Path(SCHEMAS.root, 'v2.3', 'attribution-roles.json').read_text(encoding='utf-8')
+            Path(d, 'v2.3', 'attribution-roles.json').write_text(src.replace('"researcher"\n    ],\n    "cve_identity"',
+                                                                             '"researcher", "nvd"\n    ],\n    "cve_identity"'),
+                                                                 encoding='utf-8')
+            with self.assertRaises(ContractMismatch):
+                document4.load_role_policy(d)
+
     def test_pilot4_case_is_allowed_by_the_contract(self):
         self.assertTrue(self.ref.role_allowed('cert_advisory', 'source_limit', '/unknowns/0'))
         self.assertTrue(document4.role_allowed('cert_advisory', 'source_limit', '/unknowns/0'))

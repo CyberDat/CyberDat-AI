@@ -1,8 +1,8 @@
 {
- "contract_commit": "7d68caa6a9306868de32c5e90a9bbee8c0e0a097",
- "contract_tree": "53d67b7a0b2944fac8981fcda7f2c2c7e5ae3f6a",
+ "contract_commit": "3363b7a5d34d79a0183a57846478bafe4429897f",
+ "contract_tree": "a38089659504bc5f4c1921f2a81b59c343efc7bf",
  "contract_branch": "feat/content-agent-c2-contract",
- "note": "sha256 (written as sha256:<hex>) of the LF blobs at the contract commit (paths relative to schemas/content-agent-c2); files are compared after CRLF->LF. Root files: immutable 2.1 contract; v2.2/ + contexts/: historical protocol 2.2 / document 3 / c2-context/1; v2.3/: protocol 2.3 / document 4 / c2-facts/7 / c2-context/2 / c2-illustrations/1 or the negotiated 2 MiB profile c2-illustrations/2 (contract release c2-v3.1@2026-12-12.2; the only wire protocol of this worker).",
+ "note": "sha256 (written as sha256:<hex>) of the LF blobs at the contract commit (paths relative to schemas/content-agent-c2); files are compared after CRLF->LF. Root files: immutable 2.1 contract; v2.2/ + contexts/: historical protocol 2.2 / document 3 / c2-context/1; v2.3/: protocol 2.3 / document 4 / c2-facts/7 / c2-context/2 / c2-illustrations/1 or the negotiated 2 MiB profile c2-illustrations/2 (contract release c2-v3.1@2026-12-12.4: + validate route, shared attribution-roles.json c2-attribution-roles/2, runtime-policy.json c2-runtime/1; the only wire protocol of this worker).",
  "context_release": {
   "id": "c2-context/2@2026-12-12.1",
   "sha256": "6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82"
@@ -36,6 +36,7 @@
   "heartbeat.schema.json": "sha256:b478a104dff677f0d4a5d9b9ebcff601b3081776028e9af307ece12ab51d9318",
   "job.schema.json": "sha256:ce2ea0d999ad3084c56df6659a25d341cc7a93ea242d41df0d028d846cb937bf",
   "result.schema.json": "sha256:45f6ac31ba0c91b11cef8d91344d193d75969801e0b3f7989de46a95d64df977",
+  "runtime-policy.json": "sha256:a2b171dc6db9c315f392f5182f2f71c91d5071c38fc3498ee6fd28de851fab77",
   "snapshot.schema.json": "sha256:950a92baf2f8adc9158817057c45bb96588f98dfdedd5e49870ecaf016186611",
   "status.schema.json": "sha256:e58b0bb0af7a08d8668de541622513274859b312ab3c40d9b5acde35f20154c0",
   "v2.2/article-support.schema.json": "sha256:c8d9bbec11c1513807250167b5dfa57facb5e83b6958878d48e3205817d4712a",
@@ -62,6 +63,7 @@
   "v2.2/status.schema.json": "sha256:cef78b2d9108a74651987468e861b90db43ec85ebbea71c5501ee2c2b97c0bfd",
   "v2.3/admission.schema.json": "sha256:30c94282d39fadc5522821645a33881809935debd6f40927afcf85f6b155cfcb",
   "v2.3/article-support.schema.json": "sha256:17d2aea8d79cb6c40afe3db314d1fb9e022da7469c87059b6ff95f364f96e26c",
+  "v2.3/attribution-roles.json": "sha256:883d4c87179f3f14c434b2b076de781f081b8412736f7a7be2c62dc380f702c7",
   "v2.3/brief.schema.json": "sha256:01f72b8b1f4bfb3bec44f9d43e1b0c71a58478c463130d564785d42a3b66a991",
   "v2.3/claim.schema.json": "sha256:86d79e5663eaceb134c932797da6e1881cf5829a6c8d0b2c6dcd1da008c33f55",
   "v2.3/common.schema.json": "sha256:221f8afa7e1dfe011ab148aedba193eb5a4df5d50b7e1f1a8865bb874578ff93",
@@ -75,7 +77,7 @@
   "v2.3/contexts/release.json": "sha256:1c22f940339c09bbea0796ad409da885e1b07ce0e61289647fa0e3ea009ec073",
   "v2.3/contexts/xen-orchestra.json": "sha256:21390ac1bb74f0aefda348044c377f2358ab59ee87b3f9098b42304cc37f2003",
   "v2.3/document.schema.json": "sha256:97af03badb13a0d9602f0b8c009798a3b27176e3504aa4296b76cc4eccb81a61",
-  "v2.3/error.schema.json": "sha256:5dfcc8b2eef4e3b3973c423a316fa6ec8084c40927e07ed84dc961f7650092b1",
+  "v2.3/error.schema.json": "sha256:101110f753fef63276142f034fc006d5e636c572d976687fc804b90882f93568",
   "v2.3/evidence.schema.json": "sha256:088c4d899bb123f23dd3ce6af83db43d09aa40c314cbdc66176c08905bde7bfb",
   "v2.3/example.brief-cycle.json": "sha256:e22595576a2edd074e1141ba94336b88833ef916b953a7f8f27146992e865f34",
   "v2.3/example.brief.json": "sha256:b4e06d44bfd0dfee6592fe7f654d9348899557e461c51abf1cbf1f249ef0ea2d",
@@ -83,8 +85,8 @@
   "v2.3/example.explained.json": "sha256:1053852191e545b0244d5608e9d1a0bd8dee7faa130ebecbd5624a89dc0bb34d",
   "v2.3/example.illustration-cycle.json": "sha256:ed1a19c5551b47096b7ffd1f0f6ed18b31b999ae6ee0090f9990b9a2fe2485e6",
   "v2.3/example.illustration-prepare.json": "sha256:cdfe4ad464529dc8ed8891258713d1250b857aa6c0d12a9faf34511b91575abe",
-  "v2.3/examples.policy-cases.json": "sha256:4e8ebed2a530ee9895366f765bbbe0a26fac8e0fad4e755b41188abb82a53967",
-  "v2.3/examples.schema-cases.json": "sha256:682dcdf3f5d78b5e00e63b9138b7093cf39e01a3e721bfaa83bc69971d678783",
+  "v2.3/examples.policy-cases.json": "sha256:298b8cabfb38adce43486ed692329b506a576dea39efae16c367c80d227291b8",
+  "v2.3/examples.schema-cases.json": "sha256:c20e7367cbd30595bb2efd25dddcc9d72b9e7948ad34fbf10888e0b6ab36abe1",
   "v2.3/fail.schema.json": "sha256:78f633c7bd5a62a13e9ebb999681990699d3500e0ae8616a268780a4cdbb321e",
   "v2.3/heartbeat.schema.json": "sha256:a8e62aa613c0b20355c5eef33e0e7512a76d570f65ab5417fd7c3af9e0b206ff",
   "v2.3/historical-migration.json": "sha256:b20e0783468c36e76a608f6ebb46839196686a164a7475027795ee7241d7492d",
@@ -98,12 +100,14 @@
   "v2.3/job.schema.json": "sha256:55b00f9593ae69dad7898916fac88c23c1320d808f6ba995fad216959ab44115",
   "v2.3/popular-products.json": "sha256:d5e758cbedccef27cd492cf92eb64aebb4ae3d8ecfda86dc907f48f92cb46c61",
   "v2.3/result.schema.json": "sha256:07161a90783f8a978be4d55334d0077b24a213291aa10a3b94bee1e9bd683e3d",
+  "v2.3/role-selftest.json": "sha256:5f3942ce7a39bd9dd99cd975d0817d755eb7cbe9bf35c81d2c3e9681a231ef67",
   "v2.3/snapshot.schema.json": "sha256:7310960fe88721f7bd6e26fa6128fd827f762aff8bb25c1c9c7516c652169391",
   "v2.3/source-domains.json": "sha256:5dcc255cff8972cfe46f6661ae47f16d0ae852ae0afbaab62f52f32539cbc62e",
   "v2.3/source-registry.schema.json": "sha256:c39e33c7a799567a37737f7029ef34153009cd09f3b133ca212cf2abd3c6f4a7",
   "v2.3/status.schema.json": "sha256:830ad571b3b06c32bf149df105b3d208a5d1a15c74a90c71365520b16aa5a412",
   "v2.3/topic.schema.json": "sha256:6d3e90116e8eec96098fa760a78c92a48a21dafd84889acd4f81275cc7803800",
-  "v2.3/versions.json": "sha256:416db8c684969e7c79539f62374f3a6c1e96a8ba7c1744bafdb5ba335134b175",
+  "v2.3/validate.schema.json": "sha256:4bf251cce214616c2cb77b4b791dc4a5b38ae4ebeca90f0edea59885e2475267",
+  "v2.3/versions.json": "sha256:dac9186f5073040fec199e78bd15d86ca0a0135b2859220d1313c985901811b1",
   "vendor-domains.json": "sha256:4496bfc47c4e93cf323872d0e9ab61032468674b53c950501d201577905fbbc3"
  }
 }

@@ -342,7 +342,7 @@ def _claim_for(plan, field, fact_kind, src, frag_id):
     """The claim with which a source may support a located fact in a field (c2-facts/7 authority), or None."""
     role = src['role']
     if role == 'cyberdat_context':
-        if fact_kind in ('version', 'cve', 'cwe'):
+        if fact_kind in document4.CONTEXT_FORBIDDEN_KINDS:
             return None
         cf = plan.fmap[frag_id]
         for claim in ('product_context', 'how_to_check'):
@@ -374,7 +374,7 @@ def _location_ok(plan, field, text, fact, loc, attrs):
     if not any(a['source_id'] == src['id'] and frag['id'] in a['fragment_ids'] for a in attrs):
         return False
     if src['role'] == 'cyberdat_context':
-        if fact['kind'] in ('version', 'cve', 'cwe'):
+        if fact['kind'] in document4.CONTEXT_FORBIDDEN_KINDS:
             return False
         template = (field.startswith('/what_to_do/') and text == document3.CLOUD_TEXT and plan.cloud_absent
                     and fact['kind'] == 'name' and fact['canonical'] == facts.canonical('name', 'Microsoft'))

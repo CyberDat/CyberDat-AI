@@ -253,12 +253,22 @@ def failure_message(job_id, code, stage, disposition, url, server_code=None):
         'Очередь: %s' % url])
 
 
+def system_error_message(job_id, server_code, url):
+    """complete answered SYSTEM_ERROR: a VPS fault, not a failure of the article (the VPS refunds the attempt)."""
+    return '\n'.join([
+        '⚠️ Системная ошибка VPS: задание #%s (%s)' % (job_id, clean(server_code or 'SYSTEM_ERROR', 60)),
+        'Статья не засчитана как неудача, генерация не повторяется: VPS вернул попытку и держит задание до исправления.',
+        'Очередь: %s' % url])
+
+
 def precheck_lines(pre):
     """The VPS pre-submit check in a notification: system error, repairs, or the refusal (code, field, claim, role)."""
     if not pre:
         return []
     if pre['state'] == 'system_error':
         return ['⚠️ Системная ошибка VPS: %s (пробная проверка не выполнена, статья отправлена как есть)' % clean(pre.get('reason') or '—', 120)]
+    if pre['state'] == 'not_run':
+        return ['Пробная проверка VPS не выполнена: %s (статья отправлена как есть)' % clean(pre.get('reason') or '—', 120)]
     if pre['state'] == 'pass':
         return ['Пробная проверка VPS: исправлено атрибуций %d' % pre['repairs']] if pre.get('repairs') else []
     return ['Пробная проверка VPS: отказ %s, поле %s, claim %s, роль %s; исправлений %d%s' % (

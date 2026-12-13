@@ -1,12 +1,13 @@
-"""VPS pre-submit check (provisional route validate, flag presubmit_validate): pass, repair of a refused attribution
-(at most 2 rounds), unrepairable refusal -> ordinary fail, VPS system error -> article not failed, flag off -> no call."""
+"""VPS pre-submit dry run (route validate, validate.schema.json of release c2-v3.1@2026-12-12.4; flag presubmit_validate):
+pass, repair of a refused attribution (at most 2 rounds), unrepairable refusal -> ordinary fail, SYSTEM_ERROR -> the
+article is not failed, no content verdict -> submitted as it is, flag off -> no call. complete answering SYSTEM_ERROR."""
 import unittest
 
-from helpers import Env, CONTEXTS, SCANNER, CAPS  # noqa: F401
+from helpers import Env, CONTEXTS, SCANNER, CAPS, SCHEMAS  # noqa: F401
 import test_stepapi as ts
 
+from c2mock.server import Refuse
 from c2worker import document4
-from c2worker.transport import provisional_validate_ok
 
 # VPS 0a3febe1 role table (pilot 4 #14): stricter than the contract for source_limit (and a few other claims)
 VPS_0A3FEBE1 = {'exploitation': ('cisa_kev', 'vendor_advisory', 'cert_advisory'), 'affected_versions': ('vendor_advisory',),
@@ -21,7 +22,7 @@ def without(table, claim, role):
     return dict(table, **{claim: tuple(r for r in table[claim] if r != role)})
 
 
-class Presubmit(unittest.TestCase):
+class Base(unittest.TestCase):
     def make(self, presubmit=True, **kw):
         from c2worker.telegram import Telegram
         from c2worker.vault import Secret
@@ -49,6 +50,8 @@ class Presubmit(unittest.TestCase):
     def sent_routes(self):
         return [x[0] for x in self.env.mock.log if x[0] in ('validate', 'complete', 'fail')]
 
+
+class Presubmit(Base):
     def test_flag_off_never_calls_validate(self):
         self.make(presubmit=False)
         v = self.run_job()
@@ -85,9 +88,8 @@ class Presubmit(unittest.TestCase):
     def test_two_repairs_then_ordinary_failure(self):
         self.make()
         # three refusals on three different removable attributions: two repairs, the third refusal fails the job
-        self.env.mock.validate_script = [
-            {'verdict': 'reject', 'violation': {'code': 'ATTRIBUTION_ROLE', 'field': '/unknowns/0', 'claim': 'source_limit', 'role': r}}
-            for r in ('nvd', 'cisa_kev', 'vendor_advisory')]
+        self.env.mock.validate_script = [Refuse('ATTRIBUTION_ROLE', '/unknowns/0', 'source_limit', r)
+                                         for r in ('nvd', 'cisa_kev', 'vendor_advisory')]
         v = self.run_job()
         self.assertEqual((v['verdict'], v['code'], v['stage']), ('FAIL', 'LOCAL_FACT_CHECK_FAILED', 'vps_precheck'))
         self.assertEqual((v['precheck']['state'], v['precheck']['repairs'], v['precheck']['role']), ('reject', 2, 'vendor_advisory'))
@@ -103,8 +105,7 @@ class Presubmit(unittest.TestCase):
 
     def test_section_invalid_without_the_attribution_fails_without_complete(self):
         self.make()
-        self.env.mock.validate_script = [{'verdict': 'reject', 'violation': {
-            'code': 'ATTRIBUTION_ROLE', 'field': '/what_happened/1', 'claim': 'vulnerability_description', 'role': 'vendor_advisory'}}]
+        self.env.mock.validate_script = [Refuse('ATTRIBUTION_ROLE', '/what_happened/1', 'vulnerability_description', 'vendor_advisory')]
         v = self.run_job()
         self.assertEqual((v['verdict'], v['precheck']['why'], v['precheck']['repairs']),
                          ('FAIL', 'section_invalid_without_attribution', 0))
@@ -112,71 +113,87 @@ class Presubmit(unittest.TestCase):
 
     def test_refusal_without_field_or_role_is_not_guessed(self):
         self.make()
-        self.env.mock.validate_script = [{'verdict': 'reject', 'violation': {'code': 'FACT_NOT_IN_EVIDENCE', 'field': '/dek'}}]
+        self.env.mock.validate_script = [Refuse('FACT_NOT_IN_EVIDENCE', '/dek')]            # claim and role null
         v = self.run_job()
         self.assertEqual((v['verdict'], v['precheck']['code'], v['precheck']['repairs']), ('FAIL', 'FACT_NOT_IN_EVIDENCE', 0))
 
-    def test_role_from_source_id_when_the_vps_names_the_source(self):
+    def test_validate_request_carries_the_complete_submission(self):
         self.make()
-        self.s('claim')
-        snap = self.s.runner.store.step()['job']['input']['evidence_snapshot']
-        nvd = next(x['id'] for x in snap['sources'] if x['role'] == 'nvd')
-        self.env.mock.validate_script = [{'verdict': 'reject', 'violation': {
-            'code': 'ATTRIBUTION_ROLE', 'field': '/unknowns/0', 'claim': 'source_limit', 'source_id': nvd}}]
-        self.s('generate', job_id=1)
-        st, v = self.s('verify', job_id=1)
-        self.assertEqual((v['verdict'], v['precheck']['repaired']),
-                         ('PASS', [{'field': '/unknowns/0', 'claim': 'source_limit', 'role': 'nvd'}]))
+        seen = []
+        orig = self.s.runner.w.precheck
+        self.s.runner.w.precheck = lambda req: seen.append(req) or orig(req)
+        self.run_job()
+        self.s('submit', job_id=1)
+        rec_body = seen[0]
+        self.assertEqual(self.sent_routes(), ['validate', 'complete'])
+        # the mock validates the request against validate.schema.json#/$defs/request; same submission as complete
+        self.assertTrue(SCHEMAS.is_valid('complete.schema.json#/$defs/request', rec_body))
+        self.assertTrue(SCHEMAS.is_valid('validate.schema.json#/$defs/response', {
+            'schema': 'cyberdat-content-validate-response/2.3', 'protocol': '2.3', 'request_id': rec_body['request_id'],
+            'job_id': 1, 'valid': True, 'server_checks': {'policy': 'c2-facts/7', 'schema_valid': True,
+                                                          'input_hash_match': True, 'facts_valid': True,
+                                                          'no_active_content': True, 'credentials_absent': True,
+                                                          'violations': []}}))
 
-    def test_system_error_verdict_does_not_fail_the_article(self):
+    def test_system_error_on_validate_does_not_fail_the_article(self):
         self.make()
-        self.env.mock.validate_script = [{'verdict': 'system_error', 'reason': 'database unavailable'}]
+        self.env.mock.validate_script = [Refuse('SYSTEM_ERROR')]
         calls = len(self.env.ollama.calls)
         v = self.run_job()
-        self.assertEqual((v['verdict'], v['precheck']['state'], v['precheck']['reason']), ('PASS', 'system_error', 'database unavailable'))
+        self.assertEqual((v['verdict'], v['precheck']['state']), ('PASS', 'system_error'))
+        self.assertIn('SYSTEM_ERROR', v['precheck']['reason'])
         self.assertEqual(len(self.env.ollama.calls) - calls, 3)         # generated once, never regenerated
+        self.assertEqual(self.sent_routes(), ['validate'])               # SYSTEM_ERROR is never retried
         st, a = self.s('submit', job_id=1)
         self.assertEqual((a['route'], a['version']), ('complete', 1))
         self.s('notify', job_id=1)
         text = self.tg.sent[0]['text']
         self.assertTrue(text.startswith('✅ Черновик готов'))
-        self.assertIn('⚠️ Системная ошибка VPS: database unavailable', text)
+        self.assertIn('⚠️ Системная ошибка VPS: SYSTEM_ERROR', text)
 
-    def test_http_error_of_the_endpoint_is_a_system_error(self):
+    def test_endpoint_missing_is_not_a_verdict(self):
         self.make()
-        self.env.mock.validate_enabled = False                           # VPS without the endpoint yet: 404
+        self.env.mock.validate_enabled = False                           # a VPS without the route: 404
         v = self.run_job()
-        self.assertEqual((v['verdict'], v['precheck']['state']), ('PASS', 'system_error'))
+        self.assertEqual((v['verdict'], v['precheck']['state']), ('PASS', 'not_run'))
         self.assertIn('404', v['precheck']['reason'])
-        self.assertEqual(self.sent_routes(), [])                          # 404 is not logged as a route by the mock
         st, a = self.s('submit', job_id=1)
         self.assertEqual(a['route'], 'complete')
+        self.s('notify', job_id=1)
+        self.assertIn('Пробная проверка VPS не выполнена', self.tg.sent[0]['text'])
 
-    def test_vps_5xx_on_validate_is_a_system_error(self):
+    def test_vps_5xx_on_validate_is_not_a_verdict(self):
         self.make()
-        self.env.mock.validate_script = [('http', 500, 'INTERNAL_ERROR')] * 5
+        self.env.mock.validate_script = [Refuse('INTERNAL_ERROR')]
         v = self.run_job()
-        self.assertEqual((v['verdict'], v['precheck']['state']), ('PASS', 'system_error'))
+        self.assertEqual((v['verdict'], v['precheck']['state']), ('PASS', 'not_run'))
         self.assertIn('INTERNAL_ERROR', v['precheck']['reason'])
 
 
-class ProvisionalShape(unittest.TestCase):
-    def ok(self, **kw):
-        v = {'schema': 'cyberdat-content-validate-response/2.3', 'protocol': '2.3', 'request_id': 'r', 'verdict': 'pass',
-             'violation': None, 'reason': None}
-        v.update(kw)
-        return provisional_validate_ok(v)
+class CompleteSystemError(Base):
+    """complete answers SYSTEM_ERROR (GUARDRAILS release.4): the VPS rolled back and refunded the attempt."""
 
-    def test_shape(self):
-        self.assertTrue(self.ok())
-        self.assertTrue(self.ok(verdict='system_error', reason='db'))
-        self.assertTrue(self.ok(verdict='reject', violation={'code': 'ATTRIBUTION_ROLE', 'field': '/unknowns/0', 'claim': 'source_limit',
-                                                             'role': 'cert_advisory', 'source_id': 'S3'}))
-        self.assertFalse(self.ok(verdict='reject'))                       # a refusal names at least its code
-        self.assertFalse(self.ok(violation={'code': 'X'}))                # a violation only with reject
-        self.assertFalse(self.ok(verdict='maybe'))
-        self.assertFalse(self.ok(extra=1))
-        self.assertFalse(self.ok(verdict='reject', violation={'code': 'X', 'text': 'article text'}))
+    def test_complete_system_error_is_neither_draft_nor_failure(self):
+        self.make(presubmit=False)
+        self.env.mock.complete_system_error = 1
+        calls = len(self.env.ollama.calls)
+        self.run_job()
+        st, a = self.s('submit', job_id=1)
+        self.assertEqual((st, a['route'], a['server_code'], a['version']), (200, 'system_error', 'SYSTEM_ERROR', None))
+        self.assertEqual(self.sent_routes(), ['complete'])               # not retried, no fail sent
+        self.assertIsNone(self.s.runner.store.pending())
+        st, again = self.s('submit', job_id=1)                            # a repeat from n8n changes nothing
+        self.assertEqual((again['route'], again['repeated']), ('system_error', True))
+        st, il = self.s('illustrate', job_id=1)
+        self.assertEqual((il['status'], il['reason'], il['server_code']), ('skipped', 'vps_system_error', 'SYSTEM_ERROR'))
+        self.s('notify', job_id=1)
+        text = self.tg.sent[0]['text']
+        self.assertTrue(text.startswith('⚠️ Системная ошибка VPS: задание #1 (SYSTEM_ERROR)'))
+        self.assertIn('не засчитана как неудача', text)
+        self.assertNotIn('Черновик готов', text)
+        self.assertEqual(len(self.env.ollama.calls) - calls, 3)
+        self.assertEqual(self.sent_routes(), ['complete'])
+
 
 
 if __name__ == '__main__':
