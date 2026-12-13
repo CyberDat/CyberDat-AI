@@ -62,3 +62,7 @@ The five existing POST routes claim/heartbeat/complete/fail/status keep their se
 | Rejection/deletion | existing preview trash; private images tombstoned for retention | editorial operator |
 
 Cards also require an image for approval under this owner decision. Worker is never given approval, publication, WordPress draft creation, category or image-selection capability. No route auto-publishes or changes a post to publish/scheduled. New image routes require future owner-approved installation/auth-scope updates; this contract does not enable them.
+
+## Additive release.4
+
+See GUARDRAILS-v3.1.md for normative validate, system_error, shared runtime limits, complete field-sensitive attribution matrix and the bounded synthetic VPS canary. Its rules supersede earlier implementation-specific role restrictions; protocol2.3, document4 and lexical decisions are retained.

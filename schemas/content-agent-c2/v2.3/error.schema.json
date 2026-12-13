@@ -111,7 +111,8 @@
             "IMAGE_BATCH_EXPIRED",
             "IMAGE_STORAGE_CAPACITY",
             "ILLUSTRATION_REQUIRED",
-            "ILLUSTRATION_NOT_READY"
+            "ILLUSTRATION_NOT_READY",
+            "SYSTEM_ERROR"
           ]
         },
         "message": {
@@ -157,6 +158,47 @@
               "type": "null"
             }
           ]
+        },
+        "claim": {
+          "anyOf": [
+            {
+              "enum": [
+                "affected_versions",
+                "attack_mechanism",
+                "cve_identity",
+                "cwe_identity",
+                "exploitation",
+                "fix",
+                "how_to_check",
+                "impact",
+                "product_context",
+                "source_limit",
+                "vulnerability_description",
+                "workaround"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "cisa_kev",
+                "nvd",
+                "vendor_advisory",
+                "cert_advisory",
+                "researcher",
+                "other_official",
+                "cyberdat_context"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -175,7 +217,8 @@
                 "enum": [
                   "RATE_LIMITED",
                   "CAPACITY_UNAVAILABLE",
-                  "DATABASE_UNAVAILABLE"
+                  "DATABASE_UNAVAILABLE",
+                  "SYSTEM_ERROR"
                 ]
               }
             }

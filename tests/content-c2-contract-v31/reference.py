@@ -44,9 +44,12 @@ def admission(c):
  decision='card' if any(x!='EDITOR_REVIEW_REQUIRED' for x in errors) else ('editor_review' if errors else 'article')
  return {'decision':decision,'reason_codes':reasons,'downgrade_codes':errors,'independent_report_ids':reports}
 
+ROLE_POLICY=load(N/'attribution-roles.json')
+RUNTIME=load(N.parent/'runtime-policy.json')
 def role_allowed(role,claim,field=''):
- if role=='cyberdat_context':return claim in ['product_context','how_to_check'] and (field in ['/about_product'] or field.startswith(('/why_it_matters/','/how_to_check/','/headline_hook','/dek','/tldr/','/cover/')))
- return role in {'exploitation':{'cisa_kev','vendor_advisory','cert_advisory'},'attack_mechanism':{'researcher'},'affected_versions':{'vendor_advisory'},'fix':{'vendor_advisory'},'workaround':{'vendor_advisory'},'cwe_identity':{'cisa_kev','nvd'},'cve_identity':{'cisa_kev','nvd','vendor_advisory','cert_advisory','researcher'},'impact':{'nvd','vendor_advisory','cert_advisory','researcher'},'vulnerability_description':{'nvd','vendor_advisory','cert_advisory','researcher'},'how_to_check':{'vendor_advisory'},'product_context':{'vendor_advisory','researcher','nvd'},'source_limit':{'cisa_kev','nvd','vendor_advisory','cert_advisory','researcher','other_official'}}.get(claim,set())
+ if role=='cyberdat_context':
+  context=ROLE_POLICY['context'];return claim in context['claims'] and (field in context['exact_fields'] or field.startswith(tuple(context['field_prefixes'])))
+ return role in ROLE_POLICY['claims'].get(claim,[])
 
 def validate_context(snap):
  need(snap['context_release_id']==VERSIONS['context_release_id'] and snap['context_release_sha256']==digest(RELEASE),'CONTEXT_INTEGRITY');need(hashlib.sha256((N/'contexts/registry.json').read_bytes()).hexdigest()==RELEASE['registry_sha256'],'CONTEXT_INTEGRITY');need(hashlib.sha256((ROOT/CTX['annotations_path']).read_bytes()).hexdigest()==RELEASE['annotations_sha256'],'CONTEXT_INTEGRITY')
@@ -93,13 +96,13 @@ def validate_document(doc,snap):
   mapping=old.old.comparison(old.old.list_comparison_source(masked))[1];expected=sorted((mapping[a][0],mapping[b-1][1],fid) for a,b,_,fid in spans);bs=[b for b in doc['fact_bindings'] if b['field']==field];need(sorted((b['start'],b['end'],b['fact_id']) for b in bs)==expected,'UNBOUND_FACT')
   for b in bs:
    f=next(x for x in ledger if x['id']==b['fact_id']);need(b['location_index']<len(f['locations']),'INPUT_CHANGED');loc=f['locations'][b['location_index']];src=sources[loc['source_id']];frag=old.pointer(snap,loc['pointer']);need(old.old.CANON[f['kind']](frag[loc['start']:loc['end']])==f['canonical'],'INPUT_CHANGED');need(any(a['source_id']==src['id'] and src['fragments'][int(loc['pointer'].split('/')[4])]['id'] in a['fragment_ids'] for a in aa),'UNBOUND_FACT')
-   if src['role']=='cyberdat_context':need(f['kind'] not in ['cve','cwe','version'] and (any(role_allowed('cyberdat_context',a['claim'],field) for a in aa) or (field.startswith('/what_to_do/') and text==old.CLOUD_TEXT and snap['article_support']['context_key']=='azure-api-management')),'CONTEXT_SCOPE_DENIED')
+   if src['role']=='cyberdat_context':need(f['kind'] not in ROLE_POLICY['context']['forbidden_fact_kinds'] and (any(role_allowed('cyberdat_context',a['claim'],field) for a in aa) or (field.startswith('/what_to_do/') and text==old.CLOUD_TEXT and snap['article_support']['context_key']=='azure-api-management')),'CONTEXT_SCOPE_DENIED')
  for row in doc.get('affected_table',[]):need(any(row['support_id']==x['id'] and all(row[k]==x[k] for k in ['component','vulnerable','fixed']) and sources[x['source_id']]['role']=='vendor_advisory' for x in snap['article_support']['affected_rows']),'AFFECTED_ROW_NOT_LITERAL')
  return 'PASS'
 
 ALT=['AI-generated illustration of a server room.','AI-generated illustration of a network.','AI-generated illustration of a computer chip.','AI-generated illustration of a terminal.','AI-generated abstract illustration.']
 def image_check(data,mime,width,height,expected_hash,policy='c2-illustrations/1'):
- need(policy in ['c2-illustrations/1','c2-illustrations/2'],'UNSUPPORTED_PROTOCOL');limit=1572864 if policy=='c2-illustrations/1' else 2097152
+ need(policy in RUNTIME['illustrations_policies'],'UNSUPPORTED_PROTOCOL');limit=RUNTIME['illustrations_policies'][policy]['max_file_bytes']
  need(0<len(data)<=limit,'IMAGE_SIZE');need(hashlib.sha256(data).hexdigest()==expected_hash,'IMAGE_HASH')
  ispng=data.startswith(b'\x89PNG\r\n\x1a\n');iswebp=data[:4]==b'RIFF' and data[8:12]==b'WEBP';need(ispng or iswebp,'IMAGE_MIME');need(mime==('image/png' if ispng else 'image/webp'),'IMAGE_MIME')
  # Inspect containers, including metadata ignored by decoders, and reject trailing polyglots.
@@ -115,7 +118,7 @@ def image_check(data,mime,width,height,expected_hash,policy='c2-illustrations/1'
    need(pos+8<=len(data),'IMAGE_DECODE');tag=data[pos:pos+4];size=int.from_bytes(data[pos+4:pos+8],'little');need(tag not in [b'ANIM',b'ANMF'],'IMAGE_ANIMATION');need(tag in [b'VP8 ',b'VP8L',b'VP8X',b'ALPH'],'IMAGE_METADATA');pos+=8+size+(size%2)
   need(pos==len(data),'IMAGE_DECODE')
  try:
-  im=Image.open(io.BytesIO(data));need(im.size==(width,height) and (width,height) in [(1600,900),(1200,630)],'IMAGE_DIMENSIONS');need(getattr(im,'n_frames',1)==1,'IMAGE_ANIMATION');im.load();pixels=im.convert('RGB');pixels.info.clear();out=io.BytesIO();pixels.save(out,format='PNG' if ispng else 'WEBP',**({} if ispng else {'lossless':True,'method':4}));clean=out.getvalue();need(len(clean)<=limit,'IMAGE_SIZE');return {'original_sha256':expected_hash,'sanitized_sha256':hashlib.sha256(clean).hexdigest(),'bytes':len(clean),'metadata_removed':True}
+  im=Image.open(io.BytesIO(data));need(im.size==(width,height) and (width,height) in [(v['width'],v['height']) for v in RUNTIME['renditions'].values()],'IMAGE_DIMENSIONS');need(getattr(im,'n_frames',1)==1,'IMAGE_ANIMATION');im.load();pixels=im.convert('RGB');pixels.info.clear();out=io.BytesIO();pixels.save(out,format='PNG' if ispng else 'WEBP',**({} if ispng else {'lossless':True,'method':4}));clean=out.getvalue();need(len(clean)<=limit,'IMAGE_SIZE');return {'original_sha256':expected_hash,'sanitized_sha256':hashlib.sha256(clean).hexdigest(),'bytes':len(clean),'metadata_removed':True}
  except Rejected:raise
  except (ValueError,OSError,UnidentifiedImageError):raise Rejected('IMAGE_DECODE')
 

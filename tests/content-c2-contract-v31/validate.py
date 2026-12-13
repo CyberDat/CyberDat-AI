@@ -41,6 +41,9 @@ for c in policy:
  except P.Rejected as e:actual='REJECT';code=e.code
  except Exception as e:actual='INTERNAL_ERROR';code=type(e).__name__+': '+str(e)
  check('policy/'+c['id'],actual==c['expect'] and code==c['code'],{'actual':actual,'code':code} if actual!=c['expect'] or code!=c['code'] else None)
+matrix={(c['instance']['claim'],c['instance']['role']) for c in policy if c['kind']=='role'}
+for claim in P.ROLE_POLICY['claims']:
+ for role in P.ROLE_POLICY['non_context_roles']:check('role-matrix-complete/'+claim+'/'+role,(claim,role) in matrix)
 # Context manifest, exact previous text and every annotation span.
 check('context-release-hash',P.digest(P.RELEASE)==P.VERSIONS['context_release_sha256'])
 for r in P.CTX['records']:
@@ -51,7 +54,7 @@ for i,a in enumerate(json.loads((N/'contexts/annotations.json').read_text())['an
 # Wire messages may carry metadata under historic cycle names.
 cycle_msgs=0
 for name in examples:
- c=json.loads((N/('example.'+name+'-cycle.json')).read_text());job=c['claim_response']['job'];inp=job['input'];check(name+'/snapshot-hash',P.digest(inp['evidence_snapshot'])==inp['evidence_sha256']);check(name+'/job-hash',P.digest(inp)==job['input_sha256']);check(name+'/result-hash',P.digest(c['complete']['result'])==c['hashes']['result_sha256']);check(name+'/job-bytes',len(P.old.jcs(job).encode())<=240000);check(name+'/complete-bytes',len(P.old.jcs(c['complete']).encode())<=65000);check(name+'/complete-verdict',P.validate_document(c['complete']['result']['document'],inp['evidence_snapshot'])=='PASS')
+ c=json.loads((N/('example.'+name+'-cycle.json')).read_text());job=c['claim_response']['job'];inp=job['input'];check(name+'/snapshot-hash',P.digest(inp['evidence_snapshot'])==inp['evidence_sha256']);check(name+'/job-hash',P.digest(inp)==job['input_sha256']);check(name+'/result-hash',P.digest(c['complete']['result'])==c['hashes']['result_sha256']);check(name+'/job-bytes',len(P.old.jcs(job).encode())<=P.RUNTIME['limits']['job_bytes']);check(name+'/complete-bytes',len(P.old.jcs(c['complete']).encode())<=P.RUNTIME['limits']['request_bytes']);check(name+'/complete-verdict',P.validate_document(c['complete']['result']['document'],inp['evidence_snapshot'])=='PASS')
  for key,file,part in [('claim','claim','request'),('claim_response','claim','response'),('heartbeat','heartbeat','request'),('heartbeat_response','heartbeat','response'),('complete','complete','request'),('complete_response','complete','response'),('status','status','request'),('status_response','status','response')]:
   if key in c:
    errs=list(validator(file+'.schema.json#/$defs/'+part).iter_errors(c[key]));check('wire/'+name+'/'+key,not errs,[e.json_path+': '+e.message[:250] for e in errs[:2]]);cycle_msgs+=1
