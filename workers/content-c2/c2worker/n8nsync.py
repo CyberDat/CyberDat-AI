@@ -145,19 +145,46 @@ def sync(backup_dir, docker=None, repo_file=REPO_FILE, wf_id=WORKFLOW_ID, store=
     return out
 
 
-def set_schedule(on, docker=None, wf_id=WORKFLOW_ID):
-    """Publish (on) or unpublish (off) the C2 workflow; a running n8n applies it shortly. Returns the active flag that
-    a fresh export shows (it may lag the CLI by a few seconds: the caller reports it, the watchdog re-checks)."""
+def n8n_healthy():
+    """http://127.0.0.1:5678/healthz answers 200 (no proxy, no credentials)."""
+    import urllib.request
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open('http://127.0.0.1:5678/healthz', timeout=5) as r:
+            return r.status == 200
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def set_schedule(on, docker=None, store=None, wf_id=WORKFLOW_ID, wait_s=1800, healthy_s=180, sleep=time.sleep,
+                 clock=time.time, log=print, healthy=n8n_healthy):
+    """Turn the C2 schedule on/off so that the RUNNING n8n applies it.
+
+    n8n 2.50.7 registers and drops schedule triggers only when it starts: `publish:workflow` / `unpublish:workflow`
+    from the CLI change the database, not the running instance (pilot 4, 13.12: published at 08:36, no call for 20 min,
+    first call only after a restart). So: CLI (database) -> restart the container when the worker has no job in
+    progress -> wait for /healthz -> export must show the requested state. No API key or other n8n secret is used.
+    Returns {'active', 'restarted_at'}; SyncError when n8n does not come back or shows the other state. Whether n8n
+    really calls the worker (or really stopped) is confirmed by the watchdog from the worker's own step records."""
     docker = docker or Docker()
     (docker.publish if on else docker.unpublish)(wf_id)
-    return bool(docker.export(wf_id).get('active'))
+    _restart_when_idle(docker, store, wait_s, sleep, clock, log)
+    restarted_at = clock()
+    while not healthy():
+        if clock() - restarted_at > healthy_s:
+            raise SyncError('n8n did not answer /healthz within %d s after the restart' % healthy_s)
+        sleep(2)
+    active = bool(docker.export(wf_id).get('active'))
+    if active != bool(on):
+        raise SyncError('after the restart n8n shows the workflow %s' % ('inactive' if on else 'still active'))
+    return {'active': active, 'restarted_at': int(restarted_at)}
 
 
 def _restart_when_idle(docker, store, wait_s, sleep, clock, log):
     t0 = clock()
     while worker_busy(store):
         if clock() - t0 > wait_s:
-            raise SyncError('worker busy with a job for %d s: n8n not restarted, run install again later' % wait_s)
+            raise SyncError('worker busy with a job for %d s: n8n not restarted, run the command again later' % wait_s)
         log('worker has a job in progress: n8n restart waits')
         sleep(30)
     docker.restart()

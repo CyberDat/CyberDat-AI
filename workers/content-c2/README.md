@@ -172,9 +172,16 @@ After every worker update run `python -X utf8 -m c2worker install --config <conf
    An equal but unpublished workflow is just published.
 2. **Watchdog task.** Registers the scheduled task `CyberDat C2 watchdog` (every 15 minutes, `pythonw`, no window).
 
-`python -m c2worker schedule off|on|status --config <config> [--reason TEXT]` unpublishes / publishes the C2 workflow
-on purpose and records it in `schedule.json` (data dir). Use it instead of the bare n8n CLI so the watchdog knows the
-stop is intended. `install` always leaves the schedule on and records that.
+`python -m c2worker schedule off|on|status --config <config> [--reason TEXT]` turns the schedule off / on so that the
+running n8n applies it: n8n 2.50.7 registers and drops schedule triggers only at start-up (the CLI `publish:workflow`
+changes the database only; pilot 4: no call for 20 min after a bare publish). The command therefore publishes /
+unpublishes with the CLI, restarts the n8n container when the worker has no job in progress (waits up to 30 min),
+waits for `/healthz` and requires the export to show the requested state. No n8n API key or other secret is used.
+It records the intent in `schedule.json` (data dir); `install` records `on` as well. The watchdog then checks the
+effect from the worker's own step records:
+- after `on`, the first worker step must start within 35 minutes (`schedule_no_calls` otherwise, with the cause;
+  "восстановлено: n8n вызвал worker в HH:MM" once it comes); `schedule status` shows `first_call_at`;
+- after `off`, a new claim more than 5 minutes later, or the workflow active again, is `schedule_still_running`.
 
 `python -m c2worker watchdog --config <config> [--log FILE]` does one pass and sends at most one plain-text Telegram
 message (one line per reason). State in `watchdog-state.json`. It never calls the VPS and never claims.
@@ -183,8 +190,8 @@ message (one line per reason). State in `watchdog-state.json`. It never calls th
 - Quiet hours 23:00-07:00 local time: nothing is sent, except an emergency (`docker_down`, `serve_down`, `ollama_down`,
   `comfy_missing`, `comfy_failed`) while the schedule is on and the queue is not known to be empty (the last claim
   `serve` saw handed out a job or failed). Held reasons go out at 07:00 if still present.
-- Manual pause (`schedule off`): one message, then silence until the schedule is on again, plus one reminder a day at
-  09:00. A pause seen published again is cleared, so a later unexpected stop is an alarm.
+- Manual pause (`schedule off`): one message, then silence until `schedule on`, plus one reminder a day at 09:00. A
+  workflow active again without `schedule on` is an alarm (`schedule_still_running`), never a silent resume.
 - When a reported reason is gone: one line "восстановлено: ...". None for one-off events, none when the reason was
   replaced by its explanation, none for an image failure that only aged out, never for a reason that could not be
   checked in this pass (n8n reasons while Docker is down).
@@ -195,6 +202,8 @@ message (one line per reason). State in `watchdog-state.json`. It never calls th
 | `n8n_down` | `127.0.0.1:5678/healthz` is not 200 |
 | `schedule_paused` | the workflow is unpublished and `schedule off` recorded it |
 | `n8n_schedule_off` | the workflow is unpublished and nobody recorded a pause |
+| `schedule_no_calls` | `schedule on` ran, the workflow is active, but no worker step started within 35 min |
+| `schedule_still_running` | `schedule off` ran, but the workflow is active again or a new claim came > 5 min later |
 | `n8n_workflow_differs` | the workflow differs from the repository file (`install` not run) |
 | `ollama_down` | `127.0.0.1:11434/api/version` does not answer |
 | `comfy_missing` | portable ComfyUI or its workflow file is missing (ComfyUI itself runs only while drawing) |

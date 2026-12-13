@@ -10,6 +10,10 @@ Reasons:
                        (schedule.json): one message, then silence until it is published again, except one reminder a
                        day at 09:00 local time
   n8n_schedule_off     the C2 workflow is unpublished and nobody recorded a pause (unexpected)
+  schedule_no_calls    `schedule on` was run (n8n restarted, workflow active) but no worker step started within 35 minutes:
+                       n8n does not run the schedule; the message names the likely cause
+  schedule_still_running `schedule off` was run but the workflow is active again, or a new claim arrived more than
+                       5 minutes after the stop
   n8n_workflow_differs the workflow in n8n differs from n8n/content-c2.workflow.json (install was not run)
   n8n_silent           n8n has not called the worker for more than 60 minutes and the VPS was last seen handing out
                        jobs (mode running). Not reported while Docker or n8n is down or the schedule is off: that
@@ -51,6 +55,8 @@ WATCH_FILE = 'watch.json'
 STATE_FILE = 'watchdog-state.json'
 SCHEDULE_FILE = 'schedule.json'
 SILENT_S = 3600
+FIRST_CALL_S = 35 * 60          # the schedule runs every 30 min: the first call must come within 35 min of `on`
+STOP_GRACE_S = 5 * 60           # after `off`: a step already in flight may still finish; a new claim later is an alarm
 REPEAT_S = 6 * 3600
 IMAGE_FAIL_WINDOW_S = 24 * 3600
 QUIET_FROM, QUIET_TO = 23, 7          # local hours, [23:00, 07:00)
@@ -58,7 +64,8 @@ REMINDER_HOUR = 9                     # the daily reminder about a manual pause
 
 EMERGENCY = ('docker_down', 'serve_down', 'ollama_down', 'comfy_missing', 'comfy_failed')
 EVENTS = ('images_vps_refused',)      # one message per key, no repeat, no "recovered"
-N8N_REASONS = ('n8n_down', 'schedule_paused', 'n8n_schedule_off', 'n8n_workflow_differs', 'n8n_silent')
+N8N_REASONS = ('n8n_down', 'schedule_paused', 'n8n_schedule_off', 'n8n_workflow_differs', 'n8n_silent',
+               'schedule_no_calls', 'schedule_still_running')
 
 TEXT = {
     'docker_down': 'Docker не отвечает (docker info). n8n без Docker не работает.',
@@ -67,6 +74,8 @@ TEXT = {
                        'напоминание раз в день в 09:00.',
     'schedule_reminder': 'Напоминание: расписание n8n всё ещё выключено вручную (с {at}{why}).',
     'n8n_schedule_off': 'Сценарий n8n выключен, паузы никто не заказывал: расписание каждые 30 минут не работает.',
+    'schedule_no_calls': 'Расписание включено в {at}, но n8n не вызывает worker уже {minutes} мин: {why}.',
+    'schedule_still_running': 'Расписание выключено в {at}, но {what}: n8n продолжает работать по расписанию.',
     'n8n_workflow_differs': 'Сценарий в n8n отличается от файла в репозитории: запустите python -m c2worker install.',
     'n8n_silent': 'n8n не вызывал worker {minutes} мин (последний шаг: {step} в {at}); VPS: {mode}, последний claim: {claim}.',
     'ollama_down': 'Ollama не отвечает на 127.0.0.1:11434.',
@@ -82,6 +91,8 @@ RECOVERED = {
     'n8n_down': 'n8n снова отвечает.',
     'schedule_paused': 'расписание n8n снова включено.',
     'n8n_schedule_off': 'расписание n8n снова включено.',
+    'schedule_no_calls': 'n8n вызвал worker в {first}: расписание работает.',
+    'schedule_still_running': 'расписание остановлено: n8n больше не вызывает worker.',
     'n8n_workflow_differs': 'сценарий в n8n снова совпадает с репозиторием.',
     'n8n_silent': 'n8n снова вызывает worker.',
     'ollama_down': 'Ollama снова отвечает.',
@@ -144,9 +155,14 @@ def record_step(root, name, phase, out=None, now=None):
 
 # ---------------------------------------------------------------- manual pause
 def record_schedule(root, state, reason=None, now=None):
-    """`c2worker schedule off|on` writes the owner's intent next to watch.json."""
-    _atomic_json(Path(root) / SCHEDULE_FILE, {'state': state, 'at': int(now if now is not None else time.time()),
-                                               'reason': (reason or '')[:200] or None})
+    """`c2worker schedule off|on` (and install) write the owner's intent next to watch.json. For `on`, the time by which
+    the first worker call must arrive; for `off`, the stop is checked against later claims. Returns the record."""
+    at = int(now if now is not None else time.time())
+    rec = {'state': state, 'at': at, 'reason': (reason or '')[:200] or None}
+    if state == 'on':
+        rec.update(expect_call_by=at + FIRST_CALL_S, first_call_at=None)
+    _atomic_json(Path(root) / SCHEDULE_FILE, rec)
+    return rec
 
 
 # ---------------------------------------------------------------- probes
@@ -216,6 +232,7 @@ class Check:
         self.found, self.unchecked, self.explained = {}, set(), set()
         self.schedule_on = None          # True / False / None (not known in this pass)
         self.pause = None                # schedule.json of a manual pause in force
+        self.first_call = None           # first worker step seen after `schedule on` (to record in schedule.json)
 
     def add(self, reason, text, key=None):
         self.found[reason] = (text, key)
@@ -254,14 +271,20 @@ def check(probes, watch, schedule, now, illustrations_on=True, localtime=time.lo
         else:
             active, in_sync = wf
             c.schedule_on = active
+            sched = schedule or {}
             if not active:
-                if (schedule or {}).get('state') == 'off':
+                if sched.get('state') == 'off':
                     c.pause = schedule
                     c.add('schedule_paused', None)          # text chosen in run(): first message or reminder
                     c.explained.add('n8n_schedule_off')
                 else:
                     c.add('n8n_schedule_off', TEXT['n8n_schedule_off'])
                     c.explained.add('schedule_paused')
+            elif sched.get('state') == 'off':
+                # stopped by the command, active again: the stop did not hold (or someone enabled it by hand)
+                c.add('schedule_still_running', TEXT['schedule_still_running'].format(
+                    at=_dm_hm(sched.get('at'), localtime), what='сценарий в n8n снова активен'))
+                c.explained.add('schedule_paused')
             if not in_sync:
                 c.add('n8n_workflow_differs', TEXT['n8n_workflow_differs'])
     if not probes.ollama_ok():
@@ -275,8 +298,29 @@ def check(probes, watch, schedule, now, illustrations_on=True, localtime=time.lo
         c.add(*il)
     if not probes.serve_ok():
         c.add('serve_down', TEXT['serve_down'].format(port=probes.step_port))
+    sched = schedule or {}
+    activity = max(watch.get('step_started_at') or 0, watch.get('last_step_at') or 0)
+    if sched.get('state') == 'on' and sched.get('expect_call_by') and 'schedule_no_calls' not in c.unchecked:
+        if activity > (sched.get('at') or 0):
+            c.first_call = sched.get('first_call_at') or activity
+        elif now <= sched['expect_call_by']:
+            c.explained.add('n8n_silent')            # just switched on: the first call is not due yet
+        elif c.schedule_on is True:
+            if not probes.serve_ok():
+                why = 'worker (serve) не отвечает на 127.0.0.1:%d' % probes.step_port
+            else:
+                why = ('n8n не запускает сценарий по расписанию (таймер не зарегистрирован или сценарий падает до '
+                       'вызова worker); выполните schedule on ещё раз и посмотрите выполнения в n8n')
+            c.add('schedule_no_calls', TEXT['schedule_no_calls'].format(
+                at=_dm_hm(sched.get('at'), localtime), minutes=int((now - sched['at']) // 60), why=why))
+            c.explained.add('n8n_silent')
+    if sched.get('state') == 'off' and c.schedule_on is False:
+        lc = watch.get('last_claim') or {}
+        if (lc.get('at') or 0) > (sched.get('at') or 0) + STOP_GRACE_S:
+            c.add('schedule_still_running', TEXT['schedule_still_running'].format(
+                at=_dm_hm(sched.get('at'), localtime), what='в %s пришёл новый claim' % _hm(lc.get('at'), localtime)))
     # n8n silent: only when n8n is up and the schedule is on; otherwise the reason above already explains the silence
-    if 'n8n_silent' in c.unchecked:
+    if 'n8n_silent' in c.unchecked or 'n8n_silent' in c.explained:
         pass
     elif c.schedule_on is False:
         c.explained.add('n8n_silent')
@@ -335,8 +379,8 @@ def run(root, probes, send, now=None, illustrations_on=True, log=print, localtim
     opened = state['open']
     events = state.setdefault('events_sent', {})
     c = check(probes, watch, schedule, now, illustrations_on, localtime)
-    if c.schedule_on is True and schedule.get('state') == 'off':
-        record_schedule(root, 'on', 'published again (seen by the watchdog)', now)    # a stale pause must not hide a later stop
+    if c.first_call and not schedule.get('first_call_at'):
+        _atomic_json(root / SCHEDULE_FILE, dict(schedule, first_call_at=int(c.first_call)))   # `schedule status` shows it
     schedule_on = c.schedule_on if c.schedule_on is not None else state.get('last_schedule_on')
     is_quiet = quiet(now, localtime)
     emergency_ok = bool(schedule_on) and queue_may_wait(watch)
@@ -368,7 +412,9 @@ def run(root, probes, send, now=None, illustrations_on=True, log=print, localtim
         o = opened[r]
         text = None
         if r not in c.explained and r in RECOVERED:
-            if r in ('comfy_failed', 'images_failed'):
+            if r == 'schedule_no_calls':
+                text = RECOVERED[r].format(first=_hm(c.first_call, localtime)) if c.first_call else None
+            elif r in ('comfy_failed', 'images_failed'):
                 li = watch.get('last_illustrate') or {}
                 if li.get('status') == 'uploaded' and (li.get('at') or 0) > int(o.get('sent_at') or 0):
                     text = RECOVERED[r].format(job=li.get('job') or '?')

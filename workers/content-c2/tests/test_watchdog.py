@@ -158,7 +158,7 @@ class PauseTest(Base):
     """1. A schedule turned off on purpose: one message, silence, one reminder a day at 09:00; 2. no n8n_silent with it."""
 
     def pause(self, t=None, reason='ждём VPS'):
-        watchdog.record_schedule(self.root, 'off', reason, now=t if t is not None else at(19, 30, day=-1))
+        watchdog.record_schedule(self.root, 'off', reason, now=t if t is not None else at(20, 30, day=-1))
 
     def test_manual_pause_one_message_then_daily_reminder_at_9(self):
         self.pause(at(19, 30))
@@ -197,19 +197,29 @@ class PauseTest(Base):
         (self.root / watchdog.STATE_FILE).unlink()
         self.assertEqual(self.run_once(Probes(docker=False))[0]['found'], ['docker_down'])
 
-    def test_resume_sends_one_recovery_and_clears_the_pause(self):
+    def test_resume_by_command_sends_one_recovery(self):
+        self.pause(at(19, 30, day=-1))
+        s = Sender()
+        self.watch(last_step_at=NOW - 60)
+        self.run_once(Probes(wf=(False, True)), s, now=NOW)
+        watchdog.record_schedule(self.root, 'on', 'пилот 4', now=NOW + 600)          # schedule on
+        r, _ = self.run_once(Probes(wf=(True, True)), s, now=NOW + 900)
+        self.assertEqual(r['recovered'], ['schedule_paused'])
+        self.assertIn('восстановлено: расписание n8n снова включено', s.texts[-1])
+        r, _ = self.run_once(Probes(wf=(True, True)), s, now=NOW + 1800)
+        self.assertEqual((r['sent'], r['recovered'], len(s.texts)), ([], [], 2))
+        # a later unexpected stop is an alarm again, not hidden by the old pause
+        self.assertEqual(self.run_once(Probes(wf=(False, True)), s, now=NOW + 2700)[0]['sent'], ['n8n_schedule_off'])
+
+    def test_active_again_after_off_is_an_alarm_not_a_silent_resume(self):
         self.pause(at(19, 30, day=-1))
         s = Sender()
         self.watch(last_step_at=NOW - 60)
         self.run_once(Probes(wf=(False, True)), s, now=NOW)
         r, _ = self.run_once(Probes(wf=(True, True)), s, now=NOW + 900)
-        self.assertEqual(r['recovered'], ['schedule_paused'])
-        self.assertIn('восстановлено: расписание n8n снова включено', s.texts[-1])
-        self.assertEqual(watchdog.read_json(self.root / watchdog.SCHEDULE_FILE)['state'], 'on')
-        r, _ = self.run_once(Probes(wf=(True, True)), s, now=NOW + 1800)
-        self.assertEqual((r['sent'], r['recovered'], len(s.texts)), ([], [], 2))
-        # a later unexpected stop is an alarm again, not hidden by the old pause
-        self.assertEqual(self.run_once(Probes(wf=(False, True)), s, now=NOW + 2700)[0]['sent'], ['n8n_schedule_off'])
+        self.assertEqual((r['found'], r['recovered']), (['schedule_still_running'], []))
+        self.assertIn('сценарий в n8n снова активен', s.texts[-1])
+        self.assertEqual(watchdog.read_json(self.root / watchdog.SCHEDULE_FILE)['state'], 'off')   # never cleared silently
 
     def test_upgrade_from_first_state_last_night(self):
         """The night of 12-13.12: old state had schedule_off, comfy_failed (really NO_DRAFT) and n8n_silent open."""
@@ -225,6 +235,56 @@ class PauseTest(Base):
         self.assertEqual(len(s.texts), 1)
         self.assertNotIn('восстановлено', s.texts[0])
         self.assertNotIn('ComfyUI', s.texts[0])
+
+
+class ScheduleVerifyTest(Base):
+    """2./3. After `schedule on` the first worker call must come within 35 min; after `off` no new claim may come."""
+
+    def test_first_call_in_time_is_recorded_and_nothing_sent(self):
+        watchdog.record_schedule(self.root, 'on', 'пилот 4', now=NOW)
+        self.watch(last_step='claim', last_step_at=NOW + 1700, step_started_at=NOW + 1690, mode='running',
+                   last_claim={'at': NOW + 1700, 'status': 'claimed'})
+        r, s = self.run_once(Probes(), now=NOW + 1800)
+        self.assertEqual((r['found'], s.texts), ([], []))
+        self.assertEqual(watchdog.read_json(self.root / watchdog.SCHEDULE_FILE)['first_call_at'], NOW + 1700)
+
+    def test_no_call_within_35_minutes_names_the_cause_then_recovers(self):
+        watchdog.record_schedule(self.root, 'on', 'пилот 4', now=NOW)
+        self.watch(last_step='notify', last_step_at=NOW - 7200, mode='running', last_claim={'at': NOW - 7300, 'status': 'claimed'})
+        self.assertEqual(self.run_once(Probes(), now=NOW + 34 * 60)[0]['found'], [])
+        s = Sender()
+        r, _ = self.run_once(Probes(), s, now=NOW + 36 * 60)
+        self.assertEqual(r['found'], ['schedule_no_calls'])                    # not also n8n_silent
+        self.assertIn('Расписание включено в', s.texts[0])
+        self.assertIn('n8n не вызывает worker уже 36 мин', s.texts[0])
+        self.assertIn('n8n не запускает сценарий по расписанию', s.texts[0])
+        self.watch(last_step='status', last_step_at=NOW + 50 * 60, step_started_at=NOW + 50 * 60, mode='running',
+                   last_claim={'at': NOW - 7300, 'status': 'claimed'})
+        r, _ = self.run_once(Probes(), s, now=NOW + 51 * 60)
+        self.assertEqual(r['recovered'], ['schedule_no_calls'])
+        self.assertIn('восстановлено: n8n вызвал worker', s.texts[-1])
+
+    def test_no_call_because_serve_is_down(self):
+        watchdog.record_schedule(self.root, 'on', 'пилот 4', now=NOW)
+        self.watch(last_step_at=NOW - 7200)
+        r, s = self.run_once(Probes(serve=False), now=NOW + 40 * 60)
+        self.assertEqual(sorted(r['found']), ['schedule_no_calls', 'serve_down'])
+        self.assertIn('worker (serve) не отвечает', s.texts[0])
+
+    def test_no_call_check_needs_n8n_and_an_active_workflow(self):
+        watchdog.record_schedule(self.root, 'on', 'пилот 4', now=NOW)
+        self.watch(last_step_at=NOW - 7200)
+        self.assertEqual(self.run_once(Probes(n8n=False), now=NOW + 40 * 60)[0]['found'], ['n8n_down'])
+
+    def test_claim_after_off_is_an_alarm(self):
+        watchdog.record_schedule(self.root, 'off', 'ждём VPS', now=NOW)
+        self.watch(last_step='claim', last_step_at=NOW + 120, last_claim={'at': NOW + 120, 'status': 'claimed'})
+        self.assertEqual(self.run_once(Probes(wf=(False, True)), now=NOW + 300)[0]['found'], ['schedule_paused'])   # in grace
+        (self.root / watchdog.STATE_FILE).unlink()
+        self.watch(last_step='claim', last_step_at=NOW + 1800, last_claim={'at': NOW + 1800, 'status': 'no_job'})
+        r, s = self.run_once(Probes(wf=(False, True)), now=NOW + 1900)
+        self.assertEqual(sorted(r['found']), ['schedule_paused', 'schedule_still_running'])
+        self.assertIn('пришёл новый claim', s.texts[0])
 
 
 class QuietHoursTest(Base):
@@ -253,7 +313,7 @@ class QuietHoursTest(Base):
 
     def test_no_emergency_at_night_when_schedule_off_or_queue_empty(self):
         self.watch(last_step_at=at(2, 50), mode='running', last_claim={'at': at(2, 30), 'status': 'claimed'})
-        watchdog.record_schedule(self.root, 'off', 'ждём VPS', now=at(19, 30, day=-1))
+        watchdog.record_schedule(self.root, 'off', 'ждём VPS', now=at(2, 40))
         r, _ = self.run_once(Probes(wf=(False, True), serve=False), now=at(3, 0))
         self.assertEqual((r['sent'], sorted(r['held_back'])), ([], ['schedule_paused', 'serve_down']))
         for f in self.root.iterdir():
@@ -355,23 +415,72 @@ class RecoveryTest(Base):
         self.assertEqual((r1['recovered'], r2['recovered']), ([], ['ollama_down']))
 
 
+class FakeN8n:
+    """publish/unpublish change the database only; the running state follows at restart (as n8n 2.50.7)."""
+
+    def __init__(self, active=False, comes_back=True, ignores_cli=False):
+        self.db, self.calls, self.comes_back, self.ignores_cli = active, [], comes_back, ignores_cli
+
+    def publish(self, i):
+        self.calls.append('publish')
+        self.db = self.db if self.ignores_cli else True
+
+    def unpublish(self, i):
+        self.calls.append('unpublish')
+        self.db = self.db if self.ignores_cli else False
+
+    def restart(self):
+        self.calls.append('restart')
+
+    def export(self, i):
+        self.calls.append('export')
+        return {'active': self.db}
+
+
+class Busy:
+    def __init__(self, busy_steps):
+        self.n = busy_steps
+
+    def step(self):
+        self.n -= 1
+        return {'state': 'generating'} if self.n >= 0 else None
+
+
 class ScheduleCommandTest(unittest.TestCase):
-    def test_set_schedule_uses_n8n_cli_and_reports_export(self):
+    def setUp(self):
+        self.t = [1_800_000_000.0]
+
+    def go(self, on, d, store=None, healthy=lambda: True, **kw):
         from c2worker import n8nsync
-        calls = []
+        return n8nsync.set_schedule(on, docker=d, store=store, sleep=lambda s: self.t.__setitem__(0, self.t[0] + s),
+                                    clock=lambda: self.t[0], log=lambda m: None, healthy=healthy, **kw)
 
-        class D:
-            def publish(self, i):
-                calls.append(('publish', i))
+    def test_on_and_off_restart_n8n_and_check_the_export(self):
+        d = FakeN8n()
+        self.assertEqual(self.go(True, d)['active'], True)
+        self.assertEqual(self.go(False, d)['active'], False)
+        self.assertEqual(d.calls, ['publish', 'restart', 'export', 'unpublish', 'restart', 'export'])
 
-            def unpublish(self, i):
-                calls.append(('unpublish', i))
+    def test_restart_waits_for_a_job_in_progress(self):
+        d = FakeN8n()
+        self.go(True, d, store=Busy(3))
+        self.assertEqual(self.t[0], 1_800_000_000.0 + 3 * 30)            # waited three 30 s rounds, then restarted
+        self.assertIn('restart', d.calls)
 
-            def export(self, i):
-                return {'active': calls[-1][0] == 'publish'}
-        self.assertFalse(n8nsync.set_schedule(False, docker=D()))
-        self.assertTrue(n8nsync.set_schedule(True, docker=D()))
-        self.assertEqual(calls, [('unpublish', n8nsync.WORKFLOW_ID), ('publish', n8nsync.WORKFLOW_ID)])
+    def test_n8n_not_back_or_wrong_state_is_blocked(self):
+        from c2worker import n8nsync
+        with self.assertRaises(n8nsync.SyncError):
+            self.go(True, FakeN8n(), healthy=lambda: False)
+        with self.assertRaises(n8nsync.SyncError):
+            self.go(True, FakeN8n(ignores_cli=True))
+        with self.assertRaises(n8nsync.SyncError):
+            self.go(False, FakeN8n(active=True, ignores_cli=True))
+
+    def test_record_on_sets_the_first_call_deadline(self):
+        with tempfile.TemporaryDirectory() as d:
+            rec = watchdog.record_schedule(d, 'on', 'пилот 4', now=NOW)
+            self.assertEqual((rec['expect_call_by'], rec['first_call_at']), (NOW + 35 * 60, None))
+            self.assertNotIn('expect_call_by', watchdog.record_schedule(d, 'off', 'x', now=NOW))
 
     def test_docker_unpublish_command_line(self):
         from c2worker import n8nsync

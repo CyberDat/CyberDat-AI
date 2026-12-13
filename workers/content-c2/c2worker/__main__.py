@@ -455,25 +455,34 @@ def cmd_watchdog(a):
 
 
 def cmd_schedule(a):
-    """Turn the n8n schedule off/on on purpose: the watchdog then reports a manual pause once (and a daily reminder)
-    instead of an alarm every few hours."""
+    """Turn the n8n schedule off/on on purpose so that n8n applies it at once (CLI + restart of the n8n container when
+    the worker is idle + export check). The watchdog then reports a manual pause once (and a daily reminder), checks
+    that the first worker call arrives within 35 minutes after `on`, and that no new claim arrives after `off`."""
+    import time as _time
     from . import n8nsync, watchdog
     c = load_config(a.config)
     store = Store(c.get('data_dir'))
     if a.action == 'status':
         s = watchdog.read_json(store.root / watchdog.SCHEDULE_FILE)
-        print('schedule (recorded intent): %s' % (json.dumps(s, ensure_ascii=False) if s else 'none'))
+        print('schedule (recorded): %s' % (json.dumps(s, ensure_ascii=False) if s else 'none'))
         return 0
     on = a.action == 'on'
     try:
-        active = n8nsync.set_schedule(on)
+        r = n8nsync.set_schedule(on, store=store, log=lambda m: print(m, flush=True))
     except n8nsync.SyncError as e:
-        print('BLOCKED: n8n %spublish: %s' % ('' if on else 'un', e))
+        print('BLOCKED: schedule %s: %s' % (a.action, e))
         return 1
-    watchdog.record_schedule(store.root, a.action, a.reason)
-    print('n8n workflow %s %s; export shows active=%s; recorded for the watchdog: %s%s' % (
-        n8nsync.WORKFLOW_ID, 'published' if on else 'unpublished', active, a.action,
+    rec = watchdog.record_schedule(store.root, a.action, a.reason, now=r['restarted_at'])
+    print('n8n workflow %s %s, n8n restarted %s, active=%s; recorded for the watchdog: %s%s' % (
+        n8nsync.WORKFLOW_ID, 'published' if on else 'unpublished',
+        _time.strftime('%H:%M', _time.localtime(r['restarted_at'])), r['active'], a.action,
         ' (%s)' % a.reason if a.reason else ''))
+    if on:
+        print('first worker call expected by %s; otherwise the watchdog reports it' %
+              _time.strftime('%H:%M', _time.localtime(rec['expect_call_by'])))
+    else:
+        print('the watchdog reports any new claim after %s' %
+              _time.strftime('%H:%M', _time.localtime(rec['at'] + watchdog.STOP_GRACE_S)))
     return 0
 
 
