@@ -29,6 +29,9 @@ Reasons:
                        VPS code): one message per job, never "check ComfyUI"; without a VPS code nothing is said
   serve_down           the worker step API on 127.0.0.1:<step_port> does not answer
 
+Sleep + wake mode: while a wake session (wake.py) is still bringing the services up after a timer wake (state
+'starting', at most 15 minutes) the pass is skipped: Docker and n8n coming back from sleep are not an alarm.
+
 Sending (state in watchdog-state.json):
   * one message per pass, one line per reason; a reason that is still present is repeated at most every 6 hours;
   * quiet hours 23:00-07:00 local time: nothing is sent, except an emergency - docker_down, serve_down, ollama_down,
@@ -54,6 +57,8 @@ from .telegram import clean
 WATCH_FILE = 'watch.json'
 STATE_FILE = 'watchdog-state.json'
 SCHEDULE_FILE = 'schedule.json'
+WAKE_SESSION_FILE = 'wake-session.json'   # written by `c2worker session` (wake.py)
+WAKE_WARMUP_S = 15 * 60                 # no pass while a wake session is bringing the services up
 SILENT_S = 3600
 FIRST_CALL_S = 35 * 60          # the schedule runs every 30 min: the first call must come within 35 min of `on`
 STOP_GRACE_S = 5 * 60           # after `off`: a step already in flight may still finish; a new claim later is an alarm
@@ -373,6 +378,12 @@ def run(root, probes, send, now=None, illustrations_on=True, log=print, localtim
     """One watchdog pass. send(text) delivers one Telegram message (raises on failure). Returns a summary dict."""
     now = int(now if now is not None else time.time())
     root = Path(root)
+    sess = read_json(root / WAKE_SESSION_FILE)
+    if sess.get('state') == 'starting' and 0 <= now - int(sess.get('started_at') or 0) < WAKE_WARMUP_S:
+        log('watchdog %s: skipped, a wake session is bringing the services up (since %s)' % (
+            time.strftime('%Y-%m-%d %H:%M:%S', localtime(now)), _hm(sess.get('started_at'), localtime)))
+        return {'found': [], 'sent': [], 'held_back': [], 'recovered': [], 'closed': [], 'send_error': None,
+                'quiet': quiet(now, localtime), 'skipped': 'wake_session'}
     watch = read_json(root / WATCH_FILE)
     schedule = read_json(root / SCHEDULE_FILE)
     state = _migrate(read_json(root / STATE_FILE))

@@ -36,7 +36,7 @@ from .vault import Secret, VaultError, WindowsVault
 from .worker import MODELS, Stop, Worker
 
 CONFIG_KEYS = {'profile', 'origin', 'worker_id', 'key_id', 'vault', 'data_dir', 'step_port', 'telegram_chat_id', 'illustrations',
-               'presubmit_validate', 'soft_unknown_names'}
+               'presubmit_validate', 'soft_unknown_names', 'wake'}
 VAULT_KEYS = {'worker_token', 'basic'}
 
 
@@ -58,6 +58,11 @@ def load_config(path):
     if c['profile'] != 'staging':
         raise SystemExit('BLOCKED: only the staging profile reads the Windows vault')
     check_origin(c['profile'], c['origin'])
+    from . import wake
+    try:
+        wake.settings(c)
+    except wake.ConfigError as e:
+        raise SystemExit('BLOCKED: %s' % e)
     ill = c.get('illustrations')
     if ill is not None:
         if not isinstance(ill, dict) or set(ill) - {'enabled', 'section_style', 'count', 'comfy_port', 'comfy_root', 'workflow',
@@ -527,6 +532,86 @@ def cmd_install(a):
     return 0
 
 
+def _ps(script):
+    return subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', script], capture_output=True)
+
+
+def cmd_wake(a):
+    """Sleep + wake mode: the Windows task that wakes the PC at config wake.times, and the power settings it needs."""
+    from . import wake
+    c = load_config(a.config)
+    s = wake.settings(c)
+    if a.action == 'power':
+        r = wake.power_report()
+        for k in wake.POWER_SETTINGS:
+            print('%-18s %s' % (k, 'not read' if r[k] is None else 'AC %d, DC %d' % (r[k]['ac'], r[k]['dc'])))
+        for line in r['problems']:
+            print('PROBLEM: ' + line)
+        return 1 if r['problems'] else 0
+    if a.action in ('enable', 'disable'):
+        p = _ps(wake.toggle_script(a.action == 'enable'))
+        print('scheduled task "%s": %s' % (wake.TASK_NAME, (a.action + 'd') if p.returncode == 0 else 'not registered'))
+        return 0 if p.returncode == 0 else 1
+    if a.action == 'remove':
+        p = _ps(wake.remove_script())
+        print('scheduled task "%s" %s' % (wake.TASK_NAME, 'removed' if p.returncode == 0 else 'not found'))
+        return 0
+    if a.action == 'status':
+        p = _ps(wake.status_script())
+        if p.returncode != 0:
+            print('scheduled task "%s": not registered' % wake.TASK_NAME)
+            return 1
+        print('scheduled task "%s": %s' % (wake.TASK_NAME, p.stdout.decode('utf-8', 'replace').strip()))
+        print('config wake: %s' % json.dumps(s, ensure_ascii=False))
+        return 0
+    logs = default_log_dir()
+    logs.mkdir(parents=True, exist_ok=True)
+    py = Path(sys.executable)
+    pyw = py.with_name('pythonw.exe') if py.with_name('pythonw.exe').is_file() else py
+    p = _ps(wake.task_script(pyw, Path(__file__).resolve().parent.parent, Path(a.config).resolve(), logs / 'wake.log',
+                             s['times']))
+    if p.returncode != 0:
+        print('BLOCKED: wake task not registered (exit %d)' % p.returncode)
+        return 1
+    print('scheduled task "%s": daily at %s, wakes the PC (log %s)' % (wake.TASK_NAME, ', '.join(s['times']),
+                                                                       logs / 'wake.log'))
+    for line in wake.power_report()['problems']:
+        print('PROBLEM: ' + line)
+    return 0
+
+
+def cmd_session(a):
+    """One wake session: services, queue (only with the schedule on), one Telegram line, sleep when allowed."""
+    from . import wake
+    c = load_config(a.config)
+    s = wake.settings(c)
+    log_file = Path(a.log) if a.log else None
+
+    def log(line):
+        print(line, flush=True)
+        if log_file:
+            with open(log_file, 'a', encoding='utf-8') as f:
+                f.write(line + '\n')
+    notifier, why = build_notifier(c)
+
+    def send(text):
+        if notifier is None:
+            raise RuntimeError(why)
+        notifier.send(text)
+    secret = None
+    if c['vault'].get('step_api'):
+        try:
+            _u, secret = WindowsVault().read(c['vault']['step_api'])
+        except VaultError as e:
+            log('session: step secret not read (%s): no VPS status heartbeat' % e.code)
+    store = Store(c.get('data_dir'))
+    root, wf = comfy_paths(c)
+    session = wake.Session(store.root, s, wake.Probes(c.get('step_port', 8765), root, wf, step_secret=secret), send,
+                           store=store, log=log)
+    r = session.run(test=a.test, do_sleep=not a.no_sleep)
+    return 0 if r.get('sent') else 1
+
+
 def cmd_check_stats(a):
     c = load_config(a.config)
     store = Store(c.get('data_dir'))
@@ -592,6 +677,14 @@ def main(argv=None):
     pz = sub.add_parser('check-stats', help='weekly local-check statistics: blocks / warnings / repairs per rule')
     pz.add_argument('--config', required=True)
     pz.add_argument('--weeks', type=int, default=0, help='the last N weeks (default: this week)')
+    pv = sub.add_parser('wake', help='sleep + wake mode: the Windows wake task at config wake.times, power settings')
+    pv.add_argument('action', choices=('install', 'enable', 'disable', 'remove', 'status', 'power'))
+    pv.add_argument('--config', required=True)
+    pn = sub.add_parser('session', help='one wake session (run by the wake task): services, queue, sleep')
+    pn.add_argument('--config', required=True)
+    pn.add_argument('--log')
+    pn.add_argument('--test', action='store_true', help='mark the Telegram line as a check')
+    pn.add_argument('--no-sleep', action='store_true', help='everything except the sleep at the end')
     pw = sub.add_parser('watchdog')
     pw.add_argument('--config', required=True)
     pw.add_argument('--log')
@@ -599,7 +692,7 @@ def main(argv=None):
     return {'digests': cmd_digests, 'check': cmd_check, 'run': cmd_run, 'serve': cmd_serve,
             'step-secret': cmd_step_secret, 'telegram-chat': cmd_telegram_chat,
             'telegram-test': cmd_telegram_test, 'install': cmd_install, 'watchdog': cmd_watchdog,
-            'schedule': cmd_schedule, 'check-stats': cmd_check_stats}[a.cmd](a) or 0
+            'schedule': cmd_schedule, 'check-stats': cmd_check_stats, 'wake': cmd_wake, 'session': cmd_session}[a.cmd](a) or 0
 
 
 if __name__ == '__main__':

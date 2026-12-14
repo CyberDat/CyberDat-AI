@@ -242,6 +242,50 @@ The status contract has no queue counter and the watchdog must not claim, so `n8
 emergency rule take their picture of the queue from the status/claim answers that `serve` writes to `watch.json`:
 times, step names, statuses and codes only.
 
+## Sleep + wake mode: `wake` and `session`
+
+The PC sleeps between work sessions; Windows wakes it on a timer. No inbound connection, no Wake-on-LAN, no reboot.
+
+```json
+"wake": {"times": ["06:30", "12:30", "18:30"], "max_jobs": 3, "idle_minutes": 15, "gpu_busy_percent": 30,
+         "services_wait_minutes": 10, "sleep_wait_minutes": 30, "job_timeout_minutes": 60}
+```
+
+All keys are optional (these are the defaults). Change the times in the config, then run `wake install` again.
+
+- `python -X utf8 -m c2worker wake install --config <config>` registers the task `CyberDat C2 wake`: one daily trigger
+  per time, "wake the computer to run this task", runs only while the owner is logged on (locked is fine), no late
+  catch-up of a missed run. `wake enable|disable|remove|status` manage it.
+- `wake power` reads the power plan: wake timers must be allowed (`RTCWAKE` = 1 on AC). Sleep -> hibernation after N
+  minutes (`HIBERNATEIDLE`) must be 0 on AC: a timer does not wake every board from hibernation, and a night between
+  18:30 and 06:30 is longer than the default 3 h. Fixed on the owner's PC 14.12 (`powercfg /setacvalueindex
+  SCHEME_CURRENT SUB_SLEEP HIBERNATEIDLE 0`, was 10800). The board offers S3 and hibernation, no Modern Standby and no
+  hybrid sleep, so `SetSuspendState(hibernate=False)` gives S3.
+- `python -X utf8 -m c2worker session --config <config> [--log FILE] [--test] [--no-sleep]` is one session (the task
+  runs it):
+  1. keeps the system awake while it runs, reads the last wake (System log, Power-Troubleshooter event 1: time, source);
+  2. waits up to `services_wait_minutes` for Docker, n8n `/healthz`, Ollama, the worker step API and the ComfyUI files.
+     They start on their own: Docker Desktop and Ollama at logon, the n8n container `restart=unless-stopped`, `serve` by
+     its logon task; ComfyUI runs only while drawing (the worker starts it);
+  3. one status step through `serve` (the VPS `/status` call): the heartbeat for the VPS watchdog, below;
+  4. drains the queue **only when `schedule.json` says `on`** (`schedule on`): runs the C2 workflow in n8n job by job
+     (`n8n execute`) until a claim hands out no job, a claim fails, or `max_jobs` jobs ran. With the schedule off it
+     drains nothing;
+  5. sleeps only when no job is between claim and notify, nobody used the mouse or keyboard for `idle_minutes`, and the
+     GPU is below `gpu_busy_percent` (3 samples, the worker idle, so the load is someone else's; unreadable = not busy).
+     If a condition does not clear within `sleep_wait_minutes`, the PC stays on (the owner is working);
+  6. one Telegram message: `ПК проснулся в HH:MM, сделано N статей, ушёл в сон.` (or `остался включённым: <why>`),
+     plus a line for a service that did not come up, a failed status call or a stopped drain.
+  The session is kept in `wake-session.json` and appended to `wake-history.jsonl` (data dir).
+- The watchdog skips its pass while a session is still bringing the services up (state `starting`, at most 15 min).
+
+**VPS watchdog (Codex, VPS side).** A missed wake (PC off, no power, task not run) cannot be reported by the PC itself.
+Every session makes one `POST /status` (the C2 worker route) with this worker's key within `services_wait_minutes` + 2 minutes of each wake time,
+also with the schedule off. The VPS needs: the wake times (06:30, 12:30, 18:30 local time of the PC, Windows zone W. Europe Standard Time - configure on the VPS,
+the worker does not send them); per worker, the time of the last authenticated `/status` or `/claim`; when no such call
+arrives between T and T + 20 min, one Telegram message "ПК не проснулся в HH:MM (нет /status от worker <id> до HH:MM)",
+once per window, and "ПК снова на связи в HH:MM" at the next call. No inbound connection to the PC is needed.
+
 ## Connecting to the VPS (owner steps, not done)
 
 1. Operator provisions on the VPS: worker id, key id (UUID), 256-bit token verifier (90-day expiry), the separate worker-only
