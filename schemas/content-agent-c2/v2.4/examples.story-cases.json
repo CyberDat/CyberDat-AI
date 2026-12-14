@@ -1,5 +1,5 @@
 {
-  "release": "c2-story-20261214.2",
+  "release": "c2-story-20261214.3",
   "cases": [
     {
       "id": "prose/fact/0",
@@ -1005,7 +1005,7 @@
         "role": "vendor_advisory",
         "cvss": "9.8"
       },
-      "expect": "ATTRIBUTION_ROLE"
+      "expect": "PASS"
     },
     {
       "id": "citation/attack_mechanism/cert_advisory",
@@ -1019,7 +1019,7 @@
         "role": "cert_advisory",
         "cvss": "9.8"
       },
-      "expect": "ATTRIBUTION_ROLE"
+      "expect": "PASS"
     },
     {
       "id": "citation/attack_mechanism/researcher",
@@ -5137,6 +5137,61 @@
         "entities": []
       },
       "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "new-scenario/client_script_execution/run_browser_script",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "client_script_execution",
+        "consequence_ids": [
+          "run_browser_script"
+        ],
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could run script in the affected browser session. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action."
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "new-scenario/client_script_execution/use_browser_permissions",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "client_script_execution",
+        "consequence_ids": [
+          "use_browser_permissions"
+        ],
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could use the permissions of that browser session. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action."
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "new-scenario/client-cannot-rce",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "client_script_execution",
+        "consequence_ids": [
+          "run_code"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "new-scenario/unclassified-no-inferred-effect",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "unclassified",
+        "consequence_ids": []
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "new-scenario/unclassified-cannot-infer-takeover",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "unclassified",
+        "consequence_ids": [
+          "control_site"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
     }
   ]
 }

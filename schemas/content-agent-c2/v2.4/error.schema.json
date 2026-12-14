@@ -123,7 +123,8 @@
             "CAPACITY_UNAVAILABLE",
             "DATABASE_UNAVAILABLE",
             "SYSTEM_ERROR",
-            "INTERNAL_ERROR"
+            "INTERNAL_ERROR",
+            "FIX_VERSIONS_MISSING"
           ]
         },
         "message": {

@@ -1,0 +1,642 @@
+{
+  "revision": "c2-story-derivation/1",
+  "cases": [
+    {
+      "id": "cwe/CWE-287",
+      "kind": "types",
+      "args": {
+        "explicit": [],
+        "cwes": [
+          "CWE-287"
+        ],
+        "impact": ""
+      },
+      "expect": [
+        "auth_bypass"
+      ]
+    },
+    {
+      "id": "cwe/CWE-306",
+      "kind": "types",
+      "args": {
+        "explicit": [],
+        "cwes": [
+          "CWE-306"
+        ],
+        "impact": ""
+      },
+      "expect": [
+        "auth_bypass"
+      ]
+    },
+    {
+      "id": "cwe/CWE-863",
+      "kind": "types",
+      "args": {
+        "explicit": [],
+        "cwes": [
+          "CWE-863"
+        ],
+        "impact": ""
+      },
+      "expect": [
+        "privilege_escalation"
+      ]
+    },
+    {
+      "id": "cwe/CWE-862",
+      "kind": "types",
+      "args": {
+        "explicit": [],
+        "cwes": [
+          "CWE-862"
+        ],
+        "impact": ""
+      },
+      "expect": [
+        "privilege_escalation"
+      ]
+    },
+    {
+      "id": "cwe/CWE-285",
+      "kind": "types",
+      "args": {
+        "explicit": [],
+        "cwes": [
+          "CWE-285"
+        ],
+        "impact": ""
+      },
+      "expect": [
+        "privilege_escalation"
+      ]
+    },
+    {
+      "id": "cwe/CWE-94",
+      "kind": "types",
+      "args": {
+        "explicit": [],
+        "cwes": [
+          "CWE-94"
+        ],
+        "impact": ""
+      },
+      "expect": [
+        "rce"
+      ]
+    },
+    {
+      "id": "cwe/CWE-78",
+      "kind": "types",
+      "args": {
+        "explicit": [],
+        "cwes": [
+          "CWE-78"
+        ],
+        "impact": ""
+      },
+      "expect": [
+        "rce"
+      ]
+    },
+    {
+      "id": "cwe/CWE-77",
+      "kind": "types",
+      "args": {
+        "explicit": [],
+        "cwes": [
+          "CWE-77"
+        ],
+        "impact": ""
+      },
+      "expect": [
+        "rce"
+      ]
+    },
+    {
+      "id": "cwe/CWE-200",
+      "kind": "types",
+      "args": {
+        "explicit": [],
+        "cwes": [
+          "CWE-200"
+        ],
+        "impact": ""
+      },
+      "expect": [
+        "data_exposure"
+      ]
+    },
+    {
+      "id": "cwe/CWE-400",
+      "kind": "types",
+      "args": {
+        "explicit": [],
+        "cwes": [
+          "CWE-400"
+        ],
+        "impact": ""
+      },
+      "expect": [
+        "dos"
+      ]
+    },
+    {
+      "id": "cwe/CWE-79",
+      "kind": "types",
+      "args": {
+        "explicit": [],
+        "cwes": [
+          "CWE-79"
+        ],
+        "impact": ""
+      },
+      "expect": [
+        "client_script_execution"
+      ]
+    },
+    {
+      "id": "fallback/CWE-754/11",
+      "kind": "types",
+      "args": {
+        "explicit": [],
+        "cwes": [
+          "CWE-754"
+        ],
+        "impact": "site takeover"
+      },
+      "expect": [
+        "site_takeover"
+      ]
+    },
+    {
+      "id": "fallback/CWE-754/12",
+      "kind": "types",
+      "args": {
+        "explicit": [],
+        "cwes": [
+          "CWE-754"
+        ],
+        "impact": ""
+      },
+      "expect": [
+        "unclassified"
+      ]
+    },
+    {
+      "id": "fallback/CWE-9999/13",
+      "kind": "types",
+      "args": {
+        "explicit": [],
+        "cwes": [
+          "CWE-9999"
+        ],
+        "impact": ""
+      },
+      "expect": [
+        "unclassified"
+      ]
+    },
+    {
+      "id": "fallback//14",
+      "kind": "types",
+      "args": {
+        "explicit": [],
+        "cwes": [],
+        "impact": "unknown impact is described"
+      },
+      "expect": [
+        "unclassified"
+      ]
+    },
+    {
+      "id": "fallback//15",
+      "kind": "types",
+      "args": {
+        "explicit": [],
+        "cwes": [],
+        "impact": ""
+      },
+      "expect": []
+    },
+    {
+      "id": "explicit-precedence",
+      "kind": "types",
+      "args": {
+        "explicit": [
+          "dos"
+        ],
+        "cwes": [
+          "CWE-94"
+        ],
+        "impact": "remote code execution"
+      },
+      "expect": [
+        "dos"
+      ]
+    },
+    {
+      "id": "product/Drupal",
+      "kind": "product",
+      "args": {
+        "vendor": "Drupal",
+        "value": "Core"
+      },
+      "expect": "Drupal core"
+    },
+    {
+      "id": "product/drupal",
+      "kind": "product",
+      "args": {
+        "vendor": "drupal",
+        "value": "core"
+      },
+      "expect": "Drupal core"
+    },
+    {
+      "id": "product/Other",
+      "kind": "product",
+      "args": {
+        "vendor": "Other",
+        "value": "Core"
+      },
+      "expect": "Core"
+    },
+    {
+      "id": "product/Vates",
+      "kind": "product",
+      "args": {
+        "vendor": "Vates",
+        "value": "Xen Orchestra"
+      },
+      "expect": "Xen Orchestra"
+    },
+    {
+      "id": "ordinary-labels",
+      "kind": "entities",
+      "args": {
+        "names": [
+          "About",
+          "Overview",
+          "ABOUT",
+          "Drupal",
+          "Microsoft Exchange Server",
+          "About Labs",
+          "Introduction"
+        ]
+      },
+      "expect": [
+        "Drupal",
+        "Microsoft Exchange Server",
+        "About Labs"
+      ]
+    },
+    {
+      "id": "cvss/base",
+      "kind": "vector",
+      "args": {
+        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+      },
+      "expect": "9.8"
+    },
+    {
+      "id": "cvss/scope",
+      "kind": "vector",
+      "args": {
+        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"
+      },
+      "expect": "10"
+    },
+    {
+      "id": "cvss/ui",
+      "kind": "vector",
+      "args": {
+        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H"
+      },
+      "expect": "8.8"
+    },
+    {
+      "id": "cvss/zero",
+      "kind": "vector",
+      "args": {
+        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N"
+      },
+      "expect": "0"
+    },
+    {
+      "id": "cvss/missing",
+      "kind": "vector",
+      "args": {
+        "vector": "CVSS:3.1/AV:N"
+      },
+      "expect": null
+    },
+    {
+      "id": "cvss/duplicate",
+      "kind": "vector",
+      "args": {
+        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/AV:N"
+      },
+      "expect": null
+    },
+    {
+      "id": "cvss/bad",
+      "kind": "vector",
+      "args": {
+        "vector": "CVSS:3.1/AV:Q/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+      },
+      "expect": null
+    },
+    {
+      "id": "cvss/unsupported",
+      "kind": "vector",
+      "args": {
+        "vector": "CVSS:4.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+      },
+      "expect": null
+    },
+    {
+      "id": "cvss/order",
+      "kind": "vector",
+      "args": {
+        "vector": "CVSS:3.1/C:H/I:H/A:H/S:U/UI:N/PR:N/AC:L/AV:N"
+      },
+      "expect": "9.8"
+    },
+    {
+      "id": "cvss/temporal",
+      "kind": "vector",
+      "args": {
+        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:F/RL:O"
+      },
+      "expect": "9.8"
+    },
+    {
+      "id": "scores/32",
+      "kind": "scores",
+      "args": {
+        "text": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+      },
+      "expect": [
+        "9.8"
+      ]
+    },
+    {
+      "id": "scores/33",
+      "kind": "scores",
+      "args": {
+        "text": "CVSS:3.1/"
+      },
+      "expect": []
+    },
+    {
+      "id": "scores/34",
+      "kind": "scores",
+      "args": {
+        "text": "CVSS base score: 9.8"
+      },
+      "expect": [
+        "9.8"
+      ]
+    },
+    {
+      "id": "scores/35",
+      "kind": "scores",
+      "args": {
+        "text": "{\"cvss\":9.8}"
+      },
+      "expect": [
+        "9.8"
+      ]
+    },
+    {
+      "id": "scores/36",
+      "kind": "scores",
+      "args": {
+        "text": "{\"baseScore\":8.8}"
+      },
+      "expect": [
+        "8.8"
+      ]
+    },
+    {
+      "id": "scores/37",
+      "kind": "scores",
+      "args": {
+        "text": "CVSS:4.0/AV:N"
+      },
+      "expect": []
+    },
+    {
+      "id": "scores/38",
+      "kind": "scores",
+      "args": {
+        "text": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H; CVSS score:8.8"
+      },
+      "expect": [
+        "8.8",
+        "9.8"
+      ]
+    },
+    {
+      "id": "omission/39",
+      "kind": "omission",
+      "args": {
+        "text": "Sources do not say how many sites are affected.",
+        "key": "affected_count",
+        "value": null
+      },
+      "expect": true
+    },
+    {
+      "id": "omission/40",
+      "kind": "omission",
+      "args": {
+        "text": "Sources do not say who attacked the service.",
+        "key": "actor",
+        "value": null
+      },
+      "expect": true
+    },
+    {
+      "id": "omission/41",
+      "kind": "omission",
+      "args": {
+        "text": "Sources do not say who attacked the service.",
+        "key": "affected_count",
+        "value": null
+      },
+      "expect": false
+    },
+    {
+      "id": "omission/42",
+      "kind": "omission",
+      "args": {
+        "text": "Sources do not say how many sites are affected.",
+        "key": "affected_count",
+        "value": "5"
+      },
+      "expect": false
+    },
+    {
+      "id": "omission/43",
+      "kind": "omission",
+      "args": {
+        "text": "Sources do not say the fixed versions.",
+        "key": "fixed_versions",
+        "value": []
+      },
+      "expect": true
+    },
+    {
+      "id": "mechanism/vendor_advisory/False",
+      "kind": "mechanism",
+      "args": {
+        "role": "vendor_advisory",
+        "truncated": false,
+        "text": "The exposed installer allows an unauthenticated attacker to take over the site."
+      },
+      "expect": true
+    },
+    {
+      "id": "mechanism/vendor_advisory/True",
+      "kind": "mechanism",
+      "args": {
+        "role": "vendor_advisory",
+        "truncated": true,
+        "text": "The exposed installer allows an unauthenticated attacker to take over the site."
+      },
+      "expect": false
+    },
+    {
+      "id": "mechanism/cert_advisory/False",
+      "kind": "mechanism",
+      "args": {
+        "role": "cert_advisory",
+        "truncated": false,
+        "text": "The exposed installer allows an unauthenticated attacker to take over the site."
+      },
+      "expect": true
+    },
+    {
+      "id": "mechanism/cert_advisory/True",
+      "kind": "mechanism",
+      "args": {
+        "role": "cert_advisory",
+        "truncated": true,
+        "text": "The exposed installer allows an unauthenticated attacker to take over the site."
+      },
+      "expect": false
+    },
+    {
+      "id": "mechanism/researcher/False",
+      "kind": "mechanism",
+      "args": {
+        "role": "researcher",
+        "truncated": false,
+        "text": "The exposed installer allows an unauthenticated attacker to take over the site."
+      },
+      "expect": true
+    },
+    {
+      "id": "mechanism/researcher/True",
+      "kind": "mechanism",
+      "args": {
+        "role": "researcher",
+        "truncated": true,
+        "text": "The exposed installer allows an unauthenticated attacker to take over the site."
+      },
+      "expect": false
+    },
+    {
+      "id": "mechanism/nvd/False",
+      "kind": "mechanism",
+      "args": {
+        "role": "nvd",
+        "truncated": false,
+        "text": "The exposed installer allows an unauthenticated attacker to take over the site."
+      },
+      "expect": false
+    },
+    {
+      "id": "mechanism/nvd/True",
+      "kind": "mechanism",
+      "args": {
+        "role": "nvd",
+        "truncated": true,
+        "text": "The exposed installer allows an unauthenticated attacker to take over the site."
+      },
+      "expect": false
+    },
+    {
+      "id": "mechanism/cisa_kev/False",
+      "kind": "mechanism",
+      "args": {
+        "role": "cisa_kev",
+        "truncated": false,
+        "text": "The exposed installer allows an unauthenticated attacker to take over the site."
+      },
+      "expect": false
+    },
+    {
+      "id": "mechanism/cisa_kev/True",
+      "kind": "mechanism",
+      "args": {
+        "role": "cisa_kev",
+        "truncated": true,
+        "text": "The exposed installer allows an unauthenticated attacker to take over the site."
+      },
+      "expect": false
+    },
+    {
+      "id": "mechanism/cyberdat_context/False",
+      "kind": "mechanism",
+      "args": {
+        "role": "cyberdat_context",
+        "truncated": false,
+        "text": "The exposed installer allows an unauthenticated attacker to take over the site."
+      },
+      "expect": false
+    },
+    {
+      "id": "mechanism/cyberdat_context/True",
+      "kind": "mechanism",
+      "args": {
+        "role": "cyberdat_context",
+        "truncated": true,
+        "text": "The exposed installer allows an unauthenticated attacker to take over the site."
+      },
+      "expect": false
+    },
+    {
+      "id": "mechanism/negative/56",
+      "kind": "mechanism",
+      "args": {
+        "role": "vendor_advisory",
+        "truncated": false,
+        "text": "The installer is not affected."
+      },
+      "expect": false
+    },
+    {
+      "id": "mechanism/negative/57",
+      "kind": "mechanism",
+      "args": {
+        "role": "vendor_advisory",
+        "truncated": false,
+        "text": "Authentication bypass vulnerability."
+      },
+      "expect": false
+    },
+    {
+      "id": "mechanism/negative/58",
+      "kind": "mechanism",
+      "args": {
+        "role": "vendor_advisory",
+        "truncated": false,
+        "text": "The installer was mentioned in a title."
+      },
+      "expect": false
+    }
+  ]
+}

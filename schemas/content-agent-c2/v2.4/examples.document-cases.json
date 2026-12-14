@@ -790,7 +790,8 @@
               "claim": "fix",
               "source_id": "S2",
               "fragment_ids": [
-                "E200"
+                "E200",
+                "E21"
               ],
               "marker": 2,
               "support_id": null
@@ -836,7 +837,8 @@
               "number": 2,
               "source_id": "S2",
               "fragment_ids": [
-                "E200"
+                "E200",
+                "E21"
               ]
             },
             {
@@ -1136,7 +1138,8 @@
               "claim": "fix",
               "source_id": "S2",
               "fragment_ids": [
-                "E200"
+                "E200",
+                "E21"
               ],
               "marker": 2,
               "support_id": null
@@ -1182,7 +1185,8 @@
               "number": 2,
               "source_id": "S2",
               "fragment_ids": [
-                "E200"
+                "E200",
+                "E21"
               ]
             },
             {
@@ -1895,7 +1899,8 @@
               "claim": "fix",
               "source_id": "S2",
               "fragment_ids": [
-                "E200"
+                "E200",
+                "E21"
               ],
               "marker": 2,
               "support_id": null
@@ -1937,7 +1942,8 @@
               "number": 2,
               "source_id": "S2",
               "fragment_ids": [
-                "E200"
+                "E200",
+                "E21"
               ]
             },
             {
@@ -2667,7 +2673,8 @@
               "claim": "fix",
               "source_id": "S2",
               "fragment_ids": [
-                "E200"
+                "E200",
+                "E21"
               ],
               "marker": 2,
               "support_id": null
@@ -2719,7 +2726,8 @@
               "number": 2,
               "source_id": "S2",
               "fragment_ids": [
-                "E200"
+                "E200",
+                "E21"
               ]
             },
             {
@@ -3089,6 +3097,39 @@
         }
       ],
       "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "fixed-releases/must-not-disappear",
+      "kind": "document",
+      "expect": "FIX_VERSIONS_MISSING",
+      "patches": [
+        {
+          "path": "/result/document/what_to_do/0/text",
+          "value": "the advisory recommends applying the documented update to the affected service. the update repairs the authentication check described in the advisory. administrators should use the release information supplied with that advisory to identify the applicable update . a successful installation is different from a review of what happened before the update was applied. the advisory describes the correction but does not establish whether an individual installation has already received an unwanted request. [2]"
+        }
+      ]
+    },
+    {
+      "id": "omission/wrong-topic",
+      "kind": "document",
+      "expect": "SUPPORT_UNKNOWN",
+      "patches": [
+        {
+          "path": "/result/document/unknowns/0/text",
+          "value": "the sources do not say who attacked the service. [1]"
+        }
+      ]
+    },
+    {
+      "id": "fixed-releases/literal-version-still-denied",
+      "kind": "document",
+      "expect": "VERSION_IN_PROSE",
+      "patches": [
+        {
+          "path": "/result/document/what_to_do/0/text",
+          "value": "update to 11.4.14, 11.3.23, 10.6.23 [2]."
+        }
+      ]
     }
   ]
 }
