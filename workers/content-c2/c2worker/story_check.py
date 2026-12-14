@@ -1,4 +1,4 @@
-"""Protocol 2.4 / document 5 (release c2-story-20261214.3): the worker-side job and result checks.
+"""Protocol 2.4 / document 5 (release c2-story-20261214.4): the worker-side job and result checks.
 
 validate_job24: schema, size, hashes, revisions and context release, brief = snapshot (target, topic, cwes, admission),
   allowed_format news_story, story_support recomputed from the frozen snapshot (story_input.support; a different frozen
@@ -37,6 +37,8 @@ def validate_job24(job, schemas, contract):
     ss = snap['story_support']
     need(ss['policy_release'] == contract.release, 'INVALID_SCHEMA')
     need(snap['cwes'] == story_input.cwes(snap), 'KEY_FACT_CWE_MISMATCH')
+    frozen = [f for f in snap['fact_ledger'] if f.get('name_type') == 'identifier']
+    need(frozen == story_input.identifiers(snap, contract), 'INPUT_CHANGED')     # release .4: regenerated identifiers
     try:
         again = story_input.support(snap, contract, ss.get('approved_terms') or ())
     except story_input.StoryInputError as e:

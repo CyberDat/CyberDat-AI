@@ -1,5 +1,5 @@
-"""c2-facts/10 story support: the worker's independent copy of the VPS derivation (CDCA_C2_Story_Input::support and
-CDCA_C2_Story_Derivation, VPS e2baf17e, release c2-story-20261214.3) of evidence_snapshot.story_support from the frozen
+"""c2-facts/11 story support: the worker's independent copy of the VPS derivation (CDCA_C2_Story_Input::support and
+CDCA_C2_Story_Derivation, VPS ad67b8ab, release c2-story-20261214.4) of evidence_snapshot.story_support from the frozen
 snapshot; the tables come from the contract's derivation-policy.json, the vector/score/mechanism/type helpers are the
 contract oracle derivation_reference.py.
 
@@ -102,9 +102,61 @@ def omissions(s, fct, policy):
     return out
 
 
+IDENTIFIER_HOSTS = {'drupal': ('www.drupal.org', 'drupal.org'), 'vates': ('docs.vates.tech',)}
+XEN_PAIR = re.compile(r'^before (\d+(?:\.\d+)+) \(stable\) and (\d+(?:\.\d+)+) \(latest\)$')
+
+
+def identifiers(s, contract):
+    """CDCA_C2_Story_Input::identifiers (VPS ad67b8ab, release .4): the name_type identifier entries appended to the
+    frozen ledger - the uppercase advisory_id of a complete Drupal/Vates vendor_advisory (exact host, path basename,
+    target CVE in a fragment) and exact "user 1" occurrences in complete approved context fragments."""
+    from urllib.parse import urlsplit
+    pattern = contract.policy['identifier_patterns'].get(s['topic'].get('vendor_id'))
+    if not pattern:
+        return []
+    out = {}
+    base = sum(1 for f in s['fact_ledger'] if f.get('name_type') != 'identifier')
+    cve = s['scope']['target']['cve']
+
+    def entry(value):
+        if value not in out:
+            out[value] = {'id': 'F%d' % (base + len(out) + 1), 'kind': 'name', 'name_type': 'identifier',
+                          'canonical': facts.canonical('name', value), 'aliases': [value], 'locations': []}
+        return out[value]
+    for i, src in enumerate(s['sources']):
+        if src['content_truncated'] is not False or src['role'] not in ('vendor_advisory', 'cyberdat_context'):
+            continue
+        if src['role'] == 'vendor_advisory':
+            vb = src.get('vendor_bulletin') or {}
+            value = (vb.get('advisory_id') or '').upper()
+            url = vb.get('final_url') or ''
+            try:
+                parts = urlsplit(url)
+                host = (parts.hostname or '').lower()
+                path = parts.path or ''
+            except ValueError:
+                continue
+            if host not in IDENTIFIER_HOSTS[s['topic']['vendor_id']] or not url.startswith('https://') \
+                    or path.rstrip('/').rsplit('/', 1)[-1].upper() != value or not re.fullmatch('(?:%s)' % pattern, value) \
+                    or value == 'USER 1':
+                continue
+            if not any(re.search(r'(?<![\w-])' + re.escape(cve) + r'(?![\w-])', f['text'], re.I) for f in src['fragments']):
+                continue
+            entry(value)['locations'].append({'source_id': src['id'], 'pointer': '/sources/%d/vendor_bulletin/advisory_id' % i,
+                                              'start': 0, 'end': len(value)})
+            continue
+        for j, fr in enumerate(src['fragments']):
+            for m in re.finditer(pattern, fr['text']):
+                if m[0] != 'user 1':
+                    continue
+                entry(m[0])['locations'].append({'source_id': src['id'], 'pointer': '/sources/%d/fragments/%d/text' % (i, j),
+                                                 'start': m.start(), 'end': m.end()})
+    return list(out.values())
+
+
 def support(s, contract, approved_terms=()):
     """story_support for the snapshot s (2.3/2.4 shape with article_support and source origins), as
-    CDCA_C2_Story_Input::support of VPS e2baf17e (release c2-story-20261214.3, derivation-policy c2-story-derivation/1)."""
+    CDCA_C2_Story_Input::support of VPS ad67b8ab (release c2-story-20261214.4, derivation-policy c2-story-derivation/1)."""
     dp = contract.derivation
     d = contract.dref
     cve = s['scope']['target']['cve']
@@ -179,6 +231,14 @@ def support(s, contract, approved_terms=()):
                     fct['fixed_versions'].append(v)
                     origins['fixed_versions'].append({'source_id': src['id'], 'fragment_ids': [fr['id']]})
                     break
+        pair = XEN_PAIR.match(row['vulnerable']) if s['topic'].get('vendor_id') == 'vates' and row['component'] == 'Xen Orchestra' else None
+        if pair and row['fixed'] == pair[2] + ' and Xen Orchestra ' + pair[1]:
+            # release .4: the two-channel Xen Orchestra row becomes a stable and a latest row, each with its own fix
+            for index, branch in ((1, 'stable'), (2, 'latest')):
+                fct['affected_table'].append({'component': '%s (%s)' % (row['component'], branch), 'vulnerable': '< ' + pair[index],
+                                              'fixed': pair[index]})
+                origins['affected_table'].append({'source_id': src['id'], 'fragment_ids': list(row['fragment_ids'])})
+            continue
         fct['affected_table'].append({'component': row['component'], 'vulnerable': row['vulnerable'], 'fixed': row['fixed']})
         origins['affected_table'].append({'source_id': src['id'], 'fragment_ids': list(row['fragment_ids'])})
     fct['cwe'] = cwes(s)

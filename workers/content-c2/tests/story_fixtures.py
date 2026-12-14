@@ -1,5 +1,5 @@
 """Protocol 2.4 offline inputs from reviewed 2.3 jobs, built the way the VPS freeze does it (CDCA_C2_Story_Input::build,
-VPS e2baf17e): snapshot schema 2.4, c2-facts/10, origins kept, retrieval_provenance null, vendor bulletins on
+VPS ad67b8ab): snapshot schema 2.4, c2-facts/11, origins kept, retrieval_provenance null, vendor bulletins on
 c2-source-domains/2, story_support derived from the snapshot, admission = story_support.admission, the story brief and
 max_calls 8. Nothing is invented: the support package is whatever the reviewed evidence allows (often a card).
 
@@ -36,10 +36,11 @@ def to_story(job23, contract=None, approved_terms=()):
         if src.get('vendor_bulletin'):
             src['vendor_bulletin']['domain_policy_revision'] = 'c2-source-domains/2'
     s['schema'] = 'cyberdat-content-evidence/2.4'
-    s['facts_policy'] = 'c2-facts/10'
+    s['facts_policy'] = 'c2-facts/11'
     s['cwes'] = story_input.cwes(s)
     t = s['scope']['target']
-    s['topic']['product'] = c.dref.product(t.get('vendor') or '', t['product'])     # VPS e2baf17e: canonical product
+    s['topic']['product'] = c.dref.product(t.get('vendor') or '', t['product'])     # VPS ad67b8ab: canonical product
+    s['fact_ledger'] = [f for f in s['fact_ledger'] if f.get('name_type') != 'identifier'] + story_input.identifiers(s, c)
     s['story_support'] = story_input.support(s, c, approved_terms)
     s['admission'] = copy.deepcopy(s['story_support']['admission'])
     b = inp['brief']

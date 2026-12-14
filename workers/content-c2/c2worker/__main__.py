@@ -55,7 +55,7 @@ def load_config(path):
     if c.get('protocol', PROTOCOL) not in WIRE:
         raise SystemExit('BLOCKED: protocol must be "2.3" (document 4, default) or "2.4" (document 5, news_story)')
     if c.get('story_scenario', 'model') != 'model':
-        raise SystemExit('BLOCKED: story_scenario must be "model" (release c2-story-20261214.3: the model writes the scenario; '
+        raise SystemExit('BLOCKED: story_scenario must be "model" (release c2-story-20261214.4: the model writes the scenario; '
                          'the contract template is only the fallback after two failed scenario repairs)')
     if not isinstance(c.get('wake_status', False), bool):
         raise SystemExit('BLOCKED: wake_status must be true or false (report wake.enabled in /status; needs VPS 0ae0f88d or later)')

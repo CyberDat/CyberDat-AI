@@ -6,7 +6,7 @@
 * one request at a time (lock), <= 20 requests/min client-side budget, 3 transport attempts x 20 s,
   429/503 obey Retry-After (also > 60 s), same body + request_id on retries
 * responses: size <= 256000, strict JSON, schema of the route, request_id echo, protocol header
-* status: the VPS must offer exactly the configured wire profile (2.3 / c2-facts/7 / document 4, or 2.4 / c2-facts/10 /
+* status: the VPS must offer exactly the configured wire profile (2.3 / c2-facts/7 / document 4, or 2.4 / c2-facts/11 /
   document 5) with c2-context/2 (release c2-context/2@2026-12-12.1 and
   its manifest SHA256) / c2-caps/2 and the selected image profile; any other tuple is answered like a 426
   (UNSUPPORTED_PROTOCOL: the worker waits and claims nothing)

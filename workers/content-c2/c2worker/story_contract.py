@@ -1,5 +1,5 @@
-"""The story release c2-story-20261214.3 as the worker uses it: the normative data files and predicates of
-schemas/content-agent-c2/v2.4 (contract @ 10cfde4c, byte-identical to the VPS e2baf17e bundle), including the derivation
+"""The story release c2-story-20261214.4 as the worker uses it: the normative data files and predicates of
+schemas/content-agent-c2/v2.4 (contract @ cb70e76d, byte-identical to the VPS ad67b8ab bundle), including the derivation
 tables (derivation-policy.json) and their offline oracle derivation_reference.py.
 
 The predicates (prose kinds, scenario composer, warnings, citation support filter, admission, provenance and the full
@@ -12,13 +12,13 @@ import json
 import sys
 from pathlib import Path
 
-RELEASE = 'c2-story-20261214.3'
+RELEASE = 'c2-story-20261214.4'
 PROTOCOL = '2.4'
 DOCUMENT = '5'
 DOCUMENT_SCHEMA = 'cyberdat-content-document/5'
-FACTS_POLICY = 'c2-facts/10'
+FACTS_POLICY = 'c2-facts/11'
 FORMAT = 'news_story'
-CONTRACT_COMMIT = '10cfde4cb700f466502d9aa2fe5bdc75b44c9048'
+CONTRACT_COMMIT = 'cb70e76d4e7d6f144107bf59b5b2d430a3c1c590'
 
 
 def contract_dir():
@@ -87,6 +87,7 @@ class Contract:
                 spec.loader.exec_module(mod)
             finally:
                 sys.argv = argv
+            mod.MARKERS.discard('vendor')          # release .4: "vendor" no longer marks a name (as validate_document)
             self._atoms = mod
         return self._atoms
 

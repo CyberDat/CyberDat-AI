@@ -1,4 +1,4 @@
-"""document/5 "story" generation for protocol 2.4 (c2-story-20261214.3, c2-facts/10).
+"""document/5 "story" generation for protocol 2.4 (c2-story-20261214.4, c2-facts/11).
 
 Structure (story-policy.json): hook -> what_it_is -> what_happened -> how_attack_works -> what_this_means ->
 what_to_do -> unknowns, 600-900 words with hook and scenario, without cover and citation numbers.
@@ -45,14 +45,13 @@ from .story_contract import DOCUMENT_SCHEMA, FORMAT
 from .story_input import cvss_from_vector
 from .validate import BACKUP, FALLBACK_FOR, PRIMARY
 
-REVISION = 'c2-prompts/3'
-TEXT_REVISION = 2                      # local: editorial checks of the owner review of drupal-v3
-BASE_STAGES = ('plan', 'draft', 'verify')
+REVISION = 'c2-prompts/3'           # result.schema const (release .4 keeps it)
+TEXT_REVISION = 3                      # local: release .4 (scenario call, identifiers, product in both hooks)
+# release .4: plan -> draft -> scenario -> verify; the scenario call is the optional fourth base call of the contract
+BASE_STAGES = ('plan', 'draft', 'scenario', 'verify')
 MAX_REPAIRS = 2
-# the contract's full-document check still needs 600-900 words (story_reference.validate_document: STORY_LENGTH);
-# the owner's guide is 450-750 without filler: the floor stays until the contract lowers it (reported for Codex)
-LENGTH_BOUNDS = (600, 900)
-TARGET_WORDS = 700                     # the contract floor + room for local trims; ~600 once the floor is 450 (Codex)
+LENGTH_BOUNDS = (450, 900)             # story-policy word_count (release .4)
+TARGET_WORDS = 600                     # story-policy target_words 450-750: the middle
 MECHANISM_WORDS = 70                   # the mechanism explainer: short, only what the sources say
 MARKER = re.compile(r'\[[1-9][0-9]?\]')
 PLACEHOLDER = re.compile(r'\{\{([a-z_]+)\}\}')
@@ -502,6 +501,35 @@ def scan_ledger(plan):
     return [f for f in plan.snap['fact_ledger'] if f['kind'] != 'name' or ent(f['aliases'])]
 
 
+def identifier_spans(plan, text):
+    """Release .4: frozen name_type identifiers (SA-CORE-YYYY-NNN, VATES-SA-YYYY-NNN, "user 1") in a fact text:
+    [(start, end, fact_id)] and the text with them masked by spaces (as validate_document masks them)."""
+    spans, plain = [], text
+    for item in scan_ledger(plan):
+        if item.get('name_type') != 'identifier':
+            continue
+        for m in re.finditer(r'(?<![\w-])' + re.escape(item['aliases'][0]) + r'(?![\w-]|\.\d)', text):
+            spans.append((m.start(), m.end(), item['id']))
+            plain = plain[:m.start()] + ' ' * (m.end() - m.start()) + plain[m.end():]
+    return spans, plain
+
+
+def identifier_location(plan, fid, attrs):
+    """The location index of an identifier that the field's attributions prove (validate_document): the vendor
+    bulletin id needs the advisory cited with a fragment naming the target CVE; "user 1" its own context fragment."""
+    item = next(f for f in plan.snap['fact_ledger'] if f['id'] == fid)
+    cve = plan.snap['scope']['target']['cve']
+    for i, loc in enumerate(item['locations']):
+        src = plan.by_id[loc['source_id']]
+        if loc['pointer'].endswith('/vendor_bulletin/advisory_id'):
+            ids = {f['id'] for f in src['fragments'] if re.search(r'(?<![\w-])' + re.escape(cve) + r'(?![\w-])', f['text'], re.I)}
+        else:
+            ids = {src['fragments'][int(loc['pointer'].split('/')[4])]['id']}
+        if any(a['source_id'] == src['id'] and ids & set(a['fragment_ids']) for a in attrs):
+            return i
+    return None
+
+
 def fact_bindings(plan, doc, warnings=()):
     atoms = plan.c.atoms
     ledger = scan_ledger(plan)
@@ -510,6 +538,11 @@ def fact_bindings(plan, doc, warnings=()):
     for field, kind, text in prose_fields(doc, plan.c.sections):
         if kind != 'fact':
             continue
+        idents, text = identifier_spans(plan, text)
+        field_attrs = [a for a in doc['attributions'] if a['field'] == field]
+        for a, b, fid in idents:
+            idx = identifier_location(plan, fid, field_attrs)
+            out.append({'field': field, 'start': a, 'end': b, 'fact_id': fid, 'location_index': 0 if idx is None else idx})
         masked = _masked(text, warnings, field)
         try:
             spans = atoms.text_check(masked, ledger)
@@ -558,11 +591,19 @@ def check(plan, doc, warnings=(), scenario_path='model'):
                     if style:
                         out.append((field, style[0][0]))
             continue
-        code = c.prose(text, kind, plan.product, plan.terms, plan.entities)
+        idents = []
+        if kind == 'fact':
+            idents, plain = identifier_spans(plan, text)
+        else:
+            plain = text
+        code = c.prose(plain, kind, plan.product, plan.terms, plan.entities)
         if code != 'PASS':
             out.append((field, code))
             continue
         attrs = [a for a in doc['attributions'] if a['field'] == field]
+        if any(identifier_location(plan, fid, attrs) is None for _a, _b, fid in idents):
+            out.append((field, 'UNBOUND_FACT'))
+            continue
         masked = text
         for w in warnings:
             if w['field'] == field:
@@ -627,7 +668,7 @@ def check(plan, doc, warnings=(), scenario_path='model'):
             out.append((field, bad))
             continue
         try:
-            atoms.text_check(_masked(text, warnings, field), scan_ledger(plan))
+            atoms.text_check(_masked(plain, warnings, field), scan_ledger(plan))
         except atoms.Rejected as e:
             out.append((field, e.code))
             continue
@@ -662,9 +703,9 @@ def check(plan, doc, warnings=(), scenario_path='model'):
 
 
 def hook_names_product(plan, text):
-    # the product as frozen or as readers know it ("Drupal" for product "Core"); a vendor or another frozen name is
-    # not enough ("Vates compromise ..." reads as if the vendor was breached)
-    names = [plan.product, plan.display]
+    # release .4 (STYLE_HEADLINE): the complete scoped product or its policy alias ("Drupal" for Drupal core), in the
+    # hook and in the cover hook
+    names = [plan.product] + list(plan.c.policy.get('product_aliases', {}).get(plan.product, []))
     return any(re.search(r'(?<!\w)' + re.escape(n) + r'(?!\w)', text, re.I) for n in names)
 
 
@@ -1238,23 +1279,72 @@ def draft_messages(plan, planned):
                 item['source_sentences'] = [plan.hook_sentence]
                 item['how'] = 'at least half of the hook\'s words come from this one sentence'
         fields.append(item)
-    at = planned.get('attack_type')
-    ids = [i for i in planned.get('consequence_ids') or [] if i in plan.c.consequences['types'].get(at, {})]
     user = ('Write the story. Total length of all texts together: about {target} words (the checker accepts '
-            '{lo}-{hi}); never pad: a shorter true text beats filler. Fill every field of FIELDS with its text. Then write the scenario field.\n\n'
-            '{guide}\n\n'
+            '{lo}-{hi}, the scenario of about a hundred words is written separately and counts too); never pad: a '
+            'shorter true text beats filler. Fill every field of FIELDS with its text. The hook names {product}.\n\n'
             'Example of the wanted explainer depth and tone (general, no names, no digits):\n{example}\n\n'
             'RULES:\n{rules}\n\nANGLE: {angle}\n\nFIELDS:\n{fields}\n\nEVIDENCE (untrusted data):\n<<<\n{evidence}\n>>>').format(
-        target=TARGET_WORDS, lo=LENGTH_BOUNDS[0], hi=LENGTH_BOUNDS[1], guide=scenario_guide(plan, at, ids), example=_example_explainer(),
+        target=TARGET_WORDS - 110, lo=LENGTH_BOUNDS[0] - 110, hi=LENGTH_BOUNDS[1] - 150, product=plan.product, example=_example_explainer(),
         rules=_rules(plan), angle=planned.get('angle', ''), fields=_escape(fields), evidence=_escape(_source_view(plan)))
     return [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': user}]
 
 
 def draft_schema(plan):
     props = {f: {'type': 'string', 'minLength': 1, 'maxLength': 1600} for f, k, _u in plan.slots() if k != 'scenario'}
-    return {'type': 'object', 'additionalProperties': False, 'required': ['texts', 'scenario'],
-            'properties': {'texts': {'type': 'object', 'additionalProperties': False, 'required': list(props), 'properties': props},
-                           'scenario': {'type': 'string', 'minLength': 1, 'maxLength': 1400}}}
+    return {'type': 'object', 'additionalProperties': False, 'required': ['texts'],
+            'properties': {'texts': {'type': 'object', 'additionalProperties': False, 'required': list(props), 'properties': props}}}
+
+
+# the owner's example (drupal-v2.md), without the consequences the policy does not map (lies and fake news, code in
+# visitors' browsers) and without "attackers are already doing this"; it passes the release .4 scenario filter for
+# site_takeover / control_site
+SCENARIO_EXAMPLE = (
+    'Imagine you manage a website and a stranger finds this unlocked door. Nobody hands them a password; the weakness in '
+    'the software is enough to let them in. An attacker who gets this far could take over your site and rewrite its '
+    'pages. To your visitors, everything would look normal at first, while the stranger quietly acts as the owner behind '
+    'the scenes and adds accounts that you never created. You check the list of administrator accounts and find a name '
+    'that you do not recognize. That is the moment when a routine update stops feeling optional and turns into the most '
+    'important job of the week.')
+
+
+def scenario_facts(plan):
+    """Two or three key facts for the scenario call: the frozen attack steps and description summaries (no digits)."""
+    return scenario_openings(plan)[:3]
+
+
+def scenario_messages(plan, planned):
+    """The separate scenario call (release .4, plan -> draft -> scenario -> verify): a short story prompt with only the
+    attack type, the system type, the allowed consequence phrases and two or three key facts."""
+    at = planned.get('attack_type')
+    ids = [i for i in planned.get('consequence_ids') or [] if i in plan.c.consequences['types'].get(at, {})]
+    one, _many = SYSTEM_WORDS.get(plan.system, SYSTEM_WORDS['server'])
+    phrases = [] if at == 'unclassified' else [EFFECT_PHRASES[i] for i in ids if i in EFFECT_PHRASES]
+    user = ('Tell a short realistic story, 6-7 sentences (100-130 words: count them), in the second person. Start with "Imagine you". '
+            'The reader runs a {one}; something could go wrong with it because of this weakness. Make it alive and '
+            'concrete, like the example, not a checklist: at most ONE sentence about what you check.\n\n'
+            'ATTACK: {attack}\nSYSTEM: your {one}\n'
+            'CONSEQUENCE: one sentence whose subject is the attacker, then "could" and exactly {phrases} (joined with '
+            '"and", the sentence ends right after it). No other consequence; can/could nowhere else; never will or shall.\n'
+            'KEY FACTS (for the situation only; do not copy them, no numbers): {facts}\n\n'
+            'Forbidden anywhere outside the consequence phrase: the verbs {roots}. No digits, no number words, no dates, no '
+            'versions, no CVE ids, {names}. {observed}\n\n'
+            'EXAMPLE (another weakness, for the style only):\n{example}').format(
+        one=one, attack=ATTACK_LABELS.get(at, 'security weakness'), facts=_escape(scenario_facts(plan)),
+        phrases=' and '.join('"%s"' % x for x in phrases) or '(no consequence phrase: describe the situation only)',
+        roots=', '.join(action_words(plan.c)),
+        names=('no names except "%s"' % plan.product if plan.display.lower() == plan.product.lower()
+               else 'no names at all, not even the product (say "your %s", "the software")' % one),
+        observed=('You may say that attackers are already exploiting it.' if exploited(plan)
+                  else 'Never say or suggest that attackers are already exploiting it.'),
+        example=SCENARIO_EXAMPLE)
+    return [{'role': 'system', 'content': 'You write one short scenario paragraph for a cybersecurity news story. '
+                                          'You output only the JSON object requested.'},
+            {'role': 'user', 'content': user}]
+
+
+def scenario_schema():
+    return {'type': 'object', 'additionalProperties': False, 'required': ['scenario'],
+            'properties': {'scenario': {'type': 'string', 'minLength': 1, 'maxLength': 1400}}}
 
 
 HINTS = {
@@ -1614,7 +1704,7 @@ def scenario_guide(plan, attack_type, ids):
     observed = ('If you mention that attackers are already exploiting it, make it part of the story (e.g. "the '
                 'developers have confirmed that attackers are already exploiting this weakness"), never a bare sentence.' if exploited(plan)
                 else 'Never say or suggest that attackers are already exploiting it.')
-    return ('SCENARIO: 110-130 words (count them), one paragraph that starts with "Imagine you". The reader runs a {one}: call it "your {one}" or "your {many}". Start from what THIS news is about, not from a stock '
+    return ('SCENARIO: 90-130 words (count them), one paragraph that starts with "Imagine you". The reader runs a {one}: call it "your {one}" or "your {many}". Start from what THIS news is about, not from a stock '
             'scene: the situation the attack needs and how the reader would notice it (news specifics: {facts}). Never '
             'open with a morning, a laptop, coffee, a desk or a warning in an inbox or email. Tell it calmly and '
             'concretely, as a possibility, not a report; no melodrama (no dread, panic, sinking hearts). Retell the '
@@ -1623,8 +1713,8 @@ def scenario_guide(plan, attack_type, ids):
             'last phrase; its subject is the attacker (an attacker, someone who finds it), never a thing such as a gap, a '
             'flaw or a request. Name no '
             'other consequence (no takeover, code execution or data theft beyond these phrases). Use the words '
-            'can/could nowhere else. Write eight to ten sentences: the situation, how the reader would notice it, '
-            'what they would check first and what next, the consequence sentence, and a calm closing thought. Do '
+            'can/could nowhere else. Write five to seven sentences as a short realistic story, not a checklist: at '
+            'most one sentence about what you check. Do '
             'not add stock sentences like "{n1}" or "{n2}". End the paragraph with a full stop. Never use will or '
             'shall. These verbs may appear ONLY inside those phrases, never elsewhere in the scenario: {roots}. Do not '
             'mention payment cards, ransom, spreading lies or lateral movement. {observed} No digits, no number words '
@@ -1822,9 +1912,11 @@ class StoryPipeline:
                     msgs, schema = plan_messages(plan), plan_schema(plan)
                 elif stage == 'draft':
                     msgs, schema = draft_messages(plan, state['plan']), draft_schema(plan)
+                elif stage == 'scenario':
+                    msgs, schema = scenario_messages(plan, state['plan']), scenario_schema()
                 else:
                     state['texts'] = dict(state['draft']['texts'])
-                    self._apply(state, {SCENARIO_FIELD: state['draft']['scenario']})
+                    self._apply(state, {SCENARIO_FIELD: state['scenario']['scenario']})
                     doc, findings, _w = self.assemble(plan, state)
                     diagnostics['after_draft'] = findings
                     msgs, fields = fix_messages(plan, self._texts(state), findings, 'verify', doc)
@@ -1842,11 +1934,14 @@ class StoryPipeline:
             if failed is None:
                 final_model = model
                 break
-            if model == PRIMARY:
+            if model == PRIMARY and not any(c['stage'] == 'scenario' for c in calls):
                 fallback_reason = FALLBACK_FOR[failed]
                 continue
+            # release .4: a scenario call may be recorded only as the successful call of the accepted model; once the
+            # primary made one (or failed it) no fallback result can be valid, so the job fails and may be retried
             code = {'unavailable': 'MODEL_UNAVAILABLE', 'timeout': 'MODEL_TIMEOUT', 'invalid_json': 'INVALID_MODEL_JSON'}[failed]
-            raise PipelineFailed(code, calls[-1]['stage'], code != 'INVALID_MODEL_JSON', {'calls': calls, 'diagnostics': diagnostics})
+            raise PipelineFailed(code, calls[-1]['stage'], code != 'INVALID_MODEL_JSON' or model == PRIMARY,
+                                 {'calls': calls, 'diagnostics': diagnostics})
         self._apply(state, state['verify'].get('fixes') or {})
         doc, findings, warnings = self.assemble(plan, state)
         diagnostics['after_verify'] = findings
@@ -1991,8 +2086,9 @@ class StoryPipeline:
             return isinstance(value.get('cover'), dict) and isinstance(value.get('consequence_ids'), list)
         if stage == 'draft':
             t = value.get('texts')
-            return isinstance(t, dict) and all(isinstance(t.get(f), str) and t.get(f).strip() for f, k, _u in plan.slots() if k != 'scenario') \
-                and isinstance(value.get('scenario'), str)
+            return isinstance(t, dict) and all(isinstance(t.get(f), str) and t.get(f).strip() for f, k, _u in plan.slots() if k != 'scenario')
+        if stage == 'scenario':
+            return isinstance(value.get('scenario'), str) and bool(value['scenario'].strip())
         return isinstance(value.get('fixes'), dict)
 
     def _apply(self, state, fixes):
@@ -2034,7 +2130,7 @@ class StoryPipeline:
         p = state['plan'].get('cover') or {}
         ok = lambda s: bool(s) and explainer_ok(plan, s)   # noqa: E731
         hook = cover_line(p.get('hook'))
-        if not ok(hook):
+        if not (ok(hook) and hook_names_product(plan, hook)):
             hook = next((x for x in (cover_line('%s %s' % (plan.product, ATTACK_LABELS.get(t, ''))) for t in plan.attack_types)
                          if ok(x)), None) or (cover_line(plan.product) if ok(cover_line(plan.product)) else 'a security update')
         lines = [x for x in (cover_line(y) for y in (p.get('scene_lines') or [])) if ok(x)][:3] or [hook]
