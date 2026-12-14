@@ -38,6 +38,8 @@ HISTORY_FILE = 'wake-history.jsonl'
 DEFAULTS = {'times': ['06:30', '12:30', '18:30'], 'max_jobs': 3, 'idle_minutes': 15, 'gpu_busy_percent': 30,
             'services_wait_minutes': 10, 'sleep_wait_minutes': 30, 'job_timeout_minutes': 60}
 WOKE_RECENT_S = 15 * 60          # a wake event this close before the session start is "this" wake
+WAKE_TIMER_TYPE = 8              # Power-Troubleshooter wake source type of a wake timer (seen 14.12; 5 = a USB device)
+WAKE_INPUT_SLACK_S = 60          # the input counter is reset around a timer wake (14.12: 26 s after it) with nobody there
 TIME_RE = re.compile(r'^([01]\d|2[0-3]):[0-5]\d$')
 ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
 VPS_MODES = ('running', 'paused', 'draining')
@@ -199,7 +201,7 @@ class Probes:
             return None
 
     def last_wake(self):
-        """(epoch, source) of the last wake from sleep (System log, Power-Troubleshooter id 1), None if not found."""
+        """(epoch, source, type) of the last wake from sleep (System log, Power-Troubleshooter id 1), None if not found."""
         ps = ("$e = Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-Power-Troubleshooter'; "
               "Id=1} -MaxEvents 1 -ErrorAction Stop; [pscustomobject]@{at=[DateTimeOffset]::new($e.TimeCreated)"
               ".ToUnixTimeSeconds(); source=[string]$e.Properties[14].Value; type=[int]$e.Properties[12].Value} "
@@ -207,7 +209,7 @@ class Probes:
         try:
             p = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', ps], capture_output=True, timeout=60)
             d = json.loads(p.stdout.decode('utf-8', 'replace') or 'null')
-            return (int(d['at']), d.get('source') or ('type %s' % d.get('type'))) if d else None
+            return (int(d['at']), d.get('source') or ('type %s' % d.get('type')), d.get('type')) if d else None
         except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
             return None
 
@@ -287,6 +289,7 @@ class Session:
             wake = self.p.last_wake()
             rec['woke_at'] = wake[0] if wake and start - WOKE_RECENT_S <= wake[0] <= start + 60 else None
             rec['wake_source'] = wake[1] if rec['woke_at'] else None
+            rec['timer_wake'] = bool(rec['woke_at']) and len(wake) > 2 and wake[2] == WAKE_TIMER_TYPE
             rec['services'] = self.wait_services()
             rec['vps_status'] = self.p.vps_status() if rec['services']['serve']['ok'] else 'serve_down'
             rec['state'] = 'draining'
@@ -294,7 +297,8 @@ class Session:
             rec.update(self.drain())
             rec['state'] = 'deciding'
             self._write(rec)
-            rec['sleep_blockers'] = self.wait_sleep_conditions() if do_sleep else self.sleep_blockers()
+            woke = rec['woke_at'] if rec['timer_wake'] else None
+            rec['sleep_blockers'] = self.wait_sleep_conditions(woke) if do_sleep else self.sleep_blockers(woke)
             rec['will_sleep'] = bool(do_sleep) and not rec['sleep_blockers']
             rec['message'] = self.message(rec)
             try:
@@ -378,23 +382,26 @@ class Session:
         rec = self.store.step() if self.store is not None else None
         return bool(rec) and rec.get('state') == 'done' and (rec.get('ack') or {}).get('route') == 'complete'
 
-    def sleep_blockers(self):
-        """Why the PC must not sleep now (Russian phrases); [] = it may sleep."""
+    def sleep_blockers(self, timer_woke_at=None):
+        """Why the PC must not sleep now (Russian phrases); [] = it may sleep. After a timer wake, no input since the
+        wake (give or take the counter reset Windows does around it) means nobody is there: the PC was asleep before."""
         out = []
         if n8nsync.worker_busy(self.store):
             out.append('задание в работе')
         idle = self.p.idle_seconds()
-        if idle is None or idle < self.cfg['idle_minutes'] * 60:
+        untouched = timer_woke_at is not None and idle is not None and \
+            idle >= self.clock() - timer_woke_at - WAKE_INPUT_SLACK_S
+        if not untouched and (idle is None or idle < self.cfg['idle_minutes'] * 60):
             out.append('владелец за ПК (ввод %s назад)' % ('?' if idle is None else '%d мин' % (idle // 60)))
         samples = [g for g in (self.p.gpu_percent() for _ in range(3)) if g is not None]
         if samples and sum(samples) / len(samples) >= self.cfg['gpu_busy_percent']:
             out.append('видеокарта занята другой программой (%d%%)' % round(sum(samples) / len(samples)))
         return out
 
-    def wait_sleep_conditions(self):
+    def wait_sleep_conditions(self, timer_woke_at=None):
         t0 = self.clock()
         while True:
-            b = self.sleep_blockers()
+            b = self.sleep_blockers(timer_woke_at)
             if not b or self.clock() - t0 >= self.cfg['sleep_wait_minutes'] * 60:
                 return b
             self.sleep(60)

@@ -273,7 +273,10 @@ All keys are optional (these are the defaults). Change the times in the config, 
      drains nothing;
   5. sleeps only when no job is between claim and notify, nobody used the mouse or keyboard for `idle_minutes`, and the
      GPU is below `gpu_busy_percent` (3 samples, the worker idle, so the load is someone else's; unreadable = not busy).
-     If a condition does not clear within `sleep_wait_minutes`, the PC stays on (the owner is working);
+     If a condition does not clear within `sleep_wait_minutes`, the PC stays on (the owner is working). After a
+     timer wake (wake source type 8) Windows resets the input counter by itself (14.12: 26 s after the wake, nobody
+     there), so no input later than 60 s after a timer wake counts as "nobody there"; after any other wake the full
+     `idle_minutes` apply;
   6. one Telegram message: `ПК проснулся в HH:MM, сделано N статей, ушёл в сон.` (or `остался включённым: <why>`),
      plus a line for a service that did not come up, a failed status call or a stopped drain.
   The session is kept in `wake-session.json` and appended to `wake-history.jsonl` (data dir).

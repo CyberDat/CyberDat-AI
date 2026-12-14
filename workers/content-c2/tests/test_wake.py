@@ -39,7 +39,7 @@ class Probes:
         self.status_calls = 0
         self.services = services or {}
         self.up_after = up_after or {}
-        self.wake = wake if wake is not None else (NOW - 30, 'Timer - CyberDat C2 wake')
+        self.wake = wake if wake is not None else (NOW - 30, 'Timer - CyberDat C2 wake', 8)
         self.claims = list(claims)            # one (claim status, accepted) per workflow run
         self.runs, self.suspended, self.awake = 0, 0, []
         self.t0 = clock()
@@ -220,12 +220,33 @@ class Sessions(Base):
 
     def test_owner_at_pc_stays_awake(self):
         self.schedule('off')
-        r = self.session(idle=20).run()
+        r = self.session(idle=20, wake=(NOW - 600, 'timer', 8)).run()
         self.assertEqual(self.p.suspended, 0)
         self.assertFalse(r['will_sleep'])
         self.assertIn('остался включённым: владелец за ПК (ввод 0 мин назад)', self.sent[0])
         self.assertGreaterEqual(self.clock() - NOW, CFG['sleep_wait_minutes'] * 60)
         self.assertEqual(watchdog.read_json(self.root / wake.SESSION_FILE)['state'], 'awake')
+
+    def test_timer_wake_counter_reset_is_not_the_owner(self):
+        # 14.12: woke 02:44:03, the input counter read 02:44:29 although nobody was there
+        self.schedule('off')
+        r = self.session(wake=(NOW - 30, 'timer', 8), idle=lambda t: t - (NOW - 4)).run()
+        self.assertTrue(r['timer_wake'])
+        self.assertEqual(self.p.suspended, 1)
+        self.assertLess(self.clock() - NOW, 60)
+
+    def test_input_after_timer_wake_is_the_owner(self):
+        self.schedule('off')
+        r = self.session(wake=(NOW - 600, 'timer', 8), idle=30).run()
+        self.assertEqual(self.p.suspended, 0)
+        self.assertIn('владелец за ПК', r['sleep_blockers'][0])
+
+    def test_device_wake_input_is_the_owner(self):
+        self.schedule('off')
+        r = self.session(wake=(NOW - 30, 'USB', 5), idle=lambda t: t - (NOW - 4)).run()
+        self.assertFalse(r['timer_wake'])
+        self.assertEqual(self.p.suspended, 1)                  # sleeps only after 15 min without input
+        self.assertGreaterEqual(self.clock() - NOW, 15 * 60 - 60)
 
     def test_owner_leaves_then_sleep(self):
         self.schedule('off')
