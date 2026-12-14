@@ -33,3 +33,8 @@ for c in json.loads((N/'examples.wake-cases.json').read_text())['cases']:
   schema=json.loads(p.read_text());reg=reg.with_resource(schema['$id'],referencing.Resource.from_contents(schema,default_specification=DRAFT202012))
  schema=json.loads((base/'status.schema.json').read_text());v=jsonschema.Draft202012Validator({'$ref':schema['$id']+'#/$defs/request'},registry=reg,format_checker=jsonschema.FormatChecker());assert v.is_valid(c['request'])==c['valid'],c['id']
 print(json.dumps({'wake_schema_vectors':14,'status':'PASS'}))
+
+spec=importlib.util.spec_from_file_location('derivation_reference',N/'derivation_reference.py');d=importlib.util.module_from_spec(spec);spec.loader.exec_module(d)
+new=json.loads((N/'examples.derivation-cases.json').read_text())['cases']
+for c in new:assert getattr(d,c['kind'])(**c['args'])==c['expect'],c['id']
+print(json.dumps({'derivation_vectors':len(new),'status':'PASS'}))

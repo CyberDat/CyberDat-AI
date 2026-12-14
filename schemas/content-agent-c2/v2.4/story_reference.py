@@ -1,10 +1,10 @@
-"""Normative c2-facts/9 story predicates. No network, model or mutable globals."""
+"""Normative c2-facts/10 story predicates. No network, model or mutable globals."""
 import json,pathlib,re,unicodedata
 ROOT=pathlib.Path(__file__).resolve().parent
 P=json.loads((ROOT/'story-policy.json').read_text());C=json.loads((ROOT/'attack-consequences.json').read_text())
 def norm(t):return unicodedata.normalize('NFC',t).casefold()
 def scenario(kind,ids):
- if kind not in C['types'] or not ids or len(ids)!=len(set(ids)) or any(x not in C['types'][kind] for x in ids):raise ValueError('SCENARIO_CONSEQUENCE_DENIED')
+ if kind not in C['types'] or (not ids and kind!='unclassified') or len(ids)!=len(set(ids)) or any(x not in C['types'][kind] for x in ids):raise ValueError('SCENARIO_CONSEQUENCE_DENIED')
  return ' '.join([C['scenario_opening']]+['An attacker could '+C['types'][kind][x]+'.' for x in ids]+[C['scenario_bridge'],C['scenario_ending']])
 def words(text):return re.findall(r"\b[^\W\d_]+(?:['’-][^\W\d_]+)*\b",text,re.UNICODE)
 def prose(text,kind,product,terms=(),entities=()):
@@ -125,6 +125,9 @@ def validate_document(result,input):
  need(support['admission']['decision']=='article','ARTICLE_EVIDENCE_INSUFFICIENT')
  for i,s in enumerate(doc['sources']):
   need(s['number']==i+1 and s['number'] not in numbers and s['source_id'] in sources,'CITATION_NUMBERING');numbers[s['number']]=s;need(not set(s['fragment_ids'])-{f['id'] for f in sources[s['source_id']]['fragments']},'CITATION_UNKNOWN')
+ sys.path.insert(0,str(ROOT))
+ from derivation_reference import entities as entity_filter
+ scan_ledger=[f for f in snap['fact_ledger'] if f['kind']!='name' or entity_filter(f['aliases'])]
  terms=P['common_terms']+support['approved_terms'];entities=support['entity_names'];warnings=result.get('warnings',[])
  for w in warnings:need(w['field'] in fields and warning(w,w['field'],fields[w['field']]['text'],terms,entities)=='PASS','WARNING_DENIED')
  total=0
@@ -162,15 +165,19 @@ def validate_document(result,input):
   if field.startswith('/unknowns/'):
    need(re.search(r'^(?:the )?sources do not say\b',t,re.I),'STYLE_UNKNOWN_WORLD_ASSERTION')
    for a in attrs:
-    need(a['claim']=='source_limit','ATTRIBUTION_ROLE');need(any(u['id']==a['support_id'] and a['source_id'] in u['sources_reviewed'] for u in snap['article_support']['omissions']),'SUPPORT_UNKNOWN')
+    need(a['claim']=='source_limit','ATTRIBUTION_ROLE');need(any(u['id']==a['support_id'] and a['source_id'] in u['sources_reviewed'] and not support['facts'].get(u['fact_key']) and re.search(json.loads((ROOT/'derivation-policy.json').read_text())['omission_topics'][u['fact_key']],t,re.I) for u in support['omissions']),'SUPPORT_UNKNOWN')
   if field.startswith('/how_attack_works/'):need(any(a['claim']=='attack_mechanism' for a in attrs),'ATTRIBUTION_MISSING')
   for a in attrs:
-   src=sources.get(a['source_id']);selected=numbers.get(a['marker']);need(src and selected and selected['source_id']==a['source_id'] and not set(a['fragment_ids'])-set(selected['fragment_ids']),'CITATION_UNKNOWN');fragments=[f['text'] for f in src['fragments'] if f['id'] in a['fragment_ids']];code=citation(t,fragments,a['claim'],src['role'],support['facts']['cvss']);need(code=='PASS',code)
+   src=sources.get(a['source_id']);selected=numbers.get(a['marker']);need(src and selected and selected['source_id']==a['source_id'] and not set(a['fragment_ids'])-set(selected['fragment_ids']),'CITATION_UNKNOWN');fragments=[f['text'] for f in src['fragments'] if f['id'] in a['fragment_ids']]
+   if field.startswith('/unknowns/'):continue
+   if a['claim']=='attack_mechanism':need(__import__('derivation_reference').mechanism(src['role'],src['content_truncated'],' '.join(fragments)),'CITATION_UNSUPPORTED')
+   code=citation(t,fragments,a['claim'],src['role'],support['facts']['cvss']);need(code=='PASS',code)
   masked=re.sub(r'\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}',lambda m:' '*len(m[0]),masked)
-  try:spans=atoms.text_check(masked,snap['fact_ledger'])
+  try:spans=atoms.text_check(masked,scan_ledger)
   except atoms.Rejected as e:raise ValueError(e.code)
   bindings=[b for b in doc['fact_bindings'] if b['field']==field];need(len(spans)==len(bindings),'UNBOUND_FACT')
   mapping=atoms.comparison(atoms.list_comparison_source(masked))[1];expected=[(mapping[a][0],mapping[b-1][1],fid) for a,b,_,fid in spans];actual=[(b['start'],b['end'],b['fact_id']) for b in bindings];need(sorted(actual)==sorted(expected),'UNBOUND_FACT')
+ need(not support['facts']['fixed_versions'] or any('{{fixed_versions}}' in p['text'] or '{{affected_table}}' in p['text'] for p in doc['what_to_do']),'FIX_VERSIONS_MISSING')
  title=re.sub(r'\[[1-9][0-9]?\]','',doc['hook']);title=re.sub(r'\{\{([a-z_]+)\}\}',lambda m:' · '.join(support['facts'][m[1]]) if isinstance(support['facts'].get(m[1]),list) else (support['facts'].get(m[1]) or ''),title).strip();need(0<len(title)<=110,'STYLE_HEADLINE')
  need(600<=total<=900,'STORY_LENGTH');return 'PASS'
 

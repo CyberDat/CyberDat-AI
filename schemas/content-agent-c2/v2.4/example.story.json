@@ -69,7 +69,7 @@
         "vendor_id": "vates"
       }
     },
-    "evidence_sha256": "8f156b45defa4afb26d3350d68bb760532ed6df3656577bf0cef40e5ab485ecd",
+    "evidence_sha256": "03e57f6c6730bb3e8c142cb646f8b8bfb5f05c1dd9c021692eab6bd0e89bb96f",
     "evidence_snapshot": {
       "schema": "cyberdat-content-evidence/2.4",
       "snapshot_id": "00000000-0000-4000-8000-000000000022",
@@ -660,7 +660,7 @@
           "name_type": "product"
         }
       ],
-      "facts_policy": "c2-facts/9",
+      "facts_policy": "c2-facts/10",
       "caps_revision": "c2-caps/2",
       "context_revision": "c2-context/2",
       "scope": {
@@ -830,7 +830,7 @@
         ]
       },
       "story_support": {
-        "policy_release": "c2-story-20261214.2",
+        "policy_release": "c2-story-20261214.3",
         "product": "Xen Orchestra",
         "attack_types": [
           "auth_bypass"
@@ -853,7 +853,14 @@
           ],
           "cwe": [
             "CWE-287"
-          ]
+          ],
+          "fixed_versions": [
+            "6.9.2",
+            "6.10.1"
+          ],
+          "affected_count": null,
+          "actor": null,
+          "attack_vector": null
         },
         "fact_origins": {
           "cve": [
@@ -893,9 +900,116 @@
                 "E30"
               ]
             }
-          ]
+          ],
+          "fixed_versions": [
+            {
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ]
+            },
+            {
+              "source_id": "S2",
+              "fragment_ids": [
+                "E21"
+              ]
+            }
+          ],
+          "affected_count": [],
+          "actor": [],
+          "attack_vector": []
         },
         "approved_terms": [],
+        "mechanism_origins": [
+          {
+            "source_id": "S2",
+            "fragment_ids": [
+              "E20"
+            ]
+          },
+          {
+            "source_id": "S5",
+            "fragment_ids": [
+              "E198"
+            ]
+          }
+        ],
+        "action_origins": [
+          {
+            "source_id": "S2",
+            "fragment_ids": [
+              "E22"
+            ]
+          },
+          {
+            "source_id": "S2",
+            "fragment_ids": [
+              "E200"
+            ]
+          },
+          {
+            "source_id": "S2",
+            "fragment_ids": [
+              "E21"
+            ]
+          },
+          {
+            "source_id": "S2",
+            "fragment_ids": [
+              "E21"
+            ]
+          }
+        ],
+        "omissions": [
+          {
+            "id": "U1",
+            "fact_key": "affected_count",
+            "topic": "affected deployment count",
+            "sources_reviewed": [
+              "S1",
+              "S2",
+              "S3",
+              "S5"
+            ],
+            "sources_sha256": "a67b9580db9fcbb4ddbca0a765368a75e3a0da5763c17d7604bea461bf86b630"
+          },
+          {
+            "id": "OM2",
+            "fact_key": "actor",
+            "topic": "attacker identity",
+            "sources_reviewed": [
+              "S1",
+              "S2",
+              "S3",
+              "S5"
+            ],
+            "sources_sha256": "a67b9580db9fcbb4ddbca0a765368a75e3a0da5763c17d7604bea461bf86b630"
+          },
+          {
+            "id": "OM3",
+            "fact_key": "attack_vector",
+            "topic": "attack vector",
+            "sources_reviewed": [
+              "S1",
+              "S2",
+              "S3",
+              "S5"
+            ],
+            "sources_sha256": "a67b9580db9fcbb4ddbca0a765368a75e3a0da5763c17d7604bea461bf86b630"
+          },
+          {
+            "id": "OM4",
+            "fact_key": "cvss",
+            "topic": "CVSS score",
+            "sources_reviewed": [
+              "S1",
+              "S2",
+              "S3",
+              "S5"
+            ],
+            "sources_sha256": "a67b9580db9fcbb4ddbca0a765368a75e3a0da5763c17d7604bea461bf86b630"
+          }
+        ],
         "entity_names": [
           "Known Exploited Vulnerabilities",
           "Xen Orchestra",
@@ -907,8 +1021,7 @@
           "XOA",
           "XO",
           "xo-server",
-          "xo-web",
-          "About"
+          "xo-web"
         ],
         "admission": {
           "decision": "article",
@@ -995,13 +1108,13 @@
       "what_to_do": [
         {
           "kind": "fact",
-          "text": "the advisory recommends applying the documented update to the affected service. the update repairs the authentication check described in the advisory. administrators should use the release information supplied with that advisory to identify the applicable update. a successful installation is different from a review of what happened before the update was applied. the advisory describes the correction but does not establish whether an individual installation has already received an unwanted request. [2]"
+          "text": "the advisory recommends applying the documented update to the affected service. the update repairs the authentication check described in the advisory. administrators should use the release information supplied with that advisory to identify the applicable update {{fixed_versions}}. a successful installation is different from a review of what happened before the update was applied. the advisory describes the correction but does not establish whether an individual installation has already received an unwanted request. [2]"
         }
       ],
       "unknowns": [
         {
           "kind": "fact",
-          "text": "the sources do not say whether every affected installation has been reached by an attacker. the supplied material describes the weakness and the recommended correction, but it does not provide an account of activity on an individual service. that distinction limits what can be concluded from the advisory alone. a statement regarding possible access should therefore remain a statement regarding capability rather than a claim regarding a particular organisation. [1]"
+          "text": "the sources do not say how many deployments are affected. the missing count concerns the scope of the supplied records, rather than a statement that every deployment is safe. without a count in those records, the number of affected installations remains unspecified here. this limitation belongs to the evidence for this report and should not be turned into a wider claim about the world. the article therefore makes no numerical estimate of the number of affected sites. [1]"
         }
       ],
       "sources": [
@@ -1016,7 +1129,8 @@
           "number": 2,
           "source_id": "S2",
           "fragment_ids": [
-            "E200"
+            "E200",
+            "E21"
           ]
         },
         {
@@ -1073,7 +1187,8 @@
           "claim": "fix",
           "source_id": "S2",
           "fragment_ids": [
-            "E200"
+            "E200",
+            "E21"
           ],
           "marker": 2,
           "support_id": null
@@ -1098,8 +1213,8 @@
         "template_hint": "web"
       }
     },
-    "evidence_sha256": "8f156b45defa4afb26d3350d68bb760532ed6df3656577bf0cef40e5ab485ecd",
-    "input_sha256": "1bd1dfa51835464bc256571c236e537c2b70beb9e6815bf58b03e809c29ff7de",
+    "evidence_sha256": "03e57f6c6730bb3e8c142cb646f8b8bfb5f05c1dd9c021692eab6bd0e89bb96f",
+    "input_sha256": "cd0bfb6e0e2e75451b9b345c3d3ba60d5b6491ce83ea836cf25c932a867d98f4",
     "local_checks": {
       "article_structure_valid": true,
       "citations_valid": true,
@@ -1108,7 +1223,7 @@
       "facts_valid": true,
       "input_hash_match": true,
       "no_active_content": true,
-      "policy": "c2-facts/9",
+      "policy": "c2-facts/10",
       "schema_valid": true,
       "style_policy": "c2-style/2",
       "style_valid": true,

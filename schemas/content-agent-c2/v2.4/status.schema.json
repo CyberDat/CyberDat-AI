@@ -39,7 +39,7 @@
             },
             "facts_policies": {
               "const": [
-                "c2-facts/9"
+                "c2-facts/10"
               ]
             },
             "models": {
@@ -143,7 +143,7 @@
           ]
         },
         "facts_policy": {
-          "const": "c2-facts/9"
+          "const": "c2-facts/10"
         },
         "control": {
           "type": "object",

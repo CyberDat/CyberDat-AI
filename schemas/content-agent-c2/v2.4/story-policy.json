@@ -1,8 +1,8 @@
 {
-  "release": "c2-story-20261214.2",
+  "release": "c2-story-20261214.3",
   "protocol": "2.4",
   "document": "cyberdat-content-document/5",
-  "facts": "c2-facts/9",
+  "facts": "c2-facts/10",
   "context": "c2-context/2",
   "sections": [
     "what_it_is",
@@ -42,6 +42,9 @@
     "cwe": [
       "cisa_kev",
       "nvd"
+    ],
+    "fixed_versions": [
+      "vendor_advisory"
     ]
   },
   "protected_claims": {
@@ -222,6 +225,9 @@
     ],
     "cwe": [
       "cwe_identity"
+    ],
+    "fixed_versions": [
+      "fix"
     ]
   }
 }
