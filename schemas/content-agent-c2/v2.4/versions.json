@@ -1,0 +1,16 @@
+{
+  "release": "c2-story-20261214.1",
+  "protocol": "2.4",
+  "document": "5",
+  "facts_policy": "c2-facts/8",
+  "context_revision": "c2-context/2",
+  "context_release_id": "c2-context/2@2026-12-12.1",
+  "illustrations_policies": {
+    "c2-illustrations/1": {
+      "max_file_bytes": 1572864
+    },
+    "c2-illustrations/2": {
+      "max_file_bytes": 2097152
+    }
+  }
+}

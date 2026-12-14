@@ -1,0 +1,3467 @@
+{
+  "release": "c2-story-20261214.1",
+  "cases": [
+    {
+      "id": "prose/fact/0",
+      "kind": "prose",
+      "args": {
+        "text": "an attacker could access the service.",
+        "kind": "fact",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "prose/fact/1",
+      "kind": "prose",
+      "args": {
+        "text": "Imagine you manage the service.",
+        "kind": "fact",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "STYLE_HYPOTHETICAL"
+    },
+    {
+      "id": "prose/fact/2",
+      "kind": "prose",
+      "args": {
+        "text": "the fixed release is 11.4.14.",
+        "kind": "fact",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "VERSION_IN_PROSE"
+    },
+    {
+      "id": "prose/fact/3",
+      "kind": "prose",
+      "args": {
+        "text": "the score is 9.8.",
+        "kind": "fact",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "VERSION_IN_PROSE"
+    },
+    {
+      "id": "prose/fact/4",
+      "kind": "prose",
+      "args": {
+        "text": "the issue is CVE-2026-12345.",
+        "kind": "fact",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "NUMERIC_IN_PROSE"
+    },
+    {
+      "id": "prose/fact/5",
+      "kind": "prose",
+      "args": {
+        "text": "the date is 2026-12-12.",
+        "kind": "fact",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "NUMERIC_IN_PROSE"
+    },
+    {
+      "id": "prose/fact/6",
+      "kind": "prose",
+      "args": {
+        "text": "use {{affected_table}} [1].",
+        "kind": "fact",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "prose/fact/7",
+      "kind": "prose",
+      "args": {
+        "text": "the service may be reachable.",
+        "kind": "fact",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "prose/fact/8",
+      "kind": "prose",
+      "args": {
+        "text": "the service uses UnknownCorp.",
+        "kind": "fact",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "prose/explainer/9",
+      "kind": "prose",
+      "args": {
+        "text": "an attacker could access the service.",
+        "kind": "explainer",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "prose/explainer/10",
+      "kind": "prose",
+      "args": {
+        "text": "Imagine you manage the service.",
+        "kind": "explainer",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "STYLE_HYPOTHETICAL"
+    },
+    {
+      "id": "prose/explainer/11",
+      "kind": "prose",
+      "args": {
+        "text": "the fixed release is 11.4.14.",
+        "kind": "explainer",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "VERSION_IN_PROSE"
+    },
+    {
+      "id": "prose/explainer/12",
+      "kind": "prose",
+      "args": {
+        "text": "the score is 9.8.",
+        "kind": "explainer",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "VERSION_IN_PROSE"
+    },
+    {
+      "id": "prose/explainer/13",
+      "kind": "prose",
+      "args": {
+        "text": "the issue is CVE-2026-12345.",
+        "kind": "explainer",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "NUMERIC_IN_PROSE"
+    },
+    {
+      "id": "prose/explainer/14",
+      "kind": "prose",
+      "args": {
+        "text": "the date is 2026-12-12.",
+        "kind": "explainer",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "NUMERIC_IN_PROSE"
+    },
+    {
+      "id": "prose/explainer/15",
+      "kind": "prose",
+      "args": {
+        "text": "use {{affected_table}} [1].",
+        "kind": "explainer",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "EXPLAINER_FACT"
+    },
+    {
+      "id": "prose/explainer/16",
+      "kind": "prose",
+      "args": {
+        "text": "the service may be reachable.",
+        "kind": "explainer",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "prose/explainer/17",
+      "kind": "prose",
+      "args": {
+        "text": "the service uses UnknownCorp.",
+        "kind": "explainer",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "EXPLAINER_FACT"
+    },
+    {
+      "id": "prose/scenario/18",
+      "kind": "prose",
+      "args": {
+        "text": "an attacker could access the service.",
+        "kind": "scenario",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "prose/scenario/19",
+      "kind": "prose",
+      "args": {
+        "text": "Imagine you manage the service.",
+        "kind": "scenario",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "prose/scenario/20",
+      "kind": "prose",
+      "args": {
+        "text": "the fixed release is 11.4.14.",
+        "kind": "scenario",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "VERSION_IN_PROSE"
+    },
+    {
+      "id": "prose/scenario/21",
+      "kind": "prose",
+      "args": {
+        "text": "the score is 9.8.",
+        "kind": "scenario",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "VERSION_IN_PROSE"
+    },
+    {
+      "id": "prose/scenario/22",
+      "kind": "prose",
+      "args": {
+        "text": "the issue is CVE-2026-12345.",
+        "kind": "scenario",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "NUMERIC_IN_PROSE"
+    },
+    {
+      "id": "prose/scenario/23",
+      "kind": "prose",
+      "args": {
+        "text": "the date is 2026-12-12.",
+        "kind": "scenario",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "NUMERIC_IN_PROSE"
+    },
+    {
+      "id": "prose/scenario/24",
+      "kind": "prose",
+      "args": {
+        "text": "use {{affected_table}} [1].",
+        "kind": "scenario",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "prose/scenario/25",
+      "kind": "prose",
+      "args": {
+        "text": "the service may be reachable.",
+        "kind": "scenario",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "prose/scenario/26",
+      "kind": "prose",
+      "args": {
+        "text": "the service uses UnknownCorp.",
+        "kind": "scenario",
+        "product": "Xen Orchestra",
+        "entities": [
+          "UnknownCorp"
+        ],
+        "terms": []
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario/site_takeover/control_site",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "control_site"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario/site_takeover/change_site_settings",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "change_site_settings"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario/site_takeover/read_site_data",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "read_site_data"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario/site_takeover/control_site,change_site_settings",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "control_site",
+          "change_site_settings"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario/site_takeover/control_site,read_site_data",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "control_site",
+          "read_site_data"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario/site_takeover/change_site_settings,read_site_data",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "change_site_settings",
+          "read_site_data"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario/site_takeover/control_site,change_site_settings,read_site_data",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "control_site",
+          "change_site_settings",
+          "read_site_data"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario-denied/site_takeover/spread_lies",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "spread_lies"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-denied/site_takeover/steal_payment_cards",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "steal_payment_cards"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-denied/site_takeover/run_code",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "run_code"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-free-text/site_takeover",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "control_site"
+        ],
+        "text": "Imagine you could steal payment cards."
+      },
+      "expect": "SCENARIO_TEXT_UNSUPPORTED"
+    },
+    {
+      "id": "scenario/auth_bypass/access_protected_functions",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "auth_bypass",
+        "consequence_ids": [
+          "access_protected_functions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario/auth_bypass/use_existing_privileges",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "auth_bypass",
+        "consequence_ids": [
+          "use_existing_privileges"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario/auth_bypass/access_protected_functions,use_existing_privileges",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "auth_bypass",
+        "consequence_ids": [
+          "access_protected_functions",
+          "use_existing_privileges"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario-denied/auth_bypass/spread_lies",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "auth_bypass",
+        "consequence_ids": [
+          "spread_lies"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-denied/auth_bypass/steal_payment_cards",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "auth_bypass",
+        "consequence_ids": [
+          "steal_payment_cards"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-denied/auth_bypass/run_code",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "auth_bypass",
+        "consequence_ids": [
+          "run_code"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-free-text/auth_bypass",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "auth_bypass",
+        "consequence_ids": [
+          "access_protected_functions"
+        ],
+        "text": "Imagine you could steal payment cards."
+      },
+      "expect": "SCENARIO_TEXT_UNSUPPORTED"
+    },
+    {
+      "id": "scenario/rce/run_code",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "rce",
+        "consequence_ids": [
+          "run_code"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario/rce/use_service_permissions",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "rce",
+        "consequence_ids": [
+          "use_service_permissions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario/rce/run_code,use_service_permissions",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "rce",
+        "consequence_ids": [
+          "run_code",
+          "use_service_permissions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario-denied/rce/spread_lies",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "rce",
+        "consequence_ids": [
+          "spread_lies"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-denied/rce/steal_payment_cards",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "rce",
+        "consequence_ids": [
+          "steal_payment_cards"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-free-text/rce",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "rce",
+        "consequence_ids": [
+          "run_code"
+        ],
+        "text": "Imagine you could steal payment cards."
+      },
+      "expect": "SCENARIO_TEXT_UNSUPPORTED"
+    },
+    {
+      "id": "scenario/data_exposure/read_exposed_data",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "data_exposure",
+        "consequence_ids": [
+          "read_exposed_data"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario-denied/data_exposure/spread_lies",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "data_exposure",
+        "consequence_ids": [
+          "spread_lies"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-denied/data_exposure/steal_payment_cards",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "data_exposure",
+        "consequence_ids": [
+          "steal_payment_cards"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-denied/data_exposure/run_code",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "data_exposure",
+        "consequence_ids": [
+          "run_code"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-free-text/data_exposure",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "data_exposure",
+        "consequence_ids": [
+          "read_exposed_data"
+        ],
+        "text": "Imagine you could steal payment cards."
+      },
+      "expect": "SCENARIO_TEXT_UNSUPPORTED"
+    },
+    {
+      "id": "scenario/privilege_escalation/gain_permissions",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "privilege_escalation",
+        "consequence_ids": [
+          "gain_permissions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario/privilege_escalation/use_higher_privileges",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "privilege_escalation",
+        "consequence_ids": [
+          "use_higher_privileges"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario/privilege_escalation/gain_permissions,use_higher_privileges",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "privilege_escalation",
+        "consequence_ids": [
+          "gain_permissions",
+          "use_higher_privileges"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario-denied/privilege_escalation/spread_lies",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "privilege_escalation",
+        "consequence_ids": [
+          "spread_lies"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-denied/privilege_escalation/steal_payment_cards",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "privilege_escalation",
+        "consequence_ids": [
+          "steal_payment_cards"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-denied/privilege_escalation/run_code",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "privilege_escalation",
+        "consequence_ids": [
+          "run_code"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-free-text/privilege_escalation",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "privilege_escalation",
+        "consequence_ids": [
+          "gain_permissions"
+        ],
+        "text": "Imagine you could steal payment cards."
+      },
+      "expect": "SCENARIO_TEXT_UNSUPPORTED"
+    },
+    {
+      "id": "scenario/dos/disrupt_service",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "dos",
+        "consequence_ids": [
+          "disrupt_service"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario/dos/deny_access",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "dos",
+        "consequence_ids": [
+          "deny_access"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario/dos/disrupt_service,deny_access",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "dos",
+        "consequence_ids": [
+          "disrupt_service",
+          "deny_access"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "scenario-denied/dos/spread_lies",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "dos",
+        "consequence_ids": [
+          "spread_lies"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-denied/dos/steal_payment_cards",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "dos",
+        "consequence_ids": [
+          "steal_payment_cards"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-denied/dos/run_code",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "dos",
+        "consequence_ids": [
+          "run_code"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "scenario-free-text/dos",
+      "kind": "scenario",
+      "args": {
+        "attack_type": "dos",
+        "consequence_ids": [
+          "disrupt_service"
+        ],
+        "text": "Imagine you could steal payment cards."
+      },
+      "expect": "SCENARIO_TEXT_UNSUPPORTED"
+    },
+    {
+      "id": "citation/affected_versions/cisa_kev",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "affected_versions",
+        "role": "cisa_kev",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/affected_versions/nvd",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "affected_versions",
+        "role": "nvd",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/affected_versions/vendor_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "affected_versions",
+        "role": "vendor_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/affected_versions/cert_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "affected_versions",
+        "role": "cert_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/affected_versions/researcher",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "affected_versions",
+        "role": "researcher",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/affected_versions/other_official",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "affected_versions",
+        "role": "other_official",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/affected_versions/cyberdat_context",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "affected_versions",
+        "role": "cyberdat_context",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/attack_mechanism/cisa_kev",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "attack_mechanism",
+        "role": "cisa_kev",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/attack_mechanism/nvd",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "attack_mechanism",
+        "role": "nvd",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/attack_mechanism/vendor_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "attack_mechanism",
+        "role": "vendor_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/attack_mechanism/cert_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "attack_mechanism",
+        "role": "cert_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/attack_mechanism/researcher",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "attack_mechanism",
+        "role": "researcher",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/attack_mechanism/other_official",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "attack_mechanism",
+        "role": "other_official",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/attack_mechanism/cyberdat_context",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "attack_mechanism",
+        "role": "cyberdat_context",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/cve_identity/cisa_kev",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "cve_identity",
+        "role": "cisa_kev",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/cve_identity/nvd",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "cve_identity",
+        "role": "nvd",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/cve_identity/vendor_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "cve_identity",
+        "role": "vendor_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/cve_identity/cert_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "cve_identity",
+        "role": "cert_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/cve_identity/researcher",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "cve_identity",
+        "role": "researcher",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/cve_identity/other_official",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "cve_identity",
+        "role": "other_official",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/cve_identity/cyberdat_context",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "cve_identity",
+        "role": "cyberdat_context",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/cwe_identity/cisa_kev",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "cwe_identity",
+        "role": "cisa_kev",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/cwe_identity/nvd",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "cwe_identity",
+        "role": "nvd",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/cwe_identity/vendor_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "cwe_identity",
+        "role": "vendor_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/cwe_identity/cert_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "cwe_identity",
+        "role": "cert_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/cwe_identity/researcher",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "cwe_identity",
+        "role": "researcher",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/cwe_identity/other_official",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "cwe_identity",
+        "role": "other_official",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/cwe_identity/cyberdat_context",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "cwe_identity",
+        "role": "cyberdat_context",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/exploitation/cisa_kev",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "exploitation",
+        "role": "cisa_kev",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/exploitation/nvd",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "exploitation",
+        "role": "nvd",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/exploitation/vendor_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "exploitation",
+        "role": "vendor_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/exploitation/cert_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "exploitation",
+        "role": "cert_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/exploitation/researcher",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "exploitation",
+        "role": "researcher",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/exploitation/other_official",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "exploitation",
+        "role": "other_official",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/exploitation/cyberdat_context",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "exploitation",
+        "role": "cyberdat_context",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/fix/cisa_kev",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "fix",
+        "role": "cisa_kev",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/fix/nvd",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "fix",
+        "role": "nvd",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/fix/vendor_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "fix",
+        "role": "vendor_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/fix/cert_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "fix",
+        "role": "cert_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/fix/researcher",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "fix",
+        "role": "researcher",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/fix/other_official",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "fix",
+        "role": "other_official",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/fix/cyberdat_context",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "fix",
+        "role": "cyberdat_context",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/how_to_check/cisa_kev",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "how_to_check",
+        "role": "cisa_kev",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/how_to_check/nvd",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "how_to_check",
+        "role": "nvd",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/how_to_check/vendor_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "how_to_check",
+        "role": "vendor_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/how_to_check/cert_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "how_to_check",
+        "role": "cert_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/how_to_check/researcher",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "how_to_check",
+        "role": "researcher",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/how_to_check/other_official",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "how_to_check",
+        "role": "other_official",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/how_to_check/cyberdat_context",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "how_to_check",
+        "role": "cyberdat_context",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/impact/cisa_kev",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "impact",
+        "role": "cisa_kev",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/impact/nvd",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "impact",
+        "role": "nvd",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/impact/vendor_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "impact",
+        "role": "vendor_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/impact/cert_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "impact",
+        "role": "cert_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/impact/researcher",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "impact",
+        "role": "researcher",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/impact/other_official",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "impact",
+        "role": "other_official",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/impact/cyberdat_context",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "impact",
+        "role": "cyberdat_context",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/product_context/cisa_kev",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "product_context",
+        "role": "cisa_kev",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/product_context/nvd",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "product_context",
+        "role": "nvd",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/product_context/vendor_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "product_context",
+        "role": "vendor_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/product_context/cert_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "product_context",
+        "role": "cert_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/product_context/researcher",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "product_context",
+        "role": "researcher",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/product_context/other_official",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "product_context",
+        "role": "other_official",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/product_context/cyberdat_context",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "product_context",
+        "role": "cyberdat_context",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/source_limit/cisa_kev",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "source_limit",
+        "role": "cisa_kev",
+        "cvss": "9.8"
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "citation/source_limit/nvd",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "source_limit",
+        "role": "nvd",
+        "cvss": "9.8"
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "citation/source_limit/vendor_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "source_limit",
+        "role": "vendor_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "citation/source_limit/cert_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "source_limit",
+        "role": "cert_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "citation/source_limit/researcher",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "source_limit",
+        "role": "researcher",
+        "cvss": "9.8"
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "citation/source_limit/other_official",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "source_limit",
+        "role": "other_official",
+        "cvss": "9.8"
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "citation/source_limit/cyberdat_context",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "source_limit",
+        "role": "cyberdat_context",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/vulnerability_description/cisa_kev",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "vulnerability_description",
+        "role": "cisa_kev",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/vulnerability_description/nvd",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "vulnerability_description",
+        "role": "nvd",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/vulnerability_description/vendor_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "vulnerability_description",
+        "role": "vendor_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/vulnerability_description/cert_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "vulnerability_description",
+        "role": "cert_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/vulnerability_description/researcher",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "vulnerability_description",
+        "role": "researcher",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/vulnerability_description/other_official",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "vulnerability_description",
+        "role": "other_official",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/vulnerability_description/cyberdat_context",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "vulnerability_description",
+        "role": "cyberdat_context",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/workaround/cisa_kev",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "workaround",
+        "role": "cisa_kev",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/workaround/nvd",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "workaround",
+        "role": "nvd",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/workaround/vendor_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "workaround",
+        "role": "vendor_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/workaround/cert_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "workaround",
+        "role": "cert_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/workaround/researcher",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "workaround",
+        "role": "researcher",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/workaround/other_official",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "workaround",
+        "role": "other_official",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/workaround/cyberdat_context",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "workaround",
+        "role": "cyberdat_context",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/severity/cisa_kev",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "severity",
+        "role": "cisa_kev",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/severity/nvd",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "severity",
+        "role": "nvd",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "citation/severity/vendor_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "severity",
+        "role": "vendor_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/severity/cert_advisory",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "severity",
+        "role": "cert_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/severity/researcher",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "severity",
+        "role": "researcher",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/severity/other_official",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "severity",
+        "role": "other_official",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "citation/severity/cyberdat_context",
+      "kind": "citation",
+      "args": {
+        "text": "an attacker could access and control the service [1].",
+        "fragments": [
+          "an attacker could access and control the service. exploit catalog fix patch affected vulnerable version bypass authentication issue."
+        ],
+        "claim": "severity",
+        "role": "cyberdat_context",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "critical/nvd/None",
+      "kind": "citation",
+      "args": {
+        "text": "the issue is critical [1].",
+        "fragments": [
+          "the issue is critical"
+        ],
+        "claim": "severity",
+        "role": "nvd",
+        "cvss": null
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "critical/vendor_advisory/None",
+      "kind": "citation",
+      "args": {
+        "text": "the issue is critical [1].",
+        "fragments": [
+          "the issue is critical"
+        ],
+        "claim": "severity",
+        "role": "vendor_advisory",
+        "cvss": null
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "critical/nvd/8.8",
+      "kind": "citation",
+      "args": {
+        "text": "the issue is critical [1].",
+        "fragments": [
+          "the issue is critical"
+        ],
+        "claim": "severity",
+        "role": "nvd",
+        "cvss": "8.8"
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "critical/vendor_advisory/8.8",
+      "kind": "citation",
+      "args": {
+        "text": "the issue is critical [1].",
+        "fragments": [
+          "the issue is critical"
+        ],
+        "claim": "severity",
+        "role": "vendor_advisory",
+        "cvss": "8.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "critical/nvd/9.0",
+      "kind": "citation",
+      "args": {
+        "text": "the issue is critical [1].",
+        "fragments": [
+          "the issue is critical"
+        ],
+        "claim": "severity",
+        "role": "nvd",
+        "cvss": "9.0"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "critical/vendor_advisory/9.0",
+      "kind": "citation",
+      "args": {
+        "text": "the issue is critical [1].",
+        "fragments": [
+          "the issue is critical"
+        ],
+        "claim": "severity",
+        "role": "vendor_advisory",
+        "cvss": "9.0"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "critical/nvd/9.8",
+      "kind": "citation",
+      "args": {
+        "text": "the issue is critical [1].",
+        "fragments": [
+          "the issue is critical"
+        ],
+        "claim": "severity",
+        "role": "nvd",
+        "cvss": "9.8"
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "critical/vendor_advisory/9.8",
+      "kind": "citation",
+      "args": {
+        "text": "the issue is critical [1].",
+        "fragments": [
+          "the issue is critical"
+        ],
+        "claim": "severity",
+        "role": "vendor_advisory",
+        "cvss": "9.8"
+      },
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "warning/169",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "Authentication",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "warn"
+        },
+        "field": "/hook",
+        "text": "the Authentication is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "warning/170",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "Authentication",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "known"
+        },
+        "field": "/hook",
+        "text": "the Authentication is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "warning/171",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "Authentication",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "other"
+        },
+        "field": "/hook",
+        "text": "the Authentication is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/172",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "NewCorp",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "warn"
+        },
+        "field": "/hook",
+        "text": "the NewCorp is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/173",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "NewCorp",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "known"
+        },
+        "field": "/hook",
+        "text": "the NewCorp is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/174",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "NewCorp",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "other"
+        },
+        "field": "/hook",
+        "text": "the NewCorp is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/175",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "Microsoft",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "warn"
+        },
+        "field": "/hook",
+        "text": "the Microsoft is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/176",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "Microsoft",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "known"
+        },
+        "field": "/hook",
+        "text": "the Microsoft is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/177",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "Microsoft",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "other"
+        },
+        "field": "/hook",
+        "text": "the Microsoft is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/178",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "Version2",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "warn"
+        },
+        "field": "/hook",
+        "text": "the Version2 is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/179",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "Version2",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "known"
+        },
+        "field": "/hook",
+        "text": "the Version2 is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/180",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "Version2",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "other"
+        },
+        "field": "/hook",
+        "text": "the Version2 is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/181",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "@operator",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "warn"
+        },
+        "field": "/hook",
+        "text": "the @operator is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/182",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "@operator",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "known"
+        },
+        "field": "/hook",
+        "text": "the @operator is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/183",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "@operator",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "other"
+        },
+        "field": "/hook",
+        "text": "the @operator is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/184",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "an unsafe term",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "warn"
+        },
+        "field": "/hook",
+        "text": "the an unsafe term is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/185",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "an unsafe term",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "known"
+        },
+        "field": "/hook",
+        "text": "the an unsafe term is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/186",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "an unsafe term",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "other"
+        },
+        "field": "/hook",
+        "text": "the an unsafe term is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/187",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "<script>",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "warn"
+        },
+        "field": "/hook",
+        "text": "the <script> is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/188",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "<script>",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "known"
+        },
+        "field": "/hook",
+        "text": "the <script> is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/189",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "<script>",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "other"
+        },
+        "field": "/hook",
+        "text": "the <script> is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "warning/190",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "credentials",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "warn"
+        },
+        "field": "/hook",
+        "text": "the credentials is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "warning/191",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "credentials",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "known"
+        },
+        "field": "/hook",
+        "text": "the credentials is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "warning/192",
+      "kind": "warning",
+      "args": {
+        "w": {
+          "word": "credentials",
+          "field": "/hook",
+          "rule": "UNKNOWN_NAME",
+          "level": "other"
+        },
+        "field": "/hook",
+        "text": "the credentials is affected.",
+        "terms": [
+          "Authentication",
+          "Microsoft",
+          "credentials"
+        ],
+        "entities": [
+          "Microsoft"
+        ]
+      },
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "admission/0/(False, False, False)",
+      "kind": "admission",
+      "args": {
+        "groups": [],
+        "happened": false,
+        "attack": false,
+        "action": false
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/0/(False, False, True)",
+      "kind": "admission",
+      "args": {
+        "groups": [],
+        "happened": false,
+        "attack": false,
+        "action": true
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/0/(False, True, False)",
+      "kind": "admission",
+      "args": {
+        "groups": [],
+        "happened": false,
+        "attack": true,
+        "action": false
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/0/(False, True, True)",
+      "kind": "admission",
+      "args": {
+        "groups": [],
+        "happened": false,
+        "attack": true,
+        "action": true
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/0/(True, False, False)",
+      "kind": "admission",
+      "args": {
+        "groups": [],
+        "happened": true,
+        "attack": false,
+        "action": false
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/0/(True, False, True)",
+      "kind": "admission",
+      "args": {
+        "groups": [],
+        "happened": true,
+        "attack": false,
+        "action": true
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/0/(True, True, False)",
+      "kind": "admission",
+      "args": {
+        "groups": [],
+        "happened": true,
+        "attack": true,
+        "action": false
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/0/(True, True, True)",
+      "kind": "admission",
+      "args": {
+        "groups": [],
+        "happened": true,
+        "attack": true,
+        "action": true
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/1/(False, False, False)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0"
+        ],
+        "happened": false,
+        "attack": false,
+        "action": false
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/1/(False, False, True)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0"
+        ],
+        "happened": false,
+        "attack": false,
+        "action": true
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/1/(False, True, False)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0"
+        ],
+        "happened": false,
+        "attack": true,
+        "action": false
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/1/(False, True, True)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0"
+        ],
+        "happened": false,
+        "attack": true,
+        "action": true
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/1/(True, False, False)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0"
+        ],
+        "happened": true,
+        "attack": false,
+        "action": false
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/1/(True, False, True)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0"
+        ],
+        "happened": true,
+        "attack": false,
+        "action": true
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/1/(True, True, False)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0"
+        ],
+        "happened": true,
+        "attack": true,
+        "action": false
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/1/(True, True, True)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0"
+        ],
+        "happened": true,
+        "attack": true,
+        "action": true
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/2/(False, False, False)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0",
+          "publisher-1"
+        ],
+        "happened": false,
+        "attack": false,
+        "action": false
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/2/(False, False, True)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0",
+          "publisher-1"
+        ],
+        "happened": false,
+        "attack": false,
+        "action": true
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/2/(False, True, False)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0",
+          "publisher-1"
+        ],
+        "happened": false,
+        "attack": true,
+        "action": false
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/2/(False, True, True)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0",
+          "publisher-1"
+        ],
+        "happened": false,
+        "attack": true,
+        "action": true
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/2/(True, False, False)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0",
+          "publisher-1"
+        ],
+        "happened": true,
+        "attack": false,
+        "action": false
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/2/(True, False, True)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0",
+          "publisher-1"
+        ],
+        "happened": true,
+        "attack": false,
+        "action": true
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/2/(True, True, False)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0",
+          "publisher-1"
+        ],
+        "happened": true,
+        "attack": true,
+        "action": false
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/2/(True, True, True)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0",
+          "publisher-1"
+        ],
+        "happened": true,
+        "attack": true,
+        "action": true
+      },
+      "expect": "article"
+    },
+    {
+      "id": "admission/3/(False, False, False)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0",
+          "publisher-1",
+          "publisher-2"
+        ],
+        "happened": false,
+        "attack": false,
+        "action": false
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/3/(False, False, True)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0",
+          "publisher-1",
+          "publisher-2"
+        ],
+        "happened": false,
+        "attack": false,
+        "action": true
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/3/(False, True, False)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0",
+          "publisher-1",
+          "publisher-2"
+        ],
+        "happened": false,
+        "attack": true,
+        "action": false
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/3/(False, True, True)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0",
+          "publisher-1",
+          "publisher-2"
+        ],
+        "happened": false,
+        "attack": true,
+        "action": true
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/3/(True, False, False)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0",
+          "publisher-1",
+          "publisher-2"
+        ],
+        "happened": true,
+        "attack": false,
+        "action": false
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/3/(True, False, True)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0",
+          "publisher-1",
+          "publisher-2"
+        ],
+        "happened": true,
+        "attack": false,
+        "action": true
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/3/(True, True, False)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0",
+          "publisher-1",
+          "publisher-2"
+        ],
+        "happened": true,
+        "attack": true,
+        "action": false
+      },
+      "expect": "card"
+    },
+    {
+      "id": "admission/3/(True, True, True)",
+      "kind": "admission",
+      "args": {
+        "groups": [
+          "publisher-0",
+          "publisher-1",
+          "publisher-2"
+        ],
+        "happened": true,
+        "attack": true,
+        "action": true
+      },
+      "expect": "article"
+    },
+    {
+      "id": "repair/0",
+      "kind": "repair",
+      "args": {
+        "count": 0
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "repair/1",
+      "kind": "repair",
+      "args": {
+        "count": 1
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "repair/2",
+      "kind": "repair",
+      "args": {
+        "count": 2
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "repair/3",
+      "kind": "repair",
+      "args": {
+        "count": 3
+      },
+      "expect": "REPAIR_LIMIT"
+    },
+    {
+      "id": "repair/4",
+      "kind": "repair",
+      "args": {
+        "count": 4
+      },
+      "expect": "REPAIR_LIMIT"
+    },
+    {
+      "id": "polarity/230",
+      "kind": "citation",
+      "args": {
+        "text": "the service is affected [1].",
+        "fragments": [
+          "the service is not affected."
+        ],
+        "claim": "vulnerability_description",
+        "role": "nvd",
+        "cvss": null
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "polarity/231",
+      "kind": "citation",
+      "args": {
+        "text": "the service is not affected [1].",
+        "fragments": [
+          "the service is affected."
+        ],
+        "claim": "vulnerability_description",
+        "role": "nvd",
+        "cvss": null
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "polarity/232",
+      "kind": "citation",
+      "args": {
+        "text": "the affected service remains available [1].",
+        "fragments": [
+          "the service is affected."
+        ],
+        "claim": "vulnerability_description",
+        "role": "nvd",
+        "cvss": null
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "polarity/233",
+      "kind": "citation",
+      "args": {
+        "text": "the service is affected [1].",
+        "fragments": [
+          "the service is not affected."
+        ],
+        "claim": "vulnerability_description",
+        "role": "vendor_advisory",
+        "cvss": null
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "polarity/234",
+      "kind": "citation",
+      "args": {
+        "text": "the service is not affected [1].",
+        "fragments": [
+          "the service is affected."
+        ],
+        "claim": "vulnerability_description",
+        "role": "vendor_advisory",
+        "cvss": null
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "polarity/235",
+      "kind": "citation",
+      "args": {
+        "text": "the affected service remains available [1].",
+        "fragments": [
+          "the service is affected."
+        ],
+        "claim": "vulnerability_description",
+        "role": "vendor_advisory",
+        "cvss": null
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "source/236",
+      "kind": "source_url",
+      "args": {
+        "url": "https://www.kb.cert.org/vuls/12345/",
+        "approved_entries": [
+          "cert-cc"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "source/237",
+      "kind": "source_url",
+      "args": {
+        "url": "http://www.kb.cert.org/vuls/12345/",
+        "approved_entries": [
+          "cert-cc"
+        ]
+      },
+      "expect": "SOURCE_URL_DENIED"
+    },
+    {
+      "id": "source/238",
+      "kind": "source_url",
+      "args": {
+        "url": "https://evil.www.kb.cert.org/vuls/1/",
+        "approved_entries": [
+          "cert-cc"
+        ]
+      },
+      "expect": "SOURCE_URL_DENIED"
+    },
+    {
+      "id": "source/239",
+      "kind": "source_url",
+      "args": {
+        "url": "https://www.kb.cert.org:443/vuls/1/",
+        "approved_entries": [
+          "cert-cc"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "source/240",
+      "kind": "source_url",
+      "args": {
+        "url": "https://www.kb.cert.org:x/vuls/1/",
+        "approved_entries": [
+          "cert-cc"
+        ]
+      },
+      "expect": "SOURCE_URL_DENIED"
+    },
+    {
+      "id": "source/241",
+      "kind": "source_url",
+      "args": {
+        "url": "https://www.kb.cert.org/vuls/%2e%2e/private",
+        "approved_entries": [
+          "cert-cc"
+        ]
+      },
+      "expect": "SOURCE_URL_DENIED"
+    },
+    {
+      "id": "source/242",
+      "kind": "source_url",
+      "args": {
+        "url": "https://www.kb.cert.org:8443/vuls/1/",
+        "approved_entries": [
+          "cert-cc"
+        ]
+      },
+      "expect": "SOURCE_URL_DENIED"
+    },
+    {
+      "id": "source/243",
+      "kind": "source_url",
+      "args": {
+        "url": "https://www.kb.cert.org/other/",
+        "approved_entries": [
+          "cert-cc"
+        ]
+      },
+      "expect": "SOURCE_PATH_DENIED"
+    },
+    {
+      "id": "source/244",
+      "kind": "source_url",
+      "args": {
+        "url": "https://www.kb.cert.org/vuls/1/?key=x",
+        "approved_entries": [
+          "cert-cc"
+        ]
+      },
+      "expect": "SOURCE_URL_DENIED"
+    },
+    {
+      "id": "source/245",
+      "kind": "source_url",
+      "args": {
+        "url": "https://127.0.0.1/vuls/1/",
+        "approved_entries": [
+          "cert-cc"
+        ]
+      },
+      "expect": "SOURCE_URL_DENIED"
+    }
+  ]
+}
