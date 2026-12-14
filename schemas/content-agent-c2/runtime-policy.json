@@ -17,7 +17,7 @@
       "schema_count": 25
     },
     "2.4": {
-      "facts": "c2-facts/10",
+      "facts": "c2-facts/11",
       "directory": "story",
       "schema_count": 26
     }
