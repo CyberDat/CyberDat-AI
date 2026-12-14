@@ -820,7 +820,7 @@
         },
         {
           "path": "/result/document/hook",
-          "value": "{{cve}} [1]"
+          "value": "Xen Orchestra {{cve}} [1]"
         },
         {
           "path": "/result/document/sources",
@@ -1168,7 +1168,7 @@
         },
         {
           "path": "/result/document/hook",
-          "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa {{cve}} [1]"
+          "value": "Xen Orchestra aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa {{cve}} [1]"
         },
         {
           "path": "/result/document/sources",
@@ -1859,7 +1859,8 @@
               "claim": "vulnerability_description",
               "source_id": "S3",
               "fragment_ids": [
-                "E199"
+                "E199",
+                "E30"
               ],
               "marker": 1,
               "support_id": null
@@ -2633,7 +2634,8 @@
               "claim": "vulnerability_description",
               "source_id": "S3",
               "fragment_ids": [
-                "E199"
+                "E199",
+                "E30"
               ],
               "marker": 1,
               "support_id": null
@@ -3130,6 +3132,2524 @@
           "value": "update to 11.4.14, 11.3.23, 10.6.23 [2]."
         }
       ]
+    },
+    {
+      "id": "r4/cover-product",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover/hook",
+          "value": "An open console"
+        }
+      ],
+      "expect": "STYLE_HEADLINE"
+    },
+    {
+      "id": "r4/title-product",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/hook",
+          "value": "an authentication check can leave a management service open [1]"
+        },
+        {
+          "path": "/result/document/fact_bindings",
+          "value": []
+        }
+      ],
+      "expect": "STYLE_HEADLINE"
+    },
+    {
+      "id": "r4/vendor",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_it_is/0/text",
+          "value": "The vendor advises a review. a management console is a place where people control a service through a shared interface. the interface sits between an operator and the functions the operator is allowed to use. authentication helps the service decide who is making a request. authorization decides which actions that identity can take. keeping those decisions separate helps explain why reaching a login page is not the same as having permission to manage the service behind it."
+        }
+      ],
+      "expect": "PASS"
+    },
+    {
+      "id": "r4/user 2",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_to_do/0/text",
+          "value": "user 2 [2]"
+        }
+      ],
+      "expect": "NUMERIC_IN_PROSE"
+    },
+    {
+      "id": "r4/SA-CORE-2026-099",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_to_do/0/text",
+          "value": "SA-CORE-2026-099 [2]"
+        }
+      ],
+      "expect": "NUMERIC_IN_PROSE"
+    },
+    {
+      "id": "r4/11.4.14",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_to_do/0/text",
+          "value": "11.4.14 [2]"
+        }
+      ],
+      "expect": "VERSION_IN_PROSE"
+    },
+    {
+      "id": "r4/separate-scenario",
+      "kind": "result",
+      "patches": [
+        {
+          "path": "/result/provenance",
+          "value": {
+            "calls": [
+              {
+                "duration_ms": 15000,
+                "index": 1,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "plan"
+              },
+              {
+                "duration_ms": 15000,
+                "index": 2,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "draft"
+              },
+              {
+                "duration_ms": 100,
+                "index": 3,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "scenario",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "scenario"
+              },
+              {
+                "duration_ms": 15000,
+                "index": 4,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "verify"
+              }
+            ],
+            "completed_at": "2026-12-07T15:00:45Z",
+            "duration_ms": 45000,
+            "fallback_reason": null,
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "ollama_version": "synthetic",
+            "parameters": {
+              "max_output_tokens": 2048,
+              "num_ctx": 16384,
+              "temperature": 0.3
+            },
+            "prompt_template_revision": "c2-prompts/3",
+            "started_at": "2026-12-07T15:00:00Z",
+            "tokens": {
+              "input": 480,
+              "output": 320,
+              "unavailable_reason": null
+            },
+            "worker_version": "synthetic-2.0",
+            "scenario": {
+              "path": "model",
+              "repair_failures": []
+            }
+          }
+        }
+      ],
+      "expect": "PASS"
+    },
+    {
+      "id": "r4/scenario-order",
+      "kind": "result",
+      "patches": [
+        {
+          "path": "/result/provenance",
+          "value": {
+            "calls": [
+              {
+                "duration_ms": 15000,
+                "index": 1,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "plan"
+              },
+              {
+                "duration_ms": 100,
+                "index": 2,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "scenario",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "scenario"
+              },
+              {
+                "duration_ms": 15000,
+                "index": 3,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "draft"
+              },
+              {
+                "duration_ms": 15000,
+                "index": 4,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "verify"
+              }
+            ],
+            "completed_at": "2026-12-07T15:00:45Z",
+            "duration_ms": 45000,
+            "fallback_reason": null,
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "ollama_version": "synthetic",
+            "parameters": {
+              "max_output_tokens": 2048,
+              "num_ctx": 16384,
+              "temperature": 0.3
+            },
+            "prompt_template_revision": "c2-prompts/3",
+            "started_at": "2026-12-07T15:00:00Z",
+            "tokens": {
+              "input": 480,
+              "output": 320,
+              "unavailable_reason": null
+            },
+            "worker_version": "synthetic-2.0",
+            "scenario": {
+              "path": "model",
+              "repair_failures": []
+            }
+          }
+        }
+      ],
+      "expect": "INVALID_PROVENANCE"
+    },
+    {
+      "id": "r4/length-449",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/unknowns/0/text",
+          "value": "the sources do not say how many deployments are affected. [1]"
+        },
+        {
+          "path": "/result/document/what_it_is/0/text",
+          "value": "example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example"
+        },
+        {
+          "path": "/result/document/what_it_is/1/text",
+          "value": "example"
+        }
+      ],
+      "expect": "STORY_LENGTH"
+    },
+    {
+      "id": "r4/length-450",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/unknowns/0/text",
+          "value": "the sources do not say how many deployments are affected. [1]"
+        },
+        {
+          "path": "/result/document/what_it_is/0/text",
+          "value": "example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example"
+        },
+        {
+          "path": "/result/document/what_it_is/1/text",
+          "value": "example"
+        }
+      ],
+      "expect": "PASS"
+    },
+    {
+      "id": "r4/length-750",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/unknowns/0/text",
+          "value": "the sources do not say how many deployments are affected. [1]"
+        },
+        {
+          "path": "/result/document/what_it_is/0/text",
+          "value": "example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example"
+        },
+        {
+          "path": "/result/document/what_it_is/1/text",
+          "value": "example"
+        }
+      ],
+      "expect": "PASS"
+    },
+    {
+      "id": "r4/length-900",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/unknowns/0/text",
+          "value": "the sources do not say how many deployments are affected. [1]"
+        },
+        {
+          "path": "/result/document/what_it_is/0/text",
+          "value": "example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example"
+        },
+        {
+          "path": "/result/document/what_it_is/1/text",
+          "value": "example"
+        }
+      ],
+      "expect": "PASS"
+    },
+    {
+      "id": "r4/length-901",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/unknowns/0/text",
+          "value": "the sources do not say how many deployments are affected. [1]"
+        },
+        {
+          "path": "/result/document/what_it_is/0/text",
+          "value": "example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example"
+        },
+        {
+          "path": "/result/document/what_it_is/1/text",
+          "value": "example"
+        }
+      ],
+      "expect": "STORY_LENGTH"
+    },
+    {
+      "id": "r4-proof/context",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_to_do",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "the advisory recommends applying the documented update to the affected service. the update repairs the authentication check described in the advisory. administrators should use the release information supplied with that advisory to identify the applicable update {{fixed_versions}}. a successful installation is different from a review of what happened before the update was applied. the advisory describes the correction but does not establish whether an individual installation has already received an unwanted request. [2]"
+            },
+            {
+              "kind": "fact",
+              "text": "an internal management network or VPN. [4]"
+            }
+          ]
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/what_to_do/1/text",
+              "marker": 4,
+              "source_id": "S4",
+              "fragment_ids": [
+                "E43"
+              ],
+              "claim": "how_to_check",
+              "support_id": null
+            }
+          ]
+        },
+        {
+          "path": "/result/document/sources",
+          "value": [
+            {
+              "number": 1,
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ]
+            },
+            {
+              "number": 2,
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ]
+            },
+            {
+              "number": 3,
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ]
+            },
+            {
+              "number": 4,
+              "source_id": "S4",
+              "fragment_ids": [
+                "E43"
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": "PASS"
+    },
+    {
+      "id": "r4-proof/context-fix",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_to_do",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "the advisory recommends applying the documented update to the affected service. the update repairs the authentication check described in the advisory. administrators should use the release information supplied with that advisory to identify the applicable update {{fixed_versions}}. a successful installation is different from a review of what happened before the update was applied. the advisory describes the correction but does not establish whether an individual installation has already received an unwanted request. [2]"
+            },
+            {
+              "kind": "fact",
+              "text": "an internal management network or VPN. [4]"
+            }
+          ]
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/what_to_do/1/text",
+              "marker": 4,
+              "source_id": "S4",
+              "fragment_ids": [
+                "E43"
+              ],
+              "claim": "fix",
+              "support_id": null
+            }
+          ]
+        },
+        {
+          "path": "/result/document/sources",
+          "value": [
+            {
+              "number": 1,
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ]
+            },
+            {
+              "number": 2,
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ]
+            },
+            {
+              "number": 3,
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ]
+            },
+            {
+              "number": 4,
+              "source_id": "S4",
+              "fragment_ids": [
+                "E43"
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "r4-proof/context-wrong-field",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_to_do",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "the advisory recommends applying the documented update to the affected service. the update repairs the authentication check described in the advisory. administrators should use the release information supplied with that advisory to identify the applicable update {{fixed_versions}}. a successful installation is different from a review of what happened before the update was applied. the advisory describes the correction but does not establish whether an individual installation has already received an unwanted request. [2]"
+            },
+            {
+              "kind": "fact",
+              "text": "an internal management network or VPN. [4]"
+            }
+          ]
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/what_to_do/1/text",
+              "marker": 4,
+              "source_id": "S4",
+              "fragment_ids": [
+                "E40"
+              ],
+              "claim": "how_to_check",
+              "support_id": null
+            }
+          ]
+        },
+        {
+          "path": "/result/document/sources",
+          "value": [
+            {
+              "number": 1,
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ]
+            },
+            {
+              "number": 2,
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ]
+            },
+            {
+              "number": 3,
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ]
+            },
+            {
+              "number": 4,
+              "source_id": "S4",
+              "fragment_ids": [
+                "E40"
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": "ATTRIBUTION_ROLE"
+    },
+    {
+      "id": "r4-proof/context-invented",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_to_do",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "the advisory recommends applying the documented update to the affected service. the update repairs the authentication check described in the advisory. administrators should use the release information supplied with that advisory to identify the applicable update {{fixed_versions}}. a successful installation is different from a review of what happened before the update was applied. the advisory describes the correction but does not establish whether an individual installation has already received an unwanted request. [2]"
+            },
+            {
+              "kind": "fact",
+              "text": "a public network or VPN. [4]"
+            }
+          ]
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/what_to_do/1/text",
+              "marker": 4,
+              "source_id": "S4",
+              "fragment_ids": [
+                "E43"
+              ],
+              "claim": "how_to_check",
+              "support_id": null
+            }
+          ]
+        },
+        {
+          "path": "/result/document/sources",
+          "value": [
+            {
+              "number": 1,
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ]
+            },
+            {
+              "number": 2,
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ]
+            },
+            {
+              "number": 3,
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ]
+            },
+            {
+              "number": 4,
+              "source_id": "S4",
+              "fragment_ids": [
+                "E43"
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "r4-proof/identifier",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_to_do",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "the advisory recommends applying the documented update to the affected service. the update repairs the authentication check described in the advisory. administrators should use the release information supplied with that advisory to identify the applicable update {{fixed_versions}}. a successful installation is different from a review of what happened before the update was applied. the advisory describes the correction but does not establish whether an individual installation has already received an unwanted request. [2]"
+            },
+            {
+              "kind": "fact",
+              "text": "review the user list and the administrator account (user 1) for unexpected changes. [4]"
+            }
+          ]
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/what_to_do/1/text",
+              "marker": 4,
+              "source_id": "S4",
+              "fragment_ids": [
+                "E43"
+              ],
+              "claim": "how_to_check",
+              "support_id": null
+            }
+          ]
+        },
+        {
+          "path": "/result/document/sources",
+          "value": [
+            {
+              "number": 1,
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ]
+            },
+            {
+              "number": 2,
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ]
+            },
+            {
+              "number": 3,
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ]
+            },
+            {
+              "number": 4,
+              "source_id": "S4",
+              "fragment_ids": [
+                "E43"
+              ]
+            }
+          ]
+        },
+        {
+          "path": "/input/evidence_snapshot/sources/3/fragments/3/text",
+          "value": "review the user list and the administrator account (user 1) for unexpected changes."
+        },
+        {
+          "path": "/input/evidence_snapshot/fact_ledger",
+          "value": [
+            {
+              "id": "F1",
+              "kind": "name",
+              "canonical": "known exploited vulnerabilities",
+              "aliases": [
+                "Known Exploited Vulnerabilities"
+              ],
+              "locations": [
+                {
+                  "source_id": "S1",
+                  "pointer": "/sources/0/fragments/0/text",
+                  "start": 25,
+                  "end": 56
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F2",
+              "kind": "cve",
+              "canonical": "CVE-2026-12345",
+              "aliases": [
+                "CVE-2026-12345"
+              ],
+              "locations": [
+                {
+                  "source_id": "S1",
+                  "pointer": "/sources/0/fragments/0/text",
+                  "start": 0,
+                  "end": 14
+                },
+                {
+                  "source_id": "S3",
+                  "pointer": "/sources/2/fragments/0/text",
+                  "start": 0,
+                  "end": 14
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F3",
+              "kind": "name",
+              "canonical": "xen orchestra",
+              "aliases": [
+                "Xen Orchestra"
+              ],
+              "locations": [
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/0/text",
+                  "start": 0,
+                  "end": 13
+                },
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 0,
+                  "end": 13
+                },
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 52,
+                  "end": 65
+                },
+                {
+                  "source_id": "S3",
+                  "pointer": "/sources/2/fragments/0/text",
+                  "start": 23,
+                  "end": 36
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 0,
+                  "end": 13
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 223,
+                  "end": 236
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F4",
+              "kind": "version",
+              "canonical": "6.9.2",
+              "aliases": [
+                "6.9.2"
+              ],
+              "locations": [
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 31,
+                  "end": 36
+                },
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 45,
+                  "end": 50
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F5",
+              "kind": "version",
+              "canonical": "6.10.1",
+              "aliases": [
+                "6.10.1"
+              ],
+              "locations": [
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 83,
+                  "end": 89
+                },
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 98,
+                  "end": 104
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F6",
+              "kind": "cwe",
+              "canonical": "CWE-287",
+              "aliases": [
+                "CWE-287"
+              ],
+              "locations": [
+                {
+                  "source_id": "S3",
+                  "pointer": "/sources/2/fragments/0/text",
+                  "start": 38,
+                  "end": 45
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F7",
+              "kind": "name",
+              "canonical": "xen orchestra appliance",
+              "aliases": [
+                "Xen Orchestra Appliance"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 223,
+                  "end": 246
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F8",
+              "kind": "name",
+              "canonical": "citrix hypervisor",
+              "aliases": [
+                "Citrix Hypervisor"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 68,
+                  "end": 85
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F9",
+              "kind": "name",
+              "canonical": "xenserver",
+              "aliases": [
+                "XenServer"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 87,
+                  "end": 96
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F10",
+              "kind": "name",
+              "canonical": "xcp-ng",
+              "aliases": [
+                "XCP-ng"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 57,
+                  "end": 63
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F11",
+              "kind": "name",
+              "canonical": "vates",
+              "aliases": [
+                "Vates"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 118,
+                  "end": 123
+                }
+              ],
+              "name_type": "company"
+            },
+            {
+              "id": "F12",
+              "kind": "name",
+              "canonical": "xoa",
+              "aliases": [
+                "XOA"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 218,
+                  "end": 221
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F13",
+              "kind": "name",
+              "canonical": "xo",
+              "aliases": [
+                "XO"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 15,
+                  "end": 17
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 275,
+                  "end": 277
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/1/text",
+                  "start": 21,
+                  "end": 23
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 22,
+                  "end": 24
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/3/text",
+                  "start": 0,
+                  "end": 2
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F14",
+              "kind": "name",
+              "canonical": "xo-server",
+              "aliases": [
+                "xo-server"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 49,
+                  "end": 58
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F15",
+              "kind": "name",
+              "canonical": "xo-web",
+              "aliases": [
+                "xo-web"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 63,
+                  "end": 69
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F16",
+              "kind": "name",
+              "canonical": "about",
+              "aliases": [
+                "About"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 4,
+                  "end": 9
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F99",
+              "kind": "name",
+              "name_type": "identifier",
+              "canonical": "user 1",
+              "aliases": [
+                "user 1"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/3/text",
+                  "start": 52,
+                  "end": 58
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "/result/document/fact_bindings",
+          "value": [
+            {
+              "field": "/hook",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 3
+            },
+            {
+              "field": "/what_to_do/1/text",
+              "start": 52,
+              "end": 58,
+              "fact_id": "F99",
+              "location_index": 0
+            }
+          ]
+        }
+      ],
+      "expect": "PASS"
+    },
+    {
+      "id": "r4-proof/identifier-digit",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_to_do",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "the advisory recommends applying the documented update to the affected service. the update repairs the authentication check described in the advisory. administrators should use the release information supplied with that advisory to identify the applicable update {{fixed_versions}}. a successful installation is different from a review of what happened before the update was applied. the advisory describes the correction but does not establish whether an individual installation has already received an unwanted request. [2]"
+            },
+            {
+              "kind": "fact",
+              "text": "review the user list and the administrator account (user 10) for unexpected changes. [4]"
+            }
+          ]
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/what_to_do/1/text",
+              "marker": 4,
+              "source_id": "S4",
+              "fragment_ids": [
+                "E43"
+              ],
+              "claim": "how_to_check",
+              "support_id": null
+            }
+          ]
+        },
+        {
+          "path": "/result/document/sources",
+          "value": [
+            {
+              "number": 1,
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ]
+            },
+            {
+              "number": 2,
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ]
+            },
+            {
+              "number": 3,
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ]
+            },
+            {
+              "number": 4,
+              "source_id": "S4",
+              "fragment_ids": [
+                "E43"
+              ]
+            }
+          ]
+        },
+        {
+          "path": "/input/evidence_snapshot/sources/3/fragments/3/text",
+          "value": "review the user list and the administrator account (user 1) for unexpected changes."
+        },
+        {
+          "path": "/input/evidence_snapshot/fact_ledger",
+          "value": [
+            {
+              "id": "F1",
+              "kind": "name",
+              "canonical": "known exploited vulnerabilities",
+              "aliases": [
+                "Known Exploited Vulnerabilities"
+              ],
+              "locations": [
+                {
+                  "source_id": "S1",
+                  "pointer": "/sources/0/fragments/0/text",
+                  "start": 25,
+                  "end": 56
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F2",
+              "kind": "cve",
+              "canonical": "CVE-2026-12345",
+              "aliases": [
+                "CVE-2026-12345"
+              ],
+              "locations": [
+                {
+                  "source_id": "S1",
+                  "pointer": "/sources/0/fragments/0/text",
+                  "start": 0,
+                  "end": 14
+                },
+                {
+                  "source_id": "S3",
+                  "pointer": "/sources/2/fragments/0/text",
+                  "start": 0,
+                  "end": 14
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F3",
+              "kind": "name",
+              "canonical": "xen orchestra",
+              "aliases": [
+                "Xen Orchestra"
+              ],
+              "locations": [
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/0/text",
+                  "start": 0,
+                  "end": 13
+                },
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 0,
+                  "end": 13
+                },
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 52,
+                  "end": 65
+                },
+                {
+                  "source_id": "S3",
+                  "pointer": "/sources/2/fragments/0/text",
+                  "start": 23,
+                  "end": 36
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 0,
+                  "end": 13
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 223,
+                  "end": 236
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F4",
+              "kind": "version",
+              "canonical": "6.9.2",
+              "aliases": [
+                "6.9.2"
+              ],
+              "locations": [
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 31,
+                  "end": 36
+                },
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 45,
+                  "end": 50
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F5",
+              "kind": "version",
+              "canonical": "6.10.1",
+              "aliases": [
+                "6.10.1"
+              ],
+              "locations": [
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 83,
+                  "end": 89
+                },
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 98,
+                  "end": 104
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F6",
+              "kind": "cwe",
+              "canonical": "CWE-287",
+              "aliases": [
+                "CWE-287"
+              ],
+              "locations": [
+                {
+                  "source_id": "S3",
+                  "pointer": "/sources/2/fragments/0/text",
+                  "start": 38,
+                  "end": 45
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F7",
+              "kind": "name",
+              "canonical": "xen orchestra appliance",
+              "aliases": [
+                "Xen Orchestra Appliance"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 223,
+                  "end": 246
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F8",
+              "kind": "name",
+              "canonical": "citrix hypervisor",
+              "aliases": [
+                "Citrix Hypervisor"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 68,
+                  "end": 85
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F9",
+              "kind": "name",
+              "canonical": "xenserver",
+              "aliases": [
+                "XenServer"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 87,
+                  "end": 96
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F10",
+              "kind": "name",
+              "canonical": "xcp-ng",
+              "aliases": [
+                "XCP-ng"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 57,
+                  "end": 63
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F11",
+              "kind": "name",
+              "canonical": "vates",
+              "aliases": [
+                "Vates"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 118,
+                  "end": 123
+                }
+              ],
+              "name_type": "company"
+            },
+            {
+              "id": "F12",
+              "kind": "name",
+              "canonical": "xoa",
+              "aliases": [
+                "XOA"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 218,
+                  "end": 221
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F13",
+              "kind": "name",
+              "canonical": "xo",
+              "aliases": [
+                "XO"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 15,
+                  "end": 17
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 275,
+                  "end": 277
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/1/text",
+                  "start": 21,
+                  "end": 23
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 22,
+                  "end": 24
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/3/text",
+                  "start": 0,
+                  "end": 2
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F14",
+              "kind": "name",
+              "canonical": "xo-server",
+              "aliases": [
+                "xo-server"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 49,
+                  "end": 58
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F15",
+              "kind": "name",
+              "canonical": "xo-web",
+              "aliases": [
+                "xo-web"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 63,
+                  "end": 69
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F16",
+              "kind": "name",
+              "canonical": "about",
+              "aliases": [
+                "About"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 4,
+                  "end": 9
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F99",
+              "kind": "name",
+              "name_type": "identifier",
+              "canonical": "user 1",
+              "aliases": [
+                "user 1"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/3/text",
+                  "start": 52,
+                  "end": 58
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "/result/document/fact_bindings",
+          "value": [
+            {
+              "field": "/hook",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 3
+            },
+            {
+              "field": "/what_to_do/1/text",
+              "start": 52,
+              "end": 58,
+              "fact_id": "F99",
+              "location_index": 0
+            }
+          ]
+        }
+      ],
+      "expect": "NUMERIC_IN_PROSE"
+    },
+    {
+      "id": "r4-proof/identifier-proof",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_to_do",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "the advisory recommends applying the documented update to the affected service. the update repairs the authentication check described in the advisory. administrators should use the release information supplied with that advisory to identify the applicable update {{fixed_versions}}. a successful installation is different from a review of what happened before the update was applied. the advisory describes the correction but does not establish whether an individual installation has already received an unwanted request. [2]"
+            },
+            {
+              "kind": "fact",
+              "text": "review the user list and the administrator account (user 1) for unexpected changes. [4]"
+            }
+          ]
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/what_to_do/1/text",
+              "marker": 4,
+              "source_id": "S4",
+              "fragment_ids": [
+                "E43"
+              ],
+              "claim": "how_to_check",
+              "support_id": null
+            }
+          ]
+        },
+        {
+          "path": "/result/document/sources",
+          "value": [
+            {
+              "number": 1,
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ]
+            },
+            {
+              "number": 2,
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ]
+            },
+            {
+              "number": 3,
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ]
+            },
+            {
+              "number": 4,
+              "source_id": "S4",
+              "fragment_ids": [
+                "E43"
+              ]
+            }
+          ]
+        },
+        {
+          "path": "/input/evidence_snapshot/sources/3/fragments/3/text",
+          "value": "review the user list and the administrator account (user 1) for unexpected changes."
+        },
+        {
+          "path": "/input/evidence_snapshot/fact_ledger",
+          "value": [
+            {
+              "id": "F1",
+              "kind": "name",
+              "canonical": "known exploited vulnerabilities",
+              "aliases": [
+                "Known Exploited Vulnerabilities"
+              ],
+              "locations": [
+                {
+                  "source_id": "S1",
+                  "pointer": "/sources/0/fragments/0/text",
+                  "start": 25,
+                  "end": 56
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F2",
+              "kind": "cve",
+              "canonical": "CVE-2026-12345",
+              "aliases": [
+                "CVE-2026-12345"
+              ],
+              "locations": [
+                {
+                  "source_id": "S1",
+                  "pointer": "/sources/0/fragments/0/text",
+                  "start": 0,
+                  "end": 14
+                },
+                {
+                  "source_id": "S3",
+                  "pointer": "/sources/2/fragments/0/text",
+                  "start": 0,
+                  "end": 14
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F3",
+              "kind": "name",
+              "canonical": "xen orchestra",
+              "aliases": [
+                "Xen Orchestra"
+              ],
+              "locations": [
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/0/text",
+                  "start": 0,
+                  "end": 13
+                },
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 0,
+                  "end": 13
+                },
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 52,
+                  "end": 65
+                },
+                {
+                  "source_id": "S3",
+                  "pointer": "/sources/2/fragments/0/text",
+                  "start": 23,
+                  "end": 36
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 0,
+                  "end": 13
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 223,
+                  "end": 236
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F4",
+              "kind": "version",
+              "canonical": "6.9.2",
+              "aliases": [
+                "6.9.2"
+              ],
+              "locations": [
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 31,
+                  "end": 36
+                },
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 45,
+                  "end": 50
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F5",
+              "kind": "version",
+              "canonical": "6.10.1",
+              "aliases": [
+                "6.10.1"
+              ],
+              "locations": [
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 83,
+                  "end": 89
+                },
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 98,
+                  "end": 104
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F6",
+              "kind": "cwe",
+              "canonical": "CWE-287",
+              "aliases": [
+                "CWE-287"
+              ],
+              "locations": [
+                {
+                  "source_id": "S3",
+                  "pointer": "/sources/2/fragments/0/text",
+                  "start": 38,
+                  "end": 45
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F7",
+              "kind": "name",
+              "canonical": "xen orchestra appliance",
+              "aliases": [
+                "Xen Orchestra Appliance"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 223,
+                  "end": 246
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F8",
+              "kind": "name",
+              "canonical": "citrix hypervisor",
+              "aliases": [
+                "Citrix Hypervisor"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 68,
+                  "end": 85
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F9",
+              "kind": "name",
+              "canonical": "xenserver",
+              "aliases": [
+                "XenServer"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 87,
+                  "end": 96
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F10",
+              "kind": "name",
+              "canonical": "xcp-ng",
+              "aliases": [
+                "XCP-ng"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 57,
+                  "end": 63
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F11",
+              "kind": "name",
+              "canonical": "vates",
+              "aliases": [
+                "Vates"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 118,
+                  "end": 123
+                }
+              ],
+              "name_type": "company"
+            },
+            {
+              "id": "F12",
+              "kind": "name",
+              "canonical": "xoa",
+              "aliases": [
+                "XOA"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 218,
+                  "end": 221
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F13",
+              "kind": "name",
+              "canonical": "xo",
+              "aliases": [
+                "XO"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 15,
+                  "end": 17
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 275,
+                  "end": 277
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/1/text",
+                  "start": 21,
+                  "end": 23
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 22,
+                  "end": 24
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/3/text",
+                  "start": 0,
+                  "end": 2
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F14",
+              "kind": "name",
+              "canonical": "xo-server",
+              "aliases": [
+                "xo-server"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 49,
+                  "end": 58
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F15",
+              "kind": "name",
+              "canonical": "xo-web",
+              "aliases": [
+                "xo-web"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 63,
+                  "end": 69
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F16",
+              "kind": "name",
+              "canonical": "about",
+              "aliases": [
+                "About"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 4,
+                  "end": 9
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F99",
+              "kind": "name",
+              "name_type": "identifier",
+              "canonical": "user 1",
+              "aliases": [
+                "user 1"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/3/text",
+                  "start": 52,
+                  "end": 58
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": "UNBOUND_FACT"
+    },
+    {
+      "id": "r4-proof/other-name",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_this_means/text",
+          "value": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could reach functions that normally require authentication at Northstar Labs. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action."
+        }
+      ],
+      "expect": "UNKNOWN_NAME"
+    },
+    {
+      "id": "r4-proof/new-number",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_this_means/text",
+          "value": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could reach 7 systems. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action."
+        }
+      ],
+      "expect": "NUMERIC_IN_PROSE"
+    },
+    {
+      "id": "r4-proof/new-event",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_this_means/text",
+          "value": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. Yesterday an attacker could reach functions that normally require authentication. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action."
+        }
+      ],
+      "expect": "UNSUPPORTED_FACT_FORMAT"
+    },
+    {
+      "id": "r4-target/product",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/input/evidence_snapshot/topic/product",
+          "value": "Drupal core"
+        }
+      ],
+      "expect": "TARGET_MISMATCH"
+    },
+    {
+      "id": "r4-target/primary_cve",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/input/evidence_snapshot/topic/primary_cve",
+          "value": "CVE-2026-12346"
+        }
+      ],
+      "expect": "TARGET_MISMATCH"
     }
   ]
 }

@@ -1,24 +1,25 @@
 {
-  "revision": "c2-scenario/2",
+  "revision": "c2-scenario/3",
   "effects": {
-    "control_site": "\\b(?:gain|take)(?: full)? control (?:of|over) (?:the |your )?(?:site|website)\\b",
-    "change_site_settings": "\\b(?:change|alter|modify) (?:the |your )?(?:site |website )?settings(?: on (?:the |your )?(?:site|website))?\\b",
-    "read_site_data": "\\b(?:read|view|access) (?:the |your )?data (?:available to|held by|on) (?:the |your )?(?:site|website)\\b",
-    "access_protected_functions": "\\b(?:reach|access|use) (?:protected functions|functions that normally require authentication)\\b",
-    "use_existing_privileges": "\\buse (?:the )?(?:existing privileges|privileges available to (?:that |the )?service)\\b",
-    "run_code": "\\b(?:run|execute) code (?:within|in) (?:the )?affected service\\b",
-    "use_service_permissions": "\\buse (?:the )?permissions (?:held by|of) (?:the )?service\\b",
-    "read_exposed_data": "\\b(?:read|view|access) (?:information|data) exposed by (?:the )?affected service\\b",
-    "gain_permissions": "\\bgain permissions beyond (?:the )?account (?:they|the attacker) started with\\b",
-    "use_higher_privileges": "\\buse functions reserved for (?:a )?more privileged account\\b",
-    "disrupt_service": "\\b(?:interrupt|disrupt) (?:the )?affected service\\b",
-    "deny_access": "\\bprevent users from (?:reaching|accessing) (?:the )?affected service\\b",
-    "run_browser_script": "\\b(?:run|execute) script in (?:the )?affected browser session\\b",
-    "use_browser_permissions": "\\buse (?:the )?permissions of (?:that |the )?browser session\\b"
+    "control_site": "\\b(?:gain|take)(?: full)? control (?:of|over) (?:the |your )?(?:site|website)\\b|\\b(?:(?:become[s]? (?:the |your )?site['’]s admin(?:istrator)?|rewrite (?:its|the site['’]s|your site['’]s) pages|take over (?:your|the) site|manage the site as an administrator))\\b",
+    "change_site_settings": "\\b(?:change|alter|modify) (?:the |your )?(?:site |website )?settings(?: on (?:the |your )?(?:site|website))?\\b|\\b(?:(?:edit|reconfigure|adjust) (?:your |the )?site settings)\\b",
+    "read_site_data": "\\b(?:read|view|access) (?:the |your )?data (?:available to|held by|on) (?:the |your )?(?:site|website)\\b|\\b(?:(?:see|inspect|retrieve) (?:your |the )?site data)\\b",
+    "access_protected_functions": "\\b(?:reach|access|use) (?:protected functions|functions that normally require authentication)\\b|\\b(?:(?:open|reach|enter|access) (?:the )?(?:protected console|restricted features|restricted controls|protected controls))\\b",
+    "use_existing_privileges": "\\buse (?:the )?(?:existing privileges|privileges available to (?:that |the )?service)\\b|\\b(?:(?:act with|exercise|retain) (?:the )?service permissions)\\b",
+    "run_code": "\\b(?:run|execute) code (?:within|in) (?:the )?affected service\\b|\\b(?:(?:execute|run|start) code inside the affected service)\\b",
+    "use_service_permissions": "\\buse (?:the )?permissions (?:held by|of) (?:the )?service\\b|\\b(?:(?:act with|exercise|inherit) the permissions of the affected service)\\b",
+    "read_exposed_data": "\\b(?:read|view|access) (?:information|data) exposed by (?:the )?affected service\\b|\\b(?:(?:see|inspect|retrieve) the exposed (?:data|information))\\b",
+    "gain_permissions": "\\bgain permissions beyond (?:the )?account (?:they|the attacker) started with\\b|\\b(?:(?:obtain|acquire|receive) (?:additional|higher) permissions)\\b",
+    "use_higher_privileges": "\\buse functions reserved for (?:a )?more privileged account\\b|\\b(?:(?:use|reach|access) privileged functions)\\b",
+    "disrupt_service": "\\b(?:interrupt|disrupt) (?:the )?affected service\\b|\\b(?:(?:halt|stop|interrupt) the service)\\b",
+    "deny_access": "\\bprevent users from (?:reaching|accessing) (?:the )?affected service\\b|\\b(?:(?:block|deny|prevent) user access to the service)\\b",
+    "run_browser_script": "\\b(?:run|execute) script in (?:the )?affected browser session\\b|\\b(?:(?:execute|run|launch) a script in the affected browser)\\b",
+    "use_browser_permissions": "\\buse (?:the )?permissions of (?:that |the )?browser session\\b|\\b(?:(?:exercise|inherit|use) the browser session permissions)\\b"
   },
-  "action_roots": "\\b(?:eavesdrop|scrape|export|email|sniff|gain|take|control|change|alter|modify|read|view|access|reach|use|run|execute|interrupt|disrupt|prevent|steal|spread|exfiltrate|encrypt|delete|destroy|send|leak|impersonate|install|disable|bypass|compromise|download|upload|manipulate|extract|copy|transfer|hijack|redirect|abuse|escalate|affect|cause|obtain|intercept|forge|plant|poison|persist|erase|drain|open|expose|lock|wipe|demand|deploy|siphon|harvest|sell|sell|propagate|pivot|move laterally)\\b",
+  "action_roots": "\\b(?:rewrite|becomes?|eavesdrop|scrape|export|email|sniff|gain|take|control|change|alter|modify|read|view|access|reach|use|run|execute|interrupt|disrupt|prevent|steal|spread|exfiltrate|encrypt|delete|destroy|send|leak|impersonate|install|disable|bypass|compromise|download|upload|manipulate|extract|copy|transfer|hijack|redirect|abuse|escalate|affect|cause|obtain|intercept|forge|plant|poison|persist|erase|drain|open|expose|lock|wipe|demand|deploy|siphon|harvest|sell|sell|propagate|pivot|move laterally)\\b",
   "deny_patterns": [
-    "\\b(?:payment cards?|credit cards?|ransom|ransomware|spread lies|lateral movement)\\b"
+    "\\b(?:payment cards?|credit cards?|ransom|ransomware|spread lies|lateral movement)\\b",
+    "\\b(?:yesterday|last (?:week|month|year)|today|tomorrow|recently|earlier this|was attacked|were breached|has happened at|confirmed breach|did this|stole|infected|happened yesterday|was compromised|were compromised)\\b"
   ],
   "observed_pattern": "\\b(?:attackers? (?:are|is) already (?:doing|using|exploiting)|already (?:being )?exploited|active exploitation|actively exploited)\\b",
   "neutral_patterns": [
@@ -43,7 +44,7 @@
     "Northstar Labs",
     "UnknownCorp"
   ],
-  "entity_context": "\\b(?:company|vendor|product|researcher|group|gang|corporation|brand|named|called)\\s+(?:the\\s+)?{word}\\b|\\b{word}\\s+(?:Inc|Corp|Corporation|Ltd|LLC|Labs|Group|Foundation|Technologies|Systems)\\b",
+  "entity_context": "\\b(?:company|product|researcher|group|gang|corporation|brand|named|called)\\s+(?:the\\s+)?{word}\\b|\\b{word}\\s+(?:Inc|Corp|Corporation|Ltd|LLC|Labs|Group|Foundation|Technologies|Systems)\\b",
   "entity_suffix": "(?:Corp|Labs|Technologies|Group|Inc|Ltd|LLC)$",
   "neutral_modals": [
     "make an otherwise ordinary administrative task feel much less routine",
