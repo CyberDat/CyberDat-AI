@@ -1,5 +1,5 @@
 {
-  "revision": "c2-consequences/1",
+  "revision": "c2-consequences/2",
   "types": {
     "site_takeover": {
       "control_site": "gain control of the site",
@@ -24,6 +24,11 @@
     "dos": {
       "disrupt_service": "interrupt the affected service",
       "deny_access": "prevent users from reaching the affected service"
+    },
+    "unclassified": {},
+    "client_script_execution": {
+      "run_browser_script": "run script in the affected browser session",
+      "use_browser_permissions": "use the permissions of that browser session"
     }
   },
   "scenario_opening": "Imagine you are responsible for keeping the affected service available to the people who depend on it. A weakness can change what an attacker could reach through that service.",

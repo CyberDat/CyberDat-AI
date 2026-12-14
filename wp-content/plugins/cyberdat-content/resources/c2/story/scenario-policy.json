@@ -12,7 +12,9 @@
     "gain_permissions": "\\bgain permissions beyond (?:the )?account (?:they|the attacker) started with\\b",
     "use_higher_privileges": "\\buse functions reserved for (?:a )?more privileged account\\b",
     "disrupt_service": "\\b(?:interrupt|disrupt) (?:the )?affected service\\b",
-    "deny_access": "\\bprevent users from (?:reaching|accessing) (?:the )?affected service\\b"
+    "deny_access": "\\bprevent users from (?:reaching|accessing) (?:the )?affected service\\b",
+    "run_browser_script": "\\b(?:run|execute) script in (?:the )?affected browser session\\b",
+    "use_browser_permissions": "\\buse (?:the )?permissions of (?:that |the )?browser session\\b"
   },
   "action_roots": "\\b(?:eavesdrop|scrape|export|email|sniff|gain|take|control|change|alter|modify|read|view|access|reach|use|run|execute|interrupt|disrupt|prevent|steal|spread|exfiltrate|encrypt|delete|destroy|send|leak|impersonate|install|disable|bypass|compromise|download|upload|manipulate|extract|copy|transfer|hijack|redirect|abuse|escalate|affect|cause|obtain|intercept|forge|plant|poison|persist|erase|drain|open|expose|lock|wipe|demand|deploy|siphon|harvest|sell|sell|propagate|pivot|move laterally)\\b",
   "deny_patterns": [

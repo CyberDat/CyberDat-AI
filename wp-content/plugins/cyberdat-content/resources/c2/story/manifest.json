@@ -1,6 +1,6 @@
 {
-  "release": "c2-story-20261214.2",
-  "contract_commit": "c56b21a5a50ea8c5da6d9b5af907b810126a72be",
+  "release": "c2-story-20261214.3",
+  "contract_commit": "10cfde4cb700f466502d9aa2fe5bdc75b44c9048",
   "files": [
     {
       "path": "admission.schema.json",
@@ -12,11 +12,11 @@
     },
     {
       "path": "attack-consequences.json",
-      "sha256": "a3b69dd599ca0e842c201a9d13ccb1de158724cc1c298a741694d09b879d2fd2"
+      "sha256": "bc8ee189089e9748782e05f9d9072d83f74fbded52f7c6654fa2294ae3a607cf"
     },
     {
       "path": "attribution-roles.json",
-      "sha256": "384efcad30fe17d444dfd53764f3efd34aef4b5885f86f52f0711e5c54a97b85"
+      "sha256": "f522e50ae205015ad17ab487b9e031ece2fb3d5f7fc839722c280afc125ef661"
     },
     {
       "path": "brief.schema.json",
@@ -28,7 +28,7 @@
     },
     {
       "path": "claim.schema.json",
-      "sha256": "c68227fd86162c12c205caec8de99162754d0c6134a01c2f9ac7f1f8beb2a03b"
+      "sha256": "44eea8b659ace1b63f28d2ee165fff7fb5f692cfd612fa4199ffa6f8974dfe27"
     },
     {
       "path": "common.schema.json",
@@ -36,19 +36,23 @@
     },
     {
       "path": "complete.schema.json",
-      "sha256": "2a771cf88d613b01145316727fcaec5ef8893efda0ef6d32a7232c7b04b39a31"
+      "sha256": "ae8f6704a1a43dffe44a7778f117a989e47291fdce6781f774dd7742e102e3fd"
     },
     {
       "path": "context.schema.json",
       "sha256": "162380bac4b48b33bd9a2a4b747e5553c17c6654f11a1fd12c0529f88c9753cc"
     },
     {
+      "path": "derivation-policy.json",
+      "sha256": "af81d5634c9600dcd619923a28ac93b8e59e2efb1c6816d71a6e23439140565d"
+    },
+    {
       "path": "document.schema.json",
-      "sha256": "8d3ce22af3ae01fb9f59098c439f84962603754d094fc8c70d5eb7803fd6d0f1"
+      "sha256": "131db95322e7fcea3028da7be0e33853f0a42c5c73d8c022774729992d73778d"
     },
     {
       "path": "error.schema.json",
-      "sha256": "a02e48617524112d974b206bfce5ebdd8af95b4ce1fcc01da72a46be9fa8278c"
+      "sha256": "bcb8e22412aad0e5513bfe678cd33d60d57bfd3b9204fade0142173aba80e5a0"
     },
     {
       "path": "evidence.schema.json",
@@ -96,15 +100,15 @@
     },
     {
       "path": "result.schema.json",
-      "sha256": "370fb5ec455eeae1c799d0ec7353c308b8ce6eaa608cf8c3354329f52d638abd"
+      "sha256": "84e7df4f3ebc26e4737858273b8c200db09116d51369d36e49603b9ea29888b5"
     },
     {
       "path": "scenario-policy.json",
-      "sha256": "18ab4c3299dc9ce99c170e1240f52a869976db3479a252f4238510505f4846a9"
+      "sha256": "054cb6b49272a959e8fc6d76ebc34e14e083ec837da6d273d84f5c1698658496"
     },
     {
       "path": "snapshot.schema.json",
-      "sha256": "10dd81ae9d3a108806f81471a3d8f1168f13b76829195e58446dc0a6e6dbbbb5"
+      "sha256": "af2815e9025013eb1476246bd9a2c4c528c96fe53d61690052e387913a3f6bb7"
     },
     {
       "path": "source-domains.json",
@@ -116,15 +120,15 @@
     },
     {
       "path": "status.schema.json",
-      "sha256": "91880d24116ab02c685457152ab8e82ab8abee462a4edc4388ffd47933af2022"
+      "sha256": "ca828004531415835f4ca5a8f1e9c2d2d8b1da89ce79f8c76746f85fd36ff516"
     },
     {
       "path": "story-policy.json",
-      "sha256": "658f76f64610182709ff6c0f20fe5cdbb6399ad156044803a45e2d1f3e91083b"
+      "sha256": "d96bc329f1227f33f9c51aa95f132afdcb7f00f921564406557cb966eac27a67"
     },
     {
       "path": "story-support.schema.json",
-      "sha256": "8c70a153c762b96f56a250f0667ac00d4e48e8c993c8a397b0b44f04f4080ef1"
+      "sha256": "f353cac04c46f72ccd1d65476de3dc1b2b0f8dc045b02087c0d1dbdfc4b3a260"
     },
     {
       "path": "topic.schema.json",
@@ -132,11 +136,11 @@
     },
     {
       "path": "validate.schema.json",
-      "sha256": "c49c6dadf7fb9176e7c5c2966a6b8ce0b7be4f227273783cf886e217357a9048"
+      "sha256": "416e398d508804591d27db97d31c2011f643be88d23e5bb2dfa8133165cda362"
     },
     {
       "path": "versions.json",
-      "sha256": "d8c4f63150e2564142c9ca47b5fa014fc3ee2c0654a0259decabd77519e7e2bb"
+      "sha256": "709b222b65af1d9ca8ca227af61a42b40ffe9e92bd8c41a1664be180c8367ba8"
     },
     {
       "path": "wake-policy.json",

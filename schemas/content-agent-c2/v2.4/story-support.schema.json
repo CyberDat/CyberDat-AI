@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "properties": {
     "policy_release": {
-      "const": "c2-story-20261214.2"
+      "const": "c2-story-20261214.3"
     },
     "product": {
       "type": "string",
@@ -21,7 +21,9 @@
           "rce",
           "data_exposure",
           "privilege_escalation",
-          "dos"
+          "dos",
+          "unclassified",
+          "client_script_execution"
         ]
       },
       "uniqueItems": true
@@ -62,6 +64,31 @@
           "type": [
             "string",
             "array",
+            "null"
+          ]
+        },
+        "fixed_versions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "affected_count": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "actor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "attack_vector": {
+          "type": [
+            "string",
             "null"
           ]
         }
@@ -239,6 +266,98 @@
               "fragment_ids"
             ]
           }
+        },
+        "fixed_versions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        },
+        "affected_count": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        },
+        "actor": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        },
+        "attack_vector": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
         }
       },
       "required": [
@@ -246,8 +365,101 @@
         "kev_date",
         "cvss",
         "affected_table",
-        "cwe"
+        "cwe",
+        "fixed_versions",
+        "affected_count",
+        "actor",
+        "attack_vector"
       ]
+    },
+    "omissions": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "fact_key": {
+            "enum": [
+              "affected_count",
+              "actor",
+              "attack_vector",
+              "fixed_versions",
+              "cvss"
+            ]
+          },
+          "topic": {
+            "type": "string"
+          },
+          "sources_reviewed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "sources_sha256": {
+            "$ref": "common.schema.json#/$defs/sha256"
+          }
+        },
+        "required": [
+          "id",
+          "fact_key",
+          "topic",
+          "sources_reviewed",
+          "sources_sha256"
+        ]
+      }
+    },
+    "mechanism_origins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source_id": {
+            "type": "string"
+          },
+          "fragment_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "source_id",
+          "fragment_ids"
+        ]
+      }
+    },
+    "action_origins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source_id": {
+            "type": "string"
+          },
+          "fragment_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "source_id",
+          "fragment_ids"
+        ]
+      }
     }
   },
   "required": [
@@ -258,6 +470,9 @@
     "approved_terms",
     "entity_names",
     "admission",
-    "fact_origins"
+    "fact_origins",
+    "omissions",
+    "mechanism_origins",
+    "action_origins"
   ]
 }

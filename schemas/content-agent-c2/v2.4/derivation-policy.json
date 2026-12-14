@@ -1,0 +1,83 @@
+{
+  "revision": "c2-story-derivation/1",
+  "mechanism_roles": [
+    "vendor_advisory",
+    "cert_advisory",
+    "researcher"
+  ],
+  "mechanism_pattern": "(?:installer|installation).{0,180}(?:allow|expos|accessible|take.over|unauthenticated|incomplete|unusual|bypass)|(?:expos|unauthenticated|incomplete|unusual|accessible|take.over|allow).{0,180}(?:installer|installation)|(?:authentication|authorization).{0,100}(?:bypass|missing|improper|check).{0,180}(?:request|input|session|endpoint|permission|check)|(?:crafted|unauthenticated|malicious).{0,120}(?:request|input|session|endpoint).{0,180}(?:accept|allow|execut|bypass|access)|(?:command|code|request).{0,120}(?:inject|execut|bypass)",
+  "impact_patterns": {
+    "site_takeover": "take[ -]?over.{0,30}site|control.{0,30}site|site.{0,30}take[ -]?over|site takeover",
+    "auth_bypass": "authentication bypass|bypass.{0,20}authentication",
+    "rce": "remote code execution|command injection",
+    "data_exposure": "data exposure|information disclosure|information exposure",
+    "privilege_escalation": "privilege escalation|escalat.{0,20}privilege|authorization bypass",
+    "dos": "denial of service",
+    "client_script_execution": "cross.site scripting|attacker.controlled script"
+  },
+  "cwe_map": {
+    "CWE-287": "auth_bypass",
+    "CWE-306": "auth_bypass",
+    "CWE-863": "privilege_escalation",
+    "CWE-862": "privilege_escalation",
+    "CWE-285": "privilege_escalation",
+    "CWE-94": "rce",
+    "CWE-78": "rce",
+    "CWE-77": "rce",
+    "CWE-200": "data_exposure",
+    "CWE-400": "dos",
+    "CWE-79": "client_script_execution"
+  },
+  "conditional_cwe_map": [
+    {
+      "cwe": "CWE-754",
+      "impact_pattern": "site takeover|take[ -]?over.{0,30}site",
+      "type": "site_takeover"
+    }
+  ],
+  "product_aliases": [
+    {
+      "vendor": "Drupal",
+      "input": "Core",
+      "canonical": "Drupal core"
+    }
+  ],
+  "non_entity_words": [
+    "About",
+    "Overview",
+    "Summary",
+    "Introduction",
+    "Description",
+    "Details",
+    "References",
+    "Contents",
+    "Table",
+    "Status",
+    "Reports",
+    "Name",
+    "Edition",
+    "Version",
+    "Severity",
+    "Impact",
+    "Solution",
+    "Resolution",
+    "Recommendation",
+    "Recommendations",
+    "Acknowledgements",
+    "Background"
+  ],
+  "omission_topics": {
+    "affected_count": "number of affected|affected deployments|affected sites|affected users|how many|deployment count",
+    "actor": "actor|attacker identity|who (?:is|was)|who (?:attacked|exploited)",
+    "attack_vector": "attack vector|exploit vector|attack route|attack method",
+    "fixed_versions": "fixed (?:version|release)|patched (?:version|release)",
+    "cvss": "cvss|severity score"
+  },
+  "fact_labels": {
+    "affected_count": "\\b(?:affected deployments|affected sites|affected users)\\s*[:=]\\s*([0-9]+)\\b",
+    "actor": "\\b(?:threat actor|attacker identity)\\s*[:=]\\s*([^.;\\n]+)",
+    "attack_vector": "\\battack vector\\s*[:=]\\s*(network|adjacent|local|physical)\\b"
+  },
+  "directive_pattern": "(?:should|must|required|recommend|apply|discontinue).{0,120}(?:read|review|update|install|mitigat|patch)|(?:apply|install).{0,80}(?:update|patch|mitigat)|(?:fixed|patched) in",
+  "mechanism_exclusions": "\\b(?:not affected|not vulnerable|no mechanism described|does not describe)\\b"
+}

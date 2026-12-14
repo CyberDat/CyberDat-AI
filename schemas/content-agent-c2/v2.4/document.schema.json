@@ -246,7 +246,9 @@
             "rce",
             "data_exposure",
             "privilege_escalation",
-            "dos"
+            "dos",
+            "unclassified",
+            "client_script_execution"
           ]
         },
         "consequence_ids": {
@@ -256,7 +258,7 @@
             "minLength": 1,
             "maxLength": 64
           },
-          "minItems": 1,
+          "minItems": 0,
           "maxItems": 3,
           "uniqueItems": true
         },

@@ -17,7 +17,7 @@
       "schema_count": 25
     },
     "2.4": {
-      "facts": "c2-facts/9",
+      "facts": "c2-facts/10",
       "directory": "story",
       "schema_count": 26
     }
@@ -151,7 +151,8 @@
       "CITATION_UNSUPPORTED",
       "WARNING_DENIED",
       "ARTICLE_EVIDENCE_INSUFFICIENT",
-      "REPAIR_LIMIT"
+      "REPAIR_LIMIT",
+      "FIX_VERSIONS_MISSING"
     ],
     "426": [
       "UNSUPPORTED_PROTOCOL"

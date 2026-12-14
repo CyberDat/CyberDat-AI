@@ -1,5 +1,5 @@
 {
-  "revision": "c2-attribution-roles/2",
+  "revision": "c2-attribution-roles/3",
   "non_context_roles": [
     "cisa_kev",
     "nvd",
@@ -13,6 +13,8 @@
       "vendor_advisory"
     ],
     "attack_mechanism": [
+      "vendor_advisory",
+      "cert_advisory",
       "researcher"
     ],
     "cve_identity": [

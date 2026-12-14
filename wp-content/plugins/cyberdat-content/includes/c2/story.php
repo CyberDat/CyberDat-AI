@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 defined('ABSPATH') || exit;
-/** Independent PHP c2-facts/9 predicates; policy data is generated from the contract. */
+/** Independent PHP c2-facts/10 predicates; policy data is generated from the contract. */
 final class CDCA_C2_Story {
  public static function data(string $name): array {
   $root=dirname(__DIR__,2).'/resources/c2/story/';CDCA_C2_Error::need((bool)preg_match('/^[a-z-]+$/D',$name),'CAPACITY_UNAVAILABLE');$manifest=json_decode(file_get_contents($root.'manifest.json'),true,64,JSON_THROW_ON_ERROR);$sha=null;foreach($manifest['files'] as $entry){if($entry['path']===$name.'.json'){$sha=$entry['sha256'];break;}}$file=$root.$name.'.json';CDCA_C2_Error::need(is_string($sha)&&is_file($file)&&!is_link($file)&&hash_equals($sha,hash_file('sha256',$file)),'CAPACITY_UNAVAILABLE');return json_decode(file_get_contents($file),true,64,JSON_THROW_ON_ERROR);
@@ -9,7 +9,7 @@ final class CDCA_C2_Story {
  public static function norm(string $t): string {return CDCA_C2_Unicode::fold(CDCA_C2_Unicode::normalize($t));}
  public static function words(string $t): array {preg_match_all("/\\b[^\\W\\d_]+(?:['’-][^\\W\\d_]+)*\\b/u",$t,$m);return $m[0];}
  public static function scenario(string $kind,array $ids): string {
-  $c=self::data('attack-consequences');CDCA_C2_Error::need(isset($c['types'][$kind])&&$ids&&count(array_unique($ids))===count($ids)&&!array_diff($ids,array_keys($c['types'][$kind])),'SCENARIO_CONSEQUENCE_DENIED');
+  $c=self::data('attack-consequences');CDCA_C2_Error::need(isset($c['types'][$kind])&&($ids||$kind==='unclassified')&&count(array_unique($ids))===count($ids)&&!array_diff($ids,array_keys($c['types'][$kind])),'SCENARIO_CONSEQUENCE_DENIED');
   return implode(' ',array_merge([$c['scenario_opening']],array_map(static fn($id)=>'An attacker could '.$c['types'][$kind][$id].'.',$ids),[$c['scenario_bridge'],$c['scenario_ending']]));
  }
  public static function prose(string $text,string $kind,string $product,array $terms=[],array $entities=[]): string {
@@ -72,7 +72,7 @@ final class CDCA_C2_Story {
   $doc=$r->document;$snap=$input->evidence_snapshot;$support=$snap->story_support;$policy=self::data('story-policy');$fields=self::fields($doc);$sources=[];$numbers=[];$total=0;
   CDCA_C2_Error::need($support->admission->decision==='article','ARTICLE_EVIDENCE_INSUFFICIENT');foreach($snap->sources as $s){$sources[$s->id]=$s;}
   foreach($doc->sources as $i=>$s){CDCA_C2_Error::need($s->number===$i+1&&!isset($numbers[$s->number])&&isset($sources[$s->source_id]),'CITATION_NUMBERING');$numbers[$s->number]=$s;CDCA_C2_Error::need(!array_diff($s->fragment_ids,array_map(static fn($f)=>$f->id,$sources[$s->source_id]->fragments)),'CITATION_UNKNOWN');}
-  $terms=array_values(array_unique(array_merge($policy['common_terms'],$support->approved_terms)));$entities=$support->entity_names;$warnings=$r->warnings??[];
+  $terms=array_values(array_unique(array_merge($policy['common_terms'],$support->approved_terms)));$entities=$support->entity_names;$warnings=$r->warnings??[];$scanLedger=array_values(array_filter($snap->fact_ledger,static fn($f)=>$f->kind!=='name'||(bool)CDCA_C2_Story_Derivation::entities($f->aliases)));
   foreach($warnings as $w){$field=$w->field;CDCA_C2_Error::need(isset($fields[$field])&&self::warning((array)$w,$field,$fields[$field]['text'],$terms,$entities)==='PASS','WARNING_DENIED');}
   foreach($fields as $field=>$v){
    try{
@@ -96,13 +96,14 @@ final class CDCA_C2_Story {
     if(preg_match('/\b(?:already|actively)\b.{0,60}\b(?:attack|exploit)|\bknown exploited\b/i',$text)){CDCA_C2_Error::need((bool)array_filter($attrs,static fn($a)=>$a->claim==='exploitation'),'CITATION_UNSUPPORTED');}
     if(preg_match('/\bcritical\b/i',$text)){CDCA_C2_Error::need((bool)array_filter($attrs,static fn($a)=>$a->claim==='severity'&&($sources[$a->source_id]->role??'')==='nvd'),'CITATION_UNSUPPORTED');}
     if(str_starts_with($field,'/what_to_do/')){foreach($attrs as $a){CDCA_C2_Error::need(in_array($a->claim,['fix','workaround'],true),'ATTRIBUTION_ROLE');}}
-    if(str_starts_with($field,'/unknowns/')){CDCA_C2_Error::need((bool)preg_match('/^(?:the )?sources do not say\b/i',$text),'STYLE_UNKNOWN_WORLD_ASSERTION');foreach($attrs as $a){CDCA_C2_Error::need($a->claim==='source_limit','ATTRIBUTION_ROLE');CDCA_C2_Error::need((bool)array_filter($snap->article_support->omissions,static fn($u)=>$u->id===$a->support_id&&in_array($a->source_id,$u->sources_reviewed,true)),'SUPPORT_UNKNOWN');}}
+    if(str_starts_with($field,'/unknowns/')){CDCA_C2_Error::need((bool)preg_match('/^(?:the )?sources do not say\b/i',$text),'STYLE_UNKNOWN_WORLD_ASSERTION');foreach($attrs as $a){CDCA_C2_Error::need($a->claim==='source_limit','ATTRIBUTION_ROLE');CDCA_C2_Error::need((bool)array_filter($support->omissions,static fn($u)=>$u->id===$a->support_id&&in_array($a->source_id,$u->sources_reviewed,true)&&empty($support->facts->{$u->fact_key})&&preg_match('~'.self::data('derivation-policy')['omission_topics'][$u->fact_key].'~iu',$text)),'SUPPORT_UNKNOWN');}}
     if(str_starts_with($field,'/how_attack_works/')){CDCA_C2_Error::need((bool)array_filter($attrs,static fn($a)=>$a->claim==='attack_mechanism'),'ATTRIBUTION_MISSING');}
     foreach($attrs as $a){$src=$sources[$a->source_id]??null;$selected=$numbers[$a->marker]??null;CDCA_C2_Error::need($src&&$selected&&$selected->source_id===$a->source_id&&!array_diff($a->fragment_ids,$selected->fragment_ids),'CITATION_UNKNOWN');$fragments=[];foreach($src->fragments as $fragment){if(in_array($fragment->id,$a->fragment_ids,true)){$fragments[]=$fragment->text;}}
+     if(str_starts_with($field,'/unknowns/')){continue;}if($a->claim==='attack_mechanism'){CDCA_C2_Error::need(CDCA_C2_Story_Derivation::mechanism($src->role,$src->content_truncated,implode(' ',$fragments)),'CITATION_UNSUPPORTED');}
      $cvss=is_string($support->facts->cvss??null)?$support->facts->cvss:null;$c=self::citation($text,$fragments,$a->claim,$src->role,$cvss);if($c!=='PASS'){throw new CDCA_C2_Error($c,$field,$a->claim,$src->role);}
     }
     $masked=preg_replace_callback('/\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}/',static fn($m)=>str_repeat(' ',mb_strlen($m[0])),$masked);
-    $spans=$facts->scan($masked,$snap->fact_ledger);$bindings=array_values(array_filter($doc->fact_bindings,static fn($b)=>$b->field===$field));CDCA_C2_Error::need(count($spans)===count($bindings),'UNBOUND_FACT');
+    $spans=$facts->scan($masked,$scanLedger);$bindings=array_values(array_filter($doc->fact_bindings,static fn($b)=>$b->field===$field));CDCA_C2_Error::need(count($spans)===count($bindings),'UNBOUND_FACT');
     foreach($spans as [$start,$end,$kind,$ids]){CDCA_C2_Error::need(count(array_filter($bindings,static fn($b)=>$b->start===$start&&$b->end===$end&&in_array($b->fact_id,$ids,true)))===1,'UNBOUND_FACT');}
     foreach($bindings as $binding){$fact=null;foreach($snap->fact_ledger as $f){if($f->id===$binding->fact_id){$fact=$f;break;}}$loc=$fact->locations[$binding->location_index]??null;CDCA_C2_Error::need($loc!==null,'UNBOUND_FACT');$src=$sources[$loc->source_id];$fragment=$src->fragments[(int)(explode('/',$loc->pointer)[4]??-1)]??null;CDCA_C2_Error::need($fragment!==null&&(bool)array_filter($attrs,static fn($a)=>$a->source_id===$src->id&&in_array($fragment->id,$a->fragment_ids,true)),'UNBOUND_FACT');$literal=mb_substr(CDCA_C2_Snapshot::pointer($snap,$loc->pointer),$loc->start,$loc->end-$loc->start);CDCA_C2_Error::need(CDCA_C2_Facts::canonical($fact->kind,$literal)===$fact->canonical,'INPUT_CHANGED');}
 
@@ -110,6 +111,7 @@ final class CDCA_C2_Story {
   }
   foreach($doc->attributions as $a){CDCA_C2_Error::need(isset($fields[$a->field])&&$fields[$a->field]['kind']==='fact','ATTRIBUTION_FIELD');}
   foreach($doc->fact_bindings as $b){CDCA_C2_Error::need(isset($fields[$b->field])&&$fields[$b->field]['kind']==='fact','UNBOUND_FACT');}
+  if($support->facts->fixed_versions&&!array_filter($doc->what_to_do,static fn($p)=>str_contains($p->text,'{{fixed_versions}}')||str_contains($p->text,'{{affected_table}}'))){throw new CDCA_C2_Error('FIX_VERSIONS_MISSING','/what_to_do');}
   $title=self::plainTitle($doc->hook,(array)$support->facts);CDCA_C2_Error::need(mb_strlen($title,'UTF-8')>0&&mb_strlen($title,'UTF-8')<=110,'STYLE_HEADLINE');
   CDCA_C2_Error::need($total>=$policy['word_count'][0]&&$total<=$policy['word_count'][1],'STORY_LENGTH');
  }
