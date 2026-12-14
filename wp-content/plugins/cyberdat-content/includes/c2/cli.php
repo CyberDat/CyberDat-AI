@@ -5,7 +5,7 @@ defined('ABSPATH') || exit;
 /** Explicit operator-only commands. Merely loading the plugin runs none of them. */
 final class CDCA_C2_CLI {
     private function authorize(): void {CDCA_C2_Error::need(defined('WP_CLI')&&WP_CLI&&cdca_stage()&&current_user_can('manage_options'),'WORKER_FORBIDDEN');}
-    private function store(string $protocol='2.1'): CDCA_C2_Store {$this->authorize();$c=CDCA_C2_Config::load();CDCA_C2_Error::need($c!==null,'CAPACITY_UNAVAILABLE');$schema=match($protocol){'2.3'=>CDCA_C2_Schema::article31(),'2.2'=>CDCA_C2_Schema::article(),default=>new CDCA_C2_Schema()};return new CDCA_C2_Store($c,$schema,new CDCA_C2_Facts($schema->caps()));}
+    private function store(string $protocol='2.1'): CDCA_C2_Store {$this->authorize();$c=CDCA_C2_Config::load();CDCA_C2_Error::need($c!==null,'CAPACITY_UNAVAILABLE');$schema=match($protocol){'2.4'=>CDCA_C2_Schema::story(),'2.3'=>CDCA_C2_Schema::article31(),'2.2'=>CDCA_C2_Schema::article(),default=>new CDCA_C2_Schema()};return new CDCA_C2_Store($c,$schema,new CDCA_C2_Facts($schema->caps()));}
     /** Run as the staging service UID; installation also repeats under real FastCGI route INI. */
     public function imagehealth(): void {
         $this->authorize();try{echo json_encode(CDCA_C2_Image_Health::check()),"\n";}
@@ -66,8 +66,8 @@ final class CDCA_C2_CLI {
         try{
             $held=(int)$s->db->get_var($s->db->prepare('SELECT GET_LOCK(%s,0)',$research))===1;CDCA_C2_Error::need($held,'CAPACITY_UNAVAILABLE');
             $legacy=cdca_job_brief($job);$state=new CDCA_C2_Enrichment_State($parent,$id);
-            $outcome=$state->run(hash('sha256',cdca_json([$id,$job['source_hash'],$target])),function($admission)use($id,$job,$legacy,$target,$s,$parent,$out){
-                $artifact=CDCA_C2_Enrichment::collect($id,$legacy,$target,$s->config,null,$admission);$current=$s->read($id);CDCA_C2_Error::need($current['revision']===$job['revision']&&$current['status']===$job['status']&&cdca_research_current($job)&&cdca_hash(cdca_job_brief($job))===cdca_hash($legacy),'INPUT_CHANGED');
+            $outcome=$state->run(hash('sha256',cdca_json([$id,$job['source_hash'],$target])),function($admission)use($id,$job,$legacy,$target,$s,$parent,$out,$options){
+                $artifact=($options['protocol']??'')==='2.4'?CDCA_C2_Story_Enrichment::collect($id,$legacy,$target,$s->config,null,$admission):CDCA_C2_Enrichment::collect($id,$legacy,$target,$s->config,null,$admission);$current=$s->read($id);CDCA_C2_Error::need($current['revision']===$job['revision']&&$current['status']===$job['status']&&cdca_research_current($job)&&cdca_hash(cdca_job_brief($job))===cdca_hash($legacy),'INPUT_CHANGED');
                 $body=CDCA_C2_JSON::canonical(CDCA_C2_JSON::object($artifact));CDCA_C2_Error::need(disk_free_space($parent)>strlen($body)+67108864,'CAPACITY_UNAVAILABLE');$tmp=$out.'.'.bin2hex(random_bytes(6)).'.tmp';$file=fopen($tmp,'x');CDCA_C2_Error::need($file!==false,'CAPACITY_UNAVAILABLE');chmod($tmp,0600);
                 try{CDCA_C2_Error::need(fwrite($file,$body)===strlen($body)&&fflush($file)&&fsync($file),'CAPACITY_UNAVAILABLE');fclose($file);$file=null;CDCA_C2_Error::need(link($tmp,$out),'CAPACITY_UNAVAILABLE');}finally{if(is_resource($file)){fclose($file);}if(is_file($tmp)){unlink($tmp);}}
                 return ['artifact'=>['path'=>$out,'sha256'=>hash('sha256',$body)],'errors'=>$artifact['payload']['errors'],'has_sources'=>(bool)$artifact['payload']['sources']];
@@ -80,13 +80,13 @@ final class CDCA_C2_CLI {
      * @synopsis --job=<id> --scope=<file> --annotations=<file> [--bulletin-artifact=<file>] [--protocol=<2.1|2.2|2.3>] [--article-plan=<file>]
      */
     public function freeze($args,$options): void {
-        $protocol=$options['protocol']??'2.1';CDCA_C2_Error::need(in_array($protocol,['2.1','2.2','2.3'],true),'UNSUPPORTED_PROTOCOL');$s=$this->store($protocol);$id=(int)($options['job']??0);$path=$options['annotations']??'';
+        $protocol=$options['protocol']??'2.1';CDCA_C2_Error::need(in_array($protocol,['2.1','2.2','2.3','2.4'],true),'UNSUPPORTED_PROTOCOL');$s=$this->store($protocol);$id=(int)($options['job']??0);$path=$options['annotations']??'';
         CDCA_C2_Error::need(is_file($path)&&!is_link($path)&&filesize($path)<=200000,'INVALID_SCHEMA');$annotations=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);CDCA_C2_Error::need(is_array($annotations)&&array_is_list($annotations),'INVALID_SCHEMA');
         $scopePath=$options['scope']??'';CDCA_C2_Error::need(is_file($scopePath)&&!is_link($scopePath)&&filesize($scopePath)<=200000,'INVALID_SCHEMA');$plan=json_decode(file_get_contents($scopePath),true,32,JSON_THROW_ON_ERROR);$plan['annotations']=$annotations;
         $s->tx(function()use($s,$id,$plan,$options){
             $j=$s->read($id,true);CDCA_C2_Error::need(cdca_research_current($j),'INPUT_CHANGED');$original=cdca_job_brief($j);$legacy=$original;
             if(isset($options['bulletin-artifact'])){$artifact=$this->readArtifact($options['bulletin-artifact']);$legacy=CDCA_C2_Enrichment::attach($legacy,$artifact,$id,$s->config);CDCA_C2_Error::need($artifact['payload']['target']===$plan['target'],'INPUT_CHANGED');}
-            $prepared=CDCA_C2_Scope::prepare($legacy,$plan);if(in_array($s->schema->protocol(),['2.2','2.3'],true)){$path=$options['article-plan']??'';CDCA_C2_Error::need(is_file($path)&&!is_link($path)&&filesize($path)<=200000,'FORMAT_GATE');$prepared[$s->schema->protocol()==='2.3'?'c2_plan31':'c2_article_support']=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);}$uuid=wp_generate_uuid4();$input=CDCA_C2_Input::build($j,$prepared,$s->config,$s->schema,$s->facts,$uuid,$s->now(),$prepared['c2_scope']['annotations']);
+            $prepared=CDCA_C2_Scope::prepare($legacy,$plan);if(in_array($s->schema->protocol(),['2.2','2.3','2.4'],true)){$path=$options['article-plan']??'';CDCA_C2_Error::need(is_file($path)&&!is_link($path)&&filesize($path)<=200000,'FORMAT_GATE');$prepared[in_array($s->schema->protocol(),['2.3','2.4'],true)?'c2_plan31':'c2_article_support']=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);}$uuid=wp_generate_uuid4();$input=CDCA_C2_Input::build($j,$prepared,$s->config,$s->schema,$s->facts,$uuid,$s->now(),$prepared['c2_scope']['annotations']);
             $s->freeze($id,$input,cdca_hash($original),'user:'.get_current_user_id(),false,['manifest'=>$prepared['c2_scope']['audit'],'original_input_json'=>$prepared['c2_scope']['audit_input_json']]);
         });
         WP_CLI::success('Immutable snapshot frozen; no claim, generation or source request.');

@@ -6,7 +6,7 @@ function cdca_images_service($store){
  if(defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&isset($GLOBALS['cdca_test_images'])){return $GLOBALS['cdca_test_images'];}
  return CDCA_C2_Images::runtime($store);
 }
-function cdca_images_v4($row){$d=json_decode($row['document'],true);return ($d['schema']??'')==='cyberdat-content-document/4';}
+function cdca_images_v4($row){$d=json_decode($row['document'],true);return in_array($d['schema']??'',['cyberdat-content-document/4','cyberdat-content-document/5'],true);}
 function cdca_images_url($job,$version,$hash,$batch,$variant,$rendition='hero'){
  return add_query_arg(['action'=>'cdca_c2_image','job'=>$job,'version'=>$version,'hash'=>$hash,'batch'=>$batch,'variant'=>$variant,'rendition'=>$rendition,'_wpnonce'=>wp_create_nonce('cdca_image_'.$job.'_'.$version)],admin_url('admin-post.php'));
 }

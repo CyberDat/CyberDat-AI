@@ -45,6 +45,9 @@ jobs:
           find wp-content/plugins/cyberdat-content -path '*/vendor' -prune -o -name '*.php' -print0 | xargs -0 -n 1 php -l
           python tests/content-c2-contract-v31/validate.py
           python tools/content-c2-contract-resources.py --check
+          python tools/content-c2-story-resources.py --check
+          python schemas/content-agent-c2/v2.4/validate.py
+          python tests/content-c2-story.test.py
           python tests/content-c2-v31-policy.test.py
           python tests/content-c2-role-matrix.test.py
           python tests/content-c2-schema-matrix.test.py
@@ -101,6 +104,8 @@ jobs:
           php tests/content-c2-editor.test.php
           php tests/content-c2-wp-preview.test.php
           php tests/content-publication-wp.test.php
+          php tests/content-c2-story-wp.test.php
+          php tests/content-c2-story-store.test.php
           php tests/content-c2-store.test.php
           php tests/content-c2-concurrency.test.php
           php tests/content-c2-v1-database.test.php

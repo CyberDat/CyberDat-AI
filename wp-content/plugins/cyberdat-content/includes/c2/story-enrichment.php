@@ -1,0 +1,21 @@
+<?php
+declare(strict_types=1);
+defined('ABSPATH') || exit;
+/** Explicit owner CLI collection, shared DNS-pinned transport/robots/budgets/PID. */
+final class CDCA_C2_Story_Enrichment {
+ public static function collect(int $job,array $legacy,array $target,CDCA_C2_Config $config,?CDCA_C2_Story_HTTP $http=null,?callable $admission=null): array {
+  $sources=[];$errors=[];
+  try{
+   CDCA_C2_Scope::target($target,$legacy);$http??=new CDCA_C2_Story_HTTP(null,$admission);$urls=[];
+   foreach($legacy['evidence']['sources'] as $s){foreach(array_merge($s['notes_links']??[],$s['references']??[]) as $url){try{CDCA_C2_Story_HTTP::entry($url);$urls[]=$url;}catch(Throwable $e){/* An unapproved reference remains link_only; never fetch it. */}}}
+   foreach(array_values(array_unique($urls)) as $url){
+    if(count($sources)>=3){$errors[]=['reason'=>'SOURCE_TRUNCATED'];break;}
+    try{$entry=CDCA_C2_Story_HTTP::entry($url);$r=$http->fetch($url);if(isset($r['error'])){$errors[]=['host'=>parse_url($url,PHP_URL_HOST),'reason'=>$r['error'],'retry_after'=>$r['retry_after']??0];continue;}
+     $source=CDCA_C2_Enrichment::bulletin($r,$target,basename(parse_url($url,PHP_URL_PATH)));$source['story_registry_entry']=$entry['id'];$source['story_role']=$entry['role'];$source['story_retrieval']=$source['vendor_bulletin'];$source['story_retrieval']['domain_policy_revision']='c2-source-domains/2';unset($source['story_retrieval']['advisory_id'],$source['story_retrieval']['retrieved_at']);
+     if($entry['role']!=='vendor_advisory'){unset($source['vendor_bulletin']);}$sources[]=$source;
+    }catch(Throwable $e){$errors[]=array_merge(['host'=>parse_url($url,PHP_URL_HOST)],CDCA_C2_Enrichment::error($e));}
+   }
+  }catch(Throwable $e){$errors[]=CDCA_C2_Enrichment::error($e);}
+  $payload=['schema'=>'cyberdat-c2-vendor-artifact/1','job_id'=>$job,'legacy_sha256'=>hash('sha256',cdca_json($legacy)),'target'=>$target,'sources'=>$sources,'errors'=>$errors];$raw=CDCA_C2_JSON::canonical(CDCA_C2_JSON::object($payload));CDCA_C2_Error::need(strlen($raw)<=8388608,'CAPACITY_UNAVAILABLE');return ['payload'=>$payload,'seal'=>$config->seal($raw)];
+ }
+}

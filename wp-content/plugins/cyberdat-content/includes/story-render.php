@@ -1,0 +1,26 @@
+<?php
+defined('ABSPATH') || exit;
+function cdca_story_render(array $doc,array $snapshot,array $options=[]): string {
+ $support=$snapshot['story_support']??[];$facts=$support['facts']??[];$prefix='c2-story-'.substr(hash('sha256',json_encode([$options['id']??'review',$doc])),0,12);$refs=[];$sources=[];foreach($snapshot['sources']??[] as $s){$sources[$s['id']]=$s;}foreach($doc['sources']??[] as $ref){$refs[$ref['number']]=$sources[$ref['source_id']]??null;}
+ $render=static function(string $text,string $field)use($facts,$prefix,$refs,$options): string {
+  $pieces=preg_split('/(\{\{[a-z_]+\}\}|\[[1-9][0-9]?\])/', $text,-1,PREG_SPLIT_DELIM_CAPTURE);$html='';
+  foreach($pieces as $piece){
+   if(preg_match('/^\[([1-9][0-9]?)\]$/D',$piece,$m)){$n=(int)$m[1];if(isset($refs[$n])){$html.='<sup><a href="#'.$prefix.'-source-'.$n.'">['.$n.']</a></sup>';}continue;}
+   if(preg_match('/^\{\{([a-z_]+)\}\}$/D',$piece,$m)){$value=$facts[$m[1]]??null;if($m[1]==='affected_table'&&is_array($value)){$html.='<div class="cdca-article-table-wrap"><table><thead><tr><th>Component</th><th>Vulnerable</th><th>Fixed</th></tr></thead><tbody>';foreach($value as $row){$html.='<tr>';foreach(['component','vulnerable','fixed'] as $k){$html.='<td class="cdca-article-'.$k.'">'.cdca_article_escape($row[$k]).'</td>';}$html.='</tr>';}$html.='</tbody></table></div>';}else{$html.=cdca_article_escape(is_array($value)?implode(' · ',$value):($value??'Not supplied'));}continue;}
+   // Warnings never become HTML or a regex supplied by a worker.
+   $words=[];foreach($options['warnings']??[] as $w){if(($w['field']??'')===$field&&is_string($w['word']??null)){$words[]=$w['word'];}}
+   if(!$words){$html.=cdca_article_escape($piece);continue;}
+   $tokens=preg_split('/('.implode('|',array_map(static fn($v)=>'(?<!\w)'.preg_quote($v,'/').'(?!\w)',$words)).')/u',$piece,-1,PREG_SPLIT_DELIM_CAPTURE);foreach($tokens as $token){$escaped=cdca_article_escape($token);$html.=in_array($token,$words,true)?'<mark class="cdca-term-warning" style="background:#fff1a8;color:#352900">'.$escaped.'</mark>':$escaped;}
+  }return $html;
+ };
+ $h='<article id="'.$prefix.'" class="cdca-article" translate="no"><header class="cdca-article-heading"><span>Cybersecurity News</span><h1>'.$render($doc['hook'],'/hook').'</h1>'.(!empty($options['reviewed'])?'':'<p class="cdca-article-review">AI-assisted draft — not reviewed</p>').'</header>';
+ $hero=$options['hero']??null;$url=is_array($hero)?($hero['url']??''):'';$p=is_string($url)?parse_url($url):false;
+ if($p&&($p['scheme']??'')==='https'&&!isset($p['user'])&&!isset($p['pass'])&&!preg_match('/[\x00-\x20<>]/',$url)){$h.='<figure class="cdca-article-hero has-image"><img src="'.cdca_article_escape($url).'" width="1600" height="900" alt="'.cdca_article_escape($hero['alt']??'AI-generated illustration').'"><figcaption>Illustration: AI-generated</figcaption></figure>';}
+ $h.='<div class="cdca-article-main">';$labels=['what_it_is'=>'What it is','what_happened'=>'What happened','how_attack_works'=>'How the attack works','what_this_means'=>'What this means','what_to_do'=>'What to do','unknowns'=>'What we do not know'];
+ foreach($labels as $key=>$label){$h.='<section><h2>'.cdca_article_escape($label).'</h2>';$paras=$key==='what_this_means'?[$doc[$key]]:$doc[$key];foreach($paras as $i=>$para){$field='/'.$key.($key==='what_this_means'?'':'/'.$i).'/text';$h.='<div class="cdca-story-paragraph" style="white-space:pre-wrap;overflow-wrap:anywhere">'.$render($para['text'],$field).'</div>';}$h.='</section>';}
+ $h.='<section class="cdca-article-sources"><h2>Sources</h2><ol>';foreach($refs as $n=>$s){if(!$s){continue;}$url=$s['url']??'';$p=is_string($url)?parse_url($url):false;$title=cdca_article_escape($s['title']??$s['id']);$safe=$p&&($p['scheme']??'')==='https'&&!isset($p['user'])&&!isset($p['pass'])&&!preg_match('/[\x00-\x20]/',$url);$h.='<li id="'.$prefix.'-source-'.$n.'">'.($safe?'<a href="'.cdca_article_escape($url).'" rel="noopener noreferrer">'.$title.'</a>':$title).'</li>';}$h.='</ol></section></div></article>';return $h;
+}
+function cdca_story_cover_document(array $doc,array $snapshot): array {
+ if(($doc['schema']??'')!=='cyberdat-content-document/5'){return $doc;}$s=$snapshot['story_support'];$facts=$s['facts'];$fixed=[];foreach($facts['affected_table']??[] as $row){$fixed[]=$row['fixed'];}
+ $view=$doc;$view['_story_profile']=true;$view['schema']='cyberdat-content-document/4';$view['headline_hook']=$doc['hook'];$view['dek']=$doc['hook'];$view['key_facts']=['cve'=>$facts['cve'],'product'=>$s['product'],'fixed_in'=>array_values(array_unique($fixed)),'cwe'=>$facts['cwe'],'status'=>array_filter($snapshot['sources'],static fn($src)=>$src['role']==='cisa_kev')?'known_exploited':'reported','impact'=>implode(' / ',$s['attack_types'])];$view['affected_table']=$facts['affected_table']??[];$view['how_to_check']=[];$view['related_cve']=[$facts['cve']];return $view;
+}

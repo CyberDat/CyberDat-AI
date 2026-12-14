@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.4/story-support.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "policy_release": {
+      "const": "c2-story-20261214.1"
+    },
+    "product": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "attack_types": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "site_takeover",
+          "auth_bypass",
+          "rce",
+          "data_exposure",
+          "privilege_escalation",
+          "dos"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "facts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cve": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ]
+        },
+        "kev_date": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ]
+        },
+        "cvss": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ]
+        },
+        "affected_table": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ]
+        },
+        "cwe": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ]
+        }
+      }
+    },
+    "approved_terms": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      },
+      "uniqueItems": true
+    },
+    "entity_names": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "uniqueItems": true
+    },
+    "admission": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "article",
+            "card"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "independent_groups": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "decision",
+        "reasons",
+        "independent_groups"
+      ]
+    },
+    "fact_origins": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cve": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        },
+        "kev_date": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        },
+        "cvss": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        },
+        "affected_table": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        },
+        "cwe": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        }
+      },
+      "required": [
+        "cve",
+        "kev_date",
+        "cvss",
+        "affected_table",
+        "cwe"
+      ]
+    }
+  },
+  "required": [
+    "policy_release",
+    "product",
+    "attack_types",
+    "facts",
+    "approved_terms",
+    "entity_names",
+    "admission",
+    "fact_origins"
+  ]
+}

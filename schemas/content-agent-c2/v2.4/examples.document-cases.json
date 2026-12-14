@@ -1,0 +1,741 @@
+{
+  "base": "example.story.json",
+  "cases": [
+    {
+      "id": "full/valid",
+      "kind": "document",
+      "patches": [],
+      "expect": "PASS"
+    },
+    {
+      "id": "full/version/hook",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/hook",
+          "value": "the fixed release is 11.4.14 [1]."
+        }
+      ],
+      "expect": "VERSION_IN_PROSE"
+    },
+    {
+      "id": "full/imagine/hook",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/hook",
+          "value": "Imagine you manage the service."
+        }
+      ],
+      "expect": "STYLE_HYPOTHETICAL"
+    },
+    {
+      "id": "full/version/what_it_is",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_it_is",
+          "value": [
+            {
+              "kind": "explainer",
+              "text": "the fixed release is 11.4.14 [1]."
+            },
+            {
+              "kind": "explainer",
+              "text": "a management console is a place where people control a service through a shared interface. the interface sits between an operator and the functions the operator is allowed to use. authentication helps the service decide who is making a request. authorization decides which actions that identity can take. keeping those decisions separate helps explain why reaching a login page is not the same as having permission to manage the service behind it."
+            }
+          ]
+        }
+      ],
+      "expect": "VERSION_IN_PROSE"
+    },
+    {
+      "id": "full/imagine/what_it_is",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_it_is",
+          "value": [
+            {
+              "kind": "explainer",
+              "text": "Imagine you manage the service."
+            },
+            {
+              "kind": "explainer",
+              "text": "a management console is a place where people control a service through a shared interface. the interface sits between an operator and the functions the operator is allowed to use. authentication helps the service decide who is making a request. authorization decides which actions that identity can take. keeping those decisions separate helps explain why reaching a login page is not the same as having permission to manage the service behind it."
+            }
+          ]
+        }
+      ],
+      "expect": "STYLE_HYPOTHETICAL"
+    },
+    {
+      "id": "full/version/what_happened",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_happened",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "the fixed release is 11.4.14 [1]."
+            },
+            {
+              "kind": "fact",
+              "text": "an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. [1]"
+            }
+          ]
+        }
+      ],
+      "expect": "VERSION_IN_PROSE"
+    },
+    {
+      "id": "full/imagine/what_happened",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_happened",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "Imagine you manage the service."
+            },
+            {
+              "kind": "fact",
+              "text": "an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. [1]"
+            }
+          ]
+        }
+      ],
+      "expect": "STYLE_HYPOTHETICAL"
+    },
+    {
+      "id": "full/version/how_attack_works",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/how_attack_works",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "the fixed release is 11.4.14 [1]."
+            }
+          ]
+        }
+      ],
+      "expect": "VERSION_IN_PROSE"
+    },
+    {
+      "id": "full/imagine/how_attack_works",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/how_attack_works",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "Imagine you manage the service."
+            }
+          ]
+        }
+      ],
+      "expect": "STYLE_HYPOTHETICAL"
+    },
+    {
+      "id": "full/version/what_to_do",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_to_do",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "the fixed release is 11.4.14 [1]."
+            }
+          ]
+        }
+      ],
+      "expect": "VERSION_IN_PROSE"
+    },
+    {
+      "id": "full/imagine/what_to_do",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_to_do",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "Imagine you manage the service."
+            }
+          ]
+        }
+      ],
+      "expect": "STYLE_HYPOTHETICAL"
+    },
+    {
+      "id": "full/version/unknowns",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/unknowns",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "the fixed release is 11.4.14 [1]."
+            }
+          ]
+        }
+      ],
+      "expect": "VERSION_IN_PROSE"
+    },
+    {
+      "id": "full/imagine/unknowns",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/unknowns",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "Imagine you manage the service."
+            }
+          ]
+        }
+      ],
+      "expect": "STYLE_HYPOTHETICAL"
+    },
+    {
+      "id": "full/consequence/spread_lies",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_this_means/consequence_ids",
+          "value": [
+            "spread_lies"
+          ]
+        }
+      ],
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "full/consequence/steal_payment_cards",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_this_means/consequence_ids",
+          "value": [
+            "steal_payment_cards"
+          ]
+        }
+      ],
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "full/free-scenario",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_this_means/text",
+          "value": "Imagine you could steal payment cards."
+        }
+      ],
+      "expect": "SCENARIO_TEXT_UNSUPPORTED"
+    },
+    {
+      "id": "full/table-wrong-source",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_happened",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "a patched release is available {{affected_table}} [1]."
+            },
+            {
+              "kind": "fact",
+              "text": "an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. [1]"
+            }
+          ]
+        }
+      ],
+      "expect": "UNBOUND_FACT"
+    },
+    {
+      "id": "full/warning/Authentication",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/warnings",
+          "value": [
+            {
+              "field": "/what_happened/0/text",
+              "word": "Authentication",
+              "rule": "UNKNOWN_NAME",
+              "level": "warn"
+            }
+          ]
+        },
+        {
+          "path": "/result/document/what_happened",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "an attacker could bypass Authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. [1]"
+            },
+            {
+              "kind": "fact",
+              "text": "an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. [1]"
+            }
+          ]
+        }
+      ],
+      "expect": "PASS"
+    },
+    {
+      "id": "full/warning/NewCorp",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/warnings",
+          "value": [
+            {
+              "field": "/what_happened/0/text",
+              "word": "NewCorp",
+              "rule": "UNKNOWN_NAME",
+              "level": "warn"
+            }
+          ]
+        },
+        {
+          "path": "/result/document/what_happened",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "an attacker could bypass NewCorp and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. [1]"
+            },
+            {
+              "kind": "fact",
+              "text": "an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. [1]"
+            }
+          ]
+        }
+      ],
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "full/warning/Vates",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/warnings",
+          "value": [
+            {
+              "field": "/what_happened/0/text",
+              "word": "Vates",
+              "rule": "UNKNOWN_NAME",
+              "level": "warn"
+            }
+          ]
+        },
+        {
+          "path": "/result/document/what_happened",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "an attacker could bypass Vates and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. [1]"
+            },
+            {
+              "kind": "fact",
+              "text": "an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. [1]"
+            }
+          ]
+        }
+      ],
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "full/warning/Authentication2",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/warnings",
+          "value": [
+            {
+              "field": "/what_happened/0/text",
+              "word": "Authentication2",
+              "rule": "UNKNOWN_NAME",
+              "level": "warn"
+            }
+          ]
+        },
+        {
+          "path": "/result/document/what_happened",
+          "value": [
+            {
+              "kind": "fact",
+              "text": "an attacker could bypass Authentication2 and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. [1]"
+            },
+            {
+              "kind": "fact",
+              "text": "an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. [1]"
+            }
+          ]
+        }
+      ],
+      "expect": "WARNING_DENIED"
+    },
+    {
+      "id": "full/repair/0",
+      "kind": "result",
+      "patches": [],
+      "expect": "PASS"
+    },
+    {
+      "id": "full/repair/1",
+      "kind": "result",
+      "patches": [
+        {
+          "path": "/result/provenance/calls",
+          "value": [
+            {
+              "duration_ms": 15000,
+              "index": 1,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "plan",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "plan"
+            },
+            {
+              "duration_ms": 15000,
+              "index": 2,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "draft",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "draft"
+            },
+            {
+              "duration_ms": 15000,
+              "index": 3,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "verify",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "verify"
+            },
+            {
+              "duration_ms": 0,
+              "index": 4,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "repair",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "repair"
+            }
+          ]
+        },
+        {
+          "path": "/result/provenance/tokens/input",
+          "value": 480
+        },
+        {
+          "path": "/result/provenance/tokens/output",
+          "value": 320
+        }
+      ],
+      "expect": "PASS"
+    },
+    {
+      "id": "full/repair/2",
+      "kind": "result",
+      "patches": [
+        {
+          "path": "/result/provenance/calls",
+          "value": [
+            {
+              "duration_ms": 15000,
+              "index": 1,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "plan",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "plan"
+            },
+            {
+              "duration_ms": 15000,
+              "index": 2,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "draft",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "draft"
+            },
+            {
+              "duration_ms": 15000,
+              "index": 3,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "verify",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "verify"
+            },
+            {
+              "duration_ms": 0,
+              "index": 4,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "repair",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "repair"
+            },
+            {
+              "duration_ms": 0,
+              "index": 5,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "repair",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "repair"
+            }
+          ]
+        },
+        {
+          "path": "/result/provenance/tokens/input",
+          "value": 600
+        },
+        {
+          "path": "/result/provenance/tokens/output",
+          "value": 400
+        }
+      ],
+      "expect": "PASS"
+    },
+    {
+      "id": "full/repair/3",
+      "kind": "result",
+      "patches": [
+        {
+          "path": "/result/provenance/calls",
+          "value": [
+            {
+              "duration_ms": 15000,
+              "index": 1,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "plan",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "plan"
+            },
+            {
+              "duration_ms": 15000,
+              "index": 2,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "draft",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "draft"
+            },
+            {
+              "duration_ms": 15000,
+              "index": 3,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "verify",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "verify"
+            },
+            {
+              "duration_ms": 0,
+              "index": 4,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "repair",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "repair"
+            },
+            {
+              "duration_ms": 0,
+              "index": 5,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "repair",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "repair"
+            },
+            {
+              "duration_ms": 0,
+              "index": 6,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "repair",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "repair"
+            }
+          ]
+        },
+        {
+          "path": "/result/provenance/tokens/input",
+          "value": 720
+        },
+        {
+          "path": "/result/provenance/tokens/output",
+          "value": 480
+        }
+      ],
+      "expect": "REPAIR_LIMIT"
+    }
+  ]
+}

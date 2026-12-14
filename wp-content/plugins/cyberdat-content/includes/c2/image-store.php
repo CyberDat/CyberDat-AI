@@ -15,6 +15,7 @@ final class CDCA_C2_Images {
         $this->space=$space??static fn($r)=>[disk_free_space($r),disk_total_space($r)];
     }
     public static function runtime(CDCA_Store $store): self {return new self($store,'/var/lib/cyberdat-staging/content-c2/illustrations');}
+    private function protocol(): string {return $this->store instanceof CDCA_C2_Store?$this->store->schema->protocol():'2.3';}
     private function policy(): string {return $this->store instanceof CDCA_C2_Store?$this->store->imagePolicy:'c2-illustrations/1';}
     private static function uuid(): string {$b=random_bytes(16);$b[6]=chr((ord($b[6])&15)|64);$b[8]=chr((ord($b[8])&63)|128);$h=bin2hex($b);return substr($h,0,8).'-'.substr($h,8,4).'-'.substr($h,12,4).'-'.substr($h,16,4).'-'.substr($h,20);}
     private static function id(string $id): void {CDCA_C2_Error::need(preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/D',$id)===1,'INVALID_SCHEMA');}
@@ -30,7 +31,7 @@ final class CDCA_C2_Images {
     public function target(int $job,int $version,string $hash,?string $worker=null,?string $key=null): array {
         $j=$this->store->read($job,true);CDCA_C2_Error::need(in_array($j['status'],['draft_ready','in_review'],true)&&!(int)$j['is_test'],'DRAFT_NOT_READY');
         $v=$this->store->db->get_row($this->store->db->prepare("SELECT * FROM {$this->store->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 1 FOR UPDATE",$job),ARRAY_A);
-        CDCA_C2_Error::need($v&&(int)$v['version']===$version&&hash_equals($v['document_hash'],$hash),'INPUT_CHANGED');$doc=json_decode($v['document'],true);$q=json_decode($v['quality'],true);CDCA_C2_Error::need(($doc['schema']??'')==='cyberdat-content-document/4'&&hash_equals($v['document_hash'],CDCA_C2_JSON::hash(CDCA_C2_JSON::object($doc)))&&($q['server_checks']['facts_valid']??null)===true,'DRAFT_NOT_READY');
+        CDCA_C2_Error::need($v&&(int)$v['version']===$version&&hash_equals($v['document_hash'],$hash),'INPUT_CHANGED');$doc=json_decode($v['document'],true);$q=json_decode($v['quality'],true);CDCA_C2_Error::need(in_array($doc['schema']??'',['cyberdat-content-document/4','cyberdat-content-document/5'],true)&&hash_equals($v['document_hash'],CDCA_C2_JSON::hash(CDCA_C2_JSON::object($doc)))&&($q['server_checks']['facts_valid']??null)===true,'DRAFT_NOT_READY');
         if($worker!==null){CDCA_C2_Error::need(($q['worker_id']??null)===$worker&&($q['key_id']??null)===$key,'WORKER_FORBIDDEN');}$this->infrastructureContext=['job_id'=>$job,'draft_version'=>$version];return [$j,$v];
     }
     private function quota(int $reserve,int $job,int $version): void {
@@ -49,7 +50,7 @@ final class CDCA_C2_Images {
             if($found!==null){$this->idempotent=true;$b=$found;CDCA_C2_Error::need($b['expires']>$this->store->now()&&in_array($b['state'],['prepared','uploading','ready'],true),'IMAGE_BATCH_EXPIRED');}
             else{$this->quota((count($variants)*2+1)*CDCA_C2_Image::limit($this->policy())+32768,$request->job_id,$request->draft_version);CDCA_C2_Error::need($count<3,'RATE_LIMITED');$b=['policy'=>$this->policy(),'id'=>self::uuid(),'worker'=>$worker,'key'=>$key,'job'=>$request->job_id,'version'=>$request->draft_version,'hash'=>$request->document_sha256,'input_hash'=>$input,'idempotency_key'=>$request->idempotency_key,'expires'=>$this->store->now()+1800,'created'=>$this->store->now(),'state'=>'prepared','variants'=>json_decode(json_encode($variants),true),'receipts'=>[]];}
             $token=bin2hex(random_bytes(32));$b['token_hash']=hash('sha256',$token);$this->write($this->root.'/batch-'.$b['id'].'.json',$b);
-            return CDCA_C2_JSON::object(['schema'=>'cyberdat-content-illustration-prepared/1','protocol'=>'2.3','request_id'=>$request->request_id,'batch_id'=>$b['id'],'batch_token'=>$token,'expires_at'=>gmdate('Y-m-d\TH:i:s\Z',$b['expires']),'upload_path_template'=>'/wp-json/cyberdat-content/v2/illustrations/blob/{batch_id}/{variant_id}/{rendition}','state'=>'prepared']);
+            return CDCA_C2_JSON::object(['schema'=>'cyberdat-content-illustration-prepared/1','protocol'=>$this->protocol(),'request_id'=>$request->request_id,'batch_id'=>$b['id'],'batch_token'=>$token,'expires_at'=>gmdate('Y-m-d\TH:i:s\Z',$b['expires']),'upload_path_template'=>'/wp-json/cyberdat-content/v2/illustrations/blob/{batch_id}/{variant_id}/{rendition}','state'=>'prepared']);
         });
     }
     private function batch(string $id,string $worker,string $key,string $token): array {
@@ -74,7 +75,7 @@ final class CDCA_C2_Images {
         $this->batch($r->batch_id,$worker,$key,$token);
         return $this->locked(function()use($op,$worker,$key,$token,$r){$this->rate($worker,$op);$b=$this->batch($r->batch_id,$worker,$key,$token);CDCA_C2_Error::need(hash_equals($b['hash'],$r->document_sha256),'INPUT_CHANGED');if($op==='commit'){$this->verify($b);$b['state']='ready';$this->write($this->root.'/batch-'.$b['id'].'.json',$b);}
             $selected=null;$path=$this->root.'/selected-'.$b['job'].'.json';if(is_file($path)){$sel=$this->read($path);if($sel['batch_id']===$b['id']){$selected=$sel['variant_id'];}}
-            return CDCA_C2_JSON::object(['schema'=>'cyberdat-content-illustration-status/1','protocol'=>'2.3','request_id'=>$r->request_id,'batch_id'=>$b['id'],'state'=>$b['state'],'receipts'=>array_values($b['receipts']),'selected_variant_id'=>$selected,'private'=>true,'error_code'=>null]);
+            return CDCA_C2_JSON::object(['schema'=>'cyberdat-content-illustration-status/1','protocol'=>$this->protocol(),'request_id'=>$r->request_id,'batch_id'=>$b['id'],'state'=>$b['state'],'receipts'=>array_values($b['receipts']),'selected_variant_id'=>$selected,'private'=>true,'error_code'=>null]);
         });
     }
     /** Caller is the nonce/capability checked editorial boundary, not a worker route. */

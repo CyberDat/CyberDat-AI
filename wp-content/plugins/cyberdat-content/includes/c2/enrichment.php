@@ -37,7 +37,7 @@ final class CDCA_C2_Enrichment {
         if($data['affected']){$parts[]=['text'=>$target['product'],'locator'=>$data['format'].':affected_versions:'.$target['cve'].':ProductTree'];}
         CDCA_C2_Error::need((bool)$parts,'EVIDENCE_INSUFFICIENT');return ['text'=>$full,'parts'=>$parts,'title'=>mb_substr(self::plain($data['description'][0]??$target['product']),0,500),'parsed'=>$data];
     }
-    private static function bulletin(array $response,array $target,string $advisory): array {
+    public static function bulletin(array $response,array $target,string $advisory): array {
         CDCA_C2_Error::need(!isset($response['error']),'EVIDENCE_INSUFFICIENT');$body=$response['body'];self::clean($body,2097152);
         $type=strtolower(trim(explode(';',$response['headers']['content-type']??'')[0]));$host=parse_url($response['url'],PHP_URL_HOST);
         if($host==='api.msrc.microsoft.com'){
@@ -107,7 +107,7 @@ final class CDCA_C2_Enrichment {
             if(($source['kind']??'')==='stored_msrc_rss'){
                 $matched=false;foreach($legacy['evidence']['sources'] as &$existing){if(($existing['research_item_id']??0)===$source['research_item_id']){CDCA_C2_Error::need(hash_equals(hash('sha256',cdca_json($existing)),$source['source_sha256']),'INPUT_CHANGED');$existing['enrichment_audit']=$source['audit'];$matched=true;break;}}unset($existing);CDCA_C2_Error::need($matched,'INPUT_CHANGED');continue;
             }
-            $id='S'.(count($legacy['evidence']['sources'])+1);$source['id']=$id;$source['source']='vendor';$source['cves']=[$p['target']['cve']];$source['published']=null;$source['source_updated']=null;$source['authors']=[];$source['content_hash']=$source['vendor_bulletin']['response_sha256'];$source['content']=['level'=>'summary','content_truncated'=>false];$source['research_item_id']=0;
+            $id='S'.(count($legacy['evidence']['sources'])+1);$source['id']=$id;$source['source']=isset($source['story_registry_entry'])&&($source['story_role']??'')!=='vendor_advisory'?'story':'vendor';$source['cves']=[$p['target']['cve']];$source['published']=null;$source['source_updated']=null;$source['authors']=[];$source['content_hash']=$source['vendor_bulletin']['response_sha256']??$source['story_retrieval']['response_sha256'];$source['content']=['level'=>'summary','content_truncated'=>false];$source['research_item_id']=0;
             $legacy['evidence']['sources'][]=$source;foreach($source['parts'] as $part){$legacy['evidence']['fragments'][]=['source_id'=>$id,'text'=>$part['text'],'locator'=>$part['locator'],'evidence_type'=>'official_excerpt','verification_status'=>'unverified'];}
         }
         return $legacy;

@@ -1,0 +1,138 @@
+{
+  "release": "c2-story-20261214.1",
+  "contract_commit": "e2f06cebf85567230e7cc647dfb24d583346ec5e",
+  "files": [
+    {
+      "path": "admission.schema.json",
+      "sha256": "451db5dcd48188ccd0633278440bc8f829570769463b6687471274f161aa2d32"
+    },
+    {
+      "path": "article-support.schema.json",
+      "sha256": "ef8a61fcf25af5e421ba963c1f5dbd5a29ffb6a823cde98101d6c831fef4734c"
+    },
+    {
+      "path": "attack-consequences.json",
+      "sha256": "a3b69dd599ca0e842c201a9d13ccb1de158724cc1c298a741694d09b879d2fd2"
+    },
+    {
+      "path": "attribution-roles.json",
+      "sha256": "384efcad30fe17d444dfd53764f3efd34aef4b5885f86f52f0711e5c54a97b85"
+    },
+    {
+      "path": "brief.schema.json",
+      "sha256": "ea04939347fc24842b93ec01219c1834d0464d23294e50bdf527b2a652043234"
+    },
+    {
+      "path": "caps.json",
+      "sha256": "5d00baeca3f6549f41ae7e289865256baf7e9a5e5266737f1c24da171b3bc619"
+    },
+    {
+      "path": "claim.schema.json",
+      "sha256": "5a4a137fdf933c942eeb6a5c352e09d1044fde8160db8d99f9ddda05fc567fbc"
+    },
+    {
+      "path": "common.schema.json",
+      "sha256": "efe9764e9d19b28cffa3f8f6f622e761dfa80632728722dcb2263fff1334483a"
+    },
+    {
+      "path": "complete.schema.json",
+      "sha256": "021b039d31fc31a3ae0d13b06f7578798ee6d0cdeea5e1aad69862368245a8a2"
+    },
+    {
+      "path": "context.schema.json",
+      "sha256": "162380bac4b48b33bd9a2a4b747e5553c17c6654f11a1fd12c0529f88c9753cc"
+    },
+    {
+      "path": "document.schema.json",
+      "sha256": "8d3ce22af3ae01fb9f59098c439f84962603754d094fc8c70d5eb7803fd6d0f1"
+    },
+    {
+      "path": "error.schema.json",
+      "sha256": "a02e48617524112d974b206bfce5ebdd8af95b4ce1fcc01da72a46be9fa8278c"
+    },
+    {
+      "path": "evidence.schema.json",
+      "sha256": "250453b5792c027bdf123b43377c19461f55916164e9aabdf0c82067a82e249e"
+    },
+    {
+      "path": "fail.schema.json",
+      "sha256": "9d9e315a095a0bed75deb51f886aecf4dffa72c0305260a7b4e5ded7f1d7472f"
+    },
+    {
+      "path": "heartbeat.schema.json",
+      "sha256": "b6694abce0ce8c1bb5d92fcb6dae83250fc4b3f9d23f66fe017b8b04cf6c3688"
+    },
+    {
+      "path": "illustration-command.schema.json",
+      "sha256": "f78e65213a17bd083022aad702deff050ee6772419b180506aac7cca8480fa78"
+    },
+    {
+      "path": "illustration-prepare.schema.json",
+      "sha256": "b278a734ef6e96353fb5e5b7b7a835e283bc39ba0b0fdf669beddf388a3d5e6f"
+    },
+    {
+      "path": "illustration-prepared.schema.json",
+      "sha256": "a42269a190208882119f8ee975139b8b5688b42d026d8cda6064fcf7d4a60c57"
+    },
+    {
+      "path": "illustration-receipt.schema.json",
+      "sha256": "c885e152c92d2b22eb43c48cc1f2bedc74acb0cd3e96ee8c29d9fbe1d66ba81e"
+    },
+    {
+      "path": "illustration-selection.schema.json",
+      "sha256": "62df8386d951d6b6361917b821a44e67dd1c0b48f4dab68944569e45f3373262"
+    },
+    {
+      "path": "illustration-status.schema.json",
+      "sha256": "6bdb93c0b34ff1f7b24373ff28c74b55fc6f83fef884d1d50b009b338e5d188d"
+    },
+    {
+      "path": "job.schema.json",
+      "sha256": "59690f0a29c093feb622f01f28181da6c09e54b66d2554ffd52efb89cd3ef20e"
+    },
+    {
+      "path": "popular-products.json",
+      "sha256": "d5e758cbedccef27cd492cf92eb64aebb4ae3d8ecfda86dc907f48f92cb46c61"
+    },
+    {
+      "path": "result.schema.json",
+      "sha256": "5778c0fc3dfd2e80d6ecba8a2e71737bc1b37ffa4344f484c4ba9461b4a16bcd"
+    },
+    {
+      "path": "snapshot.schema.json",
+      "sha256": "33c5b1cb9de034ccf5b98315d0de869f73af414b37a9de16dc8d82595f64972c"
+    },
+    {
+      "path": "source-domains.json",
+      "sha256": "5e4fa36d7b97869a1ad23a2815784cab8c66f9aa510cc8c0a27f7cb8e47968ca"
+    },
+    {
+      "path": "source-registry.schema.json",
+      "sha256": "84c65228d54b288904906363104e319df935664bd4de9e58694302d240fec1df"
+    },
+    {
+      "path": "status.schema.json",
+      "sha256": "6797c66ab0a0f3f3db3598c9d9112ba00495d4af80da5c3e05a9751f189c1277"
+    },
+    {
+      "path": "story-policy.json",
+      "sha256": "0a4394ed9d131438a653aa1d0f4e2efadc2722c7edf943d19eb43b50642a5431"
+    },
+    {
+      "path": "story-support.schema.json",
+      "sha256": "e2192d6842b5c4fc47b21b431f6813130a6a8630242ee7ce1e5406f32b433430"
+    },
+    {
+      "path": "topic.schema.json",
+      "sha256": "cc44a254828824241c71722f3aaf6f6eb159bff073f9622f86d0ab789eeb2eac"
+    },
+    {
+      "path": "validate.schema.json",
+      "sha256": "cea1f6854d696c3aef606e0dafc854674e0d7346f1ef877ebcb3a15932034ac6"
+    },
+    {
+      "path": "versions.json",
+      "sha256": "431b93db9018fb9968d11b35b4682e415314d383aad07b8f2c7cc0614eba6c75"
+    }
+  ]
+}

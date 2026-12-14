@@ -1,11 +1,13 @@
 <?php
 /** One inert renderer for editor review, WordPress draft preview and theme article. */
 defined('ABSPATH') || exit;
+require_once __DIR__.'/story-render.php';
 function cdca_article_escape($value){return str_replace(['[',']'],['&#91;','&#93;'],htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'));}
-function cdca_article_v3($doc){return is_array($doc)&&in_array($doc['schema']??'',['cyberdat-content-document/3','cyberdat-content-document/4'],true);}
+function cdca_article_v3($doc){return is_array($doc)&&in_array($doc['schema']??'',['cyberdat-content-document/3','cyberdat-content-document/4','cyberdat-content-document/5'],true);}
 function cdca_article_render(array $doc,array $snapshot,array $options=[]): string {
  if(!cdca_article_v3($doc)){return '';}
  if(function_exists('cdca_publication_render_reviewed')&&cdca_publication_render_reviewed($doc,$options)){$options['reviewed']=true;}
+ if(($doc['schema']??'')==='cyberdat-content-document/5'){return cdca_story_render($doc,$snapshot,$options);}
  $prefix='c2-article-'.substr(hash('sha256',json_encode([$options['id']??'review',$doc])),0,12);$sources=[];$refs=[];
  foreach($snapshot['sources']??[] as $s){$sources[$s['id']]=$s;}
  foreach($doc['sources']??[] as $s){if(isset($sources[$s['source_id']??''])&&is_int($s['number']??null)){$refs[$s['number']]=$s;}}

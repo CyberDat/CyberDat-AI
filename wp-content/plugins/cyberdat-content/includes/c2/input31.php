@@ -10,8 +10,8 @@ final class CDCA_C2_Input31 {
     }
     public static function sourceRole(string $source,string $legacyRole): string {return in_array($source,['cisa-advisories','cert-eu'],true)?'cert_advisory':$legacyRole;}
     /** Same source-origin/independence rule as the unmodified contract reference. */
-    public static function reports(stdClass $snapshot): array {
-        $registry=json_decode(file_get_contents(dirname(__DIR__,2).'/resources/c2/v31/source-domains.json'),true,32,JSON_THROW_ON_ERROR);$entries=array_column($registry['entries'],null,'id');$reports=[];$groups=[];
+    public static function reports(stdClass $snapshot,?array $registry=null): array {
+        $registry??=json_decode(file_get_contents(dirname(__DIR__,2).'/resources/c2/v31/source-domains.json'),true,32,JSON_THROW_ON_ERROR);$entries=array_column($registry['entries'],null,'id');$reports=[];$groups=[];
         foreach($snapshot->sources as $s){$o=$s->origin??null;if(!$o||$s->role==='cyberdat_context'){continue;}$entry=$entries[$o->registry_entry]??$registry['offline_roles'][$o->registry_entry]??null;
             CDCA_C2_Error::need($entry!==null&&$entry['independence_group']===$o->independence_group&&$entry['role']===$s->role,'SOURCE_ORIGIN_INVALID');
             if(!$o->reviewed||!$o->original_reporting||$o->derived_from_report_ids||$s->content_truncated!==false){continue;}

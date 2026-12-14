@@ -10,7 +10,8 @@ class CDCA_C2_Vendor_HTTP {
     private float $last=0;
     private array $robots=[];
     private array $intervals=[];
-    public function __construct(private ?array $allowed=null,private $admission=null){$this->started=$this->now();$this->allowed??=CDCA_C2_Vendor::hosts();CDCA_C2_Error::need(!array_diff($this->allowed,CDCA_C2_Vendor::hosts()),'EVIDENCE_INSUFFICIENT');}
+    protected static function permittedHosts(): array {return CDCA_C2_Vendor::hosts();}
+    public function __construct(private ?array $allowed=null,private $admission=null){$this->started=$this->now();$this->allowed??=static::permittedHosts();CDCA_C2_Error::need(!array_diff($this->allowed,static::permittedHosts()),'EVIDENCE_INSUFFICIENT');}
     public static function url(string $url,array $allowed): array {
         CDCA_C2_Error::need(strlen($url)<=2048&&!preg_match('/[\x00-\x20\\\\]/',$url),'EVIDENCE_INSUFFICIENT');$p=parse_url($url);
         CDCA_C2_Error::need($p&&($p['scheme']??'')==='https'&&!isset($p['user'])&&!isset($p['pass'])&&!isset($p['query'])&&!isset($p['fragment'])&&($p['port']??443)===443&&in_array($p['host']??'',$allowed,true),'EVIDENCE_INSUFFICIENT');

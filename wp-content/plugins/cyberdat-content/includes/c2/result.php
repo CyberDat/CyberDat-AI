@@ -8,8 +8,12 @@ final class CDCA_C2_Result {
         $schema->validate('result.schema.json',$r);
         CDCA_C2_Error::need(hash_equals($inputHash,$r->input_sha256)&&hash_equals($input->evidence_sha256,$r->evidence_sha256)&&hash_equals(CDCA_C2_JSON::hash($input->evidence_snapshot),$input->evidence_sha256),'INPUT_CHANGED');
         CDCA_C2_Error::need($input->brief->gate->generation_allowed===true&&$input->brief->gate->scope_approved===true,'EVIDENCE_INSUFFICIENT');
-        self::provenance($r->provenance,$input->generation,$now);
+        if($schema->protocol()==='2.4'){self::storyProvenance($r->provenance,$input->generation,$now);}else{self::provenance($r->provenance,$input->generation,$now);}
         $doc=$r->document;
+        if($schema->protocol()==='2.4'){
+            CDCA_C2_Story_Input::validate($input);CDCA_C2_Image::assertInertResult($r,$secrets);CDCA_C2_Story::validate($r,$input,$facts);
+            return CDCA_C2_JSON::object(['policy'=>'c2-facts/8','schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
+        }
         if($schema->protocol()==='2.3'){
             require_once __DIR__.'/article31.php';CDCA_C2_Input31::validateBrief($input);CDCA_C2_Error::need($doc->format===$input->brief->allowed_format,'FORMAT_GATE');CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($doc))<=CDCA_C2_Limits::get('document_bytes'),'RESULT_TOO_LARGE');
             CDCA_C2_Image::assertInertResult($r,$secrets);CDCA_C2_Article31::validate($doc,$input->evidence_snapshot,$facts);
@@ -62,6 +66,22 @@ final class CDCA_C2_Result {
             foreach(['/sections/0/body'=>'vulnerability_description','/sections/2/body'=>'affected_versions','/sections/3/body'=>'fix'] as $field=>$claim){CDCA_C2_Error::need((bool)array_filter($doc->attributions,static fn($a)=>$a->field===$field&&$a->claim===$claim),'EVIDENCE_INSUFFICIENT');}
         }
         return CDCA_C2_JSON::object(['policy'=>'c2-facts/5','schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
+    }
+    private static function storyProvenance(stdClass $p,stdClass $g,int $now): void {
+        $repairs=array_values(array_filter($p->calls,static fn($c)=>$c->stage==='repair'));
+        CDCA_C2_Error::need(count($repairs)<=CDCA_C2_Story::data('story-policy')['repair_calls'],'REPAIR_LIMIT');
+        $base=unserialize(serialize($p));$base->calls=[];$seenRepair=false;$duration=0;$tin=0;$tout=0;$known=true;
+        foreach($p->calls as $i=>$c){
+            CDCA_C2_Error::need($c->index===$i+1&&$c->role===$c->stage,'INVALID_PROVENANCE');$duration+=$c->duration_ms;
+            if($c->tokens->input===null){$known=false;}else{$tin+=$c->tokens->input;$tout+=$c->tokens->output;CDCA_C2_Error::need($c->tokens->input<=$g->parameters->num_ctx&&$c->tokens->output<=$g->parameters->max_output_tokens,'INVALID_PROVENANCE');}
+            if($c->stage==='repair'){$seenRepair=true;CDCA_C2_Error::need(($i<count($p->calls)-1||$c->outcome==='ok')&&$c->model===$p->model&&$c->model_digest===$p->model_digest&&CDCA_C2_JSON::canonical($c->parameters)===CDCA_C2_JSON::canonical($g->parameters),'INVALID_PROVENANCE');}
+            else{CDCA_C2_Error::need(!$seenRepair,'INVALID_PROVENANCE');$base->calls[]=$c;}
+        }
+        CDCA_C2_Error::need($duration<=$p->duration_ms+1000,'INVALID_PROVENANCE');
+        CDCA_C2_Error::need($known?($p->tokens->input===$tin&&$p->tokens->output===$tout&&$p->tokens->unavailable_reason===null):($p->tokens->input===null&&$p->tokens->output===null&&$p->tokens->unavailable_reason==='not_reported'),'INVALID_PROVENANCE');
+        $knownBase=true;$bi=0;$bo=0;foreach($base->calls as $c){if($c->tokens->input===null){$knownBase=false;}else{$bi+=$c->tokens->input;$bo+=$c->tokens->output;}}
+        $base->tokens=CDCA_C2_JSON::object(['input'=>$knownBase?$bi:null,'output'=>$knownBase?$bo:null,'unavailable_reason'=>$knownBase?null:'not_reported']);
+        self::provenance($base,$g,$now);
     }
     private static function provenance(stdClass $p,stdClass $g,int $now): void {
         $models=[];foreach($g->allowed_models as $m){$models[$m->name]=$m;}

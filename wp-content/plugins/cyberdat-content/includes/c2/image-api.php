@@ -7,7 +7,7 @@ final class CDCA_C2_Image_API {
     public function handle(string $path,string $method,string $raw,array $headers,array $transport): array {
         $id=null;$schema=$this->store->schema;$scopeChecked=false;$images=null;$action=null;
         try{
-            CDCA_C2_Error::need($schema->protocol()==='2.3'&&($headers['x-cyberdat-protocol']??'')==='2.3','UNSUPPORTED_PROTOCOL');
+            CDCA_C2_Error::need(in_array($schema->protocol(),['2.3','2.4'],true)&&($headers['x-cyberdat-protocol']??'')===$schema->protocol(),'UNSUPPORTED_PROTOCOL');
             CDCA_C2_Error::need(($transport['tls']??false)===true&&($transport['origin']??'')===$this->store->config->origin()&&($transport['query']??'')==='','WORKER_FORBIDDEN');
             CDCA_C2_Error::need(($transport['basic_user']??'')===$this->store->config->basicUser(),'AUTH_REQUIRED');CDCA_C2_Error::need($this->store->config->enabled(),'CAPACITY_UNAVAILABLE');
             $w=$headers['x-cyberdat-worker-id']??'';$k=$headers['x-cyberdat-key-id']??'';$token=$headers['x-cyberdat-worker-token']??'';CDCA_C2_Error::need($w!==''&&$k!==''&&$token!=='','AUTH_REQUIRED');$this->store->chargeAuthenticated($w,$k,$token);
@@ -22,7 +22,7 @@ final class CDCA_C2_Image_API {
                 $http=in_array($action,['prepare','upload'],true)&&!$images->idempotent?201:200;
                 $schema->validate(match($action){'prepare'=>'illustration-prepared.schema.json','upload'=>'illustration-receipt.schema.json',default=>'illustration-status.schema.json'},$out);return $out;
             },false);
-            return ['status'=>$http,'headers'=>CDCA_C2_API::headers('2.3',$this->store->imagePolicy),'body'=>$answer];
+            return ['status'=>$http,'headers'=>CDCA_C2_API::headers($this->store->schema->protocol(),$this->store->imagePolicy),'body'=>$answer];
         }catch(Throwable $e){
             $infrastructure=$scopeChecked&&($e instanceof CDCA_C2_Image_Infrastructure||($e instanceof CDCA_C2_Error&&in_array($e->getMessage(),['CAPACITY_UNAVAILABLE','IMAGE_STORAGE_CAPACITY'],true))||(!$e instanceof CDCA_C2_Error&&!$e instanceof CDCA_Error));
             if($infrastructure){
@@ -30,8 +30,8 @@ final class CDCA_C2_Image_API {
                 try{$this->store->runAuthenticated($w,$k,$token,fn()=>$this->store->imageInfrastructureFailureV2($w,$k,$context,$reason),false);}catch(Throwable $auditFailure){error_log('CyberDat C2: image infrastructure audit unavailable.');}
                 $notify=$this->notify??[CDCA_C2_Guardrails::class,'alert'];$notify((int)($context['job_id']??0),$reason);$e=new CDCA_C2_Error('SYSTEM_ERROR','/illustrations');
             }
-            if($e instanceof CDCA_Error){$e=new CDCA_C2_Error($e->getMessage()==='worker_rate_limit'?'RATE_LIMITED':'DATABASE_UNAVAILABLE');}if(!$e instanceof CDCA_C2_Error){$e=new CDCA_C2_Error('INTERNAL_ERROR');}$h=CDCA_C2_API::headers('2.3',$this->store->imagePolicy);if($e->retryable){$h['Retry-After']='60';}if($e->http===426){$h['X-CyberDat-Supported-Protocols']='2.3';$h['X-CyberDat-Supported-Facts-Policies']='c2-facts/7';}
-            return ['status'=>$e->http,'headers'=>$h,'body'=>CDCA_C2_JSON::object(['schema'=>'cyberdat-content-error/2.3','protocol'=>'2.3','request_id'=>$id,'error'=>['code'=>$e->getMessage(),'message'=>$e->safeMessage(),'retryable'=>$e->retryable,'retry_after_seconds'=>$e->retryable?60:null,'field'=>$e->field,'offset'=>null]])];
+            if($e instanceof CDCA_Error){$e=new CDCA_C2_Error($e->getMessage()==='worker_rate_limit'?'RATE_LIMITED':'DATABASE_UNAVAILABLE');}if(!$e instanceof CDCA_C2_Error){$e=new CDCA_C2_Error('INTERNAL_ERROR');}$h=CDCA_C2_API::headers($this->store->schema->protocol(),$this->store->imagePolicy);if($e->retryable){$h['Retry-After']='60';}if($e->http===426){$h['X-CyberDat-Supported-Protocols']=$this->store->schema->protocol();$h['X-CyberDat-Supported-Facts-Policies']=$this->store->schema->factsPolicy();}
+            return ['status'=>$e->http,'headers'=>$h,'body'=>CDCA_C2_JSON::object(['schema'=>'cyberdat-content-error/'.$this->store->schema->protocol(),'protocol'=>$this->store->schema->protocol(),'request_id'=>$id,'error'=>['code'=>$e->getMessage(),'message'=>$e->safeMessage(),'retryable'=>$e->retryable,'retry_after_seconds'=>$e->retryable?60:null,'field'=>$e->field,'offset'=>null]])];
         }
     }
 }

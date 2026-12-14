@@ -15,6 +15,11 @@
       "facts": "c2-facts/7",
       "directory": "v31",
       "schema_count": 25
+    },
+    "2.4": {
+      "facts": "c2-facts/8",
+      "directory": "story",
+      "schema_count": 26
     }
   },
   "limits": {
@@ -135,7 +140,18 @@
       "CREDENTIAL_LIKE_TEXT",
       "SOURCE_URL_DENIED",
       "SOURCE_PATH_DENIED",
-      "EDITOR_REVIEW_REQUIRED"
+      "EDITOR_REVIEW_REQUIRED",
+      "VERSION_IN_PROSE",
+      "NUMERIC_IN_PROSE",
+      "EXPLAINER_FACT",
+      "SCENARIO_CONSEQUENCE_DENIED",
+      "SCENARIO_TEXT_UNSUPPORTED",
+      "STORY_LENGTH",
+      "SCENARIO_LENGTH",
+      "CITATION_UNSUPPORTED",
+      "WARNING_DENIED",
+      "ARTICLE_EVIDENCE_INSUFFICIENT",
+      "REPAIR_LIMIT"
     ],
     "426": [
       "UNSUPPORTED_PROTOCOL"
