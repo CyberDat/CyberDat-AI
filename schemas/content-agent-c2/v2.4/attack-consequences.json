@@ -1,0 +1,32 @@
+{
+  "revision": "c2-consequences/1",
+  "types": {
+    "site_takeover": {
+      "control_site": "gain control of the site",
+      "change_site_settings": "change settings on the site",
+      "read_site_data": "read data available to the site"
+    },
+    "auth_bypass": {
+      "access_protected_functions": "reach functions that normally require authentication",
+      "use_existing_privileges": "use the privileges available to that service"
+    },
+    "rce": {
+      "run_code": "run code within the affected service",
+      "use_service_permissions": "use the permissions held by the service"
+    },
+    "data_exposure": {
+      "read_exposed_data": "read information exposed by the affected service"
+    },
+    "privilege_escalation": {
+      "gain_permissions": "gain permissions beyond the account they started with",
+      "use_higher_privileges": "use functions reserved for a more privileged account"
+    },
+    "dos": {
+      "disrupt_service": "interrupt the affected service",
+      "deny_access": "prevent users from reaching the affected service"
+    }
+  },
+  "scenario_opening": "Imagine you are responsible for keeping the affected service available to the people who depend on it. A weakness can change what an attacker could reach through that service.",
+  "scenario_bridge": "This is a possible consequence of the attack type, rather than a report that it has happened to a particular organisation. The scope could depend on how the service is configured and which permissions it holds. The supplied sources may leave parts of that scope uncertain.",
+  "scenario_ending": "A concrete decision should therefore start with the supplied facts and the documented action, rather than treating this illustration as evidence of an incident."
+}

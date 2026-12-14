@@ -1,0 +1,28 @@
+"""Offline normative contract validation, independent of the deployed PHP plugin."""
+import copy,hashlib,importlib.util,json,pathlib,jsonschema,referencing
+from referencing.jsonschema import DRAFT202012
+N=pathlib.Path(__file__).resolve().parent
+spec=importlib.util.spec_from_file_location('story_reference',N/'story_reference.py');reference=importlib.util.module_from_spec(spec);spec.loader.exec_module(reference)
+registry=referencing.Registry();schemas={}
+for p in N.glob('*.schema.json'):
+ s=json.loads(p.read_text());jsonschema.Draft202012Validator.check_schema(s);schemas[p.name]=s;registry=registry.with_resource(s['$id'],referencing.Resource.from_contents(s,default_specification=DRAFT202012))
+def valid(name,x):
+ file,_,fragment=name.partition('#');root=schemas[file];root={'$ref':root['$id']+'#'+fragment} if fragment else root
+ errs=list(jsonschema.Draft202012Validator(root,registry=registry,format_checker=jsonschema.FormatChecker()).iter_errors(x));assert not errs,[e.json_path+': '+e.message[:100] for e in errs[:4]]
+cases=json.loads((N/'examples.story-cases.json').read_text())['cases']
+for c in cases:assert reference.evaluate(c)==c['expect'],c['id']
+valid('source-registry.schema.json',json.loads((N/'source-domains.json').read_text()))
+f=json.loads((N/'example.story.json').read_text());valid('document.schema.json',f['result']['document']);valid('result.schema.json',f['result']);valid('snapshot.schema.json',f['input']['evidence_snapshot']);valid('brief.schema.json',f['input']['brief']);assert reference.validate_document(f['result'],f['input'])=='PASS'
+documents=json.loads((N/'examples.document-cases.json').read_text())['cases']
+for compact in documents:
+ c=reference.materialize(compact)
+ try:
+  if c['kind']=='result':reference.provenance(c['result']['provenance'],c['input']['generation'])
+  verdict=reference.validate_document(c['result'],c['input'])
+ except ValueError as e:verdict=str(e)
+ assert verdict==c['expect'],(c['id'],verdict,c['expect'])
+cycle=json.loads((N/'example.story-cycle.json').read_text());digest=lambda x:hashlib.sha256(json.dumps(x,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+assert digest(f['input']['evidence_snapshot'])==f['input']['evidence_sha256'];assert digest(f['input'])==f['result']['input_sha256']==cycle['claim_response']['job']['input_sha256'];assert digest(f['result'])==cycle['hashes']['result_sha256']
+count=0
+for key,name,part in [('claim','claim','request'),('claim_response','claim','response'),('heartbeat','heartbeat','request'),('heartbeat_response','heartbeat','response'),('complete','complete','request'),('complete_response','complete','response'),('status','status','request'),('status_response','status','response')]:valid(name+'.schema.json#/$defs/'+part,cycle[key]);count+=1
+print(json.dumps({'status':'PASS','schemas':len(schemas),'policy_vectors':len(cases),'full_document_vectors':len(documents),'full_document_reference':'PASS','cycle_messages':count,'snapshot_input_result_hashes':'PASS'}))

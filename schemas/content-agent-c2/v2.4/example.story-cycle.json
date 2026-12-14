@@ -1,0 +1,1366 @@
+{
+  "claim": {
+    "capabilities": {
+      "context_revisions": [
+        "c2-context/2"
+      ],
+      "document_revisions": [
+        "5"
+      ],
+      "facts_policies": [
+        "c2-facts/8"
+      ],
+      "illustrations_policies": [
+        "c2-illustrations/1"
+      ],
+      "models": [
+        "gemma4:31b",
+        "qwen3.8:27b"
+      ],
+      "protocols": [
+        "2.4"
+      ]
+    },
+    "claim_id": "00000000-0000-4000-8000-000000000004",
+    "protocol": "2.4",
+    "request_id": "00000000-0000-4000-8000-000000000101",
+    "schema": "cyberdat-content-claim-request/2.4"
+  },
+  "claim_response": {
+    "control": {
+      "mode": "running",
+      "poll_after_seconds": 45,
+      "stop_after_current": false
+    },
+    "job": {
+      "input": {
+        "brief": {
+          "admission": {
+            "decision": "article",
+            "reasons": [
+              "SUPPORTED_STORY"
+            ],
+            "independent_groups": [
+              "us-cisa",
+              "vates",
+              "watchtowr"
+            ]
+          },
+          "allowed_format": "news_story",
+          "article_type": "news",
+          "context_release_id": "c2-context/2@2026-12-12.1",
+          "context_release_sha256": "6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82",
+          "context_revision": "c2-context/2",
+          "cwes": [
+            "CWE-287"
+          ],
+          "derived_from_schema": "cyberdat-content-brief/2",
+          "document_revision": "5",
+          "editorial_guidance": [
+            "Explain the supported consequence before the technical detail.",
+            "Use the supplied source markers and factual bindings.",
+            "Describe only the supplied documented mechanism.",
+            "Use literal affected rows from the supplied bulletin.",
+            "Use the approved context for general descriptions and checks.",
+            "State what the frozen sources do not say without claiming events did not happen.",
+            "Return a draft for human review."
+          ],
+          "gate": {
+            "generation_allowed": true,
+            "human_review_required": true,
+            "scope_approved": true
+          },
+          "language": "en",
+          "policy": {
+            "illustration_enabled": true,
+            "no_automatic_publication": true,
+            "no_browsing": true,
+            "no_execution": true,
+            "no_new_facts": true,
+            "no_quotes": true,
+            "no_tools": true
+          },
+          "required_sections": [
+            "what_it_is",
+            "what_happened",
+            "how_attack_works",
+            "what_this_means",
+            "what_to_do",
+            "unknowns"
+          ],
+          "schema": "cyberdat-content-worker-brief/2.4",
+          "subject": "CVE-2026-12345",
+          "target": {
+            "cve": "CVE-2026-12345",
+            "product": "Xen Orchestra",
+            "vendor": "Vates"
+          },
+          "topic": {
+            "kind": "cve",
+            "primary_cve": "CVE-2026-12345",
+            "product": "Xen Orchestra",
+            "subject_key": "synthetic-explained",
+            "vendor_id": "vates"
+          }
+        },
+        "evidence_sha256": "c9f50aa5f164ac0dcf7da8d4ad6258d64179e401ad03ef70bb369307067170f3",
+        "evidence_snapshot": {
+          "schema": "cyberdat-content-evidence/2.4",
+          "snapshot_id": "00000000-0000-4000-8000-000000000022",
+          "created_at": "2026-12-07T00:00:00Z",
+          "sources": [
+            {
+              "id": "S1",
+              "url": "https://example.invalid/s1",
+              "publisher": "CISA KEV",
+              "title": "Synthetic source S1",
+              "authors": [],
+              "published_at": "2026-12-07T00:00:00Z",
+              "updated_at": null,
+              "content_sha256": "a4903942d98e347d2450483f02b86c0d3cedb7d091d7a5b8c5255d48e72b7b64",
+              "content_level": "summary",
+              "content_truncated": false,
+              "license_note": "Synthetic fixture; no real CVE claim",
+              "role": "cisa_kev",
+              "vendor_bulletin": null,
+              "fragments": [
+                {
+                  "id": "E10",
+                  "text": "CVE-2026-12345 is in the Known Exploited Vulnerabilities catalog. Active exploitation is reported.",
+                  "kind": "official_excerpt",
+                  "locator": "synthetic/paragraph/0",
+                  "verification": "human_reviewed"
+                }
+              ],
+              "origin": {
+                "registry_entry": "cisa_kev",
+                "independence_group": "us-cisa",
+                "report_id": "synthetic-cisa_kev-explained",
+                "original_reporting": true,
+                "reviewed": true,
+                "derived_from_report_ids": []
+              },
+              "retrieval_provenance": null
+            },
+            {
+              "id": "S2",
+              "url": "https://example.invalid/s2",
+              "publisher": "Synthetic bulletin",
+              "title": "Synthetic source S2",
+              "authors": [],
+              "published_at": "2026-12-07T00:00:00Z",
+              "updated_at": null,
+              "content_sha256": "466ef296d1f458fdabde38034bdea3ff6bd2a093729d6881e834ec5421fddead",
+              "content_level": "summary",
+              "content_truncated": false,
+              "license_note": "Synthetic fixture; no real CVE claim",
+              "role": "vendor_advisory",
+              "vendor_bulletin": {
+                "advisory_id": "SYNTHETIC-ADVISORY",
+                "retrieved_at": "2026-12-07T00:00:00Z",
+                "final_url": "https://example.invalid/s2",
+                "response_sha256": "466ef296d1f458fdabde38034bdea3ff6bd2a093729d6881e834ec5421fddead",
+                "text_sha256": "466ef296d1f458fdabde38034bdea3ff6bd2a093729d6881e834ec5421fddead",
+                "extractor_revision": "c2-vendor-text/1",
+                "domain_policy_revision": "c2-source-domains/2",
+                "detector": {
+                  "engine_version": "1.0.5",
+                  "rules_revision": "2026-11-14.1",
+                  "artifact_sha256": "05794e544b7a1185858afbae4d9d3945968c983f8dbaaafce16039f9fa226c8a",
+                  "decision": "clear",
+                  "finding_count": 0
+                }
+              },
+              "fragments": [
+                {
+                  "id": "E20",
+                  "text": "Xen Orchestra: an exposed console can give attackers control of managed hosts. An unauthenticated request reaches the console. The authorization check accepts malformed input. The accepted request gives control of managed hosts.",
+                  "kind": "official_excerpt",
+                  "locator": "synthetic/paragraph/0",
+                  "verification": "human_reviewed"
+                },
+                {
+                  "id": "E21",
+                  "text": "Xen Orchestra (stable): before 6.9.2; fixed: 6.9.2. Xen Orchestra (latest): before 6.10.1; fixed: 6.10.1.",
+                  "kind": "official_excerpt",
+                  "locator": "synthetic/paragraph/1",
+                  "verification": "human_reviewed"
+                },
+                {
+                  "id": "E22",
+                  "text": "Apply the fixed release for the installed channel. Restrict console access to a management network. Compare the installed server release with the affected versions.",
+                  "kind": "official_excerpt",
+                  "locator": "synthetic/paragraph/2",
+                  "verification": "human_reviewed"
+                },
+                {
+                  "id": "E200",
+                  "text": "the advisory recommends applying the documented update to the affected service. the update repairs the authentication check described in the advisory. administrators should use the release information supplied with that advisory to identify the applicable update. a successful installation is different from a review of what happened before the update was applied. the advisory describes the correction but does not establish whether an individual installation has already received an unwanted request.",
+                  "locator": "synthetic.document.fix",
+                  "kind": "official_excerpt",
+                  "verification": "source_reported"
+                }
+              ],
+              "origin": {
+                "registry_entry": "vates",
+                "independence_group": "vates",
+                "report_id": "synthetic-vates-explained",
+                "original_reporting": true,
+                "reviewed": true,
+                "derived_from_report_ids": []
+              },
+              "retrieval_provenance": null
+            },
+            {
+              "id": "S3",
+              "url": "https://example.invalid/s3",
+              "publisher": "NVD",
+              "title": "Synthetic source S3",
+              "authors": [],
+              "published_at": "2026-12-07T00:00:00Z",
+              "updated_at": null,
+              "content_sha256": "d1ea0ff2a2b10d5d8c27ea2a1a150db81eba0cdbf919a9c309650ed2f97d8ef7",
+              "content_level": "summary",
+              "content_truncated": false,
+              "license_note": "Synthetic fixture; no real CVE claim",
+              "role": "nvd",
+              "vendor_bulletin": null,
+              "fragments": [
+                {
+                  "id": "E30",
+                  "text": "CVE-2026-12345 affects Xen Orchestra. CWE-287. The score is 9.8.",
+                  "kind": "official_excerpt",
+                  "locator": "synthetic/paragraph/0",
+                  "verification": "human_reviewed"
+                },
+                {
+                  "id": "E199",
+                  "text": "an authentication check can leave a management service open. an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. the sources do not say whether every affected installation has been reached by an attacker. the supplied material describes the weakness and the recommended correction, but it does not provide an account of activity on an individual service. that distinction limits what can be concluded from the advisory alone. a statement regarding possible access should therefore remain a statement regarding capability rather than a claim regarding a particular organisation.",
+                  "locator": "synthetic.document.description",
+                  "kind": "source_claim",
+                  "verification": "source_reported"
+                }
+              ],
+              "origin": {
+                "registry_entry": "nvd",
+                "independence_group": "us-nist",
+                "report_id": "synthetic-nvd-explained",
+                "original_reporting": false,
+                "reviewed": true,
+                "derived_from_report_ids": []
+              },
+              "retrieval_provenance": null
+            },
+            {
+              "id": "S4",
+              "url": null,
+              "publisher": "CyberDat owner-approved context",
+              "title": "xen-orchestra owner-approved product context",
+              "authors": [],
+              "published_at": null,
+              "updated_at": null,
+              "content_sha256": "7f89647afa4adafee3059c6e2b5d6899ac57aeda06c4c465baeb80470ae597df",
+              "content_level": "summary",
+              "content_truncated": false,
+              "license_note": "Owner-approved repository text",
+              "role": "cyberdat_context",
+              "vendor_bulletin": null,
+              "fragments": [
+                {
+                  "id": "E40",
+                  "text": "Xen Orchestra (XO) is a web-based management console for XCP-ng and Citrix Hypervisor (XenServer) hosts, developed by Vates. Administrators use it to run virtual machines, take backups and manage whole pools of hosts. XOA (Xen Orchestra Appliance) is the packaged appliance; XO can also be built from source.",
+                  "kind": "official_excerpt",
+                  "locator": "schemas/content-agent-c2/contexts/xen-orchestra.json#/fields/about",
+                  "verification": "human_reviewed"
+                },
+                {
+                  "id": "E41",
+                  "text": "whoever controls the XO console controls every host and VM it manages.",
+                  "kind": "official_excerpt",
+                  "locator": "schemas/content-agent-c2/contexts/xen-orchestra.json#/fields/why_it_matters",
+                  "verification": "human_reviewed"
+                },
+                {
+                  "id": "E42",
+                  "text": "the About page of the XO web interface shows the xo-server and xo-web versions.",
+                  "kind": "official_excerpt",
+                  "locator": "schemas/content-agent-c2/contexts/xen-orchestra.json#/fields/check_version",
+                  "verification": "human_reviewed"
+                },
+                {
+                  "id": "E43",
+                  "text": "XO should be reachable only from an internal management network or VPN.",
+                  "kind": "official_excerpt",
+                  "locator": "schemas/content-agent-c2/contexts/xen-orchestra.json#/fields/check_exposure",
+                  "verification": "human_reviewed"
+                }
+              ],
+              "context_provenance": {
+                "policy": "c2-context/2",
+                "key": "xen-orchestra",
+                "record_revision": 1,
+                "repository_path": "schemas/content-agent-c2/v2.3/contexts/xen-orchestra.json",
+                "annotations_sha256": "b04e81288df78a6a857cd43a23131e7d22cb11d9840f6b3993d5a6345fbb22c5",
+                "file_sha256": "21390ac1bb74f0aefda348044c377f2358ab59ee87b3f9098b42304cc37f2003",
+                "content_sha256": "7f89647afa4adafee3059c6e2b5d6899ac57aeda06c4c465baeb80470ae597df",
+                "field_map": {
+                  "E40": "about",
+                  "E41": "why_it_matters",
+                  "E42": "check_version",
+                  "E43": "check_exposure"
+                },
+                "release_id": "c2-context/2@2026-12-12.1",
+                "release_sha256": "6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82"
+              },
+              "source_type": "cyberdat-context"
+            },
+            {
+              "id": "S5",
+              "url": "https://labs.watchtowr.com/synthetic-offline-example/",
+              "publisher": "Synthetic independent research fixture",
+              "title": "Synthetic authentication bypass analysis",
+              "authors": [],
+              "published_at": "2026-12-07T00:00:00Z",
+              "updated_at": null,
+              "content_sha256": "d1ea0ff2a2b10d5d8c27ea2a1a150db81eba0cdbf919a9c309650ed2f97d8ef7",
+              "content_level": "summary",
+              "content_truncated": false,
+              "license_note": "Synthetic fixture; no real CVE claim",
+              "role": "researcher",
+              "vendor_bulletin": null,
+              "fragments": [
+                {
+                  "id": "E198",
+                  "text": "an authentication check can leave a management service open. an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. the sources do not say whether every affected installation has been reached by an attacker. the supplied material describes the weakness and the recommended correction, but it does not provide an account of activity on an individual service. that distinction limits what can be concluded from the advisory alone. a statement about possible access should therefore remain a statement about capability rather than a claim about a particular organisation.",
+                  "locator": "synthetic.document.description",
+                  "kind": "source_claim",
+                  "verification": "source_reported"
+                }
+              ],
+              "origin": {
+                "registry_entry": "watchtowr",
+                "independence_group": "watchtowr",
+                "report_id": "synthetic-independent-analysis",
+                "original_reporting": true,
+                "reviewed": true,
+                "derived_from_report_ids": []
+              },
+              "retrieval_provenance": null
+            }
+          ],
+          "fact_ledger": [
+            {
+              "id": "F1",
+              "kind": "name",
+              "canonical": "known exploited vulnerabilities",
+              "aliases": [
+                "Known Exploited Vulnerabilities"
+              ],
+              "locations": [
+                {
+                  "source_id": "S1",
+                  "pointer": "/sources/0/fragments/0/text",
+                  "start": 25,
+                  "end": 56
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F2",
+              "kind": "cve",
+              "canonical": "CVE-2026-12345",
+              "aliases": [
+                "CVE-2026-12345"
+              ],
+              "locations": [
+                {
+                  "source_id": "S1",
+                  "pointer": "/sources/0/fragments/0/text",
+                  "start": 0,
+                  "end": 14
+                },
+                {
+                  "source_id": "S3",
+                  "pointer": "/sources/2/fragments/0/text",
+                  "start": 0,
+                  "end": 14
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F3",
+              "kind": "name",
+              "canonical": "xen orchestra",
+              "aliases": [
+                "Xen Orchestra"
+              ],
+              "locations": [
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/0/text",
+                  "start": 0,
+                  "end": 13
+                },
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 0,
+                  "end": 13
+                },
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 52,
+                  "end": 65
+                },
+                {
+                  "source_id": "S3",
+                  "pointer": "/sources/2/fragments/0/text",
+                  "start": 23,
+                  "end": 36
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 0,
+                  "end": 13
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 223,
+                  "end": 236
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F4",
+              "kind": "version",
+              "canonical": "6.9.2",
+              "aliases": [
+                "6.9.2"
+              ],
+              "locations": [
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 31,
+                  "end": 36
+                },
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 45,
+                  "end": 50
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F5",
+              "kind": "version",
+              "canonical": "6.10.1",
+              "aliases": [
+                "6.10.1"
+              ],
+              "locations": [
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 83,
+                  "end": 89
+                },
+                {
+                  "source_id": "S2",
+                  "pointer": "/sources/1/fragments/1/text",
+                  "start": 98,
+                  "end": 104
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F6",
+              "kind": "cwe",
+              "canonical": "CWE-287",
+              "aliases": [
+                "CWE-287"
+              ],
+              "locations": [
+                {
+                  "source_id": "S3",
+                  "pointer": "/sources/2/fragments/0/text",
+                  "start": 38,
+                  "end": 45
+                }
+              ],
+              "name_type": null
+            },
+            {
+              "id": "F7",
+              "kind": "name",
+              "canonical": "xen orchestra appliance",
+              "aliases": [
+                "Xen Orchestra Appliance"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 223,
+                  "end": 246
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F8",
+              "kind": "name",
+              "canonical": "citrix hypervisor",
+              "aliases": [
+                "Citrix Hypervisor"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 68,
+                  "end": 85
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F9",
+              "kind": "name",
+              "canonical": "xenserver",
+              "aliases": [
+                "XenServer"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 87,
+                  "end": 96
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F10",
+              "kind": "name",
+              "canonical": "xcp-ng",
+              "aliases": [
+                "XCP-ng"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 57,
+                  "end": 63
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F11",
+              "kind": "name",
+              "canonical": "vates",
+              "aliases": [
+                "Vates"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 118,
+                  "end": 123
+                }
+              ],
+              "name_type": "company"
+            },
+            {
+              "id": "F12",
+              "kind": "name",
+              "canonical": "xoa",
+              "aliases": [
+                "XOA"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 218,
+                  "end": 221
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F13",
+              "kind": "name",
+              "canonical": "xo",
+              "aliases": [
+                "XO"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 15,
+                  "end": 17
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/0/text",
+                  "start": 275,
+                  "end": 277
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/1/text",
+                  "start": 21,
+                  "end": 23
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 22,
+                  "end": 24
+                },
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/3/text",
+                  "start": 0,
+                  "end": 2
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F14",
+              "kind": "name",
+              "canonical": "xo-server",
+              "aliases": [
+                "xo-server"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 49,
+                  "end": 58
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F15",
+              "kind": "name",
+              "canonical": "xo-web",
+              "aliases": [
+                "xo-web"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 63,
+                  "end": 69
+                }
+              ],
+              "name_type": "product"
+            },
+            {
+              "id": "F16",
+              "kind": "name",
+              "canonical": "about",
+              "aliases": [
+                "About"
+              ],
+              "locations": [
+                {
+                  "source_id": "S4",
+                  "pointer": "/sources/3/fragments/2/text",
+                  "start": 4,
+                  "end": 9
+                }
+              ],
+              "name_type": "product"
+            }
+          ],
+          "facts_policy": "c2-facts/8",
+          "caps_revision": "c2-caps/2",
+          "context_revision": "c2-context/2",
+          "scope": {
+            "policy": "c2-evidence-scope/1",
+            "target": {
+              "cve": "CVE-2026-12345",
+              "product": "Xen Orchestra",
+              "vendor": "Vates"
+            },
+            "audit_sha256": "fd1b178f3cd12845205e9f6730b7cf4392c7c1e97c8eb55a2297eaecff7d4f6e"
+          },
+          "reference_links": [],
+          "article_support": {
+            "policy": "c2-article-support/2",
+            "context_key": "xen-orchestra",
+            "allowed_formats": [
+              "news_explained"
+            ],
+            "paragraph_support": [
+              {
+                "source_id": "S1",
+                "fragment_ids": [
+                  "E10"
+                ]
+              },
+              {
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ]
+              }
+            ],
+            "attack_step_support": [
+              {
+                "id": "AT1",
+                "text": "An unauthenticated request reaches the console",
+                "source_id": "S5",
+                "fragment_ids": [
+                  "E198"
+                ]
+              },
+              {
+                "id": "AT2",
+                "text": "The authorization check accepts malformed input",
+                "source_id": "S5",
+                "fragment_ids": [
+                  "E198"
+                ]
+              },
+              {
+                "id": "AT3",
+                "text": "The accepted request gives control of managed hosts.",
+                "source_id": "S5",
+                "fragment_ids": [
+                  "E198"
+                ]
+              }
+            ],
+            "affected_rows": [
+              {
+                "id": "AR1",
+                "component": "Xen Orchestra (stable)",
+                "vulnerable": "before 6.9.2",
+                "fixed": "6.9.2",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ]
+              },
+              {
+                "id": "AR2",
+                "component": "Xen Orchestra (latest)",
+                "vulnerable": "before 6.10.1",
+                "fixed": "6.10.1",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E21"
+                ]
+              }
+            ],
+            "how_to_check_support": [
+              {
+                "id": "HC1",
+                "text": "Read the product interface.",
+                "source_id": "S4",
+                "fragment_ids": [
+                  "E42"
+                ]
+              },
+              {
+                "id": "HC2",
+                "text": "Compare the installed release.",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E22"
+                ]
+              }
+            ],
+            "action_support": [
+              {
+                "id": "AC1",
+                "text": "Apply the fixed release.",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E22"
+                ]
+              },
+              {
+                "id": "AC2",
+                "text": "Restrict console access.",
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E22"
+                ]
+              }
+            ],
+            "cloud_action_state": "not_cloud",
+            "allowed_cover_hints": [
+              "exploited",
+              "versions",
+              "web",
+              "logs",
+              "cvss"
+            ],
+            "omissions": [
+              {
+                "id": "U1",
+                "topic": "affected deployment count",
+                "sources_reviewed": [
+                  "S1",
+                  "S2",
+                  "S3"
+                ]
+              }
+            ],
+            "why_support": [
+              {
+                "source_id": "S2",
+                "fragment_ids": [
+                  "E20"
+                ],
+                "id": "W1"
+              }
+            ]
+          },
+          "topic": {
+            "kind": "cve",
+            "primary_cve": "CVE-2026-12345",
+            "product": "Xen Orchestra",
+            "vendor_id": "vates",
+            "subject_key": "synthetic-explained"
+          },
+          "context_release_id": "c2-context/2@2026-12-12.1",
+          "context_release_sha256": "6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82",
+          "cwes": [
+            "CWE-287"
+          ],
+          "admission": {
+            "decision": "article",
+            "reasons": [
+              "SUPPORTED_STORY"
+            ],
+            "independent_groups": [
+              "us-cisa",
+              "vates",
+              "watchtowr"
+            ]
+          },
+          "story_support": {
+            "policy_release": "c2-story-20261214.1",
+            "product": "Xen Orchestra",
+            "attack_types": [
+              "auth_bypass"
+            ],
+            "facts": {
+              "cve": "CVE-2026-12345",
+              "kev_date": null,
+              "cvss": null,
+              "affected_table": [
+                {
+                  "component": "Xen Orchestra (stable)",
+                  "vulnerable": "before 6.9.2",
+                  "fixed": "6.9.2"
+                },
+                {
+                  "component": "Xen Orchestra (latest)",
+                  "vulnerable": "before 6.10.1",
+                  "fixed": "6.10.1"
+                }
+              ],
+              "cwe": [
+                "CWE-287"
+              ]
+            },
+            "fact_origins": {
+              "cve": [
+                {
+                  "source_id": "S1",
+                  "fragment_ids": [
+                    "E10"
+                  ]
+                },
+                {
+                  "source_id": "S3",
+                  "fragment_ids": [
+                    "E30"
+                  ]
+                }
+              ],
+              "kev_date": [],
+              "cvss": [],
+              "affected_table": [
+                {
+                  "source_id": "S2",
+                  "fragment_ids": [
+                    "E21"
+                  ]
+                },
+                {
+                  "source_id": "S2",
+                  "fragment_ids": [
+                    "E21"
+                  ]
+                }
+              ],
+              "cwe": [
+                {
+                  "source_id": "S3",
+                  "fragment_ids": [
+                    "E30"
+                  ]
+                }
+              ]
+            },
+            "approved_terms": [],
+            "entity_names": [
+              "Known Exploited Vulnerabilities",
+              "Xen Orchestra",
+              "Xen Orchestra Appliance",
+              "Citrix Hypervisor",
+              "XenServer",
+              "XCP-ng",
+              "Vates",
+              "XOA",
+              "XO",
+              "xo-server",
+              "xo-web",
+              "About"
+            ],
+            "admission": {
+              "decision": "article",
+              "reasons": [
+                "SUPPORTED_STORY"
+              ],
+              "independent_groups": [
+                "us-cisa",
+                "vates",
+                "watchtowr"
+              ]
+            }
+          }
+        },
+        "generation": {
+          "allowed_models": [
+            {
+              "digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "name": "gemma4:31b",
+              "priority": 1
+            },
+            {
+              "digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+              "name": "qwen3.8:27b",
+              "priority": 2
+            }
+          ],
+          "call_timeout_seconds": 90,
+          "max_calls": 8,
+          "parameters": {
+            "max_output_tokens": 2048,
+            "num_ctx": 16384,
+            "temperature": 0.3
+          },
+          "stages": [
+            "plan",
+            "draft",
+            "verify"
+          ],
+          "total_generation_seconds": 840
+        },
+        "job_id": 1,
+        "revision": 1
+      },
+      "input_sha256": "260949f3271b85990f125b00d43744cd859f39987cbd475cc899f51615263c80",
+      "lease": {
+        "attempt": 1,
+        "attempt_deadline": "2026-12-07T15:15:00Z",
+        "expires_at": "2026-12-07T15:03:00Z",
+        "heartbeat_seconds": 45,
+        "issued_at": "2026-12-07T15:00:00Z",
+        "lease_id": "00000000-0000-4000-8000-000000000003",
+        "lease_token": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "protocol": "2.4",
+      "schema": "cyberdat-content-job/2.4"
+    },
+    "protocol": "2.4",
+    "request_id": "00000000-0000-4000-8000-000000000101",
+    "schema": "cyberdat-content-claim-response/2.4"
+  },
+  "complete": {
+    "identity": {
+      "attempt": 1,
+      "input_sha256": "260949f3271b85990f125b00d43744cd859f39987cbd475cc899f51615263c80",
+      "job_id": 1,
+      "lease_id": "00000000-0000-4000-8000-000000000003",
+      "lease_token": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "protocol": "2.4",
+    "request_id": "00000000-0000-4000-8000-000000000103",
+    "result": {
+      "document": {
+        "schema": "cyberdat-content-document/5",
+        "format": "news_story",
+        "hook": "an authentication check can leave a management service open [1]",
+        "what_it_is": [
+          {
+            "kind": "explainer",
+            "text": "a management console is a place where people control a service through a shared interface. the interface sits between an operator and the functions the operator is allowed to use. authentication helps the service decide who is making a request. authorization decides which actions that identity can take. keeping those decisions separate helps explain why reaching a login page is not the same as having permission to manage the service behind it."
+          },
+          {
+            "kind": "explainer",
+            "text": "a management console is a place where people control a service through a shared interface. the interface sits between an operator and the functions the operator is allowed to use. authentication helps the service decide who is making a request. authorization decides which actions that identity can take. keeping those decisions separate helps explain why reaching a login page is not the same as having permission to manage the service behind it."
+          }
+        ],
+        "what_happened": [
+          {
+            "kind": "fact",
+            "text": "an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. [1]"
+          },
+          {
+            "kind": "fact",
+            "text": "an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. [1]"
+          }
+        ],
+        "how_attack_works": [
+          {
+            "kind": "fact",
+            "text": "an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. [3]"
+          }
+        ],
+        "what_this_means": {
+          "kind": "scenario",
+          "attack_type": "auth_bypass",
+          "consequence_ids": [
+            "access_protected_functions"
+          ],
+          "text": "Imagine you are responsible for keeping the affected service available to the people who depend on it. A weakness can change what an attacker could reach through that service. An attacker could reach functions that normally require authentication. This is a possible consequence of the attack type, rather than a report that it has happened to a particular organisation. The scope could depend on how the service is configured and which permissions it holds. The supplied sources may leave parts of that scope uncertain. A concrete decision should therefore start with the supplied facts and the documented action, rather than treating this illustration as evidence of an incident."
+        },
+        "what_to_do": [
+          {
+            "kind": "fact",
+            "text": "the advisory recommends applying the documented update to the affected service. the update repairs the authentication check described in the advisory. administrators should use the release information supplied with that advisory to identify the applicable update. a successful installation is different from a review of what happened before the update was applied. the advisory describes the correction but does not establish whether an individual installation has already received an unwanted request. [2]"
+          }
+        ],
+        "unknowns": [
+          {
+            "kind": "fact",
+            "text": "the sources do not say whether every affected installation has been reached by an attacker. the supplied material describes the weakness and the recommended correction, but it does not provide an account of activity on an individual service. that distinction limits what can be concluded from the advisory alone. a statement regarding possible access should therefore remain a statement regarding capability rather than a claim regarding a particular organisation. [1]"
+          }
+        ],
+        "sources": [
+          {
+            "number": 1,
+            "source_id": "S3",
+            "fragment_ids": [
+              "E199"
+            ]
+          },
+          {
+            "number": 2,
+            "source_id": "S2",
+            "fragment_ids": [
+              "E200"
+            ]
+          },
+          {
+            "number": 3,
+            "source_id": "S5",
+            "fragment_ids": [
+              "E198"
+            ]
+          }
+        ],
+        "attributions": [
+          {
+            "field": "/hook",
+            "claim": "vulnerability_description",
+            "source_id": "S3",
+            "fragment_ids": [
+              "E199"
+            ],
+            "marker": 1,
+            "support_id": null
+          },
+          {
+            "field": "/what_happened/0/text",
+            "claim": "vulnerability_description",
+            "source_id": "S3",
+            "fragment_ids": [
+              "E199"
+            ],
+            "marker": 1,
+            "support_id": null
+          },
+          {
+            "field": "/what_happened/1/text",
+            "claim": "vulnerability_description",
+            "source_id": "S3",
+            "fragment_ids": [
+              "E199"
+            ],
+            "marker": 1,
+            "support_id": null
+          },
+          {
+            "field": "/how_attack_works/0/text",
+            "claim": "attack_mechanism",
+            "source_id": "S5",
+            "fragment_ids": [
+              "E198"
+            ],
+            "marker": 3,
+            "support_id": null
+          },
+          {
+            "field": "/what_to_do/0/text",
+            "claim": "fix",
+            "source_id": "S2",
+            "fragment_ids": [
+              "E200"
+            ],
+            "marker": 2,
+            "support_id": null
+          },
+          {
+            "field": "/unknowns/0/text",
+            "claim": "source_limit",
+            "source_id": "S3",
+            "fragment_ids": [
+              "E199"
+            ],
+            "marker": 1,
+            "support_id": "U1"
+          }
+        ],
+        "fact_bindings": [],
+        "cover": {
+          "hook": "a management service under pressure",
+          "scene_lines": [
+            "a quiet management console"
+          ],
+          "template_hint": "web"
+        }
+      },
+      "evidence_sha256": "c9f50aa5f164ac0dcf7da8d4ad6258d64179e401ad03ef70bb369307067170f3",
+      "input_sha256": "260949f3271b85990f125b00d43744cd859f39987cbd475cc899f51615263c80",
+      "local_checks": {
+        "article_structure_valid": true,
+        "citations_valid": true,
+        "context_scope_valid": true,
+        "credentials_absent": true,
+        "facts_valid": true,
+        "input_hash_match": true,
+        "no_active_content": true,
+        "policy": "c2-facts/8",
+        "schema_valid": true,
+        "style_policy": "c2-style/2",
+        "style_valid": true,
+        "violations": []
+      },
+      "provenance": {
+        "calls": [
+          {
+            "duration_ms": 15000,
+            "index": 1,
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "outcome": "ok",
+            "parameters": {
+              "max_output_tokens": 2048,
+              "num_ctx": 16384,
+              "temperature": 0.3
+            },
+            "stage": "plan",
+            "tokens": {
+              "input": 120,
+              "output": 80,
+              "unavailable_reason": null
+            },
+            "role": "plan"
+          },
+          {
+            "duration_ms": 15000,
+            "index": 2,
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "outcome": "ok",
+            "parameters": {
+              "max_output_tokens": 2048,
+              "num_ctx": 16384,
+              "temperature": 0.3
+            },
+            "stage": "draft",
+            "tokens": {
+              "input": 120,
+              "output": 80,
+              "unavailable_reason": null
+            },
+            "role": "draft"
+          },
+          {
+            "duration_ms": 15000,
+            "index": 3,
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "outcome": "ok",
+            "parameters": {
+              "max_output_tokens": 2048,
+              "num_ctx": 16384,
+              "temperature": 0.3
+            },
+            "stage": "verify",
+            "tokens": {
+              "input": 120,
+              "output": 80,
+              "unavailable_reason": null
+            },
+            "role": "verify"
+          }
+        ],
+        "completed_at": "2026-12-07T15:00:45Z",
+        "duration_ms": 45000,
+        "fallback_reason": null,
+        "model": "gemma4:31b",
+        "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+        "ollama_version": "synthetic",
+        "parameters": {
+          "max_output_tokens": 2048,
+          "num_ctx": 16384,
+          "temperature": 0.3
+        },
+        "prompt_template_revision": "c2-prompts/3",
+        "started_at": "2026-12-07T15:00:00Z",
+        "tokens": {
+          "input": 360,
+          "output": 240,
+          "unavailable_reason": null
+        },
+        "worker_version": "synthetic-2.0"
+      },
+      "schema": "cyberdat-content-result/2.4"
+    },
+    "schema": "cyberdat-content-complete-request/2.4",
+    "submission_id": "00000000-0000-4000-8000-000000000005"
+  },
+  "complete_response": {
+    "idempotent": false,
+    "job_id": 1,
+    "protocol": "2.4",
+    "request_id": "00000000-0000-4000-8000-000000000103",
+    "result_sha256": "532195955899b65febbe0df9daef90727a73aa7080dfb089f3f182c76c027cb8",
+    "schema": "cyberdat-content-complete-response/2.4",
+    "server_checks": {
+      "credentials_absent": true,
+      "facts_valid": true,
+      "input_hash_match": true,
+      "no_active_content": true,
+      "policy": "c2-facts/8",
+      "schema_valid": true,
+      "violations": []
+    },
+    "state": "draft_ready",
+    "submission_id": "00000000-0000-4000-8000-000000000005",
+    "version": 1
+  },
+  "description": "Synthetic story profile cycle; no generation, live evidence or publication.",
+  "hashes": {
+    "result_sha256": "532195955899b65febbe0df9daef90727a73aa7080dfb089f3f182c76c027cb8",
+    "input_sha256": "260949f3271b85990f125b00d43744cd859f39987cbd475cc899f51615263c80"
+  },
+  "heartbeat": {
+    "identity": {
+      "attempt": 1,
+      "input_sha256": "260949f3271b85990f125b00d43744cd859f39987cbd475cc899f51615263c80",
+      "job_id": 1,
+      "lease_id": "00000000-0000-4000-8000-000000000003",
+      "lease_token": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "phase": "draft",
+    "protocol": "2.4",
+    "request_id": "00000000-0000-4000-8000-000000000102",
+    "schema": "cyberdat-content-heartbeat-request/2.4"
+  },
+  "heartbeat_response": {
+    "attempt_deadline": "2026-12-07T15:15:00Z",
+    "control": {
+      "mode": "running",
+      "poll_after_seconds": 45,
+      "stop_after_current": false
+    },
+    "expires_at": "2026-12-07T15:03:45Z",
+    "lease_id": "00000000-0000-4000-8000-000000000003",
+    "protocol": "2.4",
+    "request_id": "00000000-0000-4000-8000-000000000102",
+    "schema": "cyberdat-content-heartbeat-response/2.4"
+  },
+  "status": {
+    "capabilities": {
+      "context_revisions": [
+        "c2-context/2"
+      ],
+      "document_revisions": [
+        "5"
+      ],
+      "facts_policies": [
+        "c2-facts/8"
+      ],
+      "illustrations_policies": [
+        "c2-illustrations/1"
+      ],
+      "models": [
+        "gemma4:31b",
+        "qwen3.8:27b"
+      ],
+      "protocols": [
+        "2.4"
+      ]
+    },
+    "current_job_id": null,
+    "protocol": "2.4",
+    "request_id": "00000000-0000-4000-8000-000000000100",
+    "schema": "cyberdat-content-status-request/2.4",
+    "worker_version": "synthetic-2.0"
+  },
+  "status_response": {
+    "caps_revision": "c2-caps/2",
+    "context_release_id": "c2-context/2@2026-12-12.1",
+    "context_release_sha256": "6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82",
+    "context_revision": "c2-context/2",
+    "control": {
+      "mode": "running",
+      "poll_after_seconds": 45,
+      "stop_after_current": false
+    },
+    "current_lease": null,
+    "document_revision": "5",
+    "facts_policy": "c2-facts/8",
+    "illustrations_policy": "c2-illustrations/1",
+    "key_expires_at": "2027-02-26T15:00:00Z",
+    "protocol": "2.4",
+    "request_id": "00000000-0000-4000-8000-000000000100",
+    "schema": "cyberdat-content-status-response/2.4",
+    "server_time": "2026-12-07T15:00:00Z",
+    "supported_protocols": [
+      "2.4"
+    ],
+    "worker_last_seen": "2026-12-07T15:00:00Z"
+  }
+}

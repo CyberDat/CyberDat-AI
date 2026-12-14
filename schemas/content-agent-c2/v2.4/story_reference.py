@@ -1,0 +1,165 @@
+"""Normative c2-facts/8 story predicates. No network, model or mutable globals."""
+import json,pathlib,re,unicodedata
+ROOT=pathlib.Path(__file__).resolve().parent
+P=json.loads((ROOT/'story-policy.json').read_text());C=json.loads((ROOT/'attack-consequences.json').read_text())
+def norm(t):return unicodedata.normalize('NFC',t).casefold()
+def scenario(kind,ids):
+ if kind not in C['types'] or not ids or len(ids)!=len(set(ids)) or any(x not in C['types'][kind] for x in ids):raise ValueError('SCENARIO_CONSEQUENCE_DENIED')
+ return ' '.join([C['scenario_opening']]+['An attacker could '+C['types'][kind][x]+'.' for x in ids]+[C['scenario_bridge'],C['scenario_ending']])
+def words(text):return re.findall(r"\b[^\W\d_]+(?:['’-][^\W\d_]+)*\b",text,re.UNICODE)
+def prose(text,kind,product,terms=(),entities=()):
+ text=unicodedata.normalize('NFC',text)
+ if re.search(r'<\s*[a-zA-Z!/]|javascript:|\]\(',text):return 'FIELD_TEXT_INVALID'
+ if re.search(r'\bimagin(?:e|ed|ing)\b',text,re.I) and kind!='scenario':return 'STYLE_HYPOTHETICAL'
+ if re.search(r'(?<!\w)(?:v(?:ersion)?\s*)?\d+(?:\.\d+)+(?!\w)',text,re.I):return 'VERSION_IN_PROSE'
+ masked=re.sub(r'\[[1-9][0-9]?\]',' ',text);masked=re.sub(r'\{\{(?:'+ '|'.join(P['placeholder_fields'])+r')\}\}',' ',masked)
+ if '{{' in masked or '}}' in masked:return 'FACT_NOT_IN_EVIDENCE'
+ if re.search(r'\d',masked):return 'NUMERIC_IN_PROSE'
+ if kind=='explainer':
+  if re.search(r'\bcritical\b',text,re.I):return 'EXPLAINER_FACT'
+  if re.search(r'\[[0-9]+\]|\{\{',text):return 'EXPLAINER_FACT'
+  masked=re.sub(r'(?<!\w)'+re.escape(product)+r'(?!\w)',' ',text,flags=re.I)
+  if re.search(r'\b(?:CVE|CWE)-',masked,re.I):return 'EXPLAINER_FACT'
+  if any(re.search(r'(?<!\w)'+re.escape(e)+r'(?!\w)',norm(masked)) for e in map(norm,entities)):return 'EXPLAINER_FACT'
+ return 'PASS'
+def warning(w,field,text,terms,entities):
+ word=w.get('word','');return ('PASS' if w.get('field')==field and w.get('rule')=='UNKNOWN_NAME' and w.get('level') in ['warn','known'] and 0<len(word)<=80 and re.fullmatch(r'[^\W\d_]+',word,re.UNICODE) and norm(word) in set(map(norm,terms)) and norm(word) not in set(map(norm,entities)) and re.search(r'(?<!\w)'+re.escape(word)+r'(?!\w)',text) else 'WARNING_DENIED')
+def citation(text,fragments,claim,role,cvss=None):
+ roles=json.loads((ROOT/'attribution-roles.json').read_text())['claims']
+ if role not in roles.get(claim,[]):return 'ATTRIBUTION_ROLE'
+ joined=norm(' '.join(fragments));t=norm(re.sub(r'\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}',' ',text))
+ if re.search(r'\bcritical\b',t) and not (role=='nvd' and cvss is not None and float(cvss)>=9):return 'CITATION_UNSUPPORTED'
+ anchors=P['claim_anchors'].get(claim,[])
+ if anchors and not any(a in joined for a in anchors):return 'CITATION_UNSUPPORTED'
+ stop=set(P['stop_words']);a=set(norm(x) for x in words(t) if norm(x) not in stop);b=set(norm(x) for x in words(joined))
+ if a and len(a&b)*2<len(a):return 'CITATION_UNSUPPORTED'
+ for sentence in re.split(r'[.!?]\s*',t):
+  terms=set(norm(x) for x in words(sentence) if norm(x) not in stop)
+  if not terms:continue
+  matches=[z for z in re.split(r'[.!?]\s*',joined) if len(terms&set(words(z)))*2>=len(terms)]
+  polarity=lambda z:bool(re.search(r'\b(?:not|never|no)\b',z))
+  if not any(polarity(z)==polarity(sentence) for z in matches):return 'CITATION_UNSUPPORTED'
+ return 'PASS'
+def admission(groups,happened,attack,action):
+ reasons=[]
+ if len(set(groups))<2:reasons.append('INSUFFICIENT_INDEPENDENT_SOURCES')
+ for ok,code in [(happened,'NO_WHAT_HAPPENED'),(attack,'NO_ATTACK_MECHANISM'),(action,'NO_DOCUMENTED_ACTION')]:
+  if not ok:reasons.append(code)
+ return {'decision':'card' if reasons else 'article','reasons':reasons or ['SUPPORTED_STORY'],'independent_groups':list(dict.fromkeys(groups))}
+def source_url(url,approved_entries):
+ from urllib.parse import urlsplit
+ entries=json.loads((ROOT/'source-domains.json').read_text())['entries']
+ try:
+  p=urlsplit(url);port=p.port
+ except ValueError:return 'SOURCE_URL_DENIED'
+ hosts={host for e in entries if e['id'] in approved_entries for host in e['hosts']}
+ if p.scheme!='https' or p.hostname not in hosts or p.netloc.split(':')[0]!=p.hostname or port not in [None,443] or p.username is not None or p.password is not None or p.query or p.fragment or re.search(r'[\x00-\x20\\]|%2[ef]|%5c|(?:^|/)\.\.(?:/|$)',url,re.I):return 'SOURCE_URL_DENIED'
+ matches=[e for e in entries if e['id'] in approved_entries and p.hostname in e['hosts'] and any((p.path or '/').startswith(prefix) for prefix in e['path_prefixes'])]
+ return 'PASS' if len(matches)==1 else 'SOURCE_PATH_DENIED'
+
+def evaluate(v):
+ k=v['kind']
+ if k=='source_url':return source_url(**v['args'])
+ if k=='prose':return prose(**v['args'])
+ if k=='scenario':
+  try:
+   t=scenario(v['args']['attack_type'],v['args']['consequence_ids'])
+   if 'text' in v['args'] and v['args']['text']!=t:return 'SCENARIO_TEXT_UNSUPPORTED'
+   return 'PASS' if 80<=len(words(t))<=150 else 'SCENARIO_LENGTH'
+  except ValueError as e:return str(e)
+ if k=='citation':return citation(**v['args'])
+ if k=='warning':return warning(**v['args'])
+ if k=='admission':return admission(**v['args'])['decision']
+ if k=='repair':return 'PASS' if 0<=v['args']['count']<=2 else 'REPAIR_LIMIT'
+ raise ValueError('unknown vector kind')
+def validate_document(result,input):
+ """Independent article validator; historic fact scanner supplies only Unicode atom scanning."""
+ import sys,importlib.util
+ root=ROOT.parents[2];argv=sys.argv;sys.argv=['reference_facts5.py',str(root)]
+ spec=importlib.util.spec_from_file_location('story_atoms',root/'tests/content-c2-contract-v3/reference_facts5.py');atoms=importlib.util.module_from_spec(spec);spec.loader.exec_module(atoms);sys.argv=argv
+ doc=result['document'];snap=input['evidence_snapshot'];support=snap['story_support'];sources={s['id']:s for s in snap['sources']};numbers={};fields={'/hook':{'kind':'fact','text':doc['hook']}}
+ for section in P['sections']:
+  if section=='what_this_means':fields['/'+section+'/text']=doc[section]
+  else:
+   for i,p in enumerate(doc[section]):fields[f'/{section}/{i}/text']=p
+ fields['/cover/hook']={'kind':'explainer','text':doc['cover']['hook']}
+ for i,t in enumerate(doc['cover']['scene_lines']):fields[f'/cover/scene_lines/{i}']={'kind':'explainer','text':t}
+ def need(ok,code):
+  if not ok:raise ValueError(code)
+ need(support['admission']['decision']=='article','ARTICLE_EVIDENCE_INSUFFICIENT')
+ for i,s in enumerate(doc['sources']):
+  need(s['number']==i+1 and s['number'] not in numbers and s['source_id'] in sources,'CITATION_NUMBERING');numbers[s['number']]=s;need(not set(s['fragment_ids'])-{f['id'] for f in sources[s['source_id']]['fragments']},'CITATION_UNKNOWN')
+ terms=P['common_terms']+support['approved_terms'];entities=support['entity_names'];warnings=result.get('warnings',[])
+ for w in warnings:need(w['field'] in fields and warning(w,w['field'],fields[w['field']]['text'],terms,entities)=='PASS','WARNING_DENIED')
+ total=0
+ for field,v in fields.items():
+  t=v['text'];total+=0 if field.startswith('/cover/') else len(words(t));need(prose(t,v['kind'],support['product'],terms,entities)=='PASS',prose(t,v['kind'],support['product'],terms,entities))
+  if v['kind']=='scenario':
+   s=doc['what_this_means'];need(s['attack_type'] in support['attack_types'],'SCENARIO_CONSEQUENCE_DENIED');need(scenario(s['attack_type'],s['consequence_ids'])==t,'SCENARIO_TEXT_UNSUPPORTED');need(80<=len(words(t))<=150,'SCENARIO_LENGTH');continue
+  attrs=[a for a in doc['attributions'] if a['field']==field];masked=t
+  for w in warnings:
+   if w['field']==field:masked=re.sub(r'(?<!\w)'+re.escape(w['word'])+r'(?!\w)',lambda m:' '*len(m[0]),masked)
+  if v['kind']=='explainer':
+   masked=re.sub(r'(?<!\w)'+re.escape(support['product'])+r'(?!\w)',lambda m:' '*len(m[0]),masked,flags=re.I);need(not attrs,'EXPLAINER_FACT')
+   try:spans=atoms.text_check(masked,[])
+   except atoms.Rejected as e:raise ValueError(e.code)
+   need(not spans,'EXPLAINER_FACT');continue
+  for slot in re.findall(r'\{\{([a-z_]+)\}\}',t):
+   need(support['facts'].get(slot) not in [None,[], ''],'FACT_NOT_IN_EVIDENCE');need(any(a['source_id']==o['source_id'] and not set(o['fragment_ids'])-set(a['fragment_ids']) and sources[o['source_id']]['role'] in P['placeholder_fields'][slot] and a['claim'] in P['placeholder_claims'][slot] for o in support['fact_origins'][slot] for a in attrs),'UNBOUND_FACT')
+  markers=[int(n) for n in re.findall(r'\[([1-9][0-9]?)\]',t)];need(markers and attrs,'ATTRIBUTION_MISSING')
+  for n in markers:need(n in numbers and any(a['marker']==n for a in attrs),'CITATION_UNBOUND')
+  if field.startswith('/what_to_do/'):
+   for a in attrs:need(a['claim'] in ['fix','workaround'],'ATTRIBUTION_ROLE')
+  if field.startswith('/unknowns/'):
+   need(re.search(r'^(?:the )?sources do not say\b',t,re.I),'STYLE_UNKNOWN_WORLD_ASSERTION')
+   for a in attrs:
+    need(a['claim']=='source_limit','ATTRIBUTION_ROLE');need(any(u['id']==a['support_id'] and a['source_id'] in u['sources_reviewed'] for u in snap['article_support']['omissions']),'SUPPORT_UNKNOWN')
+  if field.startswith('/how_attack_works/'):need(any(a['claim']=='attack_mechanism' for a in attrs),'ATTRIBUTION_MISSING')
+  for a in attrs:
+   src=sources.get(a['source_id']);selected=numbers.get(a['marker']);need(src and selected and selected['source_id']==a['source_id'] and not set(a['fragment_ids'])-set(selected['fragment_ids']),'CITATION_UNKNOWN');fragments=[f['text'] for f in src['fragments'] if f['id'] in a['fragment_ids']];code=citation(t,fragments,a['claim'],src['role'],support['facts']['cvss']);need(code=='PASS',code)
+  masked=re.sub(r'\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}',lambda m:' '*len(m[0]),masked)
+  try:spans=atoms.text_check(masked,snap['fact_ledger'])
+  except atoms.Rejected as e:raise ValueError(e.code)
+  bindings=[b for b in doc['fact_bindings'] if b['field']==field];need(len(spans)==len(bindings),'UNBOUND_FACT')
+  mapping=atoms.comparison(atoms.list_comparison_source(masked))[1];expected=[(mapping[a][0],mapping[b-1][1],fid) for a,b,_,fid in spans];actual=[(b['start'],b['end'],b['fact_id']) for b in bindings];need(sorted(actual)==sorted(expected),'UNBOUND_FACT')
+ need(600<=total<=900,'STORY_LENGTH');return 'PASS'
+
+def provenance(p,g):
+ def need(ok,code='INVALID_PROVENANCE'):
+  if not ok:raise ValueError(code)
+ calls=p['calls'];repairs=[c for c in calls if c['stage']=='repair'];need(len(repairs)<=2,'REPAIR_LIMIT');base=[];seen=False;models={m['name']:m for m in g['allowed_models']};duration=0;ti=0;to=0;known=True
+ for i,c in enumerate(calls):
+  need(c['index']==i+1 and c['role']==c['stage']);need(c['model'] in models and c['model_digest']==models[c['model']]['digest'] and c['parameters']==g['parameters']);duration+=c['duration_ms']
+  if c['tokens']['input'] is None:known=False
+  else:need(c['tokens']['input']<=g['parameters']['num_ctx'] and c['tokens']['output']<=g['parameters']['max_output_tokens']);ti+=c['tokens']['input'];to+=c['tokens']['output']
+  if c['stage']=='repair':
+   seen=True;need(c['model']==p['model'] and c['model_digest']==p['model_digest'] and (i<len(calls)-1 or c['outcome']=='ok'))
+  else:need(not seen);base.append(c)
+ need(duration<=p['duration_ms']+1000)
+ need(p['tokens']=={'input':ti,'output':to,'unavailable_reason':None} if known else p['tokens']=={'input':None,'output':None,'unavailable_reason':'not_reported'})
+ need(len(base)>=3)
+ for i,stage in enumerate(['plan','draft','verify']):need(base[-3+i]['stage']==stage and base[-3+i]['outcome']=='ok' and base[-3+i]['model']==p['model'])
+ primary=g['allowed_models'][0]['name'];backup=g['allowed_models'][1]['name']
+ if p['model']==primary:need(len(base)==3 and p['fallback_reason'] is None)
+ else:
+  need(p['model']==backup and 3<len(base)<=6 and p['fallback_reason'] is not None);prior=base[:-3]
+  for i,c in enumerate(prior):need(c['model']==primary and c['stage']==['plan','draft','verify'][i] and (i==len(prior)-1 or c['outcome']=='ok'))
+  need(prior[-1]['outcome']=={'primary_unavailable':'unavailable','primary_timeout':'timeout','primary_invalid_json':'invalid_json'}.get(p['fallback_reason']))
+ return 'PASS'
+
+def materialize(case):
+ import copy
+ x=copy.deepcopy(json.loads((ROOT/'example.story.json').read_text()))
+ for patch in case.get('patches',[]):
+  parts=[v.replace('~1','/').replace('~0','~') for v in patch['path'].split('/')[1:]];target=x
+  for part in parts[:-1]:target=target[int(part)] if isinstance(target,list) else target[part]
+  key=int(parts[-1]) if isinstance(target,list) else parts[-1]
+  if patch.get('remove'):del target[key]
+  else:target[key]=copy.deepcopy(patch['value'])
+ return dict(case,**x)
+
+if __name__=='__main__':
+ import sys
+ for line in sys.stdin:
+  try:print(json.dumps({'verdict':evaluate(json.loads(line))}))
+  except Exception:print(json.dumps({'verdict':'INVALID_SCHEMA'}))

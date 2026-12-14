@@ -1,0 +1,227 @@
+{
+  "release": "c2-story-20261214.1",
+  "protocol": "2.4",
+  "document": "cyberdat-content-document/5",
+  "facts": "c2-facts/8",
+  "context": "c2-context/2",
+  "sections": [
+    "what_it_is",
+    "what_happened",
+    "how_attack_works",
+    "what_this_means",
+    "what_to_do",
+    "unknowns"
+  ],
+  "word_count": [
+    600,
+    900
+  ],
+  "scenario_words": [
+    80,
+    150
+  ],
+  "repair_calls": 2,
+  "max_warnings": 20,
+  "placeholder_fields": {
+    "cve": [
+      "cisa_kev",
+      "nvd",
+      "vendor_advisory",
+      "cert_advisory",
+      "researcher"
+    ],
+    "kev_date": [
+      "cisa_kev"
+    ],
+    "cvss": [
+      "nvd"
+    ],
+    "affected_table": [
+      "vendor_advisory"
+    ],
+    "cwe": [
+      "cisa_kev",
+      "nvd"
+    ]
+  },
+  "protected_claims": {
+    "critical": {
+      "claim": "severity",
+      "roles": [
+        "nvd"
+      ],
+      "minimum_cvss": "9.0"
+    },
+    "actively exploited": {
+      "claim": "exploitation",
+      "roles": [
+        "cisa_kev",
+        "vendor_advisory",
+        "cert_advisory"
+      ]
+    }
+  },
+  "stop_words": [
+    "a",
+    "an",
+    "the",
+    "is",
+    "are",
+    "was",
+    "were",
+    "be",
+    "been",
+    "being",
+    "to",
+    "of",
+    "and",
+    "or",
+    "in",
+    "on",
+    "at",
+    "for",
+    "from",
+    "with",
+    "that",
+    "this",
+    "it",
+    "its",
+    "as",
+    "can",
+    "could",
+    "may",
+    "must",
+    "should",
+    "will",
+    "would",
+    "by",
+    "not",
+    "no",
+    "you",
+    "your",
+    "they",
+    "their",
+    "we",
+    "our",
+    "sources",
+    "say"
+  ],
+  "claim_anchors": {
+    "exploitation": [
+      "exploit",
+      "catalog",
+      "attack"
+    ],
+    "fix": [
+      "fix",
+      "patch",
+      "update",
+      "upgrade",
+      "install"
+    ],
+    "affected_versions": [
+      "affect",
+      "vulnerab",
+      "version"
+    ],
+    "vulnerability_description": [
+      "vulnerab",
+      "issue",
+      "bypass",
+      "control",
+      "execute",
+      "expose",
+      "access"
+    ],
+    "attack_mechanism": [
+      "bypass",
+      "installer",
+      "request",
+      "execute",
+      "session",
+      "authentication",
+      "access",
+      "control"
+    ],
+    "impact": [
+      "control",
+      "access",
+      "execute",
+      "expose",
+      "disrupt",
+      "takeover",
+      "take over",
+      "compromise"
+    ],
+    "source_limit": [
+      "not stated",
+      "not say",
+      "unknown",
+      "not provided"
+    ]
+  },
+  "common_terms": [
+    "Authentication",
+    "Authorization",
+    "Administrator",
+    "Installation",
+    "Configuration",
+    "Session",
+    "Console",
+    "Installer",
+    "Credential",
+    "Credentials",
+    "Endpoint",
+    "Token",
+    "Tokens",
+    "Patch",
+    "Patching",
+    "Privilege",
+    "Privileges",
+    "Exposure",
+    "Exploit",
+    "Exploitation",
+    "Takeover",
+    "Mitigation",
+    "Isolation",
+    "Segmentation",
+    "Monitoring",
+    "Logging",
+    "Backup",
+    "Recovery",
+    "Rollback",
+    "Validation",
+    "Encryption",
+    "Certificate",
+    "Certificates",
+    "Firewall",
+    "Database",
+    "Browser",
+    "Server",
+    "Client"
+  ],
+  "warning_rule": "approved_common_terms_only",
+  "approval_roles": [
+    "manage_options",
+    "edit_posts"
+  ],
+  "independence_minimum": 2,
+  "placeholder_claims": {
+    "cve": [
+      "cve_identity"
+    ],
+    "kev_date": [
+      "exploitation"
+    ],
+    "cvss": [
+      "severity"
+    ],
+    "affected_table": [
+      "affected_versions",
+      "fix"
+    ],
+    "cwe": [
+      "cwe_identity"
+    ]
+  }
+}
