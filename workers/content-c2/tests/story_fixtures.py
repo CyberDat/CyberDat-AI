@@ -1,5 +1,5 @@
 """Protocol 2.4 offline inputs from reviewed 2.3 jobs, built the way the VPS freeze does it (CDCA_C2_Story_Input::build,
-VPS 9eee5ab): snapshot schema 2.4, c2-facts/8, origins kept, retrieval_provenance null, vendor bulletins on
+VPS 9eee5ab): snapshot schema 2.4, c2-facts/9, origins kept, retrieval_provenance null, vendor bulletins on
 c2-source-domains/2, story_support derived from the snapshot, admission = story_support.admission, the story brief and
 max_calls 8. Nothing is invented: the support package is whatever the reviewed evidence allows (often a card).
 
@@ -16,7 +16,7 @@ from c2worker.story_contract import Contract
 
 STORY_GUIDANCE = ['Tell a clear story using the supplied facts.', 'Keep general explanation separate from factual claims.',
                   'Use placeholders for numerical facts and source markers for factual paragraphs.',
-                  'Use only the supplied scenario text for the chosen attack type.', 'Do not browse or execute anything.']
+                  'Write the scenario in your own words, with only mapped consequences. Use the template only after two failed scenario repairs, and report the path.', 'Do not browse or execute anything.']
 
 
 def digest(x):
@@ -36,7 +36,7 @@ def to_story(job23, contract=None, approved_terms=()):
         if src.get('vendor_bulletin'):
             src['vendor_bulletin']['domain_policy_revision'] = 'c2-source-domains/2'
     s['schema'] = 'cyberdat-content-evidence/2.4'
-    s['facts_policy'] = 'c2-facts/8'
+    s['facts_policy'] = 'c2-facts/9'
     s['cwes'] = story_input.cwes(s)
     s['story_support'] = story_input.support(s, c, approved_terms)
     s['admission'] = copy.deepcopy(s['story_support']['admission'])

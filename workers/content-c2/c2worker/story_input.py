@@ -1,5 +1,5 @@
-"""c2-facts/8 story support: the worker's independent copy of the VPS derivation (CDCA_C2_Story_Input::support,
-VPS 9eee5ab) of evidence_snapshot.story_support from the frozen snapshot.
+"""c2-facts/9 story support: the worker's independent copy of the VPS derivation (CDCA_C2_Story_Input::support,
+VPS 9eee5ab, unchanged in 0ae0f88d except the release name) of evidence_snapshot.story_support from the frozen snapshot.
 
 The VPS freezes story_support and checks it again before it accepts a result (STORY-v4: "derivation is verified before
 freeze and again before result acceptance"). The worker recomputes it from the same snapshot before it writes anything:

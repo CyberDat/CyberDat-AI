@@ -1,5 +1,5 @@
-"""The story release c2-story-20261214.1 as the worker uses it: the normative data files and predicates of
-schemas/content-agent-c2/v2.4 (contract @ 1510863, byte-identical to the VPS 9eee5ab bundle).
+"""The story release c2-story-20261214.2 as the worker uses it: the normative data files and predicates of
+schemas/content-agent-c2/v2.4 (contract @ c56b21a5, byte-identical to the VPS 0ae0f88d bundle).
 
 The predicates (prose kinds, scenario composer, warnings, citation support filter, admission, provenance and the full
 document check) are the contract's own offline oracle story_reference.py, loaded from the pinned contract directory and
@@ -11,14 +11,14 @@ import json
 import sys
 from pathlib import Path
 
-RELEASE = 'c2-story-20261214.1'
+RELEASE = 'c2-story-20261214.2'
 PROTOCOL = '2.4'
 DOCUMENT = '5'
 DOCUMENT_SCHEMA = 'cyberdat-content-document/5'
-FACTS_POLICY = 'c2-facts/8'
+FACTS_POLICY = 'c2-facts/9'
 FORMAT = 'news_story'
-CONTRACT_COMMIT = '151086330d4da392c342733d1d98536e9e38cf51'
-# Attack-type patterns of the VPS derivation (CDCA_C2_Story_Input::support, VPS 9eee5ab): not contract data, kept equal
+CONTRACT_COMMIT = 'c56b21a5a50ea8c5da6d9b5af907b810126a72be'
+# Attack-type patterns of the VPS derivation (CDCA_C2_Story_Input::support, VPS 9eee5ab, unchanged in 0ae0f88d): not contract data, kept equal
 ATTACK_PATTERNS = {
     'site_takeover': r'take[ -]?over.{0,30}site|control.{0,30}site|site.{0,30}take[ -]?over',
     'auth_bypass': r'authentication bypass|bypass.{0,20}authentication',

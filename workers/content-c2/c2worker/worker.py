@@ -1,5 +1,5 @@
 """Worker loop for protocol 2.3 (PROTOCOL-v2 sections 3-5, 8, 10; CONTRACT-v3.1: document/4, c2-facts/7, c2-context/2)
-or, with config protocol "2.4", protocol 2.4 / document 5 / c2-facts/8 (STORY-v4: news_story, story.StoryPipeline).
+or, with config protocol "2.4", protocol 2.4 / document 5 / c2-facts/9 (STORY-v4: news_story, story.StoryPipeline).
 
 startup: journal cleanup -> spool reconciliation (resend the saved complete/fail, never regenerate) -> status
 idle: claim (fresh claim_id per logical claim) with a status at least every 60 s; obey control.mode and poll_after_seconds
@@ -110,7 +110,8 @@ class Worker:
         self.events = []
         self.claim_id = None
         self.soft_unknown_names = False     # config soft_unknown_names (2.4: warnings in the contract format)
-        self.story_scenario = 'composer'    # config story_scenario: 'model' submits the model scenario once the VPS accepts it
+        self.story_scenario = 'model'       # release .2: the model writes the scenario (template only as the fallback)
+        self.wake_state = None              # config wake_status: callable -> True/False/None (None: wake left out)
         self._levels = None
         self._contract = None
 
@@ -209,6 +210,11 @@ class Worker:
     def _status_call(self, current_job_id):
         body = {'schema': 'cyberdat-content-status-request/' + self.protocol, 'protocol': self.protocol, 'request_id': rid(),
                 'worker_version': WORKER_VERSION, 'capabilities': self.capabilities(), 'current_job_id': current_job_id}
+        if self.wake_state is not None:
+            # WAKE-WATCH c2-wake/1 (release c2-story-20261214.2): additive wake.enabled for 2.3 and 2.4; left out when unknown
+            enabled = self.wake_state()
+            if isinstance(enabled, bool):
+                body['wake'] = {'enabled': enabled}
         return self.transport.call('status', body)
 
     def _observe_status(self, r):

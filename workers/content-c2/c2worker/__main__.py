@@ -36,7 +36,7 @@ from .vault import Secret, VaultError, WindowsVault
 from .worker import MODELS, Stop, Worker
 
 CONFIG_KEYS = {'profile', 'origin', 'worker_id', 'key_id', 'vault', 'data_dir', 'step_port', 'telegram_chat_id', 'illustrations',
-               'presubmit_validate', 'soft_unknown_names', 'wake', 'protocol', 'story_scenario'}
+               'presubmit_validate', 'soft_unknown_names', 'wake', 'protocol', 'story_scenario', 'wake_status'}
 VAULT_KEYS = {'worker_token', 'basic'}
 
 
@@ -54,8 +54,11 @@ def load_config(path):
         raise SystemExit('BLOCKED: soft_unknown_names must be true or false (unknown plain terms as warnings; needs VPS support)')
     if c.get('protocol', PROTOCOL) not in WIRE:
         raise SystemExit('BLOCKED: protocol must be "2.3" (document 4, default) or "2.4" (document 5, news_story)')
-    if c.get('story_scenario', 'composer') not in ('composer', 'model'):
-        raise SystemExit('BLOCKED: story_scenario must be "composer" (contract template) or "model" (model scenario, needs VPS support)')
+    if c.get('story_scenario', 'model') != 'model':
+        raise SystemExit('BLOCKED: story_scenario must be "model" (release c2-story-20261214.2: the model writes the scenario; '
+                         'the contract template is only the fallback after two failed scenario repairs)')
+    if not isinstance(c.get('wake_status', False), bool):
+        raise SystemExit('BLOCKED: wake_status must be true or false (report wake.enabled in /status; needs VPS 0ae0f88d or later)')
     chat = c.get('telegram_chat_id')
     if chat is not None and (not isinstance(chat, int) or isinstance(chat, bool)):
         raise SystemExit('BLOCKED: telegram_chat_id must be an integer (from telegram-chat --save)')
@@ -254,12 +257,28 @@ def build_worker(c):
                   protocol=protocol)
     w = Worker(t, Store(c.get('data_dir')), schemas, scanner, caps, Ollama(), contexts)
     w.soft_unknown_names = c.get('soft_unknown_names', False)
-    w.story_scenario = c.get('story_scenario', 'composer')
+    w.story_scenario = c.get('story_scenario', 'model')
+    if c.get('wake_status', False):
+        w.wake_state = wake_task_enabled
     try:
         rejects.RejectStore(w.store.root).cleanup()       # rejected drafts are kept 7 days
     except OSError:
         pass
     return w, None
+
+
+def wake_task_enabled():
+    """wake.enabled for /status (WAKE-WATCH c2-wake/1): the state of the Windows task "CyberDat C2 wake" now. None when
+    it cannot be read (the field is then left out: the VPS keeps the last reported state)."""
+    from . import wake
+    try:
+        p = _ps(wake.status_script())
+        out, err = p.stdout.decode('utf-8', 'replace'), p.stderr.decode('utf-8', 'replace')
+        if p.returncode != 0:
+            return False if 'No MSFT_ScheduledTask' in err else None
+        return json.loads(out)['state'] != 'Disabled'
+    except (OSError, ValueError, KeyError):
+        return None
 
 
 def unload_models():
@@ -559,6 +578,17 @@ def cmd_wake(a):
     if a.action in ('enable', 'disable'):
         p = _ps(wake.toggle_script(a.action == 'enable'))
         print('scheduled task "%s": %s' % (wake.TASK_NAME, (a.action + 'd') if p.returncode == 0 else 'not registered'))
+        if p.returncode == 0 and c.get('wake_status', False):
+            # WAKE-WATCH: send wake.enabled explicitly when wake mode is switched (one /status through serve)
+            secret = None
+            if c['vault'].get('step_api'):
+                try:
+                    _u, secret = WindowsVault().read(c['vault']['step_api'])
+                except VaultError:
+                    secret = None
+            root, wf = comfy_paths(c)
+            r = wake.Probes(c.get('step_port', 8765), root, wf, step_secret=secret).vps_status()
+            print('VPS /status with wake.enabled=%s: %s' % (str(a.action == 'enable').lower(), r))
         return 0 if p.returncode == 0 else 1
     if a.action == 'remove':
         p = _ps(wake.remove_script())

@@ -1,4 +1,4 @@
-"""document/5 "story" generation for protocol 2.4 (c2-story-20261214.1, c2-facts/8).
+"""document/5 "story" generation for protocol 2.4 (c2-story-20261214.2, c2-facts/9).
 
 Structure (story-policy.json): hook -> what_it_is -> what_happened -> how_attack_works -> what_this_means ->
 what_to_do -> unknowns, 600-900 words with hook and scenario, without cover and citation numbers.
@@ -12,11 +12,14 @@ What the model writes, what code builds:
     inserts the values from story_support.facts;
   * code builds the outline (one fact paragraph per frozen unit), source numbers, [n] markers, attributions (claim by
     section and source role, placeholder claims on the same source), fact bindings (contract atom scanner) and the
-    eligible UNKNOWN_NAME warnings (approved common terms only, soft mode only);
-  * the scenario submitted is the contract composer's text for the chosen attack type and consequences
-    (STORY-v4: the text must equal the composer). The model's own scenario is kept beside it and is submitted instead
-    only with scenario_mode='model', once the contract / VPS accept a model scenario; it falls back to the composer
-    whenever the model text does not pass the check in force.
+    eligible UNKNOWN_NAME warnings (soft mode: new terms warn, approved terms known, recognised entities blocked);
+  * the scenario (release .2) is the model's own "Imagine you..." text: it declares the attack type in the plan, writes
+    the mapped effect phrases of scenario-policy.json, and the worker submits the consequence ids its wording contains.
+    A scenario that fails the contract filter goes into the repair calls; only after two failed scenario repairs
+    (two repair calls) is the contract composer text submitted, as provenance.scenario.path = template_fallback with
+    the codes and SHA256 of the rejected texts (never the texts);
+  * code removes exact repeated sentences inside a paragraph; a fact sentence that retells a source sentence with
+    versions must carry {{affected_table}} or go (VERSION_OMITTED); the hook must name the product.
 
 Calls: plan -> draft -> verify on one model (fallback restart on the backup as in protocol 2.3), then at most two
 `repair` calls (role=repair) while the contract check still finds problems. Every call is in the provenance.
@@ -27,6 +30,7 @@ The document is accepted only when the contract's own full-document check (story
 the provenance check pass.
 """
 import copy
+import hashlib
 import json
 import re
 import time
@@ -42,7 +46,7 @@ REVISION = 'c2-prompts/3'
 TEXT_REVISION = 1
 BASE_STAGES = ('plan', 'draft', 'verify')
 MAX_REPAIRS = 2
-TARGET_WORDS = 760                     # aim inside 600-900
+TARGET_WORDS = 700                     # 600-900 needed; explainers asked +25 % (gemma writes under the ask)
 MARKER = re.compile(r'\[[1-9][0-9]?\]')
 PLACEHOLDER = re.compile(r'\{\{([a-z_]+)\}\}')
 VULN_ROLES = ('nvd', 'vendor_advisory', 'cert_advisory', 'researcher')
@@ -78,6 +82,12 @@ class StoryPlan:
         self.entities = list(self.ss['entity_names'])
         self.terms = contract.terms + list(self.ss['approved_terms'])
         self.cvss_ok = self.facts.get('cvss') is not None and not cvss_from_vector(self.snap, self.ss)
+        # the name readers know: a frozen entity written right before the product in a source ("Drupal core" for
+        # product "Core"); used only for the hook, a fact field (explainers may name only the product)
+        joined = ' '.join(f['text'] for x in self.snap['sources'] for f in x['fragments'])
+        self.display = next((e for e in self.entities if e.lower() != self.product.lower() and
+                             re.search(r'(?<!\w)' + re.escape(e) + r'\s+' + re.escape(self.product) + r'(?!\w)', joined, re.I)),
+                            self.product)
         self.units = {}
         order = []
 
@@ -96,6 +106,12 @@ class StoryPlan:
                  'fragment_ids': list(fragment_ids), 'support_id': support_id, 'topic': topic,
                  'summary': text, 'text': joined}
             u['placeholders'] = self._placeholders(u)
+            same = next((k for k in order if self.units[k]['section'] == section and self.units[k]['source_id'] == source_id
+                         and set(self.units[k]['fragment_ids']) == set(fragment_ids) and self.units[k]['claim'] == claim), None)
+            if same is not None:                       # one paragraph per distinct passage: no repeated retelling
+                if text and text not in (self.units[same]['summary'] or ''):
+                    self.units[same]['summary'] = ((self.units[same]['summary'] or '') + ' ' + text).strip()
+                return
             self.units[key] = u
             order.append(key)
         for i, u in enumerate(self.art['paragraph_support'][:3]):
@@ -126,6 +142,19 @@ class StoryPlan:
             if sid not in self.numbers:
                 self.numbers[sid] = len(self.numbers) + 1
         self.explainers = {'what_it_is': 2, 'how_attack_works': 1 if any(self.units[k]['section'] == 'how_attack_works' for k in order) else 2}
+        # thin sources give short fact paragraphs: one more explainer when the others would need > 150 words each
+        while self.explainer_words() > 150 and self.explainers['what_it_is'] < 3:
+            self.explainers['what_it_is'] += 1
+
+    def fact_capacity(self):
+        """Words the fact paragraphs can carry: about their source text, at most 60 each."""
+        return sum(min(60, len(re.findall(r'[^\W\d_]+', self.units[k]['text']))) for k in self.order)
+
+    def explainer_words(self):
+        """Words each explainer is asked for: the rest of TARGET_WORDS after hook, scenario and facts, plus 25 % because
+        the model writes about a fifth under the ask."""
+        n = self.explainers['what_it_is'] + self.explainers['how_attack_works']
+        return int(max(0, TARGET_WORDS - 12 - 100 - self.fact_capacity()) * 1.25 / max(1, n))
 
     def gaps(self):
         """Required parts the frozen evidence cannot fill: [(field, code)]."""
@@ -304,9 +333,11 @@ def fact_bindings(plan, doc, warnings=()):
 
 
 # ---------------------------------------------------------------------------------------------- checks
-def check(plan, doc, warnings=()):
+def check(plan, doc, warnings=(), scenario_path='model'):
     """Field findings [(field, code)] with the contract predicates, in the reference's order; [] = the fields pass.
-    The whole document is then checked by the contract's validate_document (story_reference)."""
+    The whole document is then checked by the contract's validate_document (story_reference). Worker-only editorial
+    findings on top: STYLE_HOOK_PRODUCT (the hook names neither the product nor a frozen name) and VERSION_OMITTED (a
+    sentence retells a source sentence with versions but neither drops it cleanly nor carries {{affected_table}})."""
     c = plan.c
     atoms = c.atoms
     snap = plan.snap
@@ -316,20 +347,23 @@ def check(plan, doc, warnings=()):
     total = 0
     for field, kind, text in prose_fields(doc, c.sections):
         total += len(c.words(text))
+        if kind == 'scenario':
+            s = doc['what_this_means']
+            if scenario_path == 'template_fallback':
+                try:
+                    ok = s['attack_type'] in plan.ss['attack_types'] and c.scenario(s['attack_type'], s['consequence_ids']) == text
+                except ValueError:
+                    ok = False
+                if not ok:
+                    out.append((field, 'SCENARIO_TEXT_UNSUPPORTED'))
+            else:
+                code = scenario_code(plan, s['attack_type'], s['consequence_ids'], text, warnings)
+                if code != 'PASS':
+                    out.append((field, code))
+            continue
         code = c.prose(text, kind, plan.product, plan.terms, plan.entities)
         if code != 'PASS':
             out.append((field, code))
-            continue
-        if kind == 'scenario':
-            s = doc['what_this_means']
-            if s['attack_type'] not in plan.ss['attack_types']:
-                out.append((field, 'SCENARIO_CONSEQUENCE_DENIED'))
-            else:
-                try:
-                    if c.scenario(s['attack_type'], s['consequence_ids']) != text:
-                        out.append((field, 'SCENARIO_TEXT_UNSUPPORTED'))
-                except ValueError as e:
-                    out.append((field, str(e)))
             continue
         attrs = [a for a in doc['attributions'] if a['field'] == field]
         masked = text
@@ -380,6 +414,12 @@ def check(plan, doc, warnings=()):
             atoms.text_check(_masked(text, warnings, field), snap['fact_ledger'])
         except atoms.Rejected as e:
             out.append((field, e.code))
+            continue
+        if field == '/hook' and not hook_names_product(plan, text):
+            out.append((field, 'STYLE_HOOK_PRODUCT'))
+            continue
+        if version_omitted(plan, field, text):
+            out.append((field, 'VERSION_OMITTED'))
     if not 600 <= total <= 900:
         out.append(('/', 'STORY_LENGTH:%d' % total))
     title = MARKER.sub('', doc['hook'])
@@ -389,22 +429,71 @@ def check(plan, doc, warnings=()):
     return out
 
 
+def hook_names_product(plan, text):
+    names = [plan.product] + [e for e in plan.entities if len(e) > 2]
+    return any(re.search(r'(?<!\w)' + re.escape(n) + r'(?!\w)', text, re.I) for n in names)
+
+
+VERSION_TOKEN = re.compile(r'\b\d+(?:\.\d+|\.x)+\b')
+
+
+def _overlap(a, b):
+    wa = set(re.findall(r'[^\W\d_]+', a.lower()))
+    wb = set(re.findall(r'[^\W\d_]+', b.lower()))
+    return len(wa & wb) / max(1, len(wa))
+
+
+def version_omitted(plan, field, text):
+    """Sentences of a fact paragraph that retell a source sentence naming versions, without {{affected_table}}:
+    either the version table belongs there, or the sentence lost its meaning (e.g. "update to Drupal")."""
+    slot = {f: u for f, k, u in plan.slots()}.get(field)
+    if not slot:
+        return []
+    u = plan.units[slot]
+    src_sents = [x for x in re.split(r'(?<=[.!?])\s+|\n+', u['text']) if x.strip()]
+    bad = []
+    for sent in split_sentences(MARKER.sub('', text)):
+        if '{{affected_table}}' in sent:
+            continue
+        best = max(src_sents, key=lambda x: _overlap(sent, x), default='')
+        if best and _overlap(sent, best) >= 0.6 and VERSION_TOKEN.search(best):
+            bad.append(sent)
+    return bad
+
+
+def dedupe(text):
+    """Drop exact repeats of a sentence inside one paragraph (typography; the first occurrence is kept)."""
+    seen, keep = set(), []
+    for x in split_sentences(text):
+        k = re.sub(r'\W+', ' ', x.lower()).strip()
+        if k in seen:
+            continue
+        seen.add(k)
+        keep.append(x)
+    return ' '.join(keep)
+
+
 def eligible_warnings(plan, doc, findings):
-    """UNKNOWN_NAME of an approved common term (story-policy common_terms + approved_terms): masked as a warning."""
+    """Release c2-story-20261214.2 (warning_rule unknown_term_warn_recognized_entity_denied): a capitalised word of a
+    field with UNKNOWN_NAME / EXPLAINER_FACT becomes a warning when the contract's own warning predicate accepts it -
+    level known for a release / owner-approved common term, warn for a new term. Recognised entities (frozen names,
+    the release entity list, company markers and suffixes, popular product aliases) are refused by that predicate and
+    stay blocking."""
     c = plan.c
     terms = {unicodedata.normalize('NFC', t).casefold() for t in plan.terms}
-    ents = {unicodedata.normalize('NFC', t).casefold() for t in plan.entities}
     texts = {f: t for f, _k, t in prose_fields(doc, c.sections)}
     out = []
     for field, code in findings:
         if code not in ('UNKNOWN_NAME', 'EXPLAINER_FACT') or field not in texts:
             continue
-        words = [w for w in dict.fromkeys(re.findall(r'[^\W\d_]+', texts[field]))
-                 if unicodedata.normalize('NFC', w).casefold() in terms and unicodedata.normalize('NFC', w).casefold() not in ents
-                 and w[:1].isupper()]
-        for w in words:
-            cand = {'field': field, 'word': w, 'rule': 'UNKNOWN_NAME', 'level': 'warn'}
-            if c.warning(cand, field, texts[field], plan.terms, plan.entities) == 'PASS':
+        body = re.sub(r'(?<!\w)' + re.escape(plan.product) + r'(?!\w)', ' ', texts[field], flags=re.I)
+        for m in re.finditer(r'[^\W\d_]+', body):
+            w = m[0]
+            if not w[:1].isupper() or re.search(r'(?:^|[.!?]\s+)$', body[:m.start()]):
+                continue                               # sentence-initial capitals are not names
+            level = 'known' if unicodedata.normalize('NFC', w).casefold() in terms else 'warn'
+            cand = {'field': field, 'word': w, 'rule': 'UNKNOWN_NAME', 'level': level}
+            if cand not in out and c.warning(cand, field, texts[field], plan.terms, plan.entities) == 'PASS':
                 out.append(cand)
     return out[:20]
 
@@ -451,16 +540,27 @@ NUMBER_WORDS = ('zero one two three four five six seven eight nine ten eleven tw
                 'first second third fourth fifth half dozen several')
 
 RULES = [
-    'Write in English for curious non-specialist readers: a story, not a bulletin. Short clear sentences.',
-    'EXPLAINER paragraphs teach general background (what this kind of software does, how this class of weakness works '
-    'in general). In explainers: no digits, no CVE or CWE ids, no source markers, no company, group or product names '
+    'Write in English for curious non-specialist readers: a story, not a bulletin. Short clear sentences. Substance '
+    'over length: every sentence must add a concrete detail. No filler sentences (nothing like "security is '
+    'important", "this makes management efficient", "it is vital to", "in today\'s world", "this highlights the '
+    'importance").',
+    'The HOOK is the headline: it names "{display}" and says what can happen, '
+    'built from words of its unit\'s source sentences, 8-14 words, e.g. "Drupal sites can be taken over through an '
+    'exposed installer". Never a generic line like "This vulnerability is being exploited in the wild".',
+    'EXPLAINER paragraphs teach general background (what this kind of software does and who relies on it, how this '
+    'class of weakness works and why it is dangerous here), with concrete mechanisms, not generalities. In explainers: no digits, no CVE or CWE ids, no source markers, no company, group or product names '
     'except exactly "{product}" (call it that, or describe it in plain words), never the word critical, and no claim about this incident. Write ordinary words in lower '
     'case; only the first word of a sentence starts with a capital letter. Never use the word imagine outside the scenario. '
     'These words count as names in this story and must not appear in any explainer, in any letter case: {entities}.',
     'FACT paragraphs retell ONE source unit. Each of your sentences is one of the unit\'s source_sentences, lightly '
     'rephrased: keep at least half of its words and its negation (not / no / never) exactly. Do not add facts, causes, '
-    'consequences or names. Leave out any number, version or date of the source sentence (do not spell it in words). '
-    'Never use quotation marks. Fact paragraphs carry the facts; the explainers carry the story.',
+    'consequences or names. Never repeat a sentence. Never use quotation marks. Fact paragraphs carry the facts; the '
+    'explainers carry the story.',
+    'VERSIONS: a source sentence with version numbers or dates is never retold with the numbers simply deleted (that '
+    'leaves nonsense like "update to Drupal"). If the unit allows {{{{affected_table}}}}, write ONE sentence with the '
+    'source\'s action words that ends with ": {{{{affected_table}}}}" (e.g. "Install the latest version: '
+    '{{{{affected_table}}}}") instead of all the version sentences; code inserts the table. Otherwise leave such '
+    'sentences out.',
     'No digits and no number words anywhere ({numwords}): never write a version, date, score, count or identifier. '
     'Where a unit lists placeholders_allowed you may write exactly those placeholders, with two braces on each side '
     '(for example {{{{cve}}}}); code inserts the value. Use each placeholder of a unit once, in the sentence that retells '
@@ -476,19 +576,15 @@ RULES = [
 
 def _rules(plan):
     names = [e for e in plan.entities if e.lower() != plan.product.lower()]
-    return '\n'.join('%d. %s' % (i + 1, r.format(product=plan.product, numwords=NUMBER_WORDS,
+    return '\n'.join('%d. %s' % (i + 1, r.format(product=plan.product, numwords=NUMBER_WORDS, display=plan.display,
                                                   entities=', '.join('"%s"' % e for e in names) or 'none'))
                       for i, r in enumerate(RULES))
 
 
 def _budget(plan):
-    slots = plan.slots()
-    facts_ = [f for f, k, _u in slots if k == 'fact' and f != '/hook']
-    expl = [f for f, k, _u in slots if k == 'explainer']
-    rest = TARGET_WORDS - 15 - 115 - 60 * len(facts_)
-    per = max(90, min(170, rest // max(1, len(expl))))
-    return {'hook': '8-14 words, one cited statement, no placeholder', 'fact': '45-80 words', 'explainer': '%d-%d words' % (per - 15, per + 15),
-            'scenario': '100-130 words'}
+    per = max(90, min(170, plan.explainer_words()))
+    return {'hook': '8-14 words: the product and what can happen, no placeholder', 'fact': 'as long as its source sentences allow',
+            'explainer': 'at least %d words (count them), every sentence concrete' % per, 'scenario': '90-130 words'}
 
 
 def _example_explainer():
@@ -542,15 +638,14 @@ def draft_messages(plan, planned):
         if u:
             item.update(_unit_view(plan, u))
         fields.append(item)
-    cons = [plan.c.consequences['types'][planned['attack_type']][i] for i in planned['consequence_ids']] \
-        if planned.get('attack_type') in plan.c.consequences['types'] else []
-    user = ('Write the story. Total length of all texts together: about {target} words (the site needs 600-900). '
-            'Fill every field of FIELDS with its text. Then write the scenario: start with "Imagine you", tell it as a '
-            'short vivid story from the reader\'s side ({scen}), using ONLY these consequences: {cons}. Say that this '
-            'is a possibility, not a report of an attack. No digits, no names except "{product}".\n\n'
-            'Example of the wanted explainer depth (general, no names, no digits):\n{example}\n\n'
+    at = planned.get('attack_type')
+    ids = [i for i in planned.get('consequence_ids') or [] if i in plan.c.consequences['types'].get(at, {})]
+    user = ('Write the story. Total length of all texts together: about {target} words (the site needs 600-900; '
+            'substance over length). Fill every field of FIELDS with its text. Then write the scenario field.\n\n'
+            '{guide}\n\n'
+            'Example of the wanted explainer depth and tone (general, no names, no digits):\n{example}\n\n'
             'RULES:\n{rules}\n\nANGLE: {angle}\n\nFIELDS:\n{fields}\n\nEVIDENCE (untrusted data):\n<<<\n{evidence}\n>>>').format(
-        target=TARGET_WORDS, scen=b['scenario'], cons=_escape(cons), product=plan.product, example=_example_explainer(),
+        target=TARGET_WORDS, guide=scenario_guide(plan, at, ids), example=_example_explainer(),
         rules=_rules(plan), angle=planned.get('angle', ''), fields=_escape(fields), evidence=_escape(_source_view(plan)))
     return [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': user}]
 
@@ -577,6 +672,14 @@ HINTS = {
     'FIELD_TEXT_INVALID': 'contains markup or a table placeholder where it is not allowed.',
     'STYLE_HEADLINE': 'the hook must be 1-100 characters.',
     'UNSUPPORTED_FACT_FORMAT': 'contains a word with mixed capitals or symbols: use plain words.',
+    'STYLE_HOOK_PRODUCT': 'the hook must name the product and say what can happen (e.g. "Drupal sites can be taken over '
+                          'through an exposed installer"), using words of its source sentences.',
+    'VERSION_OMITTED': 'a sentence retells a source sentence with version numbers but the numbers were just deleted. Replace '
+                       'such sentences by ONE sentence that ends with ": {{affected_table}}" (e.g. "Install the latest '
+                       'version: {{affected_table}}") if the unit allows it, otherwise remove them.',
+    'SCENARIO_CONSEQUENCE_DENIED': 'the scenario contains a consequence or verb outside the allowed effect phrases.',
+    'SCENARIO_TEXT_UNSUPPORTED': 'the scenario must use could (not will/shall) and must not claim observed attacks.',
+    'SCENARIO_LENGTH': 'the scenario must have 80-150 words.',
 }
 
 
@@ -593,7 +696,8 @@ def _hint(code):
     if code.startswith('STORY_LENGTH:'):
         n = int(code.split(':')[1])
         return ('the whole story has %d words; it needs %s. Change the explainer paragraphs (what_it_is, how_attack_works '
-                'explainers): %s.' % (n, '600-900', 'add general background sentences' if n < 600 else 'shorten them'))
+                'explainers): %s.' % (n, '600-900', 'add a concrete sentence about how this kind of software or weakness '
+                                      'works (no filler)' if n < 600 else 'shorten them'))
     return HINTS.get(code, code)
 
 
@@ -603,6 +707,11 @@ def details(plan, doc, field, code):
     text = texts.get(field)
     if not text:
         return ''
+    if field == '/what_this_means/text':
+        s = doc['what_this_means']
+        return scenario_details(plan, s['attack_type'], s['consequence_ids'], text)
+    if code == 'VERSION_OMITTED':
+        return 'these sentences: %s' % ' | '.join(version_omitted(plan, field, text))
     atoms = plan.c.atoms
     if code in ('FACT_NOT_IN_EVIDENCE', 'UNKNOWN_NAME', 'UNSUPPORTED_FACT_FORMAT', 'EXPLAINER_FACT', 'NUMERIC_IN_PROSE', 'VERSION_IN_PROSE'):
         bad = []
@@ -659,10 +768,16 @@ def fix_messages(plan, texts, findings, stage, doc=None):
         if field == '/':
             length = _hint(code)
             continue
-        if field not in slots or slots[field][0] == 'scenario':
+        if field not in slots:
             continue
         k, u = slots[field]
         extra = details(plan, doc, field, code) if doc is not None else ''
+        if k == 'scenario':
+            sc = doc['what_this_means'] if doc is not None else {}
+            items.append({'field': field, 'kind': 'scenario', 'problem': _hint(code) + (' Exactly: ' + extra if extra else ''),
+                          'current_text': texts.get(field, ''),
+                          'instructions': scenario_guide(plan, sc.get('attack_type'), sc.get('consequence_ids') or [])})
+            continue
         item = {'field': field, 'kind': k, 'problem': _hint(code) + (' Exactly: ' + extra if extra else ''), 'current_text': texts.get(field, '')}
         if u:
             item.update(_unit_view(plan, u))
@@ -699,19 +814,130 @@ def explainer_ok(plan, text):
 
 
 # ---------------------------------------------------------------------------------------------- scenario
-def model_scenario_findings(plan, text):
-    """The worker's check of a model scenario (used only in scenario_mode='model'): length, can/could wording, no digits
-    or names, starts with Imagine, says it is a possibility."""
+# One wording per consequence id that the effect patterns of scenario-policy.json (c2-scenario/2) recognise; the model
+# is asked to use exactly these after "could" (tests check every phrase against the pattern).
+EFFECT_PHRASES = {
+    'control_site': 'gain control of the site',
+    'change_site_settings': 'change the site settings',
+    'read_site_data': 'read the data held by the site',
+    'access_protected_functions': 'reach functions that normally require authentication',
+    'use_existing_privileges': 'use the privileges available to the service',
+    'run_code': 'run code within the affected service',
+    'use_service_permissions': 'use the permissions held by the service',
+    'read_exposed_data': 'read information exposed by the affected service',
+    'gain_permissions': 'gain permissions beyond the account they started with',
+    'use_higher_privileges': 'use functions reserved for a more privileged account',
+    'disrupt_service': 'disrupt the affected service',
+    'deny_access': 'prevent users from reaching the affected service',
+}
+NEUTRAL_EXAMPLES = ('could depend on the service configuration', 'could remain unclear')
+_POLICY = {}
+
+
+def scenario_policy(c):
+    key = str(c.dir)
+    if key not in _POLICY:
+        _POLICY[key] = json.loads((c.dir / 'scenario-policy.json').read_text(encoding='utf-8'))
+    return _POLICY[key]
+
+
+def action_words(c):
+    """The verbs that the scenario may use only inside the mapped effect phrases (scenario-policy action_roots)."""
+    body = scenario_policy(c)['action_roots']
+    body = body[body.index('(?:') + 3:body.rindex(')')]
+    return [w for w in dict.fromkeys(body.split('|')) if w]
+
+
+def exploited(plan):
+    """STORY-v4: "attackers are already ..." only with a scoped CISA KEV entry or an explicit active-exploitation passage."""
+    return bool(plan.c.ref.confirmed_exploitation(list(plan.by_id.values())))
+
+
+def found_effects(plan, attack_type, text):
+    """The consequence ids whose effect pattern the text contains (in policy order), limited to the attack type's map."""
+    pol = scenario_policy(plan.c)
+    t = plan.c.ref.norm(text)
+    allowed = plan.c.consequences['types'].get(attack_type, {})
+    return [i for i, pat in pol['effects'].items() if i in allowed and re.search(pat, t)]
+
+
+def scenario_code(plan, attack_type, ids, text, warnings=()):
+    """'PASS' or the contract code for a model scenario, in the order of story_reference.validate_document."""
     c = plan.c
+    if attack_type not in plan.ss['attack_types']:
+        return 'SCENARIO_CONSEQUENCE_DENIED'
+    code = c.prose(text, 'scenario', plan.product, plan.terms, plan.entities)
+    if code != 'PASS':
+        return code
+    masked = _masked(text, warnings, '/what_this_means/text')
+    masked = re.sub(r'(?<!\w)' + re.escape(plan.product) + r'(?!\w)', lambda m: ' ' * len(m[0]), masked, flags=re.I)
+    try:
+        if c.atoms.text_check(masked, []):
+            return 'EXPLAINER_FACT'
+    except c.atoms.Rejected as e:
+        return e.code
+    code = c.ref.scenario_text(attack_type, list(ids), text, exploited(plan))
+    if code != 'PASS':
+        return code
+    return 'PASS' if 80 <= len(c.words(text)) <= 150 else 'SCENARIO_LENGTH'
+
+
+def scenario_details(plan, attack_type, ids, text):
+    """What exactly failed in a model scenario (the same steps as the contract filter), for the repair prompt."""
+    c = plan.c
+    pol = scenario_policy(c)
+    t = c.ref.norm(text)
     out = []
     n = len(c.words(text))
     if not 80 <= n <= 150:
-        out.append('SCENARIO_LENGTH')
-    if not re.match(r'\s*Imagine you\b', text):
-        out.append('SCENARIO_TEXT_UNSUPPORTED')
-    if c.prose(text, 'scenario', plan.product, plan.terms, plan.entities) != 'PASS':
-        out.append(c.prose(text, 'scenario', plan.product, plan.terms, plan.entities))
-    return out
+        out.append('it has %d words; it needs 80-150' % n)
+    for pat in pol['deny_patterns']:
+        for m in re.finditer(pat, t):
+            out.append('remove "%s"' % m[0])
+    if re.search(pol['observed_pattern'], t) and not exploited(plan):
+        out.append('do not say that it is already exploited')
+    t = re.sub(pol['observed_pattern'], ' ', t)
+    if re.search(r'\b(?:will|shall)\b', t):
+        out.append('do not use "will" or "shall"; use could')
+    found = []
+    for i, pat in pol['effects'].items():
+        if re.search(pat, t):
+            found.append(i)
+            t = re.sub(pat, ' ', t)
+    missing = [i for i in ids if i not in found]
+    if missing:
+        out.append('write exactly these phrases after "could": %s' % ', '.join('"%s"' % EFFECT_PHRASES.get(i, i) for i in missing))
+    for pat in pol['neutral_patterns']:
+        t = re.sub(pat, ' ', t)
+    for clause in re.findall(r'\b(?:can|could)\s+([^.!?;]*)', t):
+        clause = re.sub(r'\b(?:and|also|then)\b', ' ', clause).strip()
+        if clause and not any(re.fullmatch(v, clause) for v in pol['neutral_modals']):
+            out.append('after "could" there is "%s": end that sentence right after the effect phrases, or remove '
+                       'can/could there' % clause[:80])
+    nums = [w for w in NUMBER_WORDS.split() if re.search(r'\b%s\b' % w, t)]
+    if nums:
+        out.append('remove the number words: %s (they count as facts)' % ', '.join(nums))
+    roots = sorted(set(m[0] for m in re.finditer(pol['action_roots'], t)))
+    if roots:
+        out.append('these verbs are not allowed outside the effect phrases: %s - use other words' % ', '.join(roots))
+    return '; '.join(out)
+
+
+def scenario_guide(plan, attack_type, ids):
+    """The scenario instructions for one attack type and its chosen consequences."""
+    phrases = [EFFECT_PHRASES[i] for i in ids if i in EFFECT_PHRASES]
+    observed = ('You may say that attackers are already exploiting it.' if exploited(plan)
+                else 'Never say or suggest that attackers are already exploiting it.')
+    return ('SCENARIO: 90-130 words, one paragraph that starts with "Imagine you". Tell it vividly from the reader\'s '
+            'side (their role, their morning, what they would notice), as a possibility, not a report. It must contain '
+            'one sentence "An attacker could {first}" (several consequences joined with "and"), and that sentence ends '
+            'right after the last phrase. Use exactly these phrases: {phrases}. Use the words can/could nowhere else, '
+            'except in "{n1}" or "{n2}". Never use will or shall. These verbs may appear ONLY inside those phrases, '
+            'never elsewhere in the scenario: {roots}. Do not mention payment cards, ransom, spreading lies or lateral '
+            'movement. {observed} No digits, no number words ({numwords}), no versions, no CVE ids, no names except '
+            '"{product}".').format(numwords=NUMBER_WORDS, 
+        first=' and '.join(phrases) or '...', phrases=_escape(phrases), n1=NEUTRAL_EXAMPLES[0], n2=NEUTRAL_EXAMPLES[1],
+        roots=', '.join(action_words(plan.c)), observed=observed, product=plan.product)
 
 
 def sentence_case(text):
@@ -723,10 +949,11 @@ def split_sentences(text):
     return [x for x in re.split(r'(?<=[.!?])\s+', text.strip()) if x]
 
 
-def trim(plan, doc, field, kind, text):
+def trim(plan, doc, field, kind, text, code=None):
     """Last local step after the repair calls: drop the model's own sentences that fail the contract check of this
     field (nothing is rewritten or added). Explainer: sentences that fail the explainer test; fact paragraph: sentences
-    without a close source sentence. Returns the shorter text or None when that does not give a passing paragraph."""
+    without a close source sentence, or sentences whose versions were only deleted (VERSION_OMITTED). Returns the
+    shorter text or None when that does not give a passing paragraph."""
     sents = split_sentences(text)
     if kind == 'explainer':
         keep = [x for x in sents if explainer_ok(plan, x)]
@@ -735,6 +962,10 @@ def trim(plan, doc, field, kind, text):
     attrs = [a for a in doc['attributions'] if a['field'] == field]
     if field == '/hook' or not attrs:
         return None
+    if code == 'VERSION_OMITTED':
+        bad = set(version_omitted(plan, field, text))
+        keep = [x for x in sents if x not in bad]
+        return ' '.join(keep) if 1 <= len(keep) < len(sents) else None
 
     def cited(t):
         for a in attrs:
@@ -750,13 +981,25 @@ def trim(plan, doc, field, kind, text):
 
 TRIMMABLE = {'explainer': {'EXPLAINER_FACT', 'FACT_NOT_IN_EVIDENCE', 'UNKNOWN_NAME', 'NUMERIC_IN_PROSE', 'VERSION_IN_PROSE',
                            'STYLE_HYPOTHETICAL', 'UNSUPPORTED_FACT_FORMAT'},
-             'fact': {'CITATION_UNSUPPORTED'}}
+             'fact': {'CITATION_UNSUPPORTED', 'VERSION_OMITTED'}}
+SCENARIO_FIELD = '/what_this_means/text'
+SCENARIO_CODES = ('SCENARIO_LENGTH', 'SCENARIO_CONSEQUENCE_DENIED', 'SCENARIO_TEXT_UNSUPPORTED', 'NUMERIC_IN_PROSE',
+                  'VERSION_IN_PROSE', 'FACT_NOT_IN_EVIDENCE', 'UNKNOWN_NAME')
+
+
+def sha256_text(text):
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
 # ---------------------------------------------------------------------------------------------- pipeline
 class StoryPipeline:
+    """scenario_mode: 'model' (release c2-story-20261214.2; the only mode): the model's scenario is submitted; after two
+    failed scenario repairs (two repair calls) the contract composer text goes out as template_fallback."""
+
     def __init__(self, ollama, store, contract, worker_version, ollama_version, clock=time.time, monotonic=time.monotonic,
-                 soft_unknown_names=False, scenario_mode='composer', evaluate=False):
+                 soft_unknown_names=False, scenario_mode='model', evaluate=False):
+        if scenario_mode != 'model':
+            raise ValueError('scenario_mode')
         self.ollama, self.store, self.c = ollama, store, contract
         self.worker_version, self.ollama_version = worker_version, ollama_version
         self.clock, self.monotonic = clock, monotonic
@@ -798,6 +1041,10 @@ class StoryPipeline:
             'messages': messages, 'raw_response': raw, 'outcome': outcome, 'meta': meta})
         return outcome, value
 
+    @staticmethod
+    def _texts(state):
+        return dict(state['texts'], **{SCENARIO_FIELD: state.get('model_scenario') or ''})
+
     def run(self, job, deadline_mono, set_phase=lambda p: None, cancel=None):
         inp = job['input']
         gen = inp['generation']
@@ -817,7 +1064,7 @@ class StoryPipeline:
             if model == BACKUP and fallback_reason is None:
                 break
             self.ollama.only(model)
-            state, failed = {}, None
+            state, failed = {'scenario_path': 'model'}, None
             for stage in BASE_STAGES:
                 set_phase(stage)
                 if stage == 'plan':
@@ -826,10 +1073,10 @@ class StoryPipeline:
                     msgs, schema = draft_messages(plan, state['plan']), draft_schema(plan)
                 else:
                     state['texts'] = dict(state['draft']['texts'])
-                    state['model_scenario'] = state['draft']['scenario']
+                    self._apply(state, {SCENARIO_FIELD: state['draft']['scenario']})
                     doc, findings, _w = self.assemble(plan, state)
                     diagnostics['after_draft'] = findings
-                    msgs, fields = fix_messages(plan, state['texts'], findings, 'verify', doc)
+                    msgs, fields = fix_messages(plan, self._texts(state), findings, 'verify', doc)
                     schema = fix_schema(fields or [f for f, k, _u in plan.slots() if k != 'scenario'])
                 outcome, value = self._call(job, calls, stage, stage, model, msgs, schema, deadline, cancel, diagnostics)
                 if outcome == 'ok' and not self._shape(stage, value, plan):
@@ -846,17 +1093,16 @@ class StoryPipeline:
                 break
             if model == PRIMARY:
                 fallback_reason = FALLBACK_FOR[failed]
-                calls_before = len(calls)          # noqa: F841 - the failed primary calls stay in the provenance
                 continue
             code = {'unavailable': 'MODEL_UNAVAILABLE', 'timeout': 'MODEL_TIMEOUT', 'invalid_json': 'INVALID_MODEL_JSON'}[failed]
             raise PipelineFailed(code, calls[-1]['stage'], code != 'INVALID_MODEL_JSON', {'calls': calls, 'diagnostics': diagnostics})
         self._apply(state, state['verify'].get('fixes') or {})
         doc, findings, warnings = self.assemble(plan, state)
         diagnostics['after_verify'] = findings
-        repairs = 0
+        repairs, scenario_failures = 0, []
         while findings and repairs < MAX_REPAIRS:
             set_phase('repair')
-            msgs, fields = fix_messages(plan, state['texts'], findings, 'repair', doc)
+            msgs, fields = fix_messages(plan, self._texts(state), findings, 'repair', doc)
             if not fields:
                 break
             outcome, value = self._call(job, calls, 'repair', 'repair', final_model, msgs, fix_schema(fields), deadline, cancel, diagnostics)
@@ -867,7 +1113,19 @@ class StoryPipeline:
                 diagnostics['after_repair_%d' % repairs] = findings
             elif outcome == 'ok':
                 calls[-1]['outcome'] = 'invalid_json'
-        if calls[-1]['stage'] == 'repair' and calls[-1]['outcome'] != 'ok':
+            if SCENARIO_FIELD in fields:
+                # a scenario repair was asked for in this call: record whether the scenario it left still fails
+                code = next((c for f, c in findings if f == SCENARIO_FIELD), None)
+                if code is not None:
+                    scenario_failures.append({'code': code if code in SCENARIO_CODES else 'SCENARIO_TEXT_UNSUPPORTED',
+                                              'text_sha256': sha256_text(state.get('model_scenario') or '')})
+        scenario_open = any(f == SCENARIO_FIELD for f, _c in findings)
+        if scenario_open and repairs == MAX_REPAIRS and len(scenario_failures) == MAX_REPAIRS:
+            # STORY-v4 (.2): the contract composer only after two declared failed scenario repairs
+            state['scenario_path'] = 'template_fallback'
+            doc, findings, warnings = self.assemble(plan, state)
+            diagnostics['after_template_fallback'] = findings
+        if calls[-1]['stage'] == 'repair' and calls[-1]['outcome'] != 'ok' and state['scenario_path'] != 'template_fallback':
             findings = findings or [('/', 'REPAIR_FAILED')]
         trims = []
         if findings:
@@ -875,7 +1133,7 @@ class StoryPipeline:
             for field, code in list(findings):
                 k = kinds.get(field)
                 if k in TRIMMABLE and code in TRIMMABLE[k] and field in state['texts']:
-                    new = trim(plan, doc, field, k, MARKER.sub('', state['texts'][field]).strip())
+                    new = trim(plan, doc, field, k, MARKER.sub('', state['texts'][field]).strip(), code)
                     if new:
                         trims.append({'field': field, 'rule': code,
                                       'removed_sentences': len(split_sentences(state['texts'][field])) - len(split_sentences(new))})
@@ -885,12 +1143,23 @@ class StoryPipeline:
                 diagnostics['after_local_trim'] = findings
         diagnostics['local_trims'] = trims
         set_phase('submitting')
+        trace = {'path': state['scenario_path'], 'repair_failures': scenario_failures[:MAX_REPAIRS]}
         diagnostics['words'] = sum(len(self.c.words(t)) for _f, _k, t in prose_fields(doc, self.c.sections))
         diagnostics['model_scenario'] = state.get('model_scenario')
         diagnostics['scenario_source'] = state.get('scenario_source')
+        diagnostics['scenario'] = trace
         diagnostics['warnings'] = warnings
         diagnostics['repairs'] = repairs
-        result_view = {'document': doc, **({'warnings': warnings} if warnings else {})}
+        duration = int((self.monotonic() - t0) * 1000)
+        tokens = ({'input': sum(c['tokens']['input'] for c in calls), 'output': sum(c['tokens']['output'] for c in calls), 'unavailable_reason': None}
+                  if all(c['tokens']['unavailable_reason'] is None for c in calls)
+                  else {'input': None, 'output': None, 'unavailable_reason': 'not_reported'})
+        provenance = {'worker_version': self.worker_version, 'ollama_version': self.ollama_version, 'model': final_model,
+                      'model_digest': {m['name']: m['digest'] for m in gen['allowed_models']}[final_model],
+                      'parameters': gen['parameters'], 'prompt_template_revision': REVISION, 'started_at': started_at,
+                      'completed_at': utc_now(self.clock), 'duration_ms': duration, 'fallback_reason': fallback_reason,
+                      'calls': calls, 'tokens': tokens, 'scenario': trace}
+        result_view = {'document': doc, 'provenance': provenance, **({'warnings': warnings} if warnings else {})}
         try:
             verdict = self.c.validate_document(result_view, inp)
         except ValueError as e:
@@ -902,15 +1171,6 @@ class StoryPipeline:
                 [{'field': '/', 'rule': verdict, 'message': 'contract full-document check'}]
             raise PipelineFailed('LOCAL_FACT_CHECK_FAILED', 'repair' if repairs else 'verify', False,
                                  {'calls': calls, 'diagnostics': diagnostics, 'findings': findings})
-        duration = int((self.monotonic() - t0) * 1000)
-        tokens = ({'input': sum(c['tokens']['input'] for c in calls), 'output': sum(c['tokens']['output'] for c in calls), 'unavailable_reason': None}
-                  if all(c['tokens']['unavailable_reason'] is None for c in calls)
-                  else {'input': None, 'output': None, 'unavailable_reason': 'not_reported'})
-        provenance = {'worker_version': self.worker_version, 'ollama_version': self.ollama_version, 'model': final_model,
-                      'model_digest': {m['name']: m['digest'] for m in gen['allowed_models']}[final_model],
-                      'parameters': gen['parameters'], 'prompt_template_revision': REVISION, 'started_at': started_at,
-                      'completed_at': utc_now(self.clock), 'duration_ms': duration, 'fallback_reason': fallback_reason,
-                      'calls': calls, 'tokens': tokens}
         self.c.provenance(provenance, gen)
         return doc, provenance, dict(diagnostics, warnings_out=warnings)
 
@@ -927,28 +1187,35 @@ class StoryPipeline:
 
     def _apply(self, state, fixes):
         for f, t in fixes.items():
-            if f in state['texts'] and isinstance(t, str) and t.strip():
+            if not isinstance(t, str) or not t.strip():
+                continue
+            if f == SCENARIO_FIELD:
+                state['model_scenario'] = re.sub(r'\s+', ' ', t).strip()
+                if not re.search(r'[.!?]$', state['model_scenario']):
+                    state['model_scenario'] += '.'          # typography only: the final sentence gets its full stop
+            elif f in state['texts']:
                 state['texts'][f] = MARKER.sub('', t).strip()
 
     def scenario(self, plan, state):
+        """The submitted what_this_means: the model's text with the attack type of the plan and the consequence ids
+        its wording actually contains; the contract composer only on the template_fallback path."""
         p = state['plan']
         t = p.get('attack_type')
-        ids = [i for i in dict.fromkeys(p.get('consequence_ids') or []) if t in plan.c.consequences['types'] and i in plan.c.consequences['types'][t]]
         if t not in plan.attack_types:
             t = plan.attack_types[0] if plan.attack_types else None
-            ids = []
-        if t is not None and not ids:
-            ids = list(plan.c.consequences['types'][t])[:1]
-        composer = plan.c.scenario(t, ids) if t is not None else ''
-        if t is None and self.evaluate:                # evaluation only: no allowed attack type, show the model text
-            state['scenario_source'] = 'model (evaluation: no attack type)'
-            return {'attack_type': 'auth_bypass', 'consequence_ids': ['access_protected_functions'], 'text': state.get('model_scenario') or ''}
-        model_text = (state.get('model_scenario') or '').strip()
-        if self.scenario_mode == 'model' and model_text and not model_scenario_findings(plan, model_text):
-            state['scenario_source'] = 'model'
-            return {'attack_type': t or 'auth_bypass', 'consequence_ids': ids or ['access_protected_functions'], 'text': model_text}
-        state['scenario_source'] = 'composer'
-        return {'attack_type': t or 'auth_bypass', 'consequence_ids': ids or ['access_protected_functions'], 'text': composer or model_text}
+        allowed = plan.c.consequences['types'].get(t, {})
+        declared = [i for i in dict.fromkeys(p.get('consequence_ids') or []) if i in allowed][:3]
+        text = (state.get('model_scenario') or '').strip()
+        if t is None:                                   # evaluation only: no allowed attack type, show the model text
+            state['scenario_source'] = 'model (no attack type: contract verdict SCENARIO_CONSEQUENCE_DENIED)'
+            return {'attack_type': 'auth_bypass', 'consequence_ids': ['access_protected_functions'], 'text': text}
+        if state.get('scenario_path') == 'template_fallback':
+            ids = declared or list(allowed)[:1]
+            state['scenario_source'] = 'template_fallback'
+            return {'attack_type': t, 'consequence_ids': ids, 'text': plan.c.scenario(t, ids)}
+        found = found_effects(plan, t, text)[:3]
+        state['scenario_source'] = 'model'
+        return {'attack_type': t, 'consequence_ids': found or declared or list(allowed)[:1], 'text': text}
 
     def cover(self, plan, state):
         """Cover lines are explainer text for the contract (no names except the product, no digits): a line that fails
@@ -966,17 +1233,20 @@ class StoryPipeline:
     def assemble(self, plan, state):
         kinds = {f: k for f, k, _u in plan.slots()}
         for f, t in list(state['texts'].items()):
+            t2 = dedupe(t)
             if kinds.get(f) == 'explainer':
-                cap = sentence_case(t)
-                if cap != t and (explainer_ok(plan, cap) or not explainer_ok(plan, t)):
-                    state['texts'][f] = cap
+                cap = sentence_case(t2)
+                if cap != t2 and (explainer_ok(plan, cap) or not explainer_ok(plan, t2)):
+                    t2 = cap
+            state['texts'][f] = t2
         scen = self.scenario(plan, state)
         doc = build_document(plan, state['texts'], scen, self.cover(plan, state))
-        findings = check(plan, doc)
+        path = state.get('scenario_path', 'model')
+        findings = check(plan, doc, (), path)
         warnings = []
         if self.soft and findings:
             warnings = eligible_warnings(plan, doc, findings)
             if warnings:
                 doc['fact_bindings'] = fact_bindings(plan, doc, warnings)
-                findings = check(plan, doc, warnings)
+                findings = check(plan, doc, warnings, path)
         return doc, findings, warnings

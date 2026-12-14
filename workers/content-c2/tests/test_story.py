@@ -1,4 +1,4 @@
-"""Protocol 2.4 / document 5 (release c2-story-20261214.1): contract import, story_support parity, the four pilot
+"""Protocol 2.4 / document 5 (release c2-story-20261214.2): contract import, story_support parity, the four pilot
 fixtures as 2.4 inputs, job checks, the story pipeline on recorded gemma answers, warnings, the worker route."""
 import copy
 import json
@@ -12,7 +12,9 @@ import story_fixtures as F
 from c2worker import WIRE, story_check, story_input
 from c2worker.article import PipelineFailed
 from c2worker.schemas import Schemas
-from c2worker.story import MAX_REPAIRS, REVISION, StoryPipeline, StoryPlan, check, eligible_warnings, fact_bindings, prose_fields
+from c2worker.story import (EFFECT_PHRASES, MAX_REPAIRS, REVISION, SCENARIO_FIELD, StoryPipeline, StoryPlan, check, dedupe,
+                             eligible_warnings, fact_bindings, hook_names_product, prose_fields, scenario_details,
+                             scenario_policy, sha256_text, version_omitted)
 from c2worker.story_contract import Contract
 from c2worker.transport import tuple_matches
 from c2worker.validate import Invalid
@@ -78,10 +80,10 @@ def run(job=EXAMPLE_JOB, **kw):
 
 class ContractImport(unittest.TestCase):
     def test_release_and_pin(self):
-        self.assertEqual(C.versions['release'], 'c2-story-20261214.1')
-        self.assertEqual((C.versions['protocol'], C.versions['document'], C.versions['facts_policy']), ('2.4', '5', 'c2-facts/8'))
+        self.assertEqual(C.versions['release'], 'c2-story-20261214.2')
+        self.assertEqual((C.versions['protocol'], C.versions['document'], C.versions['facts_policy']), ('2.4', '5', 'c2-facts/9'))
         self.assertEqual(S24.revision, '2.4')                   # pinned: Schemas() verifies every v2.4 file hash
-        self.assertEqual(json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())['contract_commit'][:8], '15108633')
+        self.assertEqual(json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())['contract_commit'][:8], 'c56b21a5')
 
     def test_example_cycle_is_a_valid_job(self):
         self.assertTrue(S24.is_valid('job.schema.json', EXAMPLE_JOB))
@@ -147,7 +149,7 @@ class PilotFixtures(unittest.TestCase):
 class Pipeline(unittest.TestCase):
     def test_recorded_answers_pass_the_contract(self):
         pipe, ol, (doc, prov, diag) = run()
-        self.assertEqual(C.validate_document({'document': doc}, EXAMPLE_JOB['input']), 'PASS')
+        self.assertEqual(C.validate_document({'document': doc, 'provenance': prov}, EXAMPLE_JOB['input']), 'PASS')
         self.assertEqual(C.provenance(prov, EXAMPLE_JOB['input']['generation']), 'PASS')
         self.assertTrue(600 <= diag['words'] <= 900, diag['words'])
         self.assertEqual(prov['prompt_template_revision'], REVISION)
@@ -155,7 +157,11 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(stages[:3], ['plan', 'draft', 'verify'])
         self.assertLessEqual(stages.count('repair'), MAX_REPAIRS)
         self.assertTrue(all(c['role'] == c['stage'] for c in prov['calls']))
-        self.assertEqual(diag['scenario_source'], 'composer')
+        self.assertEqual(diag['scenario_source'], 'model')
+        self.assertEqual(prov['scenario'], {'path': 'model', 'repair_failures': []})
+        self.assertNotEqual(doc['what_this_means']['text'], C.scenario(doc['what_this_means']['attack_type'],
+                                                                       doc['what_this_means']['consequence_ids']))
+        self.assertTrue(doc['what_this_means']['text'].startswith('Imagine you'))
         result = story_check.result24(EXAMPLE_JOB, doc, prov, diag['warnings_out'])
         self.assertTrue(story_check.validate_result24(result, EXAMPLE_JOB, S24, C))
 
@@ -174,13 +180,45 @@ class Pipeline(unittest.TestCase):
         self.assertIn('{{cve}}', text)
         self.assertIn('Imagine', text)
 
-    def test_model_scenario_falls_back_to_the_composer(self):
+    def test_template_only_after_two_failed_scenario_repairs(self):
+        bad = 'Imagine you run CVE-2025-0001 on version 1.2.'
         calls = copy.deepcopy(REPLAY['calls'])
-        next(c for c in calls if c['stage'] == 'draft')['value']['scenario'] = 'Imagine you run CVE-2025-0001 on version 1.2.'
-        _p, _o, (doc, _prov, diag) = run(ollama=ReplayOllama(calls), scenario_mode='model')
+        next(c for c in calls if c['stage'] == 'draft')['value']['scenario'] = bad
+        for c in calls:
+            if c['stage'] in ('verify', 'repair'):
+                c['value']['fixes'][SCENARIO_FIELD] = bad           # the model never manages a valid scenario
+        _p, _o, (doc, prov, diag) = run(ollama=ReplayOllama(calls))
         t = doc['what_this_means']
         self.assertEqual(t['text'], C.scenario(t['attack_type'], t['consequence_ids']))
-        self.assertEqual(diag['scenario_source'], 'composer')
+        self.assertEqual(diag['scenario_source'], 'template_fallback')
+        self.assertEqual(prov['scenario']['path'], 'template_fallback')
+        self.assertEqual([f['text_sha256'] for f in prov['scenario']['repair_failures']], [sha256_text(bad)] * 2)
+        self.assertEqual([c['stage'] for c in prov['calls']].count('repair'), 2)
+        self.assertEqual(C.provenance(prov, EXAMPLE_JOB['input']['generation']), 'PASS')
+        self.assertEqual(C.validate_document({'document': doc, 'provenance': prov}, EXAMPLE_JOB['input']), 'PASS')
+        self.assertNotIn(bad, json.dumps(prov))                        # rejected texts are never stored
+
+    def test_template_without_two_repairs_is_refused_by_the_contract(self):
+        _p, _o, (doc, prov, _d) = run()
+        t = doc['what_this_means']
+        doc['what_this_means']['text'] = C.scenario(t['attack_type'], t['consequence_ids'])
+        with self.assertRaises(ValueError):
+            C.validate_document({'document': doc, 'provenance': prov}, EXAMPLE_JOB['input'])
+
+    def test_effect_phrases_match_the_policy(self):
+        pol = scenario_policy(C)
+        self.assertEqual(set(EFFECT_PHRASES), set(pol['effects']))
+        for i, phrase in EFFECT_PHRASES.items():
+            self.assertRegex(C.ref.norm('An attacker could %s.' % phrase), pol['effects'][i])
+
+    def test_scenario_details_name_the_problem(self):
+        plan = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
+        text = ('Imagine you notice that one setting changed. An attacker could steal the passwords and reach functions '
+                'that normally require authentication, then sell them.')
+        d = scenario_details(plan, 'auth_bypass', ['access_protected_functions'], text)
+        self.assertIn('one', d)
+        self.assertIn('after "could"', d)
+        self.assertIn('80-150', d)
 
     def test_repairs_are_bounded_and_honest(self):
         calls = copy.deepcopy(REPLAY['calls'])
@@ -212,7 +250,44 @@ class Pipeline(unittest.TestCase):
         self.assertEqual([c['stage'] for c in prov['calls']], ['plan', 'draft', 'verify', 'repair', 'repair'])
 
 
+class Editorial(unittest.TestCase):
+    def test_version_sentences_without_the_table_are_found(self):
+        plan = StoryPlan(copy.deepcopy(INPUTS['drupal']), C)
+        field = next(f for f, k, u in plan.slots() if f.startswith('/what_to_do/') and 'affected_table' in plan.units[u]['placeholders'])
+        bad = 'If you use Drupal, update to Drupal. If you use Drupal, update to Drupal.'
+        self.assertTrue(version_omitted(plan, field, bad))
+        self.assertEqual(version_omitted(plan, field, 'Install the latest version: {{affected_table}}.'), [])
+        self.assertEqual(dedupe(bad), 'If you use Drupal, update to Drupal.')
+
+    def test_one_paragraph_per_passage(self):
+        plan = StoryPlan(copy.deepcopy(INPUTS['drupal']), C)
+        seen = [(u['section'], u['source_id'], tuple(sorted(u['fragment_ids'])), u['claim']) for u in plan.units.values()]
+        self.assertEqual(len(seen), len(set(seen)))
+
+    def test_hook_must_name_the_product(self):
+        plan = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
+        self.assertFalse(hook_names_product(plan, 'This vulnerability is being exploited in the wild'))
+        self.assertTrue(hook_names_product(plan, 'Xen Orchestra console can give attackers control of managed hosts'))
+        drupal = StoryPlan(copy.deepcopy(INPUTS['drupal']), C)
+        self.assertEqual((drupal.product, drupal.display), ('Core', 'Drupal'))      # frozen product "Core" (VPS)
+
+
 class Warnings(unittest.TestCase):
+    def test_new_term_warns_and_entities_stay_blocked(self):
+        plan = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
+        _p, _o, (doc, _prov, _d) = run()
+        field = '/what_it_is/0/text'
+        doc = copy.deepcopy(doc)
+        doc['what_it_is'][0]['text'] += ' Many teams pair it with Prometheus dashboards.'
+        findings = check(plan, doc)
+        self.assertIn((field, 'UNKNOWN_NAME'), findings)
+        w = eligible_warnings(plan, doc, findings)
+        self.assertEqual(w, [{'field': field, 'word': 'Prometheus', 'rule': 'UNKNOWN_NAME', 'level': 'warn'}])
+        doc['fact_bindings'] = fact_bindings(plan, doc, w)
+        self.assertEqual(check(plan, doc, w), [])
+        doc['what_it_is'][0]['text'] = doc['what_it_is'][0]['text'].replace('Prometheus', 'Microsoft')
+        self.assertEqual(eligible_warnings(plan, doc, check(plan, doc)), [])         # a recognised entity: no warning
+
     def test_common_term_becomes_a_contract_warning(self):
         pipe, _o, (doc, _prov, _diag) = run()
         plan = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
@@ -241,6 +316,36 @@ class Wire(unittest.TestCase):
             self.skipTest('no status response in the cycle example')
         self.assertTrue(tuple_matches(s, s['illustrations_policy'], WIRE['2.4']))
         self.assertFalse(tuple_matches(s, s['illustrations_policy'], WIRE['2.3']))
+
+    def test_wake_enabled_in_status(self):
+        class T:
+            protocol = '2.4'
+            image_policy = 'c2-illustrations/2'
+
+            def __init__(self):
+                self.sent = []
+
+            def call(self, route, body, **kw):
+                self.sent.append(body)
+                raise RuntimeError('stop')
+
+        for proto in ('2.3', '2.4'):
+            schemas = h.SCHEMAS if proto == '2.3' else S24
+            for state, want in ((lambda: True, {'enabled': True}), (lambda: False, {'enabled': False}), (lambda: None, None)):
+                t = T()
+                t.protocol = proto
+                w = Worker(t, Journal(), schemas, h.SCANNER, h.CAPS, ReplayOllama(), h.CONTEXTS)
+                w.wake_state = state
+                with self.assertRaises(RuntimeError):
+                    w._status_call(None)
+                body = t.sent[0]
+                self.assertEqual(body.get('wake'), want)
+                self.assertTrue(schemas.is_valid('status.schema.json#/$defs/request', body), (proto, want))
+        t = T()
+        w = Worker(t, Journal(), S24, h.SCANNER, h.CAPS, ReplayOllama(), h.CONTEXTS)       # config wake_status off
+        with self.assertRaises(RuntimeError):
+            w._status_call(None)
+        self.assertNotIn('wake', t.sent[0])
 
     def test_worker_route_24(self):
         class T:
@@ -273,7 +378,7 @@ class Wire(unittest.TestCase):
         route, body = w.local_checks(job, identity, *generated)
         self.assertEqual(route, 'complete')
         self.assertEqual((body['schema'], body['result']['schema']), ('cyberdat-content-complete-request/2.4', 'cyberdat-content-result/2.4'))
-        self.assertEqual(body['result']['local_checks']['policy'], 'c2-facts/8')
+        self.assertEqual(body['result']['local_checks']['policy'], 'c2-facts/9')
 
 
 if __name__ == '__main__':

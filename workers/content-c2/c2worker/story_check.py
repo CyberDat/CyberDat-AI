@@ -1,4 +1,4 @@
-"""Protocol 2.4 / document 5 (release c2-story-20261214.1): the worker-side job and result checks.
+"""Protocol 2.4 / document 5 (release c2-story-20261214.2): the worker-side job and result checks.
 
 validate_job24: schema, size, hashes, revisions and context release, brief = snapshot (target, topic, cwes, admission),
   allowed_format news_story, story_support recomputed from the frozen snapshot (story_input.support; a different frozen
@@ -67,7 +67,7 @@ def validate_result24(result, job, schemas, contract, secrets=()):
         contract.provenance(result['provenance'], inp['generation'])
     except ValueError as e:
         raise Invalid(str(e) if str(e) in ('REPAIR_LIMIT',) else 'INVALID_PROVENANCE')
-    view = {'document': doc}
+    view = {'document': doc, 'provenance': result['provenance']}
     if result.get('warnings'):
         view['warnings'] = result['warnings']
     try:
