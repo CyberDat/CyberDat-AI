@@ -221,8 +221,38 @@ class Probes:
                      '--id=' + n8nsync.WORKFLOW_ID], timeout=timeout_s)
 
     def suspend(self):
-        """S3 sleep (not hibernation), wake events allowed. Returns after the PC wakes again."""
+        """S3 sleep (not hibernation), wake events allowed. Returns after the PC wakes again. SetSuspendState needs
+        SeShutdownPrivilege enabled in the process token (a standard user holds it, disabled by default)."""
+        enable_shutdown_privilege()
         return bool(ctypes.windll.powrprof.SetSuspendState(False, False, False))
+
+
+class _LUID(ctypes.Structure):
+    _fields_ = [('LowPart', ctypes.c_uint32), ('HighPart', ctypes.c_int32)]
+
+
+class _TOKEN_PRIVILEGES(ctypes.Structure):
+    _fields_ = [('PrivilegeCount', ctypes.c_uint32), ('Luid', _LUID), ('Attributes', ctypes.c_uint32)]
+
+
+def enable_shutdown_privilege():
+    """Enables SeShutdownPrivilege for this process; False when the token does not hold it."""
+    adv, k32 = ctypes.windll.advapi32, ctypes.windll.kernel32
+    k32.GetCurrentProcess.restype = ctypes.c_void_p
+    adv.OpenProcessToken.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(ctypes.c_void_p)]
+    adv.AdjustTokenPrivileges.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(_TOKEN_PRIVILEGES), ctypes.c_uint32,
+                                          ctypes.c_void_p, ctypes.c_void_p]
+    tok = ctypes.c_void_p()
+    if not adv.OpenProcessToken(k32.GetCurrentProcess(), 0x0020 | 0x0008, ctypes.byref(tok)):   # ADJUST | QUERY
+        return False
+    try:
+        tp = _TOKEN_PRIVILEGES(1, _LUID(), 0x00000002)                                         # SE_PRIVILEGE_ENABLED
+        if not adv.LookupPrivilegeValueW(None, 'SeShutdownPrivilege', ctypes.byref(tp.Luid)):
+            return False
+        ok = adv.AdjustTokenPrivileges(tok, False, ctypes.byref(tp), 0, None, None)
+        return bool(ok) and k32.GetLastError() == 0
+    finally:
+        k32.CloseHandle(tok)
 
 
 # ---------------------------------------------------------------- the session
@@ -264,7 +294,7 @@ class Session:
             rec.update(self.drain())
             rec['state'] = 'deciding'
             self._write(rec)
-            rec['sleep_blockers'] = self.wait_sleep_conditions()
+            rec['sleep_blockers'] = self.wait_sleep_conditions() if do_sleep else self.sleep_blockers()
             rec['will_sleep'] = bool(do_sleep) and not rec['sleep_blockers']
             rec['message'] = self.message(rec)
             try:
