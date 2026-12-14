@@ -1,0 +1,25 @@
+{
+  "format": "cyberdat-private-inputs/1",
+  "release": "c2-story-20261214.3",
+  "algorithm": "sha256",
+  "hash_scope": "exact_file_bytes",
+  "distribution": "private; source texts are not distributed in this repository",
+  "files": [
+    {
+      "file": "drupal-14.input.json",
+      "sha256": "41ed57d788e21e1b5f9c3f6a615f44b58ce61c0d3ea5eab03389522b38ebe301"
+    },
+    {
+      "file": "xen-15.input.json",
+      "sha256": "7e3df685b417a95746bf57fd5d654e2e47f789c4a8b90b08d9d657fb92f50b44"
+    },
+    {
+      "file": "azure-16.input.json",
+      "sha256": "d7a9b61edc42f975abf8666a725f81fe7a8e9f2e34e9c572e6ddf3b2ff2a43bc"
+    },
+    {
+      "file": "exchange-17.input.json",
+      "sha256": "e28604d3325ea5b50140525658c778a5fc9dd39fa4d7fef7d0d994c3b010574b"
+    }
+  ]
+}
