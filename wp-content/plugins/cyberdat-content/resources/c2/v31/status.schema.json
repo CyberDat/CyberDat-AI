@@ -98,6 +98,18 @@
               "type": "null"
             }
           ]
+        },
+        "wake": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "enabled"
+          ]
         }
       },
       "required": [

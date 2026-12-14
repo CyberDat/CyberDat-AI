@@ -45,4 +45,18 @@ class Tests(unittest.TestCase):
             root=pathlib.Path(d);spool=root/'spool';spool.mkdir();event={'job_id':14,'code':'IMAGE_SANITIZER_UNAVAILABLE','build':'0'*40,'at':'2026-12-13T00:00:00Z'};file=spool/'one.json';file.write_text(json.dumps(event));state=root/'private-state.json';out=io.StringIO();secret='synthetic-credential'
             with mock.patch.object(M,'credentials',return_value=(secret,'123456')),mock.patch.object(M,'SPOOL',spool),mock.patch.object(M,'STATE',state),mock.patch.object(M,'send',return_value=True) as deliver,contextlib.redirect_stdout(out):self.assertEqual(M.main(),0)
             deliver.assert_called_once();self.assertFalse(file.exists());self.assertEqual(json.loads(state.read_text())['sent'],1);self.assertNotIn(secret,state.read_text()+out.getvalue());self.assertEqual(state.stat().st_mode&0o777,0o600)
+class WakeTests(unittest.TestCase):
+    def test_wake_text_and_dedup(self):
+        event={'kind':'wake','id':'a'*64,'code':'PC_WAKE_MISSED','window':'06:30','at':'2026-12-14T05:50:00Z'}
+        self.assertEqual(M.message(event),'ПК не проснулся в 06:30')
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d);spool=root/'spool';spool.mkdir();state=root/'state.json'
+            with mock.patch.object(M,'credentials',return_value=('synthetic','123456')),mock.patch.object(M,'SPOOL',spool),mock.patch.object(M,'STATE',state),mock.patch.object(M,'send',return_value=True) as send,contextlib.redirect_stdout(io.StringIO()):
+                for _ in range(2):
+                    (spool/'wake.json').write_text(json.dumps(event));self.assertEqual(M.main(),0)
+                self.assertEqual(send.call_count,1)
+        event['code']='PC_BACK_ONLINE';self.assertIn('ПК снова на связи',M.message(event))
+    def test_wake_injection_denied(self):
+        event={'kind':'wake','id':'a'*64,'code':'PC_WAKE_MISSED','window':'06:30\nSECRET','at':'2026-12-14T05:50:00Z'}
+        with self.assertRaises(ValueError):M.message(event)
 if __name__=='__main__':unittest.main()

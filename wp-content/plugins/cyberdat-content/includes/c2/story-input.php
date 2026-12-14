@@ -35,7 +35,7 @@ final class CDCA_C2_Story_Input {
   if(count($dateCandidates)===1){$key=array_key_first($dateCandidates);$facts['kev_date']=(string)$key;$origins['kev_date']=$dateCandidates[$key];}
   foreach($facts['cwe'] as $cwe){foreach($s->sources as $src){if(!in_array($src->role,['cisa_kev','nvd'],true)){continue;}foreach($src->fragments as $fragment){if(str_contains(strtoupper($fragment->text),$cwe)){$origins['cwe'][]=['source_id'=>$src->id,'fragment_ids'=>[$fragment->id]];continue 3;}}}}
   $registry=self::registry();$reports=CDCA_C2_Input31::reports($s,$registry);$groups=[];foreach($s->sources as $src){if(isset($src->origin)&&in_array($src->origin->report_id,$reports,true)){$groups[]=$src->origin->independence_group;}}$admission=CDCA_C2_Story::admission($groups,$happened,$attack&&(bool)$types,$action);
-  return CDCA_C2_JSON::object(['policy_release'=>'c2-story-20261214.1','product'=>$s->scope->target->product,'attack_types'=>array_values(array_unique($types)),'facts'=>$facts,'fact_origins'=>$origins,'approved_terms'=>$approvedTerms,'entity_names'=>array_values(array_unique($entities)),'admission'=>$admission]);
+  return CDCA_C2_JSON::object(['policy_release'=>'c2-story-20261214.2','product'=>$s->scope->target->product,'attack_types'=>array_values(array_unique($types)),'facts'=>$facts,'fact_origins'=>$origins,'approved_terms'=>$approvedTerms,'entity_names'=>array_values(array_unique($entities)),'admission'=>$admission]);
  }
  public static function validate(stdClass $input): void {
   $s=$input->evidence_snapshot;CDCA_C2_Error::need($input->brief->cwes===$s->cwes&&$s->cwes===CDCA_C2_Input31::cwes($s),'KEY_FACT_CWE_MISMATCH');
@@ -44,7 +44,7 @@ final class CDCA_C2_Story_Input {
   if(array_filter($s->sources,static fn($src)=>$src->role==='cyberdat_context')){CDCA_C2_Context31::validate($s);}$expected=self::support($s,$s->story_support->approved_terms);
   CDCA_C2_Error::need(CDCA_C2_JSON::hash($expected)===CDCA_C2_JSON::hash($s->story_support),'INPUT_CHANGED');
   CDCA_C2_Error::need($s->story_support->admission->decision==='article','ARTICLE_EVIDENCE_INSUFFICIENT');
-  CDCA_C2_Error::need($input->brief->allowed_format==='news_story'&&$input->brief->document_revision==='5'&&$s->facts_policy==='c2-facts/8','UNSUPPORTED_PROTOCOL');
+  CDCA_C2_Error::need($input->brief->allowed_format==='news_story'&&$input->brief->document_revision==='5'&&$s->facts_policy==='c2-facts/9','UNSUPPORTED_PROTOCOL');
  }
  public static function build(array $job,array $legacy,CDCA_C2_Config $config,CDCA_C2_Schema $schema,CDCA_C2_Facts $facts,string $id,int $now,array $annotations): stdClass {
   $input=CDCA_C2_Input::build($job,$legacy,$config,new CDCA_C2_Schema(),$facts,$id,$now,$annotations);
@@ -56,9 +56,9 @@ final class CDCA_C2_Story_Input {
   }
   $s->context_revision='c2-context/2';$s->context_release_id=CDCA_C2_Context31::RELEASE;$s->context_release_sha256=CDCA_C2_Context31::MANIFEST_SHA256;
   if($s->article_support->context_key!==null){CDCA_C2_Context31::append($s,$s->article_support->context_key,$facts);}$s->cwes=CDCA_C2_Input31::cwes($s);
-  $s=$input->evidence_snapshot;$s->schema='cyberdat-content-evidence/2.4';$s->facts_policy='c2-facts/8';$s->story_support=self::support($s,CDCA_C2_Editorial_Data::read()['terms']);$s->admission=clone $s->story_support->admission;
+  $s=$input->evidence_snapshot;$s->schema='cyberdat-content-evidence/2.4';$s->facts_policy='c2-facts/9';$s->story_support=self::support($s,CDCA_C2_Editorial_Data::read()['terms']);$s->admission=clone $s->story_support->admission;
   if($s->story_support->admission->decision!=='article'){throw new CDCA_C2_Story_Card((int)$job['id'],(int)$job['revision'],$job['source_hash'],$s->story_support->admission);}
-  $b=$input->brief;$b->schema='cyberdat-content-worker-brief/2.4';$b->context_revision='c2-context/2';$b->context_release_id=$s->context_release_id;$b->context_release_sha256=$s->context_release_sha256;$b->cwes=$s->cwes;$b->topic=$s->topic;$b->admission=$s->admission;$b->document_revision='5';$b->allowed_format='news_story';$b->required_sections=CDCA_C2_Story::data('story-policy')['sections'];$b->editorial_guidance=['Tell a clear story using the supplied facts.','Keep general explanation separate from factual claims.','Use placeholders for numerical facts and source markers for factual paragraphs.','Use only the supplied scenario text for the chosen attack type.','Do not browse or execute anything.'];
+  $b=$input->brief;$b->schema='cyberdat-content-worker-brief/2.4';$b->context_revision='c2-context/2';$b->context_release_id=$s->context_release_id;$b->context_release_sha256=$s->context_release_sha256;$b->cwes=$s->cwes;$b->topic=$s->topic;$b->admission=$s->admission;$b->document_revision='5';$b->allowed_format='news_story';$b->required_sections=CDCA_C2_Story::data('story-policy')['sections'];$b->editorial_guidance=['Tell a clear story using the supplied facts.','Keep general explanation separate from factual claims.','Use placeholders for numerical facts and source markers for factual paragraphs.','Write the scenario in your own words, with only mapped consequences. Use the template only after two failed scenario repairs, and report the path.','Do not browse or execute anything.'];
   $input->generation->max_calls=8;$input->evidence_sha256=CDCA_C2_JSON::hash($s);$schema->validate('snapshot.schema.json',$s);self::validate($input);return $input;
  }
 }

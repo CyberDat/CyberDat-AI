@@ -1,0 +1,17 @@
+{
+  "revision": "c2-wake/1",
+  "timezone": "Europe/Berlin",
+  "windows": [
+    "06:30",
+    "12:30",
+    "18:30"
+  ],
+  "expected_contact_seconds": 720,
+  "alert_after_start_seconds": 1200,
+  "max_windows": 12,
+  "max_workers": 32,
+  "max_events": 1000,
+  "state_bytes": 1048576,
+  "state_days": 14,
+  "catchup_days": 1
+}

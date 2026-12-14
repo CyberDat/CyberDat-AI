@@ -1,16 +1,20 @@
 <?php
 defined('ABSPATH') || exit;
 require_once __DIR__.'/c2/story.php';
+function cdca_story_display_warnings(array $warnings): array {
+ $terms=CDCA_C2_Story::data('story-policy')['common_terms'];if(function_exists('current_user_can')&&current_user_can('manage_options')&&class_exists('CDCA_C2_Editorial_Data')){try{$terms=array_merge($terms,CDCA_C2_Editorial_Data::read()['terms']);}catch(Throwable $e){/* A failed read must not silently clear warning marks. */}}
+ $terms=array_map([CDCA_C2_Story::class,'norm'],$terms);foreach($warnings as &$w){if(in_array(CDCA_C2_Story::norm($w['word']),$terms,true)){$w['level']='known';}}unset($w);return $warnings;
+}
 function cdca_story_title(array $doc,array $snapshot): string {return ($doc['schema']??'')==='cyberdat-content-document/5'?CDCA_C2_Story::plainTitle($doc['hook'],(array)($snapshot['story_support']['facts']??[])):($doc['headline_hook']??$doc['title']??'');}
 function cdca_story_render(array $doc,array $snapshot,array $options=[]): string {
- $support=$snapshot['story_support']??[];$facts=$support['facts']??[];$prefix='c2-story-'.substr(hash('sha256',json_encode([$options['id']??'review',$doc])),0,12);$refs=[];$sources=[];foreach($snapshot['sources']??[] as $s){$sources[$s['id']]=$s;}foreach($doc['sources']??[] as $ref){$refs[$ref['number']]=$sources[$ref['source_id']]??null;}
+ $options['warnings']=cdca_story_display_warnings($options['warnings']??[]);$support=$snapshot['story_support']??[];$facts=$support['facts']??[];$prefix='c2-story-'.substr(hash('sha256',json_encode([$options['id']??'review',$doc])),0,12);$refs=[];$sources=[];foreach($snapshot['sources']??[] as $s){$sources[$s['id']]=$s;}foreach($doc['sources']??[] as $ref){$refs[$ref['number']]=$sources[$ref['source_id']]??null;}
  $render=static function(string $text,string $field)use($facts,$prefix,$refs,$options): string {
   $pieces=preg_split('/(\{\{[a-z_]+\}\}|\[[1-9][0-9]?\])/', $text,-1,PREG_SPLIT_DELIM_CAPTURE);$html='';
   foreach($pieces as $piece){
    if(preg_match('/^\[([1-9][0-9]?)\]$/D',$piece,$m)){$n=(int)$m[1];if(isset($refs[$n])){$html.='<sup><a href="#'.$prefix.'-source-'.$n.'">['.$n.']</a></sup>';}continue;}
    if(preg_match('/^\{\{([a-z_]+)\}\}$/D',$piece,$m)){$value=$facts[$m[1]]??null;if($m[1]==='affected_table'&&is_array($value)){$html.='<div class="cdca-article-table-wrap"><table><thead><tr><th>Component</th><th>Vulnerable</th><th>Fixed</th></tr></thead><tbody>';foreach($value as $row){$html.='<tr>';foreach(['component','vulnerable','fixed'] as $k){$html.='<td class="cdca-article-'.$k.'">'.cdca_article_escape($row[$k]).'</td>';}$html.='</tr>';}$html.='</tbody></table></div>';}else{$html.=cdca_article_escape(is_array($value)?implode(' · ',$value):($value??'Not supplied'));}continue;}
    // Warnings never become HTML or a regex supplied by a worker.
-   $words=[];foreach($options['warnings']??[] as $w){if(($w['field']??'')===$field&&is_string($w['word']??null)){$words[]=$w['word'];}}
+   $words=[];foreach($options['warnings']??[] as $w){if(($w['field']??'')===$field&&($w['level']??'warn')==='warn'&&is_string($w['word']??null)){$words[]=$w['word'];}}
    if(!$words){$html.=cdca_article_escape($piece);continue;}
    $tokens=preg_split('/('.implode('|',array_map(static fn($v)=>'(?<!\w)'.preg_quote($v,'/').'(?!\w)',$words)).')/u',$piece,-1,PREG_SPLIT_DELIM_CAPTURE);foreach($tokens as $token){$escaped=cdca_article_escape($token);$html.=in_array($token,$words,true)?'<mark class="cdca-term-warning" style="background:#fff1a8;color:#352900">'.$escaped.'</mark>':$escaped;}
   }return $html;

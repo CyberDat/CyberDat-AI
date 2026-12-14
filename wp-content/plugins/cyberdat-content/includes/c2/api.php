@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 defined('ABSPATH') || exit;
+require_once __DIR__.'/wake-watch.php';
 
 /** A transport-independent boundary; WordPress adapter below supplies trusted transport facts. */
 final class CDCA_C2_API {
@@ -40,6 +41,7 @@ final class CDCA_C2_API {
             },false);
             // Persist a blocked oversize/stale job, but never a successful lease, before reporting its error.
             if($answer instanceof CDCA_C2_Error){throw $answer;}
+            CDCA_C2_Wake_Watch::observe($worker,$action,$action==='status'&&isset($body->wake)?$body->wake->enabled:null);
             return ['status'=>200,'headers'=>self::headers($protocol,$this->store->imagePolicy),'body'=>$answer];
         }catch(Throwable $e){
             $systemFault=(!($e instanceof CDCA_C2_Error)&&!($e instanceof CDCA_Error))||($e instanceof CDCA_C2_Error&&$e->getMessage()==='SYSTEM_ERROR');

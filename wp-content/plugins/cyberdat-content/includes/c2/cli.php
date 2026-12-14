@@ -12,6 +12,7 @@ final class CDCA_C2_CLI {
         catch(Throwable $e){WP_CLI::log(json_encode(['status'=>'FAIL','code'=>$e instanceof CDCA_C2_Image_Infrastructure?$e->getMessage():'IMAGE_HEALTH_FAILED']));WP_CLI::halt(1);}
     }
     /** Daily synthetic server-side C2 path; no model, real queue change or WordPress post. */
+    public function wake_watch(): void {$this->authorize();require_once __DIR__.'/wake-watch.php';try{WP_CLI::log(json_encode(CDCA_C2_Wake_Watch::tick()));}catch(Throwable $e){CDCA_C2_Guardrails::alert(0,'WAKE_WATCH_FAILURE');WP_CLI::error('Wake liveness storage unavailable.');}}
     public function canary(): void {
         $s=$this->store('2.3');require_once __DIR__.'/canary.php';
         try{$result=CDCA_C2_Canary::run($s->db,$s->config);echo json_encode($result,JSON_UNESCAPED_SLASHES),"\n";}

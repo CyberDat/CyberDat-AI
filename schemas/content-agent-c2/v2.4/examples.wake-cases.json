@@ -1,0 +1,497 @@
+{
+  "revision": "c2-wake/1",
+  "cases": [
+    {
+      "id": "2.3/absent",
+      "protocol": "2.3",
+      "request": {
+        "capabilities": {
+          "context_revisions": [
+            "c2-context/2"
+          ],
+          "document_revisions": [
+            "4"
+          ],
+          "facts_policies": [
+            "c2-facts/7"
+          ],
+          "illustrations_policies": [
+            "c2-illustrations/1"
+          ],
+          "models": [
+            "gemma4:31b",
+            "qwen3.8:27b"
+          ],
+          "protocols": [
+            "2.3"
+          ]
+        },
+        "current_job_id": null,
+        "protocol": "2.3",
+        "request_id": "00000000-0000-4000-8000-000000000100",
+        "schema": "cyberdat-content-status-request/2.3",
+        "worker_version": "synthetic-2.0"
+      },
+      "valid": true
+    },
+    {
+      "id": "2.3/enabled",
+      "protocol": "2.3",
+      "request": {
+        "capabilities": {
+          "context_revisions": [
+            "c2-context/2"
+          ],
+          "document_revisions": [
+            "4"
+          ],
+          "facts_policies": [
+            "c2-facts/7"
+          ],
+          "illustrations_policies": [
+            "c2-illustrations/1"
+          ],
+          "models": [
+            "gemma4:31b",
+            "qwen3.8:27b"
+          ],
+          "protocols": [
+            "2.3"
+          ]
+        },
+        "current_job_id": null,
+        "protocol": "2.3",
+        "request_id": "00000000-0000-4000-8000-000000000100",
+        "schema": "cyberdat-content-status-request/2.3",
+        "worker_version": "synthetic-2.0",
+        "wake": {
+          "enabled": true
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "2.3/disabled",
+      "protocol": "2.3",
+      "request": {
+        "capabilities": {
+          "context_revisions": [
+            "c2-context/2"
+          ],
+          "document_revisions": [
+            "4"
+          ],
+          "facts_policies": [
+            "c2-facts/7"
+          ],
+          "illustrations_policies": [
+            "c2-illustrations/1"
+          ],
+          "models": [
+            "gemma4:31b",
+            "qwen3.8:27b"
+          ],
+          "protocols": [
+            "2.3"
+          ]
+        },
+        "current_job_id": null,
+        "protocol": "2.3",
+        "request_id": "00000000-0000-4000-8000-000000000100",
+        "schema": "cyberdat-content-status-request/2.3",
+        "worker_version": "synthetic-2.0",
+        "wake": {
+          "enabled": false
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "2.3/null",
+      "protocol": "2.3",
+      "request": {
+        "capabilities": {
+          "context_revisions": [
+            "c2-context/2"
+          ],
+          "document_revisions": [
+            "4"
+          ],
+          "facts_policies": [
+            "c2-facts/7"
+          ],
+          "illustrations_policies": [
+            "c2-illustrations/1"
+          ],
+          "models": [
+            "gemma4:31b",
+            "qwen3.8:27b"
+          ],
+          "protocols": [
+            "2.3"
+          ]
+        },
+        "current_job_id": null,
+        "protocol": "2.3",
+        "request_id": "00000000-0000-4000-8000-000000000100",
+        "schema": "cyberdat-content-status-request/2.3",
+        "worker_version": "synthetic-2.0",
+        "wake": null
+      },
+      "valid": false
+    },
+    {
+      "id": "2.3/wrong-type",
+      "protocol": "2.3",
+      "request": {
+        "capabilities": {
+          "context_revisions": [
+            "c2-context/2"
+          ],
+          "document_revisions": [
+            "4"
+          ],
+          "facts_policies": [
+            "c2-facts/7"
+          ],
+          "illustrations_policies": [
+            "c2-illustrations/1"
+          ],
+          "models": [
+            "gemma4:31b",
+            "qwen3.8:27b"
+          ],
+          "protocols": [
+            "2.3"
+          ]
+        },
+        "current_job_id": null,
+        "protocol": "2.3",
+        "request_id": "00000000-0000-4000-8000-000000000100",
+        "schema": "cyberdat-content-status-request/2.3",
+        "worker_version": "synthetic-2.0",
+        "wake": {
+          "enabled": "true"
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "2.3/missing-flag",
+      "protocol": "2.3",
+      "request": {
+        "capabilities": {
+          "context_revisions": [
+            "c2-context/2"
+          ],
+          "document_revisions": [
+            "4"
+          ],
+          "facts_policies": [
+            "c2-facts/7"
+          ],
+          "illustrations_policies": [
+            "c2-illustrations/1"
+          ],
+          "models": [
+            "gemma4:31b",
+            "qwen3.8:27b"
+          ],
+          "protocols": [
+            "2.3"
+          ]
+        },
+        "current_job_id": null,
+        "protocol": "2.3",
+        "request_id": "00000000-0000-4000-8000-000000000100",
+        "schema": "cyberdat-content-status-request/2.3",
+        "worker_version": "synthetic-2.0",
+        "wake": {}
+      },
+      "valid": false
+    },
+    {
+      "id": "2.3/extra",
+      "protocol": "2.3",
+      "request": {
+        "capabilities": {
+          "context_revisions": [
+            "c2-context/2"
+          ],
+          "document_revisions": [
+            "4"
+          ],
+          "facts_policies": [
+            "c2-facts/7"
+          ],
+          "illustrations_policies": [
+            "c2-illustrations/1"
+          ],
+          "models": [
+            "gemma4:31b",
+            "qwen3.8:27b"
+          ],
+          "protocols": [
+            "2.3"
+          ]
+        },
+        "current_job_id": null,
+        "protocol": "2.3",
+        "request_id": "00000000-0000-4000-8000-000000000100",
+        "schema": "cyberdat-content-status-request/2.3",
+        "worker_version": "synthetic-2.0",
+        "wake": {
+          "enabled": true,
+          "token": "synthetic"
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "2.4/absent",
+      "protocol": "2.4",
+      "request": {
+        "capabilities": {
+          "context_revisions": [
+            "c2-context/2"
+          ],
+          "document_revisions": [
+            "5"
+          ],
+          "facts_policies": [
+            "c2-facts/9"
+          ],
+          "illustrations_policies": [
+            "c2-illustrations/1"
+          ],
+          "models": [
+            "gemma4:31b",
+            "qwen3.8:27b"
+          ],
+          "protocols": [
+            "2.4"
+          ]
+        },
+        "current_job_id": null,
+        "protocol": "2.4",
+        "request_id": "00000000-0000-4000-8000-000000000100",
+        "schema": "cyberdat-content-status-request/2.4",
+        "worker_version": "synthetic-2.0"
+      },
+      "valid": true
+    },
+    {
+      "id": "2.4/enabled",
+      "protocol": "2.4",
+      "request": {
+        "capabilities": {
+          "context_revisions": [
+            "c2-context/2"
+          ],
+          "document_revisions": [
+            "5"
+          ],
+          "facts_policies": [
+            "c2-facts/9"
+          ],
+          "illustrations_policies": [
+            "c2-illustrations/1"
+          ],
+          "models": [
+            "gemma4:31b",
+            "qwen3.8:27b"
+          ],
+          "protocols": [
+            "2.4"
+          ]
+        },
+        "current_job_id": null,
+        "protocol": "2.4",
+        "request_id": "00000000-0000-4000-8000-000000000100",
+        "schema": "cyberdat-content-status-request/2.4",
+        "worker_version": "synthetic-2.0",
+        "wake": {
+          "enabled": true
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "2.4/disabled",
+      "protocol": "2.4",
+      "request": {
+        "capabilities": {
+          "context_revisions": [
+            "c2-context/2"
+          ],
+          "document_revisions": [
+            "5"
+          ],
+          "facts_policies": [
+            "c2-facts/9"
+          ],
+          "illustrations_policies": [
+            "c2-illustrations/1"
+          ],
+          "models": [
+            "gemma4:31b",
+            "qwen3.8:27b"
+          ],
+          "protocols": [
+            "2.4"
+          ]
+        },
+        "current_job_id": null,
+        "protocol": "2.4",
+        "request_id": "00000000-0000-4000-8000-000000000100",
+        "schema": "cyberdat-content-status-request/2.4",
+        "worker_version": "synthetic-2.0",
+        "wake": {
+          "enabled": false
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "2.4/null",
+      "protocol": "2.4",
+      "request": {
+        "capabilities": {
+          "context_revisions": [
+            "c2-context/2"
+          ],
+          "document_revisions": [
+            "5"
+          ],
+          "facts_policies": [
+            "c2-facts/9"
+          ],
+          "illustrations_policies": [
+            "c2-illustrations/1"
+          ],
+          "models": [
+            "gemma4:31b",
+            "qwen3.8:27b"
+          ],
+          "protocols": [
+            "2.4"
+          ]
+        },
+        "current_job_id": null,
+        "protocol": "2.4",
+        "request_id": "00000000-0000-4000-8000-000000000100",
+        "schema": "cyberdat-content-status-request/2.4",
+        "worker_version": "synthetic-2.0",
+        "wake": null
+      },
+      "valid": false
+    },
+    {
+      "id": "2.4/wrong-type",
+      "protocol": "2.4",
+      "request": {
+        "capabilities": {
+          "context_revisions": [
+            "c2-context/2"
+          ],
+          "document_revisions": [
+            "5"
+          ],
+          "facts_policies": [
+            "c2-facts/9"
+          ],
+          "illustrations_policies": [
+            "c2-illustrations/1"
+          ],
+          "models": [
+            "gemma4:31b",
+            "qwen3.8:27b"
+          ],
+          "protocols": [
+            "2.4"
+          ]
+        },
+        "current_job_id": null,
+        "protocol": "2.4",
+        "request_id": "00000000-0000-4000-8000-000000000100",
+        "schema": "cyberdat-content-status-request/2.4",
+        "worker_version": "synthetic-2.0",
+        "wake": {
+          "enabled": "true"
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "2.4/missing-flag",
+      "protocol": "2.4",
+      "request": {
+        "capabilities": {
+          "context_revisions": [
+            "c2-context/2"
+          ],
+          "document_revisions": [
+            "5"
+          ],
+          "facts_policies": [
+            "c2-facts/9"
+          ],
+          "illustrations_policies": [
+            "c2-illustrations/1"
+          ],
+          "models": [
+            "gemma4:31b",
+            "qwen3.8:27b"
+          ],
+          "protocols": [
+            "2.4"
+          ]
+        },
+        "current_job_id": null,
+        "protocol": "2.4",
+        "request_id": "00000000-0000-4000-8000-000000000100",
+        "schema": "cyberdat-content-status-request/2.4",
+        "worker_version": "synthetic-2.0",
+        "wake": {}
+      },
+      "valid": false
+    },
+    {
+      "id": "2.4/extra",
+      "protocol": "2.4",
+      "request": {
+        "capabilities": {
+          "context_revisions": [
+            "c2-context/2"
+          ],
+          "document_revisions": [
+            "5"
+          ],
+          "facts_policies": [
+            "c2-facts/9"
+          ],
+          "illustrations_policies": [
+            "c2-illustrations/1"
+          ],
+          "models": [
+            "gemma4:31b",
+            "qwen3.8:27b"
+          ],
+          "protocols": [
+            "2.4"
+          ]
+        },
+        "current_job_id": null,
+        "protocol": "2.4",
+        "request_id": "00000000-0000-4000-8000-000000000100",
+        "schema": "cyberdat-content-status-request/2.4",
+        "worker_version": "synthetic-2.0",
+        "wake": {
+          "enabled": true,
+          "token": "synthetic"
+        }
+      },
+      "valid": false
+    }
+  ]
+}

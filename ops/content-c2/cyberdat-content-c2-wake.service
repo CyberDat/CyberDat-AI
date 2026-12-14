@@ -1,0 +1,15 @@
+[Unit]
+Description=CyberDat C2 authenticated PC wake liveness
+After=mariadb.service
+[Service]
+Type=oneshot
+User=cyberdat-staging
+Group=cyberdat-staging
+ExecStart=/usr/local/bin/wp --path=/var/www/cyberdat-staging/public --user=1 cyberdat-content c2 wake-watch
+TimeoutStartSec=45
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/cyberdat-staging/content-c2/wake-watch /var/lib/cyberdat-c2-alerts

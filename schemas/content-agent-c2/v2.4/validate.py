@@ -26,3 +26,10 @@ assert digest(f['input']['evidence_snapshot'])==f['input']['evidence_sha256'];as
 count=0
 for key,name,part in [('claim','claim','request'),('claim_response','claim','response'),('heartbeat','heartbeat','request'),('heartbeat_response','heartbeat','response'),('complete','complete','request'),('complete_response','complete','response'),('status','status','request'),('status_response','status','response')]:valid(name+'.schema.json#/$defs/'+part,cycle[key]);count+=1
 print(json.dumps({'status':'PASS','schemas':len(schemas),'policy_vectors':len(cases),'full_document_vectors':len(documents),'full_document_reference':'PASS','cycle_messages':count,'snapshot_input_result_hashes':'PASS'}))
+
+for c in json.loads((N/'examples.wake-cases.json').read_text())['cases']:
+ base=N.parent/('v'+c['protocol']);reg=referencing.Registry()
+ for p in base.glob('*.schema.json'):
+  schema=json.loads(p.read_text());reg=reg.with_resource(schema['$id'],referencing.Resource.from_contents(schema,default_specification=DRAFT202012))
+ schema=json.loads((base/'status.schema.json').read_text());v=jsonschema.Draft202012Validator({'$ref':schema['$id']+'#/$defs/request'},registry=reg,format_checker=jsonschema.FormatChecker());assert v.is_valid(c['request'])==c['valid'],c['id']
+print(json.dumps({'wake_schema_vectors':14,'status':'PASS'}))

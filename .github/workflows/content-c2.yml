@@ -51,6 +51,7 @@ jobs:
           python tests/content-c2-v31-policy.test.py
           python tests/content-c2-role-matrix.test.py
           python tests/content-c2-schema-matrix.test.py
+          php tests/content-c2-wake.test.php
           python tests/content-c2-telegram.test.py
           php tests/content-c2-image-policy.test.php
           php tests/content-c2-image-health.test.php
