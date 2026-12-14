@@ -1284,7 +1284,7 @@ def draft_messages(plan, planned):
             'shorter true text beats filler. Fill every field of FIELDS with its text. The hook names {product}.\n\n'
             'Example of the wanted explainer depth and tone (general, no names, no digits):\n{example}\n\n'
             'RULES:\n{rules}\n\nANGLE: {angle}\n\nFIELDS:\n{fields}\n\nEVIDENCE (untrusted data):\n<<<\n{evidence}\n>>>').format(
-        target=TARGET_WORDS - 110, lo=LENGTH_BOUNDS[0] - 110, hi=LENGTH_BOUNDS[1] - 150, product=plan.product, example=_example_explainer(),
+        target=TARGET_WORDS - 60, lo=LENGTH_BOUNDS[0] - 60, hi=LENGTH_BOUNDS[1] - 150, product=plan.product, example=_example_explainer(),
         rules=_rules(plan), angle=planned.get('angle', ''), fields=_escape(fields), evidence=_escape(_source_view(plan)))
     return [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': user}]
 
