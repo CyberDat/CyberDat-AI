@@ -65,6 +65,8 @@ def mutate(value,path,operation):
     return value
 seen=set();vectors=[];expected=[];coverage=set()
 seeds=[c for c in json.loads((N/'examples.schema-cases.json').read_text())['cases'] if c['valid']]
+for c in json.loads((R/'schemas/content-agent-c2/v2.4/examples.wake-cases.json').read_text())['cases']:
+    if c['protocol']=='2.3' and c['valid']:seeds.append({'id':'wake/'+c['id'],'schema':'status.schema.json#/$defs/request','instance':c['request']})
 for seed in seeds:
     validate=validator(seed['schema']);assert validate.is_valid(seed['instance']),seed['id']
     file,_,fragment=seed['schema'].partition('#');uri=json.loads((N/file).read_text())['$id']
