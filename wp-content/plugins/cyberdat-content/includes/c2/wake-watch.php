@@ -31,10 +31,10 @@ final class CDCA_C2_Wake_Watch {
   if(!in_array($action,['status','claim'],true)){return;}if($enabled===null&&!is_file(self::root().'/state.json')){return;}
   self::transact(static fn($s)=>self::advance($s,time(),$worker,$enabled));
  }
- public static function tick(): array {
-  $s=self::transact(static fn($s)=>self::advance($s,time()));$root='/var/lib/cyberdat-c2-alerts';if(defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST){$root=$GLOBALS['cdca_wake_spool']??'/nonexistent-isolated-spool';}
+ public static function tick(?int $now=null): array {
+  CDCA_C2_Error::need($now===null||(defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&PHP_SAPI==='cli'),'WORKER_FORBIDDEN');$now??=time();$s=self::transact(static fn($s)=>self::advance($s,$now));$root='/var/lib/cyberdat-c2-alerts';if(defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST){$root=$GLOBALS['cdca_wake_spool']??'/nonexistent-isolated-spool';}
   CDCA_C2_Error::need(is_dir($root)&&!is_link($root),'CAPACITY_UNAVAILABLE');$sent=[];
-  foreach($s['events'] as $id=>$event){$p=$root.'/wake-'.$id.'.json';$bytes=json_encode($event);if(file_exists($p)){if(is_link($p)||!is_file($p)||file_get_contents($p)!==$bytes){continue;}}
+  foreach($s['events'] as $id=>$event){$stamp=str_replace(['-',':','T','Z'],'',$event['at']);$p=$root.'/wake-'.$stamp.'-'.($event['code']==='PC_WAKE_MISSED'?'0':'1').'-'.$id.'.json';$bytes=json_encode($event);if(file_exists($p)){if(is_link($p)||!is_file($p)||file_get_contents($p)!==$bytes){continue;}}
    else{$tmp=$root.'/.wake-'.bin2hex(random_bytes(8));$f=@fopen($tmp,'x');if($f===false){continue;}chmod($tmp,0660);$ok=false;try{$ok=fwrite($f,$bytes)===strlen($bytes)&&fflush($f)&&fsync($f);}finally{fclose($f);}if(!$ok||!rename($tmp,$p)){if(is_file($tmp)){unlink($tmp);}continue;}}$sent[]=$id;}
   self::transact(static function($v)use($sent){foreach($sent as $id){unset($v['events'][$id]);}return $v;});return ['pending'=>count($s['events'])-count($sent),'spooled'=>count($sent)];
  }
