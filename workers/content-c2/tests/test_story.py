@@ -441,8 +441,10 @@ class ReleaseV3(unittest.TestCase):
         self.assertTrue(any('logs' in f for f in focus))
         self.assertTrue(any('email address' in f and 'password' in f for f in focus))
         self.assertTrue(any('hacked' in f for f in focus))
-        self.assertEqual(steps[0]['placeholders'], ['fixed_versions'])          # the fixed releases first
-        self.assertEqual(steps[-1]['placeholders'], ['affected_table'])         # the version table last
+        # the releases are told once: with the version table, last (no separate "install the latest version" step)
+        self.assertEqual([u['placeholders'] for u in steps if u['placeholders']], [['fixed_versions', 'affected_table']])
+        self.assertEqual(steps[-1]['key'], 'AT')
+        self.assertEqual(len([u for u in steps if 'Install the latest version' in ' '.join(u['focus'])]), 1)
         a = next(k for k in self.d.order if 'update.php' in ' '.join(self.d.units[k]['focus'] or []))
         field = next(f for f, _k, u in self.d.slots() if u == a)
         from c2worker.story import vague_action
@@ -468,12 +470,24 @@ class ReleaseV3(unittest.TestCase):
         self.assertIn('virtualization', guide)                                  # the system type from the sources
         self.assertNotIn('sites like yours', guide)
         self.assertIn('website', scenario_guide(self.d, 'site_takeover', ['control_site']))
-        self.assertIn('own story', guide)                                       # no fixed "An attacker could" line
+        self.assertIn('its subject is the attacker', guide)                     # never "a gap could gain control"
+        self.assertNotIn('the gap you described', guide)
         self.assertEqual(sv.system_kind('Xen Orchestra manages virtual machines and pools of hosts.'), 'virtualization')
         self.assertEqual(sv.system_kind('Exchange mail servers and mailboxes.'), 'mail')
         self.assertEqual(sv.join_effects('It could gain control of the site, change the site settings, and read the '
                                          'data held by the site.'),
                          'It could gain control of the site and change the site settings and read the data held by the site.')
+
+    def test_verify_reads_every_text_for_sense(self):
+        texts = {f: 'x' for f, k, _u in self.x.slots() if k != 'scenario'}
+        texts[SCENARIO_FIELD] = 'Imagine you run it.'
+        msgs, fields = sv.fix_messages(self.x, texts, [], 'verify')
+        self.assertIn('READ FOR SENSE', msgs[1]['content'])
+        self.assertIn('previous advisory are both being protected', msgs[1]['content'])
+        self.assertEqual(set(fields), set(texts))                               # any field may come back
+        msgs, fields = sv.fix_messages(self.x, texts, [('/hook', 'STYLE_HEADLINE')], 'repair')
+        self.assertNotIn('READ FOR SENSE', msgs[1]['content'])
+        self.assertEqual(fields, ['/hook'])
 
     def test_5_unknowns_come_from_the_saved_omissions(self):
         u = [self.d.units[k] for k in self.d.order if self.d.units[k]['section'] == 'unknowns']

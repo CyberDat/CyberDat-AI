@@ -257,7 +257,10 @@ class StoryPlan:
             if n == 2:
                 break
         fix_first = [st for st in steps if st['kind'] == 'versions']
-        for i, st in enumerate([st for st in steps if st['kind'] == 'versions'] + [st for st in steps if st['kind'] == 'step']):
+        # the releases are told once: before the version table at the end when there is one, else as the first step
+        table = bool(fix_first and self.facts.get('affected_table'))
+        for i, st in enumerate([st for st in steps if st['kind'] == 'versions' and not table] +
+                               [st for st in steps if st['kind'] == 'step']):
             only = {'fixed_versions'} if st['kind'] == 'versions' else set()
             add('A%d' % (i + 1), 'what_to_do', action_claim(' '.join(st['focus'])), st['source_id'], st['fragment_ids'],
                 text=None, focus=st['focus'], only=only, merge=False)
@@ -265,10 +268,10 @@ class StoryPlan:
             for i, u in enumerate(self.art['action_support'][:3]):
                 add('A%d' % (i + 1), 'what_to_do', action_claim(u['text']), u['source_id'], u['fragment_ids'], u.get('id'),
                     text=u.get('text'))
-        if fix_first and self.facts.get('affected_table'):
+        if table:
             st = fix_first[0]
             add('AT', 'what_to_do', 'fix', st['source_id'], st['fragment_ids'], focus=st['focus'],
-                only={'affected_table'}, merge=False)
+                only={'fixed_versions', 'affected_table'}, merge=False)
         # unknowns (release .3): the saved omissions of facts that stayed empty; the text must name the omission
         # topic (derivation-policy omission_topics), no citation filter. The source: one that was reviewed for it,
         # preferably one the story already cites
@@ -1436,9 +1439,22 @@ def fix_messages(plan, texts, findings, stage, doc=None):
             'right.\n\nRULES:\n{rules}\n\nFIELDS:\n{items}').format(
         what='Check the story draft.' if stage == 'verify' else 'Repair the story draft.', rules=_rules(plan), items=_escape(items))
     if not items:
-        user = ('Check the story draft for clarity. The checker found no problems: return an empty "fixes" object unless a '
-                'sentence is unclear.\n\nRULES:\n{rules}\n\nTEXTS:\n{t}').format(rules=_rules(plan), t=_escape(texts))
+        user = ('Check the story draft for clarity. The checker found no problems.\n\nRULES:\n{rules}').format(rules=_rules(plan))
+    if stage == 'verify':
+        # the checker cannot read for sense: the verify call reads every text once
+        user += '\n\n' + SENSE_CHECK + '\n\nTEXTS:\n' + _escape(texts)
+        return [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': user}], \
+            list(dict.fromkeys([i['field'] for i in items] + list(texts)))
     return [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': user}], [i['field'] for i in items]
+
+
+SENSE_CHECK = (
+    'READ FOR SENSE: read every text in TEXTS as a reader would. Return a corrected text for a field (also one not '
+    'listed above) only where a sentence makes no sense; leave every other field out. Make no sense: a consequence whose '
+    'subject is not a person ("a gap in the setup could gain control of the site" -> "an attacker could gain control of '
+    'the site"); a sentence that lost what it refers to when a name or number was left out ("this issue and the '
+    'previous advisory are both being protected" - protected by what?): say it with words of its source sentence, or '
+    'drop the sentence. Keep the placeholders and every rule above.')
 
 
 def fix_schema(fields):
@@ -1604,7 +1620,8 @@ def scenario_guide(plan, attack_type, ids):
             'concretely, as a possibility, not a report; no melodrama (no dread, panic, sinking hearts). Retell the '
             'consequence as part of the story in your own sentence: any subject from the story, then "could" and '
             'exactly these phrases joined with "and" (never with commas): {phrases}; that sentence ends with a full stop right after the '
-            'last phrase; its subject comes from your own story (the person, the request or the gap you described). Name no '
+            'last phrase; its subject is the attacker (an attacker, someone who finds it), never a thing such as a gap, a '
+            'flaw or a request. Name no '
             'other consequence (no takeover, code execution or data theft beyond these phrases). Use the words '
             'can/could nowhere else. Write eight to ten sentences: the situation, how the reader would notice it, '
             'what they would check first and what next, the consequence sentence, and a calm closing thought. Do '
