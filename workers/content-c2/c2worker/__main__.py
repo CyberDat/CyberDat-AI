@@ -23,7 +23,7 @@ from pathlib import Path
 
 from . import (CAPS_REVISION, CONTEXT_RELEASE_ID, CONTEXT_REVISION, DOCUMENT_REVISION, FACTS_POLICY, ILLUSTRATIONS_POLICY,
                ILLUSTRATIONS_POLICY_V2,
-               PROTOCOL, WORKER_VERSION, facts)
+               PROTOCOL, WIRE, WORKER_VERSION, facts)
 from .contexts import Contexts
 from .ollama import Ollama
 from .schemas import Schemas
@@ -36,7 +36,7 @@ from .vault import Secret, VaultError, WindowsVault
 from .worker import MODELS, Stop, Worker
 
 CONFIG_KEYS = {'profile', 'origin', 'worker_id', 'key_id', 'vault', 'data_dir', 'step_port', 'telegram_chat_id', 'illustrations',
-               'presubmit_validate', 'soft_unknown_names', 'wake'}
+               'presubmit_validate', 'soft_unknown_names', 'wake', 'protocol', 'story_scenario'}
 VAULT_KEYS = {'worker_token', 'basic'}
 
 
@@ -52,6 +52,10 @@ def load_config(path):
         raise SystemExit('BLOCKED: presubmit_validate must be true or false (VPS dry-run check before submit)')
     if not isinstance(c.get('soft_unknown_names', False), bool):
         raise SystemExit('BLOCKED: soft_unknown_names must be true or false (unknown plain terms as warnings; needs VPS support)')
+    if c.get('protocol', PROTOCOL) not in WIRE:
+        raise SystemExit('BLOCKED: protocol must be "2.3" (document 4, default) or "2.4" (document 5, news_story)')
+    if c.get('story_scenario', 'composer') not in ('composer', 'model'):
+        raise SystemExit('BLOCKED: story_scenario must be "composer" (contract template) or "model" (model scenario, needs VPS support)')
     chat = c.get('telegram_chat_id')
     if chat is not None and (not isinstance(chat, int) or isinstance(chat, bool)):
         raise SystemExit('BLOCKED: telegram_chat_id must be an integer (from telegram-chat --save)')
@@ -241,13 +245,16 @@ def build_worker(c):
         basic_user, basic_secret = v.read(c['vault']['basic'])
     except VaultError as e:
         return None, 'vault ' + e.code
-    schemas = Schemas()
+    protocol = c.get('protocol', PROTOCOL)
+    schemas = Schemas(revision=protocol)
     caps = facts.load_caps(schemas.root)
     scanner = facts.Scanner(caps)
     contexts = Contexts(schemas.root)
-    t = Transport(c['profile'], c['origin'], c['worker_id'], c['key_id'], token, basic_user, basic_secret, schemas)
+    t = Transport(c['profile'], c['origin'], c['worker_id'], c['key_id'], token, basic_user, basic_secret, schemas,
+                  protocol=protocol)
     w = Worker(t, Store(c.get('data_dir')), schemas, scanner, caps, Ollama(), contexts)
     w.soft_unknown_names = c.get('soft_unknown_names', False)
+    w.story_scenario = c.get('story_scenario', 'composer')
     try:
         rejects.RejectStore(w.store.root).cleanup()       # rejected drafts are kept 7 days
     except OSError:
@@ -278,7 +285,7 @@ def cmd_run(a):
         print('STOPPED: credential problem %s; pending result kept; operator action required' % e.code)
         return 2
     except ApiError as e:
-        print('STOPPED: ' + refused(e))
+        print('STOPPED: ' + refused(e, c.get('protocol', PROTOCOL)))
         return 2
     except (TransportError, StorageError) as e:
         print('STOPPED: ' + e.code)
@@ -288,12 +295,13 @@ def cmd_run(a):
     return 0
 
 
-def refused(e):
+def refused(e, protocol=PROTOCOL):
     """One line for a VPS refusal at startup (no traceback)."""
     if e.code == 'UNSUPPORTED_PROTOCOL':
+        w = WIRE.get(protocol, WIRE[PROTOCOL])
         return ('VPS %s UNSUPPORTED_PROTOCOL: the VPS does not offer protocol %s with %s, %s (release %s), document %s, %s '
                 'and %s or %s; install the VPS version of the same contract before starting this worker'
-                % (e.status, PROTOCOL, FACTS_POLICY, CONTEXT_REVISION, CONTEXT_RELEASE_ID, DOCUMENT_REVISION, CAPS_REVISION,
+                % (e.status, w['protocol'], w['facts_policy'], CONTEXT_REVISION, CONTEXT_RELEASE_ID, w['document_revision'], CAPS_REVISION,
                    ILLUSTRATIONS_POLICY_V2, ILLUSTRATIONS_POLICY))
     return 'VPS %s %s' % (e.status, e.code)
 
@@ -326,12 +334,12 @@ def cmd_serve(a):
         runner.startup()
     except ApiError as e:
         if e.code != 'UNSUPPORTED_PROTOCOL':
-            print('STOPPED: ' + refused(e))
+            print('STOPPED: ' + refused(e, c.get('protocol', PROTOCOL)))
             return 2
         # the VPS is not on this contract yet: keep the local step API up so that n8n gets a clear error (and Telegram
         # via notify_error); nothing is claimed; startup is retried before the next VPS step
         runner.needs_startup = True
-        print('WAITING: ' + refused(e))
+        print('WAITING: ' + refused(e, c.get('protocol', PROTOCOL)))
     except Stop as e:
         print('STOPPED: ' + e.reason)
         return 2
@@ -339,7 +347,7 @@ def cmd_serve(a):
         print('STOPPED: credential problem %s; pending result kept; operator action required' % e.code)
         return 2
     except ApiError as e:
-        print('STOPPED: ' + refused(e))
+        print('STOPPED: ' + refused(e, c.get('protocol', PROTOCOL)))
         return 2
     except (TransportError, StorageError) as e:
         print('STOPPED: ' + e.code)

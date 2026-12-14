@@ -1,4 +1,5 @@
-"""Worker loop for protocol 2.3 (PROTOCOL-v2 sections 3-5, 8, 10; CONTRACT-v3.1: document/4, c2-facts/7, c2-context/2).
+"""Worker loop for protocol 2.3 (PROTOCOL-v2 sections 3-5, 8, 10; CONTRACT-v3.1: document/4, c2-facts/7, c2-context/2)
+or, with config protocol "2.4", protocol 2.4 / document 5 / c2-facts/8 (STORY-v4: news_story, story.StoryPipeline).
 
 startup: journal cleanup -> spool reconciliation (resend the saved complete/fail, never regenerate) -> status
 idle: claim (fresh claim_id per logical claim) with a status at least every 60 s; obey control.mode and poll_after_seconds
@@ -12,8 +13,8 @@ import threading
 import time
 import uuid
 
-from . import (CONTEXT_REVISION, DOCUMENT_REVISION, FACTS_POLICY, ILLUSTRATIONS_POLICY, ILLUSTRATIONS_POLICY_V2, PROTOCOL,
-               WORKER_VERSION, validate)
+from . import (CONTEXT_REVISION, ILLUSTRATIONS_POLICY, ILLUSTRATIONS_POLICY_V2, PROTOCOL, WIRE, WORKER_VERSION,
+               story_check, validate)
 from .transport import ApiError
 from . import checklevels, document4, rejects
 from .article import Pipeline, PipelineFailed
@@ -61,7 +62,7 @@ class Heartbeat(threading.Thread):
             if self.w.clock() >= self.expires_local - 2:
                 self._abort('LEASE_EXPIRED_LOCALLY')
                 return
-            body = {'schema': 'cyberdat-content-heartbeat-request/2.3', 'protocol': PROTOCOL, 'request_id': rid(),
+            body = {'schema': 'cyberdat-content-heartbeat-request/' + self.w.protocol, 'protocol': self.w.protocol, 'request_id': rid(),
                     'identity': self.identity, 'phase': self.phase}
             try:
                 r = self.w.transport.call('heartbeat', body, budget_seconds=max(1, self.expires_local - self.w.clock() - 2))
@@ -108,8 +109,25 @@ class Worker:
         self.server_lease = None
         self.events = []
         self.claim_id = None
-        self.soft_unknown_names = False     # config soft_unknown_names: off until the contract / VPS accept warnings
+        self.soft_unknown_names = False     # config soft_unknown_names (2.4: warnings in the contract format)
+        self.story_scenario = 'composer'    # config story_scenario: 'model' submits the model scenario once the VPS accepts it
         self._levels = None
+        self._contract = None
+
+    @property
+    def protocol(self):
+        p = getattr(self.transport, 'protocol', PROTOCOL)
+        return p if p in WIRE else PROTOCOL
+
+    @property
+    def wire(self):
+        return WIRE[self.protocol]
+
+    def contract(self):
+        if self._contract is None:
+            from .story_contract import Contract
+            self._contract = Contract()
+        return self._contract
 
     # ---------------------------------------------------------------- helpers
     def event(self, kind, **kw):
@@ -161,8 +179,9 @@ class Worker:
         self.control = control
 
     def capabilities(self):
-        return {'protocols': [PROTOCOL], 'facts_policies': [FACTS_POLICY], 'models': MODELS,
-                'context_revisions': [CONTEXT_REVISION], 'document_revisions': [DOCUMENT_REVISION],
+        w = self.wire
+        return {'protocols': [w['protocol']], 'facts_policies': [w['facts_policy']], 'models': MODELS,
+                'context_revisions': [CONTEXT_REVISION], 'document_revisions': [w['document_revision']],
                 'illustrations_policies': [self.image_policy()]}
 
     def image_policy(self):
@@ -188,7 +207,7 @@ class Worker:
         return self._observe_status(r)
 
     def _status_call(self, current_job_id):
-        body = {'schema': 'cyberdat-content-status-request/2.3', 'protocol': PROTOCOL, 'request_id': rid(),
+        body = {'schema': 'cyberdat-content-status-request/' + self.protocol, 'protocol': self.protocol, 'request_id': rid(),
                 'worker_version': WORKER_VERSION, 'capabilities': self.capabilities(), 'current_job_id': current_job_id}
         return self.transport.call('status', body)
 
@@ -205,7 +224,7 @@ class Worker:
         if self.claim_id is None:
             self.claim_id = rid()
             self._claim_request_id = rid()
-        body = {'schema': 'cyberdat-content-claim-request/2.3', 'protocol': PROTOCOL, 'request_id': self._claim_request_id,
+        body = {'schema': 'cyberdat-content-claim-request/' + self.protocol, 'protocol': self.protocol, 'request_id': self._claim_request_id,
                 'claim_id': self.claim_id, 'capabilities': self.capabilities()}
         r = self.transport.call('claim', body)
         self.claim_id = None  # the logical claim is answered; the next poll uses a new claim_id
@@ -256,7 +275,7 @@ class Worker:
         return ack
 
     def _fail_body(self, identity, code, stage, retryable):
-        return {'schema': 'cyberdat-content-fail-request/2.3', 'protocol': PROTOCOL, 'request_id': rid(),
+        return {'schema': 'cyberdat-content-fail-request/' + self.protocol, 'protocol': self.protocol, 'request_id': rid(),
                 'identity': identity, 'failure_id': rid(), 'failure': {'code': code, 'stage': stage, 'retryable': retryable}}
 
     # ---------------------------------------------------------------- job phases
@@ -279,7 +298,10 @@ class Worker:
     def check_job(self, job, identity):
         """Job validation and local model digests. Returns a ('fail', body) outcome or None when the job is usable."""
         try:
-            validate.validate_job(job, self.schemas, self.scanner, self.contexts)
+            if self.protocol == '2.4':
+                story_check.validate_job24(job, self.schemas, self.contract())
+            else:
+                validate.validate_job(job, self.schemas, self.scanner, self.contexts)
         except validate.Invalid as e:
             self.event('job_invalid', code=e.code)
             self.last_invalid_code = e.code
@@ -297,9 +319,15 @@ class Worker:
         Raises _LeaseLost (or Stop for a credential refusal) when the heartbeat lost the lease."""
         deadline_local = self.server_to_local(job['lease']['attempt_deadline']) - SUBMIT_RESERVE
         deadline_mono = self.monotonic() + (deadline_local - self.clock())
-        pipe = Pipeline(self.ollama, self.store, self.scanner, self.caps, self.contexts, WORKER_VERSION, self.ollama.version(),
-                        clock=self.clock, monotonic=self.monotonic, levels=self.levels(job),
-                        soft_unknown_names=self.soft_unknown_names)
+        if self.protocol == '2.4':
+            from .story import StoryPipeline
+            pipe = StoryPipeline(self.ollama, self.store, self.contract(), WORKER_VERSION, self.ollama.version(),
+                                 clock=self.clock, monotonic=self.monotonic, soft_unknown_names=self.soft_unknown_names,
+                                 scenario_mode=self.story_scenario)
+        else:
+            pipe = Pipeline(self.ollama, self.store, self.scanner, self.caps, self.contexts, WORKER_VERSION, self.ollama.version(),
+                            clock=self.clock, monotonic=self.monotonic, levels=self.levels(job),
+                            soft_unknown_names=self.soft_unknown_names)
 
         def set_phase(p):
             hb.phase = p
@@ -313,6 +341,7 @@ class Worker:
             self.event('generation_failed', code=e.code, stage=e.stage, detail=_safe_detail(e.detail))
             self.last_failure = e
             fc = (e.detail.get('diagnostics') or {}).get('final_code')
+            fc = fc if isinstance(fc, (list, tuple)) and len(fc) == 2 else None
             problems = pipe.problems or ([rejects.problem(fc[1], fc[0])] if fc else [rejects.problem(None, e.code)])
             self.record_local_fail(job, e.code, e.stage, problems, pipe.rejected, pipe.events)
             return ('fail', self._fail_body(identity, e.code, e.stage, e.retryable))
@@ -323,18 +352,26 @@ class Worker:
 
     def local_checks(self, job, identity, doc, prov, diag):
         """Schemas + c2-facts/7 + document/4 + provenance + credentials on the proposed result. Returns ('complete'|'fail', body)."""
-        result = {'schema': 'cyberdat-content-result/2.3', 'input_sha256': job['input_sha256'],
-                  'evidence_sha256': job['input']['evidence_sha256'], 'document': doc, 'provenance': prov,
-                  'local_checks': dict(LOCAL_CHECK_TRUE)}
+        story = self.protocol == '2.4'
+        if story:
+            result = story_check.result24(job, doc, prov, diag.get('warnings_out') or ())
+        else:
+            result = {'schema': 'cyberdat-content-result/2.3', 'input_sha256': job['input_sha256'],
+                      'evidence_sha256': job['input']['evidence_sha256'], 'document': doc, 'provenance': prov,
+                      'local_checks': dict(LOCAL_CHECK_TRUE)}
         secrets = self.transport.secrets() + [job['lease']['lease_token']]
         try:
-            validate.validate_result(result, job, self.schemas, self.scanner, self.contexts, secrets)
+            if story:
+                story_check.validate_result24(result, job, self.schemas, self.contract(), secrets)
+            else:
+                validate.validate_result(result, job, self.schemas, self.scanner, self.contexts, secrets)
         except validate.Invalid as e:
             self.event('local_check_failed', code=e.code)
             fail_code = validate.to_fail_code(e.code)
-            self.record_local_fail(job, fail_code, 'submitting', self.explain_invalid(result, job, e.code), doc)
+            problems = [rejects.problem(None, e.code)] if story else self.explain_invalid(result, job, e.code)
+            self.record_local_fail(job, fail_code, 'submitting', problems, doc)
             return ('fail', self._fail_body(identity, fail_code, 'submitting', False))
-        body = {'schema': 'cyberdat-content-complete-request/2.3', 'protocol': PROTOCOL, 'request_id': rid(),
+        body = {'schema': 'cyberdat-content-complete-request/' + self.protocol, 'protocol': self.protocol, 'request_id': rid(),
                 'identity': identity, 'submission_id': rid(), 'result': result}
         if not self.schemas.is_valid('complete.schema.json#/$defs/request', body):
             return ('fail', self._fail_body(identity, 'LOCAL_SCHEMA_FAILED', 'submitting', False))
@@ -359,7 +396,7 @@ class Worker:
         """VPS dry run of a prepared complete body (validate.schema.json: same identity, submission_id and result as
         complete; costs no attempt, commits nothing). Returns valid:true or raises ApiError (422 with field/claim/role,
         or SYSTEM_ERROR)."""
-        body = {'schema': 'cyberdat-content-validate-request/2.3', 'protocol': PROTOCOL, 'request_id': rid(),
+        body = {'schema': 'cyberdat-content-validate-request/' + self.protocol, 'protocol': self.protocol, 'request_id': rid(),
                 'identity': complete_body['identity'], 'submission_id': complete_body['submission_id'],
                 'result': complete_body['result']}
         return self.transport.call('validate', body)

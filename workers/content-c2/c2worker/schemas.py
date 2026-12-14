@@ -2,7 +2,7 @@
 
 The contract files are read from the repository (schemas/content-agent-c2) and must be byte-identical (after CRLF->LF)
 to the contract commit pinned in contract-pin.json (all files: 2.1 root, v2.2/, contexts/ and v2.3/); otherwise the
-worker refuses to start. The worker speaks only protocol 2.3 (revision='2.3', the default). revision='2.2' and '2.1'
+worker refuses to start. The worker speaks protocol 2.3 (revision='2.3', the default) or 2.4 (revision='2.4', config protocol). revision='2.2' and '2.1'
 load the immutable historical schemas for the old contract vectors only; they are never used on the wire.
 """
 import datetime
@@ -18,7 +18,7 @@ from referencing.jsonschema import DRAFT202012
 
 PIN = json.loads(Path(__file__).with_name('contract-pin.json').read_text(encoding='utf-8'))
 BASE_ROOT = 'https://cyberdat.eu/schemas/content-agent-c2/'
-BASES = {'2.1': BASE_ROOT, '2.2': BASE_ROOT + 'v2.2/', '2.3': BASE_ROOT + 'v2.3/'}
+BASES = {'2.1': BASE_ROOT, '2.2': BASE_ROOT + 'v2.2/', '2.3': BASE_ROOT + 'v2.3/', '2.4': BASE_ROOT + 'v2.4/'}
 
 
 class ContractMismatch(Exception):
@@ -92,7 +92,7 @@ class Schemas:
             verify_pin(self.root)
         self.revision = revision
         self.base = BASES[revision]
-        self.dir = self.root / ('v' + revision) if revision in ('2.2', '2.3') else self.root
+        self.dir = self.root / ('v' + revision) if revision in ('2.2', '2.3', '2.4') else self.root
         self.docs = {}
         resources = []
         for p in sorted(self.dir.glob('*.schema.json')):

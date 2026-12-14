@@ -6,8 +6,9 @@
 * one request at a time (lock), <= 20 requests/min client-side budget, 3 transport attempts x 20 s,
   429/503 obey Retry-After (also > 60 s), same body + request_id on retries
 * responses: size <= 256000, strict JSON, schema of the route, request_id echo, protocol header
-* status: the VPS must offer exactly protocol 2.3 / c2-facts/7 / c2-context/2 (release c2-context/2@2026-12-12.1 and
-  its manifest SHA256) / document 4 / c2-caps/2 and the selected image profile; any other tuple is answered like a 426
+* status: the VPS must offer exactly the configured wire profile (2.3 / c2-facts/7 / document 4, or 2.4 / c2-facts/8 /
+  document 5) with c2-context/2 (release c2-context/2@2026-12-12.1 and
+  its manifest SHA256) / c2-caps/2 and the selected image profile; any other tuple is answered like a 426
   (UNSUPPORTED_PROTOCOL: the worker waits and claims nothing)
 * image profile (release c2-v3.1@2026-12-12.2): every request carries X-CyberDat-Illustrations-Policy (image_policy,
   c2-illustrations/2 by default; an upload batch passes its own). A response must echo the same profile and
@@ -25,7 +26,7 @@ import urllib.request
 from collections import deque
 
 from . import (CAPS_REVISION, CONTEXT_RELEASE_ID, CONTEXT_RELEASE_SHA256, CONTEXT_REVISION, DOCUMENT_REVISION, FACTS_POLICY,
-               ILLUSTRATIONS_LIMITS, ILLUSTRATIONS_POLICY, ILLUSTRATIONS_POLICY_V2, PROTOCOL)
+               ILLUSTRATIONS_LIMITS, ILLUSTRATIONS_POLICY, ILLUSTRATIONS_POLICY_V2, PROTOCOL, WIRE)
 from .jsonutil import JSONRejected, dumps_wire, loads_strict
 
 PREFIX = '/wp-json/cyberdat-content/v2'
@@ -84,14 +85,15 @@ def profile_echo_ok(headers, policy):
     return echo == policy and cap == str(ILLUSTRATIONS_LIMITS[policy])
 
 
-def tuple_matches(value, policy=ILLUSTRATIONS_POLICY):
+def tuple_matches(value, policy=ILLUSTRATIONS_POLICY, wire=None):
     """The negotiated tuple of a status response, checked before its schema (a different revision is a version
     mismatch, not a malformed response)."""
     if not isinstance(value, dict):
         return True   # left to the schema check
-    return (value.get('protocol') == PROTOCOL and value.get('supported_protocols') == [PROTOCOL]
-            and value.get('facts_policy') == FACTS_POLICY and value.get('context_revision') == CONTEXT_REVISION
-            and value.get('document_revision') == DOCUMENT_REVISION and value.get('caps_revision') == CAPS_REVISION
+    wire = wire or WIRE[PROTOCOL]
+    return (value.get('protocol') == wire['protocol'] and value.get('supported_protocols') == [wire['protocol']]
+            and value.get('facts_policy') == wire['facts_policy'] and value.get('context_revision') == CONTEXT_REVISION
+            and value.get('document_revision') == wire['document_revision'] and value.get('caps_revision') == CAPS_REVISION
             and value.get('context_release_id') == CONTEXT_RELEASE_ID
             and value.get('context_release_sha256') == CONTEXT_RELEASE_SHA256
             and value.get('illustrations_policy') == policy)
@@ -116,8 +118,12 @@ def check_origin(profile, origin):
 class Transport:
     def __init__(self, profile, origin, worker_id, key_id, token, basic_user, basic_secret, schemas,
                  sleep=time.sleep, monotonic=time.monotonic, timeout=20, max_attempts=3, rate_per_minute=20,
-                 image_policy=ILLUSTRATIONS_POLICY_V2):
+                 image_policy=ILLUSTRATIONS_POLICY_V2, protocol=PROTOCOL):
         check_origin(profile, origin)
+        if protocol not in WIRE:
+            raise TransportError('PROTOCOL')
+        self.wire = WIRE[protocol]
+        self.protocol = protocol
         if image_policy not in ILLUSTRATIONS_LIMITS:
             raise TransportError('IMAGE_POLICY')
         self.image_policy = image_policy
@@ -231,7 +237,7 @@ class Transport:
     def _accept_image(self, schema, headers, data, policy):
         if len(data) > MAX_RESPONSE:
             raise TransportError('RESPONSE_TOO_LARGE')
-        if headers.get('X-CyberDat-Protocol') != PROTOCOL:
+        if headers.get('X-CyberDat-Protocol') != self.protocol:
             raise TransportError('RESPONSE_PROTOCOL')
         if not profile_echo_ok(headers, policy):
             raise ApiError(426, 'UNSUPPORTED_PROTOCOL')
@@ -256,7 +262,7 @@ class Transport:
                     self._route_gate(*gate)
                 headers = {
                     'Content-Type': content_type, 'Accept': 'application/json',
-                    'Accept-Encoding': 'identity', 'X-CyberDat-Protocol': PROTOCOL,
+                    'Accept-Encoding': 'identity', 'X-CyberDat-Protocol': self.protocol,
                     'X-CyberDat-Worker-Id': self.worker_id, 'X-CyberDat-Key-Id': self.key_id,
                     'X-CyberDat-Worker-Token': self._token.reveal(), 'Authorization': self._basic,
                     'X-CyberDat-Illustrations-Policy': policy, 'User-Agent': 'cyberdat-c2-worker'}
@@ -312,7 +318,7 @@ class Transport:
     def _accept(self, route, body, headers, data, policy):
         if len(data) > MAX_RESPONSE:
             raise TransportError('RESPONSE_TOO_LARGE')
-        if headers.get('X-CyberDat-Protocol') != PROTOCOL:
+        if headers.get('X-CyberDat-Protocol') != self.protocol:
             raise TransportError('RESPONSE_PROTOCOL')
         if not profile_echo_ok(headers, policy):
             raise ApiError(426, 'UNSUPPORTED_PROTOCOL')
@@ -322,7 +328,7 @@ class Transport:
             value = loads_strict(data)
         except JSONRejected:
             raise TransportError('RESPONSE_JSON')
-        if route == 'status' and not tuple_matches(value, policy):
+        if route == 'status' and not tuple_matches(value, policy, self.wire):
             raise ApiError(426, 'UNSUPPORTED_PROTOCOL')
         if not self.schemas.is_valid(route + '.schema.json#/$defs/response', value):
             raise TransportError('RESPONSE_SCHEMA')

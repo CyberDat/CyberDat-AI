@@ -1,0 +1,118 @@
+{
+ "note": "Recorded gemma4:31b answers (offline run 14.12, contract example.story-cycle job, no claim, nothing sent); replayed by tests/test_story.py.",
+ "calls": [
+  {
+   "stage": "plan",
+   "value": {
+    "angle": "A vulnerability in Xen Orchestra allows unauthenticated attackers to gain control of managed hosts, and it is already being exploited in the wild.",
+    "intents": [
+     {
+      "field": "/hook",
+      "intent": "Alert the reader that an exposed console in Xen Orchestra can lead to host takeover."
+     },
+     {
+      "field": "/what_it_is/0/text",
+      "intent": "Explain what Xen Orchestra does in simple terms."
+     },
+     {
+      "field": "/what_it_is/1/text",
+      "intent": "Explain how authentication checks generally work to protect software."
+     },
+     {
+      "field": "/what_happened/0/text",
+      "intent": "Describe the specific failure in the authorization check."
+     },
+     {
+      "field": "/what_happened/1/text",
+      "intent": "State that the vulnerability is listed in the KEV catalog and is being exploited."
+     },
+     {
+      "field": "/how_attack_works/0/text",
+      "intent": "Explain the general concept of an authentication bypass."
+     },
+     {
+      "field": "/how_attack_works/1/text",
+      "intent": "Detail how a failed check can leave a management service open."
+     },
+     {
+      "field": "/how_attack_works/2/text",
+      "intent": "Explain that bypassing the check allows access to restricted functions."
+     },
+     {
+      "field": "/how_attack_works/3/text",
+      "intent": "Clarify that the evidence describes the failure and resulting access."
+     },
+     {
+      "field": "/what_this_means/text",
+      "intent": "Create a scenario showing an attacker bypassing authentication to reach protected functions."
+     },
+     {
+      "field": "/what_to_do/0/text",
+      "intent": "Advise applying the fixed release and checking versions."
+     },
+     {
+      "field": "/what_to_do/1/text",
+      "intent": "Advise restricting console access to a management network."
+     },
+     {
+      "field": "/unknowns/0/text",
+      "intent": "State that it is unknown if every affected installation has been reached."
+     }
+    ],
+    "attack_type": "auth_bypass",
+    "consequence_ids": [
+     "access_protected_functions"
+    ],
+    "cover": {
+     "hook": "Control of managed hosts",
+     "scene_lines": [
+      "an open door to the server",
+      "hidden paths to the core",
+      "silent access to the host"
+     ]
+    }
+   }
+  },
+  {
+   "stage": "draft",
+   "value": {
+    "texts": {
+     "/hook": "An exposed console in Xen Orchestra can give attackers control of hosts.",
+     "/what_it_is/0/text": "xen orchestra is a tool used to manage virtual machines. it acts as a central hub where administrators can oversee multiple servers from a single interface. by providing a visual dashboard, it simplifies the process of allocating resources and monitoring the health of the virtual environment. because it holds the keys to the entire virtual infrastructure, the security of its management console is vital to the safety of all the servers it controls.",
+     "/what_it_is/1/text": "authentication checks act as digital guards for software. when a user tries to access a protected area, the system asks for a key or a password to prove their identity. if the key is valid, the guard lets them in. if the check is missing or broken, the guard might let anyone through regardless of who they are. this ensures that only authorized people can change settings or view private data.",
+     "/what_happened/0/text": "An unauthenticated request reaches the console. The authorization check accepts malformed input. The accepted request gives control of managed hosts.",
+     "/what_happened/1/text": "{{cve}} is in the Known Exploited Vulnerabilities catalog. Active exploitation is reported.",
+     "/how_attack_works/0/text": "an authentication bypass happens when a system fails to properly verify a user. instead of stopping an intruder, the software is tricked into thinking the request is legitimate. this often occurs because the code does not handle unexpected or weirdly formatted data correctly. once the check is skipped, the intruder can act as if they have full permissions without ever providing a password.",
+     "/how_attack_works/1/text": "An authentication check can leave a management service open. An attacker could bypass authentication and gain access to the service. The affected service normally checks who is making a request before allowing protected actions.",
+     "/how_attack_works/2/text": "When that check can be bypassed, an attacker could reach functions that should have remained restricted. The available evidence describes the boundary that has failed and the access that follows from that failure.",
+     "/how_attack_works/3/text": "It does not establish that every installation has the same exposure or that every attempted attack will succeed. A statement about possible access should therefore remain a statement about capability rather than a claim about a particular organisation.",
+     "/what_to_do/0/text": "Apply the fixed release for the installed channel. Compare the installed server release with the affected versions. The affected and fixed versions are listed here: {{affected_table}}",
+     "/what_to_do/1/text": "Restrict console access to a management network.",
+     "/unknowns/0/text": "The sources do not say whether every affected installation has been reached by an attacker."
+    },
+    "scenario": "Imagine you are a system administrator overseeing a fleet of virtual servers. You rely on Xen Orchestra to keep everything running smoothly from one dashboard. While you believe your perimeter is secure, a flaw in the software's identity check creates a hidden door. This possibility means an outsider could bypass the login screen entirely. By sending a specially crafted request, they might reach functions that normally require authentication. Instead of seeing a login prompt, the intruder could find themselves with full control over your managed hosts, turning your management tool into a gateway for an intruder."
+   }
+  },
+  {
+   "stage": "verify",
+   "value": {
+    "fixes": {
+     "/what_to_do/0/text": "Apply the fixed release for the installed channel. Compare the installed server release with the affected versions. The affected and fixed versions are listed here: {{affected_table}}",
+     "/what_it_is/0/text": "xen orchestra is a tool used to manage virtual machines. it acts as a central hub where administrators can oversee multiple servers from a single interface. by providing a visual dashboard, it simplifies the process of allocating resources and monitoring the health of the virtual environment. because it holds the keys to the entire virtual infrastructure, the security of its management console is vital to the safety of all the servers it controls. this kind of software allows a person to create and destroy virtual computers without touching the physical hardware. it handles the networking and storage for these virtual machines so they can run in isolation. by centralizing these tasks, it reduces the need to log into every individual server. this makes the management of large data centers more efficient and less prone to manual errors.",
+     "/what_it_is/1/text": "authentication checks act as digital guards for software. when a user tries to access a protected area, the system asks for a key or a password to prove their identity. if the key is valid, the guard lets them in. if the check is missing or broken, the guard might let anyone through regardless of who they are. this ensures that only authorized people can change settings or view private data. these guards usually check a token or a session cookie to remember who the user is. if the system does not verify these tokens properly, it cannot tell the difference between a real admin and a stranger. strong guards are the first line of defense against unauthorized access to sensitive systems. without them, all other security layers can be bypassed easily.",
+     "/how_attack_works/0/text": "an authentication bypass happens when a system fails to properly verify a user. instead of stopping an intruder, the software is tricked into thinking the request is legitimate. this often occurs because the code does not handle unexpected or weirdly formatted data correctly. once the check is skipped, the intruder can act as if they have full permissions without ever providing a password. this can happen if a specific page or function is left open by mistake. it can also occur if the software trusts a piece of information provided by the user without checking it first. attackers look for these gaps in the logic to slip past the security gate. once inside, they can often move through the rest of the system undetected."
+    }
+   }
+  },
+  {
+   "stage": "repair",
+   "value": {
+    "fixes": {
+     "/what_it_is/1/text": "authentication checks act as digital guards for software. when a user tries to access a protected area, the system asks for a key or a password to prove their identity. if the key is valid, the guard lets them in. if the check is missing or broken, the guard might let anyone through regardless of who they are. this ensures that only authorized people can change settings or view private data. these guards usually check a token or a session cookie to remember who the user is. if the system does not verify these tokens properly, it cannot tell the difference between a real admin and a stranger. strong guards are a line of defense against unauthorized access to sensitive systems. without them, all other security layers can be bypassed easily.",
+     "/how_attack_works/0/text": "an authentication bypass happens when a system fails to properly verify a user. instead of stopping an intruder, the software is tricked into thinking the request is legitimate. this often occurs because the code does not handle unexpected or weirdly formatted data correctly. once the check is skipped, the intruder can act as if they have full permissions without ever providing a password. this can happen if a specific page or function is left open by mistake. it can also occur if the software trusts a piece of information provided by the user without checking it. attackers look for these gaps in the logic to slip past the security gate. once inside, they can often move through the rest of the system undetected.",
+     "/what_to_do/0/text": "Apply the fixed release for the installed channel. Compare the installed server release with the affected versions: {{affected_table}}"
+    }
+   }
+  }
+ ]
+}

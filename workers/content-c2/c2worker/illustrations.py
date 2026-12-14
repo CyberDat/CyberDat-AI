@@ -55,6 +55,7 @@ class Uploader:
     def __init__(self, transport, schemas, clock=time.time, new_id=None, log=None):
         self.t = transport
         self.policy = getattr(transport, 'image_policy', ILLUSTRATIONS_POLICY)
+        self.protocol = getattr(transport, 'protocol', PROTOCOL)
         self.schemas = schemas
         self.clock = clock
         self.new_id = new_id or (lambda: str(uuid.uuid4()))
@@ -62,7 +63,7 @@ class Uploader:
 
     # ------------------------------------------------------------------ bodies
     def prepare_body(self, job_id, draft_version, document_sha256, variants, policy=ILLUSTRATIONS_POLICY):
-        body = {'schema': 'cyberdat-content-illustration-prepare/1', 'protocol': PROTOCOL, 'request_id': self.new_id(),
+        body = {'schema': 'cyberdat-content-illustration-prepare/1', 'protocol': self.protocol, 'request_id': self.new_id(),
                 'idempotency_key': self.new_id(), 'job_id': job_id, 'draft_version': draft_version,
                 'document_sha256': document_sha256, 'policy': policy,
                 'variants': [{'variant_id': v['variant_id'], 'section_style': v['section_style'], 'scene': v['scene'],
@@ -75,7 +76,7 @@ class Uploader:
         return body
 
     def command_body(self, batch_id, document_sha256):
-        return {'schema': 'cyberdat-content-illustration-command/1', 'protocol': PROTOCOL, 'request_id': self.new_id(),
+        return {'schema': 'cyberdat-content-illustration-command/1', 'protocol': self.protocol, 'request_id': self.new_id(),
                 'idempotency_key': self.new_id(), 'batch_id': batch_id, 'document_sha256': document_sha256}
 
     # ------------------------------------------------------------------ steps

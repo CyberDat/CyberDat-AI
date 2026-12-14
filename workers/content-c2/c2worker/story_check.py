@@ -1,0 +1,77 @@
+"""Protocol 2.4 / document 5 (release c2-story-20261214.1): the worker-side job and result checks.
+
+validate_job24: schema, size, hashes, revisions and context release, brief = snapshot (target, topic, cwes, admission),
+  allowed_format news_story, story_support recomputed from the frozen snapshot (story_input.support; a different frozen
+  package = INPUT_CHANGED), admission 'article' (otherwise the job is refused before any model call).
+validate_result24: result schema, hashes, size, credentials, the contract provenance rule (repairs <= 2, role = stage)
+  and the contract full-document validator (story_reference.validate_document via story_contract.Contract).
+The flags of local_checks are set only after this passed; the VPS repeats every check."""
+from . import CONTEXT_RELEASE_ID, CONTEXT_RELEASE_SHA256, CONTEXT_REVISION, CAPS_REVISION, WIRE
+from . import story_input
+from .jsonutil import jcs_bytes, sha256_jcs
+from .validate import DOCUMENT_LIMIT, JOB_LIMIT, Invalid, credentials_absent, need
+
+WIRE24 = WIRE['2.4']
+LOCAL_CHECKS24 = {'policy': WIRE24['facts_policy'], 'schema_valid': True, 'input_hash_match': True, 'facts_valid': True,
+                  'no_active_content': True, 'credentials_absent': True, 'violations': [], 'article_structure_valid': True,
+                  'citations_valid': True, 'context_scope_valid': True, 'style_valid': True, 'style_policy': 'c2-style/2'}
+RESULT_SCHEMA = 'cyberdat-content-result/2.4'
+
+
+def validate_job24(job, schemas, contract):
+    need(schemas.is_valid('job.schema.json', job), 'INVALID_SCHEMA')
+    need(len(jcs_bytes(job)) <= JOB_LIMIT, 'JOB_TOO_LARGE')
+    inp = job['input']
+    need(sha256_jcs(inp['evidence_snapshot']) == inp['evidence_sha256'], 'INPUT_CHANGED')
+    need(sha256_jcs(inp) == job['input_sha256'], 'INPUT_CHANGED')
+    snap, brief = inp['evidence_snapshot'], inp['brief']
+    need(job['lease']['attempt'] >= 1, 'INVALID_SCHEMA')
+    need(brief['target'] == snap['scope']['target'] and brief['topic'] == snap['topic'] and brief['cwes'] == snap['cwes']
+         and brief['admission'] == snap['admission'], 'INPUT_CHANGED')
+    need(brief['document_revision'] == WIRE24['document_revision'] and brief['context_revision'] == CONTEXT_REVISION, 'INVALID_SCHEMA')
+    need(snap['facts_policy'] == WIRE24['facts_policy'] and snap['caps_revision'] == CAPS_REVISION
+         and snap['context_revision'] == CONTEXT_REVISION, 'INVALID_SCHEMA')
+    need(brief['context_release_id'] == snap['context_release_id'] == CONTEXT_RELEASE_ID
+         and brief['context_release_sha256'] == snap['context_release_sha256'] == CONTEXT_RELEASE_SHA256, 'CONTEXT_INTEGRITY')
+    need(brief['allowed_format'] == 'news_story' and list(brief['required_sections']) == list(contract.sections), 'INVALID_SCHEMA')
+    ss = snap['story_support']
+    need(ss['policy_release'] == contract.release, 'INVALID_SCHEMA')
+    need(snap['cwes'] == story_input.cwes(snap), 'KEY_FACT_CWE_MISMATCH')
+    try:
+        again = story_input.support(snap, contract, ss.get('approved_terms') or ())
+    except story_input.StoryInputError as e:
+        raise Invalid(e.code)
+    need(again == ss, 'INPUT_CHANGED')
+    need(snap['admission'] == ss['admission'], 'INPUT_CHANGED')
+    need(ss['admission']['decision'] == 'article', 'EVIDENCE_INSUFFICIENT')
+    return True
+
+
+def result24(job, doc, prov, warnings=()):
+    r = {'schema': RESULT_SCHEMA, 'input_sha256': job['input_sha256'], 'evidence_sha256': job['input']['evidence_sha256'],
+         'document': doc, 'provenance': prov, 'local_checks': dict(LOCAL_CHECKS24)}
+    if warnings:
+        r['warnings'] = list(warnings)
+    return r
+
+
+def validate_result24(result, job, schemas, contract, secrets=()):
+    need(schemas.is_valid('result.schema.json', result), 'INVALID_SCHEMA')
+    inp = job['input']
+    need(result['input_sha256'] == job['input_sha256'] and result['evidence_sha256'] == inp['evidence_sha256'], 'INPUT_CHANGED')
+    doc = result['document']
+    need(len(jcs_bytes(doc)) <= DOCUMENT_LIMIT, 'RESULT_TOO_LARGE')
+    need(credentials_absent(result, secrets), 'CREDENTIAL_LIKE_TEXT')
+    need(doc['format'] == inp['brief']['allowed_format'], 'EVIDENCE_INSUFFICIENT')
+    try:
+        contract.provenance(result['provenance'], inp['generation'])
+    except ValueError as e:
+        raise Invalid(str(e) if str(e) in ('REPAIR_LIMIT',) else 'INVALID_PROVENANCE')
+    view = {'document': doc}
+    if result.get('warnings'):
+        view['warnings'] = result['warnings']
+    try:
+        contract.validate_document(view, inp)
+    except ValueError as e:
+        raise Invalid(str(e))
+    return True
