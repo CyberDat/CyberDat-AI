@@ -1,5 +1,7 @@
 <?php
 defined('ABSPATH') || exit;
+require_once __DIR__.'/c2/story.php';
+function cdca_story_title(array $doc,array $snapshot): string {return ($doc['schema']??'')==='cyberdat-content-document/5'?CDCA_C2_Story::plainTitle($doc['hook'],(array)($snapshot['story_support']['facts']??[])):($doc['headline_hook']??$doc['title']??'');}
 function cdca_story_render(array $doc,array $snapshot,array $options=[]): string {
  $support=$snapshot['story_support']??[];$facts=$support['facts']??[];$prefix='c2-story-'.substr(hash('sha256',json_encode([$options['id']??'review',$doc])),0,12);$refs=[];$sources=[];foreach($snapshot['sources']??[] as $s){$sources[$s['id']]=$s;}foreach($doc['sources']??[] as $ref){$refs[$ref['number']]=$sources[$ref['source_id']]??null;}
  $render=static function(string $text,string $field)use($facts,$prefix,$refs,$options): string {
@@ -22,5 +24,5 @@ function cdca_story_render(array $doc,array $snapshot,array $options=[]): string
 }
 function cdca_story_cover_document(array $doc,array $snapshot): array {
  if(($doc['schema']??'')!=='cyberdat-content-document/5'){return $doc;}$s=$snapshot['story_support'];$facts=$s['facts'];$fixed=[];foreach($facts['affected_table']??[] as $row){$fixed[]=$row['fixed'];}
- $view=$doc;$view['_story_profile']=true;$view['schema']='cyberdat-content-document/4';$view['headline_hook']=$doc['hook'];$view['dek']=$doc['hook'];$view['key_facts']=['cve'=>$facts['cve'],'product'=>$s['product'],'fixed_in'=>array_values(array_unique($fixed)),'cwe'=>$facts['cwe'],'status'=>array_filter($snapshot['sources'],static fn($src)=>$src['role']==='cisa_kev')?'known_exploited':'reported','impact'=>implode(' / ',$s['attack_types'])];$view['affected_table']=$facts['affected_table']??[];$view['how_to_check']=[];$view['related_cve']=[$facts['cve']];return $view;
+ $view=$doc;$view['_story_profile']=true;$view['schema']='cyberdat-content-document/4';$view['headline_hook']=cdca_story_title($doc,$snapshot);$view['dek']=$view['headline_hook'];$view['key_facts']=['cve'=>$facts['cve'],'product'=>$s['product'],'fixed_in'=>array_values(array_unique($fixed)),'cwe'=>$facts['cwe'],'status'=>array_filter($snapshot['sources'],static fn($src)=>$src['role']==='cisa_kev')?'known_exploited':'reported','impact'=>implode(' / ',$s['attack_types'])];$view['affected_table']=$facts['affected_table']??[];$view['how_to_check']=[];$view['related_cve']=[$facts['cve']];return $view;
 }

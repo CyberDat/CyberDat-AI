@@ -83,12 +83,13 @@ final class CDCA_C2_CLI {
         $protocol=$options['protocol']??'2.1';CDCA_C2_Error::need(in_array($protocol,['2.1','2.2','2.3','2.4'],true),'UNSUPPORTED_PROTOCOL');$s=$this->store($protocol);$id=(int)($options['job']??0);$path=$options['annotations']??'';
         CDCA_C2_Error::need(is_file($path)&&!is_link($path)&&filesize($path)<=200000,'INVALID_SCHEMA');$annotations=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);CDCA_C2_Error::need(is_array($annotations)&&array_is_list($annotations),'INVALID_SCHEMA');
         $scopePath=$options['scope']??'';CDCA_C2_Error::need(is_file($scopePath)&&!is_link($scopePath)&&filesize($scopePath)<=200000,'INVALID_SCHEMA');$plan=json_decode(file_get_contents($scopePath),true,32,JSON_THROW_ON_ERROR);$plan['annotations']=$annotations;
-        $s->tx(function()use($s,$id,$plan,$options){
+        try{$s->tx(function()use($s,$id,$plan,$options){
             $j=$s->read($id,true);CDCA_C2_Error::need(cdca_research_current($j),'INPUT_CHANGED');$original=cdca_job_brief($j);$legacy=$original;
             if(isset($options['bulletin-artifact'])){$artifact=$this->readArtifact($options['bulletin-artifact']);$legacy=CDCA_C2_Enrichment::attach($legacy,$artifact,$id,$s->config);CDCA_C2_Error::need($artifact['payload']['target']===$plan['target'],'INPUT_CHANGED');}
             $prepared=CDCA_C2_Scope::prepare($legacy,$plan);if(in_array($s->schema->protocol(),['2.2','2.3','2.4'],true)){$path=$options['article-plan']??'';CDCA_C2_Error::need(is_file($path)&&!is_link($path)&&filesize($path)<=200000,'FORMAT_GATE');$prepared[in_array($s->schema->protocol(),['2.3','2.4'],true)?'c2_plan31':'c2_article_support']=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);}$uuid=wp_generate_uuid4();$input=CDCA_C2_Input::build($j,$prepared,$s->config,$s->schema,$s->facts,$uuid,$s->now(),$prepared['c2_scope']['annotations']);
             $s->freeze($id,$input,cdca_hash($original),'user:'.get_current_user_id(),false,['manifest'=>$prepared['c2_scope']['audit'],'original_input_json'=>$prepared['c2_scope']['audit_input_json']]);
-        });
+            if($s->schema->protocol()==='2.4'&&$j['last_error']==='story_card'){$s->write($id,['last_error'=>'']);}
+        });}catch(CDCA_C2_Story_Card $card){CDCA_C2_Story_Input::recordCard($s,$card,'user:'.get_current_user_id());WP_CLI::log(json_encode(['decision'=>'card','reasons'=>$card->admission->reasons,'job_id'=>$card->job,'prose_assignment_frozen'=>false]));return;}
         WP_CLI::success('Immutable snapshot frozen; no claim, generation or source request.');
     }
 }

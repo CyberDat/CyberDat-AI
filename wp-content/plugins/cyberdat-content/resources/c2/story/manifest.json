@@ -1,6 +1,6 @@
 {
   "release": "c2-story-20261214.1",
-  "contract_commit": "e2f06cebf85567230e7cc647dfb24d583346ec5e",
+  "contract_commit": "151086330d4da392c342733d1d98536e9e38cf51",
   "files": [
     {
       "path": "admission.schema.json",

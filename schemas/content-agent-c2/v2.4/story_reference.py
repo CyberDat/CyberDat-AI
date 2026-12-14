@@ -93,7 +93,9 @@ def validate_document(result,input):
  for w in warnings:need(w['field'] in fields and warning(w,w['field'],fields[w['field']]['text'],terms,entities)=='PASS','WARNING_DENIED')
  total=0
  for field,v in fields.items():
-  t=v['text'];total+=0 if field.startswith('/cover/') else len(words(t));need(prose(t,v['kind'],support['product'],terms,entities)=='PASS',prose(t,v['kind'],support['product'],terms,entities))
+  t=v['text'];
+  if field=='/hook':need('{{affected_table}}' not in t,'FIELD_TEXT_INVALID')
+  total+=0 if field.startswith('/cover/') else len(words(t));need(prose(t,v['kind'],support['product'],terms,entities)=='PASS',prose(t,v['kind'],support['product'],terms,entities))
   if v['kind']=='scenario':
    s=doc['what_this_means'];need(s['attack_type'] in support['attack_types'],'SCENARIO_CONSEQUENCE_DENIED');need(scenario(s['attack_type'],s['consequence_ids'])==t,'SCENARIO_TEXT_UNSUPPORTED');need(80<=len(words(t))<=150,'SCENARIO_LENGTH');continue
   attrs=[a for a in doc['attributions'] if a['field']==field];masked=t
@@ -105,7 +107,7 @@ def validate_document(result,input):
    except atoms.Rejected as e:raise ValueError(e.code)
    need(not spans,'EXPLAINER_FACT');continue
   for slot in re.findall(r'\{\{([a-z_]+)\}\}',t):
-   need(support['facts'].get(slot) not in [None,[], ''],'FACT_NOT_IN_EVIDENCE');need(any(a['source_id']==o['source_id'] and not set(o['fragment_ids'])-set(a['fragment_ids']) and sources[o['source_id']]['role'] in P['placeholder_fields'][slot] and a['claim'] in P['placeholder_claims'][slot] for o in support['fact_origins'][slot] for a in attrs),'UNBOUND_FACT')
+   need(support['facts'].get(slot) not in [None,[], ''],'FACT_NOT_IN_EVIDENCE');proofs=[any(a['source_id']==o['source_id'] and not set(o['fragment_ids'])-set(a['fragment_ids']) and sources[o['source_id']]['role'] in P['placeholder_fields'][slot] and a['claim'] in P['placeholder_claims'][slot] for a in attrs) for o in support['fact_origins'][slot]];need(bool(proofs) and (all(proofs) if isinstance(support['facts'][slot],list) else any(proofs)),'UNBOUND_FACT')
   markers=[int(n) for n in re.findall(r'\[([1-9][0-9]?)\]',t)];need(markers and attrs,'ATTRIBUTION_MISSING')
   for n in markers:need(n in numbers and any(a['marker']==n for a in attrs),'CITATION_UNBOUND')
   if field.startswith('/what_to_do/'):
@@ -122,6 +124,7 @@ def validate_document(result,input):
   except atoms.Rejected as e:raise ValueError(e.code)
   bindings=[b for b in doc['fact_bindings'] if b['field']==field];need(len(spans)==len(bindings),'UNBOUND_FACT')
   mapping=atoms.comparison(atoms.list_comparison_source(masked))[1];expected=[(mapping[a][0],mapping[b-1][1],fid) for a,b,_,fid in spans];actual=[(b['start'],b['end'],b['fact_id']) for b in bindings];need(sorted(actual)==sorted(expected),'UNBOUND_FACT')
+ title=re.sub(r'\[[1-9][0-9]?\]','',doc['hook']);title=re.sub(r'\{\{([a-z_]+)\}\}',lambda m:' · '.join(support['facts'][m[1]]) if isinstance(support['facts'].get(m[1]),list) else (support['facts'].get(m[1]) or ''),title).strip();need(0<len(title)<=110,'STYLE_HEADLINE')
  need(600<=total<=900,'STORY_LENGTH');return 'PASS'
 
 def provenance(p,g):
