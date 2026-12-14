@@ -270,8 +270,10 @@ class Editorial(unittest.TestCase):
         plan = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
         self.assertFalse(hook_names_product(plan, 'This vulnerability is being exploited in the wild'))
         self.assertTrue(hook_names_product(plan, 'Xen Orchestra console can give attackers control of managed hosts'))
+        self.assertFalse(hook_names_product(plan, 'Vates compromise can lead to a full XCP-ng node takeover'))   # vendor only
         drupal = StoryPlan(copy.deepcopy(INPUTS['drupal']), C)
         self.assertEqual((drupal.product, drupal.display), ('Core', 'Drupal'))      # frozen product "Core" (VPS)
+        self.assertEqual(plan.display, plan.product)       # "Xen Orchestra" is a name: no vendor prefix as display
 
 
 DRUPAL_V3 = {     # sentences of drupal-v3.md (offline run of 14.12, release .2) the owner rejected
@@ -360,6 +362,20 @@ class EditorialV4(unittest.TestCase):
         guide = scenario_guide(self.d, 'site_takeover', ['control_site'])
         self.assertIn('no melodrama', guide)
         self.assertIn('Do not add stock sentences', guide)
+
+    def test_prompt_examples_obey_the_contract(self):
+        # gemma copies examples literally: "you read a warning" (read = action root) and "fixed several installer
+        # flaws" (several = a count fact) each cost a whole run
+        import re
+        import c2worker.story as st
+        texts = st.RULES + list(st.HINTS.values()) + [scenario_guide(self.d, 'site_takeover', ['control_site'])]
+        quoted = [q for t in texts for q in re.findall(r'e\.g\. "([^"]+)"', t)]
+        self.assertTrue(quoted)
+        numbers = st.NUMBER_WORDS.split()
+        for q in quoted:
+            self.assertFalse([w for w in re.findall(r'[a-z]+', q.lower()) if w in numbers], q)
+        observed = next(q for q in quoted if 'already exploiting' in q)
+        self.assertFalse(re.search(scenario_policy(C)['action_roots'], C.ref.norm(observed)), observed)
 
     def test_5_small_things(self):
         self.assertEqual(table_last('Install the latest version: {{affected_table}}. An update hook must run.'),

@@ -86,7 +86,10 @@ class StoryPlan:
         # the name readers know: a frozen entity written right before the product in a source ("Drupal core" for
         # product "Core"); used only for the hook, a fact field (explainers may name only the product)
         joined = ' '.join(f['text'] for x in self.snap['sources'] for f in x['fragments'])
-        self.display = next((e for e in self.entities if e.lower() != self.product.lower() and
+        # only when the frozen product is a common word in the sources ("core"), not a name ("Xen Orchestra": the word
+        # before it is the vendor, "Vates")
+        generic = bool(re.search(r'(?<!\w)' + re.escape(self.product.lower()) + r'(?!\w)', joined))
+        self.display = next((e for e in self.entities if generic and e.lower() != self.product.lower() and
                              re.search(r'(?<!\w)' + re.escape(e) + r'\s+' + re.escape(self.product) + r'(?!\w)', joined, re.I)),
                             self.product)
         self.units = {}
@@ -478,7 +481,9 @@ def check(plan, doc, warnings=(), scenario_path='model'):
 
 
 def hook_names_product(plan, text):
-    names = [plan.product] + [e for e in plan.entities if len(e) > 2]
+    # the product as frozen or as readers know it ("Drupal" for product "Core"); a vendor or another frozen name is
+    # not enough ("Vates compromise ..." reads as if the vendor was breached)
+    names = [plan.product, plan.display]
     return any(re.search(r'(?<!\w)' + re.escape(n) + r'(?!\w)', text, re.I) for n in names)
 
 
@@ -824,7 +829,7 @@ RULES = [
     'start and the order; never copy '
     'eight or more words in a row. At most one short quotation in quotation marks in the whole story. Do not add '
     'facts, causes, consequences or names. Never repeat a sentence. Never point to something the reader was not told '
-    '("following that advisory"): say what it was (e.g. "an earlier advisory fixed several installer flaws, but '
+    '("following that advisory"): say what it was (e.g. "an earlier advisory fixed installer flaws, but '
     'some sites are still exposed after it") or leave it out. Fact paragraphs carry the facts; the explainers carry '
     'the story.',
     'VERSIONS: a source sentence with version numbers or dates is never retold with the numbers simply deleted (that '
@@ -975,7 +980,7 @@ HINTS = {
                      'who is making a request before allowing protected actions" -> "Before any protected action, the '
                      'service normally verifies who sent the request".',
     'DANGLING_REFERENCE': 'points to an advisory the reader was never told about ("following that advisory"): say what '
-                          'that earlier advisory did (e.g. "an earlier advisory fixed several installer flaws, but some '
+                          'that earlier advisory did (e.g. "an earlier advisory fixed installer flaws, but some '
                           'sites are still exposed after it") or leave the reference out.',
     'UNKNOWN_RESTATES_FACT': 'this "unknown" is stated by the sources (it is a known fact, not a gap): write what the '
                              'material really leaves open, using one of the limitation_sentences.',
