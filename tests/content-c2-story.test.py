@@ -30,8 +30,10 @@ for schema,instance in [('document.schema.json',fixture['result']['document']),(
  for id,x in cases:
   ok=validator.is_valid(x);schema_vectors.append({'id':'schema/'+schema+'/'+id,'kind':'schema','schema':schema,'instance':x,'expect':'PASS' if ok else 'REJECT'})
 documents=[reference.materialize(c) for c in json.loads((N/'examples.document-cases.json').read_text())['cases']]
-allcases=vectors+schema_vectors+documents;out=[]
+oversize=copy.deepcopy(fixture);oversize['result']['document']['what_it_is']=[{'kind':'explainer','text':'a'*6000} for _ in range(12)]
+limits=[{'id':'result/document-byte-limit','kind':'result',**oversize,'expect':'RESULT_TOO_LARGE'}]
+allcases=vectors+schema_vectors+documents+limits;out=[]
 for offset in range(0,len(allcases),40):
  run=subprocess.run(['php','tests/content-c2-story.test.php'],cwd=R,input=json.dumps(allcases[offset:offset+40]),capture_output=True,text=True);assert run.returncode==0,run.stderr;out.extend(json.loads(run.stdout))
 bad=[{'id':v['id'],'expected':v['expect'],'actual':a['actual']} for v,a in zip(allcases,out) if v['expect']!=('PASS' if isinstance(a['actual'],dict) and a['actual'].get('facts_valid') is True else a['actual'])];assert len(out)==len(allcases)
-print(json.dumps({'status':'FAIL' if bad else 'PASS','policy_vectors':len(vectors),'schema_matrix':len(schema_vectors),'full_document_vectors':len(documents),'total':len(allcases),'failures':bad},indent=2));raise SystemExit(bool(bad))
+print(json.dumps({'status':'FAIL' if bad else 'PASS','policy_vectors':len(vectors),'schema_matrix':len(schema_vectors),'full_document_vectors':len(documents),'byte_limit_vectors':len(limits),'total':len(allcases),'failures':bad},indent=2));raise SystemExit(bool(bad))

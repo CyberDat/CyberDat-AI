@@ -11,6 +11,7 @@ final class CDCA_C2_Result {
         if($schema->protocol()==='2.4'){self::storyProvenance($r->provenance,$input->generation,$now);}else{self::provenance($r->provenance,$input->generation,$now);}
         $doc=$r->document;
         if($schema->protocol()==='2.4'){
+            CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($doc))<=CDCA_C2_Limits::get('document_bytes'),'RESULT_TOO_LARGE');
             CDCA_C2_Story_Input::validate($input);CDCA_C2_Image::assertInertResult($r,$secrets);CDCA_C2_Story::validate($r,$input,$facts);
             return CDCA_C2_JSON::object(['policy'=>'c2-facts/8','schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
         }
