@@ -1,42 +1,42 @@
 {
- "note": "Recorded gemma4:31b answers (offline run 14.12 evening, release c2-story-20261214.2, worker editorial checks of the drupal-v3 review, contract example.story-cycle job, no claim, nothing sent; scenario path model); replayed by tests/test_story.py.",
+ "note": "Recorded gemma4:31b answers (offline run 14.12 night, release c2-story-20261214.3, worker outline and editorial checks of the drupal-v4 / xen-v4 review, contract example.story-cycle job, no claim, nothing sent; scenario path model); replayed by tests/test_story.py.",
  "calls": [
   {
    "stage": "plan",
    "value": {
-    "angle": "A flaw in the Xen Orchestra console allows unauthenticated attackers to gain control over managed hosts, a vulnerability that is already being exploited in the wild.",
+    "angle": "A flaw in the Xen Orchestra console allows unauthenticated attackers to take control of managed hosts.",
     "intents": [
      {
       "field": "/hook",
-      "intent": "Create a headline stating that an exposed Xen Orchestra console can grant attackers control of managed hosts."
+      "intent": "Create a headline stating that an exposed Xen Orchestra console can lead to host control."
      },
      {
       "field": "/what_it_is/0/text",
-      "intent": "Explain what Xen Orchestra does in plain terms without using banned names or digits."
+      "intent": "Explain what Xen Orchestra is and its role in managing virtual environments."
      },
      {
       "field": "/what_it_is/1/text",
-      "intent": "Explain how authentication checks generally work to protect services."
-     },
-     {
-      "field": "/what_it_is/2/text",
-      "intent": "Explain why bypassing these checks is dangerous for management software."
+      "intent": "Explain how authentication bypasses work and why they are dangerous for management tools."
      },
      {
       "field": "/what_happened/0/text",
-      "intent": "Report that an unauthenticated request to the console can lead to control of managed hosts."
+      "intent": "State that an unauthenticated request can reach the console and grant control of hosts."
      },
      {
       "field": "/what_happened/1/text",
-      "intent": "State that {{cve}} is in the known exploited vulnerabilities catalog and is being actively used."
+      "intent": "Report that the vulnerability is in the CISA catalog and is being actively exploited."
      },
      {
       "field": "/how_attack_works/0/text",
-      "intent": "Explain the general purpose of an authorization check."
+      "intent": "Explain what an authorization check is in a general sense."
      },
      {
       "field": "/how_attack_works/1/text",
-      "intent": "Describe how the attack bypasses authentication to reach restricted functions based on the source."
+      "intent": "Describe that the authorization check accepts malformed input."
+     },
+     {
+      "field": "/how_attack_works/2/text",
+      "intent": "Explain that bypassing the check allows access to restricted functions."
      },
      {
       "field": "/what_this_means/text",
@@ -44,15 +44,35 @@
      },
      {
       "field": "/what_to_do/0/text",
-      "intent": "Instruct users to apply the fixed release and compare their version using the table."
+      "intent": "Instruct the user to update Xen Orchestra stable."
      },
      {
       "field": "/what_to_do/1/text",
-      "intent": "Advise restricting console access to a management network."
+      "intent": "Instruct the user to apply the fixed release for their channel."
+     },
+     {
+      "field": "/what_to_do/2/text",
+      "intent": "Instruct the user to restrict console access to a management network."
+     },
+     {
+      "field": "/what_to_do/3/text",
+      "intent": "Instruct the user to compare their server release with affected versions."
+     },
+     {
+      "field": "/what_to_do/4/text",
+      "intent": "Provide the table of affected and fixed versions."
      },
      {
       "field": "/unknowns/0/text",
-      "intent": "State that the sources do not say whether every affected installation has been reached by an attacker."
+      "intent": "State that the number of affected deployments is unknown."
+     },
+     {
+      "field": "/unknowns/1/text",
+      "intent": "State that the identity of the attackers is unknown."
+     },
+     {
+      "field": "/unknowns/2/text",
+      "intent": "State that the attack route is unknown."
      }
     ],
     "attack_type": "auth_bypass",
@@ -60,11 +80,11 @@
      "access_protected_functions"
     ],
     "cover": {
-     "hook": "Xen Orchestra console exposure can give‿",
+     "hook": "Xen Orchestra console exposure can give'",
      "scene_lines": [
-      "attackers take control",
-      "hidden doors open",
-      "hosts fall"
+      "unauthorized access to hosts",
+      "bypassing the security gate",
+      "control of virtual machines"
      ]
     }
    }
@@ -73,34 +93,36 @@
    "stage": "draft",
    "value": {
     "texts": {
-     "/hook": "Xen Orchestra consoles can give attackers control of managed hosts",
-     "/what_it_is/0/text": "Xen Orchestra is a tool for managing virtual machines. It provides a central place where administrators handle the hardware and software that run virtual servers. This software acts as a bridge between the person managing the system and the physical machines in the data center. It allows for the creation of new virtual servers and the adjustment of resources like memory or storage. Because it sits above the actual hardware, it has the power to tell the physical hosts exactly what to do. This makes it a central point of command for the entire virtual environment. If the software is available on a network, it must ensure that only the right people can send it commands.",
-     "/what_it_is/1/text": "Authentication checks act as a digital lock for a service. When a user tries to perform an action, the system asks for a token or a password to prove their identity. The software then compares this proof against a list of allowed users. If the proof matches, the system grants a session that lets the user interact with the service. This process happens every time a request is made to a protected part of the application. A strong check ensures that the identity is verified before any logic is executed. When these checks are missing or broken, the system fails to distinguish between a legitimate administrator and a stranger on the network.",
-     "/what_it_is/2/text": "Bypassing a security check in management software is dangerous because these tools have high privileges. Management consoles are designed to change the state of the entire infrastructure. They can shut down servers, delete data, or change how the network is routed. Normally, these actions are guarded by strict identity checks to prevent unauthorized changes. If a flaw allows someone to skip this step, the attacker inherits the power of the administrator. The system treats the malicious request as if it came from a trusted source. This turns a simple network request into a way to command the physical hardware that hosts the virtual machines.",
-     "/what_happened/0/text": "A request without authentication can reach the console of Xen Orchestra. The check for authorization accepts input that is malformed. This accepted request provides control of managed hosts.",
-     "/what_happened/1/text": "The identifier {{cve}} is part of the known exploited vulnerabilities catalog. Reports show that active exploitation is happening.",
-     "/how_attack_works/0/text": "An authorization check is a security mechanism that verifies if a user has the right to perform a specific action before the system allows it.",
-     "/how_attack_works/1/text": "A management service remains open if an authentication check fails. An attacker might skip authentication to get into the service. The service usually verifies the identity of a requester before permitting protected tasks. If that verification is skipped, an attacker might reach functions that should have stayed restricted.",
-     "/what_to_do/0/text": "Install the fixed release for the used channel and check the server release against the affected versions: {{affected_table}}",
-     "/what_to_do/1/text": "Limit the access to the console to a management network.",
-     "/unknowns/0/text": "The sources do not say whether an attacker has reached every affected installation."
+     "/hook": "An exposed Xen Orchestra console can give attackers control of hosts",
+     "/what_it_is/0/text": "Xen Orchestra is a management console for virtual environments. It provides a central interface where administrators manage virtual machines and the physical servers that host them. The software handles tasks like creating new virtual machines, adjusting memory and cpu allocations, and managing storage across a cluster. It acts as a bridge between the human operator and the underlying hypervisor layer. By consolidating these controls into a single web interface, it removes the need to log into every physical host individually. This centralization means the console has high privileges across the entire infrastructure. It can send commands to multiple hosts to move workloads or change power states. Because it manages the very foundation of the virtualized environment, the console is a high value target. If the console is accessible over a network, it becomes the primary gateway for any administrative action. The security of the entire virtual cluster depends on the integrity of this single management point.",
+     "/what_it_is/1/text": "An authentication bypass is a flaw that lets a user skip the process of proving their identity. Normally, a system requires a valid token or password before it grants entry to protected areas. A bypass happens when a logic error or a coding mistake allows a request to skip this check entirely. In management tools, this is particularly dangerous because these tools are designed to have broad power. They often possess the rights to shut down servers, delete data, or change network settings. When a bypass exists, the system treats an unknown stranger as a trusted administrator. The attacker does not need to steal a password or guess a secret key. They simply send a specific request that the system fails to reject. This turns a secure gateway into an open door. Once inside, the attacker operates with the full permissions of the management service, making the breach invisible to standard login logs.",
+     "/what_happened/0/text": "An exposed console for Xen Orchestra can allow attackers to take over managed hosts. A request that lacks authentication is able to reach the console. This accepted request provides control over the managed hosts.",
+     "/what_happened/1/text": "The identifier {{cve}} is listed in the catalog of known exploited vulnerabilities. Reports indicate that active exploitation is occurring.",
+     "/how_attack_works/0/text": "An authorization check is a security mechanism that verifies if a user has the right permissions to perform a specific action. It acts as a gatekeeper for sensitive functions. In this case, the gatekeeper fails to properly validate the data it receives.",
+     "/how_attack_works/1/text": "The check for authorization accepts input that is malformed.",
+     "/how_attack_works/2/text": "A flaw in the authentication check can leave a management service open. An attacker might skip authentication to get into the service. The service usually verifies the identity of the requester before permitting protected tasks. If that check is skipped, an attacker could reach functions that normally require authentication. The evidence shows the failed boundary and the resulting access. This does not mean every setup is equally exposed or that every attack works. The data does not show if every vulnerable setup was targeted. The material explains the flaw and the fix but not the activity on a specific service. This means the advisory describes a capability rather than a specific event.",
+     "/what_to_do/0/text": "Xen Orchestra (stable): fixed: {{fixed_versions}}",
+     "/what_to_do/1/text": "Apply the fixed release for the installed channel.",
+     "/what_to_do/2/text": "Restrict console access to a management network.",
+     "/what_to_do/3/text": "Compare the installed server release with the affected versions.",
+     "/what_to_do/4/text": "Xen Orchestra (stable): fixed: {{affected_table}}",
+     "/unknowns/0/text": "The sources do not say how many deployments are affected.",
+     "/unknowns/1/text": "The sources do not say who is behind the attacks.",
+     "/unknowns/2/text": "The sources do not say attack route details."
     },
-    "scenario": "Imagine you start your morning by checking the health of your virtual servers. That morning a security warning lands in your inbox: attackers are already exploiting this weakness against sites like yours. You notice the console is open to the network. An attacker could reach functions that normally require authentication and take control of managed hosts. You check the server release to see if the flaw exists."
+    "scenario": "Imagine you run your virtualization hosts. This news is about a flaw where an unauthenticated request reaches the console and the authorization check accepts malformed input. You would notice this if you saw unexpected changes to your virtual machines. You would check the network logs for the console first and then check the server logs. A request could reach functions that normally require authentication. The developers have confirmed that attackers are already exploiting this weakness. You should verify your current release. You should then apply the update. This keeps your environment secure."
    }
   },
   {
    "stage": "verify",
    "value": {
     "fixes": {
-     "/what_happened/0/text": "An unauthenticated request reaches the console. The authorization check accepts malformed input. The accepted request gives control of managed hosts.",
+     "/what_it_is/0/text": "Xen Orchestra is a management console for virtual environments. It provides a central interface where administrators manage virtual machines and the physical servers that host them. It acts as a bridge between the human operator and the underlying hypervisor layer. By consolidating these controls into a single web interface, it removes the need to log into every physical host individually. This centralization means the console has high privileges across the entire infrastructure. Because it manages the very foundation of the virtualized environment, the console is a high value target. If the console is accessible over a network, it becomes the primary gateway for any administrative action. The security of the entire virtual cluster depends on the integrity of this single management point.",
+     "/what_it_is/1/text": "An authentication bypass is a flaw that lets a user skip the process of proving their identity. A bypass happens when a logic error or a coding mistake allows a request to skip this check entirely. In management tools, this is particularly dangerous because these tools are designed to have broad power. They often possess the rights to shut down servers, delete data, or change network settings. When a bypass exists, the system treats an unknown stranger as a trusted administrator. They simply send a specific request that the system fails to reject. This turns a secure gateway into an open door. Once inside, the attacker operates with the full permissions of the management service, making the breach invisible to standard login logs.",
+     "/what_happened/0/text": "An exposed console for Xen Orchestra can give attackers control of managed hosts. An unauthenticated request reaches the console. The accepted request gives control of managed hosts.",
      "/what_happened/1/text": "The identifier {{cve}} is in the Known Exploited Vulnerabilities catalog. Active exploitation is reported.",
-     "/how_attack_works/1/text": "An authentication check can leave a management service open. An attacker could bypass authentication and gain access to the service. The affected service normally checks who is making a request before allowing protected actions. When that check can be bypassed, an attacker could reach functions that should have remained restricted.",
-     "/what_this_means/text": "Imagine you start your morning by checking the health of your virtual servers. That morning a security warning lands in your inbox: attackers are already exploiting this weakness against sites like yours. You notice the console is available on the network. An attacker could reach functions that normally require authentication and obtain control of managed hosts. You check the server release to see if the flaw exists. You look at the network settings to see who has a path to the management interface. You think about the virtual machines that depend on this system for their stability. You search for the update that closes this gap.",
-     "/what_to_do/0/text": "Apply the fixed release for the installed channel. Restrict console access to a management network. Compare the installed server release with the affected versions: {{affected_table}}",
-     "/what_it_is/0/text": "Xen Orchestra is a tool for managing virtual machines. It provides a central place where administrators handle the hardware and software that run virtual servers. This software acts as a bridge between the person managing the system and the physical machines in the data center. It allows for the creation of new virtual servers and the adjustment of resources like memory or storage. The tool uses a web interface to send instructions to the underlying hypervisor. Because it sits above the actual hardware, it has the power to tell the physical hosts exactly what to do. This makes it a central point of command for the entire virtual environment. If the software is available on a network, it must ensure that only the right people can send it commands.",
-     "/what_it_is/1/text": "Authentication checks act as a digital lock for a service. When a user tries to perform an action, the system asks for a token or a password to prove their identity. The software then compares this proof against a list of allowed users. If the proof matches, the system grants a session that lets the user interact with the service. This process happens every time a request is made to a protected part of the application. A strong check ensures that the identity is verified before any logic is executed. These checks often rely on cookies or headers to maintain the state of a user session. When these checks are missing or broken, the system fails to distinguish between a legitimate administrator and a stranger on the network.",
-     "/what_it_is/2/text": "Bypassing a security check in management software is dangerous because these tools have high privileges. Management consoles are designed to change the state of the entire infrastructure. They can shut down servers, delete data, or change how the network is routed. Normally, these actions are guarded by strict identity checks to prevent unauthorized changes. If a flaw allows someone to skip this step, the attacker inherits the power of the administrator. The system treats the malicious request as if it came from a trusted source. This turns a simple network request into a way to command the physical hardware that hosts the virtual machines. Such a failure removes the primary barrier between the public network and the core of the data center.",
-     "/how_attack_works/0/text": "An authorization check is a security mechanism that verifies if a user has the right to perform a specific action before the system allows it. It evaluates the credentials of the requester against a set of defined permissions. If the input provided to this check is malformed, the logic may fail to reject the request."
+     "/how_attack_works/2/text": "An authentication check can leave a management service open. An attacker could bypass authentication and gain access to the service. The affected service normally checks who is making a request before allowing protected actions. When that check can be bypassed, an attacker could reach functions that should have remained restricted. The available evidence describes the boundary that has failed and the access that follows from that failure. It does not establish that every installation has the same exposure or that every attempted attack will succeed. The sources do not say whether every affected installation has been reached by an attacker. The supplied material describes the weakness and the recommended correction, but it does not provide an account of activity on an individual service. That distinction limits what can be concluded from the advisory alone. A statement about possible access should therefore remain a statement about capability rather than a claim about a particular organisation.",
+     "/what_this_means/text": "Imagine you manage your virtualization hosts. This news is about a flaw where an unauthenticated request reaches the console and the authorization check accepts malformed input. You would notice this if you saw unexpected changes to your virtual machines. You would check the network logs for the console and then check the server logs. A request could reach functions that normally require authentication. The developers have confirmed that attackers are already exploiting this weakness. You should verify your current release. You should then apply the update. This keeps your environment secure."
     }
    }
   },
@@ -108,11 +130,15 @@
    "stage": "repair",
    "value": {
     "fixes": {
-     "/what_it_is/1/text": "Authentication checks act as a digital lock for a service. When a user tries to perform an action, the system asks for proof of identity. The software then compares this proof against a list of allowed users. If the proof matches, the system grants a session that lets the user interact with the service. This process happens every time a request is made to a protected part of the application. A strong check ensures that the identity is verified before any logic is executed. When these checks are missing or broken, the system fails to distinguish between a legitimate administrator and a stranger on the network.",
-     "/how_attack_works/0/text": "An authorization check is a security mechanism that verifies if a user has the right to perform a specific action before the system allows it. If the input provided to this check is malformed, the logic may fail to reject the request.",
-     "/how_attack_works/1/text": "A management service may be left open by an authentication check. Access to the service might be gained by an attacker who bypasses authentication. Before allowing protected actions, the affected service usually verifies who is making a request. Functions that should have stayed restricted might be reached by an attacker when that check is bypassed.",
-     "/what_this_means/text": "Imagine you start your morning by checking the health of your virtual servers. That morning a security warning lands in your inbox: attackers are already exploiting this weakness against sites like yours. You notice the console is available on the network. An attacker could reach functions that normally require authentication. You check the server release to see if the flaw exists. You look at the network settings to see who has a path to the management interface. You think about the virtual machines that depend on this system for their stability. You search for the update that closes this gap.",
-     "/what_to_do/0/text": "Use the fixed release for the installed channel. Limit access to the console to a management network. Check the affected versions against the installed server release: {{affected_table}}"
+     "/how_attack_works/2/text": "A management service may stay open due to an authentication check. Access to the service could be gained by an attacker who bypasses authentication. Before allowing protected actions, the service normally verifies who sent the request. Functions that should have stayed restricted could be reached by an attacker when that check is bypassed. The access that follows from a failed boundary is what the available evidence describes. That every attempted attack will succeed or that every installation has the same exposure is not established. Whether an attacker has reached every affected installation is not stated in the sources. The weakness and the recommended correction are described in the supplied material, but an account of activity on an individual service is not provided. What can be concluded from the advisory alone is limited by that distinction. A statement about capability, rather than a claim about a particular organisation, should therefore be made regarding possible access."
+    }
+   }
+  },
+  {
+   "stage": "repair",
+   "value": {
+    "fixes": {
+     "/how_attack_works/2/text": "A management service may stay open due to an authentication check. Access to the service could be gained by an attacker who bypasses authentication. Before allowing protected actions, the service normally verifies who sent the request. Functions that should have stayed restricted could be reached by an attacker when that check is bypassed. The access that follows from a failed boundary is what the available evidence describes. That every attempted attack will succeed or that every installation has the same exposure is not established. Whether an attacker has reached every affected installation is not stated in the sources. The weakness and the recommended correction are described in the supplied material, but an account of activity on an individual service is not provided. What can be concluded from the advisory alone is limited by that distinction. Possible access should be described as a capability instead of a claim about a specific organisation."
     }
    }
   }

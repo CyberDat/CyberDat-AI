@@ -1,3 +1,4 @@
 
 # owner-supplied private pilot inputs (never committed; also in .git/info/exclude)
 private-fixtures/
+__pycache__/

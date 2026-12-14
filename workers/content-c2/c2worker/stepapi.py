@@ -76,7 +76,7 @@ EXPLAIN = {
     'KEV_CVE_MISMATCH': 'запись CISA KEV в задании относится не к целевому CVE (или не привязана к CVE); статья не генерируется, отказ LOCAL_FACT_CHECK_FAILED',
     'ILLUSTRATION_ERROR': 'картинки не нарисованы (ComfyUI / FLUX); черновик уже на VPS, повтор шага illustrate нарисует заново',
     'NO_DRAFT': 'нет принятого черновика для иллюстраций',
-    'VPS_UNSUPPORTED_PROTOCOL': 'VPS не предлагает настроенный протокол (2.3: c2-facts/7, document/4; 2.4: c2-facts/9, document/5) с c2-context/2 (релиз c2-context/2@2026-12-12.1) и профилем картинок (426 или другой набор версий); worker ничего не берёт, пока на VPS не установлена версия того же контракта',
+    'VPS_UNSUPPORTED_PROTOCOL': 'VPS не предлагает настроенный протокол (2.3: c2-facts/7, document/4; 2.4: c2-facts/10, document/5) с c2-context/2 (релиз c2-context/2@2026-12-12.1) и профилем картинок (426 или другой набор версий); worker ничего не берёт, пока на VPS не установлена версия того же контракта',
 }
 
 

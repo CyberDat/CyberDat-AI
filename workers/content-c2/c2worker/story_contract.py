@@ -1,5 +1,6 @@
-"""The story release c2-story-20261214.2 as the worker uses it: the normative data files and predicates of
-schemas/content-agent-c2/v2.4 (contract @ c56b21a5, byte-identical to the VPS 0ae0f88d bundle).
+"""The story release c2-story-20261214.3 as the worker uses it: the normative data files and predicates of
+schemas/content-agent-c2/v2.4 (contract @ 10cfde4c, byte-identical to the VPS e2baf17e bundle), including the derivation
+tables (derivation-policy.json) and their offline oracle derivation_reference.py.
 
 The predicates (prose kinds, scenario composer, warnings, citation support filter, admission, provenance and the full
 document check) are the contract's own offline oracle story_reference.py, loaded from the pinned contract directory and
@@ -11,22 +12,13 @@ import json
 import sys
 from pathlib import Path
 
-RELEASE = 'c2-story-20261214.2'
+RELEASE = 'c2-story-20261214.3'
 PROTOCOL = '2.4'
 DOCUMENT = '5'
 DOCUMENT_SCHEMA = 'cyberdat-content-document/5'
-FACTS_POLICY = 'c2-facts/9'
+FACTS_POLICY = 'c2-facts/10'
 FORMAT = 'news_story'
-CONTRACT_COMMIT = 'c56b21a5a50ea8c5da6d9b5af907b810126a72be'
-# Attack-type patterns of the VPS derivation (CDCA_C2_Story_Input::support, VPS 9eee5ab, unchanged in 0ae0f88d): not contract data, kept equal
-ATTACK_PATTERNS = {
-    'site_takeover': r'take[ -]?over.{0,30}site|control.{0,30}site|site.{0,30}take[ -]?over',
-    'auth_bypass': r'authentication bypass|bypass.{0,20}authentication',
-    'rce': r'remote code execution',
-    'data_exposure': r'data exposure|information disclosure',
-    'privilege_escalation': r'privilege escalation|escalat.{0,20}privilege',
-    'dos': r'denial of service',
-}
+CONTRACT_COMMIT = '10cfde4cb700f466502d9aa2fe5bdc75b44c9048'
 
 
 def contract_dir():
@@ -46,9 +38,13 @@ class Contract:
         self.versions = read('versions.json')
         if self.policy['release'] != RELEASE or self.versions['release'] != RELEASE or self.versions['protocol'] != PROTOCOL:
             raise RuntimeError('story contract files are not release %s' % RELEASE)
+        self.derivation = read('derivation-policy.json')
         spec = importlib.util.spec_from_file_location('c2_story_reference', self.dir / 'story_reference.py')
         self.ref = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.ref)
+        spec = importlib.util.spec_from_file_location('c2_story_derivation', self.dir / 'derivation_reference.py')
+        self.dref = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.dref)
         self.release = RELEASE
         self._atoms = None
 

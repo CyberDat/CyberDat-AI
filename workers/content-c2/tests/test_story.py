@@ -1,4 +1,4 @@
-"""Protocol 2.4 / document 5 (release c2-story-20261214.2): contract import, story_support parity, the four pilot
+"""Protocol 2.4 / document 5 (release c2-story-20261214.3): contract import, story_support parity, the four pilot
 fixtures as 2.4 inputs, job checks, the story pipeline on recorded gemma answers, warnings, the worker route."""
 import copy
 import json
@@ -14,9 +14,10 @@ from c2worker.article import PipelineFailed
 from c2worker.schemas import Schemas
 from c2worker.story import (EFFECT_PHRASES, MAX_REPAIRS, REVISION, SCENARIO_FIELD, StoryPipeline, StoryPlan, check,
                              copied_sentences, dangling_references, dedupe, details, eligible_warnings,
-                             explainer_product_name, fact_bindings, filler_sentences, hook_names_product, limitation,
+                             explainer_product_name, fact_bindings, filler_sentences, hook_names_product,
                              prose_fields, scenario_details, scenario_guide, scenario_policy, scenario_style, sha256_text,
                              table_last, technical_details, trim, unknown_restates_fact, version_omitted)
+import c2worker.story as sv
 from c2worker.story_contract import Contract
 from c2worker.transport import tuple_matches
 from c2worker.validate import Invalid
@@ -28,6 +29,10 @@ CYCLE24 = json.loads((C.dir / 'example.story-cycle.json').read_text(encoding='ut
 EXAMPLE_JOB = CYCLE24['claim_response']['job']
 REPLAY = json.loads((Path(__file__).parent / 'fixtures' / 'story-example-replay.json').read_text(encoding='utf-8'))
 INPUTS = dict(F.contract_inputs(C))
+
+
+def st_repeated(doc, text, plan):
+    return sv.repeated_explanation(doc, text, plan)
 
 
 class ReplayOllama:
@@ -82,10 +87,10 @@ def run(job=EXAMPLE_JOB, **kw):
 
 class ContractImport(unittest.TestCase):
     def test_release_and_pin(self):
-        self.assertEqual(C.versions['release'], 'c2-story-20261214.2')
-        self.assertEqual((C.versions['protocol'], C.versions['document'], C.versions['facts_policy']), ('2.4', '5', 'c2-facts/9'))
+        self.assertEqual(C.versions['release'], 'c2-story-20261214.3')
+        self.assertEqual((C.versions['protocol'], C.versions['document'], C.versions['facts_policy']), ('2.4', '5', 'c2-facts/10'))
         self.assertEqual(S24.revision, '2.4')                   # pinned: Schemas() verifies every v2.4 file hash
-        self.assertEqual(json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())['contract_commit'][:8], 'c56b21a5')
+        self.assertEqual(json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())['contract_commit'][:8], '10cfde4c')
 
     def test_example_cycle_is_a_valid_job(self):
         self.assertTrue(S24.is_valid('job.schema.json', EXAMPLE_JOB))
@@ -115,24 +120,25 @@ class PilotFixtures(unittest.TestCase):
         for name, job in INPUTS.items():
             errors = [e.message for e in S24.validator('job.schema.json').iter_errors(job)]
             self.assertEqual(errors, [], name)
-            # under contract 1510863 none of the four reviewed pilot fixtures is admitted as an article
-            self.assertEqual(job['input']['evidence_snapshot']['admission']['decision'], 'card', name)
-        self.assertIn('NO_ATTACK_MECHANISM', INPUTS['drupal']['input']['evidence_snapshot']['admission']['reasons'])
+        # release .3 (vendor / CERT mechanism roles, CWE/impact types): Drupal and Xen articles, Azure and Exchange cards
+        got = {n: j['input']['evidence_snapshot']['admission']['decision'] for n, j in INPUTS.items()}
+        self.assertEqual(got, {'drupal': 'article', 'xen': 'article', 'azure': 'card', 'exchange': 'card'})
+        self.assertIn('NO_ATTACK_MECHANISM', INPUTS['exchange']['input']['evidence_snapshot']['admission']['reasons'])
 
     def test_card_job_is_refused_before_any_call(self):
         with self.assertRaises(Invalid) as e:
-            story_check.validate_job24(INPUTS['drupal'], S24, C)
+            story_check.validate_job24(INPUTS['exchange'], S24, C)
         self.assertEqual(e.exception.code, 'EVIDENCE_INSUFFICIENT')
         ol = ReplayOllama()
         with self.assertRaises(PipelineFailed) as e:
-            run(INPUTS['drupal'], ollama=ol)
+            run(INPUTS['exchange'], ollama=ol)
         self.assertEqual((e.exception.code, ol.seen), ('LOCAL_FACT_CHECK_FAILED', []))
 
     def test_unsupported_sections_are_found_before_any_call(self):
-        job = copy.deepcopy(INPUTS['drupal'])
+        job = copy.deepcopy(INPUTS['azure'])
         for o in (job['input']['evidence_snapshot']['story_support'], job['input']['evidence_snapshot'], job['input']['brief']):
             o['admission'] = {'decision': 'article', 'reasons': ['SUPPORTED_STORY'], 'independent_groups': o['admission']['independent_groups']}
-        self.assertIn(('/unknowns', 'NO_SUPPORTED_UNKNOWN'), StoryPlan(job, C).gaps())
+        self.assertIn(('/what_to_do', 'NO_SUPPORTED_ACTION'), StoryPlan(job, C).gaps())
         ol = ReplayOllama()
         with self.assertRaises(PipelineFailed) as e:
             run(job, ollama=ol)
@@ -236,11 +242,11 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(e.exception.code, 'LOCAL_FACT_CHECK_FAILED')
 
     def test_last_step_drops_only_failing_sentences(self):
-        # the example's frozen entity_names contain "About": an explainer sentence with that word fails EXPLAINER_FACT
+        # a frozen entity name ("xo-server") in an explainer fails EXPLAINER_FACT; release .3 drops "About" from the names
         _p, _o, (doc, _prov, _d) = run()
         field = '/what_it_is/0/text'
         good = doc['what_it_is'][0]['text']
-        bad_text = good + ' Admins often ask questions about it.'
+        bad_text = good + ' Admins often restart xo-server by hand.'
         calls = copy.deepcopy(REPLAY['calls'])
         for c in calls:
             if c['stage'] in ('verify', 'repair'):
@@ -262,9 +268,13 @@ class Editorial(unittest.TestCase):
         self.assertEqual(dedupe(bad), 'If you use Drupal, update to Drupal.')
 
     def test_one_paragraph_per_passage(self):
+        # one paragraph per passage outside what_to_do (unknowns: one per omission); what_to_do: one per instruction
         plan = StoryPlan(copy.deepcopy(INPUTS['drupal']), C)
-        seen = [(u['section'], u['source_id'], tuple(sorted(u['fragment_ids'])), u['claim']) for u in plan.units.values()]
+        seen = [(u['section'], u['source_id'], tuple(sorted(u['fragment_ids'])), u['claim']) for u in plan.units.values()
+                if u['section'] not in ('what_to_do', 'unknowns')]
         self.assertEqual(len(seen), len(set(seen)))
+        steps = [tuple(u['focus']) for k, u in plan.units.items() if u['section'] == 'what_to_do' and k != 'AT']
+        self.assertEqual(len(steps), len(set(steps)))
 
     def test_hook_must_name_the_product(self):
         plan = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
@@ -272,7 +282,7 @@ class Editorial(unittest.TestCase):
         self.assertTrue(hook_names_product(plan, 'Xen Orchestra console can give attackers control of managed hosts'))
         self.assertFalse(hook_names_product(plan, 'Vates compromise can lead to a full XCP-ng node takeover'))   # vendor only
         drupal = StoryPlan(copy.deepcopy(INPUTS['drupal']), C)
-        self.assertEqual((drupal.product, drupal.display), ('Core', 'Drupal'))      # frozen product "Core" (VPS)
+        self.assertEqual((drupal.product, drupal.display), ('Drupal core', 'Drupal core'))   # release .3 product alias
         self.assertEqual(plan.display, plan.product)       # "Xen Orchestra" is a name: no vendor prefix as display
 
 
@@ -318,21 +328,22 @@ class EditorialV4(unittest.TestCase):
     def test_2_unknowns_never_restate_a_stated_fact(self):
         self.assertIn('not apparent in the user interface', unknown_restates_fact(self.d, DRUPAL_V3['unknown']))
         self.assertIsNone(unknown_restates_fact(self.d, 'The sources do not say how many sites are affected.'))
-        # no Drupal source has a sentence that states a limit of the material: no unknowns paragraph is planned
-        self.assertFalse([k for k in self.d.order if self.d.units[k]['section'] == 'unknowns'])
+        # release .3: unknowns are the saved omissions of empty facts
+        self.assertEqual([self.d.units[k]['topic'] for k in self.d.order if self.d.units[k]['section'] == 'unknowns'],
+                         ['affected_count', 'actor'])
         ex = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
-        self.assertIn('U1', ex.order)                                # the example's sources do state a limit
+        self.assertIn('U1', ex.order)
         self.assertIsNone(unknown_restates_fact(ex, 'The sources do not say whether every affected installation has '
                                                     'been reached by an attacker.'))
-        self.assertTrue(all(limitation(x) for x in
-                            json.loads(json.dumps(__import__('c2worker.story', fromlist=['x'])._unit_view(ex, 'U1')))['limitation_sentences']))
 
     def test_2_a_restating_unknown_is_dropped_whole(self):
         ex = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
         state = {'texts': {f: 'text of %s' % (u or f) for f, k, u in ex.slots() if k != 'scenario'}}
+        before = len([f for f in state['texts'] if f.startswith('/unknowns/')])
         StoryPipeline._drop_unit(ex, state, 'U1')
         self.assertNotIn('U1', ex.order)
-        self.assertFalse([f for f in state['texts'] if f.startswith('/unknowns/')])
+        self.assertEqual(len([f for f in state['texts'] if f.startswith('/unknowns/')]), before - 1)
+        self.assertEqual(state['texts']['/unknowns/0/text'], 'text of U2')
         self.assertEqual(state['texts']['/what_to_do/1/text'], 'text of A2')
 
     def test_3_retell_do_not_copy_and_no_dangling_references(self):
@@ -354,8 +365,8 @@ class EditorialV4(unittest.TestCase):
         got = scenario_style(self.d, ' '.join(['Imagine you run a site.'] + DRUPAL_V3['scenario']))
         self.assertEqual([c for c, _s in got], ['SCENARIO_BARE_EXPLOITED', 'SCENARIO_MELODRAMA',
                                                 'SCENARIO_PATCH_SENTENCE', 'SCENARIO_PATCH_SENTENCE'])
-        self.assertEqual(scenario_style(self.d, 'That morning you read a warning that attackers are already exploiting '
-                                                'this weakness against sites like yours.'), [])
+        self.assertEqual(scenario_style(self.d, 'The developers have confirmed that attackers are already exploiting '
+                                                'this weakness.'), [])
         state = {'texts': {}}
         StoryPipeline._apply(None, state, {SCENARIO_FIELD: 'An attacker could gain control of the site'})
         self.assertEqual(state['model_scenario'], 'An attacker could gain control of the site.')
@@ -376,18 +387,122 @@ class EditorialV4(unittest.TestCase):
             self.assertFalse([w for w in re.findall(r'[a-z]+', q.lower()) if w in numbers], q)
         observed = next(q for q in quoted if 'already exploiting' in q)
         self.assertFalse(re.search(scenario_policy(C)['action_roots'], C.ref.norm(observed)), observed)
+        self.assertEqual(scenario_style(self.d, observed[0].upper() + observed[1:] + '.'), [])   # not "bare"
+        for q in quoted:                       # "the vendor ..." reads as a company name to the atom scanner
+            if '{{' in q or not re.search(r'[A-Za-z]', q):
+                continue
+            body = re.sub(r'(?i)drupal(?: core)?|xen orchestra', 'it', q)
+            self.assertEqual(C.atoms.text_check(body[0].upper() + body[1:], []), [], q)
 
     def test_5_small_things(self):
         self.assertEqual(table_last('Install the latest version: {{affected_table}}. An update hook must run.'),
                          'An update hook must run. Install the latest version: {{affected_table}}')
         # the version table only in what_to_do
-        self.assertEqual([k for k in self.d.order if 'affected_table' in self.d.units[k]['placeholders']], ['A1'])
+        self.assertEqual([k for k in self.d.order if 'affected_table' in self.d.units[k]['placeholders']], ['AT'])
+        self.assertEqual([k for k in self.d.order if self.d.units[k]['section'] == 'what_to_do'][-1], 'AT')   # table last
         self.assertEqual(filler_sentences(DRUPAL_V3['filler'] + ' Editors log in to a dashboard.'), [DRUPAL_V3['filler']])
-        self.assertEqual(explainer_product_name(self.d, DRUPAL_V3['core']), [DRUPAL_V3['core']])
-        self.assertIn('content management system', __import__('c2worker.story', fromlist=['x'])._rules(self.d))
+        self.assertEqual(explainer_product_name(self.d, DRUPAL_V3['core']), [])     # .3 freezes "Drupal core" itself
+        bare = copy.copy(self.d)
+        bare.product, bare.display = 'Core', 'Drupal'                               # a one-word generic product
+        self.assertEqual(explainer_product_name(bare, DRUPAL_V3['core']), [DRUPAL_V3['core']])
+        self.assertIn('content management system', __import__('c2worker.story', fromlist=['x'])._rules(bare))
         ex = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
         self.assertEqual(explainer_product_name(ex, 'Xen Orchestra manages hosts.'), [])   # its readers' name
         self.assertFalse(C.prose('Drupal sites run it.', 'explainer', 'Core', C.terms, self.d.entities) == 'PASS')  # contract: no "Drupal" yet
+
+
+class ReleaseV3(unittest.TestCase):
+    """Release .3 and the owner's review of drupal-v4 / xen-v4: length, actions, scenario, unknowns, cover hook."""
+
+    def setUp(self):
+        self.d = StoryPlan(copy.deepcopy(INPUTS['drupal']), C)
+        self.x = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
+
+    def test_2_length_floor_is_the_contracts_and_no_filler_is_asked(self):
+        import c2worker.story as st
+        self.assertEqual(st.LENGTH_BOUNDS, (600, 900))       # story_reference: need(600<=total<=900,'STORY_LENGTH')
+        self.assertIn('need(600<=total<=900', (C.dir / 'story_reference.py').read_text(encoding='utf-8'))
+        msgs = st.draft_messages(self.d, {'intents': [], 'attack_type': 'site_takeover', 'consequence_ids': ['control_site']})
+        self.assertIn('never pad', msgs[1]['content'])
+        self.assertNotIn('how this kind of software or weakness works', st._hint('STORY_LENGTH:520'))
+        self.assertEqual(self.d.explainers['what_it_is'], 2)  # at most two background paragraphs
+
+    def test_2_explained_once(self):
+        doc = {'what_it_is': [{'text': 'An installer is the part of a content system that sets up a new site and '
+                                       'creates its first pages.'}]}
+        again = 'An installer is the part of a content system that sets up a new site and creates pages.'
+        self.assertEqual(st_repeated(doc, again + ' If it stays reachable, outsiders can use it.', self.d), [again])
+        self.assertEqual(st_repeated(doc, 'If it stays reachable, outsiders can use it.', self.d), [])
+
+    def test_3_every_step_is_its_own_paragraph_with_its_details(self):
+        steps = [self.d.units[k] for k in self.d.order if self.d.units[k]['section'] == 'what_to_do']
+        focus = [' '.join(u['focus']) for u in steps]
+        self.assertTrue(any('update.php' in f for f in focus))
+        self.assertTrue(any('logs' in f for f in focus))
+        self.assertTrue(any('email address' in f and 'password' in f for f in focus))
+        self.assertTrue(any('hacked' in f for f in focus))
+        self.assertEqual(steps[0]['placeholders'], ['fixed_versions'])          # the fixed releases first
+        self.assertEqual(steps[-1]['placeholders'], ['affected_table'])         # the version table last
+        a = next(k for k in self.d.order if 'update.php' in ' '.join(self.d.units[k]['focus'] or []))
+        field = next(f for f, _k, u in self.d.slots() if u == a)
+        from c2worker.story import vague_action
+        self.assertTrue(vague_action(self.d, field, 'An update hook must be run on existing sites.'))
+        self.assertEqual(vague_action(self.d, field, 'Run update.php so the update hook repairs existing sites.'), [])
+        logs = next(k for k in self.d.order if 'logs' in ' '.join(self.d.units[k]['focus'] or []))
+        field = next(f for f, _k, u in self.d.slots() if u == logs)
+        self.assertIn('missing: account', vague_action(self.d, field, 'Review the administrator settings.'))
+
+    def test_3_fixed_versions_are_required(self):
+        _p, _o, (doc, _prov, _d) = run()
+        doc = copy.deepcopy(doc)
+        for p in doc['what_to_do']:
+            p['text'] = p['text'].replace('{{fixed_versions}}', 'the fixed release').replace(': {{affected_table}}', '.')
+        self.assertIn('FIX_VERSIONS_MISSING', [c for _f, c in check(self.x, doc)])
+
+    def test_4_scenario_starts_from_the_news(self):
+        self.assertEqual([c for c, _s in scenario_style(self.d, 'That morning a warning lands in your inbox.')],
+                         ['SCENARIO_STOCK_OPENING'])
+        self.assertEqual([c for c, _s in scenario_style(self.d, 'You open your laptop with a coffee.')],
+                         ['SCENARIO_STOCK_OPENING'])
+        guide = scenario_guide(self.x, 'auth_bypass', ['access_protected_functions'])
+        self.assertIn('virtualization', guide)                                  # the system type from the sources
+        self.assertNotIn('sites like yours', guide)
+        self.assertIn('website', scenario_guide(self.d, 'site_takeover', ['control_site']))
+        self.assertIn('own story', guide)                                       # no fixed "An attacker could" line
+        self.assertEqual(sv.system_kind('Xen Orchestra manages virtual machines and pools of hosts.'), 'virtualization')
+        self.assertEqual(sv.system_kind('Exchange mail servers and mailboxes.'), 'mail')
+        self.assertEqual(sv.join_effects('It could gain control of the site, change the site settings, and read the '
+                                         'data held by the site.'),
+                         'It could gain control of the site and change the site settings and read the data held by the site.')
+
+    def test_5_unknowns_come_from_the_saved_omissions(self):
+        u = [self.d.units[k] for k in self.d.order if self.d.units[k]['section'] == 'unknowns']
+        ok = [{'claim': 'source_limit', 'support_id': u[0]['support_id'], 'source_id': u[0]['source_id']}]
+        self.assertTrue(sv.unknown_supported(self.d, ok, 'The sources do not say how many sites are affected.'))
+        self.assertFalse(sv.unknown_supported(self.d, ok, 'The sources do not say when it started.'))  # not its topic
+        self.assertFalse(sv.unknown_supported(self.d, [dict(ok[0], support_id='NOPE')], 'how many'))
+        self.assertIn('not apparent in the user interface', unknown_restates_fact(self.d, DRUPAL_V3['unknown']))
+
+    def test_cover_hook_is_cut_at_whole_phrases(self):
+        self.assertEqual(sv.cover_line('Xen Orchestra compromise can lead to a a'), 'Xen Orchestra compromise')
+        self.assertEqual(sv.cover_line('Drupal core sites can be taken over through an exposed installer'),
+                         'Drupal core sites can be taken over')
+        self.assertEqual(sv.cover_line('Drupal core sites can be taken over via�'), 'Drupal core sites can be taken over')
+        self.assertEqual(sv.cover_line('the the installer'), 'the installer')
+        for t in ('Xen Orchestra compromise can lead to a a', 'An installer left open to the whole web can let in an'):
+            out = sv.cover_line(t)
+            self.assertLessEqual(len(out), 40)
+            self.assertNotRegex(out, sv.DANGLING_END)
+            self.assertNotRegex(out, r'\b(\w+) \1\b')
+        pipe = StoryPipeline(ReplayOllama(), Journal(), C, 'x', 'y')
+        cover = pipe.cover(self.x, {'plan': {'cover': {'hook': 'can lead to a a', 'scene_lines': []}}})
+        self.assertEqual(cover['hook'], 'Xen Orchestra login bypass')           # product + attack type fallback
+
+    def test_xen_what_it_is_claims_need_a_source(self):
+        v4 = ['Its login tokens are signed with a secret key.', 'An attacker could mount a disk to steal data.',
+              'The service treats an absence of data as success.']
+        found = technical_details(self.x, ' '.join(v4 + ['A management console is where people control a service.']))
+        self.assertEqual([s for s, _w in found], v4)
 
 
 class Warnings(unittest.TestCase):
@@ -496,7 +611,7 @@ class Wire(unittest.TestCase):
         route, body = w.local_checks(job, identity, *generated)
         self.assertEqual(route, 'complete')
         self.assertEqual((body['schema'], body['result']['schema']), ('cyberdat-content-complete-request/2.4', 'cyberdat-content-result/2.4'))
-        self.assertEqual(body['result']['local_checks']['policy'], 'c2-facts/9')
+        self.assertEqual(body['result']['local_checks']['policy'], 'c2-facts/10')
 
 
 if __name__ == '__main__':

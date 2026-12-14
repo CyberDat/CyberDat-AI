@@ -1,19 +1,22 @@
-"""c2-facts/9 story support: the worker's independent copy of the VPS derivation (CDCA_C2_Story_Input::support,
-VPS 9eee5ab, unchanged in 0ae0f88d except the release name) of evidence_snapshot.story_support from the frozen snapshot.
+"""c2-facts/10 story support: the worker's independent copy of the VPS derivation (CDCA_C2_Story_Input::support and
+CDCA_C2_Story_Derivation, VPS e2baf17e, release c2-story-20261214.3) of evidence_snapshot.story_support from the frozen
+snapshot; the tables come from the contract's derivation-policy.json, the vector/score/mechanism/type helpers are the
+contract oracle derivation_reference.py.
 
 The VPS freezes story_support and checks it again before it accepts a result (STORY-v4: "derivation is verified before
 freeze and again before result acceptance"). The worker recomputes it from the same snapshot before it writes anything:
 a job whose frozen package differs (INPUT_CHANGED) or whose admission is not 'article' (ARTICLE_EVIDENCE_INSUFFICIENT)
 is refused instead of generated. The same function turns reviewed 2.3 fixtures into 2.4 inputs for offline tests.
 
-Known VPS defect (reported 14.12): the NVD score pattern accepts the vector prefix "CVSS:3.1/AV:N/..." and freezes
-cvss = "3.1" (the CVSS version, not a score). `support()` reproduces the VPS exactly (parity); `cvss_from_vector()`
-tells the caller when the frozen score is that vector version, so the worker never prints it as a score.
+Release .3 fixed the defect of .1/.2 (cvss = "3.1", the vector version): vectors are scored by the FIRST equations.
+`cvss_from_vector()` still guards inputs frozen by an older VPS.
 """
+import hashlib
+import json
 import re
 
 from . import facts
-from .story_contract import ATTACK_PATTERNS, Contract
+from .story_contract import Contract
 
 ROLE_CLAIM = {'happened': 'vulnerability_description', 'attack': 'attack_mechanism', 'action': 'fix'}
 NVD_SCORE = re.compile(r'\bCVSS\b\s*(?:base\s*)?(?:score\s*)?[:=]?\s*(10(?:\.0)?|[0-9](?:\.[0-9])?)(?![0-9.])', re.I)
@@ -70,12 +73,46 @@ def reports(s, registry):
     return reps
 
 
+def _empty(v):
+    """PHP empty(): null, '', '0', 0 and [] are empty."""
+    return v in (None, '', '0', 0, []) 
+
+
+def jhash(x):
+    """CDCA_C2_JSON::hash: SHA256 of the canonical JSON (sorted keys, no spaces, UTF-8)."""
+    return hashlib.sha256(json.dumps(x, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def omissions(s, fct, policy):
+    """CDCA_C2_Story_Derivation::omissions: reviewed omission ids whose topic names an empty fact field, then one
+    deterministic record per remaining empty field."""
+    srcs = [x for x in s['sources'] if x['role'] != 'cyberdat_context' and x['content_truncated'] is False]
+    ids = [x['id'] for x in srcs]
+    h = jhash(srcs)
+    out = []
+    for u in s['article_support']['omissions']:
+        for key, pat in policy['omission_topics'].items():
+            if re.search(pat, u['topic'], re.I) and _empty(fct.get(key)):
+                out.append({'id': u['id'], 'fact_key': key, 'topic': u['topic'], 'sources_reviewed': ids, 'sources_sha256': h})
+                break
+    for key, topic in (('affected_count', 'number of affected deployments'), ('actor', 'attacker identity'),
+                       ('attack_vector', 'attack vector'), ('fixed_versions', 'fixed versions'), ('cvss', 'CVSS score')):
+        if _empty(fct.get(key)) and not any(u['fact_key'] == key for u in out) and ids:
+            out.append({'id': 'OM%d' % (len(out) + 1), 'fact_key': key, 'topic': topic, 'sources_reviewed': ids, 'sources_sha256': h})
+    return out
+
+
 def support(s, contract, approved_terms=()):
-    """story_support for the snapshot s (2.3/2.4 shape with article_support and source origins)."""
+    """story_support for the snapshot s (2.3/2.4 shape with article_support and source origins), as
+    CDCA_C2_Story_Input::support of VPS e2baf17e (release c2-story-20261214.3, derivation-policy c2-story-derivation/1)."""
+    dp = contract.derivation
+    d = contract.dref
     cve = s['scope']['target']['cve']
-    fct = {'cve': cve, 'kev_date': None, 'cvss': None, 'affected_table': [], 'cwe': []}
+    fct = {'cve': cve, 'kev_date': None, 'cvss': None, 'affected_table': [], 'cwe': [], 'fixed_versions': [],
+           'affected_count': None, 'actor': None, 'attack_vector': None}
     origins = {k: [] for k in fct}
-    entities, types = [], []
+    entities, types, impact = [], [], []
+    mech_origins, action_origins = [], []
     flags = {'happened': False, 'attack': False, 'action': False}
     scores, dates = {}, {}
     for f in s['fact_ledger']:
@@ -86,6 +123,8 @@ def support(s, contract, approved_terms=()):
             continue
         for fr in src['fragments']:
             t = fr['text']
+            if not t.strip().startswith('{') and re.search(r'vulnerab|impact|allow|execut|bypass|expos|take.over|scripting|spoof|privileg', t, re.I):
+                impact.append(t)
             origin = {'source_id': src['id'], 'fragment_ids': [fr['id']]}
             if cve in t.upper():
                 origins['cve'].append(origin)
@@ -97,15 +136,32 @@ def support(s, contract, approved_terms=()):
                     except facts.FactRejected:
                         pass                          # a malformed date cannot become a rendered fact
             if src['role'] == 'nvd':
-                m = NVD_SCORE.search(t)
-                if m:
-                    scores.setdefault(number(m[1]), []).append(origin)
-            for typ, pat in ATTACK_PATTERNS.items():
+                v = re.search(r'CVSS:3\.[01]/[A-Z0-9:/]+', t)
+                if v and d.vector(v[0]) is not None:
+                    av = re.search(r'(?:^|/)AV:([NALP])(?:/|$)', v[0])
+                    if av:
+                        fct['attack_vector'] = {'N': 'network', 'A': 'adjacent', 'L': 'local', 'P': 'physical'}[av[1]]
+                        origins['attack_vector'].append(origin)
+                for sc in d.scores(t):
+                    scores.setdefault(sc, []).append(origin)
+            for typ, pat in dp['impact_patterns'].items():
                 if src['role'] in ('nvd', 'vendor_advisory', 'cert_advisory', 'researcher') and re.search(pat, t, re.I):
                     types.append(typ)
+            mech = d.mechanism(src['role'], src['content_truncated'], t)
+            if mech:
+                flags['attack'] = flags['happened'] = True
+                mech_origins.append(origin)
+            if src['role'] == 'vendor_advisory' and re.search(dp['directive_pattern'], t, re.I):
+                flags['action'] = True
+                action_origins.append(origin)
+            for key, pat in dp['fact_labels'].items():
+                m = re.search(pat, t, re.I)
+                if m:
+                    fct[key] = m[1].strip()
+                    origins[key].append(origin)
             for group, flag in (('paragraph_support', 'happened'), ('attack_step_support', 'attack'), ('action_support', 'action')):
                 for u in s['article_support'][group]:
-                    if u['source_id'] == src['id'] and fr['id'] in u['fragment_ids'] and \
+                    if (flag != 'attack' or mech) and u['source_id'] == src['id'] and fr['id'] in u['fragment_ids'] and \
                             contract.citation(t, [t], ROLE_CLAIM[flag], src['role']) == 'PASS':
                         flags[flag] = True
     by_id = {x['id']: x for x in s['sources']}
@@ -115,6 +171,14 @@ def support(s, contract, approved_terms=()):
         text = ' '.join(f['text'] if f['id'] in row['fragment_ids'] else '' for f in src['fragments'])
         for k in ('component', 'vulnerable', 'fixed'):
             need(row[k] != '' and row[k] in text, 'AFFECTED_ROW_NOT_LITERAL')
+        for v in re.findall(r'(?<![\w.])[0-9]+(?:\.[0-9]+)+(?![\w.])', row['fixed']):
+            if v in fct['fixed_versions']:
+                continue
+            for fr in src['fragments']:
+                if fr['id'] in row['fragment_ids'] and v in fr['text']:
+                    fct['fixed_versions'].append(v)
+                    origins['fixed_versions'].append({'source_id': src['id'], 'fragment_ids': [fr['id']]})
+                    break
         fct['affected_table'].append({'component': row['component'], 'vulnerable': row['vulnerable'], 'fixed': row['fixed']})
         origins['affected_table'].append({'source_id': src['id'], 'fragment_ids': list(row['fragment_ids'])})
     fct['cwe'] = cwes(s)
@@ -129,16 +193,29 @@ def support(s, contract, approved_terms=()):
                     for fr in src['fragments'] if c in fr['text'].upper()), None)
         if hit:
             origins['cwe'].append(hit)
+    fct['fixed_versions'] = list(dict.fromkeys(fct['fixed_versions']))
+    if fct['fixed_versions']:
+        flags['action'] = True
+        action_origins += origins['fixed_versions']
+    types = d.types(list(dict.fromkeys(types)), fct['cwe'], ' '.join(impact))
+    entities = d.entities(entities)
+    om_facts = dict(fct)
+    if len(scores) > 1:
+        om_facts['cvss'] = 'conflicting'
+    oms = omissions(s, om_facts, dp)
     reps = reports(s, contract.registry)
     groups = [x['origin']['independence_group'] for x in s['sources'] if x.get('origin') and x['origin']['report_id'] in reps]
-    admission = contract.admission(groups, flags['happened'], flags['attack'] and bool(types), flags['action'])
-    return {'policy_release': contract.release, 'product': s['scope']['target']['product'],
+    admission = contract.admission(groups, flags['happened'], flags['attack'], flags['action'])
+    target = s['scope']['target']
+    return {'policy_release': contract.release, 'product': d.product(target.get('vendor') or '', target['product']),
             'attack_types': list(dict.fromkeys(types)), 'facts': fct, 'fact_origins': origins,
-            'approved_terms': list(approved_terms), 'entity_names': list(dict.fromkeys(entities)), 'admission': admission}
+            'approved_terms': list(approved_terms), 'mechanism_origins': mech_origins, 'action_origins': action_origins,
+            'omissions': oms, 'entity_names': list(dict.fromkeys(entities)), 'admission': admission}
 
 
 def cvss_from_vector(snapshot, story_support):
-    """True when the frozen cvss is only the version of a CVSS vector string in the NVD fragment it came from."""
+    """True when the frozen cvss is only the version label of a CVSS vector (the defect of releases .1/.2). Release .3
+    scores vectors by the FIRST equations, so a frozen value that the vector really scores to is a score."""
     value = story_support['facts'].get('cvss')
     if value is None:
         return False
@@ -147,6 +224,8 @@ def cvss_from_vector(snapshot, story_support):
         for fr in by_id[o['source_id']]['fragments']:
             if fr['id'] in o['fragment_ids']:
                 m = CVSS_VECTOR.search(fr['text'])
-                if m and number(m[1]) == value:
+                full = re.search(r'CVSS:3\.[01]/[A-Z0-9:/]+', fr['text'])
+                scored = Contract().dref.vector(full[0]) if full else None
+                if m and number(m[1]) == value and scored != value:
                     return True
     return False
