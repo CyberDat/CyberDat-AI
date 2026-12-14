@@ -17,6 +17,7 @@ from c2worker import article, checklevels, facts, rejects, telegram, validate
 from c2worker.article import Pipeline, PipelineFailed
 from c2worker.worker import LOCAL_CHECK_TRUE
 
+# historical-* (DERIVATION-v3): public worker regressions from the 2.3 pilot, not current snapshots
 FIX = Path(__file__).with_name('fixtures') / 'pilot4'
 REF_PATH = Path(__file__).resolve().parents[3] / 'tests' / 'content-c2-contract-v31' / 'reference.py'
 BRIEF_DOC = h.BRIEF_CYCLE['complete']['result']['document']
@@ -133,7 +134,7 @@ class Job17ExchangeNames(unittest.TestCase):
     rule 4a) reads "In the Exchange Management Shell" and "Format-List Name" as one unknown name each."""
 
     def setUp(self):
-        self.job = pilot_job('exchange-17')
+        self.job = pilot_job('historical-exchange-17')
         self.ledger = self.job['input']['evidence_snapshot']['fact_ledger']
 
     def ok(self, text):
@@ -158,7 +159,7 @@ class Job17ExchangeNames(unittest.TestCase):
         self.assertFalse(self.ok('To check, read CVE-2024-21410.'))                                  # foreign CVE
 
     def test_recorded_answers_fail_before_and_pass_now(self):
-        pipe = pipeline(Recorded(answers('exchange-17')), self.job)
+        pipe = pipeline(Recorded(answers('historical-exchange-17')), self.job)
         doc, prov, diag = run(pipe, self.job)
         rep = diag['local_repairs']
         self.assertEqual([(r['field'], r['rule'], r['used']) for r in rep], [('/how_to_check/0/text', 'UNKNOWN_NAME', 'unit')])
@@ -170,7 +171,7 @@ class Job17ExchangeNames(unittest.TestCase):
     def test_prompt_explains_the_name_chain_rule(self):
         from c2worker import prompts3
         plan = article.Plan(self.job, h.CONTEXTS, h.CAPS)
-        lead = answers('exchange-17')['plan']
+        lead = answers('historical-exchange-17')['plan']
         text = prompts3.draft_messages(plan, h.CAPS, lead)[1]['content']
         self.assertIn('run Get-ExchangeServer in the Exchange Management Shell', text)
         self.assertIn('never write two names side by side (Format-List Name)', text)
@@ -190,8 +191,8 @@ class MarkerHint(unittest.TestCase):
 
 class DrupalReplay(unittest.TestCase):
     def test_pilot_14_answers_still_pass(self):
-        job = pilot_job('drupal-14')
-        doc, prov, diag = run(pipeline(Recorded(answers('drupal-14')), job), job)
+        job = pilot_job('historical-drupal-14')
+        doc, prov, diag = run(pipeline(Recorded(answers('historical-drupal-14')), job), job)
         self.assertEqual(diag['local_repairs'], [])
         self.assertEqual(reference().validate_document(doc, job['input']['evidence_snapshot']), 'PASS')
 
@@ -244,7 +245,7 @@ class SoftUnknownNames(unittest.TestCase):
 
 class Levels(unittest.TestCase):
     def setUp(self):
-        snap = pilot_job('exchange-17')['input']['evidence_snapshot']
+        snap = pilot_job('historical-exchange-17')['input']['evidence_snapshot']
         popular = json.loads(Path(h.SCHEMAS.dir, 'popular-products.json').read_text(encoding='utf-8'))
         self.lv = checklevels.Levels(TERMS, checklevels.foreign_names(snap, popular))
 

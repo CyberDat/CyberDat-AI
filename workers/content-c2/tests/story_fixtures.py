@@ -60,8 +60,8 @@ def to_story(job23, contract=None, approved_terms=()):
 
 
 def pilot_jobs23():
-    return [('drupal', T.pilot_job('drupal-14')), ('xen', copy.deepcopy(h.CYCLE['claim_response']['job'])),
-            ('azure', T.brief_job()), ('exchange', T.pilot_job('exchange-17'))]
+    return [('drupal', T.pilot_job('historical-drupal-14')), ('xen', copy.deepcopy(h.CYCLE['claim_response']['job'])),
+            ('azure', T.brief_job()), ('exchange', T.pilot_job('historical-exchange-17'))]
 
 
 def contract_inputs(contract=None):
