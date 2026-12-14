@@ -1,8 +1,8 @@
 {
-  "release": "c2-story-20261214.1",
+  "release": "c2-story-20261214.2",
   "protocol": "2.4",
   "document": "cyberdat-content-document/5",
-  "facts": "c2-facts/8",
+  "facts": "c2-facts/9",
   "context": "c2-context/2",
   "sections": [
     "what_it_is",
@@ -200,7 +200,7 @@
     "Server",
     "Client"
   ],
-  "warning_rule": "approved_common_terms_only",
+  "warning_rule": "unknown_term_warn_recognized_entity_denied",
   "approval_roles": [
     "manage_options",
     "edit_posts"

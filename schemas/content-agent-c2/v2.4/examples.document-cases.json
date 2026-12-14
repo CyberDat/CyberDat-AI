@@ -240,7 +240,7 @@
           "value": "Imagine you could steal payment cards."
         }
       ],
-      "expect": "SCENARIO_TEXT_UNSUPPORTED"
+      "expect": "SCENARIO_LENGTH"
     },
     {
       "id": "full/table-wrong-source",
@@ -2757,6 +2757,338 @@
         }
       ],
       "expect": "PASS"
+    },
+    {
+      "id": "fallback/after-two-repairs",
+      "kind": "result",
+      "patches": [
+        {
+          "path": "/result/document/what_this_means/text",
+          "value": "Imagine you are responsible for keeping the affected service available to the people who depend on it. A weakness can change what an attacker could reach through that service. An attacker could reach functions that normally require authentication. This is a possible consequence of the attack type, rather than a report that it has happened to a particular organisation. The scope could depend on how the service is configured and which permissions it holds. The supplied sources may leave parts of that scope uncertain. A concrete decision should therefore start with the supplied facts and the documented action, rather than treating this illustration as evidence of an incident."
+        },
+        {
+          "path": "/result/provenance/scenario",
+          "value": {
+            "path": "template_fallback",
+            "repair_failures": [
+              {
+                "code": "SCENARIO_CONSEQUENCE_DENIED",
+                "text_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+              },
+              {
+                "code": "SCENARIO_CONSEQUENCE_DENIED",
+                "text_sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+              }
+            ]
+          }
+        },
+        {
+          "path": "/result/provenance/calls",
+          "value": [
+            {
+              "duration_ms": 15000,
+              "index": 1,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "plan",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "plan"
+            },
+            {
+              "duration_ms": 15000,
+              "index": 2,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "draft",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "draft"
+            },
+            {
+              "duration_ms": 15000,
+              "index": 3,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "verify",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "verify"
+            },
+            {
+              "duration_ms": 0,
+              "index": 4,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "repair",
+              "tokens": {
+                "input": 0,
+                "output": 0,
+                "unavailable_reason": null
+              },
+              "role": "repair"
+            },
+            {
+              "duration_ms": 0,
+              "index": 5,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "repair",
+              "tokens": {
+                "input": 0,
+                "output": 0,
+                "unavailable_reason": null
+              },
+              "role": "repair"
+            }
+          ]
+        }
+      ],
+      "expect": "PASS"
+    },
+    {
+      "id": "fallback/no-repairs",
+      "kind": "result",
+      "patches": [
+        {
+          "path": "/result/document/what_this_means/text",
+          "value": "Imagine you are responsible for keeping the affected service available to the people who depend on it. A weakness can change what an attacker could reach through that service. An attacker could reach functions that normally require authentication. This is a possible consequence of the attack type, rather than a report that it has happened to a particular organisation. The scope could depend on how the service is configured and which permissions it holds. The supplied sources may leave parts of that scope uncertain. A concrete decision should therefore start with the supplied facts and the documented action, rather than treating this illustration as evidence of an incident."
+        },
+        {
+          "path": "/result/provenance/scenario",
+          "value": {
+            "path": "template_fallback",
+            "repair_failures": [
+              {
+                "code": "SCENARIO_CONSEQUENCE_DENIED",
+                "text_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+              },
+              {
+                "code": "SCENARIO_CONSEQUENCE_DENIED",
+                "text_sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+              }
+            ]
+          }
+        }
+      ],
+      "expect": "INVALID_PROVENANCE"
+    },
+    {
+      "id": "fallback/not-template",
+      "kind": "result",
+      "patches": [
+        {
+          "path": "/result/provenance/scenario",
+          "value": {
+            "path": "template_fallback",
+            "repair_failures": [
+              {
+                "code": "SCENARIO_CONSEQUENCE_DENIED",
+                "text_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+              },
+              {
+                "code": "SCENARIO_CONSEQUENCE_DENIED",
+                "text_sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+              }
+            ]
+          }
+        },
+        {
+          "path": "/result/provenance/calls",
+          "value": [
+            {
+              "duration_ms": 15000,
+              "index": 1,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "plan",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "plan"
+            },
+            {
+              "duration_ms": 15000,
+              "index": 2,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "draft",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "draft"
+            },
+            {
+              "duration_ms": 15000,
+              "index": 3,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "verify",
+              "tokens": {
+                "input": 120,
+                "output": 80,
+                "unavailable_reason": null
+              },
+              "role": "verify"
+            },
+            {
+              "duration_ms": 0,
+              "index": 4,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "repair",
+              "tokens": {
+                "input": 0,
+                "output": 0,
+                "unavailable_reason": null
+              },
+              "role": "repair"
+            },
+            {
+              "duration_ms": 0,
+              "index": 5,
+              "model": "gemma4:31b",
+              "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+              "outcome": "ok",
+              "parameters": {
+                "max_output_tokens": 2048,
+                "num_ctx": 16384,
+                "temperature": 0.3
+              },
+              "stage": "repair",
+              "tokens": {
+                "input": 0,
+                "output": 0,
+                "unavailable_reason": null
+              },
+              "role": "repair"
+            }
+          ]
+        }
+      ],
+      "expect": "SCENARIO_TEXT_UNSUPPORTED"
+    },
+    {
+      "id": "model/unlisted-action",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_this_means/text",
+          "value": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could gain control of the site. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action. An attacker could steal payment cards."
+        }
+      ],
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "warning/new-term",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_it_is/0/text",
+          "value": "a management console is a place where people control a service through a shared interface. the interface sits between an operator and the functions the operator is allowed to use. authentication helps the service decide who is making a request. authorization decides which actions that identity can take. keeping those decisions separate helps explain why reaching a login page is not the same as having permission to manage the service behind it. the Foobarity is a technical concept."
+        },
+        {
+          "path": "/result/warnings",
+          "value": [
+            {
+              "field": "/what_it_is/0/text",
+              "word": "Foobarity",
+              "rule": "UNKNOWN_NAME",
+              "level": "warn"
+            }
+          ]
+        }
+      ],
+      "expect": "PASS"
+    },
+    {
+      "id": "warning/company-blocked",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/what_it_is/0/text",
+          "value": "a management console is a place where people control a service through a shared interface. the interface sits between an operator and the functions the operator is allowed to use. authentication helps the service decide who is making a request. authorization decides which actions that identity can take. keeping those decisions separate helps explain why reaching a login page is not the same as having permission to manage the service behind it. the company Foobarity is involved."
+        },
+        {
+          "path": "/result/warnings",
+          "value": [
+            {
+              "field": "/what_it_is/0/text",
+              "word": "Foobarity",
+              "rule": "UNKNOWN_NAME",
+              "level": "warn"
+            }
+          ]
+        }
+      ],
+      "expect": "WARNING_DENIED"
     }
   ]
 }

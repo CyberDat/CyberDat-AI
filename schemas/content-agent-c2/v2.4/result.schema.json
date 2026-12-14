@@ -283,6 +283,50 @@
               }
             }
           ]
+        },
+        "scenario": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "enum": [
+                "model",
+                "template_fallback"
+              ]
+            },
+            "repair_failures": {
+              "type": "array",
+              "maxItems": 2,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "SCENARIO_LENGTH",
+                      "SCENARIO_CONSEQUENCE_DENIED",
+                      "SCENARIO_TEXT_UNSUPPORTED",
+                      "NUMERIC_IN_PROSE",
+                      "VERSION_IN_PROSE",
+                      "FACT_NOT_IN_EVIDENCE",
+                      "UNKNOWN_NAME"
+                    ]
+                  },
+                  "text_sha256": {
+                    "$ref": "common.schema.json#/$defs/sha256"
+                  }
+                },
+                "required": [
+                  "code",
+                  "text_sha256"
+                ]
+              }
+            }
+          },
+          "required": [
+            "path",
+            "repair_failures"
+          ]
         }
       },
       "required": [
@@ -297,7 +341,8 @@
         "duration_ms",
         "fallback_reason",
         "calls",
-        "tokens"
+        "tokens",
+        "scenario"
       ]
     },
     "local_checks": {
@@ -305,7 +350,7 @@
       "additionalProperties": false,
       "properties": {
         "policy": {
-          "const": "c2-facts/8"
+          "const": "c2-facts/9"
         },
         "schema_valid": {
           "const": true
