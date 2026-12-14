@@ -1,4 +1,4 @@
-"""Normative c2-facts/8 story predicates. No network, model or mutable globals."""
+"""Normative c2-facts/9 story predicates. No network, model or mutable globals."""
 import json,pathlib,re,unicodedata
 ROOT=pathlib.Path(__file__).resolve().parent
 P=json.loads((ROOT/'story-policy.json').read_text());C=json.loads((ROOT/'attack-consequences.json').read_text())
@@ -23,7 +23,42 @@ def prose(text,kind,product,terms=(),entities=()):
   if any(re.search(r'(?<!\w)'+re.escape(e)+r'(?!\w)',norm(masked)) for e in map(norm,entities)):return 'EXPLAINER_FACT'
  return 'PASS'
 def warning(w,field,text,terms,entities):
- word=w.get('word','');return ('PASS' if w.get('field')==field and w.get('rule')=='UNKNOWN_NAME' and w.get('level') in ['warn','known'] and 0<len(word)<=80 and re.fullmatch(r'[^\W\d_]+',word,re.UNICODE) and norm(word) in set(map(norm,terms)) and norm(word) not in set(map(norm,entities)) and re.search(r'(?<!\w)'+re.escape(word)+r'(?!\w)',text) else 'WARNING_DENIED')
+ word=w.get('word','');policy=json.loads((ROOT/'scenario-policy.json').read_text());known=norm(word) in set(map(norm,terms))
+ names=list(entities)+policy['recognized_entities']+[alias for row in json.loads((ROOT/'popular-products.json').read_text())['products'] for alias in row['aliases']]
+ entity=bool(re.search(policy['entity_suffix'],word,re.I)) or any(re.search(r'(?<!\w)'+re.escape(word)+r'(?!\w)',alias,re.I) and re.search(r'(?<!\w)'+re.escape(alias)+r'(?!\w)',text,re.I) for alias in names) or norm(word) in set(map(norm,list(entities)+policy['recognized_entities'])) or bool(re.search(policy['entity_context'].replace('{word}',re.escape(word)),text,re.I))
+ return 'PASS' if w.get('field')==field and w.get('rule')=='UNKNOWN_NAME' and w.get('level') in (['known','warn'] if known else ['warn']) and 0<len(word)<=80 and re.fullmatch(r'[^\W\d_]+',word,re.UNICODE) and not entity and re.search(r'(?<!\w)'+re.escape(word)+r'(?!\w)',text) else 'WARNING_DENIED'
+def scenario_text(kind,ids,text,exploitation=False):
+ try:scenario(kind,ids)
+ except ValueError as e:return str(e)
+ code=prose(text,'scenario','')
+ if code!='PASS':return code
+ if re.search(r'\[|\]|\{\{|\b(?:CVE|CWE)-',text,re.I):return 'NUMERIC_IN_PROSE'
+ if not 80<=len(words(text))<=150:return 'SCENARIO_LENGTH'
+ p=json.loads((ROOT/'scenario-policy.json').read_text());t=norm(text)
+ if any(re.search(v,t) for v in p['deny_patterns']):return 'SCENARIO_CONSEQUENCE_DENIED'
+ if re.search(p['observed_pattern'],t):
+  if not exploitation:return 'SCENARIO_TEXT_UNSUPPORTED'
+  t=re.sub(p['observed_pattern'],' ',t)
+ if not re.search(r'\b(?:can|could)\b',t) or re.search(r'\b(?:will|shall)\b',t):return 'SCENARIO_TEXT_UNSUPPORTED'
+ found=[]
+ for id,pat in p['effects'].items():
+  if re.search(pat,t):found.append(id);t=re.sub(pat,' ',t)
+ if set(found)!=set(ids) or set(found)-set(C['types'][kind]):return 'SCENARIO_CONSEQUENCE_DENIED'
+ for pat in p['neutral_patterns']:t=re.sub(pat,' ',t)
+ for clause in re.findall(r'\b(?:can|could)\s+([^.!?;]*)',t):
+  clause=re.sub(r'\b(?:and|also|then)\b',' ',clause).strip()
+  if clause and not any(re.fullmatch(v,clause) for v in p['neutral_modals']):return 'SCENARIO_CONSEQUENCE_DENIED'
+ if re.search(p['action_roots'],t):return 'SCENARIO_CONSEQUENCE_DENIED'
+ return 'PASS'
+def confirmed_exploitation(sources):
+ for src in sources:
+  if src.get('content_truncated') is not False:continue
+  if src['role']=='cisa_kev':return True
+  if src['role'] in ['vendor_advisory','cert_advisory']:
+   for f in src['fragments']:
+    for sentence in re.split(r'[.!?]\s*',f['text']):
+     if re.search(r'\b(?:actively exploited|active exploitation|exploited in the wild)\b',sentence,re.I) and not re.search(r'\b(?:not|no|never|unconfirmed|unknown)\b',sentence,re.I):return True
+ return False
 def citation(text,fragments,claim,role,cvss=None):
  roles=json.loads((ROOT/'attribution-roles.json').read_text())['claims']
  if role not in roles.get(claim,[]):return 'ATTRIBUTION_ROLE'
@@ -59,12 +94,13 @@ def source_url(url,approved_entries):
 
 def evaluate(v):
  k=v['kind']
+ if k=='exploitation':return 'CONFIRMED' if confirmed_exploitation(v['args']['sources']) else 'UNCONFIRMED'
  if k=='source_url':return source_url(**v['args'])
  if k=='prose':return prose(**v['args'])
  if k=='scenario':
   try:
    t=scenario(v['args']['attack_type'],v['args']['consequence_ids'])
-   if 'text' in v['args'] and v['args']['text']!=t:return 'SCENARIO_TEXT_UNSUPPORTED'
+   if 'text' in v['args']:return scenario_text(v['args']['attack_type'],v['args']['consequence_ids'],v['args']['text'],v['args'].get('exploitation',False))
    return 'PASS' if 80<=len(words(t))<=150 else 'SCENARIO_LENGTH'
   except ValueError as e:return str(e)
  if k=='citation':return citation(**v['args'])
@@ -97,7 +133,18 @@ def validate_document(result,input):
   if field=='/hook':need('{{affected_table}}' not in t,'FIELD_TEXT_INVALID')
   total+=0 if field.startswith('/cover/') else len(words(t));need(prose(t,v['kind'],support['product'],terms,entities)=='PASS',prose(t,v['kind'],support['product'],terms,entities))
   if v['kind']=='scenario':
-   s=doc['what_this_means'];need(s['attack_type'] in support['attack_types'],'SCENARIO_CONSEQUENCE_DENIED');need(scenario(s['attack_type'],s['consequence_ids'])==t,'SCENARIO_TEXT_UNSUPPORTED');need(80<=len(words(t))<=150,'SCENARIO_LENGTH');continue
+   s=doc['what_this_means'];need(s['attack_type'] in support['attack_types'],'SCENARIO_CONSEQUENCE_DENIED');trace=result['provenance']['scenario']
+   if trace['path']=='template_fallback':need(len(trace['repair_failures'])==2 and len([c for c in result['provenance']['calls'] if c['stage']=='repair'])==2 and scenario(s['attack_type'],s['consequence_ids'])==t,'SCENARIO_TEXT_UNSUPPORTED')
+   else:
+    scenario_mask=t
+    for w in warnings:
+     if w['field']==field:scenario_mask=re.sub(r'(?<!\w)'+re.escape(w['word'])+r'(?!\w)',lambda m:' '*len(m[0]),scenario_mask)
+    scenario_mask=re.sub(r'(?<!\w)'+re.escape(support['product'])+r'(?!\w)',lambda m:' '*len(m[0]),scenario_mask,flags=re.I)
+    try:need(not atoms.text_check(scenario_mask,[]),'EXPLAINER_FACT')
+    except atoms.Rejected as e:raise ValueError(e.code)
+    exploited=confirmed_exploitation(list(sources.values()))
+    code=scenario_text(s['attack_type'],s['consequence_ids'],t,exploited);need(code=='PASS',code)
+   need(80<=len(words(t))<=150,'SCENARIO_LENGTH');continue
   attrs=[a for a in doc['attributions'] if a['field']==field];masked=t
   for w in warnings:
    if w['field']==field:masked=re.sub(r'(?<!\w)'+re.escape(w['word'])+r'(?!\w)',lambda m:' '*len(m[0]),masked)
@@ -130,13 +177,13 @@ def validate_document(result,input):
 def provenance(p,g):
  def need(ok,code='INVALID_PROVENANCE'):
   if not ok:raise ValueError(code)
- calls=p['calls'];repairs=[c for c in calls if c['stage']=='repair'];need(len(repairs)<=2,'REPAIR_LIMIT');base=[];seen=False;models={m['name']:m for m in g['allowed_models']};duration=0;ti=0;to=0;known=True
+ calls=p['calls'];repairs=[c for c in calls if c['stage']=='repair'];need(len(repairs)<=2,'REPAIR_LIMIT');need(p['scenario']['path']=='model' or (len(repairs)==2 and len(p['scenario']['repair_failures'])==2));base=[];seen=False;models={m['name']:m for m in g['allowed_models']};duration=0;ti=0;to=0;known=True
  for i,c in enumerate(calls):
   need(c['index']==i+1 and c['role']==c['stage']);need(c['model'] in models and c['model_digest']==models[c['model']]['digest'] and c['parameters']==g['parameters']);duration+=c['duration_ms']
   if c['tokens']['input'] is None:known=False
   else:need(c['tokens']['input']<=g['parameters']['num_ctx'] and c['tokens']['output']<=g['parameters']['max_output_tokens']);ti+=c['tokens']['input'];to+=c['tokens']['output']
   if c['stage']=='repair':
-   seen=True;need(c['model']==p['model'] and c['model_digest']==p['model_digest'] and (i<len(calls)-1 or c['outcome']=='ok'))
+   seen=True;need(c['model']==p['model'] and c['model_digest']==p['model_digest'] and (p['scenario']['path']=='template_fallback' or i<len(calls)-1 or c['outcome']=='ok'))
   else:need(not seen);base.append(c)
  need(duration<=p['duration_ms']+1000)
  need(p['tokens']=={'input':ti,'output':to,'unavailable_reason':None} if known else p['tokens']=={'input':None,'output':None,'unavailable_reason':'not_reported'})
