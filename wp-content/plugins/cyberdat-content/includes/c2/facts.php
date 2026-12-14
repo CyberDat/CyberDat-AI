@@ -8,6 +8,8 @@ final class CDCA_C2_Facts {
     private array $failures=[];
     private function failure(int $offset,CDCA_C2_Error $e): void {if(!$this->collect){throw $e;}$this->failures[]=[$offset,$e->getMessage()];}
     private function firstFailure(): void {if(!$this->failures){return;}usort($this->failures,static fn($a,$b)=>$a[0]<=>$b[0]?:strcmp($a[1],$b[1]));throw new CDCA_C2_Error($this->failures[0][1]);}
+    private bool $storyMode=false;
+    public function forStory(): self {$copy=clone $this;$copy->storyMode=true;return $copy;}
     private const MARKERS=['named','called','vendor','company','product','researcher'];
     private const ONES=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
     private const TENS=['twenty'=>20,'thirty'=>30,'forty'=>40,'fifty'=>50,'sixty'=>60,'seventy'=>70,'eighty'=>80,'ninety'=>90];
@@ -101,7 +103,7 @@ final class CDCA_C2_Facts {
         $as=[];foreach($aliases as $a=>$ids){sort($ids,SORT_STRING);$as[]=[$a,$ids];}usort($as,static fn($a,$b)=>mb_strlen($b[0])<=>mb_strlen($a[0])?:strcmp($a[1][0],$b[1][0]));
         $covered=static function($a,$b)use($protected){foreach($protected as $p){if($p[0]<=$a&&$b<=$p[1]){return true;}}return false;};$out=[];
         for($i=0;$i<count($ts);){[$a,$b,$w]=$ts[$i];try{if($covered($a,$b)){++$i;continue;}
-            $marked=$i>0&&in_array(self::fold($ts[$i-1][2]),self::MARKERS,true)&&self::whitespace(mb_substr($s,$ts[$i-1][1],$a-$ts[$i-1][1]));
+            $marked=$i>0&&(!$this->storyMode||self::fold($ts[$i-1][2])!=='vendor')&&in_array(self::fold($ts[$i-1][2]),self::MARKERS,true)&&self::whitespace(mb_substr($s,$ts[$i-1][1],$a-$ts[$i-1][1]));
             $hit=self::matchAt($s,$a,$as,$cs);
             // Policy 4: a complete ledger alias wins BEFORE fallback chain/caps logic.
             if($hit!==null){

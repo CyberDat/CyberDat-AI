@@ -13,7 +13,7 @@ final class CDCA_C2_Result {
         if($schema->protocol()==='2.4'){
             CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($doc))<=CDCA_C2_Limits::get('document_bytes'),'RESULT_TOO_LARGE');
             CDCA_C2_Story_Input::validate($input);CDCA_C2_Image::assertInertResult($r,$secrets);CDCA_C2_Story::validate($r,$input,$facts);
-            return CDCA_C2_JSON::object(['policy'=>'c2-facts/10','schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
+            return CDCA_C2_JSON::object(['policy'=>'c2-facts/11','schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
         }
         if($schema->protocol()==='2.3'){
             require_once __DIR__.'/article31.php';CDCA_C2_Input31::validateBrief($input);CDCA_C2_Error::need($doc->format===$input->brief->allowed_format,'FORMAT_GATE');CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($doc))<=CDCA_C2_Limits::get('document_bytes'),'RESULT_TOO_LARGE');
@@ -76,8 +76,12 @@ final class CDCA_C2_Result {
         foreach($p->calls as $i=>$c){
             CDCA_C2_Error::need($c->index===$i+1&&$c->role===$c->stage,'INVALID_PROVENANCE');$duration+=$c->duration_ms;
             if($c->tokens->input===null){$known=false;}else{$tin+=$c->tokens->input;$tout+=$c->tokens->output;CDCA_C2_Error::need($c->tokens->input<=$g->parameters->num_ctx&&$c->tokens->output<=$g->parameters->max_output_tokens,'INVALID_PROVENANCE');}
+            if($c->stage==='scenario'){
+                CDCA_C2_Error::need(!$seenRepair&&($p->calls[$i-1]->stage??'')==='draft'&&($p->calls[$i+1]->stage??'')==='verify'&&$c->outcome==='ok'&&$c->model===$p->model&&$c->model_digest===$p->model_digest&&CDCA_C2_JSON::canonical($c->parameters)===CDCA_C2_JSON::canonical($g->parameters),'INVALID_PROVENANCE');
+                continue;
+            }
             if($c->stage==='repair'){$seenRepair=true;CDCA_C2_Error::need(($p->scenario->path==='template_fallback'||$i<count($p->calls)-1||$c->outcome==='ok')&&$c->model===$p->model&&$c->model_digest===$p->model_digest&&CDCA_C2_JSON::canonical($c->parameters)===CDCA_C2_JSON::canonical($g->parameters),'INVALID_PROVENANCE');}
-            else{CDCA_C2_Error::need(!$seenRepair,'INVALID_PROVENANCE');$base->calls[]=$c;}
+            else{CDCA_C2_Error::need(!$seenRepair,'INVALID_PROVENANCE');$call=clone $c;$call->index=count($base->calls)+1;$base->calls[]=$call;}
         }
         CDCA_C2_Error::need($duration<=$p->duration_ms+1000,'INVALID_PROVENANCE');
         CDCA_C2_Error::need($known?($p->tokens->input===$tin&&$p->tokens->output===$tout&&$p->tokens->unavailable_reason===null):($p->tokens->input===null&&$p->tokens->output===null&&$p->tokens->unavailable_reason==='not_reported'),'INVALID_PROVENANCE');

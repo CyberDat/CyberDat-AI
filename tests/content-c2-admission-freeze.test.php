@@ -16,4 +16,23 @@ test('synthetic-complete-snapshot-schema-and-compiler',$s->admission->decision==
 $doc=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/v2.4/example.story.json'),true)['result']['document'];$doc['what_to_do']=[['kind'=>'fact','text'=>'update to Drupal core {{fixed_versions}} [1].']];$doc['sources']=[['number'=>1,'source_id'=>'S2','fragment_ids'=>['E3']]];$html=cdca_story_render($doc,json_decode(json_encode($s),true));test('render-three-releases-in-what-to-do',str_contains($html,'11.4.14, 11.3.23, 10.6.23'));
 $no=unserialize(serialize($s));$no->sources[1]->fragments[0]->text='Only a catalogue identifier is supplied.';$no->article_support->attack_step_support=[];$d=CDCA_C2_Story_Input::support($no);test('no-mechanism-remains-card',in_array('NO_ATTACK_MECHANISM',$d->admission->reasons,true));
 $no=unserialize(serialize($s));$no->sources[1]->content_truncated=true;$no->article_support->affected_rows=[];$d=CDCA_C2_Story_Input::support($no);test('truncated-vendor-is-not-independent',in_array('INSUFFICIENT_INDEPENDENT_SOURCES',$d->admission->reasons,true));
+// No private pilot inputs. The previous bulletin number must not become the current one.
+$b->vendor_bulletin->final_url='https://www.drupal.org/sa-core-2026-019';
+$b->vendor_bulletin->advisory_id='sa-core-2026-019';
+$b->fragments[0]->text=$cve.' See also SA-CORE-2026-017.';
+$ids=CDCA_C2_Story_Input::identifiers($s);
+test('bulletin-scoped-to-received-advisory',count($ids)===1&&$ids[0]->aliases===['SA-CORE-2026-019']);
+$b->vendor_bulletin->final_url='https://example.invalid/sa-core-2026-019';
+test('foreign-advisory-host-rejected',CDCA_C2_Story_Input::identifiers($s)===[]);
+$b->vendor_bulletin->final_url='https://www.drupal.org/sa-core-2026-019';
+$b->fragments[0]->text='CVE-2026-99992';
+test('other-cve-not-registered',CDCA_C2_Story_Input::identifiers($s)===[]);
+$s->topic->vendor_id='vates';$s->scope->target->vendor='Vates';$s->scope->target->product='Xen Orchestra';
+$b->origin->independence_group='vates';$b->origin->registry_entry='vates';
+$row=(object)['id'=>'AR1','component'=>'Xen Orchestra','vulnerable'=>'before 6.9.2 (stable) and 6.10.1 (latest)','fixed'=>'6.10.1 and Xen Orchestra 6.9.2','source_id'=>'S2','fragment_ids'=>['E3']];
+$u->affected_rows=[$row];$b->fragments[1]->text=$row->component.' '.$row->vulnerable.' fixed '.$row->fixed;
+$derived=CDCA_C2_Story_Input::support($s);
+test('xen-distinct-branch-fixes',array_column($derived->facts->affected_table,'fixed')===['6.9.2','6.10.1']&&array_column($derived->facts->affected_table,'component')===['Xen Orchestra (stable)','Xen Orchestra (latest)']);
+test('xen-both-rows-cited',count($derived->fact_origins->affected_table)===2);
+$row->fixed='6.10.1';test('ambiguous-row-not-inferred',count(CDCA_C2_Story_Input::support($s)->facts->affected_table)===1);
 echo json_encode(['status'=>'PASS','synthetic'=>true,'checks'=>count($checks),'names'=>$checks]),"\n";

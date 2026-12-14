@@ -1,8 +1,8 @@
 {
-  "release": "c2-story-20261214.3",
+  "release": "c2-story-20261214.4",
   "protocol": "2.4",
   "document": "cyberdat-content-document/5",
-  "facts": "c2-facts/10",
+  "facts": "c2-facts/11",
   "context": "c2-context/2",
   "sections": [
     "what_it_is",
@@ -13,7 +13,7 @@
     "unknowns"
   ],
   "word_count": [
-    600,
+    450,
     900
   ],
   "scenario_words": [
@@ -229,5 +229,23 @@
     "fixed_versions": [
       "fix"
     ]
-  }
+  },
+  "target_words": [
+    450,
+    750
+  ],
+  "product_aliases": {
+    "Drupal core": [
+      "Drupal"
+    ]
+  },
+  "identifier_patterns": {
+    "drupal": "(?<![\\w-])(?:user 1|SA-CORE-[0-9]{4}-[0-9]{3})(?![\\w-]|\\.\\d)",
+    "vates": "(?<![\\w-])VATES-SA-[0-9]{4}-[0-9]{3}(?![\\w-])"
+  },
+  "context_checks": [
+    "check_version",
+    "check_exposure",
+    "after_patching"
+  ]
 }

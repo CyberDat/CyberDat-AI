@@ -1,4 +1,4 @@
-"""Normative c2-facts/10 story predicates. No network, model or mutable globals."""
+"""Normative c2-facts/11 story predicates. No network, model or mutable globals."""
 import json,pathlib,re,unicodedata
 ROOT=pathlib.Path(__file__).resolve().parent
 P=json.loads((ROOT/'story-policy.json').read_text());C=json.loads((ROOT/'attack-consequences.json').read_text())
@@ -34,6 +34,7 @@ def scenario_text(kind,ids,text,exploitation=False):
  if code!='PASS':return code
  if re.search(r'\[|\]|\{\{|\b(?:CVE|CWE)-',text,re.I):return 'NUMERIC_IN_PROSE'
  if not 80<=len(words(text))<=150:return 'SCENARIO_LENGTH'
+ if not re.match(r'^Imagine\b',text):return 'SCENARIO_TEXT_UNSUPPORTED'
  p=json.loads((ROOT/'scenario-policy.json').read_text());t=norm(text)
  if any(re.search(v,t) for v in p['deny_patterns']):return 'SCENARIO_CONSEQUENCE_DENIED'
  if re.search(p['observed_pattern'],t):
@@ -112,7 +113,7 @@ def validate_document(result,input):
  """Independent article validator; historic fact scanner supplies only Unicode atom scanning."""
  import sys,importlib.util
  root=ROOT.parents[2];argv=sys.argv;sys.argv=['reference_facts5.py',str(root)]
- spec=importlib.util.spec_from_file_location('story_atoms',root/'tests/content-c2-contract-v3/reference_facts5.py');atoms=importlib.util.module_from_spec(spec);spec.loader.exec_module(atoms);sys.argv=argv
+ spec=importlib.util.spec_from_file_location('story_atoms',root/'tests/content-c2-contract-v3/reference_facts5.py');atoms=importlib.util.module_from_spec(spec);spec.loader.exec_module(atoms);sys.argv=argv;atoms.MARKERS.discard("vendor")
  doc=result['document'];snap=input['evidence_snapshot'];support=snap['story_support'];sources={s['id']:s for s in snap['sources']};numbers={};fields={'/hook':{'kind':'fact','text':doc['hook']}}
  for section in P['sections']:
   if section=='what_this_means':fields['/'+section+'/text']=doc[section]
@@ -122,6 +123,8 @@ def validate_document(result,input):
  for i,t in enumerate(doc['cover']['scene_lines']):fields[f'/cover/scene_lines/{i}']={'kind':'explainer','text':t}
  def need(ok,code):
   if not ok:raise ValueError(code)
+ from_target=snap['scope']['target']
+ need(snap['topic']['primary_cve']==from_target['cve']==support['facts']['cve'] and snap['topic']['product']==support['product']==('Drupal core' if from_target['vendor']=='Drupal' and from_target['product']=='Core' else from_target['product']),'TARGET_MISMATCH')
  need(support['admission']['decision']=='article','ARTICLE_EVIDENCE_INSUFFICIENT')
  for i,s in enumerate(doc['sources']):
   need(s['number']==i+1 and s['number'] not in numbers and s['source_id'] in sources,'CITATION_NUMBERING');numbers[s['number']]=s;need(not set(s['fragment_ids'])-{f['id'] for f in sources[s['source_id']]['fragments']},'CITATION_UNKNOWN')
@@ -132,23 +135,26 @@ def validate_document(result,input):
  for w in warnings:need(w['field'] in fields and warning(w,w['field'],fields[w['field']]['text'],terms,entities)=='PASS','WARNING_DENIED')
  total=0
  for field,v in fields.items():
-  t=v['text'];
+  t=v['text'];plain=t;identifiers=[]
+  if v['kind']=='fact':
+   for item in scan_ledger:
+    if item.get('name_type')!='identifier':continue
+    for hit in re.finditer(r'(?<![\w-])'+re.escape(item['aliases'][0])+r'(?![\w-]|\.\d)',t):
+     a,b=hit.span();identifiers.append((a,b,item['id']));plain=plain[:a]+' '*(b-a)+plain[b:]
   if field=='/hook':need('{{affected_table}}' not in t,'FIELD_TEXT_INVALID')
-  total+=0 if field.startswith('/cover/') else len(words(t));need(prose(t,v['kind'],support['product'],terms,entities)=='PASS',prose(t,v['kind'],support['product'],terms,entities))
+  total+=0 if field.startswith('/cover/') else len(words(t));need(prose(plain,v['kind'],support['product'],terms,entities)=='PASS',prose(plain,v['kind'],support['product'],terms,entities))
   if v['kind']=='scenario':
    s=doc['what_this_means'];need(s['attack_type'] in support['attack_types'],'SCENARIO_CONSEQUENCE_DENIED');trace=result['provenance']['scenario']
    if trace['path']=='template_fallback':need(len(trace['repair_failures'])==2 and len([c for c in result['provenance']['calls'] if c['stage']=='repair'])==2 and scenario(s['attack_type'],s['consequence_ids'])==t,'SCENARIO_TEXT_UNSUPPORTED')
    else:
     scenario_mask=t
-    for w in warnings:
-     if w['field']==field:scenario_mask=re.sub(r'(?<!\w)'+re.escape(w['word'])+r'(?!\w)',lambda m:' '*len(m[0]),scenario_mask)
     scenario_mask=re.sub(r'(?<!\w)'+re.escape(support['product'])+r'(?!\w)',lambda m:' '*len(m[0]),scenario_mask,flags=re.I)
     try:need(not atoms.text_check(scenario_mask,[]),'EXPLAINER_FACT')
     except atoms.Rejected as e:raise ValueError(e.code)
     exploited=confirmed_exploitation(list(sources.values()))
     code=scenario_text(s['attack_type'],s['consequence_ids'],t,exploited);need(code=='PASS',code)
    need(80<=len(words(t))<=150,'SCENARIO_LENGTH');continue
-  attrs=[a for a in doc['attributions'] if a['field']==field];masked=t
+  attrs=[a for a in doc['attributions'] if a['field']==field];masked=plain
   for w in warnings:
    if w['field']==field:masked=re.sub(r'(?<!\w)'+re.escape(w['word'])+r'(?!\w)',lambda m:' '*len(m[0]),masked)
   if v['kind']=='explainer':
@@ -161,7 +167,7 @@ def validate_document(result,input):
   markers=[int(n) for n in re.findall(r'\[([1-9][0-9]?)\]',t)];need(markers and attrs,'ATTRIBUTION_MISSING')
   for n in markers:need(n in numbers and any(a['marker']==n for a in attrs),'CITATION_UNBOUND')
   if field.startswith('/what_to_do/'):
-   for a in attrs:need(a['claim'] in ['fix','workaround'],'ATTRIBUTION_ROLE')
+   for a in attrs:need(a['claim'] in ['fix','workaround','how_to_check'],'ATTRIBUTION_ROLE')
   if field.startswith('/unknowns/'):
    need(re.search(r'^(?:the )?sources do not say\b',t,re.I),'STYLE_UNKNOWN_WORLD_ASSERTION')
    for a in attrs:
@@ -169,17 +175,36 @@ def validate_document(result,input):
   if field.startswith('/how_attack_works/'):need(any(a['claim']=='attack_mechanism' for a in attrs),'ATTRIBUTION_MISSING')
   for a in attrs:
    src=sources.get(a['source_id']);selected=numbers.get(a['marker']);need(src and selected and selected['source_id']==a['source_id'] and not set(a['fragment_ids'])-set(selected['fragment_ids']),'CITATION_UNKNOWN');fragments=[f['text'] for f in src['fragments'] if f['id'] in a['fragment_ids']]
+   if src['role']=='cyberdat_context':
+    need(field.startswith('/what_to_do/') and a['claim']=='how_to_check' and a['marker'] in markers and '{{' not in t,'ATTRIBUTION_ROLE')
+    need(all(src['context_provenance']['field_map'].get(fid) in P['context_checks'] for fid in a['fragment_ids']),'ATTRIBUTION_ROLE')
+    check=re.sub(r'\[\d+\]','',t).strip(' .\n\t')
+    need(check and any(norm(check) in norm(f) for f in fragments),'CITATION_UNSUPPORTED')
    if field.startswith('/unknowns/'):continue
    if a['claim']=='attack_mechanism':need(__import__('derivation_reference').mechanism(src['role'],src['content_truncated'],' '.join(fragments)),'CITATION_UNSUPPORTED')
    code=citation(t,fragments,a['claim'],src['role'],support['facts']['cvss']);need(code=='PASS',code)
   masked=re.sub(r'\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}',lambda m:' '*len(m[0]),masked)
   try:spans=atoms.text_check(masked,scan_ledger)
   except atoms.Rejected as e:raise ValueError(e.code)
-  bindings=[b for b in doc['fact_bindings'] if b['field']==field];need(len(spans)==len(bindings),'UNBOUND_FACT')
-  mapping=atoms.comparison(atoms.list_comparison_source(masked))[1];expected=[(mapping[a][0],mapping[b-1][1],fid) for a,b,_,fid in spans];actual=[(b['start'],b['end'],b['fact_id']) for b in bindings];need(sorted(actual)==sorted(expected),'UNBOUND_FACT')
+  bindings=[b for b in doc['fact_bindings'] if b['field']==field];need(len(spans)+len(identifiers)==len(bindings),'UNBOUND_FACT')
+  for start,end,fid in identifiers:
+   bound=next((b for b in bindings if b['start']==start and b['end']==end and b['fact_id']==fid),None)
+   item=next(f for f in scan_ledger if f['id']==fid)
+   need(bound and 0<=bound['location_index']<len(item['locations']),'UNBOUND_FACT')
+   loc=item['locations'][bound['location_index']];src=sources[loc['source_id']]
+   if loc['pointer'].endswith('/vendor_bulletin/advisory_id'):
+    need(src['role']=='vendor_advisory' and src['vendor_bulletin']['advisory_id'].upper()==t[start:end],'UNBOUND_FACT')
+    fragids={f['id'] for f in src['fragments'] if re.search(r'(?<![\w-])'+re.escape(snap['scope']['target']['cve'])+r'(?![\w-])',f['text'],re.I)}
+   else:
+    f=src['fragments'][int(loc['pointer'].split('/')[4])];fragids={f['id']}
+    need(f['text'][loc['start']:loc['end']]==t[start:end],'UNBOUND_FACT')
+   need(any(a['source_id']==src['id'] and fragids.intersection(a['fragment_ids']) for a in attrs),'UNBOUND_FACT')
+  mapping=atoms.comparison(atoms.list_comparison_source(masked))[1];expected=identifiers+[(mapping[a][0],mapping[b-1][1],fid) for a,b,_,fid in spans];actual=[(b['start'],b['end'],b['fact_id']) for b in bindings];need(sorted(actual)==sorted(expected),'UNBOUND_FACT')
  need(not support['facts']['fixed_versions'] or any('{{fixed_versions}}' in p['text'] or '{{affected_table}}' in p['text'] for p in doc['what_to_do']),'FIX_VERSIONS_MISSING')
+ for hook in [doc['hook'],doc['cover']['hook']]:
+  need(any(re.search(r'(?<!\w)'+re.escape(name)+r'(?!\w)',hook,re.I) for name in [support['product']]+P['product_aliases'].get(support['product'],[])),'STYLE_HEADLINE')
  title=re.sub(r'\[[1-9][0-9]?\]','',doc['hook']);title=re.sub(r'\{\{([a-z_]+)\}\}',lambda m:' · '.join(support['facts'][m[1]]) if isinstance(support['facts'].get(m[1]),list) else (support['facts'].get(m[1]) or ''),title).strip();need(0<len(title)<=110,'STYLE_HEADLINE')
- need(600<=total<=900,'STORY_LENGTH');return 'PASS'
+ need(P['word_count'][0]<=total<=P['word_count'][1],'STORY_LENGTH');return 'PASS'
 
 def provenance(p,g):
  def need(ok,code='INVALID_PROVENANCE'):
@@ -189,6 +214,9 @@ def provenance(p,g):
   need(c['index']==i+1 and c['role']==c['stage']);need(c['model'] in models and c['model_digest']==models[c['model']]['digest'] and c['parameters']==g['parameters']);duration+=c['duration_ms']
   if c['tokens']['input'] is None:known=False
   else:need(c['tokens']['input']<=g['parameters']['num_ctx'] and c['tokens']['output']<=g['parameters']['max_output_tokens']);ti+=c['tokens']['input'];to+=c['tokens']['output']
+  if c['stage']=='scenario':
+   need(0<i<len(calls)-1 and not seen and calls[i-1]['stage']=='draft' and calls[i+1]['stage']=='verify' and c['model']==p['model'] and c['outcome']=='ok')
+   continue
   if c['stage']=='repair':
    seen=True;need(c['model']==p['model'] and c['model_digest']==p['model_digest'] and (p['scenario']['path']=='template_fallback' or i<len(calls)-1 or c['outcome']=='ok'))
   else:need(not seen);base.append(c)

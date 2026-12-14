@@ -1,5 +1,5 @@
 {
-  "revision": "c2-attribution-roles/3",
+  "revision": "c2-attribution-roles/4",
   "non_context_roles": [
     "cisa_kev",
     "nvd",
@@ -37,7 +37,8 @@
       "vendor_advisory"
     ],
     "how_to_check": [
-      "vendor_advisory"
+      "vendor_advisory",
+      "cyberdat_context"
     ],
     "impact": [
       "nvd",
@@ -73,19 +74,11 @@
   },
   "context": {
     "claims": [
-      "product_context",
       "how_to_check"
     ],
-    "exact_fields": [
-      "/about_product"
-    ],
+    "exact_fields": [],
     "field_prefixes": [
-      "/why_it_matters/",
-      "/how_to_check/",
-      "/headline_hook",
-      "/dek",
-      "/tldr/",
-      "/cover/"
+      "/what_to_do/"
     ],
     "forbidden_fact_kinds": [
       "version",

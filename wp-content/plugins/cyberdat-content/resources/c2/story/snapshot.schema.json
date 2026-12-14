@@ -604,7 +604,7 @@
                 "pointer": {
                   "type": "string",
                   "format": "json-pointer",
-                  "pattern": "^/sources/[0-9]+/fragments/[0-9]+/text$"
+                  "pattern": "^/sources/[0-9]+/(?:fragments/[0-9]+/text|vendor_bulletin/advisory_id)$"
                 },
                 "start": {
                   "type": "integer",
@@ -633,7 +633,8 @@
                 "enum": [
                   "person",
                   "company",
-                  "product"
+                  "product",
+                  "identifier"
                 ]
               },
               {
@@ -665,7 +666,8 @@
                   "enum": [
                     "person",
                     "company",
-                    "product"
+                    "product",
+                    "identifier"
                   ]
                 }
               }
@@ -677,6 +679,28 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "name_type": {
+                  "const": "identifier"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "locations": {
+                  "items": {
+                    "properties": {
+                      "pointer": {
+                        "pattern": "^/sources/[0-9]+/fragments/[0-9]+/text$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         ]
       },
@@ -684,7 +708,7 @@
       "maxItems": 1000
     },
     "facts_policy": {
-      "const": "c2-facts/10"
+      "const": "c2-facts/11"
     },
     "caps_revision": {
       "const": "c2-caps/2"

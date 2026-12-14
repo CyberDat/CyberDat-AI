@@ -1,12 +1,14 @@
-# Story release c2-story-20261214.3
+# Story release c2-story-20261214.4
 
-Normative additive profile: protocol **2.4**, document **5**, fact policy **c2-facts/10**, unchanged caps **c2-caps/2** and immutable context package **c2-context/2@2026-12-12.1**. Existing 2.1/2.2/2.3 inputs, versions, renderers, approvals and publication holds are not rewritten. This release authorizes neither installation, queue changes, model execution nor publication.
+[Release .4](CONTRACT-RELEASE-20261214.4.md) takes precedence for identifier bindings, context checks, scenarios and hooks.
+
+Normative additive profile: protocol **2.4**, document **5**, fact policy **c2-facts/11**, unchanged caps **c2-caps/2** and immutable context package **c2-context/2@2026-12-12.1**. Existing 2.1/2.2/2.3 inputs, versions, renderers, approvals and publication holds are not rewritten. This release authorizes neither installation, queue changes, model execution nor publication.
 
 ## Document and editorial boundary
 
 The model submits `hook`, `what_it_is`, `what_happened`, `how_attack_works`, `what_this_means`, `what_to_do`, `unknowns`, `sources`, `attributions`, `fact_bindings`, `cover`. The body order is fixed by `story-policy.json`. Arrays contain `{kind, text}` paragraphs. what_it_is is explainer; what_happened/what_to_do/unknowns are fact paragraphs; how_attack_works may contain both. Hook is factual and cited. Scenario is a distinct structured object. Cover remains inert text and is never an evidence source.
 
-600–900 Unicode words, including hook and scenario, excluding cover, citation numbers and generated fact-table cells. Word boundaries are the regular expression in the reference implementation; hyphenated/apostrophe words count together. No padding is allowed to manufacture sufficient evidence. The synthetic example uses repeated explanatory paragraphs only to exercise boundaries; it is not an editorial quality example.
+450–900 Unicode words, including hook and scenario, excluding cover, citation numbers and generated fact-table cells. Word boundaries are the regular expression in the reference implementation; hyphenated/apostrophe words count together. No padding is allowed to manufacture sufficient evidence. The synthetic example uses repeated explanatory paragraphs only to exercise boundaries; it is not an editorial quality example.
 
 Explainers contain no source markers, attributions, numeric/date/version/CVE atoms, or company/group/product names other than the exact target product. Ordinary lower-case language follows facts7; the inherited Unicode atom scanner still rejects other protected facts and unknown names. A product name containing digits cannot be written literally in an explainer: use a plain explanation without that label. An explanation is not proof of an event.
 
@@ -46,7 +48,7 @@ New unrecognized terms are level warn and render yellow. Release/owner-confirmed
 
 ## Repair provenance
 
-Up to **2** calls after the successful final plan/draft/verify group may have `stage=repair`, `role=repair`. All calls, including base/fallback calls, contain `role` equal to stage. Repair uses the declared accepted model/digest/parameters; it must not conceal retries, exceed token/context limits, or omit durations/tokens. A failed repair may precede the final successful repair and remains in telemetry; an accepted repaired result requires the last repair to be successful. No interleaving or extra verify calls disguised as repair is allowed. Maximum call count is 8; generation/lease budgets and fallback rules remain bounded. The server independently verifies the repaired document. It never invokes a model itself.
+Up to **2** calls after the successful final plan/draft/[scenario]/verify group may have `stage=repair`, `role=repair`. All calls, including base/fallback calls, contain `role` equal to stage. Repair uses the declared accepted model/digest/parameters; it must not conceal retries, exceed token/context limits, or omit durations/tokens. A failed repair may precede the final successful repair and remains in telemetry; an accepted repaired result requires the last repair to be successful. No interleaving or extra verify calls disguised as repair is allowed. Maximum call count is 8; generation/lease budgets and fallback rules remain bounded. The server independently verifies the repaired document. It never invokes a model itself.
 
 ## Admission and preservation
 
@@ -56,8 +58,12 @@ An existing reviewed source/support plan is still required: this release automat
 
 ## Verification and release review
 
+[Release .4](CONTRACT-RELEASE-20261214.4.md) takes precedence for identifier bindings, context checks, scenarios and hooks.
+
 Normative data and examples are under schemas/content-agent-c2/v2.4. `story_reference.py` is an offline oracle, never a deployed model/worker. PHP implements the same predicates independently. CI generates role × claim, section × prose-kind, scenario consequence, warning and schema absence/null matrices, plus full document/result cases and the existing queue/preview/cover regressions. Runtime JSON/schema bundles must match byte-for-byte; manifests pin hashes. No tests make network requests or use live queue data.
 
 The owner's drupal-v2.md/xen-v2.md files were not present in the accessible workspace or worker repository when this release was prepared. Editorial resemblance to those two approved examples is **UNVERIFIED** until the files become available; no substitute is presented as the owner's exemplar.
+
+[Release .4](CONTRACT-RELEASE-20261214.4.md) takes precedence for identifier bindings, context checks, scenarios and hooks.
 
 Normative owner amendments: DERIVATION-v3.md and derivation-policy.json. Saved omissions prove unknowns without source negation; literal fixed releases get a dedicated required what_to_do placeholder when available.

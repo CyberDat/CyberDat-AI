@@ -69,7 +69,7 @@
         "vendor_id": "vates"
       }
     },
-    "evidence_sha256": "03e57f6c6730bb3e8c142cb646f8b8bfb5f05c1dd9c021692eab6bd0e89bb96f",
+    "evidence_sha256": "478154d88fe9d0c8f61c57c72605f0fb34f58d08f402e05853f4c3d2e96889ea",
     "evidence_snapshot": {
       "schema": "cyberdat-content-evidence/2.4",
       "snapshot_id": "00000000-0000-4000-8000-000000000022",
@@ -660,7 +660,7 @@
           "name_type": "product"
         }
       ],
-      "facts_policy": "c2-facts/10",
+      "facts_policy": "c2-facts/11",
       "caps_revision": "c2-caps/2",
       "context_revision": "c2-context/2",
       "scope": {
@@ -830,7 +830,7 @@
         ]
       },
       "story_support": {
-        "policy_release": "c2-story-20261214.3",
+        "policy_release": "c2-story-20261214.4",
         "product": "Xen Orchestra",
         "attack_types": [
           "auth_bypass"
@@ -1070,7 +1070,7 @@
     "document": {
       "schema": "cyberdat-content-document/5",
       "format": "news_story",
-      "hook": "an authentication check can leave a management service open [1]",
+      "hook": "Xen Orchestra an authentication check can leave a management service open [1]",
       "what_it_is": [
         {
           "kind": "explainer",
@@ -1122,7 +1122,8 @@
           "number": 1,
           "source_id": "S3",
           "fragment_ids": [
-            "E199"
+            "E199",
+            "E30"
           ]
         },
         {
@@ -1147,7 +1148,8 @@
           "claim": "vulnerability_description",
           "source_id": "S3",
           "fragment_ids": [
-            "E199"
+            "E199",
+            "E30"
           ],
           "marker": 1,
           "support_id": null
@@ -1204,17 +1206,25 @@
           "support_id": "U1"
         }
       ],
-      "fact_bindings": [],
+      "fact_bindings": [
+        {
+          "field": "/hook",
+          "start": 0,
+          "end": 13,
+          "fact_id": "F3",
+          "location_index": 3
+        }
+      ],
       "cover": {
-        "hook": "a management service under pressure",
+        "hook": "Xen Orchestra under pressure",
         "scene_lines": [
           "a quiet management console"
         ],
         "template_hint": "web"
       }
     },
-    "evidence_sha256": "03e57f6c6730bb3e8c142cb646f8b8bfb5f05c1dd9c021692eab6bd0e89bb96f",
-    "input_sha256": "cd0bfb6e0e2e75451b9b345c3d3ba60d5b6491ce83ea836cf25c932a867d98f4",
+    "evidence_sha256": "478154d88fe9d0c8f61c57c72605f0fb34f58d08f402e05853f4c3d2e96889ea",
+    "input_sha256": "1771a70362c15ed18639a714148c282ae1eee66cd5eaf254443ef2e9b44b758e",
     "local_checks": {
       "article_structure_valid": true,
       "citations_valid": true,
@@ -1223,7 +1233,7 @@
       "facts_valid": true,
       "input_hash_match": true,
       "no_active_content": true,
-      "policy": "c2-facts/10",
+      "policy": "c2-facts/11",
       "schema_valid": true,
       "style_policy": "c2-style/2",
       "style_valid": true,
