@@ -312,7 +312,22 @@ default until the owner switches.
   list, company markers / suffixes, popular product aliases) stay blocking.
 * Editorial checks of the worker: the hook names the product; a sentence that retells a source sentence with
   versions carries `{{affected_table}}` or is dropped (`VERSION_OMITTED`); exact repeated sentences are removed; one
-  paragraph per distinct source passage.
+  paragraph per distinct source passage. Since the owner's review of drupal-v3 (each: repair first, then the offending
+  sentences are dropped locally, nothing is added):
+  * `UNSUPPORTED_TECHNICAL_DETAIL`: the single, short mechanism explainer may name protocols, commands, tables, files,
+    flags, passwords, tools, counts or speeds only when a source uses the word; otherwise the section gets shorter.
+  * `UNKNOWN_RESTATES_FACT`: an unknown must retell a sentence that states a limit of the material ("does not say /
+    establish / provide"); an unknown that turns a stated fact into a question is dropped whole, and an omission
+    without such a sentence gets no paragraph (the section is left out rather than invented).
+  * `SOURCE_COPIED` (nine or more words in a row from the source; one short quotation in quotation marks is allowed),
+    `DANGLING_REFERENCE` ("following that advisory" without saying what it was).
+  * Scenario: `SCENARIO_PATCH_SENTENCE` (stock "could depend on / could remain unclear" sentences),
+    `SCENARIO_MELODRAMA`, `SCENARIO_BARE_EXPLOITED` ("attackers are already exploiting it" outside the story); these
+    never count as failed scenario repairs for the template fallback; the scenario ends with a full stop.
+  * `STYLE_FILLER` (claims without a fact, e.g. "many governments rely on it"), `STYLE_PRODUCT_NAME` (an explainer
+    that calls the product by a frozen name readers do not use, e.g. "Core" for Drupal core: the contract lets
+    explainers name only `story_support.product`, so they describe it in plain words), `TABLE_OUTSIDE_ACTIONS` (the
+    version table only in what_to_do; its sentence goes last in the paragraph, with no full stop after it).
 * `"wake_status": true` (default false) adds `wake: {enabled}` to every `/status` (WAKE-WATCH c2-wake/1, 2.3 and 2.4)
   from the state of the task "CyberDat C2 wake", and `c2worker wake enable|disable` then sends one `/status` through
   `serve`. Switch it on only with a VPS that has release .2 (0ae0f88d or later): an older VPS refuses the field.

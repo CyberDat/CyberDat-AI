@@ -43,10 +43,11 @@ from .story_input import cvss_from_vector
 from .validate import BACKUP, FALLBACK_FOR, PRIMARY
 
 REVISION = 'c2-prompts/3'
-TEXT_REVISION = 1
+TEXT_REVISION = 2                      # local: editorial checks of the owner review of drupal-v3
 BASE_STAGES = ('plan', 'draft', 'verify')
 MAX_REPAIRS = 2
-TARGET_WORDS = 700                     # 600-900 needed; explainers asked +25 % (gemma writes under the ask)
+TARGET_WORDS = 720                     # 600-900 needed; explainers asked +25 % (gemma writes under the ask)
+MECHANISM_WORDS = 90                   # the mechanism explainer: short, only what the sources say
 MARKER = re.compile(r'\[[1-9][0-9]?\]')
 PLACEHOLDER = re.compile(r'\{\{([a-z_]+)\}\}')
 VULN_ROLES = ('nvd', 'vendor_advisory', 'cert_advisory', 'researcher')
@@ -124,10 +125,14 @@ class StoryPlan:
         for i, u in enumerate(self.art['action_support'][:3]):
             add('A%d' % (i + 1), 'what_to_do', action_claim(u['text']), u['source_id'], u['fragment_ids'], u.get('id'), text=u.get('text'))
         for i, o in enumerate(self.art['omissions'][:2]):
-            # the support filter needs a negated source sentence: prefer the reviewed source that has the most
+            # the support filter needs a negated source sentence; an honest unknown needs one that states a LIMIT of
+            # the material ("does not say / establish / provide"), not a fact about the world ("it is not apparent in
+            # the user interface" is known): only sources with such a sentence, the one with the most first
+            def limits(src):
+                return sum(1 for x in sentences(frag_text(src, [f['id'] for f in src['fragments']])) if limitation(x))
             cands = [self.by_id[sid] for sid in o['sources_reviewed'] if self.by_id[sid]['content_truncated'] is False
-                     and self.by_id[sid]['role'] != 'cyberdat_context']
-            cands.sort(key=lambda src: -sum(1 for x in sentences(frag_text(src, [f['id'] for f in src['fragments']])) if negative(x)))
+                     and self.by_id[sid]['role'] != 'cyberdat_context' and limits(self.by_id[sid])]
+            cands.sort(key=lambda src: -limits(src))
             if cands:
                 src = cands[0]
                 add('U%d' % (i + 1), 'unknowns', 'source_limit', src['id'], [f['id'] for f in src['fragments']], o['id'], o['topic'])
@@ -141,10 +146,26 @@ class StoryPlan:
             sid = self.units[k]['source_id']
             if sid not in self.numbers:
                 self.numbers[sid] = len(self.numbers) + 1
-        self.explainers = {'what_it_is': 2, 'how_attack_works': 1 if any(self.units[k]['section'] == 'how_attack_works' for k in order) else 2}
+        # the version table belongs to what_to_do: other sections may not carry it when an action unit can
+        if any('affected_table' in self.units[k]['placeholders'] for k in order if self.units[k]['section'] == 'what_to_do'):
+            for k in order:
+                if self.units[k]['section'] != 'what_to_do' and 'affected_table' in self.units[k]['placeholders']:
+                    self.units[k]['placeholders'].remove('affected_table')
+        self.source_text = ' '.join(f['text'] for x in self.snap['sources'] for f in x['fragments']).lower()
+        # one mechanism explainer, short: it may say only what the sources say (UNSUPPORTED_TECHNICAL_DETAIL)
+        self.explainers = {'what_it_is': 2, 'how_attack_works': 1}
         # thin sources give short fact paragraphs: one more explainer when the others would need > 150 words each
         while self.explainer_words() > 150 and self.explainers['what_it_is'] < 3:
             self.explainers['what_it_is'] += 1
+
+    def drop(self, key):
+        """Remove a unit from the outline (source numbers are dense again)."""
+        self.order.remove(key)
+        self.numbers = {}
+        for k in self.order:
+            sid = self.units[k]['source_id']
+            if sid not in self.numbers:
+                self.numbers[sid] = len(self.numbers) + 1
 
     def fact_capacity(self):
         """Words the fact paragraphs can carry: about their source text, at most 60 each."""
@@ -153,8 +174,8 @@ class StoryPlan:
     def explainer_words(self):
         """Words each explainer is asked for: the rest of TARGET_WORDS after hook, scenario and facts, plus 25 % because
         the model writes about a fifth under the ask."""
-        n = self.explainers['what_it_is'] + self.explainers['how_attack_works']
-        return int(max(0, TARGET_WORDS - 12 - 100 - self.fact_capacity()) * 1.25 / max(1, n))
+        n = self.explainers['what_it_is']
+        return int(max(0, TARGET_WORDS - 12 - 100 - MECHANISM_WORDS - self.fact_capacity()) * 1.25 / max(1, n))
 
     def gaps(self):
         """Required parts the frozen evidence cannot fill: [(field, code)]."""
@@ -345,6 +366,7 @@ def check(plan, doc, warnings=(), scenario_path='model'):
     numbers = {s['number']: s for s in doc['sources']}
     sources = plan.by_id
     total = 0
+    quote_field = None                                  # the one field allowed its short quotation
     for field, kind, text in prose_fields(doc, c.sections):
         total += len(c.words(text))
         if kind == 'scenario':
@@ -360,6 +382,10 @@ def check(plan, doc, warnings=(), scenario_path='model'):
                 code = scenario_code(plan, s['attack_type'], s['consequence_ids'], text, warnings)
                 if code != 'PASS':
                     out.append((field, code))
+                else:
+                    style = scenario_style(plan, text)
+                    if style:
+                        out.append((field, style[0][0]))
             continue
         code = c.prose(text, kind, plan.product, plan.terms, plan.entities)
         if code != 'PASS':
@@ -375,11 +401,23 @@ def check(plan, doc, warnings=(), scenario_path='model'):
             try:
                 if atoms.text_check(masked, []):
                     out.append((field, 'EXPLAINER_FACT'))
+                    continue
             except atoms.Rejected as e:
                 out.append((field, e.code))
+                continue
+            if technical_details(plan, text, field.startswith('/how_attack_works/')):
+                out.append((field, 'UNSUPPORTED_TECHNICAL_DETAIL'))
+            elif filler_sentences(text):
+                out.append((field, 'STYLE_FILLER'))
+            elif explainer_product_name(plan, text):
+                out.append((field, 'STYLE_PRODUCT_NAME'))
             continue
         if field == '/hook' and '{{affected_table}}' in text:
             out.append((field, 'FIELD_TEXT_INVALID'))
+            continue
+        if '{{affected_table}}' in text and not field.startswith('/what_to_do/') and \
+                'affected_table' not in plan.units[{f: u for f, _k, u in plan.slots()}[field]]['placeholders']:
+            out.append((field, 'TABLE_OUTSIDE_ACTIONS'))
             continue
         bad = None
         for slot in PLACEHOLDER.findall(text):
@@ -420,6 +458,16 @@ def check(plan, doc, warnings=(), scenario_path='model'):
             continue
         if version_omitted(plan, field, text):
             out.append((field, 'VERSION_OMITTED'))
+        elif field.startswith('/unknowns/') and unknown_restates_fact(plan, text):
+            out.append((field, 'UNKNOWN_RESTATES_FACT'))
+        elif dangling_references(text):
+            out.append((field, 'DANGLING_REFERENCE'))
+        elif field != '/hook' and not field.startswith('/unknowns/') and copied_sentences(plan, field, text, quote_used=quote_field not in (None, field)):
+            out.append((field, 'SOURCE_COPIED'))
+        elif filler_sentences(text):
+            out.append((field, 'STYLE_FILLER'))
+        if quote_field is None and re.search(r'"[^"]{1,160}"', text):
+            quote_field = field
     if not 600 <= total <= 900:
         out.append(('/', 'STORY_LENGTH:%d' % total))
     title = MARKER.sub('', doc['hook'])
@@ -471,6 +519,218 @@ def dedupe(text):
         seen.add(k)
         keep.append(x)
     return ' '.join(keep)
+
+
+# ---------------------------------------------------------------------------------------------- editorial checks
+# Worker-only findings (the contract does not know them): repaired by the model, then the offending sentences are
+# dropped locally (nothing is rewritten or added). A section that loses its invented detail gets shorter.
+
+# 1. Concrete technical detail in the mechanism explainer: allowed only when the sources use the word themselves.
+TECH_CASED = re.compile(r'\b(?:GET|POST|PUT|HTTPS?|SQL|API|URL|URLs)\b')
+# the narrow list holds for every explainer (general background may mention a database or a password, never invented
+# protocol detail); the mechanism explainer gets the strict list on top
+TECH_NARROW = (r'quer(?:y|ies)|tables?|columns?|flags?|parameters?|variables?|endpoints?|headers?|cookies?|payloads?|'
+               r'crafted|configuration files?|settings files?|ports?|packets?|registry|buffers?|stack|heap|kernel|shell|'
+               r'thousands|hundreds|millions|per (?:minute|second|hour)|scanners?|scan(?:s|ning)?|automated tools?|bots?|'
+               r'brute[- ]force|code paths?')
+TECH_WORDS = re.compile(r'\b(?:' + TECH_NARROW + r')\b', re.I)
+TECH_STRICT = re.compile(r'\b(?:' + TECH_NARROW + r'|commands?|rows?|tokens?|sessions?|scripts?|disks?|memory|'
+                         r'directory|directories|folders?|databases?|passwords?|credentials?|routines?)\b', re.I)
+
+
+def _supported_word(plan, word):
+    stem = word.lower()
+    stem = stem[:-3] + 'y' if stem.endswith('ies') else (stem[:-1] if stem.endswith('s') and len(stem) > 3 else stem)
+    return bool(re.search(r'\b' + re.escape(stem[:max(4, len(stem) - 1)] if len(stem) > 5 else stem), plan.source_text))
+
+
+def technical_details(plan, text, strict=True):
+    """[(sentence, [words])]: explainer sentences with concrete technical detail that no source names. strict (the
+    mechanism explainer): protocols, request methods, commands, tables, flags, files, passwords, counts, speeds, ...;
+    otherwise only the narrow list (protocol-level detail, counts, speeds, scanners)."""
+    out = []
+    words_re = TECH_STRICT if strict else TECH_WORDS
+    for sent in split_sentences(text):
+        words = [m[0] for m in TECH_CASED.finditer(sent)] + [m[0] for m in words_re.finditer(sent)]
+        bad = [w for w in dict.fromkeys(words) if not _supported_word(plan, w)]
+        if bad:
+            out.append((sent, bad))
+    return out
+
+
+# 5. Filler: general claims without a fact ("many governments rely on it", "it is vital to").
+FILLER = [re.compile(p, re.I) for p in (
+    r'\b(?:many|most|countless|numerous|a lot of)\b[^.!?]*\b(?:governments?|agencies|businesses|companies|'
+    r'organi[sz]ations|universities|institutions)\b[^.!?]*\brel(?:y|ies)\b',
+    r'\b(?:governments?|agencies|businesses|companies|organi[sz]ations|universities|institutions)\b[^.!?]*\brel(?:y|ies) on\b',
+    r'\bplays? an? (?:key|vital|crucial|important|central) role\b',
+    r'\bit is (?:vital|important|crucial|essential) (?:to|that)\b',
+    r'\bin today\'?s\b', r'\bhighlights? the (?:importance|need)\b', r'\bsecurity is (?:important|essential|paramount)\b',
+    r'\b(?:more|now) than ever\b', r'\bvast amounts? of\b', r'\bserves? as the (?:backbone|foundation)\b',
+    r'\bcannot be overstated\b')]
+
+
+def filler_sentences(text):
+    return [s for s in split_sentences(text) if any(p.search(s) for p in FILLER)]
+
+
+# 2. Unknowns: a limit of the material, never a stated fact turned into a question.
+LIMITATION = re.compile(
+    r'\b(?:do|does|did)(?: not|n\'t) (?:say|state|establish|provide|confirm|report|disclose|specify|mention|describe|'
+    r'list|include|explain|identify|indicate|show|give|publish|cover|address)\b|\bnot (?:known|stated|disclosed|'
+    r'reported|confirmed|clear|specified|provided|published|established)\b|\bunknown\b|\bno (?:details?|information|'
+    r'data|account|evidence|indication)\b', re.I)
+
+
+def limitation(sentence):
+    return bool(LIMITATION.search(sentence))
+
+
+def unknown_restates_fact(plan, text):
+    """The source sentence an unknowns paragraph retells, when that sentence states a fact (it is not a limit of the
+    material): "The sources do not say if it is apparent in the user interface ..." while a source says "It is not
+    apparent in the user interface ...". None when the paragraph is an honest unknown."""
+    body = re.sub(r'^(?:the )?sources do not say\s*(?:if|whether|how|what|which|who|when|why)?\s*', '',
+                  MARKER.sub('', text).strip(), flags=re.I)
+    if not body:
+        return None
+    stop = set(plan.c.policy['stop_words']) | {'if', 'whether', 'how', 'what', 'which', 'who', 'when', 'why', 'there'}
+
+    def content(t):
+        return {w for w in re.findall(r'[^\W\d_]+', t.lower()) if w not in stop}
+    mine = content(body)
+    src = [x for s in plan.snap['sources'] for f in s['fragments'] for x in sentences(f['text'])]
+    best = max(src, key=lambda x: len(mine & content(x)), default='')
+    shared = len(mine & content(best)) if best else 0
+    if shared >= 4 and shared >= 0.6 * len(mine) and not limitation(best):
+        return best
+    return None
+
+
+# 3. Copying and dangling references in fact paragraphs.
+COPY_RUN = 9                      # words in a row taken from a source sentence (outside one quotation)
+
+
+def _run(a, b):
+    """The longest run of consecutive equal words."""
+    wa, wb = re.findall(r'[^\W_]+', a.lower()), re.findall(r'[^\W_]+', b.lower())
+    best, prev = 0, [0] * (len(wb) + 1)
+    for x in wa:
+        cur = [0] * (len(wb) + 1)
+        for j, y in enumerate(wb):
+            if x == y:
+                cur[j + 1] = prev[j] + 1
+                best = max(best, cur[j + 1])
+        prev = cur
+    return best
+
+
+def copied_sentences(plan, field, text, quote_used=False):
+    """Sentences that copy COPY_RUN or more words in a row from a source sentence. One quotation in quotation marks
+    (at most twenty words) is allowed in the whole story."""
+    slot = {f: u for f, k, u in plan.slots()}.get(field)
+    if not slot:
+        return []
+    src = [x for x in re.split(r'(?<=[.!?])\s+|\n+', plan.units[slot]['text']) if x.strip()]
+    out = []
+    for sent in split_sentences(MARKER.sub('', PLACEHOLDER.sub(' ', text))):
+        plain = re.sub(r'"[^"]{1,160}"', ' ', sent)
+        if plain != sent and not quote_used and len(re.findall(r'\w+', sent)) - len(re.findall(r'\w+', plain)) <= 20:
+            quote_used = True
+            sent = plain
+        if any(_run(sent, s) >= COPY_RUN for s in src):
+            out.append(sent)
+    return out
+
+
+DANGLING = re.compile(r'\b(?:following|after|since|under|per|in|from)\s+(?:that|this|the said|the above|the previous|'
+                      r'the earlier|a recent|an earlier|a previous|a prior)\s+(?:advisory|bulletin|notice|release|patch|fix)\b|'
+                      r'\b(?:that|the said|the above) (?:advisory|bulletin|notice)\b', re.I)
+
+
+def dangling_references(text):
+    """Sentences that point to an advisory the reader was never told about ("following that advisory"), unless an
+    earlier sentence of the paragraph says what that advisory did."""
+    out = []
+    told = False
+    for sent in split_sentences(MARKER.sub('', text)):
+        if DANGLING.search(sent) and not told:
+            out.append(sent)
+        if re.search(r'\b(?:advisory|bulletin|release|patch)\b[^.!?]*\b(?:fixed|addressed|patched|corrected)\b|'
+                     r'\b(?:fixed|addressed|patched|corrected)\b[^.!?]*\b(?:advisory|bulletin)\b', sent, re.I):
+            told = True
+    return out
+
+
+# 4. Scenario style (after the contract filter passes).
+MELODRAMA = re.compile(r'\b(?:dread|horror|horrified|nightmare|panic|terrif\w*|cold sweat|shiver\w*|chill(?:s)? (?:down|run)|'
+                       r'heart (?:sinks|races|pounds|drops|skips)|stomach (?:drops|turns|sinks|knots)|blood runs|sinking feeling|'
+                       r'worst fears?)\b', re.I)
+NEUTRAL_PATCH = re.compile(r'\b(?:could|can) (?:depend on|remain unclear|remain uncertain|be unclear|be uncertain)\b', re.I)
+STORY_CONTEXT = re.compile(r'\b(?:you|your|news|warning|alert|read|reads|hear|heard|report|reports|colleague|message|'
+                           r'bulletin|advisory|email)\b', re.I)
+
+
+def scenario_style(plan, text):
+    """[(code, sentence)] editorial scenario problems: patch sentences made of a neutral phrase, melodrama, and a bare
+    "attackers are already exploiting it" outside the story."""
+    pol = scenario_policy(plan.c)
+    out = []
+    for sent in split_sentences(text):
+        n = len(re.findall(r'[^\W\d_]+', sent))
+        if NEUTRAL_PATCH.search(sent) and n <= 14:
+            out.append(('SCENARIO_PATCH_SENTENCE', sent))
+        elif MELODRAMA.search(sent):
+            out.append(('SCENARIO_MELODRAMA', sent))
+        elif re.search(pol['observed_pattern'], plan.c.ref.norm(sent)) and not STORY_CONTEXT.search(sent):
+            out.append(('SCENARIO_BARE_EXPLOITED', sent))
+    return out
+
+
+def explainer_product_name(plan, text):
+    """Sentences of an explainer that call the product by a name readers do not use ("Core" for Drupal core): the
+    contract lets an explainer name only story_support.product, so the plain description is asked for instead."""
+    if plan.display.lower() == plan.product.lower():
+        return []
+    return [s for s in split_sentences(text) if re.search(r'(?<!\w)' + re.escape(plan.product) + r'(?!\w)', s, re.I)]
+
+
+def table_last(text):
+    """Typography: the sentence with {{affected_table}} goes last in its paragraph (the table is a block; nothing may
+    hang after it) and loses the full stop after the placeholder."""
+    sents = split_sentences(text)
+    tab = [s for s in sents if '{{affected_table}}' in s]
+    if not tab:
+        return text
+    rest = [s for s in sents if '{{affected_table}}' not in s]
+    last = re.sub(r'(\{\{affected_table\}\})\s*[.!?]?\s*$', r'\1', tab[0])
+    return ' '.join(rest + [last])
+
+
+EDITORIAL = {'UNSUPPORTED_TECHNICAL_DETAIL', 'STYLE_FILLER', 'STYLE_PRODUCT_NAME', 'TABLE_OUTSIDE_ACTIONS',
+             'SOURCE_COPIED', 'DANGLING_REFERENCE', 'UNKNOWN_RESTATES_FACT', 'SCENARIO_PATCH_SENTENCE',
+             'SCENARIO_MELODRAMA', 'SCENARIO_BARE_EXPLOITED', 'STYLE_HOOK_PRODUCT', 'VERSION_OMITTED'}
+
+
+def editorial_sentences(plan, field, kind, text, code):
+    """The sentences an editorial finding is about (what repair is told, and what the local trim drops)."""
+    if code == 'UNSUPPORTED_TECHNICAL_DETAIL':
+        return [s for s, _w in technical_details(plan, text, field.startswith('/how_attack_works/'))]
+    if code == 'STYLE_FILLER':
+        return filler_sentences(text)
+    if code == 'STYLE_PRODUCT_NAME':
+        return explainer_product_name(plan, text)
+    if code == 'TABLE_OUTSIDE_ACTIONS':
+        return [s for s in split_sentences(MARKER.sub('', text)) if '{{affected_table}}' in s]
+    if code == 'SOURCE_COPIED':
+        return copied_sentences(plan, field, text)
+    if code == 'DANGLING_REFERENCE':
+        return dangling_references(text)
+    if code == 'VERSION_OMITTED':
+        return version_omitted(plan, field, text)
+    if code.startswith('SCENARIO_') and kind == 'scenario':
+        return [s for c2, s in scenario_style(plan, text) if c2 == code]
+    return []
 
 
 def eligible_warnings(plan, doc, findings):
@@ -528,7 +788,7 @@ def _unit_view(plan, key):
             'placeholders_allowed': {'{{%s}}' % p: PLACEHOLDER_MEANING[p] for p in u['placeholders']}}
     if u['section'] == 'unknowns':
         view['topic'] = u['topic']
-        view['negative_source_sentences'] = [x for x in sentences(u['text']) if negative(x)]
+        view['limitation_sentences'] = [x for x in sentences(u['text']) if limitation(x)]
     return view
 
 
@@ -547,20 +807,31 @@ RULES = [
     'The HOOK is the headline: it names "{display}" and says what can happen, '
     'built from words of its unit\'s source sentences, 8-14 words, e.g. "Drupal sites can be taken over through an '
     'exposed installer". Never a generic line like "This vulnerability is being exploited in the wild".',
-    'EXPLAINER paragraphs teach general background (what this kind of software does and who relies on it, how this '
-    'class of weakness works and why it is dangerous here), with concrete mechanisms, not generalities. In explainers: no digits, no CVE or CWE ids, no source markers, no company, group or product names '
-    'except exactly "{product}" (call it that, or describe it in plain words), never the word critical, and no claim about this incident. Write ordinary words in lower '
+    'EXPLAINER paragraphs teach general background (what this kind of software does, how this class of weakness '
+    'works and why it is dangerous here), with concrete mechanisms, not generalities and not claims about who uses '
+    'it. In explainers: no digits, no CVE or CWE ids, no source markers, no company, group or product names '
+    'except {product_rule}, never the word critical, and no claim about this incident. Write ordinary words in lower '
     'case; only the first word of a sentence starts with a capital letter. Never use the word imagine outside the scenario. '
     'These words count as names in this story and must not appear in any explainer, in any letter case: {entities}.',
-    'FACT paragraphs retell ONE source unit. Each of your sentences is one of the unit\'s source_sentences, lightly '
-    'rephrased: keep at least half of its words and its negation (not / no / never) exactly. Do not add facts, causes, '
-    'consequences or names. Never repeat a sentence. Never use quotation marks. Fact paragraphs carry the facts; the '
-    'explainers carry the story.',
+    'MECHANISM: the explainer of how_attack_works says only what the sources say about how the attack works, in '
+    'plain words, plus at most one general sentence for beginners on what the affected part does (what an installer '
+    'is, what a permission check is). Never invent technical detail: no protocols or request methods, commands, '
+    'queries, database tables, files, settings or flags, function names, passwords, tools, counts or speeds unless a '
+    'source names them. If the sources say little, write little: a short true paragraph beats a long invented one. '
+    'This ban on invented technical detail holds for every explainer, not only this one.',
+    'FACT paragraphs retell ONE source unit IN YOUR OWN WORDS: for each source sentence keep at least half of its '
+    'content words (keep the nouns) and its negation (not / no / never) exactly, but change the verbs, the sentence '
+    'start and the order; never copy '
+    'eight or more words in a row. At most one short quotation in quotation marks in the whole story. Do not add '
+    'facts, causes, consequences or names. Never repeat a sentence. Never point to something the reader was not told '
+    '("following that advisory"): say what it was (e.g. "an earlier advisory fixed several installer flaws, but '
+    'some sites are still exposed after it") or leave it out. Fact paragraphs carry the facts; the explainers carry '
+    'the story.',
     'VERSIONS: a source sentence with version numbers or dates is never retold with the numbers simply deleted (that '
     'leaves nonsense like "update to Drupal"). If the unit allows {{{{affected_table}}}}, write ONE sentence with the '
     'source\'s action words that ends with ": {{{{affected_table}}}}" (e.g. "Install the latest version: '
-    '{{{{affected_table}}}}") instead of all the version sentences; code inserts the table. Otherwise leave such '
-    'sentences out.',
+    '{{{{affected_table}}}}") instead of all the version sentences, as the LAST sentence of the paragraph; code '
+    'inserts the table. The table appears only in what_to_do. Otherwise leave such sentences out.',
     'No digits and no number words anywhere ({numwords}): never write a version, date, score, count or identifier. '
     'Where a unit lists placeholders_allowed you may write exactly those placeholders, with two braces on each side '
     '(for example {{{{cve}}}}); code inserts the value. Use each placeholder of a unit once, in the sentence that retells '
@@ -569,14 +840,22 @@ RULES = [
     'A capitalised word that is not the first word of a sentence counts as a name: write only names that appear in the '
     'unit\'s source_text, and write ordinary words in lower case.',
     'An unknowns paragraph is one sentence: "The sources do not say" followed by words taken from one of its '
-    'negative_source_sentences (with the negation removed), so that it states what that sentence leaves open.',
+    'limitation_sentences (with the negation removed), so that it states what the material leaves open about its '
+    'topic. Never turn a fact the sources state (e.g. "it is not visible in the interface") into an unknown.',
     'Do not write source numbers or [n] markers: code adds them.',
 ]
 
 
 def _rules(plan):
     names = [e for e in plan.entities if e.lower() != plan.product.lower()]
+    if plan.display.lower() == plan.product.lower():
+        product_rule = 'exactly "%s" (call it that, or describe it in plain words)' % plan.product
+    else:
+        product_rule = ('none: readers know this product as "%s", a name explainers may not use, and "%s" alone means '
+                        'nothing to them, so describe it in plain words (e.g. "the content management system", "the '
+                        'base package every site runs")' % (plan.display, plan.product))
     return '\n'.join('%d. %s' % (i + 1, r.format(product=plan.product, numwords=NUMBER_WORDS, display=plan.display,
+                                                  product_rule=product_rule,
                                                   entities=', '.join('"%s"' % e for e in names) or 'none'))
                       for i, r in enumerate(RULES))
 
@@ -584,13 +863,13 @@ def _rules(plan):
 def _budget(plan):
     per = max(90, min(170, plan.explainer_words()))
     return {'hook': '8-14 words: the product and what can happen, no placeholder', 'fact': 'as long as its source sentences allow',
-            'explainer': 'at least %d words (count them), every sentence concrete' % per, 'scenario': '90-130 words'}
+            'explainer': 'at least %d words (count them), every sentence concrete' % per, 'scenario': '90-130 words',
+            'mechanism': 'at most %d words, only what the sources say (shorter is fine)' % (MECHANISM_WORDS + 20)}
 
 
 def _example_explainer():
     return ('A content management system is the software behind many websites. Editors log in to a dashboard, write '
-            'pages and change settings, while the system stores everything in a database and builds the pages that '
-            'visitors see. Because a single installation can hold a whole organisation\'s public face, the parts that '
+            'pages and change settings, while the system keeps all of it and builds the pages that visitors see. Because a single installation can hold a whole organisation\'s public face, the parts that '
             'check who is allowed to change things matter more than almost anything else in it. When such a check '
             'goes wrong, the problem is rarely visible from the outside: the site keeps working, but a request that '
             'should have been refused is quietly accepted.')
@@ -634,7 +913,8 @@ def draft_messages(plan, planned):
     for f, k, u in slots:
         if k == 'scenario':
             continue
-        item = {'field': f, 'kind': k, 'length': b['hook'] if f == '/hook' else b[k], 'intent': intents.get(f, '')}
+        size = b['hook'] if f == '/hook' else (b['mechanism'] if k == 'explainer' and f.startswith('/how_attack_works/') else b[k])
+        item = {'field': f, 'kind': k, 'length': size, 'intent': intents.get(f, '')}
         if u:
             item.update(_unit_view(plan, u))
         fields.append(item)
@@ -680,6 +960,32 @@ HINTS = {
     'SCENARIO_CONSEQUENCE_DENIED': 'the scenario contains a consequence or verb outside the allowed effect phrases.',
     'SCENARIO_TEXT_UNSUPPORTED': 'the scenario must use could (not will/shall) and must not claim observed attacks.',
     'SCENARIO_LENGTH': 'the scenario must have 80-150 words.',
+    'UNSUPPORTED_TECHNICAL_DETAIL': 'the paragraph invents technical detail no source gives (protocols, '
+                                    'commands, tables, files, flags, tools, counts, speeds). Say only what the sources '
+                                    'say about how the attack works, in plain words; one general beginner sentence is '
+                                    'fine. Write less rather than invent.',
+    'STYLE_FILLER': 'contains a general sentence without a fact (who relies on it, how important security is): remove it '
+                    'or replace it with a concrete detail.',
+    'STYLE_PRODUCT_NAME': 'an explainer calls the product by a bare name readers do not use: describe it in plain words '
+                          '(e.g. "the content management system").',
+    'TABLE_OUTSIDE_ACTIONS': 'the version table belongs only to what_to_do: remove {{affected_table}} here.',
+    'SOURCE_COPIED': 'a sentence copies the source word for word: retell it in your own words. Keep the nouns (they '
+                     'carry the citation) and the negation, but change the verbs, the sentence start and the order, '
+                     'never eight words in a row from the source. E.g. source "the affected service normally checks '
+                     'who is making a request before allowing protected actions" -> "Before any protected action, the '
+                     'service normally verifies who sent the request".',
+    'DANGLING_REFERENCE': 'points to an advisory the reader was never told about ("following that advisory"): say what '
+                          'that earlier advisory did (e.g. "an earlier advisory fixed several installer flaws, but some '
+                          'sites are still exposed after it") or leave the reference out.',
+    'UNKNOWN_RESTATES_FACT': 'this "unknown" is stated by the sources (it is a known fact, not a gap): write what the '
+                             'material really leaves open, using one of the limitation_sentences.',
+    'SCENARIO_PATCH_SENTENCE': 'a separate short sentence made of a stock phrase ("could depend on the service '
+                               'configuration", "could remain unclear"): leave such phrases out, or weave them into a '
+                               'sentence of the story.',
+    'SCENARIO_MELODRAMA': 'melodrama ("sense of dread", "heart sinks"): tell it calmly and concretely.',
+    'SCENARIO_BARE_EXPLOITED': '"attackers are already exploiting it" stands alone: put it into the story (e.g. "a '
+                               'security warning lands in your inbox: attackers are already exploiting this weakness '
+                               'against sites like yours") or leave it out.',
 }
 
 
@@ -709,9 +1015,18 @@ def details(plan, doc, field, code):
         return ''
     if field == '/what_this_means/text':
         s = doc['what_this_means']
+        if code in EDITORIAL:
+            return 'these sentences: %s' % ' | '.join(x for c2, x in scenario_style(plan, text) if c2 == code)
         return scenario_details(plan, s['attack_type'], s['consequence_ids'], text)
-    if code == 'VERSION_OMITTED':
-        return 'these sentences: %s' % ' | '.join(version_omitted(plan, field, text))
+    if code == 'UNSUPPORTED_TECHNICAL_DETAIL':
+        return ' | '.join('"%s" (no source names: %s)' % (s, ', '.join(w))
+                          for s, w in technical_details(plan, text, field.startswith('/how_attack_works/')))
+    if code == 'UNKNOWN_RESTATES_FACT':
+        return 'the source states it: "%s"' % unknown_restates_fact(plan, text)
+    if code in EDITORIAL:
+        kind = {f: k for f, k, _u in plan.slots()}.get(field)
+        bad = editorial_sentences(plan, field, kind, text, code)
+        return ('these sentences: %s' % ' | '.join(bad)) if bad else ''
     atoms = plan.c.atoms
     if code in ('FACT_NOT_IN_EVIDENCE', 'UNKNOWN_NAME', 'UNSUPPORTED_FACT_FORMAT', 'EXPLAINER_FACT', 'NUMERIC_IN_PROSE', 'VERSION_IN_PROSE'):
         bad = []
@@ -926,16 +1241,21 @@ def scenario_details(plan, attack_type, ids, text):
 def scenario_guide(plan, attack_type, ids):
     """The scenario instructions for one attack type and its chosen consequences."""
     phrases = [EFFECT_PHRASES[i] for i in ids if i in EFFECT_PHRASES]
-    observed = ('You may say that attackers are already exploiting it.' if exploited(plan)
+    observed = ('If you mention that attackers are already exploiting it, make it part of the story (e.g. "That '
+                'morning a security warning lands in your inbox: attackers are already exploiting this weakness '
+                'against sites like yours"), never a bare sentence.' if exploited(plan)
                 else 'Never say or suggest that attackers are already exploiting it.')
-    return ('SCENARIO: 90-130 words, one paragraph that starts with "Imagine you". Tell it vividly from the reader\'s '
-            'side (their role, their morning, what they would notice), as a possibility, not a report. It must contain '
-            'one sentence "An attacker could {first}" (several consequences joined with "and"), and that sentence ends '
-            'right after the last phrase. Use exactly these phrases: {phrases}. Use the words can/could nowhere else, '
-            'except in "{n1}" or "{n2}". Never use will or shall. These verbs may appear ONLY inside those phrases, '
+    return ('SCENARIO: 90-130 words, one paragraph that starts with "Imagine you". Tell it calmly and concretely from '
+            'the reader\'s side (their role, their morning, what they would notice), as a possibility, not a report; '
+            'no melodrama (no dread, panic, sinking hearts). It must contain '
+            'one sentence "An attacker could {first}." (several consequences joined with "and"), and that sentence ends '
+            'with a full stop right after the last phrase. Use exactly these phrases: {phrases}. Use the words '
+            'can/could nowhere else. Do not add stock sentences like "{n1}" or "{n2}". End the paragraph with a full '
+            'stop. Never use will or shall. These verbs may appear ONLY inside those phrases, '
             'never elsewhere in the scenario: {roots}. Do not mention payment cards, ransom, spreading lies or lateral '
-            'movement. {observed} No digits, no number words ({numwords}), no versions, no CVE ids, no names except '
-            '"{product}".').format(numwords=NUMBER_WORDS, 
+            'movement. {observed} No digits, no number words ({numwords}), no versions, no CVE ids, {names}.').format(
+        numwords=NUMBER_WORDS, names=('no names except "%s"' % plan.product if plan.display.lower() == plan.product.lower()
+                                      else 'no names at all, not even the product (say "your site", "the software")'), 
         first=' and '.join(phrases) or '...', phrases=_escape(phrases), n1=NEUTRAL_EXAMPLES[0], n2=NEUTRAL_EXAMPLES[1],
         roots=', '.join(action_words(plan.c)), observed=observed, product=plan.product)
 
@@ -955,6 +1275,18 @@ def trim(plan, doc, field, kind, text, code=None):
     without a close source sentence, or sentences whose versions were only deleted (VERSION_OMITTED). Returns the
     shorter text or None when that does not give a passing paragraph."""
     sents = split_sentences(text)
+    if code in EDITORIAL and code != 'VERSION_OMITTED':
+        bad = set(editorial_sentences(plan, field, kind, text, code))
+        keep = [x for x in sents if x not in bad and MARKER.sub('', x).strip() not in bad]
+        new = ' '.join(keep)
+        if not 1 <= len(keep) < len(sents):
+            return None
+        if kind == 'explainer':
+            return new if explainer_ok(plan, new) else None
+        if kind == 'scenario':
+            sc = doc['what_this_means']
+            return new if scenario_code(plan, sc['attack_type'], sc['consequence_ids'], new) == 'PASS' else None
+        return new
     if kind == 'explainer':
         keep = [x for x in sents if explainer_ok(plan, x)]
         new = ' '.join(keep)
@@ -980,8 +1312,10 @@ def trim(plan, doc, field, kind, text, code=None):
 
 
 TRIMMABLE = {'explainer': {'EXPLAINER_FACT', 'FACT_NOT_IN_EVIDENCE', 'UNKNOWN_NAME', 'NUMERIC_IN_PROSE', 'VERSION_IN_PROSE',
-                           'STYLE_HYPOTHETICAL', 'UNSUPPORTED_FACT_FORMAT'},
-             'fact': {'CITATION_UNSUPPORTED', 'VERSION_OMITTED'}}
+                           'STYLE_HYPOTHETICAL', 'UNSUPPORTED_FACT_FORMAT', 'UNSUPPORTED_TECHNICAL_DETAIL', 'STYLE_FILLER',
+                           'STYLE_PRODUCT_NAME'},
+             'fact': {'CITATION_UNSUPPORTED', 'VERSION_OMITTED', 'TABLE_OUTSIDE_ACTIONS', 'DANGLING_REFERENCE', 'STYLE_FILLER'},
+             'scenario': {'SCENARIO_PATCH_SENTENCE', 'SCENARIO_MELODRAMA', 'SCENARIO_BARE_EXPLOITED'}}
 SCENARIO_FIELD = '/what_this_means/text'
 SCENARIO_CODES = ('SCENARIO_LENGTH', 'SCENARIO_CONSEQUENCE_DENIED', 'SCENARIO_TEXT_UNSUPPORTED', 'NUMERIC_IN_PROSE',
                   'VERSION_IN_PROSE', 'FACT_NOT_IN_EVIDENCE', 'UNKNOWN_NAME')
@@ -1115,11 +1449,11 @@ class StoryPipeline:
                 calls[-1]['outcome'] = 'invalid_json'
             if SCENARIO_FIELD in fields:
                 # a scenario repair was asked for in this call: record whether the scenario it left still fails
-                code = next((c for f, c in findings if f == SCENARIO_FIELD), None)
+                code = next((c for f, c in findings if f == SCENARIO_FIELD and c not in EDITORIAL), None)
                 if code is not None:
                     scenario_failures.append({'code': code if code in SCENARIO_CODES else 'SCENARIO_TEXT_UNSUPPORTED',
                                               'text_sha256': sha256_text(state.get('model_scenario') or '')})
-        scenario_open = any(f == SCENARIO_FIELD for f, _c in findings)
+        scenario_open = any(f == SCENARIO_FIELD and c not in EDITORIAL for f, c in findings)
         if scenario_open and repairs == MAX_REPAIRS and len(scenario_failures) == MAX_REPAIRS:
             # STORY-v4 (.2): the contract composer only after two declared failed scenario repairs
             state['scenario_path'] = 'template_fallback'
@@ -1128,19 +1462,45 @@ class StoryPipeline:
         if calls[-1]['stage'] == 'repair' and calls[-1]['outcome'] != 'ok' and state['scenario_path'] != 'template_fallback':
             findings = findings or [('/', 'REPAIR_FAILED')]
         trims = []
-        if findings:
+        for _round in range(4):                         # one finding per field and pass: a few passes
+            changed = False
+            # an unknown that restates a stated fact is dropped whole (no honest unknown is better than a false one)
+            for field, code in list(findings):
+                if code == 'UNKNOWN_RESTATES_FACT':
+                    key = {f: u for f, _k, u in plan.slots()}[field]
+                    self._drop_unit(plan, state, key)
+                    trims.append({'field': field, 'rule': code, 'removed_paragraph': True})
+                    changed = True
+                    break
+            if changed:
+                doc, findings, warnings = self.assemble(plan, state)
+                continue
             kinds = {f: k for f, k, _u in plan.slots()}
             for field, code in list(findings):
                 k = kinds.get(field)
-                if k in TRIMMABLE and code in TRIMMABLE[k] and field in state['texts']:
-                    new = trim(plan, doc, field, k, MARKER.sub('', state['texts'][field]).strip(), code)
-                    if new:
-                        trims.append({'field': field, 'rule': code,
-                                      'removed_sentences': len(split_sentences(state['texts'][field])) - len(split_sentences(new))})
+                if k not in TRIMMABLE or code not in TRIMMABLE[k]:
+                    continue
+                if k == 'scenario':
+                    if state['scenario_path'] != 'model':
+                        continue
+                    old = state.get('model_scenario') or ''
+                elif field in state['texts']:
+                    old = MARKER.sub('', state['texts'][field]).strip()
+                else:
+                    continue
+                new = trim(plan, doc, field, k, old, code)
+                if new:
+                    trims.append({'field': field, 'rule': code,
+                                  'removed_sentences': len(split_sentences(old)) - len(split_sentences(new))})
+                    if k == 'scenario':
+                        state['model_scenario'] = new
+                    else:
                         state['texts'][field] = new
-            if trims:
-                doc, findings, warnings = self.assemble(plan, state)
-                diagnostics['after_local_trim'] = findings
+                    changed = True
+            if not changed:
+                break
+            doc, findings, warnings = self.assemble(plan, state)
+            diagnostics['after_local_trim'] = findings
         diagnostics['local_trims'] = trims
         set_phase('submitting')
         trace = {'path': state['scenario_path'], 'repair_failures': scenario_failures[:MAX_REPAIRS]}
@@ -1173,6 +1533,19 @@ class StoryPipeline:
                                  {'calls': calls, 'diagnostics': diagnostics, 'findings': findings})
         self.c.provenance(provenance, gen)
         return doc, provenance, dict(diagnostics, warnings_out=warnings)
+
+    @staticmethod
+    def _drop_unit(plan, state, key):
+        """Remove one unit's paragraph (an unknown that restates a fact): the later paragraphs of its section move up."""
+        before = {u: f for f, _k, u in plan.slots() if u}
+        texts = {u: state['texts'].get(f, '') for u, f in before.items()}
+        plan.drop(key)
+        after = {u: f for f, _k, u in plan.slots() if u}
+        for f in list(state['texts']):
+            if f in before.values():
+                del state['texts'][f]
+        for u, f in after.items():
+            state['texts'][f] = texts[u]
 
     def _shape(self, stage, value, plan):
         if not isinstance(value, dict):
@@ -1233,7 +1606,7 @@ class StoryPipeline:
     def assemble(self, plan, state):
         kinds = {f: k for f, k, _u in plan.slots()}
         for f, t in list(state['texts'].items()):
-            t2 = dedupe(t)
+            t2 = table_last(dedupe(t))
             if kinds.get(f) == 'explainer':
                 cap = sentence_case(t2)
                 if cap != t2 and (explainer_ok(plan, cap) or not explainer_ok(plan, t2)):

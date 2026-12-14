@@ -12,9 +12,11 @@ import story_fixtures as F
 from c2worker import WIRE, story_check, story_input
 from c2worker.article import PipelineFailed
 from c2worker.schemas import Schemas
-from c2worker.story import (EFFECT_PHRASES, MAX_REPAIRS, REVISION, SCENARIO_FIELD, StoryPipeline, StoryPlan, check, dedupe,
-                             eligible_warnings, fact_bindings, hook_names_product, prose_fields, scenario_details,
-                             scenario_policy, sha256_text, version_omitted)
+from c2worker.story import (EFFECT_PHRASES, MAX_REPAIRS, REVISION, SCENARIO_FIELD, StoryPipeline, StoryPlan, check,
+                             copied_sentences, dangling_references, dedupe, details, eligible_warnings,
+                             explainer_product_name, fact_bindings, filler_sentences, hook_names_product, limitation,
+                             prose_fields, scenario_details, scenario_guide, scenario_policy, scenario_style, sha256_text,
+                             table_last, technical_details, trim, unknown_restates_fact, version_omitted)
 from c2worker.story_contract import Contract
 from c2worker.transport import tuple_matches
 from c2worker.validate import Invalid
@@ -270,6 +272,106 @@ class Editorial(unittest.TestCase):
         self.assertTrue(hook_names_product(plan, 'Xen Orchestra console can give attackers control of managed hosts'))
         drupal = StoryPlan(copy.deepcopy(INPUTS['drupal']), C)
         self.assertEqual((drupal.product, drupal.display), ('Core', 'Drupal'))      # frozen product "Core" (VPS)
+
+
+DRUPAL_V3 = {     # sentences of drupal-v3.md (offline run of 14.12, release .2) the owner rejected
+    'invented': [
+        'This file handles the connection to the database and the creation of the main administrator account.',
+        'It typically writes the initial configuration to a settings file on the disk.',
+        'These tools scan thousands of web addresses per minute to find common setup files.',
+        'This process involves sending a crafted request that triggers the setup logic again.'],
+    'general': ['An installer is the part of the software that sets up a new site.',
+                'If the installer stays reachable while the site is in an unusual or incomplete state, an outsider can '
+                'take the site over.'],
+    'unknown': 'The sources do not say if it is apparent in the user interface if a site is in the affected vulnerable state',
+    'copied': 'Certain sites in unusual or incomplete install states remain vulnerable to site takeover following that '
+              'advisory, including production sites.',
+    'filler': 'Many government agencies and large businesses rely on this software to manage their public information.',
+    'core': 'Core provides the basic framework that allows these sites to function.',
+    'scenario': ['Attackers are already exploiting it.', 'A sense of dread settles in.',
+                 'Whether this happens could depend on the service configuration.',
+                 'The exact number of victims could remain unclear.'],
+}
+
+
+class EditorialV4(unittest.TestCase):
+    """The owner's review of drupal-v3.md (rules 1-5), on its own sentences."""
+
+    def setUp(self):
+        self.d = StoryPlan(copy.deepcopy(INPUTS['drupal']), C, keep_unsupported=True)
+
+    def test_1_invented_technical_detail_is_found_and_dropped(self):
+        found = technical_details(self.d, ' '.join(DRUPAL_V3['invented'] + DRUPAL_V3['general']))
+        self.assertEqual([s for s, _w in found], DRUPAL_V3['invented'])
+        self.assertIn('database', found[0][1])
+        self.assertEqual(technical_details(self.d, 'Site owners should reset the password of the main account.'), [])  # the source says it
+        text = ' '.join(DRUPAL_V3['general'] + DRUPAL_V3['invented'])
+        self.assertEqual(trim(self.d, None, '/how_attack_works/0/text', 'explainer', text, 'UNSUPPORTED_TECHNICAL_DETAIL'),
+                         ' '.join(DRUPAL_V3['general']))           # shorter, not rewritten
+        doc = {'hook': 'x', 'what_it_is': [], 'what_happened': [], 'how_attack_works': [{'kind': 'explainer', 'text': text}],
+               'what_this_means': {'text': ''}, 'what_to_do': [], 'unknowns': []}
+        self.assertIn('crafted', details(self.d, doc, '/how_attack_works/0/text', 'UNSUPPORTED_TECHNICAL_DETAIL'))
+        self.assertEqual(self.d.explainers['how_attack_works'], 1)
+
+    def test_2_unknowns_never_restate_a_stated_fact(self):
+        self.assertIn('not apparent in the user interface', unknown_restates_fact(self.d, DRUPAL_V3['unknown']))
+        self.assertIsNone(unknown_restates_fact(self.d, 'The sources do not say how many sites are affected.'))
+        # no Drupal source has a sentence that states a limit of the material: no unknowns paragraph is planned
+        self.assertFalse([k for k in self.d.order if self.d.units[k]['section'] == 'unknowns'])
+        ex = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
+        self.assertIn('U1', ex.order)                                # the example's sources do state a limit
+        self.assertIsNone(unknown_restates_fact(ex, 'The sources do not say whether every affected installation has '
+                                                    'been reached by an attacker.'))
+        self.assertTrue(all(limitation(x) for x in
+                            json.loads(json.dumps(__import__('c2worker.story', fromlist=['x'])._unit_view(ex, 'U1')))['limitation_sentences']))
+
+    def test_2_a_restating_unknown_is_dropped_whole(self):
+        ex = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
+        state = {'texts': {f: 'text of %s' % (u or f) for f, k, u in ex.slots() if k != 'scenario'}}
+        StoryPipeline._drop_unit(ex, state, 'U1')
+        self.assertNotIn('U1', ex.order)
+        self.assertFalse([f for f in state['texts'] if f.startswith('/unknowns/')])
+        self.assertEqual(state['texts']['/what_to_do/1/text'], 'text of A2')
+
+    def test_3_retell_do_not_copy_and_no_dangling_references(self):
+        field = '/what_happened/0/text'
+        self.assertEqual(copied_sentences(self.d, field, DRUPAL_V3['copied']), [DRUPAL_V3['copied']])
+        own = 'Existing production sites in this state are fixed only when an update hook runs.'
+        a1 = self.d.units['A1']
+        src = self.d.by_id[a1['source_id']]
+        self.assertEqual(C.citation(own, [f['text'] for f in src['fragments'] if f['id'] in a1['fragment_ids']], a1['claim'], src['role']), 'PASS')
+        self.assertEqual(copied_sentences(self.d, '/what_to_do/0/text', own), [])
+        quoted = 'The advisory warns: "certain sites in unusual or incomplete install states remain vulnerable to site takeover".'
+        self.assertEqual(copied_sentences(self.d, field, quoted), [])                     # one short quotation
+        self.assertEqual(copied_sentences(self.d, field, quoted, quote_used=True), [quoted])  # not a second one
+        self.assertEqual(dangling_references(DRUPAL_V3['copied']), [DRUPAL_V3['copied']])
+        self.assertEqual(dangling_references('An earlier advisory fixed several installer flaws. Some sites remain '
+                                             'exposed following that advisory.'), [])
+
+    def test_4_scenario_style(self):
+        got = scenario_style(self.d, ' '.join(['Imagine you run a site.'] + DRUPAL_V3['scenario']))
+        self.assertEqual([c for c, _s in got], ['SCENARIO_BARE_EXPLOITED', 'SCENARIO_MELODRAMA',
+                                                'SCENARIO_PATCH_SENTENCE', 'SCENARIO_PATCH_SENTENCE'])
+        self.assertEqual(scenario_style(self.d, 'That morning you read a warning that attackers are already exploiting '
+                                                'this weakness against sites like yours.'), [])
+        state = {'texts': {}}
+        StoryPipeline._apply(None, state, {SCENARIO_FIELD: 'An attacker could gain control of the site'})
+        self.assertEqual(state['model_scenario'], 'An attacker could gain control of the site.')
+        guide = scenario_guide(self.d, 'site_takeover', ['control_site'])
+        self.assertIn('no melodrama', guide)
+        self.assertIn('Do not add stock sentences', guide)
+
+    def test_5_small_things(self):
+        self.assertEqual(table_last('Install the latest version: {{affected_table}}. An update hook must run.'),
+                         'An update hook must run. Install the latest version: {{affected_table}}')
+        # the version table only in what_to_do
+        self.assertEqual([k for k in self.d.order if 'affected_table' in self.d.units[k]['placeholders']], ['A1'])
+        self.assertEqual(filler_sentences(DRUPAL_V3['filler'] + ' Editors log in to a dashboard.'), [DRUPAL_V3['filler']])
+        self.assertEqual(explainer_product_name(self.d, DRUPAL_V3['core']), [DRUPAL_V3['core']])
+        self.assertIn('content management system', __import__('c2worker.story', fromlist=['x'])._rules(self.d))
+        ex = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
+        self.assertEqual(explainer_product_name(ex, 'Xen Orchestra manages hosts.'), [])   # its readers' name
+        self.assertFalse(C.prose('Drupal sites run it.', 'explainer', 'Core', C.terms, self.d.entities) == 'PASS')  # contract: no "Drupal" yet
 
 
 class Warnings(unittest.TestCase):
