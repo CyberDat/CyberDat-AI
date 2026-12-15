@@ -118,7 +118,7 @@
         "location_index": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 19
+          "maximum": 999
         }
       },
       "required": [

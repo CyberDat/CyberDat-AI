@@ -147,14 +147,24 @@ final class CDCA_C2_Story {
     $masked=preg_replace_callback('/\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}/',static fn($m)=>str_repeat(' ',mb_strlen($m[0])),$masked);
     $spans=array_merge($facts->scan($masked,$scanLedger),$identifierSpans);$bindings=array_values(array_filter($doc->fact_bindings,static fn($b)=>$b->field===$field));CDCA_C2_Error::need(count($spans)===count($bindings),'UNBOUND_FACT');
     foreach($spans as [$start,$end,$kind,$ids]){CDCA_C2_Error::need(count(array_filter($bindings,static fn($b)=>$b->start===$start&&$b->end===$end&&in_array($b->fact_id,$ids,true)))===1,'UNBOUND_FACT');}
-    foreach($bindings as $binding){$fact=null;foreach($snap->fact_ledger as $f){if($f->id===$binding->fact_id){$fact=$f;break;}}$loc=$fact->locations[$binding->location_index]??null;CDCA_C2_Error::need($loc!==null,'UNBOUND_FACT');$src=$sources[$loc->source_id];$fragment=$src->fragments[(int)(explode('/',$loc->pointer)[4]??-1)]??null;
-     if($fact->name_type==='identifier'&&str_ends_with($loc->pointer,'/vendor_bulletin/advisory_id')){
-      $fragment=null;
-      foreach($src->fragments as $candidate){
-       if(preg_match('~(?<![\w-])'.preg_quote($snap->scope->target->cve,'~').'(?![\w-])~i',$candidate->text)&&array_filter($attrs,static fn($a)=>$a->source_id===$src->id&&in_array($candidate->id,$a->fragment_ids,true))){$fragment=$candidate;break;}
-      }
+    foreach($bindings as $binding){$fact=null;foreach($snap->fact_ledger as $f){if($f->id===$binding->fact_id){$fact=$f;break;}}$loc=$fact->locations[$binding->location_index]??null;CDCA_C2_Error::need($loc!==null,'UNBOUND_FACT');$src=$sources[$loc->source_id]??null;
+     CDCA_C2_Error::need($src && preg_match('~^/sources/([0-9]+)/(?:fragments/([0-9]+)/text|vendor_bulletin/advisory_id)$~D',$loc->pointer,$m)
+       && ($snap->sources[(int)$m[1]]??null)===$src,'UNBOUND_FACT');
+     $identifier=$fact->name_type==='identifier';
+     $cited=static fn($f)=>(bool)array_filter($attrs,static fn($a)=>$a->source_id===$src->id&&in_array($f->id,$a->fragment_ids,true));
+     $term=mb_substr($text,$binding->start,$binding->end-$binding->start);
+     if(!isset($m[2])){
+      CDCA_C2_Error::need($identifier&&$src->role==='vendor_advisory'&&strtoupper($src->vendor_bulletin->advisory_id??'')===$term,'UNBOUND_FACT');
+      CDCA_C2_Error::need((bool)array_filter($src->fragments,static fn($f)=>$cited($f)&&preg_match('~(?<![\w-])'.preg_quote($snap->scope->target->cve,'~').'(?![\w-])~iu',$f->text)),'UNBOUND_FACT');
+      continue;
      }
-     CDCA_C2_Error::need($fragment!==null&&(bool)array_filter($attrs,static fn($a)=>$a->source_id===$src->id&&in_array($fragment->id,$a->fragment_ids,true)),'UNBOUND_FACT');$literal=mb_substr(CDCA_C2_Snapshot::pointer($snap,$loc->pointer),$loc->start,$loc->end-$loc->start);CDCA_C2_Error::need(CDCA_C2_Facts::canonical($fact->kind,$literal)===$fact->canonical,'INPUT_CHANGED');}
+     $fragment=$src->fragments[(int)$m[2]]??null;
+     CDCA_C2_Error::need($fragment&&$loc->start>=0&&$loc->end>$loc->start&&$loc->end<=mb_strlen($fragment->text),'UNBOUND_FACT');
+     $literal=mb_substr($fragment->text,$loc->start,$loc->end-$loc->start);
+     // A name identifies an entity in the snapshot. Claims still require their own cited evidence.
+     if($identifier||$fact->kind!=='name'){CDCA_C2_Error::need($cited($fragment)&&(!$identifier||$literal===$term),'UNBOUND_FACT');}
+     CDCA_C2_Error::need(CDCA_C2_Facts::canonical($fact->kind,$literal)===$fact->canonical,'UNBOUND_FACT');
+    }
 
    }catch(CDCA_C2_Error $e){if($e->field!==null){throw $e;}throw new CDCA_C2_Error($e->getMessage(),$field);}
   }

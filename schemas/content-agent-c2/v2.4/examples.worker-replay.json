@@ -1,0 +1,415 @@
+{
+  "worker": "b8fd098b2f16d3a127159187ec6b30183e209a5d",
+  "fixture": "tests/fixtures/story-example-replay.json",
+  "document": {
+    "schema": "cyberdat-content-document/5",
+    "format": "news_story",
+    "hook": "Xen Orchestra exposed console can give control of managed hosts [1]",
+    "what_it_is": [
+      {
+        "kind": "explainer",
+        "text": "Xen Orchestra is a tool for managing virtual machines. It allows administrators to handle multiple virtual servers from a single interface. The software provides a way to create new machines, move them between physical hosts, and monitor their health. By using this tool, a person can manage storage and networking for a whole cluster of servers without logging into each machine individually. It simplifies the process of deploying resources and ensuring that virtual environments remain stable and available for users."
+      },
+      {
+        "kind": "explainer",
+        "text": "A management console is a web interface used to control complex systems. It translates a user's clicks and form entries into technical instructions for the backend. Because these consoles have the power to change system settings or delete data, they use a gatekeeper to verify identity. This gatekeeper ensures that only people with the right permissions can access the dashboard. If the gatekeeper fails, the console becomes an open door. Anyone who can reach the web page could then perform administrative tasks that are normally reserved for a small group of trusted staff."
+      }
+    ],
+    "what_happened": [
+      {
+        "kind": "fact",
+        "text": "An exposed console in Xen Orchestra can give attackers control of managed hosts. An unauthenticated request reaches the console. The accepted request gives control of managed hosts. [1]"
+      },
+      {
+        "kind": "fact",
+        "text": "The flaw in Xen Orchestra ({{cve}}) is in the Known Exploited Vulnerabilities catalog. Active exploitation is reported. [2]"
+      }
+    ],
+    "how_attack_works": [
+      {
+        "kind": "explainer",
+        "text": "Security checks verify that a user is who they claim to be. This process ensures that only verified users can reach the internal functions of the software."
+      },
+      {
+        "kind": "fact",
+        "text": "The check for authorization in Xen Orchestra accepts input that is malformed. [1]"
+      },
+      {
+        "kind": "fact",
+        "text": "An authentication check can leave a management service open. Access to the service could be gained by an attacker who bypasses authentication. Before allowing protected actions, the service normally verifies who is making a request. Functions that should have stayed restricted could be reached when that check is bypassed. [3]"
+      },
+      {
+        "kind": "explainer",
+        "text": "An attacker sends a request to the console. They include malformed input that tricks the authorization check into accepting the request. The software wrongly treats this bad input as a valid entry. This allows the attacker to reach restricted functions. Because the console manages the infrastructure, the attacker can now control the physical hosts and the virtual machines running on them."
+      }
+    ],
+    "what_this_means": {
+      "kind": "scenario",
+      "attack_type": "auth_bypass",
+      "consequence_ids": [
+        "access_protected_functions"
+      ],
+      "text": "Imagine you manage a cloud environment and rely on Xen Orchestra for your daily tasks. A flaw in the software lets a stranger slip past the front door without any credentials. The system accepts a malformed request and mistakenly thinks the visitor is an administrator. An attacker could open restricted parts of the console. This means a stranger is now in charge of your hosted machines while you remain unaware. You check the logs and spot a strange request from an unknown source. Now, a quick update turns into the most urgent task on your list."
+    },
+    "what_to_do": [
+      {
+        "kind": "fact",
+        "text": "Apply the fixed release (see the table below). [1]"
+      },
+      {
+        "kind": "fact",
+        "text": "Restrict console access to a management network. [1]"
+      },
+      {
+        "kind": "fact",
+        "text": "Check the release of the installed server against the affected versions. [1]"
+      },
+      {
+        "kind": "fact",
+        "text": "{{affected_table}} [1]"
+      }
+    ],
+    "unknowns": [
+      {
+        "kind": "fact",
+        "text": "The sources do not say how many deployments are affected. [2]"
+      },
+      {
+        "kind": "fact",
+        "text": "The sources do not say who is behind the attacks. [2]"
+      },
+      {
+        "kind": "fact",
+        "text": "The sources do not say attack route used by the attackers. [2]"
+      }
+    ],
+    "sources": [
+      {
+        "number": 1,
+        "source_id": "S2",
+        "fragment_ids": [
+          "E20",
+          "E200",
+          "E21",
+          "E22"
+        ]
+      },
+      {
+        "number": 2,
+        "source_id": "S1",
+        "fragment_ids": [
+          "E10"
+        ]
+      },
+      {
+        "number": 3,
+        "source_id": "S5",
+        "fragment_ids": [
+          "E198"
+        ]
+      }
+    ],
+    "attributions": [
+      {
+        "field": "/hook",
+        "claim": "vulnerability_description",
+        "source_id": "S2",
+        "fragment_ids": [
+          "E20"
+        ],
+        "marker": 1,
+        "support_id": null
+      },
+      {
+        "field": "/what_happened/0/text",
+        "claim": "vulnerability_description",
+        "source_id": "S2",
+        "fragment_ids": [
+          "E20"
+        ],
+        "marker": 1,
+        "support_id": null
+      },
+      {
+        "field": "/what_happened/1/text",
+        "claim": "exploitation",
+        "source_id": "S1",
+        "fragment_ids": [
+          "E10"
+        ],
+        "marker": 2,
+        "support_id": null
+      },
+      {
+        "field": "/what_happened/1/text",
+        "claim": "cve_identity",
+        "source_id": "S1",
+        "fragment_ids": [
+          "E10"
+        ],
+        "marker": 2,
+        "support_id": null
+      },
+      {
+        "field": "/how_attack_works/1/text",
+        "claim": "attack_mechanism",
+        "source_id": "S2",
+        "fragment_ids": [
+          "E20"
+        ],
+        "marker": 1,
+        "support_id": null
+      },
+      {
+        "field": "/how_attack_works/2/text",
+        "claim": "attack_mechanism",
+        "source_id": "S5",
+        "fragment_ids": [
+          "E198"
+        ],
+        "marker": 3,
+        "support_id": null
+      },
+      {
+        "field": "/what_to_do/0/text",
+        "claim": "fix",
+        "source_id": "S2",
+        "fragment_ids": [
+          "E21",
+          "E22",
+          "E200"
+        ],
+        "marker": 1,
+        "support_id": null
+      },
+      {
+        "field": "/what_to_do/1/text",
+        "claim": "workaround",
+        "source_id": "S2",
+        "fragment_ids": [
+          "E22"
+        ],
+        "marker": 1,
+        "support_id": null
+      },
+      {
+        "field": "/what_to_do/2/text",
+        "claim": "fix",
+        "source_id": "S2",
+        "fragment_ids": [
+          "E22"
+        ],
+        "marker": 1,
+        "support_id": null
+      },
+      {
+        "field": "/what_to_do/3/text",
+        "claim": "fix",
+        "source_id": "S2",
+        "fragment_ids": [
+          "E21"
+        ],
+        "marker": 1,
+        "support_id": null
+      },
+      {
+        "field": "/unknowns/0/text",
+        "claim": "source_limit",
+        "source_id": "S1",
+        "fragment_ids": [
+          "E10"
+        ],
+        "marker": 2,
+        "support_id": "U1"
+      },
+      {
+        "field": "/unknowns/1/text",
+        "claim": "source_limit",
+        "source_id": "S1",
+        "fragment_ids": [
+          "E10"
+        ],
+        "marker": 2,
+        "support_id": "OM2"
+      },
+      {
+        "field": "/unknowns/2/text",
+        "claim": "source_limit",
+        "source_id": "S1",
+        "fragment_ids": [
+          "E10"
+        ],
+        "marker": 2,
+        "support_id": "OM3"
+      }
+    ],
+    "cover": {
+      "hook": "Xen Orchestra servers can be taken over",
+      "scene_lines": [
+        "the hosts are exposed",
+        "the console is open"
+      ],
+      "template_hint": "exploited"
+    },
+    "fact_bindings": [
+      {
+        "field": "/hook",
+        "start": 0,
+        "end": 13,
+        "fact_id": "F3",
+        "location_index": 0
+      },
+      {
+        "field": "/what_happened/0/text",
+        "start": 22,
+        "end": 35,
+        "fact_id": "F3",
+        "location_index": 0
+      },
+      {
+        "field": "/what_happened/1/text",
+        "start": 12,
+        "end": 25,
+        "fact_id": "F3",
+        "location_index": 0
+      },
+      {
+        "field": "/what_happened/1/text",
+        "start": 46,
+        "end": 77,
+        "fact_id": "F1",
+        "location_index": 0
+      },
+      {
+        "field": "/how_attack_works/1/text",
+        "start": 31,
+        "end": 44,
+        "fact_id": "F3",
+        "location_index": 0
+      }
+    ]
+  },
+  "provenance": {
+    "worker_version": "cyberdat-c2-worker/test",
+    "ollama_version": "fake-0.0",
+    "model": "gemma4:31b",
+    "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+    "parameters": {
+      "max_output_tokens": 2048,
+      "num_ctx": 16384,
+      "temperature": 0.3
+    },
+    "prompt_template_revision": "c2-prompts/3",
+    "started_at": "2026-12-15T17:11:08Z",
+    "completed_at": "2026-12-15T17:11:09Z",
+    "duration_ms": 734,
+    "fallback_reason": null,
+    "calls": [
+      {
+        "index": 1,
+        "stage": "plan",
+        "model": "gemma4:31b",
+        "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+        "parameters": {
+          "max_output_tokens": 2048,
+          "num_ctx": 16384,
+          "temperature": 0.3
+        },
+        "role": "plan",
+        "outcome": "ok",
+        "duration_ms": 5,
+        "tokens": {
+          "input": 100,
+          "output": 50,
+          "unavailable_reason": null
+        }
+      },
+      {
+        "index": 2,
+        "stage": "draft",
+        "model": "gemma4:31b",
+        "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+        "parameters": {
+          "max_output_tokens": 2048,
+          "num_ctx": 16384,
+          "temperature": 0.3
+        },
+        "role": "draft",
+        "outcome": "ok",
+        "duration_ms": 5,
+        "tokens": {
+          "input": 100,
+          "output": 50,
+          "unavailable_reason": null
+        }
+      },
+      {
+        "index": 3,
+        "stage": "scenario",
+        "model": "gemma4:31b",
+        "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+        "parameters": {
+          "max_output_tokens": 2048,
+          "num_ctx": 16384,
+          "temperature": 0.7
+        },
+        "role": "scenario",
+        "outcome": "ok",
+        "duration_ms": 5,
+        "tokens": {
+          "input": 100,
+          "output": 50,
+          "unavailable_reason": null
+        }
+      },
+      {
+        "index": 4,
+        "stage": "verify",
+        "model": "gemma4:31b",
+        "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+        "parameters": {
+          "max_output_tokens": 2048,
+          "num_ctx": 16384,
+          "temperature": 0.3
+        },
+        "role": "verify",
+        "outcome": "ok",
+        "duration_ms": 5,
+        "tokens": {
+          "input": 100,
+          "output": 50,
+          "unavailable_reason": null
+        }
+      },
+      {
+        "index": 5,
+        "stage": "repair",
+        "model": "gemma4:31b",
+        "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+        "parameters": {
+          "max_output_tokens": 2048,
+          "num_ctx": 16384,
+          "temperature": 0.3
+        },
+        "role": "repair",
+        "outcome": "ok",
+        "duration_ms": 5,
+        "tokens": {
+          "input": 100,
+          "output": 50,
+          "unavailable_reason": null
+        }
+      }
+    ],
+    "tokens": {
+      "input": 500,
+      "output": 250,
+      "unavailable_reason": null
+    },
+    "scenario": {
+      "path": "model",
+      "repair_failures": []
+    }
+  },
+  "warnings": []
+}

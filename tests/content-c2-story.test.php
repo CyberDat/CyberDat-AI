@@ -5,6 +5,7 @@ $p=__DIR__.'/../wp-content/plugins/cyberdat-content/includes/c2/';foreach(['erro
 $schema=CDCA_C2_Schema::story();$facts=new CDCA_C2_Facts($schema->caps());$vectors=json_decode(stream_get_contents(STDIN),false,128,JSON_THROW_ON_ERROR);$out=[];
 foreach($vectors as $v){$actual='PASS';$field=null;try{$a=(array)($v->args??new stdClass());
  switch($v->kind){
+  case 'full_wire':
   case 'wire':
    try {
     $request=CDCA_C2_JSON::decode($v->raw);
@@ -14,7 +15,7 @@ foreach($vectors as $v){$actual='PASS';$field=null;try{$a=(array)($v->args??new 
     $r=$request->result;
     $in=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/v2.4/example.story.json'))->input;
     CDCA_C2_Result::validate($r,$in,CDCA_C2_JSON::hash($in),$schema,$facts,strtotime($r->provenance->completed_at));
-   }catch(CDCA_C2_Error $e){$actual='REJECT';}
+   }catch(CDCA_C2_Error $e){$actual=$v->kind==='full_wire'?$e->getMessage():'REJECT';}
    break;
   case 'quote':$actual=CDCA_C2_Story::maskQuoteLeads($v->text,$v->text,$v->proof);break;
   case 'exploitation':$actual=CDCA_C2_Story::confirmedExploitation($v->args->sources)?'CONFIRMED':'UNCONFIRMED';break;

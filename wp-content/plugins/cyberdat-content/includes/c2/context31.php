@@ -33,6 +33,17 @@ final class CDCA_C2_Context31 {
         foreach($snapshot->fact_ledger as $fact){foreach($fact->locations as $loc){if($loc->source_id!==$s->id||$fact->kind!=='name'){continue;}
             $tokens=explode('/',$loc->pointer);$f=$s->fragments[(int)($tokens[4]??-1)]??null;CDCA_C2_Error::need($f!==null,'CONTEXT_INTEGRITY');$field=$p->field_map->{$f->id};$ok=false;
             foreach($annotations as $a){if($a['key']===$key&&$a['field']===$field&&$a['start']===$loc->start&&$a['end']===$loc->end&&CDCA_C2_Facts::canonical('name',$a['value'])===$fact->canonical){$ok=true;break;}}
+            // Story may repeat an already reviewed alias elsewhere in the same pinned record.
+            if(!$ok&&($snapshot->schema??'')==='cyberdat-content-evidence/2.4'){
+                $reviewed=false;
+                foreach($annotations as $a){
+                    if($a['key']===$key&&CDCA_C2_Facts::canonical('name',$a['value'])===$fact->canonical){$reviewed=true;break;}
+                }
+                if(!$reviewed){foreach($fact->locations as $prior){
+                    if($prior->source_id!==$s->id&&CDCA_C2_Facts::canonical('name',mb_substr(CDCA_C2_Snapshot::pointer($snapshot,$prior->pointer),$prior->start,$prior->end-$prior->start))===$fact->canonical){$reviewed=true;break;}
+                }}
+                $ok=$reviewed&&CDCA_C2_Facts::canonical('name',mb_substr($f->text,$loc->start,$loc->end-$loc->start))===$fact->canonical;
+            }
             CDCA_C2_Error::need($ok,'CONTEXT_INTEGRITY');
         }}return $s;
     }

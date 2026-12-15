@@ -12,12 +12,23 @@ try{
  $id=201;$input=unserialize(serialize($f->input));$input->job_id=$id;
  $db->insert($prefix.'jobs',['id'=>$id,'job_key'=>hash('sha256','story-job'),'topic_id'=>hash('sha256','story-topic'),'source_hash'=>hash('sha256','story-source'),'brief'=>'{}','template'=>'news','status'=>'queued','is_test'=>0,'revision'=>$input->revision,'created'=>$now,'updated'=>$now]);
  $s->freeze($id,$input,hash('sha256','story-brief'),'synthetic-owner',true);ok('full-story-freeze',true);
+ $s->operatorMode('paused');
+ $db->query("UPDATE {$prefix}jobs SET attempts=1,last_error='c2_needs_human_review' WHERE id=201");
+ $db->query("UPDATE {$prefix}c2_jobs SET blocked='needs_human_review' WHERE job_id=201");
+ $s->operatorRebuild($id,static function($next)use($input){
+  $copy=unserialize(serialize($input));$copy->revision=$next['revision'];
+  CDCA_C2_Story_Input::indexNames($copy->evidence_snapshot);
+  $copy->evidence_sha256=CDCA_C2_JSON::hash($copy->evidence_snapshot);
+  return ['input'=>$copy,'legacy_brief_hash'=>hash('sha256','story-brief'),'fixture'=>true];
+ },'synthetic-owner');
+ ok('history-and-attempts-preserved',(int)$db->get_var("SELECT COUNT(*) FROM {$prefix}c2_snapshots WHERE job_id=201")===2 && (int)$s->read(201)['attempts']===1 && $s->mode()==='paused');
+ $s->operatorMode('running');
  $status=$old->status;$status->schema='cyberdat-content-status-request/2.4';$status->protocol='2.4';$status->capabilities->protocols=['2.4'];$status->capabilities->facts_policies=['c2-facts/12'];$status->capabilities->document_revisions=['5'];$r=requestStory('status',$status);if($r['status']!==200){throw new RuntimeException(json_encode($r));}ok('status-profile',$r['status']===200&&$r['body']->facts_policy==='c2-facts/12'&&$r['body']->document_revision==='5');
  $wakeRoot=sys_get_temp_dir().'/c2-wake-store-'.bin2hex(random_bytes(5));mkdir($wakeRoot,0700);$GLOBALS['cdca_wake_root']=$wakeRoot;
  $status->wake=(object)['enabled'=>true];$r=requestStory('status',$status);$wakeFile=$wakeRoot.'/state.json';ok('authenticated-status-enables-wake',$r['status']===200&&json_decode(file_get_contents($wakeFile),true)['workers'][hash('sha256','story-worker')]['enabled']);$before=file_get_contents($wakeFile);$saved=$headers['x-cyberdat-worker-token'];$headers['x-cyberdat-worker-token']='wrong';$r=requestStory('status',$status);$headers['x-cyberdat-worker-token']=$saved;ok('bad-token-cannot-enable-or-touch-wake',$r['status']===403&&file_get_contents($wakeFile)===$before);
  $status->wake=null;$r=requestStory('status',$status);ok('null-wake-rejected-before-observation',$r['body']->error->code==='INVALID_SCHEMA'&&file_get_contents($wakeFile)===$before);$status->wake=(object)['enabled'=>false];$r=requestStory('status',$status);ok('authenticated-status-disables-wake',$r['status']===200&&!json_decode(file_get_contents($wakeFile),true)['workers'][hash('sha256','story-worker')]['enabled']);unset($status->wake);
  $claim=$old->claim;$claim->schema='cyberdat-content-claim-request/2.4';$claim->protocol='2.4';$claim->claim_id=$uuid();$claim->capabilities->protocols=['2.4'];$claim->capabilities->facts_policies=['c2-facts/12'];$claim->capabilities->document_revisions=['5'];$r=requestStory('claim',$claim);if($r['status']!==200){throw new RuntimeException(json_encode($r));}$job=$r['body']->job;ok('claim-frozen-input',$job->input->job_id===$id&&$job->input->evidence_snapshot->story_support->admission->decision==='article');
- $complete=$old->complete;$complete->schema='cyberdat-content-complete-request/2.4';$complete->protocol='2.4';$complete->submission_id=$uuid();$complete->result=unserialize(serialize($f->result));$complete->result->input_sha256=$job->input_sha256;$complete->identity=CDCA_C2_JSON::object(['job_id'=>$id,'lease_id'=>$job->lease->lease_id,'lease_token'=>$job->lease->lease_token,'attempt'=>$job->lease->attempt,'input_sha256'=>$job->input_sha256]);
+ $complete=$old->complete;$complete->schema='cyberdat-content-complete-request/2.4';$complete->protocol='2.4';$complete->submission_id=$uuid();$complete->result=unserialize(serialize($f->result));$complete->result->input_sha256=$job->input_sha256;$complete->result->evidence_sha256=$job->input->evidence_sha256;$complete->identity=CDCA_C2_JSON::object(['job_id'=>$id,'lease_id'=>$job->lease->lease_id,'lease_token'=>$job->lease->lease_token,'attempt'=>$job->lease->attempt,'input_sha256'=>$job->input_sha256]);
  $cases=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/v2.4/examples.document-cases.json'));
  $scenario=array_values(array_filter($cases->cases,fn($v)=>$v->id==='r5/scenario-070'))[0];
  $complete->result->provenance=$scenario->patches[0]->value;

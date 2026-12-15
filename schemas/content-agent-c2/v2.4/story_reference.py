@@ -201,6 +201,25 @@ def validate_document(result,input):
   try:spans=atoms.text_check(masked,scan_ledger)
   except atoms.Rejected as e:raise ValueError(e.code)
   bindings=[b for b in doc['fact_bindings'] if b['field']==field];need(len(spans)+len(identifiers)==len(bindings),'UNBOUND_FACT')
+  # Entity identity is snapshot-wide. An identifier or numeric atom is local evidence.
+  for b in bindings:
+   item=next((f for f in scan_ledger if f['id']==b['fact_id']),None)
+   need(item and type(b['location_index']) is int and 0<=b['location_index']<len(item['locations']),'UNBOUND_FACT')
+   loc=item['locations'][b['location_index']]
+   src=sources.get(loc['source_id'])
+   ptr=re.fullmatch(r'/sources/([0-9]+)/(?:fragments/([0-9]+)/text|vendor_bulletin/advisory_id)',loc['pointer'])
+   need(src and ptr and int(ptr[1])<len(snap['sources']) and snap['sources'][int(ptr[1])] is src,'UNBOUND_FACT')
+   if ptr[2] is None:
+    need(item.get('name_type')=='identifier','UNBOUND_FACT')
+    continue
+   need(int(ptr[2])<len(src['fragments']),'UNBOUND_FACT')
+   frag=src['fragments'][int(ptr[2])]
+   need(0<=loc['start']<loc['end']<=len(frag['text']),'UNBOUND_FACT')
+   if item['kind']=='name' and item.get('name_type')!='identifier':
+    literal=frag['text'][loc['start']:loc['end']]
+    need(atoms.fold(atoms.norm(literal))==item['canonical'],'UNBOUND_FACT')
+   else:
+    need(any(a['source_id']==src['id'] and frag['id'] in a['fragment_ids'] for a in attrs),'UNBOUND_FACT')
   for start,end,fid in identifiers:
    bound=next((b for b in bindings if b['start']==start and b['end']==end and b['fact_id']==fid),None)
    item=next(f for f in scan_ledger if f['id']==fid)

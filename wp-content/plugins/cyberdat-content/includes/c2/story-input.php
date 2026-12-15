@@ -45,6 +45,35 @@ final class CDCA_C2_Story_Input {
   }
   return array_values($out);
  }
+ /** Append in source order. Keep reviewed positions and IDs stable, including nested aliases. */
+ public static function indexNames(stdClass $s): void {
+  $names=[];$seen=[];
+  foreach($s->fact_ledger as $fact){
+   if($fact->kind!=='name'||$fact->name_type==='identifier'){continue;}
+   $names[$fact->id]=$fact;
+   foreach($fact->locations as $l){$seen[$fact->id][$l->pointer][$l->start][$l->end]=true;}
+  }
+  foreach($s->sources as $i=>$src){
+   foreach($src->fragments as $j=>$frag){
+    [$text,$map]=CDCA_C2_Unicode::comparison($frag->text);
+    $text=CDCA_C2_Unicode::fold($text);$pointer="/sources/$i/fragments/$j/text";
+    foreach($names as $id=>$fact){
+     $name=$fact->canonical;
+     if($name===''||!str_contains($text,$name)){continue;}
+     $pattern='~(?<![\p{L}\p{M}\p{N}_])(?=('.preg_quote($name,'~').')(?![\p{L}\p{M}\p{N}_]))~u';
+     CDCA_C2_Error::need(preg_match_all($pattern,$text,$hits,PREG_OFFSET_CAPTURE)!==false,'INPUT_CHANGED');
+     foreach($hits[1] as [$literal,$offset]){
+      $pos=mb_strlen(substr($text,0,$offset));
+      $start=$map[$pos][0];$end=$map[$pos+mb_strlen($literal)-1][1];
+      if(isset($seen[$id][$pointer][$start][$end])){continue;}
+      CDCA_C2_Error::need(count($fact->locations)<1000,'JOB_TOO_LARGE');
+      $fact->locations[]=(object)['source_id'=>$src->id,'pointer'=>$pointer,'start'=>$start,'end'=>$end];
+      $seen[$id][$pointer][$start][$end]=true;
+     }
+    }
+   }
+  }
+ }
  public static function support(stdClass $s,array $approvedTerms=[]): stdClass {
   $sources=[];$entities=[];$types=[];$happened=false;$attack=false;$action=false;$facts=['cve'=>$s->scope->target->cve,'kev_date'=>null,'cvss'=>null,'affected_table'=>[],'cwe'=>[],'fixed_versions'=>[],'affected_count'=>null,'actor'=>null,'attack_vector'=>null];$origins=array_fill_keys(array_keys($facts),[]);$scoreCandidates=[];$dateCandidates=[];$impactTexts=[];$mechanismOrigins=[];$actionOrigins=[];$dp=CDCA_C2_Story::data('derivation-policy');
   foreach($s->fact_ledger as $f){if($f->kind==='name'){$entities=array_merge($entities,$f->aliases);}if($f->kind==='cwe'){$facts['cwe'][]=$f->canonical;}}
@@ -75,7 +104,7 @@ final class CDCA_C2_Story_Input {
   foreach($facts['cwe'] as $cwe){foreach($s->sources as $src){if(!in_array($src->role,['cisa_kev','nvd'],true)){continue;}foreach($src->fragments as $fragment){if(str_contains(strtoupper($fragment->text),$cwe)){$origins['cwe'][]=['source_id'=>$src->id,'fragment_ids'=>[$fragment->id]];continue 3;}}}}
   $facts['fixed_versions']=array_values(array_unique($facts['fixed_versions']));if($facts['fixed_versions']){$action=true;$actionOrigins=array_merge($actionOrigins,$origins['fixed_versions']);}$types=CDCA_C2_Story_Derivation::types($types,$facts['cwe'],implode(' ',$impactTexts));$entities=CDCA_C2_Story_Derivation::entities($entities);$omissionFacts=$facts;if(count($scoreCandidates)>1){$omissionFacts['cvss']='conflicting';}$omissions=CDCA_C2_Story_Derivation::omissions($s,$omissionFacts);
   $registry=self::registry();$reports=CDCA_C2_Input31::reports($s,$registry);$groups=[];foreach($s->sources as $src){if(isset($src->origin)&&in_array($src->origin->report_id,$reports,true)){$groups[]=$src->origin->independence_group;}}$admission=CDCA_C2_Story::admission($groups,$happened,$attack,$action);
-  return CDCA_C2_JSON::object(['policy_release'=>'c2-story-20261214.5','product'=>CDCA_C2_Story_Derivation::product($s->scope->target->vendor,$s->scope->target->product),'attack_types'=>array_values(array_unique($types)),'facts'=>$facts,'fact_origins'=>$origins,'approved_terms'=>$approvedTerms,'mechanism_origins'=>$mechanismOrigins,'action_origins'=>$actionOrigins,'omissions'=>$omissions,'entity_names'=>array_values(array_unique($entities)),'admission'=>$admission]);
+  return CDCA_C2_JSON::object(['policy_release'=>'c2-story-20261215.6','product'=>CDCA_C2_Story_Derivation::product($s->scope->target->vendor,$s->scope->target->product),'attack_types'=>array_values(array_unique($types)),'facts'=>$facts,'fact_origins'=>$origins,'approved_terms'=>$approvedTerms,'mechanism_origins'=>$mechanismOrigins,'action_origins'=>$actionOrigins,'omissions'=>$omissions,'entity_names'=>array_values(array_unique($entities)),'admission'=>$admission]);
  }
  public static function validate(stdClass $input): void {
   $s=$input->evidence_snapshot;CDCA_C2_Error::need($input->brief->cwes===$s->cwes&&$s->cwes===CDCA_C2_Input31::cwes($s),'KEY_FACT_CWE_MISMATCH');
@@ -98,7 +127,7 @@ final class CDCA_C2_Story_Input {
   }
   $s->context_revision='c2-context/2';$s->context_release_id=CDCA_C2_Context31::RELEASE;$s->context_release_sha256=CDCA_C2_Context31::MANIFEST_SHA256;
   if($s->article_support->context_key!==null){CDCA_C2_Context31::append($s,$s->article_support->context_key,$facts);}$s->cwes=CDCA_C2_Input31::cwes($s);
-  $s=$input->evidence_snapshot;$s->schema='cyberdat-content-evidence/2.4';$s->facts_policy='c2-facts/12';$s->topic->product=CDCA_C2_Story_Derivation::product($s->scope->target->vendor,$s->scope->target->product);$s->fact_ledger=array_merge($s->fact_ledger,self::identifiers($s));$s->story_support=self::support($s,CDCA_C2_Editorial_Data::read()['terms']);$s->admission=clone $s->story_support->admission;
+  $s=$input->evidence_snapshot;$s->schema='cyberdat-content-evidence/2.4';$s->facts_policy='c2-facts/12';$s->topic->product=CDCA_C2_Story_Derivation::product($s->scope->target->vendor,$s->scope->target->product);self::indexNames($s);$s->fact_ledger=array_merge($s->fact_ledger,self::identifiers($s));$s->story_support=self::support($s,CDCA_C2_Editorial_Data::read()['terms']);$s->admission=clone $s->story_support->admission;
   if($s->story_support->admission->decision!=='article'){throw new CDCA_C2_Story_Card((int)$job['id'],(int)$job['revision'],$job['source_hash'],$s->story_support->admission);}
   $b=$input->brief;
   $b->policy->illustration_enabled=true;

@@ -15,6 +15,15 @@ foreach(['jobs','versions','events','agents','c2_workers','c2_keys','c2_control'
 foreach(array_merge(CDCA_Store::schemas($prefix,$db->get_charset_collate()),CDCA_C2_Store::c2Schemas($prefix,$db->get_charset_collate())) as $ddl){if($db->query($ddl)===false){throw new RuntimeException('isolated DDL failed');}}
 $db->insert($prefix.'c2_control',['id'=>1,'mode'=>'paused','revision'=>1,'updated'=>$now]);$checks=[];$results=[];
 function bfCheck(string $id,bool $ok): void {global $checks;$checks[$id]=$ok;if(!$ok){throw new RuntimeException('FAIL '.$id);}}
+$probe=json_decode(json_encode(['sources'=>[['id'=>'S4','role'=>'vendor_advisory','fragments'=>[
+ ['text'=>"🙂 Xen OrchestraX / Xen Orchestra and Xen  Orchestra"],['text'=>str_repeat('Xen Orchestra ',25)]]]],
+ 'fact_ledger'=>[['id'=>'F2','kind'=>'name','name_type'=>'product','canonical'=>'xen orchestra','locations'=>[]],
+ ['id'=>'F3','kind'=>'name','name_type'=>'product','canonical'=>'xen','locations'=>[]]]]));
+CDCA_C2_Story_Input::indexNames($probe);
+$hash=CDCA_C2_JSON::hash($probe);
+CDCA_C2_Story_Input::indexNames($probe);
+bfCheck('repeated-vendor-aliases',count($probe->fact_ledger[0]->locations)===27&&count($probe->fact_ledger[1]->locations)===28);
+bfCheck('overlap-codepoints-idempotent',$hash===CDCA_C2_JSON::hash($probe)&&$probe->fact_ledger[0]->locations[0]->start===19);
 class BF_HTTP extends CDCA_C2_Vendor_HTTP {
  public int $calls=0;
  public function __construct(private ?string $url,private ?string $body){parent::__construct();}

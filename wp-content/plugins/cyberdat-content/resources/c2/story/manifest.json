@@ -1,6 +1,6 @@
 {
-  "release": "c2-story-20261214.5",
-  "contract_commit": "d331fae8ca4ac31bfa9b23fe4b5f6858027df18a",
+  "release": "c2-story-20261215.6",
+  "contract_commit": "fde78e14b45dd1f14878e8d129cf435480a18998",
   "files": [
     {
       "path": "admission.schema.json",
@@ -32,7 +32,7 @@
     },
     {
       "path": "common.schema.json",
-      "sha256": "efe9764e9d19b28cffa3f8f6f622e761dfa80632728722dcb2263fff1334483a"
+      "sha256": "45d02cdd3797dcb2071914652f107b38f62f630af115281c9051c3059bf6e4c1"
     },
     {
       "path": "complete.schema.json",
@@ -108,7 +108,7 @@
     },
     {
       "path": "snapshot.schema.json",
-      "sha256": "fa98d7bd6e2e8517ea6295362f7817b098233fd205b8d0a050317b1b4b3f56b6"
+      "sha256": "cb07b3496863774d043a4c46a68f59347eee191041e527f038ce57dc74639b33"
     },
     {
       "path": "source-domains.json",
@@ -124,11 +124,11 @@
     },
     {
       "path": "story-policy.json",
-      "sha256": "40343b7fe48ec496f9c7805564254eb5937e734b151569be5150a58ebbba12a9"
+      "sha256": "8f2d3879b7aaa770c4d4dfb18cba09992f6740390f14f586d2af61d06ee69de8"
     },
     {
       "path": "story-support.schema.json",
-      "sha256": "4c21883b4423f73ac1533bfac9f213a808a8e11092faf40cc3bf3dcdb9b846fe"
+      "sha256": "da3dff81f9aa4dc633152ad4ed38fc07f51b75a192dbfe1f45078de13b070e52"
     },
     {
       "path": "topic.schema.json",
@@ -140,7 +140,7 @@
     },
     {
       "path": "versions.json",
-      "sha256": "56317217527a3d10fc22243457ef987b48b99ca6e4a5c435a621a5888bd42ea1"
+      "sha256": "4e819007335578147ba2d482f4516ebb77340ba3ebfabf8a80236c2812033321"
     },
     {
       "path": "wake-policy.json",
