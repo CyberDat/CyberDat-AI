@@ -18,9 +18,17 @@ try{
  $status->wake=null;$r=requestStory('status',$status);ok('null-wake-rejected-before-observation',$r['body']->error->code==='INVALID_SCHEMA'&&file_get_contents($wakeFile)===$before);$status->wake=(object)['enabled'=>false];$r=requestStory('status',$status);ok('authenticated-status-disables-wake',$r['status']===200&&!json_decode(file_get_contents($wakeFile),true)['workers'][hash('sha256','story-worker')]['enabled']);unset($status->wake);
  $claim=$old->claim;$claim->schema='cyberdat-content-claim-request/2.4';$claim->protocol='2.4';$claim->claim_id=$uuid();$claim->capabilities->protocols=['2.4'];$claim->capabilities->facts_policies=['c2-facts/12'];$claim->capabilities->document_revisions=['5'];$r=requestStory('claim',$claim);if($r['status']!==200){throw new RuntimeException(json_encode($r));}$job=$r['body']->job;ok('claim-frozen-input',$job->input->job_id===$id&&$job->input->evidence_snapshot->story_support->admission->decision==='article');
  $complete=$old->complete;$complete->schema='cyberdat-content-complete-request/2.4';$complete->protocol='2.4';$complete->submission_id=$uuid();$complete->result=unserialize(serialize($f->result));$complete->result->input_sha256=$job->input_sha256;$complete->identity=CDCA_C2_JSON::object(['job_id'=>$id,'lease_id'=>$job->lease->lease_id,'lease_token'=>$job->lease->lease_token,'attempt'=>$job->lease->attempt,'input_sha256'=>$job->input_sha256]);
+ $cases=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/v2.4/examples.document-cases.json'));
+ $scenario=array_values(array_filter($cases->cases,fn($v)=>$v->id==='r5/scenario-070'))[0];
+ $complete->result->provenance=$scenario->patches[0]->value;
+ $validate=clone $complete;
+ $validate->schema='cyberdat-content-validate-request/2.4';
+ $validate->request_id=$uuid();
+ $r=requestStory('validate',$validate);
+ ok('raw-scenario-070-validate',$r['status']===200&&$r['body']->valid===true);
  $bad=unserialize(serialize($complete));$bad->result->document->what_happened[0]->text='the fixed version is 11.4.14 [1].';$r=requestStory('complete',$bad);ok('version-in-prose-422',$r['status']===422&&$r['body']->error->code==='VERSION_IN_PROSE'&&$r['body']->error->field==='/what_happened/0/text');ok('rejected-text-not-saved',(int)$db->get_var('SELECT COUNT(*) FROM '.$prefix.'versions')===0);
  $r=requestStory('complete',$complete);if($r['status']!==200){throw new RuntimeException(json_encode($r));}ok('complete-accepted',$r['body']->state==='draft_ready');ok('idempotent-complete',requestStory('complete',$complete)['body']->idempotent===true);
- $quality=json_decode($db->get_var('SELECT quality FROM '.$prefix.'versions'));ok('server-rechecked-facts',$quality->server_checks->policy==='c2-facts/12'&&$quality->server_checks->facts_valid===true);ok('no-publication',!$db->get_var("SHOW TABLES LIKE '{$prefix}posts'"));
+ $quality=json_decode($db->get_var('SELECT quality FROM '.$prefix.'versions'));ok('stored-temperature',$quality->provenance->calls[2]->parameters->temperature===0.7);ok('server-rechecked-facts',$quality->server_checks->policy==='c2-facts/12'&&$quality->server_checks->facts_valid===true);ok('no-publication',!$db->get_var("SHOW TABLES LIKE '{$prefix}posts'"));
  foreach(['approve','publish'] as $a){ok('worker-cannot-'.$a,requestStory($a,$status)['status']===403);}
  echo json_encode(['pass'=>count($checks),'total'=>count($checks),'checks'=>$checks],JSON_PRETTY_PRINT),"\n";
 }finally{if(isset($wakeRoot)){foreach(glob($wakeRoot.'/{*,.*}',GLOB_BRACE) as $file){if(is_file($file)){unlink($file);}}rmdir($wakeRoot);}foreach(array_reverse($tables) as $t){$db->query('DROP TABLE IF EXISTS '.$prefix.$t);}}

@@ -38,10 +38,36 @@ for stage,value,allowed in [('scenario',0,True),('scenario',0.7,True),('scenario
  call['parameters']['temperature']=value
  assert validator.is_valid(x)==allowed
  schema_vectors.append(dict(id=f'schema/temperature/{stage}/{value}',kind='schema',schema='result.schema.json',instance=x,expect='PASS' if allowed else 'REJECT'))
+# Exercise actual request bytes, not a decoded object passed to the result validator.
+from decimal import Decimal
+def bad_constant(value):
+ raise ValueError(value)
+wire=[]
+for route in ['validate','complete']:
+ request=copy.deepcopy(json.loads((N/'example.story-cycle.json').read_text())['complete'])
+ request['schema']=f'cyberdat-content-{route}-request/2.4'
+ request['result']=copy.deepcopy(next(c for c in documents if c['id']=='r5/scenario-070')['result'])
+ request['result']['provenance']['calls'][2]['parameters']['temperature']='TEMP_LITERAL'
+ template=json.dumps(request,separators=(',',':'))
+ assert template.count('"TEMP_LITERAL"')==1
+ schema_id=json.loads((N/f'{route}.schema.json').read_text())['$id']
+ check=jsonschema.Draft202012Validator({'$ref':schema_id+'#/$defs/request'},registry=registry)
+ good=['0','0.3','0.6','0.65','0.7','0.700','65e-2','1e-6','1e-7']
+ bad=['0.71','1.5','-0.1','"0.7"','NaN','null','true','0.70000000000000001','-1e-400']
+ for literal in good+bad:
+  raw=template.replace('"TEMP_LITERAL"',literal)
+  try:
+   parsed=json.loads(raw,parse_constant=bad_constant)
+   temp=parsed['result']['provenance']['calls'][2]['parameters']['temperature']
+   valid=check.is_valid(parsed) and Decimal(literal)==Decimal(str(temp))
+   if valid:reference.provenance(parsed['result']['provenance'],fixture['input']['generation'])
+  except ValueError:valid=False
+  assert valid==(literal in good),(route,literal)
+  wire.append(dict(id=f'wire/{route}/{literal}',kind='wire',route=route,raw=raw,expect='PASS' if valid else 'REJECT'))
 oversize=copy.deepcopy(fixture);oversize['result']['document']['what_it_is']=[{'kind':'explainer','text':'a'*6000} for _ in range(12)]
 limits=[{'id':'result/document-byte-limit','kind':'result',**oversize,'expect':'RESULT_TOO_LARGE'}]
-allcases=vectors+schema_vectors+documents+limits;out=[]
+allcases=vectors+schema_vectors+documents+limits+wire;out=[]
 for offset in range(0,len(allcases),40):
  run=subprocess.run(['php','tests/content-c2-story.test.php'],cwd=R,input=json.dumps(allcases[offset:offset+40]),capture_output=True,text=True);assert run.returncode==0,run.stderr;out.extend(json.loads(run.stdout))
 bad=[{'id':v['id'],'expected':v['expect'],'actual':a['actual']} for v,a in zip(allcases,out) if v['expect']!=('PASS' if isinstance(a['actual'],dict) and a['actual'].get('facts_valid') is True else a['actual'])];assert len(out)==len(allcases)
-print(json.dumps({'status':'FAIL' if bad else 'PASS','policy_vectors':len(vectors),'schema_matrix':len(schema_vectors),'full_document_vectors':len(documents),'byte_limit_vectors':len(limits),'total':len(allcases),'failures':bad},indent=2));raise SystemExit(bool(bad))
+print(json.dumps({'status':'FAIL' if bad else 'PASS','policy_vectors':len(vectors),'schema_matrix':len(schema_vectors),'full_document_vectors':len(documents),'byte_limit_vectors':len(limits),'raw_requests':len(wire),'total':len(allcases),'failures':bad},indent=2));raise SystemExit(bool(bad))

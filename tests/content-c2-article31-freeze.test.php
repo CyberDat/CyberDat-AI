@@ -7,7 +7,7 @@ function cdca_job_brief($j){return json_decode($j['brief'],true,64,JSON_THROW_ON
 foreach(['error','json','unicode','schema','facts','config','snapshot','enrichment','input','store'] as $m){require_once $p.'/includes/c2/'.$m.'.php';}
 require __DIR__.'/lib/content-c2-bulletin-freeze-fixture.php';
 require __DIR__.'/lib/content-c2-kev-fixture.php';
-foreach(['article-context','article-policy','article-input','context31','article31','input31','image','result'] as $m){require_once $p.'/includes/c2/'.$m.'.php';}
+foreach(['article-context','article-policy','article-input','context31','article31','input31','image','result','story','editorial-data','story-input'] as $m){require_once $p.'/includes/c2/'.$m.'.php';}
 require __DIR__.'/lib/content-c2-article-fixture.php';
 $db=new C2_Test_DB();$prefix='c2article31freeze_';$now=strtotime('2026-12-07T17:00:00Z');$cycle=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/v2.3/example.brief-cycle.json'),true);
 $config=new CDCA_C2_Config(['enabled'=>true,'origin'=>'https://staging.cyberdat.eu','basic_user'=>'fixture','lease_secret'=>str_repeat('0',64),'models'=>$cycle['claim_response']['job']['input']['generation']['allowed_models']]);$schema=CDCA_C2_Schema::article31();$facts=new CDCA_C2_Facts($schema->caps());$runtime=new CDCA_C2_Store($config,$schema,$facts,$db,$prefix,fn()=>$now,fn($j)=>true);
@@ -38,6 +38,26 @@ foreach($targets as $name=>$target){++$id;$cve=$target['cve'];$display=$name==='
  foreach($base->evidence_snapshot->sources as $src){$entry=$src->role==='cisa_kev'?'cisa_kev':($src->role==='vendor_advisory'?($name==='drupal'?'drupal':'vates'):'msrc_rss');$group=$entry==='cisa_kev'?'us-cisa':($entry==='msrc_rss'?'microsoft':$entry);$origins[$src->id]=['registry_entry'=>$entry,'independence_group'=>$group,'report_id'=>'synthetic-report-'.$src->id,'original_reporting'=>false,'reviewed'=>true,'derived_from_report_ids'=>[]];}
  $prepared['c2_plan31']=['topic'=>['kind'=>'cve','primary_cve'=>$target['cve'],'product'=>$target['product'],'vendor_id'=>$name==='drupal'?'drupal':($name==='vates'?'vates':'microsoft'),'subject_key'=>'synthetic-'.$name],'origins'=>$origins,'article_support'=>$support,'admission'=>['policy'=>'c2-admission/1','decision'=>'card','reason_codes'=>['KEV'],'downgrade_codes'=>['INSUFFICIENT_INDEPENDENT_SOURCES','MISSING_ACTION','INSUFFICIENT_DEPTH'],'independent_report_ids'=>[],'why_support'=>['W1'],'check_support'=>['HC1'],'action_support'=>[],'basis'=>[['reason'=>'KEV','source_id'=>'S1','fragment_ids'=>[$base->evidence_snapshot->sources[0]->fragments[0]->id],'locator'=>'official KEV field']],'popular_products_policy'=>'c2-popular-products/1','reviewed_by_editor'=>true]];
  $input=CDCA_C2_Input::build($job,$prepared,$config,$schema,$facts,'00000000-0000-4000-8000-'.str_pad((string)$id,12,'0',STR_PAD_LEFT),$now,$prepared['c2_scope']['annotations']);
+ // Build from the reviewed inputs, never patch the generated 2.4 brief.
+ if($name!=='msrc-rss'){
+  $storyPlan=$prepared;
+  foreach($storyPlan['c2_plan31']['origins'] as &$origin){$origin['original_reporting']=true;}
+  unset($origin);
+  $storyId=400+$id;
+  $db->insert($prefix.'jobs',['id'=>$storyId,'job_key'=>hash('sha256','story-'.$name),'topic_id'=>$e['topic_id'],
+      'research_item'=>$e['research_item'],'source_hash'=>$e['source_hash'],'brief'=>cdca_json($legacy),
+      'template'=>'news','status'=>'queued','is_test'=>0,'revision'=>2,'created'=>$now,'updated'=>$now]);
+  $storySchema=CDCA_C2_Schema::story();
+  $storyStore=new CDCA_C2_Store($config,$storySchema,new CDCA_C2_Facts($storySchema->caps()),$db,$prefix,fn()=>$now,fn($j)=>true);
+  $built=CDCA_C2_Input::build($storyStore->read($storyId),$storyPlan,$config,$storySchema,$storyStore->facts,
+      sprintf('00000000-0000-4000-8000-%012d',$storyId),$now,$storyPlan['c2_scope']['annotations']);
+  $storyStore->freeze($storyId,$built,cdca_hash($legacy),'story-builder',false,
+      ['manifest'=>$storyPlan['c2_scope']['audit'],'original_input_json'=>$storyPlan['c2_scope']['audit_input_json']]);
+  $stored=$db->get_var("SELECT input_json FROM {$prefix}c2_snapshots WHERE job_id=$storyId");
+  bfCheck($name.'/story-native-build-freeze',$built->brief->policy->illustration_enabled===true
+      && $built->brief->policy->no_automatic_publication && $built->brief->gate->human_review_required
+      && $stored===CDCA_C2_JSON::canonical($built));
+ }
  // The real store freeze path: no fixture=true bypass. Validates schema, model, audit, hashes and writes a real isolated snapshot.
  $runtime->freeze($id,$input,cdca_hash($legacy),'isolated-full-freeze',false,['manifest'=>$prepared['c2_scope']['audit'],'original_input_json'=>$prepared['c2_scope']['audit_input_json']]);
  $saved=$db->get_row($db->prepare("SELECT * FROM {$prefix}c2_snapshots WHERE job_id=%d",$id));bfCheck($name.'/snapshot-persisted',$saved!==null&&hash_equals($saved['input_hash'],CDCA_C2_JSON::hash($input)));(new CDCA_C2_Snapshot($schema,$facts))->validate(json_decode($saved['input_json'])->evidence_snapshot);bfCheck($name.'/full-schema-valid',true);
