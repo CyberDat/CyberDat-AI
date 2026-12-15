@@ -1,4 +1,4 @@
-"""Normative c2-facts/11 story predicates. No network, model or mutable globals."""
+"""Normative c2-facts/12 story predicates. No network, model or mutable globals."""
 import json,pathlib,re,unicodedata
 ROOT=pathlib.Path(__file__).resolve().parent
 P=json.loads((ROOT/'story-policy.json').read_text());C=json.loads((ROOT/'attack-consequences.json').read_text())
@@ -43,6 +43,7 @@ def scenario_text(kind,ids,text,exploitation=False):
  if not re.search(r'\b(?:can|could)\b',t) or re.search(r'\b(?:will|shall)\b',t):return 'SCENARIO_TEXT_UNSUPPORTED'
  found=[]
  for id,pat in p['effects'].items():
+  if id=='read_site_data' and kind=='data_exposure':continue
   if re.search(pat,t):found.append(id);t=re.sub(pat,' ',t)
  if set(found)!=set(ids) or set(found)-set(C['types'][kind]):return 'SCENARIO_CONSEQUENCE_DENIED'
  for pat in p['neutral_patterns']:t=re.sub(pat,' ',t)
@@ -93,7 +94,17 @@ def source_url(url,approved_entries):
  matches=[e for e in entries if e['id'] in approved_entries and p.hostname in e['hosts'] and any((p.path or '/').startswith(prefix) for prefix in e['path_prefixes'])]
  return 'PASS' if len(matches)==1 else 'SOURCE_PATH_DENIED'
 
+def mask_quote_leads(masked,text,proof):
+ for m in re.finditer(r'"([^"\n]+)"|“([^”\n]+)”',text):
+  quote=m[1] or m[2]
+  lead=re.match(r'(?:[Ff]irst|Your)(?=\s+\w)',quote)
+  if lead and any(quote in (f or '') for f in proof):
+   a=m.start()+1
+   masked=masked[:a-1]+' '*(len(lead[0])+1)+masked[a+len(lead[0]):m.end()-1]+' '+masked[m.end():]
+ return masked
+
 def evaluate(v):
+ if v['kind']=='quote':return mask_quote_leads(v['text'],v['text'],v['proof'])
  k=v['kind']
  if k=='exploitation':return 'CONFIRMED' if confirmed_exploitation(v['args']['sources']) else 'UNCONFIRMED'
  if k=='source_url':return source_url(**v['args'])
@@ -175,6 +186,8 @@ def validate_document(result,input):
   if field.startswith('/how_attack_works/'):need(any(a['claim']=='attack_mechanism' for a in attrs),'ATTRIBUTION_MISSING')
   for a in attrs:
    src=sources.get(a['source_id']);selected=numbers.get(a['marker']);need(src and selected and selected['source_id']==a['source_id'] and not set(a['fragment_ids'])-set(selected['fragment_ids']),'CITATION_UNKNOWN');fragments=[f['text'] for f in src['fragments'] if f['id'] in a['fragment_ids']]
+   if a['marker'] in markers:
+    masked=mask_quote_leads(masked,t,[src.get('title',''),*fragments])
    if src['role']=='cyberdat_context':
     need(field.startswith('/what_to_do/') and a['claim']=='how_to_check' and a['marker'] in markers and '{{' not in t,'ATTRIBUTION_ROLE')
     need(all(src['context_provenance']['field_map'].get(fid) in P['context_checks'] for fid in a['fragment_ids']),'ATTRIBUTION_ROLE')
@@ -184,6 +197,7 @@ def validate_document(result,input):
    if a['claim']=='attack_mechanism':need(__import__('derivation_reference').mechanism(src['role'],src['content_truncated'],' '.join(fragments)),'CITATION_UNSUPPORTED')
    code=citation(t,fragments,a['claim'],src['role'],support['facts']['cvss']);need(code=='PASS',code)
   masked=re.sub(r'\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}',lambda m:' '*len(m[0]),masked)
+  need(not re.search(r'["“”]',masked),'ACTIVE_CONTENT')
   try:spans=atoms.text_check(masked,scan_ledger)
   except atoms.Rejected as e:raise ValueError(e.code)
   bindings=[b for b in doc['fact_bindings'] if b['field']==field];need(len(spans)+len(identifiers)==len(bindings),'UNBOUND_FACT')
@@ -211,15 +225,18 @@ def provenance(p,g):
   if not ok:raise ValueError(code)
  calls=p['calls'];repairs=[c for c in calls if c['stage']=='repair'];need(len(repairs)<=2,'REPAIR_LIMIT');need(p['scenario']['path']=='model' or (len(repairs)==2 and len(p['scenario']['repair_failures'])==2));base=[];seen=False;models={m['name']:m for m in g['allowed_models']};duration=0;ti=0;to=0;known=True
  for i,c in enumerate(calls):
-  need(c['index']==i+1 and c['role']==c['stage']);need(c['model'] in models and c['model_digest']==models[c['model']]['digest'] and c['parameters']==g['parameters']);duration+=c['duration_ms']
+  need(c['index']==i+1 and c['role']==c['stage']);need(c['model'] in models and c['model_digest']==models[c['model']]['digest'] and c['parameters']==(dict(g['parameters'],temperature=c['parameters']['temperature']) if c['stage']=='scenario' and 0<=c['parameters']['temperature']<=0.7 else g['parameters']));duration+=c['duration_ms']
   if c['tokens']['input'] is None:known=False
   else:need(c['tokens']['input']<=g['parameters']['num_ctx'] and c['tokens']['output']<=g['parameters']['max_output_tokens']);ti+=c['tokens']['input'];to+=c['tokens']['output']
   if c['stage']=='scenario':
-   need(0<i<len(calls)-1 and not seen and calls[i-1]['stage']=='draft' and calls[i+1]['stage']=='verify' and c['model']==p['model'] and c['outcome']=='ok')
+   need(0<i<len(calls)-1 and not seen and calls[i-1]['stage']=='draft' and calls[i+1]['stage']=='verify' and c['model']==calls[i-1]['model']==calls[i+1]['model'] and c['outcome']=='ok')
    continue
   if c['stage']=='repair':
    seen=True;need(c['model']==p['model'] and c['model_digest']==p['model_digest'] and (p['scenario']['path']=='template_fallback' or i<len(calls)-1 or c['outcome']=='ok'))
   else:need(not seen);base.append(c)
+ need(p['parameters']==g['parameters'] and len(calls)<=g['max_calls'])
+ if any(c['stage']=='scenario' and c['model']!=p['model'] for c in calls):
+  need(any(c['stage']=='scenario' and c['model']==p['model'] for c in calls))
  need(duration<=p['duration_ms']+1000)
  need(p['tokens']=={'input':ti,'output':to,'unavailable_reason':None} if known else p['tokens']=={'input':None,'output':None,'unavailable_reason':'not_reported'})
  need(len(base)>=3)

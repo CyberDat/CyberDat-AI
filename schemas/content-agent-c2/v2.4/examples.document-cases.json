@@ -5650,6 +5650,1474 @@
         }
       ],
       "expect": "TARGET_MISMATCH"
+    },
+    {
+      "id": "r5/scenario-070",
+      "kind": "result",
+      "expect": "PASS",
+      "patches": [
+        {
+          "path": "/result/provenance",
+          "value": {
+            "calls": [
+              {
+                "duration_ms": 4500,
+                "index": 1,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "plan"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 2,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "draft"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 3,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.7
+                },
+                "stage": "scenario",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "scenario"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 4,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "verify"
+              }
+            ],
+            "completed_at": "2026-12-07T15:00:45Z",
+            "duration_ms": 45000,
+            "fallback_reason": null,
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "ollama_version": "synthetic",
+            "parameters": {
+              "max_output_tokens": 2048,
+              "num_ctx": 16384,
+              "temperature": 0.3
+            },
+            "prompt_template_revision": "c2-prompts/3",
+            "started_at": "2026-12-07T15:00:00Z",
+            "tokens": {
+              "input": 480,
+              "output": 320,
+              "unavailable_reason": null
+            },
+            "worker_version": "synthetic-2.0",
+            "scenario": {
+              "path": "model",
+              "repair_failures": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "r5/scenario-065",
+      "kind": "result",
+      "expect": "PASS",
+      "patches": [
+        {
+          "path": "/result/provenance",
+          "value": {
+            "calls": [
+              {
+                "duration_ms": 4500,
+                "index": 1,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "plan"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 2,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "draft"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 3,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.65
+                },
+                "stage": "scenario",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "scenario"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 4,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "verify"
+              }
+            ],
+            "completed_at": "2026-12-07T15:00:45Z",
+            "duration_ms": 45000,
+            "fallback_reason": null,
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "ollama_version": "synthetic",
+            "parameters": {
+              "max_output_tokens": 2048,
+              "num_ctx": 16384,
+              "temperature": 0.3
+            },
+            "prompt_template_revision": "c2-prompts/3",
+            "started_at": "2026-12-07T15:00:00Z",
+            "tokens": {
+              "input": 480,
+              "output": 320,
+              "unavailable_reason": null
+            },
+            "worker_version": "synthetic-2.0",
+            "scenario": {
+              "path": "model",
+              "repair_failures": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "r5/scenario-zero",
+      "kind": "result",
+      "expect": "PASS",
+      "patches": [
+        {
+          "path": "/result/provenance",
+          "value": {
+            "calls": [
+              {
+                "duration_ms": 4500,
+                "index": 1,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "plan"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 2,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "draft"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 3,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0
+                },
+                "stage": "scenario",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "scenario"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 4,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "verify"
+              }
+            ],
+            "completed_at": "2026-12-07T15:00:45Z",
+            "duration_ms": 45000,
+            "fallback_reason": null,
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "ollama_version": "synthetic",
+            "parameters": {
+              "max_output_tokens": 2048,
+              "num_ctx": 16384,
+              "temperature": 0.3
+            },
+            "prompt_template_revision": "c2-prompts/3",
+            "started_at": "2026-12-07T15:00:00Z",
+            "tokens": {
+              "input": 480,
+              "output": 320,
+              "unavailable_reason": null
+            },
+            "worker_version": "synthetic-2.0",
+            "scenario": {
+              "path": "model",
+              "repair_failures": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "r5/retry-timeout",
+      "kind": "result",
+      "expect": "PASS",
+      "patches": [
+        {
+          "path": "/result/provenance",
+          "value": {
+            "calls": [
+              {
+                "duration_ms": 4500,
+                "index": 1,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "plan"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 2,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "draft"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 3,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.7
+                },
+                "stage": "scenario",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "scenario"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 4,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "timeout",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "verify"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 5,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "plan"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 6,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "draft"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 7,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.7
+                },
+                "stage": "scenario",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "scenario"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 8,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "verify"
+              }
+            ],
+            "completed_at": "2026-12-07T15:00:45Z",
+            "duration_ms": 45000,
+            "fallback_reason": "primary_timeout",
+            "model": "qwen3.8:27b",
+            "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+            "ollama_version": "synthetic",
+            "parameters": {
+              "max_output_tokens": 2048,
+              "num_ctx": 16384,
+              "temperature": 0.3
+            },
+            "prompt_template_revision": "c2-prompts/3",
+            "started_at": "2026-12-07T15:00:00Z",
+            "tokens": {
+              "input": 960,
+              "output": 640,
+              "unavailable_reason": null
+            },
+            "worker_version": "synthetic-2.0",
+            "scenario": {
+              "path": "model",
+              "repair_failures": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "r5/retry-invalid_json",
+      "kind": "result",
+      "expect": "PASS",
+      "patches": [
+        {
+          "path": "/result/provenance",
+          "value": {
+            "calls": [
+              {
+                "duration_ms": 4500,
+                "index": 1,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "plan"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 2,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "draft"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 3,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.7
+                },
+                "stage": "scenario",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "scenario"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 4,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "invalid_json",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "verify"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 5,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "plan"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 6,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "draft"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 7,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.7
+                },
+                "stage": "scenario",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "scenario"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 8,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "verify"
+              }
+            ],
+            "completed_at": "2026-12-07T15:00:45Z",
+            "duration_ms": 45000,
+            "fallback_reason": "primary_invalid_json",
+            "model": "qwen3.8:27b",
+            "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+            "ollama_version": "synthetic",
+            "parameters": {
+              "max_output_tokens": 2048,
+              "num_ctx": 16384,
+              "temperature": 0.3
+            },
+            "prompt_template_revision": "c2-prompts/3",
+            "started_at": "2026-12-07T15:00:00Z",
+            "tokens": {
+              "input": 960,
+              "output": 640,
+              "unavailable_reason": null
+            },
+            "worker_version": "synthetic-2.0",
+            "scenario": {
+              "path": "model",
+              "repair_failures": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "r5/retry-unavailable",
+      "kind": "result",
+      "expect": "PASS",
+      "patches": [
+        {
+          "path": "/result/provenance",
+          "value": {
+            "calls": [
+              {
+                "duration_ms": 4500,
+                "index": 1,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "plan"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 2,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "draft"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 3,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.7
+                },
+                "stage": "scenario",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "scenario"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 4,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "unavailable",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "verify"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 5,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "plan"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 6,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "draft"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 7,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.7
+                },
+                "stage": "scenario",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "scenario"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 8,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "verify"
+              }
+            ],
+            "completed_at": "2026-12-07T15:00:45Z",
+            "duration_ms": 45000,
+            "fallback_reason": "primary_unavailable",
+            "model": "qwen3.8:27b",
+            "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+            "ollama_version": "synthetic",
+            "parameters": {
+              "max_output_tokens": 2048,
+              "num_ctx": 16384,
+              "temperature": 0.3
+            },
+            "prompt_template_revision": "c2-prompts/3",
+            "started_at": "2026-12-07T15:00:00Z",
+            "tokens": {
+              "input": 960,
+              "output": 640,
+              "unavailable_reason": null
+            },
+            "worker_version": "synthetic-2.0",
+            "scenario": {
+              "path": "model",
+              "repair_failures": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "r5/missing-replay",
+      "kind": "result",
+      "expect": "INVALID_PROVENANCE",
+      "patches": [
+        {
+          "path": "/result/provenance",
+          "value": {
+            "calls": [
+              {
+                "duration_ms": 4500,
+                "index": 1,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "plan"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 2,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "draft"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 3,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.7
+                },
+                "stage": "scenario",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "scenario"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 4,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "timeout",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "verify"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 5,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "plan"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 6,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "draft"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 7,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "verify"
+              }
+            ],
+            "completed_at": "2026-12-07T15:00:45Z",
+            "duration_ms": 45000,
+            "fallback_reason": "primary_timeout",
+            "model": "qwen3.8:27b",
+            "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+            "ollama_version": "synthetic",
+            "parameters": {
+              "max_output_tokens": 2048,
+              "num_ctx": 16384,
+              "temperature": 0.3
+            },
+            "prompt_template_revision": "c2-prompts/3",
+            "started_at": "2026-12-07T15:00:00Z",
+            "tokens": {
+              "input": 840,
+              "output": 560,
+              "unavailable_reason": null
+            },
+            "worker_version": "synthetic-2.0",
+            "scenario": {
+              "path": "model",
+              "repair_failures": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "r5/draft-temperature",
+      "kind": "result",
+      "expect": "INVALID_PROVENANCE",
+      "patches": [
+        {
+          "path": "/result/provenance",
+          "value": {
+            "calls": [
+              {
+                "duration_ms": 4500,
+                "index": 1,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "plan"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 2,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.5
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "draft"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 3,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.7
+                },
+                "stage": "scenario",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "scenario"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 4,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "verify"
+              }
+            ],
+            "completed_at": "2026-12-07T15:00:45Z",
+            "duration_ms": 45000,
+            "fallback_reason": null,
+            "model": "gemma4:31b",
+            "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+            "ollama_version": "synthetic",
+            "parameters": {
+              "max_output_tokens": 2048,
+              "num_ctx": 16384,
+              "temperature": 0.3
+            },
+            "prompt_template_revision": "c2-prompts/3",
+            "started_at": "2026-12-07T15:00:00Z",
+            "tokens": {
+              "input": 480,
+              "output": 320,
+              "unavailable_reason": null
+            },
+            "worker_version": "synthetic-2.0",
+            "scenario": {
+              "path": "model",
+              "repair_failures": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "r5/wrong-digest",
+      "kind": "result",
+      "expect": "INVALID_PROVENANCE",
+      "patches": [
+        {
+          "path": "/result/provenance",
+          "value": {
+            "calls": [
+              {
+                "duration_ms": 4500,
+                "index": 1,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "plan"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 2,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "draft"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 3,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.7
+                },
+                "stage": "scenario",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "scenario"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 4,
+                "model": "gemma4:31b",
+                "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+                "outcome": "timeout",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "verify"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 5,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "plan",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "plan"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 6,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "draft",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "draft"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 7,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.7
+                },
+                "stage": "scenario",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "scenario"
+              },
+              {
+                "duration_ms": 4500,
+                "index": 8,
+                "model": "qwen3.8:27b",
+                "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+                "outcome": "ok",
+                "parameters": {
+                  "max_output_tokens": 2048,
+                  "num_ctx": 16384,
+                  "temperature": 0.3
+                },
+                "stage": "verify",
+                "tokens": {
+                  "input": 120,
+                  "output": 80,
+                  "unavailable_reason": null
+                },
+                "role": "verify"
+              }
+            ],
+            "completed_at": "2026-12-07T15:00:45Z",
+            "duration_ms": 45000,
+            "fallback_reason": "primary_timeout",
+            "model": "qwen3.8:27b",
+            "model_digest": "sha256:48ba358e9f422726bb4b406da3509be8cdce65767975c4eeae1a27ac457a2304",
+            "ollama_version": "synthetic",
+            "parameters": {
+              "max_output_tokens": 2048,
+              "num_ctx": 16384,
+              "temperature": 0.3
+            },
+            "prompt_template_revision": "c2-prompts/3",
+            "started_at": "2026-12-07T15:00:00Z",
+            "tokens": {
+              "input": 960,
+              "output": 640,
+              "unavailable_reason": null
+            },
+            "worker_version": "synthetic-2.0",
+            "scenario": {
+              "path": "model",
+              "repair_failures": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "r5/cited/0",
+      "kind": "document",
+      "expect": "PASS",
+      "patches": [
+        {
+          "path": "/result/document/what_happened/0/text",
+          "value": "an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. the guide reads “first steps for recovery” [1]"
+        },
+        {
+          "path": "/input/evidence_snapshot/sources/2/fragments/1/text",
+          "value": "an authentication check can leave a management service open. an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. the sources do not say whether every affected installation has been reached by an attacker. the supplied material describes the weakness and the recommended correction, but it does not provide an account of activity on an individual service. that distinction limits what can be concluded from the advisory alone. a statement regarding possible access should therefore remain a statement regarding capability rather than a claim regarding a particular organisation. the guide reads first steps for recovery"
+        }
+      ]
+    },
+    {
+      "id": "r5/cited/1",
+      "kind": "document",
+      "expect": "PASS",
+      "patches": [
+        {
+          "path": "/result/document/what_happened/0/text",
+          "value": "an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. the guide reads “Your service got hacked. Now what?” [1]"
+        },
+        {
+          "path": "/input/evidence_snapshot/sources/2/fragments/1/text",
+          "value": "an authentication check can leave a management service open. an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. the sources do not say whether every affected installation has been reached by an attacker. the supplied material describes the weakness and the recommended correction, but it does not provide an account of activity on an individual service. that distinction limits what can be concluded from the advisory alone. a statement regarding possible access should therefore remain a statement regarding capability rather than a claim regarding a particular organisation. the guide reads Your service got hacked. Now what?"
+        }
+      ]
+    },
+    {
+      "id": "r5/cited/2",
+      "kind": "document",
+      "expect": "UNKNOWN_NAME",
+      "patches": [
+        {
+          "path": "/result/document/what_happened/0/text",
+          "value": "an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. the guide reads “Your Northstar Labs service” [1]"
+        },
+        {
+          "path": "/input/evidence_snapshot/sources/2/fragments/1/text",
+          "value": "an authentication check can leave a management service open. an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. the sources do not say whether every affected installation has been reached by an attacker. the supplied material describes the weakness and the recommended correction, but it does not provide an account of activity on an individual service. that distinction limits what can be concluded from the advisory alone. a statement regarding possible access should therefore remain a statement regarding capability rather than a claim regarding a particular organisation. the guide reads Your Northstar Labs service"
+        }
+      ]
+    },
+    {
+      "id": "r5/cited/3",
+      "kind": "document",
+      "expect": "VERSION_IN_PROSE",
+      "patches": [
+        {
+          "path": "/result/document/what_happened/0/text",
+          "value": "an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. the guide reads “first steps for version 6.7.9” [1]"
+        },
+        {
+          "path": "/input/evidence_snapshot/sources/2/fragments/1/text",
+          "value": "an authentication check can leave a management service open. an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. the sources do not say whether every affected installation has been reached by an attacker. the supplied material describes the weakness and the recommended correction, but it does not provide an account of activity on an individual service. that distinction limits what can be concluded from the advisory alone. a statement regarding possible access should therefore remain a statement regarding capability rather than a claim regarding a particular organisation. the guide reads first steps for version 6.7.9"
+        }
+      ]
+    },
+    {
+      "id": "r5/uncited/0",
+      "kind": "document",
+      "expect": "ACTIVE_CONTENT",
+      "patches": [
+        {
+          "path": "/result/document/what_happened/0/text",
+          "value": "an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. the guide reads “first steps for recovery” [1]"
+        },
+        {
+          "path": "/input/evidence_snapshot/sources/2/fragments/1/text",
+          "value": "an authentication check can leave a management service open. an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. the sources do not say whether every affected installation has been reached by an attacker. the supplied material describes the weakness and the recommended correction, but it does not provide an account of activity on an individual service. that distinction limits what can be concluded from the advisory alone. a statement regarding possible access should therefore remain a statement regarding capability rather than a claim regarding a particular organisation. the guide reads first  steps for recovery"
+        }
+      ]
+    },
+    {
+      "id": "r5/uncited/1",
+      "kind": "document",
+      "expect": "ACTIVE_CONTENT",
+      "patches": [
+        {
+          "path": "/result/document/what_happened/0/text",
+          "value": "an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. the guide reads “Your service got hacked. Now what?” [1]"
+        },
+        {
+          "path": "/input/evidence_snapshot/sources/2/fragments/1/text",
+          "value": "an authentication check can leave a management service open. an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. the sources do not say whether every affected installation has been reached by an attacker. the supplied material describes the weakness and the recommended correction, but it does not provide an account of activity on an individual service. that distinction limits what can be concluded from the advisory alone. a statement regarding possible access should therefore remain a statement regarding capability rather than a claim regarding a particular organisation. the guide reads Your  service got hacked. Now what?"
+        }
+      ]
     }
   ]
 }
