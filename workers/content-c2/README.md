@@ -324,6 +324,28 @@ default until the owner switches.
   the same parameters for every call, so temperature stays 0.3). It is recorded once as stage / role `scenario`; once
   the primary model made it, a later primary failure ends the job retryably (no fallback: the contract accepts a
   scenario call only as the accepted model's successful call).
+* Owner review before pilot 5 (same release .4):
+  * With a version table, code writes the first `what_to_do` step: the first `UPDATE_STEPS` wording that the contract
+    citation accepts on the advisory's version passage, e.g. "Install the latest version (see the table below)". The
+    last paragraph is the bare `{{affected_table}}`. The model neither drafts nor rewrites these two paragraphs, no
+    prose names a version, and a vendor step that only says "apply the fixed release" is folded into the code step.
+  * A guide title is written as the source writes it, in double quotation marks, e.g. "Your Drupal site got hacked.
+    Now what?". Typography restores a lower-case retelling, and `STYLE_GUIDE_TITLE` is sent to repair but never blocks.
+    The capital "Your" is read by the contract scanner as a name, so it goes out as an `UNKNOWN_NAME` warning accepted
+    by the contract's warning predicate. This happens even without `soft_unknown_names`.
+  * Copying (`SOURCE_COPIED`): fact-ledger names, entity names, the product, common terms, approved terms and
+    `TECH_TERMS` keep a run going but count as no word. Copied sentences are returned as written, placeholders
+    included, so the local trim can drop them.
+  * Few facts: the mechanism grows (`StoryPlan.mechanism_words`). A second `how_attack_works` explainer is added: the
+    first explains how the attacked part normally works, the second walks through the attack step by step from the
+    frozen mechanism sentences and attack steps.
+  * A scenario that passes the contract's scenario filter, as it would be submitted, is locked: verify, repair, the
+    style checks and the local trim leave it alone. Only typography touches it: comma lists are joined with "and", and
+    a sentence ending on "and." is cut. The scenario prompt lists safe words for the forbidden action roots (open ->
+    unlocked, left unlocked).
+  * The effect phrases are the plainest of the two wordings that each `scenario-policy` pattern accepts, e.g. "take
+    over your site and adjust your site settings and see your site data". The contract accepts no other words for a
+    consequence.
 * Scenario (`what_this_means`, release c2-story-20261214.2 onward): Gemma writes its own "Imagine you..." text from
   the mapped effect phrases of `scenario-policy.json` (the consequence is its own sentence of the story, any subject
   + "could" + the phrases); the opening comes from the news (the frozen attack steps), the reader's system type from

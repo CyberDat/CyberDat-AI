@@ -2,6 +2,7 @@
 fixtures as 2.4 inputs, job checks, the story pipeline on recorded gemma answers, warnings, the worker route."""
 import copy
 import json
+import re
 import threading
 import time
 import unittest
@@ -279,7 +280,7 @@ class Editorial(unittest.TestCase):
         seen = [(u['section'], u['source_id'], tuple(sorted(u['fragment_ids'])), u['claim']) for u in plan.units.values()
                 if u['section'] not in ('what_to_do', 'unknowns')]
         self.assertEqual(len(seen), len(set(seen)))
-        steps = [tuple(u['focus']) for k, u in plan.units.items() if u['section'] == 'what_to_do' and k != 'AT']
+        steps = [tuple(u['focus']) for k, u in plan.units.items() if u['section'] == 'what_to_do' and not u.get('fixed')]
         self.assertEqual(len(steps), len(set(steps)))
 
     def test_hook_must_name_the_product(self):
@@ -350,7 +351,7 @@ class EditorialV4(unittest.TestCase):
         self.assertNotIn('U1', ex.order)
         self.assertEqual(len([f for f in state['texts'] if f.startswith('/unknowns/')]), before - 1)
         self.assertEqual(state['texts']['/unknowns/0/text'], 'text of U2')
-        self.assertEqual(state['texts']['/what_to_do/1/text'], 'text of A2')
+        self.assertEqual(state['texts']['/what_to_do/1/text'], 'text of A1')   # /0 is the update step code writes
 
     def test_3_retell_do_not_copy_and_no_dangling_references(self):
         field = '/what_happened/0/text'
@@ -444,15 +445,16 @@ class ReleaseV3(unittest.TestCase):
 
     def test_3_every_step_is_its_own_paragraph_with_its_details(self):
         steps = [self.d.units[k] for k in self.d.order if self.d.units[k]['section'] == 'what_to_do']
-        focus = [' '.join(u['focus']) for u in steps]
+        focus = [' '.join(u['focus'] or []) for u in steps]
         self.assertTrue(any('update.php' in f for f in focus))
         self.assertTrue(any('logs' in f for f in focus))
         self.assertTrue(any('email address' in f and 'password' in f for f in focus))
         self.assertTrue(any('hacked' in f for f in focus))
-        # the releases are told once: with the version table, last (no separate "install the latest version" step)
-        self.assertEqual([u['placeholders'] for u in steps if u['placeholders']], [['fixed_versions', 'affected_table']])
-        self.assertEqual(steps[-1]['key'], 'AT')
-        self.assertEqual(len([u for u in steps if 'Install the latest version' in ' '.join(u['focus'])]), 1)
+        # pilot 5: the releases are told once - code writes the update step first and the bare table last
+        self.assertEqual([u['placeholders'] for u in steps if u['placeholders']], [['affected_table']])
+        self.assertEqual((steps[0]['key'], steps[0]['fixed']), ('AV', 'Install the latest version (see the table below).'))
+        self.assertEqual((steps[-1]['key'], steps[-1]['fixed']), ('AT', '{{affected_table}}'))
+        self.assertEqual([u for u in steps if 'Install the latest version' in ' '.join(u['focus'] or [])], [])
         a = next(k for k in self.d.order if 'update.php' in ' '.join(self.d.units[k]['focus'] or []))
         field = next(f for f, _k, u in self.d.slots() if u == a)
         from c2worker.story import vague_action
@@ -466,7 +468,7 @@ class ReleaseV3(unittest.TestCase):
         _p, _o, (doc, _prov, _d) = run()
         doc = copy.deepcopy(doc)
         for p in doc['what_to_do']:
-            p['text'] = p['text'].replace('{{fixed_versions}}', 'the fixed release').replace(': {{affected_table}}', '.')
+            p['text'] = p['text'].replace('{{fixed_versions}}', 'the fixed release').replace('{{affected_table}}', 'the table')
         self.assertIn('FIX_VERSIONS_MISSING', [c for _f, c in check(self.x, doc)])
 
     def test_4_scenario_starts_from_the_news(self):
@@ -492,7 +494,7 @@ class ReleaseV3(unittest.TestCase):
         msgs, fields = sv.fix_messages(self.x, texts, [], 'verify')
         self.assertIn('READ FOR SENSE', msgs[1]['content'])
         self.assertIn('previous advisory are both being protected', msgs[1]['content'])
-        self.assertEqual(set(fields), set(texts))                               # any field may come back
+        self.assertEqual(set(fields), set(texts) - set(self.x.fixed_texts()))   # any field may come back, except code's
         msgs, fields = sv.fix_messages(self.x, texts, [('/hook', 'STYLE_HEADLINE')], 'repair')
         self.assertNotIn('READ FOR SENSE', msgs[1]['content'])
         self.assertEqual(fields, ['/hook'])
@@ -580,6 +582,8 @@ class ReleaseV4(unittest.TestCase):
 
     def test_scenario_example_passes_the_filter(self):
         self.assertEqual(C.ref.scenario_text('site_takeover', ['control_site'], sv.SCENARIO_EXAMPLE, False), 'PASS')
+        self.assertEqual(sv.scenario_code(StoryPlan(copy.deepcopy(INPUTS['drupal']), C), 'site_takeover', ['control_site'],
+                                          sv.SCENARIO_EXAMPLE), 'PASS')     # atoms too: no number word ('at first')
         for bad in ('lies', 'fake news', 'browser', 'already'):
             self.assertNotIn(bad, sv.SCENARIO_EXAMPLE)
         self.assertEqual(len(__import__('re').findall(r'\bYou check\b', sv.SCENARIO_EXAMPLE)), 1)
@@ -633,6 +637,124 @@ class Warnings(unittest.TestCase):
             self.assertIn(w['level'], ('warn', 'known'))
         doc['fact_bindings'] = fact_bindings(plan, doc, warnings)
         self.assertEqual(check(plan, doc, warnings), [])
+
+
+class Pilot5(unittest.TestCase):
+    """Owner review before pilot 5: the update step and the version table by code, the guide title as the source
+    writes it, names and technical terms are not copying, thin stories explain the mechanism, a scenario the contract
+    filter passes is never rewritten."""
+
+    def setUp(self):
+        self.d = StoryPlan(copy.deepcopy(INPUTS['drupal']), C)
+        self.x = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
+
+    def _doc(self, plan, field, text):
+        doc = {'hook': '', 'what_this_means': {'text': ''}}
+        for sec in C.sections:
+            if sec not in ('hook', 'what_this_means'):
+                doc[sec] = []
+        doc['what_to_do'] = [{'kind': 'fact', 'text': 'x'}] * int(field.split('/')[2]) + [{'kind': 'fact', 'text': text}]
+        return doc
+
+    def test_1_update_step_first_table_last_by_code(self):
+        for plan, step in ((self.d, 'Install the latest version (see the table below).'),
+                           (self.x, 'Apply the fixed release (see the table below).')):
+            wtd = [f for f, _k, _u in plan.slots() if f.startswith('/what_to_do/')]
+            fixed = plan.fixed_texts()
+            self.assertEqual((fixed[wtd[0]], fixed[wtd[-1]]), (step, '{{affected_table}}'))
+            av = plan.units['AV']
+            src = plan.by_id[av['source_id']]
+            frs = [f['text'] for f in src['fragments'] if f['id'] in av['fragment_ids']]
+            self.assertEqual(C.citation(step, frs, 'fix', src['role']), 'PASS')     # the contract support filter
+            self.assertNotIn(wtd[0], sv.draft_schema(plan)['properties']['texts']['properties'])
+            self.assertNotIn(wtd[-1], sv.draft_schema(plan)['properties']['texts']['properties'])
+            self.assertIn('Code writes the first what_to_do step', sv.draft_messages(plan, {})[1]['content'])
+        # the vendor step "Apply the fixed release for the installed channel" is that update step: told once
+        self.assertFalse(any('Apply the fixed release' in ' '.join(u['focus'] or []) for u in self.x.units.values()
+                             if u['section'] == 'what_to_do'))
+        # verify and repair never change them
+        fixed = self.x.fixed_texts()
+        f0 = next(iter(fixed))
+        state = {'texts': dict(fixed), 'fixed': fixed}
+        StoryPipeline._apply(object(), state, {f0: 'Install version one point two.'})
+        self.assertEqual(state['texts'][f0], fixed[f0])
+        _msgs, fields = sv.fix_messages(self.x, dict(fixed), [(f0, 'CITATION_UNSUPPORTED')], 'repair')
+        self.assertEqual(fields, [])
+
+    def test_2_guide_title_as_the_source_writes_it(self):
+        key = next(k for k in self.d.order if sv.guide_titles(self.d, k))
+        self.assertEqual(sv.guide_titles(self.d, key), ['Your Drupal site got hacked. Now what?'])
+        field = next(f for f, _k, u in self.d.slots() if u == key)
+        self.assertIn('"Your Drupal site got hacked. Now what?"', sv._unit_view(self.d, key)['quote_title_exactly'])
+        self.assertEqual(sv.guide_title(self.d, field, 'If your site was compromised, review the guide your drupal site '
+                                                        'got hacked now what.'),
+                         'If your site was compromised, review the guide "Your Drupal site got hacked. Now what?"')
+        self.assertTrue(sv.missing_title(self.d, field, "Review the project's guide for hacked sites."))
+        text = 'If your site was compromised, review the guide "Your Drupal site got hacked. Now what?" [1]'
+        self.assertFalse(sv.missing_title(self.d, field, text))
+        # "Your" inside the quotation is a capital the contract scanner reads as a name: an UNKNOWN_NAME warning the
+        # contract's own warning predicate accepts; "Drupal" stays a bound name fact
+        warnings = sv.title_warnings(self.d, self._doc(self.d, field, text))
+        self.assertEqual(warnings, [{'field': field, 'word': 'Your', 'rule': 'UNKNOWN_NAME', 'level': 'warn'}])
+        with self.assertRaises(C.atoms.Rejected):
+            C.atoms.text_check(text, sv.scan_ledger(self.d))
+        self.assertTrue(C.atoms.text_check(sv._masked(text, warnings, field), sv.scan_ledger(self.d)))
+        # the quotation never splits a sentence (copy check, local trim)
+        self.assertEqual(len(sv.sentence_spans(text)), 1)
+
+    def test_3_names_and_terms_are_not_copying(self):
+        xen = StoryPlan(copy.deepcopy(INPUTS['xen']), C)
+        src = 'An adversary can bypass authentication and perform actions with administrator privilege in Xen Orchestra.'
+        mine = 'An adversary can bypass authentication and perform actions with administrator privilege in {{cve}}.'
+        self.assertGreaterEqual(sv._run(mine, src), sv.COPY_RUN)                # counted word by word
+        self.assertLess(sv._run(mine, src, xen), sv.COPY_RUN)                   # terms do not count
+        plain = 'the attacker sends one request and then the program simply trusts it'
+        self.assertEqual(sv._run(plain, plain, xen), sv._run(plain, plain))    # ordinary words still count
+        # the copied sentence comes back as written (placeholders kept), so the local trim can drop it
+        field = next(f for f, _k, u in xen.slots() if u and xen.units[u]['section'] == 'what_happened')
+        key = {f: u for f, _k, u in xen.slots()}[field]
+        copied = re.sub(r'\s+', ' ', xen.units[key]['text']).split('. ')[0].rstrip('.') + ' in {{cve}}.'
+        if sv._run(copied, xen.units[key]['text'], xen) >= sv.COPY_RUN:
+            self.assertEqual(sv.copied_sentences(xen, field, copied + ' The developers fixed it.'), [copied])
+
+    def test_4_few_facts_explain_the_mechanism(self):
+        self.assertEqual(self.d.explainers['how_attack_works'], 1)
+        self.assertEqual(self.x.explainers['how_attack_works'], 2)
+        self.assertGreater(self.x.mechanism_words(), self.d.mechanism_words())
+        self.assertGreaterEqual(self.x.steps_words(), 60)
+        content = sv.draft_messages(self.x, {})[1]['content']
+        self.assertIn('explain_these_facts', content)
+        self.assertIn('walk the reader through the attack in order', content)
+        self.assertIn('how the attacked part works when nothing is wrong', content)
+
+    def test_5_a_passing_scenario_is_never_rewritten(self):
+        pipe = StoryPipeline(None, None, C, 'v', 'o')
+        text = SCENARIO_V5 = (
+            'Imagine you manage a website and a stranger finds this unlocked door. Nobody hands them a password; the '
+            'weakness in the software is enough to let them in. An attacker who gets this far could take over your site '
+            'and adjust your site settings and see your site data. To your visitors, everything would look normal for '
+            'a while, as the stranger quietly acts as the owner behind the scenes and adds accounts that you never '
+            'created. You check the list of administrator accounts and find a name that you do not recognize. That is '
+            'the moment when a routine update stops feeling optional and turns into the most important job of the week.')
+        state = {'plan': {'attack_type': 'site_takeover', 'consequence_ids': ['control_site']}, 'texts': {},
+                 'scenario_path': 'model'}
+        pipe._apply(state, {SCENARIO_FIELD: SCENARIO_V5})
+        self.assertTrue(pipe.scenario_passes(self.d, state))
+        state['scenario_locked'] = True
+        pipe._apply(state, {SCENARIO_FIELD: 'Imagine something else.'})
+        self.assertEqual(state['model_scenario'], text)
+        _m, fields = sv.fix_messages(self.d, {SCENARIO_FIELD: text, '/hook': 'x'}, [], 'verify', None, True)
+        self.assertNotIn(SCENARIO_FIELD, fields)
+        # the contract's own wording only, the plainest alternative of each effect pattern
+        for at, ids in C.consequences['types'].items():
+            for i in ids:
+                self.assertEqual(sv.found_effects(self.d, at, 'An attacker could %s.' % EFFECT_PHRASES[i]), [i], i)
+        roots = sv.scenario_policy(C)['action_roots']
+        for _verb, words in sv.SAFE_SWAPS:
+            self.assertIsNone(re.search(roots, words), words)
+        state['scenario_locked'] = False
+        pipe._apply(state, {SCENARIO_FIELD: 'Imagine it. An attacker could reach restricted features and.'})
+        self.assertTrue(state['model_scenario'].endswith('reach restricted features.'))
 
 
 class Wire(unittest.TestCase):
