@@ -346,6 +346,15 @@ default until the owner switches.
   * The effect phrases are the plainest of the two wordings that each `scenario-policy` pattern accepts, e.g. "take
     over your site and adjust your site settings and see your site data". The contract accepts no other words for a
     consequence.
+* Last polish before pilot 5 (prompts and typography only, no new checks):
+  * The headline is short: the product plus the core of the news, at most 80 characters, e.g. "Xen Orchestra
+    authentication bypass gives admin privilege". It must not copy the source sentence. The contract citation still
+    needs half of its words from one source sentence, so the owner's freer wording ("... hands attackers admin
+    control") fails on the real Xen advisory.
+  * Fact paragraphs do not name the CVE id as the place of the flaw: typography rewrites "in {{cve}}" to
+    "in Xen Orchestra ({{cve}})", but only when the contract citation still passes (`cve_location`).
+  * The cover hook names the system as the thing taken over (site, server, hosts), never its users.
+  * "nightmare" is no longer melodrama. Explicit excess (dread, horror, panic, a sinking heart, a cold sweat) still is.
 * Scenario (`what_this_means`, release c2-story-20261214.2 onward): Gemma writes its own "Imagine you..." text from
   the mapped effect phrases of `scenario-policy.json` (the consequence is its own sentence of the story, any subject
   + "could" + the phrases); the opening comes from the news (the frozen attack steps), the reader's system type from

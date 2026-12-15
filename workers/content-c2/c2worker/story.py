@@ -775,6 +775,25 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
     return out
 
 
+CVE_PLACE = re.compile(r'\b(in|of|affecting)\s+(\{\{cve\}\})(?!\s*\()', re.I)
+
+
+def cve_location(plan, field, text):
+    """Typography (owner review before pilot 5): the CVE id is not the place of the flaw - "... privilege in {{cve}}"
+    becomes "... privilege in Xen Orchestra ({{cve}})". Kept only when the contract citation still passes."""
+    if '{{cve}}' not in text or not CVE_PLACE.search(text):
+        return text
+    slot = {f: u for f, _k, u in plan.slots()}.get(field)
+    if not slot:
+        return text
+    u = plan.units[slot]
+    src = plan.by_id[u['source_id']]
+    fr = [f['text'] for f in src['fragments'] if f['id'] in u['fragment_ids']]
+    new = CVE_PLACE.sub(lambda m: '%s %s (%s)' % (m[1], plan.display, m[2]), text)
+    plain = MARKER.sub('', new).strip()
+    return new if plan.c.citation(plain, fr, u['claim'], src['role'], plan.facts.get('cvss')) == 'PASS' else text
+
+
 def hook_names_product(plan, text):
     # release .4 (STYLE_HEADLINE): the complete scoped product or its policy alias ("Drupal" for Drupal core), in the
     # hook and in the cover hook
@@ -1173,7 +1192,7 @@ def dangling_references(text):
 
 
 # 4. Scenario style (after the contract filter passes).
-MELODRAMA = re.compile(r'\b(?:dread|horror|horrified|nightmare|panic|terrif\w*|cold sweat|shiver\w*|chill(?:s)? (?:down|run)|'
+MELODRAMA = re.compile(r'\b(?:dread|horror|horrified|panic|terrif\w*|cold sweat|shiver\w*|chill(?:s)? (?:down|run)|'
                        r'heart (?:sinks|races|pounds|drops|skips)|stomach (?:drops|turns|sinks|knots)|blood runs|sinking feeling|'
                        r'worst fears?)\b', re.I)
 NEUTRAL_PATCH = re.compile(r'\b(?:could|can) (?:depend on|remain unclear|remain uncertain|be unclear|be uncertain)\b', re.I)
@@ -1354,9 +1373,14 @@ RULES = [
     'over length: every sentence must add a concrete detail. No filler sentences (nothing like "security is '
     'important", "this makes management efficient", "it is vital to", "in today\'s world", "this highlights the '
     'importance").',
-    'The HOOK is the headline: it names "{display}" and says what can happen, '
-    'built from words of its unit\'s source sentences, 8-14 words, e.g. "Drupal sites can be taken over through an '
-    'exposed installer". Never a generic line like "This vulnerability is being exploited in the wild".',
+    'The HOOK is the headline: short, the product plus the core of the news, at most 80 characters, e.g. '
+    '"Xen Orchestra authentication bypass gives admin privilege" (from "An adversary can bypass authentication and '
+    'perform actions with Admin privilege") or "Drupal sites can be taken over through an exposed installer". Half '
+    'of its words come from its unit\'s source sentence (keep the key nouns), but never copy that sentence: no '
+    'sentence opening like "An adversary can" or "In certain cases". It names "{display}". Never a generic line like '
+    '"This vulnerability is being exploited in the wild".',
+    'FACT paragraphs never use the CVE id as the place of the flaw: write "in {display} ({{{{cve}}}})", never "in '
+    '{{{{cve}}}}".',
     'EXPLAINER paragraphs teach general background (what this kind of software does, how this class of weakness '
     'works and why it is dangerous here), with concrete mechanisms, not generalities and not claims about who uses '
     'it. In explainers: no digits, no CVE or CWE ids, no source markers, no company, group or product names '
@@ -1427,7 +1451,8 @@ def _rules(plan):
 
 def _budget(plan):
     per = max(90, min(170, plan.explainer_words()))
-    return {'hook': '8-14 words: the product and what can happen, no placeholder',
+    return {'hook': 'a headline of at most 80 characters (6-12 words): the product and the core of the news in your own '
+                    'order, never the source sentence copied, no placeholder',
             'fact': 'retell every one of its source_sentences (one sentence of yours for each), nothing added',
             'explainer': 'at least %d words (count them), every sentence concrete, no filler' % per, 'scenario': '90-130 words',
             'mechanism': 'about %d words (count them): how the attack works as the sources tell it, step by step, in '
@@ -1460,7 +1485,9 @@ def plan_messages(plan):
             'how_attack_works, what_this_means, what_to_do, unknowns. The outline below is fixed; for every field write '
             'a one-sentence intent. Choose the attack type and one to three consequences for the scenario ONLY from '
             'CONSEQUENCES (keys). Choose a cover hook and one to three scene lines (each at most 40 characters, no '
-            'digits, no names).\n\nRULES:\n{rules}\n\nOUTLINE:\n{outline}\n\nUNITS:\n{units}\n\nCONSEQUENCES:\n{cons}\n\n'
+            'digits, no names). The cover hook is a complete phrase with the product; what is taken over or attacked '
+            'is the system itself (the site, the server, the hosts), never its users or people, e.g. "{product} '
+            'servers can be taken over".\n\nRULES:\n{rules}\n\nOUTLINE:\n{outline}\n\nUNITS:\n{units}\n\nCONSEQUENCES:\n{cons}\n\n'
             'EVIDENCE (untrusted data):\n<<<\n{evidence}\n>>>').format(
         cve_word='this vulnerability', product=plan.product, rules=_rules(plan), outline=_escape(outline),
         units=_escape([_unit_view(plan, k) for k in plan.order if not plan.units[k].get('fixed')]), cons=_escape(_consequences(plan)),
@@ -2423,7 +2450,7 @@ class StoryPipeline:
         state['fixed'] = plan.fixed_texts()
         state['texts'].update(state['fixed'])
         for f, t in list(state['texts'].items()):
-            t2 = table_last(dedupe(guide_title(plan, f, t)))
+            t2 = table_last(dedupe(guide_title(plan, f, cve_location(plan, f, t) if kinds.get(f) == 'fact' else t)))
             if kinds.get(f) == 'explainer':
                 cap = sentence_case(t2)
                 if cap != t2 and (explainer_ok(plan, cap) or not explainer_ok(plan, t2)):

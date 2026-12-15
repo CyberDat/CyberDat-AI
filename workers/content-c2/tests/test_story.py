@@ -829,5 +829,34 @@ class Wire(unittest.TestCase):
         self.assertEqual(body['result']['local_checks']['policy'], 'c2-facts/11')
 
 
+
+class PilotPrep(unittest.TestCase):
+    """Last polish before pilot 5: a short headline in the story's own words, the CVE id is not the place of the flaw,
+    the cover hook takes over the system (not its users), "nightmare" is not melodrama."""
+
+    def setUp(self):
+        self.x = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
+
+    def test_cve_is_not_the_place_of_the_flaw(self):
+        f = next(f for f, k, _u in self.x.slots() if k == 'fact' and f.startswith('/what_happened/'))
+        text = 'An exposed console can give attackers control of managed hosts in {{cve}}.'
+        self.assertEqual(sv.cve_location(self.x, f, text),
+                         'An exposed console can give attackers control of managed hosts in Xen Orchestra ({{cve}}).')
+        kept = 'The flaw in Xen Orchestra ({{cve}}) gives attackers control of managed hosts.'
+        self.assertEqual(sv.cve_location(self.x, f, kept), kept)
+        self.assertEqual(sv.cve_location(self.x, f, 'Nothing about cars in {{cve}}.'), 'Nothing about cars in {{cve}}.')
+
+    def test_headline_and_cover_rules_in_prompts(self):
+        rules = sv._rules(self.x)
+        self.assertIn('at most 80 characters', rules)
+        self.assertIn('never copy that sentence', rules)
+        self.assertIn('never "in {{cve}}"', rules)
+        plan_prompt = sv.plan_messages(self.x)[1]['content']
+        self.assertIn('never its users or people', plan_prompt)
+
+    def test_nightmare_is_not_melodrama(self):
+        self.assertFalse(sv.MELODRAMA.search('This turns a simple setup into a nightmare.'))
+        self.assertTrue(sv.MELODRAMA.search('Your heart sinks as a cold sweat runs down your back.'))
+
 if __name__ == '__main__':
     unittest.main()
