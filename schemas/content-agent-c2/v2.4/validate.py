@@ -38,3 +38,18 @@ spec=importlib.util.spec_from_file_location('derivation_reference',N/'derivation
 new=json.loads((N/'examples.derivation-cases.json').read_text())['cases']
 for c in new:assert getattr(d,c['kind'])(**c['args'])==c['expect'],c['id']
 print(json.dumps({'derivation_vectors':len(new),'status':'PASS'}))
+
+import story_parity
+replays=0
+for name,res,expected in story_parity.cases():
+ valid('complete.schema.json#/$defs/request',dict(cycle['complete'],result=res))
+ try:
+  reference.provenance(res['provenance'],f['input']['generation'])
+  actual=reference.validate_document(res,f['input'])
+ except ValueError as e:actual=str(e)
+ assert actual==expected,(name,actual,expected)
+ replays+=1
+print(json.dumps({'complete_replays':replays,'status':'PASS'}))
+for route in ('complete','heartbeat'):
+ assert cycle[route]['identity']['input_sha256']==cycle['hashes']['input_sha256']
+assert cycle['complete_response']['result_sha256']==cycle['hashes']['result_sha256']

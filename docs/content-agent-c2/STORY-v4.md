@@ -1,4 +1,6 @@
-# Story release c2-story-20261214.5
+# Story release c2-story-20261215.6
+
+[Release .6](CONTRACT-RELEASE-20261215.6.md) governs ordinary entity locations and claim evidence.
 
 [Release .5](CONTRACT-RELEASE-20261214.5.md) supersedes .4 on scenario calls, retries, consequence wording and cited guide names.
 

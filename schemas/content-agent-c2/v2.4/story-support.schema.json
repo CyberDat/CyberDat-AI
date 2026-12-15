@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "properties": {
     "policy_release": {
-      "const": "c2-story-20261214.5"
+      "const": "c2-story-20261215.6"
     },
     "product": {
       "type": "string",
