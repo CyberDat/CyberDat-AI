@@ -1,5 +1,5 @@
 {
-  "release": "c2-story-20261214.4",
+  "release": "c2-story-20261214.5",
   "cases": [
     {
       "id": "prose/fact/0",
@@ -5288,6 +5288,876 @@
         ]
       },
       "expect": "PASS"
+    },
+    {
+      "id": "r5/control_site/0",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could rewrite its pages. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "control_site"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/control_site/1",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could edit the pages on your site. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "control_site"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/control_site/2",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could alter your site pages. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "control_site"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/control_site/3",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could replace the website content. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "control_site"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/control_site/4",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could change the site content. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "control_site"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/control_site/extra",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could rewrite its pages and sell customer records. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "control_site"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "r5/change_site_settings/0",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could adjust its configuration. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "change_site_settings"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/change_site_settings/1",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could alter the website settings. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "change_site_settings"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/change_site_settings/2",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could edit your site configuration. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "change_site_settings"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/change_site_settings/3",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could modify how the site is configured. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "change_site_settings"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/change_site_settings/extra",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could adjust its configuration and sell customer records. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "change_site_settings"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "r5/read_site_data/0",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could look through its data. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "read_site_data"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/read_site_data/1",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could browse the data on your website. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "read_site_data"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/read_site_data/2",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could inspect your website data. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "read_site_data"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/read_site_data/3",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could read the information stored on the site. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "read_site_data"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/read_site_data/extra",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could look through its data and sell customer records. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "read_site_data"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "r5/access_protected_functions/0",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could reach the protected area. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "auth_bypass",
+        "consequence_ids": [
+          "access_protected_functions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/access_protected_functions/1",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could open restricted parts of the console. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "auth_bypass",
+        "consequence_ids": [
+          "access_protected_functions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/access_protected_functions/2",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could access the gated controls. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "auth_bypass",
+        "consequence_ids": [
+          "access_protected_functions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/access_protected_functions/3",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could use features behind the login. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "auth_bypass",
+        "consequence_ids": [
+          "access_protected_functions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/access_protected_functions/extra",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could reach the protected area and sell customer records. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "auth_bypass",
+        "consequence_ids": [
+          "access_protected_functions"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "r5/use_existing_privileges/0",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could use the existing service privileges. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "auth_bypass",
+        "consequence_ids": [
+          "use_existing_privileges"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/use_existing_privileges/1",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could exercise its normal permissions. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "auth_bypass",
+        "consequence_ids": [
+          "use_existing_privileges"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/use_existing_privileges/2",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could work with the privileges the service already has. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "auth_bypass",
+        "consequence_ids": [
+          "use_existing_privileges"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/use_existing_privileges/extra",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could use the existing service privileges and sell customer records. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "auth_bypass",
+        "consequence_ids": [
+          "use_existing_privileges"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "r5/run_code/0",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could run code in that service. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "rce",
+        "consequence_ids": [
+          "run_code"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/run_code/1",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could execute their code inside the service. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "rce",
+        "consequence_ids": [
+          "run_code"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/run_code/2",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could start code under the affected service. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "rce",
+        "consequence_ids": [
+          "run_code"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/run_code/extra",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could run code in that service and sell customer records. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "rce",
+        "consequence_ids": [
+          "run_code"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "r5/use_service_permissions/0",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could use the permissions of that service. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "rce",
+        "consequence_ids": [
+          "use_service_permissions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/use_service_permissions/1",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could exercise the rights held by the service. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "rce",
+        "consequence_ids": [
+          "use_service_permissions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/use_service_permissions/2",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could inherit the affected service permissions. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "rce",
+        "consequence_ids": [
+          "use_service_permissions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/use_service_permissions/extra",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could use the permissions of that service and sell customer records. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "rce",
+        "consequence_ids": [
+          "use_service_permissions"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "r5/read_exposed_data/0",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could look through the exposed records. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "data_exposure",
+        "consequence_ids": [
+          "read_exposed_data"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/read_exposed_data/1",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could inspect information the service exposes. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "data_exposure",
+        "consequence_ids": [
+          "read_exposed_data"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/read_exposed_data/2",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could browse the exposed information. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "data_exposure",
+        "consequence_ids": [
+          "read_exposed_data"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/read_exposed_data/3",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could read data revealed by the service. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "data_exposure",
+        "consequence_ids": [
+          "read_exposed_data"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/read_exposed_data/extra",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could look through the exposed records and sell customer records. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "data_exposure",
+        "consequence_ids": [
+          "read_exposed_data"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "r5/gain_permissions/0",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could obtain more permissions. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "privilege_escalation",
+        "consequence_ids": [
+          "gain_permissions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/gain_permissions/1",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could gain extra privileges. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "privilege_escalation",
+        "consequence_ids": [
+          "gain_permissions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/gain_permissions/2",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could acquire rights beyond the original account. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "privilege_escalation",
+        "consequence_ids": [
+          "gain_permissions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/gain_permissions/extra",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could obtain more permissions and sell customer records. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "privilege_escalation",
+        "consequence_ids": [
+          "gain_permissions"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "r5/use_higher_privileges/0",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could access functions reserved for privileged users. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "privilege_escalation",
+        "consequence_ids": [
+          "use_higher_privileges"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/use_higher_privileges/1",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could reach higher privilege controls. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "privilege_escalation",
+        "consequence_ids": [
+          "use_higher_privileges"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/use_higher_privileges/2",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could use features limited to a privileged account. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "privilege_escalation",
+        "consequence_ids": [
+          "use_higher_privileges"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/use_higher_privileges/extra",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could access functions reserved for privileged users and sell customer records. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "privilege_escalation",
+        "consequence_ids": [
+          "use_higher_privileges"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "r5/disrupt_service/0",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could interrupt the running service. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "dos",
+        "consequence_ids": [
+          "disrupt_service"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/disrupt_service/1",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could halt normal service operation. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "dos",
+        "consequence_ids": [
+          "disrupt_service"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/disrupt_service/2",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could stop the operation of the service. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "dos",
+        "consequence_ids": [
+          "disrupt_service"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/disrupt_service/extra",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could interrupt the running service and sell customer records. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "dos",
+        "consequence_ids": [
+          "disrupt_service"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "r5/deny_access/0",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could block access for service users. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "dos",
+        "consequence_ids": [
+          "deny_access"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/deny_access/1",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could prevent normal user access to the service. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "dos",
+        "consequence_ids": [
+          "deny_access"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/deny_access/2",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could deny users from accessing the service. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "dos",
+        "consequence_ids": [
+          "deny_access"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/deny_access/extra",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could block access for service users and sell customer records. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "dos",
+        "consequence_ids": [
+          "deny_access"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "r5/run_browser_script/0",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could run a script in the browser session. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "client_script_execution",
+        "consequence_ids": [
+          "run_browser_script"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/run_browser_script/1",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could execute script code in the affected browser. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "client_script_execution",
+        "consequence_ids": [
+          "run_browser_script"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/run_browser_script/2",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could launch a script in that browser session. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "client_script_execution",
+        "consequence_ids": [
+          "run_browser_script"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/run_browser_script/extra",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could run a script in the browser session and sell customer records. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "client_script_execution",
+        "consequence_ids": [
+          "run_browser_script"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "r5/use_browser_permissions/0",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could exercise the rights of the browser session. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "client_script_execution",
+        "consequence_ids": [
+          "use_browser_permissions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/use_browser_permissions/1",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could use permissions granted to that browser session. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "client_script_execution",
+        "consequence_ids": [
+          "use_browser_permissions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/use_browser_permissions/2",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could inherit the current browser session permissions. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "client_script_execution",
+        "consequence_ids": [
+          "use_browser_permissions"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/use_browser_permissions/extra",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could exercise the rights of the browser session and sell customer records. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "client_script_execution",
+        "consequence_ids": [
+          "use_browser_permissions"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "r5/exposed-data",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could look through its data. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "data_exposure",
+        "consequence_ids": [
+          "read_exposed_data"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/open-action",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could rewrite its pages and open new accounts. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "control_site"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "r5/wrong-type",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could rewrite its pages. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "rce",
+        "consequence_ids": [
+          "run_code"
+        ]
+      },
+      "expect": "SCENARIO_CONSEQUENCE_DENIED"
+    },
+    {
+      "id": "r5/neutral/0",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could rewrite its pages. In this example, the installer was left wide open. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "control_site"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/neutral/1",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could rewrite its pages. In this example, the installer is still open. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "control_site"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r5/neutral/2",
+      "kind": "scenario",
+      "args": {
+        "text": "Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could rewrite its pages. In this example, this is an open question. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+        "attack_type": "site_takeover",
+        "consequence_ids": [
+          "control_site"
+        ]
+      },
+      "expect": "PASS"
+    },
+    {
+      "kind": "quote",
+      "id": "r5/quote/0/True",
+      "text": "the guide “Your Drupal site got hacked. Now what?” [1]",
+      "proof": [
+        "Your Drupal site got hacked. Now what?"
+      ],
+      "expect": "the guide       Drupal site got hacked. Now what?  [1]"
+    },
+    {
+      "kind": "quote",
+      "id": "r5/quote/0/False",
+      "text": "the guide “Your Drupal site got hacked. Now what?” [1]",
+      "proof": [
+        "Your Drupal site got hacked. Now wha"
+      ],
+      "expect": "the guide “Your Drupal site got hacked. Now what?” [1]"
+    },
+    {
+      "kind": "quote",
+      "id": "r5/quote/1/True",
+      "text": "the guide “first steps for recovery” [1]",
+      "proof": [
+        "first steps for recovery"
+      ],
+      "expect": "the guide        steps for recovery  [1]"
+    },
+    {
+      "kind": "quote",
+      "id": "r5/quote/1/False",
+      "text": "the guide “first steps for recovery” [1]",
+      "proof": [
+        "first steps for recove"
+      ],
+      "expect": "the guide “first steps for recovery” [1]"
+    },
+    {
+      "kind": "quote",
+      "id": "r5/quote/2/True",
+      "text": "the guide “First response guide” [1]",
+      "proof": [
+        "First response guide"
+      ],
+      "expect": "the guide        response guide  [1]"
+    },
+    {
+      "kind": "quote",
+      "id": "r5/quote/2/False",
+      "text": "the guide “First response guide” [1]",
+      "proof": [
+        "First response gui"
+      ],
+      "expect": "the guide “First response guide” [1]"
     }
   ]
 }

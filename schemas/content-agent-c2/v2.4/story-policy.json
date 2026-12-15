@@ -1,8 +1,8 @@
 {
-  "release": "c2-story-20261214.4",
+  "release": "c2-story-20261214.5",
   "protocol": "2.4",
   "document": "cyberdat-content-document/5",
-  "facts": "c2-facts/11",
+  "facts": "c2-facts/12",
   "context": "c2-context/2",
   "sections": [
     "what_it_is",
