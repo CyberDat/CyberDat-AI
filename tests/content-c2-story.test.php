@@ -5,6 +5,7 @@ $p=__DIR__.'/../wp-content/plugins/cyberdat-content/includes/c2/';foreach(['erro
 $schema=CDCA_C2_Schema::story();$facts=new CDCA_C2_Facts($schema->caps());$vectors=json_decode(stream_get_contents(STDIN),false,128,JSON_THROW_ON_ERROR);$out=[];
 foreach($vectors as $v){$actual='PASS';$field=null;try{$a=(array)($v->args??new stdClass());
  switch($v->kind){
+  case 'quote':$actual=CDCA_C2_Story::maskQuoteLeads($v->text,$v->text,$v->proof);break;
   case 'exploitation':$actual=CDCA_C2_Story::confirmedExploitation($v->args->sources)?'CONFIRMED':'UNCONFIRMED';break;
   case 'source_url':CDCA_C2_Story_HTTP::matchEntry($a['url'],$a['approved_entries']);break;
   case 'prose':$actual=CDCA_C2_Story::prose(...$a);break;

@@ -1,6 +1,6 @@
 {
-  "release": "c2-story-20261214.4",
-  "contract_commit": "cb70e76d4e7d6f144107bf59b5b2d430a3c1c590",
+  "release": "c2-story-20261214.5",
+  "contract_commit": "d331fae8ca4ac31bfa9b23fe4b5f6858027df18a",
   "files": [
     {
       "path": "admission.schema.json",
@@ -28,7 +28,7 @@
     },
     {
       "path": "claim.schema.json",
-      "sha256": "c0def939139117c18adf3b2184cdd94dbd6d07dc661bb6ed519f55140e20022a"
+      "sha256": "0bf9dd0a60f121c3a4c24be91ebfc62f9ca9e3ec7d047ea0f95e6604a7e179e8"
     },
     {
       "path": "common.schema.json",
@@ -36,7 +36,7 @@
     },
     {
       "path": "complete.schema.json",
-      "sha256": "e1eedc915a07a359e5d2dfca6ccdda90cbc0f78414cd581eaabab86e6f23b922"
+      "sha256": "2c8e2e4824ae35d1f1a082b46ac2ac19beedccec2615c36e085878799995e47b"
     },
     {
       "path": "context.schema.json",
@@ -100,15 +100,15 @@
     },
     {
       "path": "result.schema.json",
-      "sha256": "fcd9e23a13e827803328e9cd3d3006eb3802e09408e78fd83e94a141ac7f188d"
+      "sha256": "54530e53fb14cdf1a56571d585f0f65d6a8613d9599775d4921e98eda773e53c"
     },
     {
       "path": "scenario-policy.json",
-      "sha256": "14039480b04fad1694cb280347fae30ae127613492584a7f69bdd3f415ccab04"
+      "sha256": "495bdc326b0245ef9a4b327c89a29ffd1275d6b82cbb0340c3190de229c21990"
     },
     {
       "path": "snapshot.schema.json",
-      "sha256": "959cd6779bae78ff6b3bca5fb9a0d7e12db40a95ece8c5333dafc2315ec580fa"
+      "sha256": "fa98d7bd6e2e8517ea6295362f7817b098233fd205b8d0a050317b1b4b3f56b6"
     },
     {
       "path": "source-domains.json",
@@ -120,15 +120,15 @@
     },
     {
       "path": "status.schema.json",
-      "sha256": "9018536b9ad87b2195558be29ecf42dea75db491277011268b662223d4add1c2"
+      "sha256": "1fc967c42cee4cb48cb872c8eab9dfaa7f12a0fa2a4efda3b4356823d7b8ffb0"
     },
     {
       "path": "story-policy.json",
-      "sha256": "34662c08bab3fe467d81fbd9ca54745728b70e0e9015e70fd3a6162cc2eed6ac"
+      "sha256": "40343b7fe48ec496f9c7805564254eb5937e734b151569be5150a58ebbba12a9"
     },
     {
       "path": "story-support.schema.json",
-      "sha256": "fd720ef440033b0d93f8316ff1ee4f1538699f61b1a2ca589cabe8d9ec02a8de"
+      "sha256": "4c21883b4423f73ac1533bfac9f213a808a8e11092faf40cc3bf3dcdb9b846fe"
     },
     {
       "path": "topic.schema.json",
@@ -136,11 +136,11 @@
     },
     {
       "path": "validate.schema.json",
-      "sha256": "63aa5938bab4fb8454377b27bbcfba571b856c6dde48a67f23eb7ee9dd97b460"
+      "sha256": "598cb10d0377ec80af3c1a830dd137c5e2f61a0494abdee5affded08b39d27e3"
     },
     {
       "path": "versions.json",
-      "sha256": "32346a0c9e6fc8125489d6a4383c260cd6f26f18d27c6ac0aaee6a711c18599d"
+      "sha256": "56317217527a3d10fc22243457ef987b48b99ca6e4a5c435a621a5888bd42ea1"
     },
     {
       "path": "wake-policy.json",

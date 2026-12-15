@@ -1,8 +1,10 @@
-# Story release c2-story-20261214.4
+# Story release c2-story-20261214.5
+
+[Release .5](CONTRACT-RELEASE-20261214.5.md) supersedes .4 on scenario calls, retries, consequence wording and cited guide names.
 
 [Release .4](CONTRACT-RELEASE-20261214.4.md) takes precedence for identifier bindings, context checks, scenarios and hooks.
 
-Normative additive profile: protocol **2.4**, document **5**, fact policy **c2-facts/11**, unchanged caps **c2-caps/2** and immutable context package **c2-context/2@2026-12-12.1**. Existing 2.1/2.2/2.3 inputs, versions, renderers, approvals and publication holds are not rewritten. This release authorizes neither installation, queue changes, model execution nor publication.
+Normative additive profile: protocol **2.4**, document **5**, fact policy **c2-facts/12**, unchanged caps **c2-caps/2** and immutable context package **c2-context/2@2026-12-12.1**. Existing 2.1/2.2/2.3 inputs, versions, renderers, approvals and publication holds are not rewritten. This release authorizes neither installation, queue changes, model execution nor publication.
 
 ## Document and editorial boundary
 

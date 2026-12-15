@@ -96,7 +96,28 @@
                 "pattern": "^sha256:[a-f0-9]{64}$"
               },
               "parameters": {
-                "$ref": "common.schema.json#/$defs/parameters"
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "num_ctx": {
+                    "const": 16384
+                  },
+                  "temperature": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.7
+                  },
+                  "max_output_tokens": {
+                    "type": "integer",
+                    "minimum": 128,
+                    "maximum": 4096
+                  }
+                },
+                "required": [
+                  "num_ctx",
+                  "temperature",
+                  "max_output_tokens"
+                ]
               },
               "outcome": {
                 "enum": [
@@ -206,7 +227,23 @@
               "duration_ms",
               "tokens",
               "role"
-            ]
+            ],
+            "if": {
+              "properties": {
+                "stage": {
+                  "not": {
+                    "const": "scenario"
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "parameters": {
+                  "$ref": "common.schema.json#/$defs/parameters"
+                }
+              }
+            }
           },
           "minItems": 3,
           "maxItems": 8
@@ -352,7 +389,7 @@
       "additionalProperties": false,
       "properties": {
         "policy": {
-          "const": "c2-facts/11"
+          "const": "c2-facts/12"
         },
         "schema_valid": {
           "const": true

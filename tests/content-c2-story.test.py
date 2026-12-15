@@ -30,6 +30,14 @@ for schema,instance in [('document.schema.json',fixture['result']['document']),(
  for id,x in cases:
   ok=validator.is_valid(x);schema_vectors.append({'id':'schema/'+schema+'/'+id,'kind':'schema','schema':schema,'instance':x,'expect':'PASS' if ok else 'REJECT'})
 documents=[reference.materialize(c) for c in json.loads((N/'examples.document-cases.json').read_text())['cases']]
+# Scenario bounds must agree in both JSON Schema engines.
+for stage,value,allowed in [('scenario',0,True),('scenario',0.7,True),('scenario',0.71,False),('scenario',-0.01,False),('scenario',None,False),('draft',0.7,False),('verify',0.7,False),('repair',0.7,False)]:
+ x=copy.deepcopy(next(c for c in documents if c['id']=='r5/scenario-070')['result'])
+ call=x['provenance']['calls'][2]
+ call.update(stage=stage,role=stage)
+ call['parameters']['temperature']=value
+ assert validator.is_valid(x)==allowed
+ schema_vectors.append(dict(id=f'schema/temperature/{stage}/{value}',kind='schema',schema='result.schema.json',instance=x,expect='PASS' if allowed else 'REJECT'))
 oversize=copy.deepcopy(fixture);oversize['result']['document']['what_it_is']=[{'kind':'explainer','text':'a'*6000} for _ in range(12)]
 limits=[{'id':'result/document-byte-limit','kind':'result',**oversize,'expect':'RESULT_TOO_LARGE'}]
 allcases=vectors+schema_vectors+documents+limits;out=[]
