@@ -1120,7 +1120,7 @@
   "complete": {
     "identity": {
       "attempt": 1,
-      "input_sha256": "260949f3271b85990f125b00d43744cd859f39987cbd475cc899f51615263c80",
+      "input_sha256": "0782849b1ffd33ae2ce5599b94b507adcb087fcc95b983ef33ac6a532e6e0783",
       "job_id": 1,
       "lease_id": "00000000-0000-4000-8000-000000000003",
       "lease_token": "0000000000000000000000000000000000000000000000000000000000000000"
@@ -1394,7 +1394,7 @@
     "job_id": 1,
     "protocol": "2.4",
     "request_id": "00000000-0000-4000-8000-000000000103",
-    "result_sha256": "532195955899b65febbe0df9daef90727a73aa7080dfb089f3f182c76c027cb8",
+    "result_sha256": "7534f05a1f5ce93f80698a306408c334567ba32c53a22ac3139b3b8f406e40a5",
     "schema": "cyberdat-content-complete-response/2.4",
     "server_checks": {
       "credentials_absent": true,
@@ -1417,7 +1417,7 @@
   "heartbeat": {
     "identity": {
       "attempt": 1,
-      "input_sha256": "260949f3271b85990f125b00d43744cd859f39987cbd475cc899f51615263c80",
+      "input_sha256": "0782849b1ffd33ae2ce5599b94b507adcb087fcc95b983ef33ac6a532e6e0783",
       "job_id": 1,
       "lease_id": "00000000-0000-4000-8000-000000000003",
       "lease_token": "0000000000000000000000000000000000000000000000000000000000000000"
