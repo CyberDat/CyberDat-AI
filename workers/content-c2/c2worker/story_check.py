@@ -1,4 +1,4 @@
-"""Protocol 2.4 / document 5 (release c2-story-20261214.4): the worker-side job and result checks.
+"""Protocol 2.4 / document 5 (release c2-story-20261214.5): the worker-side job and result checks.
 
 validate_job24: schema, size, hashes, revisions and context release, brief = snapshot (target, topic, cwes, admission),
   allowed_format news_story, story_support recomputed from the frozen snapshot (story_input.support; a different frozen

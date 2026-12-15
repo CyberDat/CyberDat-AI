@@ -1,5 +1,5 @@
-"""The story release c2-story-20261214.4 as the worker uses it: the normative data files and predicates of
-schemas/content-agent-c2/v2.4 (contract @ cb70e76d, byte-identical to the VPS ad67b8ab bundle), including the derivation
+"""The story release c2-story-20261214.5 as the worker uses it: the normative data files and predicates of
+schemas/content-agent-c2/v2.4 (contract @ d331fae8, byte-identical to the VPS 775ae222 bundle), including the derivation
 tables (derivation-policy.json) and their offline oracle derivation_reference.py.
 
 The predicates (prose kinds, scenario composer, warnings, citation support filter, admission, provenance and the full
@@ -12,13 +12,13 @@ import json
 import sys
 from pathlib import Path
 
-RELEASE = 'c2-story-20261214.4'
+RELEASE = 'c2-story-20261214.5'
 PROTOCOL = '2.4'
 DOCUMENT = '5'
 DOCUMENT_SCHEMA = 'cyberdat-content-document/5'
-FACTS_POLICY = 'c2-facts/11'
+FACTS_POLICY = 'c2-facts/12'
 FORMAT = 'news_story'
-CONTRACT_COMMIT = 'cb70e76d4e7d6f144107bf59b5b2d430a3c1c590'
+CONTRACT_COMMIT = 'd331fae8ca4ac31bfa9b23fe4b5f6858027df18a'
 
 
 def contract_dir():

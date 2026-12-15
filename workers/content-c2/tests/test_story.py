@@ -1,4 +1,4 @@
-"""Protocol 2.4 / document 5 (release c2-story-20261214.4): contract import, story_support parity, the four pilot
+"""Protocol 2.4 / document 5 (release c2-story-20261214.5): contract import, story_support parity, the four pilot
 fixtures as 2.4 inputs, job checks, the story pipeline on recorded gemma answers, warnings, the worker route."""
 import copy
 import json
@@ -89,10 +89,10 @@ def run(job=EXAMPLE_JOB, **kw):
 
 class ContractImport(unittest.TestCase):
     def test_release_and_pin(self):
-        self.assertEqual(C.versions['release'], 'c2-story-20261214.4')
-        self.assertEqual((C.versions['protocol'], C.versions['document'], C.versions['facts_policy']), ('2.4', '5', 'c2-facts/11'))
+        self.assertEqual(C.versions['release'], 'c2-story-20261214.5')
+        self.assertEqual((C.versions['protocol'], C.versions['document'], C.versions['facts_policy']), ('2.4', '5', 'c2-facts/12'))
         self.assertEqual(S24.revision, '2.4')                   # pinned: Schemas() verifies every v2.4 file hash
-        self.assertEqual(json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())['contract_commit'][:8], 'cb70e76d')
+        self.assertEqual(json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())['contract_commit'][:8], 'd331fae8')
 
     def test_example_cycle_is_a_valid_job(self):
         self.assertTrue(S24.is_valid('job.schema.json', EXAMPLE_JOB))
@@ -588,17 +588,42 @@ class ReleaseV4(unittest.TestCase):
             self.assertNotIn(bad, sv.SCENARIO_EXAMPLE)
         self.assertEqual(len(__import__('re').findall(r'\bYou check\b', sv.SCENARIO_EXAMPLE)), 1)
 
-    def test_scenario_call_has_no_fallback_after_it(self):
-        # a scenario call is recorded only as the accepted model's successful call: a primary failure after it ends the job
+    def test_backup_replays_after_a_primary_verify_failure(self):
+        # release .5: a primary verify failure after the scenario call allows the full backup replay; both attempts kept
         ol = ReplayOllama(fail={(sv.PRIMARY, 'fix'): 'timeout'})
+        try:
+            _p, _o, (_doc, prov, _d) = run(ollama=ol)
+        except PipelineFailed as e:                     # eight calls used: no repair is left for the backup
+            self.assertEqual(e.code, 'LOCAL_FACT_CHECK_FAILED')
+            prov = None
+            calls = e.detail['calls']
+        else:
+            calls = prov['calls']
+        self.assertEqual([c['stage'] for c in calls], ['plan', 'draft', 'scenario', 'verify'] * 2)
+        self.assertEqual([c['model'] for c in calls], [sv.PRIMARY] * 4 + [sv.BACKUP] * 4)
+        self.assertEqual(calls[3]['outcome'], 'timeout')
+        if prov is not None:
+            self.assertEqual((prov['model'], prov['fallback_reason']), (sv.BACKUP, 'primary_timeout'))
+            self.assertEqual(C.provenance(prov, EXAMPLE_JOB['input']['generation']), 'PASS')
+        # a failed scenario call cannot be recorded: the job fails (retryable), no backup
+        ol = ReplayOllama(fail={(sv.PRIMARY, 'scenario'): 'timeout'})
         with self.assertRaises(PipelineFailed) as e:
             run(ollama=ol)
-        self.assertEqual([c['stage'] for c in e.exception.detail['calls']], ['plan', 'draft', 'scenario', 'verify'])
+        self.assertEqual([c['stage'] for c in e.exception.detail['calls']], ['plan', 'draft', 'scenario'])
         self.assertTrue(e.exception.retryable)
         self.assertNotIn(sv.BACKUP, [m for m, _s, _x in ol.seen])
         ol = ReplayOllama(fail={(sv.PRIMARY, 'draft'): 'timeout'})      # before the scenario call the fallback stays
         _p, _o, (_doc, prov, _d) = run(ollama=ol)
         self.assertEqual(prov['model'], sv.BACKUP)
+        self.assertEqual(C.provenance(prov, EXAMPLE_JOB['input']['generation']), 'PASS')
+
+    def test_scenario_call_temperature(self):
+        _p, _o, (_doc, prov, _d) = run()
+        gen = EXAMPLE_JOB['input']['generation']['parameters']
+        for c in prov['calls']:
+            want = dict(gen, temperature=0.7) if c['stage'] == 'scenario' else gen
+            self.assertEqual(c['parameters'], want, c['stage'])
+        self.assertEqual(prov['parameters'], gen)
         self.assertEqual(C.provenance(prov, EXAMPLE_JOB['input']['generation']), 'PASS')
 
 
@@ -692,13 +717,15 @@ class Pilot5(unittest.TestCase):
         self.assertTrue(sv.missing_title(self.d, field, "Review the project's guide for hacked sites."))
         text = 'If your site was compromised, review the guide "Your Drupal site got hacked. Now what?" [1]'
         self.assertFalse(sv.missing_title(self.d, field, text))
-        # "Your" inside the quotation is a capital the contract scanner reads as a name: an UNKNOWN_NAME warning the
-        # contract's own warning predicate accepts; "Drupal" stays a bound name fact
-        warnings = sv.title_warnings(self.d, self._doc(self.d, field, text))
-        self.assertEqual(warnings, [{'field': field, 'word': 'Your', 'rule': 'UNKNOWN_NAME', 'level': 'warn'}])
+        # release .5: the contract masks the opening "Your" of a cited title itself (mask_quote_leads), so no warning
+        # is sent; "Drupal" stays a bound name fact
+        self.assertEqual(sv.title_warnings(self.d, self._doc(self.d, field, text)), [])
         with self.assertRaises(C.atoms.Rejected):
             C.atoms.text_check(text, sv.scan_ledger(self.d))
-        self.assertTrue(C.atoms.text_check(sv._masked(text, warnings, field), sv.scan_ledger(self.d)))
+        self.assertTrue(C.atoms.text_check(sv._masked(text, [], field, self.d), sv.scan_ledger(self.d)))
+        # any other quotation mark in a fact paragraph is ACTIVE_CONTENT for the contract: typography drops it
+        self.assertEqual(sv.strip_quotes(self.d, field, 'Check the "admin" page. ' + text),
+                         'Check the admin page. ' + text)
         # the quotation never splits a sentence (copy check, local trim)
         self.assertEqual(len(sv.sentence_spans(text)), 1)
 
@@ -826,7 +853,7 @@ class Wire(unittest.TestCase):
         route, body = w.local_checks(job, identity, *generated)
         self.assertEqual(route, 'complete')
         self.assertEqual((body['schema'], body['result']['schema']), ('cyberdat-content-complete-request/2.4', 'cyberdat-content-result/2.4'))
-        self.assertEqual(body['result']['local_checks']['policy'], 'c2-facts/11')
+        self.assertEqual(body['result']['local_checks']['policy'], 'c2-facts/12')
 
 
 
@@ -860,3 +887,43 @@ class PilotPrep(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Release5(unittest.TestCase):
+    """c2-story-20261214.5: consequence wordings from the verb + object combinations, "open" as a state, the product put
+    back into a headline that lost it."""
+
+    def test_every_consequence_wording_passes_the_filter(self):
+        pad = 'Imagine you manage a small website for a local club and the installer was left wide open after a quick setup. ' * 3
+        for i, words in sv.EFFECT_CHOICES.items():
+            types = [t for t, m in C.consequences['types'].items() if i in m]
+            self.assertTrue(types, i)
+            for w in words:
+                text = pad + 'An attacker who finds it could %s. You check the account list and find a name you do not know.' % w
+                for at in types:
+                    self.assertEqual(C.ref.scenario_text(at, [i], text), 'PASS', (i, w, at))
+        self.assertEqual(sv.EFFECT_PHRASES, {k: v[0] for k, v in sv.EFFECT_CHOICES.items()})
+
+    def test_open_only_as_a_state(self):
+        self.assertEqual(sv.open_state(C, 'It leaves the door wide open for a stranger.'), 'It leaves the door unlocked for a stranger.')
+        self.assertEqual(sv.open_state(C, 'It turns the portal into a wide open gate.'), 'It turns the portal into an unlocked gate.')
+        for keep in ('Imagine you manage your website and the installer was left wide open.',
+                     'An attacker could open restricted parts of the console.'):
+            self.assertEqual(sv.open_state(C, keep), keep)
+
+    def test_headline_gets_the_product_back(self):
+        plan = StoryPlan(copy.deepcopy(INPUTS['drupal']), C)
+        u = plan.units[plan.hook_unit]
+        src = plan.by_id[u['source_id']]
+        fr = [f['text'] for f in src['fragments'] if f['id'] in u['fragment_ids']]
+        body = sv.MARKER.sub('', plan.hook_sentence).strip()
+        if sv.hook_names_product(plan, body):
+            self.skipTest('the source sentence already names the product')
+        out = sv.hook_with_product(plan, body + ' [1]')
+        if out != body + ' [1]':
+            self.assertTrue(sv.hook_names_product(plan, out))
+            self.assertLessEqual(len(sv.MARKER.sub('', out).strip()), 110)
+            self.assertEqual(C.citation(sv.MARKER.sub('', out).strip(), fr, u['claim'], src['role']), 'PASS')
+        named = 'Drupal sites can be taken over [1]'
+        self.assertEqual(sv.hook_with_product(plan, named), named)
+

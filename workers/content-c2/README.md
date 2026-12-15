@@ -31,7 +31,7 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `c2worker/ollama.py` | loopback-only Ollama (127.0.0.1:11434), structured JSON via `format`, no pull, one model in VRAM |
 | `c2worker/prompts.py` | c2-prompts/1, text revision 3: news_brief and news_explained ("Illustration: " label, the six frozen guidance lines verbatim), rules mirroring c2-facts/5 (list items), sources cited by role at most once per section (no "according to" in every line), versions only from the bulletin; verify findings name the cause (marker, verb + name at line start, glued name, unlisted acronym, chain); evidence as escaped untrusted JSON block (fragments only) |
 | `c2worker/pipeline.py` | plan -> draft -> verify, at most one fallback restart on the backup, provenance per call |
-| `c2worker/story_contract.py`, `story_input.py`, `story_check.py`, `story.py` | protocol 2.4 / document 5 (release c2-story-20261214.4, contract cb70e76d, VPS ad67b8ab): the contract files and its reference validator, the worker's copy of the VPS story_support derivation (parity on both examples; the NVD vector-version defect detected), the 2.4 job / result checks, and the story pipeline (hook -> what_it_is -> what_happened -> how_attack_works -> what_this_means -> what_to_do -> unknowns; c2-prompts/3; placeholders only; model scenario with template fallback after two failed repairs; plan / draft / scenario / verify + at most 2 repair calls; last step drops failing sentences only) |
+| `c2worker/story_contract.py`, `story_input.py`, `story_check.py`, `story.py` | protocol 2.4 / document 5 (release c2-story-20261214.5, contract d331fae8, VPS 775ae222): the contract files and its reference validator, the worker's copy of the VPS story_support derivation (parity on both examples; the NVD vector-version defect detected), the 2.4 job / result checks, and the story pipeline (hook -> what_it_is -> what_happened -> how_attack_works -> what_this_means -> what_to_do -> unknowns; c2-prompts/3; placeholders only; model scenario with template fallback after two failed repairs; plan / draft / scenario / verify + at most 2 repair calls; last step drops failing sentences only) |
 | `c2worker/worker.py` | status/claim loop, heartbeat thread (45 s), pause/drain, spool replay, failure handling; job phases (begin, check, generate, local checks, finish) shared by both modes |
 | `c2worker/telegram.py` | outbound-only Telegram Bot API (sendMessage; one getUpdates for the chat id); token from the vault, never logged |
 | `c2worker/stepapi.py` | step mode for n8n: local HTTP API on 127.0.0.1 (status, claim, generate, verify, submit, fail, illustrate, notify) over the same phases; state in the spool |
@@ -355,6 +355,20 @@ default until the owner switches.
     "in Xen Orchestra ({{cve}})", but only when the contract citation still passes (`cve_location`).
   * The cover hook names the system as the thing taken over (site, server, hosts), never its users.
   * "nightmare" is no longer melodrama. Explicit excess (dread, horror, panic, a sinking heart, a cold sweat) still is.
+* Release c2-story-20261214.5 (contract d331fae8, VPS 775ae222; c2-facts/12, c2-scenario/4):
+  * The scenario call runs with temperature 0.7 (`SCENARIO_TEMPERATURE`) and records it on that call. Every other call
+    and the top-level provenance keep the job parameters.
+  * Consequences in the story's own words: for each chosen consequence the model picks one wording from
+    `EFFECT_CHOICES`. Every wording is one of the verb + object combinations of the c2-scenario/4 patterns, and tests
+    check each one. The contract still accepts no other words for a consequence.
+  * "open" is allowed as a state ("the installer was left wide open") and is no longer swapped. "look through" and
+    "browse" are now action roots, so they appear only inside a consequence wording.
+  * Backup model: if the primary fails the verify call after the scenario call, the backup replays plan, draft,
+    scenario and verify, and both attempts are kept in order. That uses all eight calls, so no repair is left. A
+    failed scenario call cannot be recorded, so that job fails and may be retried.
+  * Cited guide titles: the contract masks the opening "Your" / "First" of a title quoted verbatim from its source,
+    so no `UNKNOWN_NAME` warning is sent for it. Any other quotation mark in a fact paragraph is `ACTIVE_CONTENT`, so
+    typography drops it (`strip_quotes`). Only a Your / First title keeps its quotes.
 * Scenario (`what_this_means`, release c2-story-20261214.2 onward): Gemma writes its own "Imagine you..." text from
   the mapped effect phrases of `scenario-policy.json` (the consequence is its own sentence of the story, any subject
   + "could" + the phrases); the opening comes from the news (the frozen attack steps), the reader's system type from

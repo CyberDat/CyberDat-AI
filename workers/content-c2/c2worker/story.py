@@ -1,4 +1,4 @@
-"""document/5 "story" generation for protocol 2.4 (c2-story-20261214.4, c2-facts/11).
+"""document/5 "story" generation for protocol 2.4 (c2-story-20261214.5, c2-facts/12).
 
 Structure (story-policy.json): hook -> what_it_is -> what_happened -> how_attack_works -> what_this_means ->
 what_to_do -> unknowns, 600-900 words with hook and scenario, without cover and citation numbers.
@@ -555,12 +555,20 @@ def prose_fields(doc, sections):
     return out
 
 
-def _masked(text, warnings, field):
+def _masked(text, warnings, field, plan=None):
     m = text
+    titles = all_titles(plan) if plan is not None and field.startswith('/what_to_do/') else []
+    if titles:
+        # release .5: the opening Your / First of a cited guide title is masked by the contract (mask_quote_leads)
+        m = plan.c.ref.mask_quote_leads(m, m, titles)
     for w in warnings:
         if w['field'] == field:
             m = re.sub(r'(?<!\w)' + re.escape(w['word']) + r'(?!\w)', lambda x: ' ' * len(x[0]), m)
     return re.sub(r'\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}', lambda x: ' ' * len(x[0]), m)
+
+
+def all_titles(plan):
+    return [t for k in plan.order for t in guide_titles(plan, k)]
 
 
 def scan_ledger(plan):
@@ -611,7 +619,7 @@ def fact_bindings(plan, doc, warnings=()):
         for a, b, fid in idents:
             idx = identifier_location(plan, fid, field_attrs)
             out.append({'field': field, 'start': a, 'end': b, 'fact_id': fid, 'location_index': 0 if idx is None else idx})
-        masked = _masked(text, warnings, field)
+        masked = _masked(text, warnings, field, plan)
         try:
             spans = atoms.text_check(masked, ledger)
         except atoms.Rejected:
@@ -737,7 +745,7 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
             out.append((field, bad))
             continue
         try:
-            atoms.text_check(_masked(plain, warnings, field), scan_ledger(plan))
+            atoms.text_check(_masked(plain, warnings, field, plan), scan_ledger(plan))
         except atoms.Rejected as e:
             out.append((field, e.code))
             continue
@@ -792,6 +800,24 @@ def cve_location(plan, field, text):
     new = CVE_PLACE.sub(lambda m: '%s %s (%s)' % (m[1], plan.display, m[2]), text)
     plain = MARKER.sub('', new).strip()
     return new if plan.c.citation(plain, fr, u['claim'], src['role'], plan.facts.get('cvss')) == 'PASS' else text
+
+
+def hook_with_product(plan, text):
+    """Typography (release .5 run): a headline that lost the product ("Production sites ... remain vulnerable to site
+    takeover") gets the product name or its policy alias in front ("Drupal production sites ..."), the shortest one
+    the contract citation still passes within the contract's 110 characters."""
+    if not text or hook_names_product(plan, text) or plan.hook_unit is None:
+        return text
+    u = plan.units[plan.hook_unit]
+    src = plan.by_id[u['source_id']]
+    fr = [f['text'] for f in src['fragments'] if f['id'] in u['fragment_ids']]
+    marks = ' '.join(MARKER.findall(text))
+    body = MARKER.sub('', text).strip()
+    names = dict.fromkeys([plan.display] + list(plan.c.policy.get('product_aliases', {}).get(plan.product, [])))
+    cands = [x for n in names for x in ('%s %s' % (n, body[:1].lower() + body[1:]), '%s: %s' % (n, body))]
+    ok = [x for x in cands if len(x) <= 110 and hook_names_product(plan, x) and
+          plan.c.citation(x, fr, u['claim'], src['role'], plan.facts.get('cvss')) == 'PASS']
+    return (min(ok, key=len) + ' ' + marks).strip() if ok else text
 
 
 def hook_names_product(plan, text):
@@ -1120,17 +1146,40 @@ def guide_title(plan, field, text):
         return text
     key = {f: u for f, _k, u in plan.slots()}.get(field)
     for t in guide_titles(plan, key):
-        q = '"%s"' % t
+        q = '"%s"' % t if QUOTE_LEAD.match(t) else t      # release .5: only a Your / First title keeps its quotes
         if q not in text:
             text = _title_pattern(t).sub(lambda m: q, text, count=1)
         text = text.replace(q + '.', q)
     return text
 
 
+QUOTE_LEAD = re.compile(r'(?:[Ff]irst|Your)(?=\s+\w)')
+QUOTED = re.compile(r'"([^"\n]+)"|\u201c([^\u201d\n]+)\u201d')
+
+
+def strip_quotes(plan, field, text):
+    """Typography (release .5): in a fact paragraph the contract keeps only quotation marks around a cited guide title
+    that opens with Your / First and appears verbatim in its source (it masks them); any other quotation mark is
+    ACTIVE_CONTENT, so it is dropped and the words stay."""
+    if '"' not in text and '\u201c' not in text:
+        return text
+    key = {f: u for f, _k, u in plan.slots()}.get(field)
+    titles = set(guide_titles(plan, key)) if key else set()
+
+    out, last = [], 0
+    for m in QUOTED.finditer(text):
+        q = m[1] or m[2]
+        out.append(re.sub('["\u201c\u201d]', '', text[last:m.start()]))
+        out.append(m[0] if q in titles and QUOTE_LEAD.match(q) else q)
+        last = m.end()
+    out.append(re.sub('["\u201c\u201d]', '', text[last:]))
+    return ''.join(out)
+
+
 def missing_title(plan, field, text):
     key = {f: u for f, _k, u in plan.slots()}.get(field)
     titles = guide_titles(plan, key)
-    return bool(titles) and not any('"%s"' % t in text for t in titles)
+    return bool(titles) and not any(('"%s"' % t if QUOTE_LEAD.match(t) else t) in text for t in titles)
 
 
 def title_warnings(plan, doc):
@@ -1152,6 +1201,8 @@ def title_warnings(plan, doc):
                 w = m[0]
                 if not w[:1].isupper() or re.search(r'[.!?]\s+$', t[:m.start()]):
                     continue
+                if m.start() == 0 and QUOTE_LEAD.match(t):
+                    continue                    # release .5: the contract masks a cited title's opening Your / First
                 level = 'known' if unicodedata.normalize('NFC', w).casefold() in terms else 'warn'
                 cand = {'field': field, 'word': w, 'rule': 'UNKNOWN_NAME', 'level': level}
                 if cand not in out and plan.c.warning(cand, field, text, plan.terms, plan.entities) == 'PASS':
@@ -1581,20 +1632,23 @@ def scenario_messages(plan, planned):
     at = planned.get('attack_type')
     ids = [i for i in planned.get('consequence_ids') or [] if i in plan.c.consequences['types'].get(at, {})]
     one, _many = SYSTEM_WORDS.get(plan.system, SYSTEM_WORDS['server'])
-    phrases = [] if at == 'unclassified' else [EFFECT_PHRASES[i] for i in ids if i in EFFECT_PHRASES]
+    menu = '' if at == 'unclassified' else effect_menu(ids)
     user = ('Tell a short realistic story, 6-7 sentences (100-130 words: count them), in the second person. Start with "Imagine you". '
             'The reader runs a {one}; something could go wrong with it because of this weakness. Make it alive and '
             'concrete, like the example, not a checklist: at most ONE sentence about what you check.\n\n'
             'ATTACK: {attack}\nSYSTEM: your {one}\n'
-            'CONSEQUENCE: one sentence whose subject is the attacker, then "could" and exactly {phrases} (joined with '
-            '"and", the sentence ends right after it). No other consequence; can/could nowhere else; never will or shall.\n'
+            'CONSEQUENCE: one sentence whose subject is the attacker, then "could" and, for each consequence below, ONE '
+            'wording you pick from its list (the one that fits your story best, word for word), joined with "and"; the '
+            'sentence ends right after the last one. Consequences: {menu}. No other consequence; can/could nowhere '
+            'else; never will or shall.\n'
             'KEY FACTS (for the situation only; do not copy them, no numbers): {facts}\n\n'
-            'Forbidden anywhere outside the consequence phrase: the verbs {roots}. Safe words instead: {swaps}. No '
+            'Forbidden anywhere outside the consequence phrase: the verbs {roots} (except {open_state}). Safe words '
+            'instead: {swaps}. No '
             'digits, no number words, no dates, no versions, no CVE ids, {names}. {observed}\n\n'
             'EXAMPLE (another weakness, for the style only):\n{example}').format(
         one=one, attack=ATTACK_LABELS.get(at, 'security weakness'), facts=_escape(scenario_facts(plan)),
-        phrases=' and '.join('"%s"' % x for x in phrases) or '(no consequence phrase: describe the situation only)',
-        roots=', '.join(action_words(plan.c)), swaps=safe_swaps(),
+        menu=menu or '(none: describe the situation only, no consequence sentence)',
+        roots=', '.join(action_words(plan.c)), swaps=safe_swaps(), open_state=OPEN_STATE,
         names=('no names except "%s"' % plan.product if plan.display.lower() == plan.product.lower()
                else 'no names at all, not even the product (say "your %s", "the software")' % one),
         observed=('You may say that attackers are already exploiting it.' if exploited(plan)
@@ -1833,35 +1887,46 @@ def explainer_ok(plan, text):
 
 
 # ---------------------------------------------------------------------------------------------- scenario
-# One wording per consequence id that the effect patterns of scenario-policy.json (c2-scenario/2) recognise; the model
-# is asked to use exactly these after "could" (tests check every phrase against the pattern).
-# owner review (pilot 5): the plainest of the two wordings each effect pattern of scenario-policy c2-scenario/3 accepts
-# (the contract accepts nothing else: other words for a consequence are SCENARIO_CONSEQUENCE_DENIED)
-EFFECT_PHRASES = {
-    'control_site': 'take over your site',
-    'change_site_settings': 'adjust your site settings',
-    'read_site_data': 'see your site data',
-    'access_protected_functions': 'reach restricted features',
-    'use_existing_privileges': 'use the privileges available to the service',
-    'run_code': 'run code within the affected service',
-    'use_service_permissions': 'use the permissions held by the service',
-    'read_exposed_data': 'see the exposed data',
-    'gain_permissions': 'obtain higher permissions',
-    'use_higher_privileges': 'reach privileged functions',
-    'disrupt_service': 'stop the service',
-    'deny_access': 'block user access to the service',
-    'run_browser_script': 'run a script in the affected browser',
-    'use_browser_permissions': 'use the permissions of that browser session',
+# release .5 (c2-scenario/4): each effect pattern of scenario-policy.json combines verbs and objects; the model retells a
+# consequence in its own words by choosing one of these wordings (tests check every wording against the pattern). The
+# first one is the plain default (EFFECT_PHRASES), used in repair hints. The contract still accepts no other words for
+# a consequence (SCENARIO_CONSEQUENCE_DENIED).
+EFFECT_CHOICES = {
+    'control_site': ('rewrite the pages on your site', 'take over your site', 'replace the website content',
+                     'become your site\'s administrator'),
+    'change_site_settings': ('change how the site is configured', 'alter its configuration', 'modify your site configuration'),
+    'read_site_data': ('look through the data on your website', 'browse the information stored on the site',
+                       'look through its data'),
+    'access_protected_functions': ('reach features behind the login', 'enter the protected area',
+                                   'open restricted parts of the console'),
+    'use_existing_privileges': ('work with the privileges the service already has', 'act with its normal permissions'),
+    'run_code': ('run their code inside the service', 'start code in that service'),
+    'use_service_permissions': ('act with the rights held by the service', 'inherit the permissions of that service'),
+    'read_exposed_data': ('look through the exposed records', 'browse information the service exposes'),
+    'gain_permissions': ('get extra privileges', 'acquire rights beyond the original account'),
+    'use_higher_privileges': ('use features limited to a privileged account', 'reach higher privilege controls'),
+    'disrupt_service': ('halt normal service operation', 'stop the running service'),
+    'deny_access': ('block users from accessing the service', 'deny normal user access to the service'),
+    'run_browser_script': ('launch a script in that browser session', 'run script code in the affected browser'),
+    'use_browser_permissions': ('use the rights of the browser session', 'exercise the current browser session permissions'),
 }
+EFFECT_PHRASES = {k: v[0] for k, v in EFFECT_CHOICES.items()}
 NEUTRAL_EXAMPLES = ('could depend on the service configuration', 'could remain unclear')
-# owner review (pilot 5): words a story can use where scenario-policy action_roots forbids the usual verb (none of them
-# matches an action root)
-SAFE_SWAPS = (('open', 'unlocked, left unlocked, reachable'), ('run (a site)', 'manage, look after'),
-              ('use', 'rely on, work with'), ('access', 'get into'), ('gain', 'get'), ('reach', 'get to'),
-              ('take', 'grab'), ('control', 'be in charge of'), ('change', 'tweak'), ('read / view', 'look through, see'),
-              ('becomes', 'turns into'), ('expose', 'leave reachable'), ('install', 'set up'), ('bypass', 'slip past, get around'),
+# words a story can use where scenario-policy action_roots forbids the usual verb (none of them matches an action root).
+# release .5: "open" is allowed as a state ("the installer was left wide open"), so it needs no swap.
+SAFE_SWAPS = (('run (a site)', 'manage, look after'),
+              ('use', 'rely on'), ('access', 'get into'), ('gain', 'get'), ('reach', 'get to'),
+              ('take', 'grab'), ('control', 'be in charge of'), ('change', 'tweak'), ('read / view / browse', 'check, go over'),
+              ('open (outside a state)', 'unlocked'), ('becomes', 'turns into'), ('expose', 'leave reachable'), ('install', 'set up'), ('bypass', 'slip past, get around'),
               ('compromise', 'break into'), ('delete', 'remove'), ('disable', 'switch off'), ('affect', 'hit'),
               ('cause', 'lead to'), ('lock', 'shut'), ('abuse', 'misuse'), ('send', 'pass on'))
+OPEN_STATE = ('"open" only as a state ("the installer was left wide open", "the door is open."), never as an action '
+              '("open new accounts")')
+
+
+def effect_menu(ids):
+    """The consequence wordings offered to the model: for each chosen consequence, the wordings it may pick from."""
+    return '; '.join('%s: %s' % (i, ' / '.join('"%s"' % x for x in EFFECT_CHOICES[i])) for i in ids if i in EFFECT_CHOICES)
 
 
 def safe_swaps():
@@ -1875,7 +1940,28 @@ EFFECT_PHRASES_V4 = ('gain control of the site', 'change the site settings', 're
                      'gain permissions beyond the account they started with', 'use functions reserved for a more privileged account',
                      'disrupt the affected service', 'prevent users from reaching the affected service',
                      'run script in the affected browser session')
-_EFFECT_ALT = '|'.join(re.escape(x) for x in sorted(set(EFFECT_PHRASES.values()) | set(EFFECT_PHRASES_V4), key=len, reverse=True))
+_EFFECT_ALT = '|'.join(re.escape(x) for x in sorted({w for v in EFFECT_CHOICES.values() for w in v} | set(EFFECT_PHRASES_V4), key=len, reverse=True))
+
+
+OPEN_WORDS = re.compile(r'\bwide open\b|\bopen(?= (?:door|doors|gate|gates|window|windows|invitation|path|road|entry|entrance)\b)', re.I)
+
+
+def open_state(c, text):
+    """Typography (release .5): scenario-policy accepts "open" only as a state ("the installer was left wide open.") or
+    inside a consequence wording; "leaves the door wide open" and "an open gate" use the verb root, so outside those
+    spans "wide open" / "open door" become "unlocked" (the meaning stays)."""
+    if c is None or 'open' not in text.lower():
+        return text
+    pol = scenario_policy(c)
+    keep = []
+    for pat in list(pol['effects'].values()) + list(pol['neutral_patterns']):
+        keep += [m.span() for m in re.finditer(pat, text, re.I)]
+
+    def swap(m):
+        if any(a <= m.start() < b for a, b in keep):
+            return m[0]
+        return 'unlocked'
+    return re.sub(r'\b([Aa]) unlocked\b', r'\1n unlocked', OPEN_WORDS.sub(swap, text))
 
 
 def join_effects(text):
@@ -1958,7 +2044,7 @@ def scenario_details(plan, attack_type, ids, text):
             t = re.sub(pat, ' ', t)
     missing = [i for i in ids if i not in found]
     if missing:
-        out.append('write exactly these phrases after "could": %s' % ', '.join('"%s"' % EFFECT_PHRASES.get(i, i) for i in missing))
+        out.append('after "could", write one wording for each of these consequences: %s' % effect_menu(missing))
     for pat in pol['neutral_patterns']:
         t = re.sub(pat, ' ', t)
     for clause in re.findall(r'\b(?:can|could)\s+([^.!?;]*)', t):
@@ -1984,9 +2070,7 @@ def scenario_openings(plan):
 
 def scenario_guide(plan, attack_type, ids):
     """The scenario instructions for one attack type and its chosen consequences."""
-    phrases = [EFFECT_PHRASES[i] for i in ids if i in EFFECT_PHRASES]
-    if attack_type == 'unclassified':
-        phrases = []
+    menu = '' if attack_type == 'unclassified' else effect_menu(ids)
     one, many = SYSTEM_WORDS.get(plan.system, SYSTEM_WORDS['server'])
     observed = ('If you mention that attackers are already exploiting it, make it part of the story (e.g. "the '
                 'developers have confirmed that attackers are already exploiting this weakness"), never a bare sentence.' if exploited(plan)
@@ -1995,23 +2079,24 @@ def scenario_guide(plan, attack_type, ids):
             'scene: the situation the attack needs and how the reader would notice it (news specifics: {facts}). Never '
             'open with a morning, a laptop, coffee, a desk or a warning in an inbox or email. Tell it calmly and '
             'concretely, as a possibility, not a report; no melodrama (no dread, panic, sinking hearts). Retell the '
-            'consequence as part of the story in your own sentence: any subject from the story, then "could" and '
-            'exactly these phrases joined with "and" (never with commas): {phrases}; that sentence ends with a full stop right after the '
+            'consequence as part of the story in your own sentence: any subject from the story, then "could" and, for '
+            'each consequence, one wording from its list, word for word, joined with "and" (never with commas): '
+            '{menu}; that sentence ends with a full stop right after the '
             'last phrase; its subject is the attacker (an attacker, someone who finds it), never a thing such as a gap, a '
             'flaw or a request. Name no '
             'other consequence (no takeover, code execution or data theft beyond these phrases). Use the words '
             'can/could nowhere else. Write five to seven sentences as a short realistic story, not a checklist: at '
             'most one sentence about what you check. Do '
             'not add stock sentences like "{n1}" or "{n2}". End the paragraph with a full stop. Never use will or '
-            'shall. These verbs may appear ONLY inside those phrases, never elsewhere in the scenario: {roots} (safe '
-            'words instead: {swaps}). Do not '
+            'shall. These verbs may appear ONLY inside those phrases, never elsewhere in the scenario: {roots} (except '
+            '{open_state}; safe words instead: {swaps}). Do not '
             'mention payment cards, ransom, spreading lies or lateral movement. {observed} No digits, no number words '
             '({numwords}), no versions, no CVE ids, {names}.').format(
         one=one, many=many, facts=_escape(scenario_openings(plan)),
         numwords=NUMBER_WORDS, names=('no names except "%s"' % plan.product if plan.display.lower() == plan.product.lower()
                                       else 'no names at all, not even the product (say "your %s", "the software")' % one),
-        first=' and '.join(phrases) or '...', phrases=_escape(phrases), n1=NEUTRAL_EXAMPLES[0], n2=NEUTRAL_EXAMPLES[1],
-        roots=', '.join(action_words(plan.c)), swaps=safe_swaps(), observed=observed)
+        menu=menu or '(none)', n1=NEUTRAL_EXAMPLES[0], n2=NEUTRAL_EXAMPLES[1],
+        roots=', '.join(action_words(plan.c)), swaps=safe_swaps(), observed=observed, open_state=OPEN_STATE)
 
 
 def sentence_case(text):
@@ -2057,7 +2142,7 @@ def trim(plan, doc, field, kind, text, code=None):
             if plan.c.prose(t, 'fact', plan.product, plan.terms, plan.entities) != 'PASS':
                 return False
             try:
-                plan.c.atoms.text_check(_masked(t, (), field), scan_ledger(plan))
+                plan.c.atoms.text_check(_masked(t, (), field, plan), scan_ledger(plan))
             except plan.c.atoms.Rejected:
                 return False
             return True
@@ -2117,6 +2202,9 @@ def cover_line(text):
     return t if len(t.split()) >= 2 else ''
 
 
+SCENARIO_TEMPERATURE = 0.7     # owner (release .5): livelier scenario text; every other call keeps the job parameters
+
+
 def sha256_text(text):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
@@ -2146,11 +2234,13 @@ class StoryPipeline:
         remaining = deadline - self.monotonic()
         if remaining < 5:
             raise PipelineFailed('MODEL_TIMEOUT', stage, True, {'calls': calls})
+        # release .5: only the scenario call has its own temperature (closed interval [0, 0.7]), recorded on that call
+        params = dict(gen['parameters'], temperature=SCENARIO_TEMPERATURE) if stage == 'scenario' else gen['parameters']
         call = {'index': len(calls) + 1, 'stage': stage, 'model': model, 'model_digest': pins[model],
-                'parameters': gen['parameters'], 'role': role}
+                'parameters': params, 'role': role}
         value = None
         try:
-            value, raw, meta = self.ollama.chat(model, messages, gen['parameters'], schema, min(gen['call_timeout_seconds'] - 1, remaining), cancel)
+            value, raw, meta = self.ollama.chat(model, messages, params, schema, min(gen['call_timeout_seconds'] - 1, remaining), cancel)
             outcome = 'ok'
         except CallFailed as e:
             outcome, raw, meta = e.outcome, e.raw, e.meta or {'duration_ms': e.duration_ms}
@@ -2224,11 +2314,13 @@ class StoryPipeline:
             if failed is None:
                 final_model = model
                 break
-            if model == PRIMARY and not any(c['stage'] == 'scenario' for c in calls):
+            if model == PRIMARY and (calls[-1]['stage'] == 'verify' or not any(c['stage'] == 'scenario' for c in calls)):
+                # release .5: a primary failure before the scenario call, or of the verify call after it, allows the
+                # full backup replay plan -> draft -> scenario -> verify (both attempts kept in order)
                 fallback_reason = FALLBACK_FOR[failed]
                 continue
-            # release .4: a scenario call may be recorded only as the successful call of the accepted model; once the
-            # primary made one (or failed it) no fallback result can be valid, so the job fails and may be retried
+            # a failed scenario call cannot be recorded (the contract requires outcome ok), so the job fails and may
+            # be retried
             code = {'unavailable': 'MODEL_UNAVAILABLE', 'timeout': 'MODEL_TIMEOUT', 'invalid_json': 'INVALID_MODEL_JSON'}[failed]
             raise PipelineFailed(code, calls[-1]['stage'], code != 'INVALID_MODEL_JSON' or model == PRIMARY,
                                  {'calls': calls, 'diagnostics': diagnostics})
@@ -2236,7 +2328,7 @@ class StoryPipeline:
         doc, findings, warnings = self.assemble(plan, state)
         diagnostics['after_verify'] = findings
         repairs, scenario_failures = 0, []
-        while findings and repairs < MAX_REPAIRS:
+        while findings and repairs < MAX_REPAIRS and len(calls) < gen['max_calls']:
             set_phase('repair')
             msgs, fields = fix_messages(plan, self._texts(state), findings, 'repair', doc, state.get('scenario_locked'))
             if not fields:
@@ -2398,7 +2490,7 @@ class StoryPipeline:
                 state['model_scenario'] = re.sub(r'\s+', ' ', t).strip()
                 if not re.search(r'[.!?]$', state['model_scenario']):
                     state['model_scenario'] += '.'          # typography only: the final sentence gets its full stop
-                state['model_scenario'] = join_effects(state['model_scenario'])
+                state['model_scenario'] = open_state(getattr(self, 'c', None), join_effects(state['model_scenario']))
                 # typography: a sentence left ending on a conjunction ("could reach restricted features and.") ends there
                 state['model_scenario'] = re.sub(r',?\s+(?:and|or|but|then)\s*([.!?])', r'\1', state['model_scenario'])
             elif f in state['texts']:
@@ -2449,8 +2541,12 @@ class StoryPipeline:
         kinds = {f: k for f, k, _u in plan.slots()}
         state['fixed'] = plan.fixed_texts()
         state['texts'].update(state['fixed'])
+        if state['texts'].get('/hook'):
+            state['texts']['/hook'] = hook_with_product(plan, state['texts']['/hook'])
         for f, t in list(state['texts'].items()):
             t2 = table_last(dedupe(guide_title(plan, f, cve_location(plan, f, t) if kinds.get(f) == 'fact' else t)))
+            if kinds.get(f) == 'fact':
+                t2 = strip_quotes(plan, f, t2)
             if kinds.get(f) == 'explainer':
                 cap = sentence_case(t2)
                 if cap != t2 and (explainer_ok(plan, cap) or not explainer_ok(plan, t2)):

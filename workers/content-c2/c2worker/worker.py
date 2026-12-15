@@ -1,5 +1,5 @@
 """Worker loop for protocol 2.3 (PROTOCOL-v2 sections 3-5, 8, 10; CONTRACT-v3.1: document/4, c2-facts/7, c2-context/2)
-or, with config protocol "2.4", protocol 2.4 / document 5 / c2-facts/11 (STORY-v4: news_story, story.StoryPipeline).
+or, with config protocol "2.4", protocol 2.4 / document 5 / c2-facts/12 (STORY-v4: news_story, story.StoryPipeline).
 
 startup: journal cleanup -> spool reconciliation (resend the saved complete/fail, never regenerate) -> status
 idle: claim (fresh claim_id per logical claim) with a status at least every 60 s; obey control.mode and poll_after_seconds
