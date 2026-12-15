@@ -261,6 +261,14 @@ def system_error_message(job_id, server_code, url):
         'Очередь: %s' % url])
 
 
+def held_message(job_id, reason, url):
+    """validate gave no verdict (pilot 5 rule): the article was neither submitted nor failed."""
+    return '\n'.join([
+        '⚠️ Задание #%s не отправлено: пробная проверка VPS недоступна (%s)' % (job_id, clean(reason or '—', 80)),
+        'Ни черновик, ни отказ на VPS не ушли. Аренда истечёт, VPS засчитает её как истёкшую попытку и выдаст задание снова.',
+        'Очередь: %s' % url])
+
+
 def precheck_lines(pre):
     """The VPS pre-submit check in a notification: system error, repairs, or the refusal (code, field, claim, role)."""
     if not pre:
@@ -269,7 +277,12 @@ def precheck_lines(pre):
         return ['⚠️ Системная ошибка VPS: %s (пробная проверка не выполнена, статья отправлена как есть)' % clean(pre.get('reason') or '—', 120)]
     if pre['state'] == 'not_run':
         return ['Пробная проверка VPS не выполнена: %s (статья отправлена как есть)' % clean(pre.get('reason') or '—', 120)]
+    if pre['state'] == 'unavailable':
+        return []                       # held_message already names the reason
     if pre['state'] == 'pass':
+        trims = sum(1 for r in pre.get('repaired') or [] if r.get('trim'))
+        if trims:
+            return ['Пробная проверка VPS: отказ исправлен локальной обрезкой (%d)' % trims]
         return ['Пробная проверка VPS: исправлено атрибуций %d' % pre['repairs']] if pre.get('repairs') else []
     return ['Пробная проверка VPS: отказ %s, поле %s, claim %s, роль %s; исправлений %d%s' % (
         clean(pre.get('code') or '—', 60), clean(pre.get('field') or '—', 60), clean(pre.get('claim') or '—', 40),

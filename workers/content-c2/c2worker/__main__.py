@@ -48,8 +48,9 @@ def load_config(path):
         raise SystemExit('BLOCKED: vault must name the targets worker_token, basic (and step_api for serve); names only')
     if not isinstance(c.get('step_port', 8765), int) or not 1024 <= c.get('step_port', 8765) <= 65535:
         raise SystemExit('BLOCKED: step_port must be an integer 1024-65535')
-    if not isinstance(c.get('presubmit_validate', False), bool):
-        raise SystemExit('BLOCKED: presubmit_validate must be true or false (VPS dry-run check before submit)')
+    if c.get('presubmit_validate', True) is not True:
+        raise SystemExit('BLOCKED: presubmit_validate must be true or left out (pilot 5: the VPS validate of the final document '
+                         'runs before every submit; it cannot be switched off)')
     if not isinstance(c.get('soft_unknown_names', False), bool):
         raise SystemExit('BLOCKED: soft_unknown_names must be true or false (unknown plain terms as warnings; needs VPS support)')
     if c.get('protocol', PROTOCOL) not in WIRE:
@@ -347,8 +348,8 @@ def cmd_serve(a):
         illustrator.look, illustrator.style, illustrator.count, 'on' if illustrator.comfy.upsampler else 'off')
         if illustrator else why))
     runner = StepRunner(w, notifier=notifier, queue_link=queue_url(c['origin']), illustrator=illustrator,
-                        presubmit=c.get('presubmit_validate', False))
-    print('VPS pre-submit check: ' + ('on (validate, up to %d repairs)' % MAX_REPAIRS if runner.presubmit else 'off'))
+                        presubmit=True)
+    print('VPS pre-submit check: on (validate of the final document, up to %d repairs; no verdict -> nothing is sent)' % MAX_REPAIRS)
     try:
         runner.startup()
     except ApiError as e:

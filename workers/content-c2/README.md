@@ -129,23 +129,33 @@ a job without a result is not regenerated: `claim` answers `LEASE_ABANDONED_AFTE
 expires. A 401/403 from the VPS halts the step mode (`WORKER_HALTED`) until the operator restarts it; the spool is kept.
 Run either `run` or `serve`, not both at once (they share the spool and the worker identity).
 
-## VPS pre-submit check (`presubmit_validate`)
+## VPS pre-submit check (always on since pilot 5)
 
-With `"presubmit_validate": true` the `verify` step sends the prepared complete body to the VPS route `validate` after
-the local check passed (release `c2-v3.1@2026-12-12.4`, `validate.schema.json`): the same identity, `submission_id` and
-result as complete. It is a dry run: no attempt used, nothing committed. Success is `valid: true` with the server
-checks (schema-checked); a refusal is the 422 complete would give, with `field` and, for `ATTRIBUTION_ROLE`, `claim`
-and `role`.
+The `verify` step sends the prepared complete body (the final document exactly as submit would send it) to the VPS
+route `validate` after the local check passed: the same identity, `submission_id` and result as complete. It is a dry
+run: no attempt used, nothing committed. `presubmit_validate` may only be `true` or left out; `false` is refused at
+start (pilot 5 #18/#19: the local contract check passed documents the VPS refused).
 
 - `valid: true`: submit as usual.
-- 422 naming a field, a claim and a role: the same prose is reassembled without that attribution (no model call;
-  `article.reassemble`). The document must pass the full local check (document/4, facts, schemas) and get no binding
-  problem it did not have before; then `validate` runs again. At most 2 repairs.
-- After 2 repairs, a 422 without claim/role, or a section that is not valid without the attribution: an ordinary fail
-  (`LOCAL_FACT_CHECK_FAILED`, stage `vps_precheck`), no complete.
-- `SYSTEM_ERROR` (a confirmed VPS fault): not a failure of the article, not regenerated, never retried; the body is
-  submitted as it is and the notification says «Системная ошибка VPS: …». Any other answer without a content verdict
-  (404, 5xx, rate limit, unreachable): submitted as it is, «Пробная проверка VPS не выполнена: …».
+- 422: the refused final result is kept in `<data>/rejected` (7 days, private data directory, never in git or on the
+  VPS) with the VPS code and field; the log names both. Then a repair without a model call:
+  - 2.3: the attribution named by field + claim + role is removed and the prose reassembled (`article.reassemble`);
+  - 2.4: the refused fact paragraph loses the sentences that carry a bound fact (`story.vps_trim`; never the hook,
+    an explainer or the scenario), its source markers stay, the facts are bound again.
+  The document must pass the full local check again; then `validate` runs again. At most 2 repairs, then an ordinary
+  fail (`LOCAL_FACT_CHECK_FAILED`, stage `vps_precheck`), no complete.
+- No content verdict (`SYSTEM_ERROR`, 404, 5xx, rate limit, unreachable): `validate` is called up to 3 times (5 s and
+  15 s apart; `SYSTEM_ERROR` is not repeated). Still none: `verify` answers verdict `HOLD`, code
+  `VPS_VALIDATE_UNAVAILABLE`. n8n takes the fail branch, and `fail` with that code sends **nothing** to the VPS: no
+  complete without a verdict, and no fail that would send a good article to human review. The heartbeat stops and the
+  lease expires; the VPS counts it as an expired attempt and offers the job again (a worker cannot refund an attempt).
+  Telegram: «Задание #N не отправлено: пробная проверка VPS недоступна (…)».
+- `complete` refused with 422 after a passing validate: the sent result is kept in `<data>/rejected` the same way.
+
+Pilot 5 finding (VPS f8a07a54 vs contract d331fae8): the PHP validator requires that the ledger location of every
+bound name lies in a fragment cited by the same field; the Python reference checks that for identifiers only. The
+worker now prefers such a location when the ledger has one (`story.fact_bindings`); `story.uncited_name_locations`
+lists the bindings that still break the PHP rule (diagnostics).
 
 `complete` answering `SYSTEM_ERROR` (GUARDRAILS release.4: the VPS rolled back, refunded the attempt and holds the job
 until a fixed build requeues it) ends the step as route `system_error`: no fail is sent, nothing is resent, illustrate

@@ -142,6 +142,24 @@ class Worker:
         popular = getattr(self.contexts, 'popular', None) or _popular(self.schemas)
         return checklevels.Levels(self._levels, checklevels.foreign_names(job['input']['evidence_snapshot'], popular))
 
+    def keep_refused(self, job_or_identity, stage, vio, result):
+        """The final result the VPS refused (validate 422 or complete 422): kept as sent, 7 days, private data directory
+        (rejected/), never in git or on the VPS; one log line with code and field. Never raises."""
+        ident = job_or_identity if 'lease_id' in job_or_identity else self.identity_of(job_or_identity)
+        jid, att = ident['job_id'], ident['attempt']
+        prob = rejects.problem(vio.get('field'), vio.get('code'), 'VPS %s: claim=%s role=%s' % (stage, vio.get('claim'), vio.get('role')))
+        for line in rejects.log_line(jid, 'VPS_REFUSED', stage, [prob]):
+            log.info(line)
+        root = getattr(self.store, 'root', None)
+        if root is None:
+            return None
+        try:
+            return rejects.RejectStore(root, self.clock).save(jid, att, stage, vio.get('code') or 'VPS_REFUSED', [prob],
+                                                              result.get('document'), {'result': result, 'vps': vio})
+        except (OSError, TypeError, ValueError) as e:
+            log.warning('refused result not saved: %s', type(e).__name__)
+            return None
+
     def record_local_fail(self, job, code, stage, problems, document, events=()):
         """Every local FAIL: one log line per problem (field, rule, bounded message), the rejected draft kept 7 days in
         the private data directory, the weekly statistics. Never raises (a full disk must not hide the failure)."""
@@ -267,6 +285,9 @@ class Worker:
                 # the server rejected content the worker accepted: never resend it; report a bounded fail instead
                 self.store.clear_pending()
                 self.event('server_rejected_complete', code=e.code)
+                self.keep_refused(body['identity'], 'vps_complete', {'code': e.code, 'field': getattr(e, 'field', None),
+                                                                     'claim': getattr(e, 'claim', None),
+                                                                     'role': getattr(e, 'role', None)}, body['result'])
                 fail = self._fail_body(body['identity'], 'LOCAL_FACT_CHECK_FAILED', 'submitting', False)
                 self.store.put_pending('fail', fail)
                 ack = self.flush_pending()

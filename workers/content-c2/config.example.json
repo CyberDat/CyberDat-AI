@@ -12,5 +12,5 @@
  "step_port": 8765,
  "data_dir": null,
  "telegram_chat_id": null,
- "presubmit_validate": false
+ "presubmit_validate": true
 }

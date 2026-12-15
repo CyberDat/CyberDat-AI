@@ -606,6 +606,72 @@ def identifier_location(plan, fid, attrs):
     return None
 
 
+def location_fragment(plan, loc):
+    """Fragment id of a ledger location (/sources/N/fragments/M/...), else None."""
+    parts = loc['pointer'].split('/')
+    if len(parts) > 4 and parts[3] == 'fragments':
+        frs = plan.by_id[loc['source_id']]['fragments']
+        k = int(parts[4])
+        return frs[k]['id'] if 0 <= k < len(frs) else None
+    return None
+
+
+def uncited_name_locations(plan, doc):
+    """[(field, fact_id)]: a bound fact whose ledger location is not in a fragment cited by the same field. The VPS
+    (PHP CDCA_C2_Story::validate) refuses that as UNBOUND_FACT; the Python contract reference checks it for identifiers
+    only (pilot 5 #18/#19, reported to the contract owner). Diagnostics only: not a local refusal."""
+    out = []
+    for b in doc['fact_bindings']:
+        item = next((f for f in plan.snap['fact_ledger'] if f['id'] == b['fact_id']), None)
+        if item is None or not 0 <= b['location_index'] < len(item['locations']):
+            continue
+        loc = item['locations'][b['location_index']]
+        if loc['pointer'].endswith('/vendor_bulletin/advisory_id'):
+            continue
+        cited = {(a['source_id'], f) for a in doc['attributions'] if a['field'] == b['field'] for f in a['fragment_ids']}
+        if (loc['source_id'], location_fragment(plan, loc)) not in cited:
+            out.append((b['field'], b['fact_id']))
+    return out
+
+
+def vps_trim(job, contract, doc, field, warnings=()):
+    """VPS validate refused one fact paragraph that the local contract check passed (pilot 5): drop the sentences of
+    that paragraph that carry a bound fact (nothing is rewritten or added), keep its source markers on the last kept
+    sentence, bind again. Returns the new document or None (the hook, an explainer or the scenario, a single sentence,
+    nothing bound, or nothing left). The caller runs the full local check and validate again."""
+    m = re.fullmatch(r'/([a-z_]+)/(\d+)/text', field or '')
+    if not m or m[1] not in contract.sections or m[1] == 'what_this_means':
+        return None
+    sec, i = m[1], int(m[2])
+    items = doc.get(sec)
+    if not isinstance(items, list) or i >= len(items) or items[i].get('kind') != 'fact':
+        return None
+    text = items[i]['text']
+    bound = [(b['start'], b['end']) for b in doc['fact_bindings'] if b['field'] == field]
+    sents = sentence_spans(text)
+    if len(sents) < 2 or not bound:
+        return None
+    keep, dropped_markers = [], []
+    for s, (a, b) in sents:
+        if any(a <= x < b for x, _y in bound):
+            dropped_markers += MARKER.findall(s)
+        else:
+            keep.append(s)
+    if not keep or len(keep) == len(sents):
+        return None
+    last = keep[-1]
+    missing = [mk for mk in dict.fromkeys(dropped_markers) if mk not in ' '.join(keep)]
+    if missing:
+        body = MARKER.sub('', last).rstrip()
+        own = MARKER.findall(last)
+        keep[-1] = body + ' ' + ' '.join(own + missing)
+    new = copy.deepcopy(doc)
+    new[sec][i]['text'] = ' '.join(keep)
+    plan = StoryPlan(job, contract)
+    new['fact_bindings'] = fact_bindings(plan, new, warnings)
+    return new
+
+
 def fact_bindings(plan, doc, warnings=()):
     atoms = plan.c.atoms
     ledger = scan_ledger(plan)
@@ -628,7 +694,11 @@ def fact_bindings(plan, doc, warnings=()):
         attrs = [(a['source_id'], set(a['fragment_ids'])) for a in doc['attributions'] if a['field'] == field]
         for a, b, _k, fid in spans:
             locs = by_fact[fid]['locations']
-            idx = next((i for i, l in enumerate(locs) if any(l['source_id'] == s for s, _f in attrs)), 0)
+            # VPS (PHP) rule: the location's fragment is cited in this field; else a location in a cited source; else 0
+            idx = next((i for i, l in enumerate(locs) if any(l['source_id'] == s and location_fragment(plan, l) in f
+                                                            for s, f in attrs)), None)
+            if idx is None:
+                idx = next((i for i, l in enumerate(locs) if any(l['source_id'] == s for s, _f in attrs)), 0)
             out.append({'field': field, 'start': mapping[a][0], 'end': mapping[b - 1][1], 'fact_id': fid, 'location_index': idx})
     return out
 

@@ -1,6 +1,6 @@
 """VPS pre-submit dry run (route validate, validate.schema.json of release c2-v3.1@2026-12-12.4; flag presubmit_validate):
-pass, repair of a refused attribution (at most 2 rounds), unrepairable refusal -> ordinary fail, SYSTEM_ERROR -> the
-article is not failed, no content verdict -> submitted as it is, flag off -> no call. complete answering SYSTEM_ERROR."""
+pass, repair of a refused attribution (at most 2 rounds), unrepairable refusal -> ordinary fail, refused final result kept
+locally; no content verdict (SYSTEM_ERROR, 404, 5xx after 3 calls) -> HOLD, nothing sent (pilot 5). complete SYSTEM_ERROR."""
 import unittest
 
 from helpers import Env, CONTEXTS, SCANNER, CAPS, SCHEMAS  # noqa: F401
@@ -135,39 +135,98 @@ class Presubmit(Base):
                                                           'no_active_content': True, 'credentials_absent': True,
                                                           'violations': []}}))
 
-    def test_system_error_on_validate_does_not_fail_the_article(self):
+    def held(self, v, reason_part):
+        self.assertEqual((v['verdict'], v['code'], v['precheck']['state']), ('HOLD', 'VPS_VALIDATE_UNAVAILABLE', 'unavailable'))
+        self.assertIn(reason_part, v['precheck']['reason'])
+        st, a = self.s('submit', job_id=1)
+        self.assertEqual(a['error']['code'], 'VERDICT_MISMATCH')            # never a complete without a verdict
+        st, a = self.s('fail', job_id=1, code='VPS_VALIDATE_UNAVAILABLE')  # the n8n fail branch
+        self.assertEqual((st, a['route'], a['disposition'], a['server_code']),
+                         (200, 'system_error', 'not_sent', 'VPS_VALIDATE_UNAVAILABLE'))
+        self.assertNotIn('complete', self.sent_routes())
+        self.assertNotIn('fail', self.sent_routes())                       # nothing reached the VPS
+        self.assertIsNone(self.s.runner.store.pending())
+        self.assertIsNone(self.s.runner.store.active())
+        st, again = self.s('fail', job_id=1, code='VPS_VALIDATE_UNAVAILABLE')
+        self.assertEqual((again['route'], again['repeated']), ('system_error', True))
+        st, il = self.s('illustrate', job_id=1)
+        self.assertEqual(il['status'], 'skipped')
+        self.s('notify', job_id=1)
+        text = self.tg.sent[0]['text']
+        self.assertTrue(text.startswith('⚠️ Задание #1 не отправлено: пробная проверка VPS недоступна'))
+        self.assertNotIn('Черновик готов', text)
+        self.assertNotIn('вернул попытку', text)
+
+    def test_system_error_on_validate_holds_without_sending(self):
         self.make()
         self.env.mock.validate_script = [Refuse('SYSTEM_ERROR')]
         calls = len(self.env.ollama.calls)
         v = self.run_job()
-        self.assertEqual((v['verdict'], v['precheck']['state']), ('PASS', 'system_error'))
-        self.assertIn('SYSTEM_ERROR', v['precheck']['reason'])
         self.assertEqual(len(self.env.ollama.calls) - calls, 3)         # generated once, never regenerated
-        self.assertEqual(self.sent_routes(), ['validate'])               # SYSTEM_ERROR is never retried
-        st, a = self.s('submit', job_id=1)
-        self.assertEqual((a['route'], a['version']), ('complete', 1))
-        self.s('notify', job_id=1)
-        text = self.tg.sent[0]['text']
-        self.assertTrue(text.startswith('✅ Черновик готов'))
-        self.assertIn('⚠️ Системная ошибка VPS: SYSTEM_ERROR', text)
+        self.assertEqual(self.sent_routes(), ['validate'])               # SYSTEM_ERROR is never repeated
+        self.held(v, 'SYSTEM_ERROR')
 
-    def test_endpoint_missing_is_not_a_verdict(self):
+    def test_endpoint_missing_is_tried_three_times_then_held(self):
         self.make()
         self.env.mock.validate_enabled = False                           # a VPS without the route: 404
         v = self.run_job()
-        self.assertEqual((v['verdict'], v['precheck']['state']), ('PASS', 'not_run'))
-        self.assertIn('404', v['precheck']['reason'])
-        st, a = self.s('submit', job_id=1)
-        self.assertEqual(a['route'], 'complete')
-        self.s('notify', job_id=1)
-        self.assertIn('Пробная проверка VPS не выполнена', self.tg.sent[0]['text'])
+        self.assertEqual(v['precheck']['tries'], 3)
+        self.assertEqual(self.sent_routes(), [])                         # 404 never reached the validate handler
+        self.assertEqual([s for s in self.env.sleeps if s in (5, 15)][-2:], [5, 15])
+        self.held(v, '404')
 
-    def test_vps_5xx_on_validate_is_not_a_verdict(self):
+    def test_vps_5xx_once_is_retried_and_passes(self):
         self.make()
-        self.env.mock.validate_script = [Refuse('INTERNAL_ERROR')]
+        self.env.mock.validate_script = [Refuse('INTERNAL_ERROR')]       # one 5xx, then a normal answer
         v = self.run_job()
-        self.assertEqual((v['verdict'], v['precheck']['state']), ('PASS', 'not_run'))
-        self.assertIn('INTERNAL_ERROR', v['precheck']['reason'])
+        self.assertEqual((v['verdict'], v['precheck']['state']), ('PASS', 'pass'))
+        self.assertEqual(self.sent_routes(), ['validate', 'validate'])
+        st, a = self.s('submit', job_id=1)
+        self.assertEqual((a['route'], a['version']), ('complete', 1))
+
+    def test_vps_5xx_three_times_is_held(self):
+        self.make()
+        self.env.mock.validate_script = [Refuse('INTERNAL_ERROR')] * 3
+        v = self.run_job()
+        self.assertEqual(self.sent_routes(), ['validate'] * 3)
+        self.held(v, 'INTERNAL_ERROR')
+
+    def test_refused_final_result_is_kept_locally(self):
+        from c2worker import rejects
+        import json as _json
+        self.make()
+        self.env.mock.validate_script = [Refuse('FACT_NOT_IN_EVIDENCE', '/dek')]
+        sent = []
+        orig = self.s.runner.w.precheck
+        self.s.runner.w.precheck = lambda req: sent.append(req) or orig(req)
+        self.run_job()
+        rs = rejects.RejectStore(self.s.runner.store.root)
+        names = rs.list()
+        self.assertEqual(len(names), 1)
+        self.assertTrue(names[0].endswith('-1-a1-vps_validate.json'))
+        rec = _json.loads((rs.dir / names[0]).read_text(encoding='utf-8'))
+        self.assertEqual(rec['result'], sent[0]['result'])                # exactly what went to the VPS
+        self.assertEqual(rec['document'], sent[0]['result']['document'])
+        self.assertEqual((rec['vps']['code'], rec['vps']['field']), ('FACT_NOT_IN_EVIDENCE', '/dek'))
+        self.assertEqual(rec['delete_after'] - rec['created_at'], 7 * 86400)
+        self.assertNotIn('lease_token', _json.dumps(rec))
+
+
+class CompleteRefused(Base):
+    def test_complete_422_keeps_the_sent_result(self):
+        from c2worker import rejects
+        import json as _json
+        self.make(presubmit=False)
+        self.env.mock.vps_role_claims = without(VPS_0A3FEBE1, 'source_limit', 'nvd')   # complete refuses (422)
+        self.run_job()
+        st, a = self.s('submit', job_id=1)
+        self.assertEqual(a['route'], 'fail')
+        rs = rejects.RejectStore(self.s.runner.store.root)
+        names = [n for n in rs.list() if n.endswith('vps_complete.json')]
+        self.assertEqual(len(names), 1)
+        rec = _json.loads((rs.dir / names[0]).read_text(encoding='utf-8'))
+        self.assertEqual(rec['vps']['code'], 'ATTRIBUTION_ROLE')
+        self.assertIn('fact_bindings', rec['result']['document'])
 
 
 class CompleteSystemError(Base):

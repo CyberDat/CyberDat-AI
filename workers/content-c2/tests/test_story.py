@@ -885,6 +885,84 @@ class PilotPrep(unittest.TestCase):
         self.assertFalse(sv.MELODRAMA.search('This turns a simple setup into a nightmare.'))
         self.assertTrue(sv.MELODRAMA.search('Your heart sinks as a cold sweat runs down your back.'))
 
+class Pilot5VpsValidate(unittest.TestCase):
+    """Pilot 5 #18/#19: VPS f8a07a54 (PHP) refused /hook UNBOUND_FACT that the Python reference passed: PHP requires the
+    ledger location of every bound name to lie in a fragment cited by the same field. Synthetic contract example only."""
+
+    def setUp(self):
+        _pipe, _ol, (self.doc, _prov, _diag) = run()
+        self.job = copy.deepcopy(EXAMPLE_JOB)
+
+    def _cited_binding(self, plan):
+        bad = set(sv.uncited_name_locations(plan, self.doc))
+        for b in self.doc['fact_bindings']:
+            item = next(f for f in plan.snap['fact_ledger'] if f['id'] == b['fact_id'])
+            if (b['field'], b['fact_id']) not in bad and not item['locations'][b['location_index']]['pointer'].endswith('/advisory_id'):
+                return b, item
+        self.skipTest('no binding with a cited location in the example')
+
+    def _uncited_location(self, plan, field):
+        cited = {(a['source_id'], f) for a in self.doc['attributions'] if a['field'] == field for f in a['fragment_ids']}
+        for si, s in enumerate(plan.snap['sources']):
+            for fi, fr in enumerate(s['fragments']):
+                if (s['id'], fr['id']) not in cited:
+                    return {'source_id': s['id'], 'pointer': '/sources/%d/fragments/%d/text' % (si, fi), 'start': 0, 'end': 1}
+        self.skipTest('every fragment is cited')
+
+    def test_binding_prefers_the_location_cited_by_the_same_field(self):
+        plan = StoryPlan(self.job, C)
+        b, item = self._cited_binding(plan)
+        good = item['locations'][b['location_index']]
+        item['locations'][:] = [self._uncited_location(plan, b['field']), good]
+        got = [x for x in fact_bindings(plan, self.doc) if x['field'] == b['field'] and x['fact_id'] == b['fact_id']]
+        self.assertTrue(got)
+        self.assertTrue(all(x['location_index'] == 1 for x in got))
+
+    def test_uncited_name_location_is_listed(self):
+        plan = StoryPlan(self.job, C)
+        b, item = self._cited_binding(plan)
+        item['locations'][:] = [self._uncited_location(plan, b['field'])]
+        doc = dict(self.doc, fact_bindings=fact_bindings(plan, self.doc))
+        self.assertIn((b['field'], b['fact_id']), sv.uncited_name_locations(plan, doc))
+
+    def test_vps_trim_drops_bound_sentences_and_keeps_markers(self):
+        plan = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
+        done = 0
+        for field, kind, text in prose_fields(self.doc, C.sections):
+            if kind != 'fact' or field == '/hook':
+                continue
+            new = sv.vps_trim(copy.deepcopy(EXAMPLE_JOB), C, self.doc, field)
+            if new is None:
+                continue
+            sec, i = field.split('/')[1], int(field.split('/')[2])
+            out = new[sec][i]['text']
+            self.assertLess(len(out), len(text))
+            self.assertEqual(set(sv.MARKER.findall(out)), set(sv.MARKER.findall(text)))
+            self.assertLess(len([b for b in new['fact_bindings'] if b['field'] == field]),
+                            len([b for b in self.doc['fact_bindings'] if b['field'] == field]))
+            self.assertEqual(self.doc[sec][i]['text'], text)            # the input document is not changed
+            done += 1
+        self.assertTrue(done, 'no trimmable fact paragraph in the example')
+        self.assertIsNone(sv.vps_trim(copy.deepcopy(EXAMPLE_JOB), C, self.doc, '/hook'))
+        self.assertIsNone(sv.vps_trim(copy.deepcopy(EXAMPLE_JOB), C, self.doc, '/what_this_means/text'))
+        self.assertIsNone(sv.vps_trim(copy.deepcopy(EXAMPLE_JOB), C, self.doc, None))
+        del plan
+
+    def test_presubmit_cannot_be_switched_off(self):
+        import tempfile
+        from c2worker.__main__ import load_config
+        base = json.loads((Path(__file__).parent.parent / 'config.example.json').read_text(encoding='utf-8'))
+        self.assertIs(base['presubmit_validate'], True)
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / 'c.json'
+            p.write_text(json.dumps(dict(base, presubmit_validate=False)), encoding='utf-8')
+            with self.assertRaises(SystemExit) as e:
+                load_config(str(p))
+            self.assertIn('presubmit_validate must be true', str(e.exception))
+            p.write_text(json.dumps({k: v for k, v in base.items() if k != 'presubmit_validate'}), encoding='utf-8')
+            load_config(str(p))
+
+
 if __name__ == '__main__':
     unittest.main()
 
