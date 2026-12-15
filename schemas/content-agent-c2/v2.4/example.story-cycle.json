@@ -103,7 +103,7 @@
             "vendor_id": "vates"
           }
         },
-        "evidence_sha256": "e6201fdce11056c1b44ccf37908f80d7afd306e40cdbe63197c73a19e458a483",
+        "evidence_sha256": "e0af85578096bcd3afd7a9396ce3571aa6fa5b5163029fb4b4f9f9f6ebf4f27b",
         "evidence_snapshot": {
           "schema": "cyberdat-content-evidence/2.4",
           "snapshot_id": "00000000-0000-4000-8000-000000000022",
@@ -864,7 +864,7 @@
             ]
           },
           "story_support": {
-            "policy_release": "c2-story-20261214.5",
+            "policy_release": "c2-story-20261215.6",
             "product": "Xen Orchestra",
             "attack_types": [
               "auth_bypass"
@@ -1100,7 +1100,7 @@
         "job_id": 1,
         "revision": 1
       },
-      "input_sha256": "5c2ce2b95f69f37c8d6aec0e432e2de97d87eec2950b5227a9b9f3adb820c387",
+      "input_sha256": "0782849b1ffd33ae2ce5599b94b507adcb087fcc95b983ef33ac6a532e6e0783",
       "lease": {
         "attempt": 1,
         "attempt_deadline": "2026-12-07T15:15:00Z",
@@ -1284,8 +1284,8 @@
           "template_hint": "web"
         }
       },
-      "evidence_sha256": "e6201fdce11056c1b44ccf37908f80d7afd306e40cdbe63197c73a19e458a483",
-      "input_sha256": "5c2ce2b95f69f37c8d6aec0e432e2de97d87eec2950b5227a9b9f3adb820c387",
+      "evidence_sha256": "e0af85578096bcd3afd7a9396ce3571aa6fa5b5163029fb4b4f9f9f6ebf4f27b",
+      "input_sha256": "0782849b1ffd33ae2ce5599b94b507adcb087fcc95b983ef33ac6a532e6e0783",
       "local_checks": {
         "article_structure_valid": true,
         "citations_valid": true,
@@ -1411,8 +1411,8 @@
   },
   "description": "Synthetic story profile cycle; no generation, live evidence or publication.",
   "hashes": {
-    "input_sha256": "5c2ce2b95f69f37c8d6aec0e432e2de97d87eec2950b5227a9b9f3adb820c387",
-    "result_sha256": "50ed0b084cd0e11688c74996bf0686b148aa25087767c6a9d8341111f52e8606"
+    "input_sha256": "0782849b1ffd33ae2ce5599b94b507adcb087fcc95b983ef33ac6a532e6e0783",
+    "result_sha256": "7534f05a1f5ce93f80698a306408c334567ba32c53a22ac3139b3b8f406e40a5"
   },
   "heartbeat": {
     "identity": {
