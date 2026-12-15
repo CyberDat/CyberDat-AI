@@ -1,5 +1,5 @@
 """c2-facts/12 story support: the worker's independent copy of the VPS derivation (CDCA_C2_Story_Input::support and
-CDCA_C2_Story_Derivation, VPS 775ae222, release c2-story-20261214.5) of evidence_snapshot.story_support from the frozen
+CDCA_C2_Story_Derivation, VPS 439f1da3, release c2-story-20261215.6) of evidence_snapshot.story_support from the frozen
 snapshot; the tables come from the contract's derivation-policy.json, the vector/score/mechanism/type helpers are the
 contract oracle derivation_reference.py.
 
@@ -156,7 +156,7 @@ def identifiers(s, contract):
 
 def support(s, contract, approved_terms=()):
     """story_support for the snapshot s (2.3/2.4 shape with article_support and source origins), as
-    CDCA_C2_Story_Input::support of VPS 775ae222 (release c2-story-20261214.5, derivation-policy c2-story-derivation/1)."""
+    CDCA_C2_Story_Input::support of VPS 439f1da3 (release c2-story-20261215.6, derivation-policy c2-story-derivation/1)."""
     dp = contract.derivation
     d = contract.dref
     cve = s['scope']['target']['cve']

@@ -1,4 +1,4 @@
-"""Protocol 2.4 / document 5 (release c2-story-20261214.5): contract import, story_support parity, the four pilot
+"""Protocol 2.4 / document 5 (release c2-story-20261215.6): contract import, story_support parity, the four pilot
 fixtures as 2.4 inputs, job checks, the story pipeline on recorded gemma answers, warnings, the worker route."""
 import copy
 import json
@@ -89,10 +89,10 @@ def run(job=EXAMPLE_JOB, **kw):
 
 class ContractImport(unittest.TestCase):
     def test_release_and_pin(self):
-        self.assertEqual(C.versions['release'], 'c2-story-20261214.5')
+        self.assertEqual(C.versions['release'], 'c2-story-20261215.6')
         self.assertEqual((C.versions['protocol'], C.versions['document'], C.versions['facts_policy']), ('2.4', '5', 'c2-facts/12'))
         self.assertEqual(S24.revision, '2.4')                   # pinned: Schemas() verifies every v2.4 file hash
-        self.assertEqual(json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())['contract_commit'][:8], 'd331fae8')
+        self.assertEqual(json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())['contract_commit'][:8], 'fde78e14')
 
     def test_example_cycle_is_a_valid_job(self):
         self.assertTrue(S24.is_valid('job.schema.json', EXAMPLE_JOB))
@@ -961,6 +961,41 @@ class Pilot5VpsValidate(unittest.TestCase):
             self.assertIn('presubmit_validate must be true', str(e.exception))
             p.write_text(json.dumps({k: v for k, v in base.items() if k != 'presubmit_validate'}), encoding='utf-8')
             load_config(str(p))
+
+
+class Release6(unittest.TestCase):
+    """c2-story-20261215.6: entity identity is snapshot-wide (any valid occurrence of an ordinary name), identifiers and
+    other atoms keep local evidence. The contract replays worker b8fd098's public document (examples.worker-replay.json)."""
+
+    def setUp(self):
+        self.W = json.loads((C.dir / 'examples.worker-replay.json').read_text(encoding='utf-8'))
+        self.base = CYCLE24['complete']['result']
+
+    def verdict(self, result):
+        try:
+            return C.validate_document(copy.deepcopy(result), copy.deepcopy(EXAMPLE_JOB['input']))
+        except ValueError as e:
+            return str(e)
+
+    def test_the_replay_still_produces_the_released_document(self):
+        _pipe, _ol, (doc, prov, diag) = run()
+        self.assertEqual(doc, self.W['document'])
+        self.assertEqual(diag['warnings_out'] or [], self.W['warnings'])
+
+    def test_location_parity_as_story_parity(self):
+        # story_parity.py: every location of every binding passes, one past the end / a missing binding / a short span fail
+        result = dict(self.base, document=self.W['document'], provenance=self.W['provenance'])
+        self.assertEqual(self.verdict(result), 'PASS')
+        ledger = {f['id']: f for f in EXAMPLE_JOB['input']['evidence_snapshot']['fact_ledger']}
+        for i, b in enumerate(result['document']['fact_bindings']):
+            n = len(ledger[b['fact_id']]['locations'])
+            for j in (0, n - 1, n):
+                test = copy.deepcopy(result)
+                test['document']['fact_bindings'][i]['location_index'] = j
+                self.assertEqual(self.verdict(test), 'PASS' if j < n else 'UNBOUND_FACT', (i, j))
+            test = copy.deepcopy(result)
+            del test['document']['fact_bindings'][i]
+            self.assertEqual(self.verdict(test), 'UNBOUND_FACT', i)
 
 
 if __name__ == '__main__':

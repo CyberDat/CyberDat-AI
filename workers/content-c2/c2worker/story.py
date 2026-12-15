@@ -1,4 +1,4 @@
-"""document/5 "story" generation for protocol 2.4 (c2-story-20261214.5, c2-facts/12).
+"""document/5 "story" generation for protocol 2.4 (c2-story-20261215.6, c2-facts/12).
 
 Structure (story-policy.json): hook -> what_it_is -> what_happened -> how_attack_works -> what_this_means ->
 what_to_do -> unknowns, 600-900 words with hook and scenario, without cover and citation numbers.
