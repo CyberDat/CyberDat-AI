@@ -886,6 +886,43 @@ class PilotPrep(unittest.TestCase):
         self.assertFalse(sv.MELODRAMA.search('This turns a simple setup into a nightmare.'))
         self.assertTrue(sv.MELODRAMA.search('Your heart sinks as a cold sweat runs down your back.'))
 
+class FewFactsLength(unittest.TestCase):
+    """Pilot 5 / v9: Xen (few facts) ended at 427 and 430 words - verify and repair dropped unsupported sentences.
+    A few-facts story asks for more in the draft and keeps each explainer inside a range in verify and repair."""
+
+    def test_draft_aims_higher_only_with_few_facts(self):
+        ex, dr = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C), StoryPlan(copy.deepcopy(INPUTS['drupal']), C)
+        self.assertTrue(ex.few_facts())
+        self.assertFalse(dr.few_facts())
+        self.assertEqual((ex.target_words(), dr.target_words()), (sv.LOW_FACT_DRAFT, sv.TARGET_WORDS - 60))
+        self.assertEqual(ex.explainer_ask('/how_attack_works/0/text'), sv.MECHANISM_WORDS + sv.LOW_FACT_EXTRA)
+        self.assertEqual(ex.explainer_ask('/how_attack_works/2/text'), ex.steps_words() + sv.LOW_FACT_EXTRA)
+        self.assertEqual(dr.explainer_ask('/how_attack_works/0/text'), dr.mechanism_words())   # unchanged path
+        self.assertIsNone(dr.keep_words('/what_it_is/0/text'))
+        msgs = sv.draft_messages(ex, {'angle': '', 'intents': []})
+        self.assertIn('about %d words' % sv.LOW_FACT_DRAFT, msgs[1]['content'])
+        self.assertIn('The sources hold few facts', msgs[1]['content'])
+        self.assertNotIn('The sources hold few facts', sv.draft_messages(dr, {'angle': '', 'intents': []})[1]['content'])
+
+    def test_repair_keeps_explainers_in_a_range(self):
+        ex = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
+        f = '/what_it_is/0/text'
+        msgs, fields = sv.fix_messages(ex, {f: 'text'}, [(f, 'UNSUPPORTED_TECHNICAL_DETAIL')], 'repair')
+        self.assertEqual(fields, [f])
+        self.assertIn('between %d and %d words' % (ex.keep_words(f), ex.explainer_ask(f) + sv.KEEP_SLACK), msgs[1]['content'])
+        dr = StoryPlan(copy.deepcopy(INPUTS['drupal']), C)
+        msgs, _ = sv.fix_messages(dr, {f: 'text'}, [(f, 'UNSUPPORTED_TECHNICAL_DETAIL')], 'repair')
+        self.assertNotIn('between ', msgs[1]['content'])
+
+    def test_short_story_hint_names_the_words_to_add(self):
+        ex = StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
+        msgs, fields = sv.fix_messages(ex, {}, [('/', 'STORY_LENGTH:430')], 'repair')
+        exp = [x for x, k, _u in ex.slots() if k == 'explainer']
+        self.assertEqual(sorted(fields), sorted(exp))
+        add = -(-(sv.LOW_FACT_TARGET - 430) // len(exp))
+        self.assertIn('aim for about %d' % sv.LOW_FACT_TARGET, msgs[1]['content'])
+        self.assertIn('about %d words longer' % add, msgs[1]['content'])
+
 class Pilot5VpsValidate(unittest.TestCase):
     """Pilot 5 #18/#19: VPS f8a07a54 (PHP) refused /hook UNBOUND_FACT that the Python reference passed: PHP requires the
     ledger location of every bound name to lie in a fragment cited by the same field. Synthetic contract example only."""

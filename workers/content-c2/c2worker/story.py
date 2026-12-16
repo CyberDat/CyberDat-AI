@@ -55,6 +55,13 @@ TARGET_WORDS = 600                     # story-policy target_words 450-750: the 
 MECHANISM_WORDS = 70                   # the mechanism explainer: short, only what the sources say
 MECHANISM_MAX = 150                    # ... longer when the sources hold few facts (StoryPlan.mechanism_words)
 FACT_FULL = 250                        # fact words of a well documented story (below it the mechanism grows)
+# few facts (two mechanism explainers): the story aims at LOW_FACT_TARGET words after verify and repair, so the draft
+# asks for LOW_FACT_DRAFT (verify/repair drop unsupported sentences: pilot 5 Xen lost 30-120 words there)
+LOW_FACT_TARGET = 520
+LOW_FACT_DRAFT = 680
+LOW_FACT_EXTRA = 20                    # words added to each mechanism explainer's ask in a few-facts story
+KEEP_SHARE = 0.8                       # verify/repair keep an explainer at >= 80 % of its ask in a few-facts story
+KEEP_SLACK = 10                        # ... and at most its ask + 10 (repairs that only add made 150-200 word paragraphs)
 # the first what_to_do step when the version table closes the section: the first wording the contract citation
 # accepts on the advisory's version passage (the words differ by advisory: "install the latest version", "update")
 UPDATE_STEPS = ('Update to a fixed version (see the table below).',
@@ -397,12 +404,36 @@ class StoryPlan:
         """Words of the second mechanism explainer (the step-by-step walk), 0 when there is none."""
         return max(60, self.mechanism_words() - MECHANISM_WORDS + 20) if self.explainers.get('how_attack_works') == 2 else 0
 
+    def few_facts(self):
+        """A story with few facts (the second mechanism explainer is on): it reaches its length by explaining the
+        mechanism and the context of its facts, and aims higher (LOW_FACT_TARGET after verify and repair)."""
+        return self.explainers.get('how_attack_works') == 2
+
+    def target_words(self):
+        """Total words the draft prompt asks for."""
+        return LOW_FACT_DRAFT if self.few_facts() else TARGET_WORDS - 60
+
     def explainer_words(self):
-        """Words each explainer is asked for: the rest of TARGET_WORDS after hook, scenario and facts, plus 25 % because
-        the model writes about a fifth under the ask."""
+        """Words each explainer is asked for: the rest of TARGET_WORDS (LOW_FACT_DRAFT in a few-facts story) after hook,
+        scenario and facts, plus 25 % because the model writes about a fifth under the ask."""
         n = self.explainers['what_it_is']
-        mech = MECHANISM_WORDS + self.steps_words() if self.explainers.get('how_attack_works') == 2 else self.mechanism_words()
-        return int(max(0, TARGET_WORDS - 12 - 100 - mech - self.fact_capacity()) * 1.25 / max(1, n))
+        if self.few_facts():
+            mech = self.explainer_ask('/how_attack_works/0/text') + self.explainer_ask('/how_attack_works/2/text')
+            return int(max(0, LOW_FACT_DRAFT - 12 - 100 - mech - self.fact_capacity()) * 1.25 / max(1, n))
+        return int(max(0, TARGET_WORDS - 12 - 100 - self.mechanism_words() - self.fact_capacity()) * 1.25 / max(1, n))
+
+    def explainer_ask(self, field):
+        """Words the draft asks for in one explainer field."""
+        if field.startswith('/how_attack_works/'):
+            if not self.few_facts():
+                return self.mechanism_words()
+            base = MECHANISM_WORDS if field == '/how_attack_works/0/text' else self.steps_words()
+            return base + LOW_FACT_EXTRA
+        return max(90, min(170, self.explainer_words()))
+
+    def keep_words(self, field):
+        """Fewest words verify and repair may leave in an explainer of a few-facts story (None: no floor)."""
+        return int(self.explainer_ask(field) * KEEP_SHARE) if self.few_facts() else None
 
     def gaps(self):
         """Required parts the frozen evidence cannot fill: [(field, code)]."""
@@ -1571,7 +1602,7 @@ def _rules(plan):
 
 
 def _budget(plan):
-    per = max(90, min(170, plan.explainer_words()))
+    per = plan.explainer_ask('/what_it_is/0/text')
     return {'hook': 'a headline of at most 80 characters (6-12 words): the product and the core of the news in your own '
                     'order, never the source sentence copied, no placeholder',
             'fact': 'retell every one of its source_sentences (one sentence of yours for each), nothing added',
@@ -1579,15 +1610,15 @@ def _budget(plan):
             'mechanism': 'about %d words (count them): how the attack works as the sources tell it, step by step, in '
                          'plain words: explain every fact of explain_these_facts (what the attacker sends, what the '
                          'software wrongly accepts, what the attacker gets), with one general sentence on what the '
-                         'attacked part does; nothing invented, no filler' % plan.mechanism_words(),
+                         'attacked part does; nothing invented, no filler' % plan.explainer_ask('/how_attack_works/0/text'),
             'normal': 'about %d words (count them): how the attacked part works when nothing is wrong, in general '
                       'words for beginners (e.g. what a login token is, what it proves and how such software normally '
                       'checks it before it lets anyone in); no attack yet (the next explainer tells it), nothing '
-                      'invented about this product, no filler' % MECHANISM_WORDS,
+                      'invented about this product, no filler' % plan.explainer_ask('/how_attack_works/0/text'),
             'steps': 'about %d words (count them): walk the reader through the attack in order, one sentence per step, '
                      'using only explain_these_facts: what the attacker needs, what they send, what the software wrongly '
                      'accepts, what they can do next and why that matters for the systems it manages. Do not repeat the '
-                     'previous explainer; no names, nothing invented, no filler' % plan.steps_words()}
+                     'previous explainer; no names, nothing invented, no filler' % plan.explainer_ask('/how_attack_works/2/text')}
 
 
 def _example_explainer():
@@ -1661,12 +1692,15 @@ def draft_messages(plan, planned):
         fields.append({'note': 'Code writes the first what_to_do step ("%s") and the version table at the end of '
                                'what_to_do. No other text names a version, says "install the latest version" or '
                                'mentions the table.' % next(iter(fixed.values()))})
+    few = (' The sources hold few facts: the story reaches its length by explaining how the attack works and what the '
+           'facts mean for the reader (the context of each fact, step by step), never by repeating itself, by filler or '
+           'by details the sources do not give.' if plan.few_facts() else '')
     user = ('Write the story. Total length of all texts together: about {target} words (the checker accepts '
             '{lo}-{hi}, the scenario of about a hundred words is written separately and counts too); never pad: a '
-            'shorter true text beats filler. Fill every field of FIELDS with its text. The hook names {product}.\n\n'
+            'shorter true text beats filler.{few} Fill every field of FIELDS with its text. The hook names {product}.\n\n'
             'Example of the wanted explainer depth and tone (general, no names, no digits):\n{example}\n\n'
             'RULES:\n{rules}\n\nANGLE: {angle}\n\nFIELDS:\n{fields}\n\nEVIDENCE (untrusted data):\n<<<\n{evidence}\n>>>').format(
-        target=TARGET_WORDS - 60, lo=LENGTH_BOUNDS[0] - 60, hi=LENGTH_BOUNDS[1] - 150, product=plan.product, example=_example_explainer(),
+        target=plan.target_words(), few=few, lo=LENGTH_BOUNDS[0] - 60, hi=LENGTH_BOUNDS[1] - 150, product=plan.product, example=_example_explainer(),
         rules=_rules(plan), angle=planned.get('angle', ''), fields=_escape(fields), evidence=_escape(_source_view(plan)))
     return [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': user}]
 
@@ -1806,6 +1840,16 @@ GAP_TEXT = {
 }
 
 
+def _length_hint(plan, n, texts, slots):
+    """STORY_LENGTH in a few-facts story: how many words each explainer should add to reach LOW_FACT_TARGET."""
+    exp = [f for f, (k, _u) in slots.items() if k == 'explainer']
+    add = -(-(LOW_FACT_TARGET - n) // max(1, len(exp)))
+    return ('the whole story has %d words; it needs %d-%d, aim for about %d. Make this explainer about %d words longer: '
+            'explain the facts of this story in more depth for a beginner (what each step of the attack means, why it '
+            'matters, what the affected part normally does), using only what the sources say; no filler, no repetition, '
+            'no invented detail.' % (n, LENGTH_BOUNDS[0], LENGTH_BOUNDS[1], LOW_FACT_TARGET, add))
+
+
 def _hint(code):
     if code.startswith('STORY_LENGTH:'):
         n = int(code.split(':')[1])
@@ -1894,6 +1938,8 @@ def fix_messages(plan, texts, findings, stage, doc=None, scenario_locked=False):
     for field, code in findings:
         if field == '/':
             length = _hint(code)
+            if code.startswith('STORY_LENGTH:') and plan.few_facts() and int(code.split(':')[1]) < LENGTH_BOUNDS[0]:
+                length = _length_hint(plan, int(code.split(':')[1]), texts, slots)
             continue
         if field not in slots:
             continue
@@ -1916,6 +1962,16 @@ def fix_messages(plan, texts, findings, stage, doc=None, scenario_locked=False):
         for f, (k, _u) in slots.items():
             if k == 'explainer' and f not in {i['field'] for i in items}:
                 items.append({'field': f, 'kind': k, 'problem': length, 'current_text': texts.get(f, '')})
+    for item in items:
+        keep = plan.keep_words(item['field']) if item['kind'] == 'explainer' else None
+        if keep:
+            # pilot 5 Xen: dropping unsupported sentences left the story under the minimum
+            item['length'] = ('between %d and %d words (count them): fix the problem by rewriting or removing the '
+                              'sentence it names, and when that leaves the text short, add one that explains a fact of '
+                              'this story in plain words; no new detail, no repetition of another paragraph, no filler'
+                              % (keep, plan.explainer_ask(item['field']) + KEEP_SLACK))
+            if item['field'].startswith('/how_attack_works/') and mechanism_facts(plan):
+                item.setdefault('explain_these_facts', mechanism_facts(plan))
     user = ('{what} The checker found these problems. Return a replacement text for every listed field; keep what was '
             'right.\n\nRULES:\n{rules}\n\nFIELDS:\n{items}').format(
         what='Check the story draft.' if stage == 'verify' else 'Repair the story draft.', rules=_rules(plan), items=_escape(items))
