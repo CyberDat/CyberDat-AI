@@ -124,6 +124,7 @@ jobs:
           trap 'kill "$c2_image_server"' EXIT
           for attempt in $(seq 1 50); do curl --fail --silent http://127.0.0.1:8898/preview/article-v31.php > /dev/null && break; sleep 0.1; done
           PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" ARTICLE_SCREENSHOT_DIR="$RUNNER_TEMP/c2-v31-screenshots" node tests/article-v31-browser.test.cjs
+          PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" node tests/content-c2-review-forms.test.cjs
       - name: Publication schedule and mobile owner review
         run: |
           set -euo pipefail

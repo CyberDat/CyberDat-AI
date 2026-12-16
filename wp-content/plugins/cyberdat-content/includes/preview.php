@@ -110,7 +110,7 @@ function cdca_preview_hooks(){
  add_filter('wp_insert_post_data','cdca_preview_draft_only',PHP_INT_MAX,2);
  add_action('template_redirect','cdca_preview_guard',0);
  add_action('admin_post_cdca_c2_preview',static function(){
-  try{$v=wp_unslash($_POST);cdca_need(preg_match('/^[1-9]\d{0,9}$/D',$v['id']??'')&&preg_match('/^[1-9]\d{0,9}$/D',$v['version']??''),'preview_input');$result=cdca_preview_create((int)$v['id'],(int)$v['version'],$v['_wpnonce']??'');wp_safe_redirect($result['url']);exit;}
+  try{$v=wp_unslash($_POST);cdca_need(preg_match('/^[1-9]\d{0,9}$/D',$v['id']??'')&&preg_match('/^[1-9]\d{0,9}$/D',$v['version']??''),'preview_input');$result=cdca_preview_create((int)$v['id'],(int)$v['version'],$v['_wpnonce']??'');wp_safe_redirect(cdca_admin_job_url((int)$v['id']));exit;}
   catch(Throwable $e){wp_die(esc_html($e instanceof CDCA_Error?$e->getMessage():'Preview operation failed.'),'Content Queue',['response'=>409]);}
  });
 }
