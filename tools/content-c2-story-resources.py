@@ -7,9 +7,10 @@ for name,path in sorted(paths.items()):
  if a.check:
   if not (dst/name).is_file() or (dst/name).read_bytes()!=b:errors.append(name)
  else:dst.mkdir(exist_ok=True,parents=True);(dst/name).write_bytes(b)
-manifest={'release':'c2-story-20261215.6','contract_commit':a.contract_commit or 'pending-owner-review','files':entries}
+rules=json.loads((src/'validation-rules.json').read_text())
+manifest={'release':rules['release'],'snapshot_release':rules['snapshot_release'],'contract_commit':a.contract_commit or 'pending-owner-review','files':entries}
 if a.check:
- m=json.loads((dst/'manifest.json').read_text());errors+=['manifest'] if m['files']!=entries else []
+ m=json.loads((dst/'manifest.json').read_text());errors+=['manifest'] if m['files']!=entries or m['release']!=rules['release'] or m['snapshot_release']!=rules['snapshot_release'] else []
 else:
  for f in dst.glob('*'):
   if f.is_file() and f.name not in paths and f.name!='manifest.json':f.unlink()

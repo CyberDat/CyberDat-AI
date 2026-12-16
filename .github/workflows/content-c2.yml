@@ -48,6 +48,7 @@ jobs:
           python tools/content-c2-story-resources.py --check
           python schemas/content-agent-c2/v2.4/validate.py
           python tests/content-c2-story.test.py
+          python tests/content-c2-story-differential.py
           python tests/content-c2-derivation.test.py
           php tests/content-c2-admission-freeze.test.php
           python tests/content-c2-v31-policy.test.py

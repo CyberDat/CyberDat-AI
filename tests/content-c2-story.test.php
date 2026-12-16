@@ -17,6 +17,7 @@ foreach($vectors as $v){$actual='PASS';$field=null;try{$a=(array)($v->args??new 
     CDCA_C2_Result::validate($r,$in,CDCA_C2_JSON::hash($in),$schema,$facts,strtotime($r->provenance->completed_at));
    }catch(CDCA_C2_Error $e){$actual=$v->kind==='full_wire'?$e->getMessage():'REJECT';}
    break;
+  case 'field_evidence':$actual=CDCA_C2_Story::fieldEvidence($a['text'],$a['attrs'],$a['markers'],(array)$a['sources']);break;
   case 'quote':$actual=CDCA_C2_Story::maskQuoteLeads($v->text,$v->text,$v->proof);break;
   case 'exploitation':$actual=CDCA_C2_Story::confirmedExploitation($v->args->sources)?'CONFIRMED':'UNCONFIRMED';break;
   case 'source_url':CDCA_C2_Story_HTTP::matchEntry($a['url'],$a['approved_entries']);break;
