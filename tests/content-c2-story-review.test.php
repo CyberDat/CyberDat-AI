@@ -44,4 +44,5 @@ foreach(['/wp-admin/admin-post.php?action=synthetic','https://example.invalid/he
 foreach(['javascript:alert(1)','//evil.invalid/image','https://user:pass@example.invalid/image',"/wp-admin/a\nfoo"] as $url){if(str_contains(cdca_article_render($doc,$snap,['hero'=>['url'=>$url]]),'<img')){throw new RuntimeException('Unsafe image accepted');}}
 $doc['what_it_is'][0]['text']='<script>alert(1)</script>';if(str_contains(cdca_article_render($doc,$snap),'<script>')){throw new RuntimeException('Active HTML');}
 if(getenv('CDCA_REVIEW_HTML')){file_put_contents(getenv('CDCA_REVIEW_HTML'),$html);}
+$reviewed=cdca_article_render($f['result']['document'],$f['input']['evidence_snapshot'],['editor_approved'=>true]);if(!str_contains($reviewed,'reviewed by editor')||str_contains($reviewed,'AI-assisted draft — not reviewed')){throw new RuntimeException('Approved story label');}
 echo "PASS load order, complete story review, empty cover, decisions, shared layout, heading, private hero and escaping\n";

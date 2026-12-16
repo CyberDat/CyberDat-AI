@@ -30,8 +30,8 @@ function cdca_preview_attribution_links($document,$snapshot,$field){
  foreach($document['attributions']??[] as $a){if(($a['field']??'')!==$field||!isset($sources[$a['source_id']??''])){continue;}$s=$sources[$a['source_id']];$url=esc_url($s['url'],['https']);if($url!==''){$links[$s['id']]='<a href="'.$url.'" rel="noopener noreferrer">'.cdca_preview_text($s['title']).'</a>';}}
  return $links?'<p class="cdca-source-attribution">Sources: '.implode(' · ',$links).'</p>':'';
 }
-function cdca_preview_content($document,$snapshot){
- if(cdca_article_v3($document)){return cdca_article_render($document,$snapshot);}
+function cdca_preview_content($document,$snapshot,$options=[]){
+ if(cdca_article_v3($document)){return cdca_article_render($document,$snapshot,$options);}
  $html='<p class="cdca-ai-draft-warning"><strong>AI-assisted draft — not reviewed</strong></p><p>'.nl2br(cdca_preview_text($document['dek']??$document['hook']??$document['summary'])).'</p>'.cdca_preview_attribution_links($document,$snapshot,'/summary');
  $labels=['confirmed_facts'=>'Confirmed facts','technical_analysis'=>'Technical analysis','recommendations'=>'Recommendations','uncertainties'=>'Uncertainties','what_happened'=>'What happened','in_practice'=>'In practice — illustration','who_is_affected'=>'Who is affected','what_to_do'=>'What to do'];
  foreach($document['sections'] as $index=>$section){cdca_need(isset($labels[$section['id']]),'preview_section');$html.='<h2>'.$labels[$section['id']].'</h2><p>'.nl2br(cdca_preview_text($section['body'])).'</p>'.cdca_preview_attribution_links($document,$snapshot,'/sections/'.$index.'/body');}
@@ -50,7 +50,7 @@ function cdca_preview_create($id,$version,$nonce){
  cdca_need((int)$store->db->get_var($store->db->prepare('SELECT GET_LOCK(%s,0)',$guard))===1,'preview_busy');
  try{
   return $store->tx(function()use($id,$version,$store,&$post_id,&$category){
-   $job=$store->read($id,true);cdca_need(!(int)$job['is_test']&&in_array($job['status'],['draft_ready','in_review'],true),'preview_job_not_reviewable');
+   $job=$store->read($id,true);cdca_need(!(int)$job['is_test']&&in_array($job['status'],['draft_ready','in_review','approved'],true),'preview_job_not_reviewable');
    $saved=$store->db->get_row($store->db->prepare("SELECT * FROM {$store->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 1 FOR UPDATE",$id),ARRAY_A);
    cdca_need($saved&&!(int)$saved['is_mock']&&(int)$saved['version']===$version,'preview_stale_version');
    $document=json_decode($saved['document'],true);$quality=json_decode($saved['quality'],true);
@@ -59,7 +59,7 @@ function cdca_preview_create($id,$version,$nonce){
    $snapshot=cdca_admin_version_snapshot($store,$id,$quality);cdca_need($snapshot!==null,'preview_snapshot_missing');$category=cdca_preview_category($job['template']);
    $links=cdca_preview_linked($store,$id);cdca_need(count($links)<=1,'preview_duplicate_links');
    if($links){$post_id=(int)$links[0]['ID'];cdca_need(cdca_preview_owned($post_id)&&$links[0]['post_type']==='post'&&in_array($links[0]['post_status'],['draft','trash'],true)&&current_user_can('edit_post',$post_id),'preview_link_not_editable');}
-   $data=['post_type'=>'post','post_status'=>'draft','post_title'=>cdca_preview_text(cdca_story_title($document,$snapshot)),'post_content'=>cdca_preview_content($document,$snapshot),'post_excerpt'=>cdca_preview_text(($document['schema']??'')==='cyberdat-content-document/5'?cdca_story_title($document,$snapshot):($document['dek']??$document['summary'])),'post_category'=>[$category],'comment_status'=>'closed','ping_status'=>'closed','post_password'=>'',
+   $data=['post_type'=>'post','post_status'=>'draft','post_title'=>cdca_preview_text(cdca_story_title($document,$snapshot)),'post_content'=>cdca_preview_content($document,$snapshot,['editor_approved'=>$job['status']==='approved']),'post_excerpt'=>cdca_preview_text(($document['schema']??'')==='cyberdat-content-document/5'?cdca_story_title($document,$snapshot):($document['dek']??$document['summary'])),'post_category'=>[$category],'comment_status'=>'closed','ping_status'=>'closed','post_password'=>'',
     'meta_input'=>['_cdca_c2_preview'=>'1','_cdca_c2_job_id'=>(string)$id,'_cdca_c2_version'=>(string)$version,'_cdca_c2_document_hash'=>$saved['document_hash'],'_cdca_c2_document_schema'=>$document['schema']??'legacy']];
    if($post_id){$data['ID']=$post_id;}else{$data['post_author']=get_current_user_id();}
    $created=wp_insert_post(wp_slash($data),true);cdca_need(!is_wp_error($created)&&$created>0,'preview_post_write');$post_id=(int)$created;
@@ -94,11 +94,11 @@ function cdca_preview_guard(){
  if(!cdca_preview_can_edit()){wp_die('Preview unavailable.','Preview',['response'=>404]);}
  $job_id=(int)get_post_meta($id,'_cdca_c2_job_id',true);$store=new CDCA_Store();$state=$store->db->get_var($store->db->prepare("SELECT status FROM {$store->p}jobs WHERE id=%d",$job_id));
  if($state===null||$state==='rejected'){cdca_preview_reconcile($job_id,$store);wp_die('Preview unavailable.','Preview',['response'=>404]);}
- if(get_post_status($id)!=='draft'||!in_array($state,['draft_ready','in_review'],true)||!current_user_can('edit_post',$id)){wp_die('Preview unavailable.','Preview',['response'=>404]);}
+ if(get_post_status($id)!=='draft'||!in_array($state,['draft_ready','in_review','approved'],true)||!current_user_can('edit_post',$id)){wp_die('Preview unavailable.','Preview',['response'=>404]);}
 }
 function cdca_preview_controls($store,$id,$version){
  if(!cdca_preview_can_edit()||(int)$version['is_mock']){return;}$job=$store->read($id);
- if(!in_array($job['status'],['draft_ready','in_review'],true)||(int)$store->db->get_var($store->db->prepare("SELECT MAX(version) FROM {$store->p}versions WHERE job_id=%d",$id))!==(int)$version['version']){return;}
+ if(!in_array($job['status'],['draft_ready','in_review','approved'],true)||(int)$store->db->get_var($store->db->prepare("SELECT MAX(version) FROM {$store->p}versions WHERE job_id=%d",$id))!==(int)$version['version']){return;}
  echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_c2_preview"><input type="hidden" name="id" value="'.esc_attr($id).'"><input type="hidden" name="version" value="'.esc_attr($version['version']).'">';wp_nonce_field(cdca_preview_nonce_action($id,(int)$version['version']));echo '<button class="button">Preview as WordPress draft</button><p>Creates or refreshes one linked draft from this saved version. Does not publish.</p></form>';
  $links=cdca_preview_linked($store,$id);
  if(count($links)===1&&$links[0]['post_status']==='draft'&&cdca_preview_owned((int)$links[0]['ID'])&&(int)get_post_meta((int)$links[0]['ID'],'_cdca_c2_version',true)===(int)$version['version']){echo '<p><a target="_blank" rel="noopener noreferrer" href="'.esc_url(get_preview_post_link((int)$links[0]['ID'])).'">Открыть предпросмотр</a></p>';}
@@ -120,8 +120,8 @@ function cdca_preview_article_data($post_id){
  if(function_exists('cdca_publication_article_data')&&($published=cdca_publication_article_data((int)$post_id))!==null){return $published;}
  if(!cdca_stage()||!cdca_preview_can_edit()||!cdca_preview_owned($post_id)||get_post_status($post_id)!=='draft'||!current_user_can('edit_post',$post_id)){return null;}
  $job_id=(int)get_post_meta($post_id,'_cdca_c2_job_id',true);$version=(int)get_post_meta($post_id,'_cdca_c2_version',true);$store=new CDCA_Store();
- $job=$store->read($job_id);if(!in_array($job['status'],['draft_ready','in_review'],true)){return null;}
+ $job=$store->read($job_id);if(!in_array($job['status'],['draft_ready','in_review','approved'],true)){return null;}
  $row=$store->db->get_row($store->db->prepare("SELECT * FROM {$store->p}versions WHERE job_id=%d AND version=%d",$job_id,$version),ARRAY_A);if(!$row||$row['is_mock']){return null;}
  $doc=json_decode($row['document'],true);$quality=json_decode($row['quality'],true);if(!cdca_article_v3($doc)||($quality['server_checks']['facts_valid']??false)!==true||!hash_equals($row['document_hash'],CDCA_C2_JSON::hash(CDCA_C2_JSON::object($doc)))||!hash_equals($row['document_hash'],get_post_meta($post_id,'_cdca_c2_document_hash',true))){return null;}
- $snapshot=cdca_admin_version_snapshot($store,$job_id,$quality);return $snapshot?['document'=>$doc,'snapshot'=>$snapshot,'id'=>'post-'.$post_id,'hero'=>cdca_images_hero($store,$job_id,$row)]:null;
+ $snapshot=cdca_admin_version_snapshot($store,$job_id,$quality);return $snapshot?['document'=>$doc,'snapshot'=>$snapshot,'id'=>'post-'.$post_id,'hero'=>cdca_images_hero($store,$job_id,$row),'editor_approved'=>$job['status']==='approved']:null;
 }

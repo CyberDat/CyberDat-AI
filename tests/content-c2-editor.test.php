@@ -9,7 +9,7 @@ foreach(['error','json','unicode','store'] as $m){require $plugin.'/includes/c2/
 $GLOBALS['allowed']=true;$GLOBALS['hooks']=[];
 function cdca_stage(){return true;}
 function current_user_can($cap){return $cap==='manage_options'&&$GLOBALS['allowed'];}
-function wp_verify_nonce($nonce,$action){return $nonce==='synthetic-nonce'&&$action==='cdca_content';}
+function wp_verify_nonce($nonce,$action){return $nonce==='synthetic-nonce-'.$action;}
 function wp_unslash($v){return $v;}
 function get_current_user_id(){return 1;}
 function esc_html($s){return htmlspecialchars((string)$s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
@@ -17,7 +17,7 @@ function esc_attr($s){return esc_html($s);}
 function esc_url($s){return esc_attr($s);}
 function admin_url($s){return 'https://example.invalid/wp-admin/'.$s;}
 function add_query_arg($args,$url){return $url.'?'.http_build_query($args);}
-function wp_nonce_field($action){echo '<input name="_wpnonce" value="synthetic-nonce" type="hidden">';}
+function wp_nonce_field($action){echo '<input name="_wpnonce" value="'.esc_attr('synthetic-nonce-'.$action).'" type="hidden">';}
 function add_action($name,$callback,$priority=10){$GLOBALS['hooks'][$name]=$callback;}
 function wp_remote_get(){throw new RuntimeException('Unexpected network request.');}
 function wp_remote_post(){throw new RuntimeException('Unexpected network request.');}
@@ -83,7 +83,7 @@ try{
  foreach(array_keys(cdca_statuses()) as $status){$text=capture(fn()=>cdca_admin_decision_select($status));$xp=dom($text);$first=$xp->query('//select/option')->item(0);editorCheck($status.'-empty-required-placeholder',$xp->query('//select[@name="status" and @required]')->length===1&&$first->getAttribute('value')===''&&$first->hasAttribute('selected')&&$first->textContent==='— Select a decision —');}
  cdca_admin_hooks();$handler=$GLOBALS['hooks']['admin_post_cdca_content'];
  foreach(array_keys(cdca_statuses()) as $status){
-  $db->update($store->p.'jobs',['status'=>$status],['id'=>1]);$before=state();$_POST=['operation'=>'transition','id'=>'1','revision'=>'1','status'=>'','_wpnonce'=>'synthetic-nonce'];$response=null;
+  $db->update($store->p.'jobs',['status'=>$status],['id'=>1]);$before=state();$_POST=['operation'=>'transition','id'=>'1','revision'=>'1','status'=>'','_wpnonce'=>'synthetic-nonce-cdca_content_1'];$response=null;
   try{$handler();}catch(EditorResponse $e){$response=$e;}
   editorCheck($status.'-blank-post-rejected-without-state-change',$response?->status===409&&$response->getMessage()==='review_input'&&state()===$before);
  }

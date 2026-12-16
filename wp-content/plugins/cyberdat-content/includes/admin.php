@@ -28,7 +28,7 @@ function cdca_admin_draft_version($store,$job_id,$version,$open=false){
  echo '<details class="cdca-draft-version"'.($open&&!$mock?' open':'').'><summary>'.($mock?'TEST MOCK version ':'C2 draft version ').esc_html($version['version']).' · '.esc_html(gmdate('c',(int)$version['created'])).'</summary>';
  if(!$mock&&cdca_article_v3($document)){
   $snapshot=cdca_admin_version_snapshot($store,$job_id,$quality);
-  if($snapshot){echo cdca_article_render($document,$snapshot,['id'=>'review-'.$job_id.'-'.$version['version'],'hero'=>cdca_images_hero($store,$job_id,$version),'warnings'=>$quality['warnings']??[]]);}else{echo '<p>Frozen evidence unavailable. Preview blocked.</p>';}
+  if($snapshot){echo cdca_article_render($document,$snapshot,['id'=>'review-'.$job_id.'-'.$version['version'],'hero'=>cdca_images_hero($store,$job_id,$version),'warnings'=>$quality['warnings']??[],'editor_approved'=>$store->read($job_id)['status']==='approved'&&(int)$store->db->get_var($store->db->prepare("SELECT MAX(version) FROM {$store->p}versions WHERE job_id=%d",$job_id))===(int)$version['version']]);}else{echo '<p>Frozen evidence unavailable. Preview blocked.</p>';}
   if(($document['schema']??'')==='cyberdat-content-document/5'){cdca_story_warning_controls($store,$job_id,$version,$quality);echo '<p>Story admission: '.esc_html(implode(', ',$snapshot['story_support']['admission']['reasons']??[])).'</p>';}
   echo '<details class="cdca-draft-service"><summary>Server fact check and generation provenance</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'.esc_html(json_encode(['server_checks'=>$quality['server_checks']??null,'provenance'=>$quality['provenance']??null],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)).'</pre></details>';
  }elseif(!$mock){
