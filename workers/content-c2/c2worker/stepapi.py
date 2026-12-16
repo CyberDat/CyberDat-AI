@@ -41,7 +41,11 @@ ERROR_REPEAT_SECONDS = 6 * 3600     # the same step+code+job is sent to Telegram
 MAX_REPAIRS = 2                     # VPS pre-check refusals repaired before an ordinary failure
 VALIDATE_TRIES = 3                  # validate calls when the VPS gives no content verdict (5xx, 429, 404, unreachable)
 VALIDATE_BACKOFF = (5, 15)          # seconds before the 2nd and 3rd call (the heartbeat keeps the lease meanwhile)
-HOLD_CODE = 'VPS_VALIDATE_UNAVAILABLE'   # validate gave no verdict: nothing is sent (pilot 5: no complete without a verdict)
+HOLD_CODE = 'VPS_VALIDATE_UNAVAILABLE'
+CHECKS_23 = ['schema', 'input_hash', 'facts c2-facts/7', 'caps c2-caps/2', 'document/4', 'context c2-context/2',
+             'citations', 'style c2-style/2', 'provenance', 'credentials', 'active_content']
+CHECKS_24 = ['schema', 'input_hash', 'facts c2-facts/12', 'document/5', 'story_reference (contract validate_document)',
+             'worker editorial', 'provenance', 'credentials', 'active_content', 'vps validate']   # validate gave no verdict: nothing is sent (pilot 5: no complete without a verdict)
 WARM_MODEL = MODELS[0]              # the main model is loaded before a job is claimed (fallback is not kept in memory)
 CLAIM_WARM_WAIT = 45                # claim waits this long for a running warm-up (the n8n claim node times out at 60 s)
 
@@ -445,9 +449,7 @@ class StepRunner:
                 req = self.w._fail_body(Worker.identity_of(job), 'LOCAL_FACT_CHECK_FAILED', 'submitting', False)
         if route == 'complete':
             v = {'verdict': 'PASS', 'code': None, 'stage': 'verify', 'fact_bindings': len(req['result']['document']['fact_bindings']),
-                 'ledger_facts': len(ledger), 'checks': ['schema', 'input_hash', 'facts c2-facts/7', 'caps c2-caps/2',
-                                                         'document/4', 'context c2-context/2', 'citations', 'style c2-style/2',
-                                                         'provenance', 'credentials', 'active_content']}
+                 'ledger_facts': len(ledger), 'checks': CHECKS_24 if 'hook' in req['result']['document'] else CHECKS_23}
         elif route == 'hold':
             v = {'verdict': 'HOLD', 'code': HOLD_CODE, 'stage': 'vps_precheck', 'ledger_facts': len(ledger)}
         else:
@@ -456,7 +458,7 @@ class StepRunner:
         if pre is not None:
             v['precheck'] = pre
             if pre['state'] == 'pass' and pre['repairs']:
-                rec['title'] = req['result']['document']['headline_hook']
+                rec['title'] = req['result']['document'].get('headline_hook') or req['result']['document'].get('hook')
         rec.update(state='checked', verdict=v['verdict'], code=v['code'], outcome=[route, req], verify=v)
         rec.pop('generated', None)   # the prepared request now holds the document
         self._save(rec)

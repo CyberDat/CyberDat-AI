@@ -484,3 +484,23 @@ class StepIllustrate(unittest.TestCase):
         self.assertIn('4', line)
         self.assertIn('редактор', line)
         self.assertIn('не загружены', telegram.illustrations_line({'state': 'not_uploaded', 'code': 'DRAFT_NOT_READY'}))
+
+
+class StoryDocument(unittest.TestCase):
+    """Pilot 6 #18: document/5 (news_story) reached the scene step after an accepted submit and failed with a
+    TypeError (the scene prompt read document/4 keys only). Synthetic contract example only."""
+
+    def test_story_view_feeds_both_scene_prompts(self):
+        import json as _j
+        from pathlib import Path
+        from c2worker import realistic
+        cyc = _j.loads(Path(__file__).resolve().parents[3].joinpath(
+            'schemas', 'content-agent-c2', 'v2.4', 'example.story-cycle.json').read_text(encoding='utf-8'))
+        story = cyc['complete']['result']['document']
+        v = illustrate.illustration_view(story)
+        self.assertEqual(v['headline_hook'], story['hook'])
+        self.assertTrue(all(isinstance(p, str) for p in v['what_happened']))
+        text, _facts = realistic.article_text(v)
+        self.assertIn(story['what_happened'][0]['text'].split()[0], text)
+        self.assertIs(illustrate.illustration_view(DOC), DOC)          # document/4 unchanged
+        illustrate.forbidden_words(v, ['Xen Orchestra'])

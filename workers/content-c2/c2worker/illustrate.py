@@ -266,12 +266,30 @@ def render(comfy, scenes, style, document_sha256, prefer='image/webp', on_image=
     return variants
 
 
+def illustration_view(doc):
+    """The fields the scene prompts read, for both document formats. document/4 (news_brief) is returned unchanged;
+    document/5 (news_story, protocol 2.4: hook + paragraph lists {text}) is mapped onto the same keys (pilot 6 #18:
+    the scene step read document/4 keys only and failed with a TypeError after an accepted submit)."""
+    if 'hook' not in doc or 'headline_hook' in doc:
+        return doc
+    def texts(key):
+        v = doc.get(key) or []
+        return [p.get('text', '') for p in v if isinstance(p, dict)] if isinstance(v, list) else []
+    wtm = doc.get('what_this_means') or {}
+    return {'headline_hook': doc.get('hook', ''), 'dek': '', 'what_happened': texts('what_happened'),
+            'attack_steps': [{'title': '', 'text': t} for t in texts('how_attack_works')],
+            'why_it_matters': [wtm.get('text', '')] if isinstance(wtm, dict) and wtm.get('text') else [],
+            'what_to_do': [{'text': t} for t in texts('what_to_do') if '{{' not in t.strip()[:2]],
+            'unknowns': texts('unknowns'), 'about_product': ' '.join(texts('what_it_is'))}
+
+
 def run(ollama, model, comfy, doc, document_sha256, style='cyber', count=4, prefer='image/webp', extra_names=(),
         warm_after=True, look='cyberpunk', topic=None, policy=ILLUSTRATIONS_POLICY, context_keys=(), recent=()):
     """Text is done -> scenes (Gemma) -> unload Gemma -> ComfyUI -> FLUX + montage + export -> free ComfyUI -> warm Gemma.
     Returns (variants, timings)."""
     if not 3 <= count <= 4:
         raise ValueError('count')
+    doc = illustration_view(doc)
     t = {}
     t0 = time.monotonic()
     if look == 'realistic':
