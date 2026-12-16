@@ -109,6 +109,7 @@ jobs:
           php tests/content-c2-wp-preview.test.php
           php tests/content-publication-wp.test.php
           php tests/content-c2-story-wp.test.php
+          php tests/content-c2-story-review.test.php
           php tests/content-c2-story-store.test.php
           php tests/content-c2-store.test.php
           php tests/content-c2-concurrency.test.php
