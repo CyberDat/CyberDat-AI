@@ -1,5 +1,6 @@
 """The story release c2-story-20261215.6 as the worker uses it: the normative data files and predicates of
-schemas/content-agent-c2/v2.4 (contract @ fde78e14, byte-identical to the VPS 439f1da3 bundle), including the derivation
+schemas/content-agent-c2/v2.4 (contract @ 565e306b, byte-identical to the VPS 589985b9 bundle; document validator
+c2-story-validation-20261216.7 = validation-rules.json), including the derivation
 tables (derivation-policy.json) and their offline oracle derivation_reference.py.
 
 The predicates (prose kinds, scenario composer, warnings, citation support filter, admission, provenance and the full
@@ -18,7 +19,8 @@ DOCUMENT = '5'
 DOCUMENT_SCHEMA = 'cyberdat-content-document/5'
 FACTS_POLICY = 'c2-facts/12'
 FORMAT = 'news_story'
-CONTRACT_COMMIT = 'fde78e14b45dd1f14878e8d129cf435480a18998'
+CONTRACT_COMMIT = '565e306be45e3172f4645d76655d051028c5a565'
+VALIDATION_RELEASE = 'c2-story-validation-20261216.7'   # validation-rules.json; the snapshot format stays RELEASE
 
 
 def contract_dir():
@@ -38,6 +40,9 @@ class Contract:
         self.versions = read('versions.json')
         if self.policy['release'] != RELEASE or self.versions['release'] != RELEASE or self.versions['protocol'] != PROTOCOL:
             raise RuntimeError('story contract files are not release %s' % RELEASE)
+        rules = read('validation-rules.json')
+        if rules['release'] != VALIDATION_RELEASE or rules['snapshot_release'] != RELEASE:
+            raise RuntimeError('story validation rules are not release %s' % VALIDATION_RELEASE)
         self.derivation = read('derivation-policy.json')
         spec = importlib.util.spec_from_file_location('c2_story_reference', self.dir / 'story_reference.py')
         self.ref = importlib.util.module_from_spec(spec)
@@ -46,6 +51,7 @@ class Contract:
         self.dref = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.dref)
         self.release = RELEASE
+        self.validation_release = VALIDATION_RELEASE
         self._atoms = None
 
     # --- reference predicates (unchanged contract code)

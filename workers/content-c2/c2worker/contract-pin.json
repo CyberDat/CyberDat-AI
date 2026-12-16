@@ -1,8 +1,8 @@
 {
- "contract_commit": "fde78e14b45dd1f14878e8d129cf435480a18998",
- "contract_tree": "afe350c36eb3e18ab53afeaa1408898b350b97af",
+ "contract_commit": "565e306be45e3172f4645d76655d051028c5a565",
+ "contract_tree": "934baf05b38ff25c973eb9d014aa668093fc8f48",
  "contract_branch": "feat/content-agent-c2-contract",
- "note": "sha256 (written as sha256:<hex>) of the LF blobs at the contract commit (paths relative to schemas/content-agent-c2); files are compared after CRLF->LF. Root files: immutable 2.1 contract; v2.2/ + contexts/: historical protocol 2.2 / document 3 / c2-context/1; v2.3/: protocol 2.3 / document 4 / c2-facts/7 / c2-context/2 / c2-illustrations/1 or the negotiated 2 MiB profile c2-illustrations/2 (contract release c2-v3.1@2026-12-12.4: + validate route, shared attribution-roles.json c2-attribution-roles/2, runtime-policy.json c2-runtime/1; the wire protocol 2.3); v2.4/: story release c2-story-20261215.6 - protocol 2.4 / document 5 / c2-facts/12 (identifier bindings, context how_to_check, optional scenario call; snapshot-wide entity locations, local evidence for identifiers and atoms; examples.worker-replay.json + story_parity.py) (story-policy, attack-consequences c2-consequences/2, scenario-policy c2-scenario/4, wake-policy c2-wake/1, derivation-policy c2-story-derivation/1 + derivation_reference.py, source-domains/2, story_reference.py oracle; the 2.4 wire protocol, chosen by config protocol).",
+ "note": "sha256 (written as sha256:<hex>) of the LF blobs at the contract commit (paths relative to schemas/content-agent-c2); files are compared after CRLF->LF. Root files: immutable 2.1 contract; v2.2/ + contexts/: historical protocol 2.2 / document 3 / c2-context/1; v2.3/: protocol 2.3 / document 4 / c2-facts/7 / c2-context/2 / c2-illustrations/1 or the negotiated 2 MiB profile c2-illustrations/2 (contract release c2-v3.1@2026-12-12.4: + validate route, shared attribution-roles.json c2-attribution-roles/2, runtime-policy.json c2-runtime/1; the wire protocol 2.3); v2.4/: story release c2-story-20261215.6 - protocol 2.4 / document 5 / c2-facts/12 (identifier bindings, context how_to_check, optional scenario call; snapshot-wide entity locations, local evidence for identifiers and atoms; examples.worker-replay.json + story_parity.py; document validator c2-story-validation-20261216.7 = validation-rules.json: sentence-local exploitation trigger, vendor in-the-wild rendering, audited PHP/Python rule set) (story-policy, attack-consequences c2-consequences/2, scenario-policy c2-scenario/4, wake-policy c2-wake/1, derivation-policy c2-story-derivation/1 + derivation_reference.py, source-domains/2, story_reference.py oracle; the 2.4 wire protocol, chosen by config protocol).",
  "context_release": {
   "id": "c2-context/2@2026-12-12.1",
   "sha256": "6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82"
@@ -126,7 +126,7 @@
   "v2.4/example.story.json": "sha256:52a54d090b073ec42af9cd26fc910e2dd83edbe29b05cc7c6f9ea6b9ce3f5d69",
   "v2.4/examples.derivation-cases.json": "sha256:a6579c55ad4f44be2f61bfd174627f5901aa2dc9894f47764bb1f1f70d46d621",
   "v2.4/examples.document-cases.json": "sha256:fe79a3505372392212b7aa018afbe75fd408bc3a1bc14aa38a51bfe597a229e9",
-  "v2.4/examples.story-cases.json": "sha256:90951b7854dd9de4c70a5bfc985e81db4e1f1b576dc9c68d9019e45e6111cb05",
+  "v2.4/examples.story-cases.json": "sha256:4848584d0821aeea763faeb6c3ed8379e708eeeb0c49a8157688ef7f648b17f7",
   "v2.4/examples.wake-cases.json": "sha256:aece20e7c39c5863809b362bc6e3ca2aab5ca713d73b5a03839b767e70e58829",
   "v2.4/examples.worker-replay.json": "sha256:c8fe6405ba427dd0073a850cb420b37dbdef2eb0faa05794b95b05c9b78f9a0b",
   "v2.4/fail.schema.json": "sha256:9d9e315a095a0bed75deb51f886aecf4dffa72c0305260a7b4e5ded7f1d7472f",
@@ -148,10 +148,11 @@
   "v2.4/story-policy.json": "sha256:8f2d3879b7aaa770c4d4dfb18cba09992f6740390f14f586d2af61d06ee69de8",
   "v2.4/story-support.schema.json": "sha256:da3dff81f9aa4dc633152ad4ed38fc07f51b75a192dbfe1f45078de13b070e52",
   "v2.4/story_parity.py": "sha256:3b3128ff64eab5784cdfa2d65e550bd90fce3ffac0752eeaaf227fdfaf57c40d",
-  "v2.4/story_reference.py": "sha256:0dc4c7886a863d3775d2f30c98905ddcad25052e3bbfd6e4b428b18a8650f044",
+  "v2.4/story_reference.py": "sha256:dc1f7d7ee23d2c9234dba98880a10bd573943839a60dd2fc68594c0b6fc93638",
   "v2.4/topic.schema.json": "sha256:cc44a254828824241c71722f3aaf6f6eb159bff073f9622f86d0ab789eeb2eac",
   "v2.4/validate.py": "sha256:002c4e12ea6feff3b47a253e1933fe450e1dd8a49eac6b9a885aa306471fe6b6",
   "v2.4/validate.schema.json": "sha256:598cb10d0377ec80af3c1a830dd137c5e2f61a0494abdee5affded08b39d27e3",
+  "v2.4/validation-rules.json": "sha256:6a10ceb1898e06e6b8086df2c84e13b61f93bfd1421775429a5ff393de065856",
   "v2.4/versions.json": "sha256:4e819007335578147ba2d482f4516ebb77340ba3ebfabf8a80236c2812033321",
   "v2.4/wake-policy.json": "sha256:3df2ad7d98986633e0f1c2dccdbf2da3e2630b4fbf8932fafda3d27a1b438fb1",
   "vendor-domains.json": "sha256:4496bfc47c4e93cf323872d0e9ab61032468674b53c950501d201577905fbbc3"
