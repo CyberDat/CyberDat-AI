@@ -6158,6 +6158,864 @@
         "First response gui"
       ],
       "expect": "the guide “First response guide” [1]"
+    },
+    {
+      "id": "r7/adjacent-0",
+      "kind": "field_evidence",
+      "args": {
+        "text": "already secured. An exploit exists.",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r7/adjacent-1",
+      "kind": "field_evidence",
+      "args": {
+        "text": "already secured! An exploit exists.",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r7/adjacent-2",
+      "kind": "field_evidence",
+      "args": {
+        "text": "already secured? An exploit exists.",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r7/adjacent-3",
+      "kind": "field_evidence",
+      "args": {
+        "text": "already secured\nAn exploit exists.",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r7/adjacent-4",
+      "kind": "field_evidence",
+      "args": {
+        "text": "already secured.” An exploit exists.",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r7/trigger-0",
+      "kind": "field_evidence",
+      "args": {
+        "text": "already exploited",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "r7/trigger-1",
+      "kind": "field_evidence",
+      "args": {
+        "text": "actively under attack",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "r7/trigger-2",
+      "kind": "field_evidence",
+      "args": {
+        "text": "Known Exploited Vulnerabilities",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "r7/trigger-3",
+      "kind": "field_evidence",
+      "args": {
+        "text": "active exploitation",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "r7/trigger-4",
+      "kind": "field_evidence",
+      "args": {
+        "text": "already                                                            attacked",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "r7/beyond-window",
+      "kind": "field_evidence",
+      "args": {
+        "text": "already                                                             attacked",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r7/quoted-vendor",
+      "kind": "field_evidence",
+      "args": {
+        "text": "already secured. This is being exploited in the wild. [1]",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r7/vendor-variant",
+      "kind": "field_evidence",
+      "args": {
+        "text": "This flaw is being exploited in the wild.",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r7/vendor-unsupported",
+      "kind": "field_evidence",
+      "args": {
+        "text": "This is being exploited in the wild.",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "Possible exploitation."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "r7/vendor-negative",
+      "kind": "field_evidence",
+      "args": {
+        "text": "This is being exploited in the wild.",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is not being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "r7/vendor-other-role",
+      "kind": "field_evidence",
+      "args": {
+        "text": "This is being exploited in the wild.",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "researcher",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "r7/vendor-truncated",
+      "kind": "field_evidence",
+      "args": {
+        "text": "This is being exploited in the wild.",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "r7/vendor-unused",
+      "kind": "field_evidence",
+      "args": {
+        "text": "This is being exploited in the wild.",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          2
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "r7/known-not-waived",
+      "kind": "field_evidence",
+      "args": {
+        "text": "Known exploited. This is being exploited in the wild.",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "vulnerability_description",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "r7/kev",
+      "kind": "field_evidence",
+      "args": {
+        "text": "already exploited",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "exploitation",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "cisa_kev",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r7/vendor",
+      "kind": "field_evidence",
+      "args": {
+        "text": "This is being exploited in the wild.",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "exploitation",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r7/cert",
+      "kind": "field_evidence",
+      "args": {
+        "text": "This is being exploited in the wild.",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "exploitation",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "cert_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r7/hidden-exploitation",
+      "kind": "field_evidence",
+      "args": {
+        "text": "actively attacked",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "exploitation",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          2
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "r7/severity",
+      "kind": "field_evidence",
+      "args": {
+        "text": "critical",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "severity",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "nvd",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "PASS"
+    },
+    {
+      "id": "r7/severity-without-nvd",
+      "kind": "field_evidence",
+      "args": {
+        "text": "critical",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "severity",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "r7/severity-without-claim",
+      "kind": "field_evidence",
+      "args": {
+        "text": "critical",
+        "attrs": [
+          {
+            "marker": 1,
+            "claim": "impact",
+            "source_id": "S1",
+            "fragment_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "markers": [
+          1
+        ],
+        "sources": {
+          "S1": {
+            "role": "nvd",
+            "content_truncated": false,
+            "fragments": [
+              {
+                "id": "E1",
+                "text": "This is being exploited in the wild."
+              }
+            ]
+          }
+        }
+      },
+      "expect": "CITATION_UNSUPPORTED"
     }
   ]
 }

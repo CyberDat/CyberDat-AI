@@ -1,0 +1,27 @@
+{
+  "release": "c2-story-validation-20261216.7",
+  "snapshot_release": "c2-story-20261215.6",
+  "exploitation": "\\b(?:already|actively)\\b[^.!?\\r\\n]{0,60}\\b(?:attack|exploit)|\\bknown\\s+exploited\\b|\\bactive\\s+exploitation\\b",
+  "wild": "\\bexploited\\s+in\\s+the\\s+wild\\b",
+  "vendor_statement": "this is being exploited in the wild",
+  "banned": [
+    "a reader can compare",
+    "to determine if they are at risk",
+    "to determine whether they are at risk",
+    "to find out whether you are at risk",
+    "check the supplier",
+    "consult the supplier",
+    "refer to the supplier",
+    "users should remain vigilant",
+    "it is important to stay informed",
+    "this highlights the importance of",
+    "follow best practices",
+    "check the vendor website",
+    "check the vendor's website"
+  ],
+  "vendor_renderings": [
+    "this is being exploited in the wild",
+    "this flaw is being exploited in the wild",
+    "this vulnerability is being exploited in the wild"
+  ]
+}
