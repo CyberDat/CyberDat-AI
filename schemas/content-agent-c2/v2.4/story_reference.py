@@ -2,7 +2,8 @@
 import json,pathlib,re,unicodedata
 ROOT=pathlib.Path(__file__).resolve().parent
 P=json.loads((ROOT/'story-policy.json').read_text());C=json.loads((ROOT/'attack-consequences.json').read_text())
-def norm(t):return unicodedata.normalize('NFC',t).casefold()
+V=json.loads((ROOT/'validation-rules.json').read_text())
+def norm(t):return unicodedata.normalize('NFC',t).translate(str.maketrans('ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'))
 def scenario(kind,ids):
  if kind not in C['types'] or (not ids and kind!='unclassified') or len(ids)!=len(set(ids)) or any(x not in C['types'][kind] for x in ids):raise ValueError('SCENARIO_CONSEQUENCE_DENIED')
  return ' '.join([C['scenario_opening']]+['An attacker could '+C['types'][kind][x]+'.' for x in ids]+[C['scenario_bridge'],C['scenario_ending']])
@@ -116,15 +117,46 @@ def evaluate(v):
    return 'PASS' if 80<=len(words(t))<=150 else 'SCENARIO_LENGTH'
   except ValueError as e:return str(e)
  if k=='citation':return citation(**v['args'])
+ if k=='field_evidence':return field_evidence(**v['args'])
  if k=='warning':return warning(**v['args'])
  if k=='admission':return admission(**v['args'])['decision']
  if k=='repair':return 'PASS' if 0<=v['args']['count']<=2 else 'REPAIR_LIMIT'
  raise ValueError('unknown vector kind')
-def validate_document(result,input):
- """Independent article validator; historic fact scanner supplies only Unicode atom scanning."""
+def exploitation_required(text):
+ return bool(re.search(V['exploitation'],text,re.I) or re.search(V['wild'],text,re.I))
+
+def field_evidence(text,attrs,markers,sources):
+ # Only visible references count. Validate roles, fragment membership and citation support separately.
+ visible=[a for a in attrs if a['marker'] in markers]
+ if re.search(r'\bcritical\b',text,re.I) and not any(a['claim']=='severity' and sources.get(a['source_id'],{}).get('role')=='nvd' for a in visible):return 'CITATION_UNSUPPORTED'
+ if not exploitation_required(text):return 'PASS'
+ if any(a['claim']=='exploitation' for a in visible):return 'PASS'
+ # Legacy worker can label this verbatim vendor sentence as part of the description.
+ if re.search(V['exploitation'],text,re.I):return 'CITATION_UNSUPPORTED'
+ def sentences(t):return [norm(v).strip() for v in re.split(r'[.!?\r\n]',t)]
+ hits=[v for v in sentences(re.sub(r'\[[1-9][0-9]?\]','',text)) if re.search(V['wild'],v)]
+ if len(hits)!=1 or hits[0] not in V['vendor_renderings']:return 'CITATION_UNSUPPORTED'
+ for a in visible:
+  src=sources.get(a['source_id'],{})
+  if a['claim']=='vulnerability_description' and src.get('role')=='vendor_advisory' and src.get('content_truncated') is False:
+   if any(f['id'] in a['fragment_ids'] and V['vendor_statement'] in sentences(f['text']) for f in src['fragments']):return 'PASS'
+ return 'CITATION_UNSUPPORTED'
+
+def safe_text(text,kind):
+ if any(unicodedata.category(c) in ('Cn','Cs','Co','Cf') or (unicodedata.category(c)=='Cc' and c not in '\n\t') for c in text):raise ValueError('UNSUPPORTED_FACT_FORMAT')
+ if kind=='fact':text=re.sub(r'["“”]','',text)
+ if re.search(r'<\s*[a-z/!]|https?://|\[[^\]]*\]\(|```|["“”]',text,re.I):raise ValueError('ACTIVE_CONTENT')
+
+def _load_atoms():
  import sys,importlib.util
  root=ROOT.parents[2];argv=sys.argv;sys.argv=['reference_facts5.py',str(root)]
  spec=importlib.util.spec_from_file_location('story_atoms',root/'tests/content-c2-contract-v3/reference_facts5.py');atoms=importlib.util.module_from_spec(spec);spec.loader.exec_module(atoms);sys.argv=argv;atoms.MARKERS.discard("vendor")
+ return atoms
+
+def validate_document(result,input):
+ """Validate a schema-conforming document and its frozen support."""
+ import sys
+ atoms=_load_atoms()
  doc=result['document'];snap=input['evidence_snapshot'];support=snap['story_support'];sources={s['id']:s for s in snap['sources']};numbers={};fields={'/hook':{'kind':'fact','text':doc['hook']}}
  for section in P['sections']:
   if section=='what_this_means':fields['/'+section+'/text']=doc[section]
@@ -134,12 +166,13 @@ def validate_document(result,input):
  for i,t in enumerate(doc['cover']['scene_lines']):fields[f'/cover/scene_lines/{i}']={'kind':'explainer','text':t}
  def need(ok,code):
   if not ok:raise ValueError(code)
+ if str(ROOT) not in sys.path:sys.path.insert(0,str(ROOT))
+ from derivation_reference import product as normalized_product
  from_target=snap['scope']['target']
- need(snap['topic']['primary_cve']==from_target['cve']==support['facts']['cve'] and snap['topic']['product']==support['product']==('Drupal core' if from_target['vendor']=='Drupal' and from_target['product']=='Core' else from_target['product']),'TARGET_MISMATCH')
+ need(snap['topic']['primary_cve']==from_target['cve']==support['facts']['cve'] and snap['topic']['product']==support['product']==normalized_product(from_target['vendor'],from_target['product']),'TARGET_MISMATCH')
  need(support['admission']['decision']=='article','ARTICLE_EVIDENCE_INSUFFICIENT')
  for i,s in enumerate(doc['sources']):
   need(s['number']==i+1 and s['number'] not in numbers and s['source_id'] in sources,'CITATION_NUMBERING');numbers[s['number']]=s;need(not set(s['fragment_ids'])-{f['id'] for f in sources[s['source_id']]['fragments']},'CITATION_UNKNOWN')
- sys.path.insert(0,str(ROOT))
  from derivation_reference import entities as entity_filter
  scan_ledger=[f for f in snap['fact_ledger'] if f['kind']!='name' or entity_filter(f['aliases'])]
  terms=P['common_terms']+support['approved_terms'];entities=support['entity_names'];warnings=result.get('warnings',[])
@@ -147,16 +180,21 @@ def validate_document(result,input):
  total=0
  for field,v in fields.items():
   t=v['text'];plain=t;identifiers=[]
+  need(not any(unicodedata.category(c) in ('Cn','Cs') for c in t),'UNSUPPORTED_FACT_FORMAT')
   if v['kind']=='fact':
    for item in scan_ledger:
     if item.get('name_type')!='identifier':continue
     for hit in re.finditer(r'(?<![\w-])'+re.escape(item['aliases'][0])+r'(?![\w-]|\.\d)',t):
      a,b=hit.span();identifiers.append((a,b,item['id']));plain=plain[:a]+' '*(b-a)+plain[b:]
   if field=='/hook':need('{{affected_table}}' not in t,'FIELD_TEXT_INVALID')
-  total+=0 if field.startswith('/cover/') else len(words(t));need(prose(plain,v['kind'],support['product'],terms,entities)=='PASS',prose(plain,v['kind'],support['product'],terms,entities))
+  need(not any(bad in norm(t) for bad in V['banned']),'STYLE_EMPTY_PHRASE')
+  total+=0 if field.startswith('/cover/') else len(words(t))
+  code=prose(plain,v['kind'],support['product'],terms,entities);need(code=='PASS',code)
+  safe_text(t,v['kind'])
   if v['kind']=='scenario':
    s=doc['what_this_means'];need(s['attack_type'] in support['attack_types'],'SCENARIO_CONSEQUENCE_DENIED');trace=result['provenance']['scenario']
-   if trace['path']=='template_fallback':need(len(trace['repair_failures'])==2 and len([c for c in result['provenance']['calls'] if c['stage']=='repair'])==2 and scenario(s['attack_type'],s['consequence_ids'])==t,'SCENARIO_TEXT_UNSUPPORTED')
+   if trace['path']=='template_fallback':
+    need(len(trace['repair_failures'])==2 and len([c for c in result['provenance']['calls'] if c['stage']=='repair'])==2 and scenario(s['attack_type'],s['consequence_ids'])==t,'SCENARIO_TEXT_UNSUPPORTED')
    else:
     scenario_mask=t
     scenario_mask=re.sub(r'(?<!\w)'+re.escape(support['product'])+r'(?!\w)',lambda m:' '*len(m[0]),scenario_mask,flags=re.I)
@@ -177,6 +215,7 @@ def validate_document(result,input):
    need(support['facts'].get(slot) not in [None,[], ''],'FACT_NOT_IN_EVIDENCE');proofs=[any(a['source_id']==o['source_id'] and not set(o['fragment_ids'])-set(a['fragment_ids']) and sources[o['source_id']]['role'] in P['placeholder_fields'][slot] and a['claim'] in P['placeholder_claims'][slot] for a in attrs) for o in support['fact_origins'][slot]];need(bool(proofs) and (all(proofs) if isinstance(support['facts'][slot],list) else any(proofs)),'UNBOUND_FACT')
   markers=[int(n) for n in re.findall(r'\[([1-9][0-9]?)\]',t)];need(markers and attrs,'ATTRIBUTION_MISSING')
   for n in markers:need(n in numbers and any(a['marker']==n for a in attrs),'CITATION_UNBOUND')
+  code=field_evidence(t,attrs,markers,sources);need(code=='PASS',code)
   if field.startswith('/what_to_do/'):
    for a in attrs:need(a['claim'] in ['fix','workaround','how_to_check'],'ATTRIBUTION_ROLE')
   if field.startswith('/unknowns/'):
@@ -197,7 +236,7 @@ def validate_document(result,input):
    if a['claim']=='attack_mechanism':need(__import__('derivation_reference').mechanism(src['role'],src['content_truncated'],' '.join(fragments)),'CITATION_UNSUPPORTED')
    code=citation(t,fragments,a['claim'],src['role'],support['facts']['cvss']);need(code=='PASS',code)
   masked=re.sub(r'\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}',lambda m:' '*len(m[0]),masked)
-  need(not re.search(r'["“”]',masked),'ACTIVE_CONTENT')
+  safe_text(masked,'masked')
   try:spans=atoms.text_check(masked,scan_ledger)
   except atoms.Rejected as e:raise ValueError(e.code)
   bindings=[b for b in doc['fact_bindings'] if b['field']==field];need(len(spans)+len(identifiers)==len(bindings),'UNBOUND_FACT')
@@ -215,10 +254,11 @@ def validate_document(result,input):
    need(int(ptr[2])<len(src['fragments']),'UNBOUND_FACT')
    frag=src['fragments'][int(ptr[2])]
    need(0<=loc['start']<loc['end']<=len(frag['text']),'UNBOUND_FACT')
-   if item['kind']=='name' and item.get('name_type')!='identifier':
-    literal=frag['text'][loc['start']:loc['end']]
-    need(atoms.fold(atoms.norm(literal))==item['canonical'],'UNBOUND_FACT')
-   else:
+   literal=frag['text'][loc['start']:loc['end']]
+   try:canonical=atoms.CANON[item['kind']](literal)
+   except atoms.Rejected:raise ValueError('UNBOUND_FACT')
+   need(canonical==item['canonical'],'UNBOUND_FACT')
+   if item['kind']!='name' or item.get('name_type')=='identifier':
     need(any(a['source_id']==src['id'] and frag['id'] in a['fragment_ids'] for a in attrs),'UNBOUND_FACT')
   for start,end,fid in identifiers:
    bound=next((b for b in bindings if b['start']==start and b['end']==end and b['fact_id']==fid),None)
@@ -226,13 +266,15 @@ def validate_document(result,input):
    need(bound and 0<=bound['location_index']<len(item['locations']),'UNBOUND_FACT')
    loc=item['locations'][bound['location_index']];src=sources[loc['source_id']]
    if loc['pointer'].endswith('/vendor_bulletin/advisory_id'):
-    need(src['role']=='vendor_advisory' and src['vendor_bulletin']['advisory_id'].upper()==t[start:end],'UNBOUND_FACT')
+    need(src['role']=='vendor_advisory' and (src.get('vendor_bulletin') or {}).get('advisory_id','').upper()==t[start:end],'UNBOUND_FACT')
     fragids={f['id'] for f in src['fragments'] if re.search(r'(?<![\w-])'+re.escape(snap['scope']['target']['cve'])+r'(?![\w-])',f['text'],re.I)}
    else:
     f=src['fragments'][int(loc['pointer'].split('/')[4])];fragids={f['id']}
     need(f['text'][loc['start']:loc['end']]==t[start:end],'UNBOUND_FACT')
    need(any(a['source_id']==src['id'] and fragids.intersection(a['fragment_ids']) for a in attrs),'UNBOUND_FACT')
   mapping=atoms.comparison(atoms.list_comparison_source(masked))[1];expected=identifiers+[(mapping[a][0],mapping[b-1][1],fid) for a,b,_,fid in spans];actual=[(b['start'],b['end'],b['fact_id']) for b in bindings];need(sorted(actual)==sorted(expected),'UNBOUND_FACT')
+ for a in doc['attributions']:need(fields.get(a['field'],{}).get('kind')=='fact','ATTRIBUTION_FIELD')
+ for b in doc['fact_bindings']:need(fields.get(b['field'],{}).get('kind')=='fact','UNBOUND_FACT')
  need(not support['facts']['fixed_versions'] or any('{{fixed_versions}}' in p['text'] or '{{affected_table}}' in p['text'] for p in doc['what_to_do']),'FIX_VERSIONS_MISSING')
  for hook in [doc['hook'],doc['cover']['hook']]:
   need(any(re.search(r'(?<!\w)'+re.escape(name)+r'(?!\w)',hook,re.I) for name in [support['product']]+P['product_aliases'].get(support['product'],[])),'STYLE_HEADLINE')
