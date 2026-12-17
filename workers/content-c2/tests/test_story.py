@@ -1080,6 +1080,46 @@ class Release5(unittest.TestCase):
 
 
 
+class HeartbeatPhaseOnWire(unittest.TestCase):
+    """Pilot 7 attempt 2 (#18): a heartbeat tick during the story 'scenario' stage was refused by the VPS
+    (400 INVALID_SCHEMA) and the lease was lost. heartbeat.schema.json knows only plan / draft / verify / submitting."""
+
+    def beat(self, phase):
+        from c2worker.worker import Heartbeat
+        sent = []
+        stop = threading.Event()
+
+        class Transport:
+            def call(self, route, body, budget_seconds=None):
+                sent.append(body)
+                stop.set()
+                return {'lease_id': FailStageOnWire.IDENT['lease_id'], 'expires_at': 'x', 'control': {}}
+
+        w = type('W', (), {})()
+        w.protocol = '2.4'
+        w.transport = Transport()
+        w.clock = lambda: 1000.0
+        w.server_to_local = lambda at: 2000.0
+        w.observe_control = lambda c: None
+        hb = Heartbeat(w, dict(FailStageOnWire.IDENT), 'x', interval=0)
+        hb.phase = phase
+        hb.stop_event.wait = lambda t: stop.is_set()
+        hb.run()
+        self.assertFalse(hb.cancel.is_set())
+        return sent[0]
+
+    def test_every_pipeline_phase_is_valid_on_the_wire(self):
+        schemas = Schemas(revision='2.4')
+        phases = set(sv.BASE_STAGES) | {'repair', 'submitting'}
+        want = {'plan': 'plan', 'draft': 'draft', 'scenario': 'draft', 'verify': 'verify', 'repair': 'verify',
+                'submitting': 'submitting'}
+        self.assertEqual(phases, set(want))
+        for phase in sorted(phases):
+            b = self.beat(phase)
+            self.assertEqual(b['phase'], want[phase], phase)
+            self.assertTrue(schemas.is_valid('heartbeat.schema.json#/$defs/request', b), phase)
+
+
 class FailStageOnWire(unittest.TestCase):
     """Pilot 7 (#18): a story fail at stage 'repair' was refused by the VPS (400 INVALID_SCHEMA): fail.schema.json knows
     only plan / draft / verify / submitting. Every stage the story pipeline reports must leave as one of those."""

@@ -53,6 +53,8 @@ def parse_utc(s):
 
 class Heartbeat(threading.Thread):
     """Renews the lease every 45 s while work runs. Any refusal or a missed renewal before expiry cancels the work."""
+    # The phase leaves as a heartbeat.schema.json value (plan/draft/verify/submitting): pilot 7 attempt 2 (#18) lost its
+    # lease when a tick fell into the story 'scenario' stage and the VPS refused the heartbeat as INVALID_SCHEMA.
 
     def __init__(self, worker, identity, expires_at, interval=45):
         super().__init__(daemon=True)
@@ -72,7 +74,7 @@ class Heartbeat(threading.Thread):
                 self._abort('LEASE_EXPIRED_LOCALLY')
                 return
             body = {'schema': 'cyberdat-content-heartbeat-request/' + self.w.protocol, 'protocol': self.w.protocol, 'request_id': rid(),
-                    'identity': self.identity, 'phase': self.phase}
+                    'identity': self.identity, 'phase': wire_stage(self.phase)}
             try:
                 r = self.w.transport.call('heartbeat', body, budget_seconds=max(1, self.expires_local - self.w.clock() - 2))
             except (ApiError, TransportError) as e:
