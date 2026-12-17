@@ -1080,44 +1080,167 @@ class Release5(unittest.TestCase):
 
 
 
+IDENT = {'job_id': 18, 'lease_id': '11111111-1111-4111-8111-111111111111', 'lease_token': 'a' * 64, 'attempt': 1,
+         'input_sha256': 'b' * 64}
+CONTROL = {'mode': 'running', 'poll_after_seconds': 30, 'stop_after_current': False}
+WORKER_SOURCES = [Path(sv.__file__).with_name(n).read_text(encoding='utf-8') for n in ('story.py', 'pipeline.py', 'article.py')]
+
+
+def heartbeat_body(protocol, phase):
+    """The body the real Heartbeat thread sends for `phase` (one tick, renewal accepted)."""
+    from c2worker.worker import Heartbeat
+    sent = []
+    stop = threading.Event()
+
+    class Transport:
+        def call(self, route, body, budget_seconds=None):
+            sent.append(body)
+            stop.set()
+            return {'lease_id': IDENT['lease_id'], 'expires_at': 'x', 'control': CONTROL}
+
+    w = type('W', (), {})()
+    w.protocol = protocol
+    w.transport = Transport()
+    w.clock = lambda: 1000.0
+    w.server_to_local = lambda at: 2000.0
+    w.observe_control = lambda c: None
+    hb = Heartbeat(w, dict(IDENT), 'x', interval=0)
+    hb.phase = phase
+    hb.stop_event.wait = lambda t: stop.is_set()
+    hb.run()
+    assert not hb.cancel.is_set()
+    return sent[0]
+
+
+def pipeline_stages():
+    """Every phase / stage name the pipelines can report: the stage lists, every set_phase('...') literal and every
+    literal stage of a PipelineFailed in the worker sources (a stage added later is picked up here)."""
+    import c2worker.pipeline as pl
+    found = set(sv.BASE_STAGES) | set(pl.STAGES) | {'submitting'}
+    for src in WORKER_SOURCES:
+        found |= set(re.findall(r"set_phase\('(\w+)'\)", src))
+        found |= set(re.findall(r"PipelineFailed\('\w+', '(\w+)'", src))
+        found |= set(re.findall(r"PipelineFailed\('\w+', '(\w+)' if", src))
+    return found
+
+
 class HeartbeatPhaseOnWire(unittest.TestCase):
     """Pilot 7 attempt 2 (#18): a heartbeat tick during the story 'scenario' stage was refused by the VPS
     (400 INVALID_SCHEMA) and the lease was lost. heartbeat.schema.json knows only plan / draft / verify / submitting."""
 
-    def beat(self, phase):
-        from c2worker.worker import Heartbeat
-        sent = []
-        stop = threading.Event()
-
-        class Transport:
-            def call(self, route, body, budget_seconds=None):
-                sent.append(body)
-                stop.set()
-                return {'lease_id': FailStageOnWire.IDENT['lease_id'], 'expires_at': 'x', 'control': {}}
-
-        w = type('W', (), {})()
-        w.protocol = '2.4'
-        w.transport = Transport()
-        w.clock = lambda: 1000.0
-        w.server_to_local = lambda at: 2000.0
-        w.observe_control = lambda c: None
-        hb = Heartbeat(w, dict(FailStageOnWire.IDENT), 'x', interval=0)
-        hb.phase = phase
-        hb.stop_event.wait = lambda t: stop.is_set()
-        hb.run()
-        self.assertFalse(hb.cancel.is_set())
-        return sent[0]
-
     def test_every_pipeline_phase_is_valid_on_the_wire(self):
-        schemas = Schemas(revision='2.4')
-        phases = set(sv.BASE_STAGES) | {'repair', 'submitting'}
         want = {'plan': 'plan', 'draft': 'draft', 'scenario': 'draft', 'verify': 'verify', 'repair': 'verify',
                 'submitting': 'submitting'}
-        self.assertEqual(phases, set(want))
-        for phase in sorted(phases):
-            b = self.beat(phase)
+        self.assertEqual(pipeline_stages(), set(want))
+        for phase in sorted(want):
+            b = heartbeat_body('2.4', phase)
             self.assertEqual(b['phase'], want[phase], phase)
-            self.assertTrue(schemas.is_valid('heartbeat.schema.json#/$defs/request', b), phase)
+            self.assertTrue(S24.is_valid('heartbeat.schema.json#/$defs/request', b), phase)
+
+
+class OutgoingRequestsOnWire(unittest.TestCase):
+    """Every request the worker sends to the VPS (status, claim, heartbeat, fail, complete, validate) is checked against
+    the request schema of its route, for protocol 2.3 and 2.4, every phase and stage. The mock VPS covers only 2.3
+    end to end, so the 2.4 story bodies are checked here (pilot 7: stage 'repair' in fail, phase 'scenario' in
+    heartbeat were refused by the VPS as INVALID_SCHEMA)."""
+
+    PROFILES = (('2.3', h.SCHEMAS), ('2.4', S24))
+
+    def transport(self, protocol, schemas, replies=None):
+        test = self
+
+        class T:
+            image_policy = 'c2-illustrations/2'
+
+            def __init__(self):
+                self.protocol = protocol
+                self.sent = []
+
+            def secrets(self):
+                return []
+
+            def call(self, route, body, **kw):
+                test.assertTrue(schemas.is_valid(route + '.schema.json#/$defs/request', body),
+                                (protocol, route, list(schemas.validator(route + '.schema.json#/$defs/request').iter_errors(body))[:3]
+                                 if hasattr(schemas, 'validator') else None))
+                self.sent.append((route, body))
+                return (replies or {}).get(route, {})
+        return T()
+
+    def test_raised_failure_codes_are_in_the_fail_enum(self):
+        for protocol, schemas in self.PROFILES:
+            enum = set(json.loads((Path(schemas.dir) / 'fail.schema.json').read_text(encoding='utf-8'))
+                       ['$defs']['request']['properties']['failure']['properties']['code']['enum'])
+            raised = {'MODEL_UNAVAILABLE', 'MODEL_TIMEOUT', 'INVALID_MODEL_JSON', 'LOCAL_STORAGE_FULL'}
+            for src in WORKER_SOURCES + [Path(sv.__file__).with_name('worker.py').read_text(encoding='utf-8')]:
+                raised |= set(re.findall(r"PipelineFailed\('(\w+)'", src))
+                raised |= set(re.findall(r"_fail_body\([^,]+, '(\w+)'", src))
+            from c2worker import validate as vd
+            raised |= {vd.to_fail_code(c) for c in list(vd.SCHEMA_LIKE) + ['KEV_CVE_MISMATCH', 'CREDENTIAL_LIKE_TEXT', 'X']}
+            self.assertLessEqual(raised, enum, protocol)
+
+    def test_status_claim_heartbeat_fail_every_profile(self):
+        stages = pipeline_stages()
+        for protocol, schemas in self.PROFILES:
+            t = self.transport(protocol, schemas, {'claim': {'control': CONTROL, 'job': None}})
+            w = Worker(t, Journal(), schemas, h.SCANNER, h.CAPS, ReplayOllama(), h.CONTEXTS)
+            for state in (lambda: True, lambda: False, lambda: None):
+                w.wake_state = state
+                for current in (None, 18):
+                    w._status_call(current)
+            w.wake_state = None
+            w._status_call(None)
+            self.assertIsNone(w.claim())
+            enum = json.loads((Path(schemas.dir) / 'fail.schema.json').read_text(encoding='utf-8'))
+            codes = enum['$defs']['request']['properties']['failure']['properties']['code']['enum']
+            for stage in sorted(stages):
+                b = heartbeat_body(protocol, stage)
+                self.assertTrue(schemas.is_valid('heartbeat.schema.json#/$defs/request', b), (protocol, stage))
+                for code in codes:
+                    for retryable in (True, False):
+                        body = w._fail_body(dict(IDENT), code, stage, retryable)
+                        self.assertTrue(schemas.is_valid('fail.schema.json#/$defs/request', body), (protocol, stage, code))
+            self.assertEqual([r for r, _ in t.sent], ['status'] * 7 + ['claim'], protocol)
+
+    def test_story_job_phases_complete_and_validate_24(self):
+        class HB:
+            cancel = threading.Event()
+            reason = None
+
+            def __init__(self):
+                self.phases = []
+
+            @property
+            def phase(self):
+                return self.phases[-1] if self.phases else 'plan'
+
+            @phase.setter
+            def phase(self, p):
+                self.phases.append(p)
+
+        t = self.transport('2.4', S24, {'validate': {'valid': True}})
+        w = Worker(t, Journal(), S24, h.SCANNER, h.CAPS, ReplayOllama(), h.CONTEXTS)
+        w.server_to_local = lambda utc: time.time() + 3600
+        job = copy.deepcopy(EXAMPLE_JOB)
+        identity = w.identity_of(job)
+        hb = HB()
+        kind, generated = w.generate(job, identity, hb)
+        self.assertEqual(kind, 'generated')
+        self.assertIn('scenario', hb.phases)                      # the phase that cost pilot 7 its lease
+        self.assertLessEqual(set(hb.phases), pipeline_stages())
+        for phase in hb.phases:                                    # what the heartbeat sent during this very job
+            self.assertTrue(S24.is_valid('heartbeat.schema.json#/$defs/request', heartbeat_body('2.4', phase)), phase)
+        route, body = w.local_checks(job, identity, *generated)
+        self.assertEqual(route, 'complete')
+        self.assertTrue(S24.is_valid('complete.schema.json#/$defs/request', body))
+        w.precheck(body)                                           # presubmit: checked by the transport above
+        self.assertEqual([r for r, _ in t.sent], ['validate'])
+        w.store.put_pending = lambda r, b: setattr(w, '_pending', (r, b))
+        w.store.pending = lambda: {'route': w._pending[0], 'body': w._pending[1]} if hasattr(w, '_pending') else None
+        w.store.clear_pending = lambda: w.__dict__.pop('_pending', None)
+        t.sent.clear()
+        w.submit('complete', body)                                 # submit: checked by the transport above
+        self.assertEqual([r for r, _ in t.sent], ['complete'])
 
 
 class FailStageOnWire(unittest.TestCase):
