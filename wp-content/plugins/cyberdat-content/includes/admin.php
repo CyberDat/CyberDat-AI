@@ -1,6 +1,7 @@
 <?php
 defined('ABSPATH') || exit;
 require_once __DIR__.'/article-render.php';
+require_once __DIR__.'/c2/retry.php';
 function cdca_admin_job_url(int $job): string {return admin_url('admin.php?page=cyberdat-content').'#job-'.$job;}
 function cdca_admin_authorize($nonce,$job=null){cdca_need(cdca_stage()&&current_user_can('manage_options'),'content_forbidden');cdca_need(is_string($nonce)&&wp_verify_nonce($nonce,$job===null?'cdca_content':'cdca_content_'.(int)$job),'content_nonce');}
 
@@ -72,6 +73,7 @@ function cdca_admin_decision_select($status){
 }
 function cdca_admin_can_view(){return current_user_can('manage_options')||(function_exists('cdca_preview_can_edit')&&cdca_preview_can_edit());}
 function cdca_admin_hooks(){
+ cdca_retry_admin_hooks();
  // Research registers the parent at priority 10; bind this submenu afterwards.
  add_action('admin_menu',static function(){if(current_user_can('manage_options')){add_submenu_page('cyberdat-research','Content Queue','Content Queue','manage_options','cyberdat-content','cdca_admin_page');}elseif(function_exists('cdca_preview_can_edit')&&cdca_preview_can_edit()){add_menu_page('Content Queue','Content Queue','edit_others_posts','cyberdat-content','cdca_admin_page');}},20);
  add_action('admin_post_cdca_content',static function(){try{$v=wp_unslash($_POST);$action=$v['operation']??'';$card=in_array($action,['transition','enrich'],true)?(int)($v['id']??0):null;cdca_admin_authorize($v['_wpnonce']??'',$card);$s=new CDCA_Store();
@@ -95,7 +97,8 @@ function cdca_admin_page(){
   $versions=$s->db->get_results($s->db->prepare("SELECT version,document_hash,document,quality,created,is_mock FROM {$s->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 10",$id),ARRAY_A);foreach($versions as $i=>$version){cdca_admin_draft_version($s,$id,$version,$i===0&&($j['status']==='draft_ready'||($j['status']==='in_review'&&cdca_article_v3(json_decode($version['document'],true)))));}
   echo '<details class="cdca-evidence-service"><summary>Evidence, enrichment and source audit</summary>';cdca_admin_evidence($j);echo '</details>';
   if(current_user_can('manage_options')){echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_content"><input type="hidden" name="operation" value="transition"><input type="hidden" name="id" value="'.esc_attr($id).'"><input type="hidden" name="revision" value="'.esc_attr($j['revision']).'">';wp_nonce_field('cdca_content_'.$id);cdca_admin_decision_select($j['status']);echo ' <button class="button">Save decision</button></form>';}
-  $events=$s->db->get_results($s->db->prepare("SELECT action,old_status,new_status,actor,created FROM {$s->p}events WHERE job_id=%d ORDER BY id DESC LIMIT 20",$id),ARRAY_A);echo '<details><summary>Recent processing history (20 entries)</summary><ul>';foreach($events as $event){echo '<li>'.esc_html(gmdate('c',(int)$event['created']).' · '.$event['action'].' · '.$event['old_status'].' → '.$event['new_status'].' · '.$event['actor']).'</li>';}echo '</ul></details></section>';
+  cdca_retry_admin_form($s,$j);
+  $events=$s->db->get_results($s->db->prepare("SELECT action,old_status,new_status,actor,created FROM {$s->p}events WHERE job_id=%d ORDER BY id DESC LIMIT 20",$id),ARRAY_A);echo '<details><summary>Recent processing history (20 entries)</summary><ul>';foreach($events as $event){echo '<li>'.esc_html(gmdate('c',(int)$event['created']).' · '.$event['action'].' · '.$event['old_status'].' → '.$event['new_status'].' · '.$event['actor']).'</li>';}echo '</ul>';cdca_retry_admin_history($s,$id);echo '</details></section>';
  }
  $agents=$s->db->get_results("SELECT worker_id,last_seen FROM {$s->p}agents ORDER BY worker_id LIMIT 10",ARRAY_A);foreach($agents as $a){echo '<p>'.esc_html('Worker '.$a['worker_id'].' · Last authenticated request '.gmdate('c',(int)$a['last_seen'])).'</p>';}
  echo '<p><a href="'.esc_url(add_query_arg(['page'=>'cyberdat-content','cp'=>max(1,$page-1)],admin_url('admin.php'))).'">Previous</a> · <a href="'.esc_url(add_query_arg(['page'=>'cyberdat-content','cp'=>min(50,$page+1)],admin_url('admin.php'))).'">Next</a></p></div>';

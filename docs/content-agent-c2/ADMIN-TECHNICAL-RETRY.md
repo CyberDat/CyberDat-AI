@@ -1,0 +1,15 @@
+# Owner reset after a technical failure
+
+Content Queue offers **«Вернуть в очередь со сбросом попыток»** only to an administrator (`manage_options`) on staging. It is a separate POST form with a nonce bound to the job and revision, an optimistic revision check, a job row lock and a mandatory plain-text reason (1–500 Unicode characters). Success redirects to `#job-<id>`.
+
+The action is available to real C2 jobs in `queued` (including `needs_human_review` represented by C2 metadata) or `system_error` after a closed `LEASE_EXPIRED` / `system_error` attempt. The latest attempt must corroborate the error. No live or unclosed lease is allowed. Quality failures, unrelated blocks, approved/rejected/reviewable articles and TEST jobs are excluded. A forged POST runs the same eligibility checks as the button. No worker REST route or capability is added.
+
+On an explicit owner action, the transaction sets the current retry budget to zero, clears the technical error/block, sets `queued` and makes the job due. It increments the job revision and the matching C2 parent revision. It never changes queue mode. A running worker can claim immediately if the queue is running. Installation or opening Content Queue never performs a reset.
+
+Saved versions, their approvals and links, immutable snapshot bytes/hash/revision, previous attempt records, previous receipts and existing events remain intact. Historical `c2_attempts.attempt` is a monotonically increasing ordinal within a job/snapshot. The worker's wire `lease.attempt` and `jobs.attempts` remain the current 1–3 retry budget. This prevents a unique-key collision when an owner resets a job with existing versions and attempts, without a schema migration or evidence rebuild.
+
+An event `c2_attempt_counter_reset` records the owner and state transition. A permanent `c2_receipts` row with operation `admin_retry` stores the complete reason, event ID, prior budget/error/revision and preserved snapshot identity in the same SQL transaction. It is not a worker receipt or a new API response. Audit failure rolls back the entire action. The reason is escaped and shown in processing history, preserving line breaks. Neither reason text nor credentials go to application logs or Telegram.
+
+Deployment changes only three plugin files (`includes/admin.php`, `includes/c2/retry.php`, `includes/c2/store.php`). No migration, Nginx reload, theme update or job/queue action is required. Back up the plugin and C2 tables, verify restoration and hashes, then install the verified files and invalidate only their PHP opcache entries. Rollback restores those files only; do not restore the live database automatically. Do not exercise the action on a real job as a deployment test.
+
+The isolated regression covers admin/nonce/POST checks, comment validation and escaping, eligibility and quality exclusions, stale/double POST, audit-write rollback, two independent cards, saved versions/snapshot/history preservation, a real claim after reset and subsequent expiry/reset/claim, and queue-mode preservation. It never uses the staging database.

@@ -244,7 +244,11 @@ class CDCA_C2_Store extends CDCA_Store {
         $this->update('c2_jobs',['parent_revision'=>$revision,'lease_id'=>$lease,'claim_id'=>$request->claim_id,'started'=>$this->now(),'deadline'=>$this->now()+CDCA_C2_Limits::get('attempt_deadline_seconds')],['job_id'=>$id]);
         $j=$this->read($id);$m=$this->meta($id);$job=$this->wireJob($j,$m);CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($job))<=CDCA_C2_Limits::get('job_bytes'),'JOB_TOO_LARGE');
         $this->sourceGuards[]=[$j,$m];
-        $this->insert('c2_attempts',['lease_id'=>$lease,'job_id'=>$id,'snapshot_revision'=>$m['snapshot_revision'],'attempt'=>$attempt,'worker_id'=>$worker,'started'=>$this->now(),'closed'=>0,'outcome'=>'']);
+        // Historical ordinal never resets. The wire/budget counter above remains 1..3.
+        // An owner retry preserves this snapshot and all existing attempt rows.
+        $ordinal=1+(int)$this->db->get_var($this->db->prepare("SELECT MAX(attempt) FROM {$this->p}c2_attempts WHERE job_id=%d AND snapshot_revision=%d",$id,$m['snapshot_revision']));
+        CDCA_C2_Error::need(!$this->db->last_error,'DATABASE_UNAVAILABLE');
+        $this->insert('c2_attempts',['lease_id'=>$lease,'job_id'=>$id,'snapshot_revision'=>$m['snapshot_revision'],'attempt'=>$ordinal,'worker_id'=>$worker,'started'=>$this->now(),'closed'=>0,'outcome'=>'']);
         $this->saveReceipt($worker,'claim',$request->claim_id,$body,CDCA_C2_JSON::object(['job_id'=>$id,'lease_id'=>$lease]),$id,CDCA_C2_Limits::get('receipt_seconds'));$this->event($id,'c2_claimed','queued','processing',$worker);
         return CDCA_C2_JSON::object(['control'=>$this->control(),'job'=>$job]);
     }
