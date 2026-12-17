@@ -111,10 +111,13 @@ class FakeOllama:
     def loaded(self):
         return [self.loaded_model] if self.loaded_model else []
 
-    def warm(self, model, timeout_s=600):
+    def warm(self, model, timeout_s=600, num_ctx=None, cancel=None):
         self.warms = getattr(self, 'warms', []) + [model]
-        if getattr(self, 'warm_fail', None):
-            raise CallFailed(self.warm_fail, 1)
+        self.warm_ctx = getattr(self, 'warm_ctx', []) + [num_ctx]
+        wf = getattr(self, 'warm_fail', None)          # outcome for every model, or {model: outcome}
+        wf = wf.get(model) if isinstance(wf, dict) else wf
+        if wf:
+            raise CallFailed(wf, 1, load='http_5xx')
         time.sleep(getattr(self, 'warm_delay', 0))
         self.loaded_model = model
         return 1

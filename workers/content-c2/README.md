@@ -223,7 +223,7 @@ effect from the worker's own step records:
 message (one line per reason). State in `watchdog-state.json`. It never calls the VPS and never claims.
 
 - A reason that is still present is repeated at most every 6 hours.
-- Quiet hours 23:00-07:00 local time: nothing is sent, except an emergency (`docker_down`, `serve_down`, `ollama_down`,
+- Quiet hours 23:00-07:00 local time: nothing is sent, except an emergency (`docker_down`, `serve_down`, `ollama_down`, `model_load_failing`,
   `comfy_missing`, `comfy_failed`) while the schedule is on and the queue is not known to be empty (the last claim
   `serve` saw handed out a job or failed). Held reasons go out at 07:00 if still present.
 - Manual pause (`schedule off`): one message, then silence until `schedule on`, plus one reminder a day at 09:00. A
@@ -242,6 +242,7 @@ message (one line per reason). State in `watchdog-state.json`. It never calls th
 | `schedule_still_running` | `schedule off` ran, but the workflow is active again or a new claim came > 5 min later |
 | `n8n_workflow_differs` | the workflow differs from the repository file (`install` not run) |
 | `ollama_down` | `127.0.0.1:11434/api/version` does not answer |
+| `model_load_failing` | Ollama answers but cannot load a model: 3+ load failures in 2 hours and no successful load after the last one (serve records them in watch.json) |
 | `comfy_missing` | portable ComfyUI or its workflow file is missing (ComfyUI itself runs only while drawing) |
 | `comfy_failed` | the last `illustrate` failed with `ILLUSTRATION_ERROR` caused by `ComfyError` (< 24 h): "check ComfyUI" |
 | `images_failed` | the last `illustrate` failed with `ILLUSTRATION_ERROR` for another cause (< 24 h) |

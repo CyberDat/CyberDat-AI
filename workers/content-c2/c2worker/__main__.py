@@ -347,6 +347,8 @@ def cmd_serve(a):
     print('illustrations: ' + ('on (%s, %s, %d variants, upsampler %s)' % (
         illustrator.look, illustrator.style, illustrator.count, 'on' if illustrator.comfy.upsampler else 'off')
         if illustrator else why))
+    from . import watchdog as _wd
+    w.ollama.on_load = lambda model, ok, why: _wd.record_model_load(w.store.root, model, ok, why)   # watchdog alarm
     runner = StepRunner(w, notifier=notifier, queue_link=queue_url(c['origin']), illustrator=illustrator,
                         presubmit=True)
     print('VPS pre-submit check: on (validate of the final document, up to %d repairs; no verdict -> nothing is sent)' % MAX_REPAIRS)

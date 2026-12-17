@@ -20,6 +20,10 @@ Reasons:
                        reason already says why nothing runs. The status contract has no queue counter and the watchdog
                        must not claim, so the queue is judged from the last status/claim answers serve saw (watch.json).
   ollama_down          http://127.0.0.1:11434/api/version does not answer
+  model_load_failing   Ollama answers but cannot load a model: at least MODEL_FAIL_MIN load failures within
+                       MODEL_FAIL_WINDOW_S and no successful load after the last one (serve records every load failure
+                       and success in watch.json: model name, time, 'http_5xx' / 'no_connection'). Emergency
+                       (17.12: gemma4:31b failed to load with a CUDA error in about half of the loads)
   comfy_missing        the portable ComfyUI (python_embeded, ComfyUI/main.py) or the workflow file is missing
                        (ComfyUI itself runs only while images are drawn: the worker starts and stops it)
   comfy_failed         the last image step failed inside ComfyUI (ILLUSTRATION_ERROR caused by ComfyError: did not
@@ -64,10 +68,13 @@ FIRST_CALL_S = 35 * 60          # the schedule runs every 30 min: the first call
 STOP_GRACE_S = 5 * 60           # after `off`: a step already in flight may still finish; a new claim later is an alarm
 REPEAT_S = 6 * 3600
 IMAGE_FAIL_WINDOW_S = 24 * 3600
+MODEL_FAIL_WINDOW_S = 2 * 3600       # load failures counted in this window
+MODEL_FAIL_MIN = 3                   # one failed call with its two retries is already 3
+MODEL_FAIL_KEEP = 20                 # failures kept in watch.json
 QUIET_FROM, QUIET_TO = 23, 7          # local hours, [23:00, 07:00)
 REMINDER_HOUR = 9                     # the daily reminder about a manual pause
 
-EMERGENCY = ('docker_down', 'serve_down', 'ollama_down', 'comfy_missing', 'comfy_failed')
+EMERGENCY = ('docker_down', 'serve_down', 'ollama_down', 'model_load_failing', 'comfy_missing', 'comfy_failed')
 EVENTS = ('images_vps_refused',)      # one message per key, no repeat, no "recovered"
 N8N_REASONS = ('n8n_down', 'schedule_paused', 'n8n_schedule_off', 'n8n_workflow_differs', 'n8n_silent',
                'schedule_no_calls', 'schedule_still_running')
@@ -84,6 +91,8 @@ TEXT = {
     'n8n_workflow_differs': 'Сценарий в n8n отличается от файла в репозитории: запустите python -m c2worker install.',
     'n8n_silent': 'n8n не вызывал worker {minutes} мин (последний шаг: {step} в {at}); VPS: {mode}, последний claim: {claim}.',
     'ollama_down': 'Ollama не отвечает на 127.0.0.1:11434.',
+    'model_load_failing': 'Ollama не может загрузить модель: {count} сбоев загрузки за {hours} ч ({models}; последний в {at}, '
+                          '{why}). Задания уходят на резервную модель или не берутся; проверьте Ollama (server.log).',
     'comfy_missing': 'ComfyUI не найден ({what}): картинки не будут нарисованы.',
     'comfy_failed': 'ComfyUI упал при генерации картинок ({why}, {at}): проверьте ComfyUI.',
     'images_failed': 'Картинки не нарисованы ({code}: {why}, {at}). ComfyUI тут ни при чём.',
@@ -101,6 +110,7 @@ RECOVERED = {
     'n8n_workflow_differs': 'сценарий в n8n снова совпадает с репозиторием.',
     'n8n_silent': 'n8n снова вызывает worker.',
     'ollama_down': 'Ollama снова отвечает.',
+    'model_load_failing': 'модели снова загружаются ({model} в {at}).',
     'comfy_missing': 'ComfyUI снова на месте.',
     'comfy_failed': 'картинки снова рисуются (#{job}).',
     'images_failed': 'картинки снова рисуются (#{job}).',
@@ -159,6 +169,40 @@ def record_step(root, name, phase, out=None, now=None):
 
 
 # ---------------------------------------------------------------- manual pause
+def record_model_load(root, model, ok, reason=None, now=None):
+    """Called by serve (Ollama.on_load) after every model load failure and every successful call or warm-up. Only the
+    model name, the time and a short code are written. Never raises."""
+    try:
+        now = int(now if now is not None else time.time())
+        path = Path(root) / WATCH_FILE
+        w = read_json(path)
+        if ok:
+            last = w.get('model_load_ok') or {}
+            fails = w.get('model_load_failures') or []
+            if fails and (last.get('at') or 0) <= fails[-1].get('at', 0) or now - (last.get('at') or 0) > 300:
+                w['model_load_ok'] = {'at': now, 'model': model}       # written after a failure, else every 5 min
+            else:
+                return
+        else:
+            fails = (w.get('model_load_failures') or []) + [{'at': now, 'model': model, 'why': reason or '—'}]
+            w['model_load_failures'] = fails[-MODEL_FAIL_KEEP:]
+        _atomic_json(path, w)
+    except Exception:  # noqa: BLE001 - the watch file must never break a model call
+        pass
+
+
+def model_load_reason(watch, now, localtime=time.localtime):
+    """(text, key) when loads keep failing, else None."""
+    fails = [f for f in watch.get('model_load_failures') or [] if now - (f.get('at') or 0) < MODEL_FAIL_WINDOW_S]
+    ok_at = (watch.get('model_load_ok') or {}).get('at') or 0
+    if len(fails) < MODEL_FAIL_MIN or ok_at > fails[-1]['at']:
+        return None
+    models = ', '.join(sorted({f.get('model') or '?' for f in fails}))
+    return (TEXT['model_load_failing'].format(count=len(fails), hours=MODEL_FAIL_WINDOW_S // 3600, models=models,
+                                              at=_hm(fails[-1]['at'], localtime), why=fails[-1].get('why') or '—'),
+            None)
+
+
 def record_schedule(root, state, reason=None, now=None):
     """`c2worker schedule off|on` (and install) write the owner's intent next to watch.json. For `on`, the time by which
     the first worker call must arrive; for `off`, the stop is checked against later claims. Returns the record."""
@@ -294,6 +338,10 @@ def check(probes, watch, schedule, now, illustrations_on=True, localtime=time.lo
                 c.add('n8n_workflow_differs', TEXT['n8n_workflow_differs'])
     if not probes.ollama_ok():
         c.add('ollama_down', TEXT['ollama_down'])
+    else:
+        ml = model_load_reason(watch, now, localtime)
+        if ml:
+            c.add('model_load_failing', *ml)
     if illustrations_on:
         miss = probes.comfy_missing()
         if miss:
@@ -425,6 +473,9 @@ def run(root, probes, send, now=None, illustrations_on=True, log=print, localtim
         if r not in c.explained and r in RECOVERED:
             if r == 'schedule_no_calls':
                 text = RECOVERED[r].format(first=_hm(c.first_call, localtime)) if c.first_call else None
+            elif r == 'model_load_failing':
+                ok = watch.get('model_load_ok') or {}
+                text = RECOVERED[r].format(model=ok.get('model') or '?', at=_hm(ok.get('at'), localtime)) if ok.get('at') else None
             elif r in ('comfy_failed', 'images_failed'):
                 li = watch.get('last_illustrate') or {}
                 if li.get('status') == 'uploaded' and (li.get('at') or 0) > int(o.get('sent_at') or 0):

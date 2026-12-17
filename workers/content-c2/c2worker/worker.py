@@ -383,6 +383,13 @@ class Worker:
             fc = (e.detail.get('diagnostics') or {}).get('final_code')
             fc = fc if isinstance(fc, (list, tuple)) and len(fc) == 2 else None
             problems = pipe.problems or ([rejects.problem(fc[1], fc[0])] if fc else [rejects.problem(None, e.code)])
+            if e.code == 'MODEL_UNAVAILABLE':
+                # Ollama could not load the models even after the load retries (17.12, #18): not a verdict on the
+                # article. Nothing is sent (no fail to human review); the lease runs out. GUARDRAILS: the VPS refunds
+                # only its own faults, so the attempt still counts; attempts are saved by the warm-up before a claim.
+                self.event('model_unavailable_hold', job_id=job['input']['job_id'], stage=e.stage,
+                           models=sorted({c['model'] for c in (e.detail or {}).get('calls', [])}))
+                return ('hold', self._fail_body(identity, e.code, e.stage, e.retryable))
             self.record_local_fail(job, e.code, e.stage, problems, pipe.rejected, pipe.events)
             return ('fail', self._fail_body(identity, e.code, e.stage, e.retryable))
         if hb.cancel.is_set():
@@ -444,6 +451,10 @@ class Worker:
     def finish_job(self, identity, hb, outcome):
         """Stop the heartbeat, then spool + send the outcome (or discard the work if the lease was lost)."""
         hb.stop()
+        if outcome is not None and outcome[0] == 'hold':
+            self.store.clear_active()
+            self.event('held_not_sent', code=outcome[1]['failure']['code'])
+            return {'route': 'system_error', 'disposition': 'not_sent', 'server_code': outcome[1]['failure']['code']}
         if outcome is not None and not hb.cancel.is_set():
             try:
                 return self.submit(*outcome)

@@ -269,6 +269,16 @@ def held_message(job_id, reason, url):
         'Очередь: %s' % url])
 
 
+def model_held_message(job_id, models, url):
+    """Neither model could be loaded during the job (Ollama/CUDA load failures after the retries): nothing was sent."""
+    return '\n'.join([
+        '⚠️ Задание #%s не отправлено: Ollama не смогла загрузить модели (%s) после повторов' % (
+            job_id, clean(', '.join(models) or '—', 80)),
+        'Ни черновик, ни отказ на VPS не ушли. Аренда истечёт; по правилам VPS истёкшая попытка засчитывается. '
+        'Проверьте Ollama (server.log) до следующего запуска.',
+        'Очередь: %s' % url])
+
+
 def precheck_lines(pre):
     """The VPS pre-submit check in a notification: system error, repairs, or the refusal (code, field, claim, role)."""
     if not pre:

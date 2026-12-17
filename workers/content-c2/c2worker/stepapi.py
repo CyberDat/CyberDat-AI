@@ -47,6 +47,9 @@ CHECKS_23 = ['schema', 'input_hash', 'facts c2-facts/7', 'caps c2-caps/2', 'docu
 CHECKS_24 = ['schema', 'input_hash', 'facts c2-facts/12', 'document/5', 'story_reference (contract validate_document)',
              'worker editorial', 'provenance', 'credentials', 'active_content', 'vps validate']   # validate gave no verdict: nothing is sent (pilot 5: no complete without a verdict)
 WARM_MODEL = MODELS[0]              # the main model is loaded before a job is claimed (fallback is not kept in memory)
+WARM_BACKUP = MODELS[1]             # tried before the claim only when the main model cannot be loaded (17.12, #18)
+NUM_CTX = 16384                     # common.schema.json generation parameters: num_ctx const (warm-up = job calls)
+BACKUP_WARM_FRESH = 600             # a backup-only warm-up lets claims through for this long, then the main model is retried
 CLAIM_WARM_WAIT = 45                # claim waits this long for a running warm-up (the n8n claim node times out at 60 s)
 
 
@@ -78,7 +81,7 @@ EXPLAIN = {
     'LOCAL_AUTH_REQUIRED': 'неверный локальный ключ в учётных данных n8n',
     'HOST_OR_ORIGIN_REFUSED': 'запрос не с разрешённого адреса',
     'MODEL_WARMING': 'основная модель ещё загружается в видеопамять; задание не взято — запустите сценарий через минуту',
-    'MODEL_WARMUP_FAILED': 'Ollama не загрузила основную модель; задание не взято — проверьте Ollama (ollama ps, server.log) и запустите сценарий снова',
+    'MODEL_WARMUP_FAILED': 'Ollama не загрузила основную модель (и резервную тоже) после повторов; задание не взято, попытка не потрачена — проверьте Ollama (ollama ps, server.log) и запустите сценарий снова',
     'GENERATION_ERROR': 'внутренняя ошибка worker при генерации; на VPS ничего не отправлено, задание остаётся взятым — повтор шага generate начнёт генерацию заново',
     'KEV_CVE_MISMATCH': 'запись CISA KEV в задании относится не к целевому CVE (или не привязана к CVE); статья не генерируется, отказ LOCAL_FACT_CHECK_FAILED',
     'ILLUSTRATION_ERROR': 'картинки не нарисованы (ComfyUI / FLUX); черновик уже на VPS, повтор шага illustrate нарисует заново',
@@ -169,14 +172,29 @@ class StepRunner:
         self.warm_result = None             # (True, ms) | (False, outcome) of the last warm-up
 
     # ---------------------------------------------------------------- warm-up
-    def warm_model(self, wait):
-        """True once WARM_MODEL is in video memory. Otherwise starts (or joins) one background load and waits up to
-        wait seconds; the load goes on after a timeout, so a later claim finds the model ready."""
+    def _in_memory(self):
+        """{name: context_length} in video memory ({} when Ollama does not answer)."""
+        o = self.w.ollama
         try:
-            if WARM_MODEL in self.w.ollama.loaded():
-                return True
+            if hasattr(o, 'loaded_contexts'):
+                return o.loaded_contexts()
+            return {m: None for m in o.loaded()}
         except Exception:
-            pass
+            return {}
+
+    def warm_model(self, wait):
+        """True once WARM_MODEL is in video memory with the job context (NUM_CTX). Otherwise starts (or joins) one
+        background load and waits up to wait seconds; the load goes on after a timeout, so a later claim finds the model
+        ready. The load retries a load failure (ollama.LOAD_RETRIES); when the main model still cannot be loaded the
+        backup is tried the same way, and a claim may go ahead on it (the job then tries the main model first again).
+        Neither model loaded: False, no job is claimed and no attempt is used (the VPS cannot refund one after a claim)."""
+        mem = self._in_memory()
+        if mem.get(WARM_MODEL, 0) in (NUM_CTX, None) and WARM_MODEL in mem:
+            return True
+        r = self.warm_result
+        if (r and r[0] and len(r) > 2 and r[2] == WARM_BACKUP and WARM_BACKUP in mem
+                and time.time() - r[3] < BACKUP_WARM_FRESH):
+            return True
         t = self.warm_thread
         if t is None or not t.is_alive():
             self.warm_result = None
@@ -187,13 +205,19 @@ class StepRunner:
         return not t.is_alive() and bool(self.warm_result and self.warm_result[0])
 
     def _warm(self):
-        try:
-            ms = self.w.ollama.warm(WARM_MODEL)
-            self.warm_result = (True, ms)
-            self.w.event('model_warmed', model=WARM_MODEL, ms=ms)
-        except Exception as e:
-            self.warm_result = (False, getattr(e, 'outcome', type(e).__name__))
-            self.w.event('model_warm_failed', model=WARM_MODEL, outcome=self.warm_result[1])
+        """warm_result: (True, ms, model, at) | (False, outcome, None, at)."""
+        outcome = None
+        for model in (WARM_MODEL, WARM_BACKUP):
+            try:
+                ms = self.w.ollama.warm(model, num_ctx=NUM_CTX)
+            except Exception as e:
+                outcome = getattr(e, 'outcome', type(e).__name__)
+                self.w.event('model_warm_failed', model=model, outcome=outcome, load=getattr(e, 'load', None))
+                continue
+            self.warm_result = (True, ms, model, time.time())
+            self.w.event('model_warmed', model=model, ms=ms)
+            return
+        self.warm_result = (False, outcome, None, time.time())
 
     # ---------------------------------------------------------------- state
     def _rec(self, job_id=None):
@@ -305,7 +329,8 @@ class StepRunner:
         if not self.warm_model(CLAIM_WARM_WAIT):      # no job is taken before the main model is in memory
             if self.warm_thread is not None and self.warm_thread.is_alive():
                 raise StepError(503, 'MODEL_WARMING', {'model': WARM_MODEL})
-            raise StepError(503, 'MODEL_WARMUP_FAILED', {'model': WARM_MODEL, 'outcome': (self.warm_result or (None, None))[1]})
+            raise StepError(503, 'MODEL_WARMUP_FAILED', {'model': WARM_MODEL, 'outcome': (self.warm_result or (None, None))[1],
+                                                         'tried': [WARM_MODEL, WARM_BACKUP]})
         job = self.w.claim()
         if job is None:
             return {'status': 'no_job', 'reason': self.w.control['mode'] if self.w.control['mode'] != 'running' else 'queue_empty',
@@ -423,9 +448,15 @@ class StepRunner:
                                  'stage': body['failure']['stage'], 'model': calls[-1]['model'] if calls else None,
                                  'calls': len(calls), 'codes_after_draft': _codes(diag.get('after_draft')),
                                  'codes_final': _codes(diag.get('final'))}
-            rec.update(state='checked', verdict='FAIL', code=body['failure']['code'], outcome=['fail', body],
-                       verify={'verdict': 'FAIL', 'code': body['failure']['code'], 'stage': 'generate',
-                               'codes_final': rec['generation']['codes_final']})
+            if out[0] == 'hold':      # models could not be loaded: nothing goes to the VPS (fail step -> _hold)
+                rec['generation']['models'] = sorted({c['model'] for c in calls})
+                rec.update(state='checked', verdict='HOLD', code=body['failure']['code'], outcome=['hold', body],
+                           verify={'verdict': 'HOLD', 'code': body['failure']['code'], 'stage': 'generate',
+                                   'codes_final': {}})
+            else:
+                rec.update(state='checked', verdict='FAIL', code=body['failure']['code'], outcome=['fail', body],
+                           verify={'verdict': 'FAIL', 'code': body['failure']['code'], 'stage': 'generate',
+                                   'codes_final': rec['generation']['codes_final']})
         self._save(rec)
 
     def step_verify(self, body):
@@ -687,7 +718,9 @@ class StepRunner:
         ack, gen = rec['ack'], rec.get('generation') or {}
         jid = base['job_id']
         accepted = ack['route'] == 'complete' and ack.get('version') is not None
-        if ack['route'] == 'system_error' and ack.get('disposition') == 'not_sent':
+        if ack['route'] == 'system_error' and ack.get('disposition') == 'not_sent' and ack.get('server_code') == 'MODEL_UNAVAILABLE':
+            text = telegram.model_held_message(jid, gen.get('models') or [], self.queue_link)
+        elif ack['route'] == 'system_error' and ack.get('disposition') == 'not_sent':
             text = telegram.held_message(jid, ((rec.get('verify') or {}).get('precheck') or {}).get('reason'), self.queue_link)
         elif ack['route'] == 'system_error':
             text = telegram.system_error_message(jid, ack.get('server_code'), self.queue_link)

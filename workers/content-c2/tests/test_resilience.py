@@ -49,26 +49,27 @@ class Lease(unittest.TestCase):
         finally:
             env.close()
 
-    def test_three_attempts_then_needs_human_review(self):
+    def test_models_not_loadable_hold_nothing_sent_lease_expires(self):
+        """17.12 (#18): both models unavailable after the load retries is not a verdict on the article. Nothing goes to
+        the VPS (no fail, no human review); the lease runs out and the VPS counts the expired attempt (GUARDRAILS: only
+        its own faults are refunded), then hands the job out again."""
         env = Env(ollama=FakeOllama(fail={('gemma4:31b', 'plan'): 'unavailable', ('qwen3.8:27b', 'plan'): 'unavailable'}))
         try:
-            delays = []
-            for n in range(3):
-                job = env.worker.claim()
-                self.assertIsNotNone(job, n)
-                self.assertEqual(job['lease']['attempt'], n + 1)
-                env.worker.run_job(job)
-                j = env.mock.jobs[1]
-                if j['next_attempt_at']:
-                    delays.append(round(j['next_attempt_at'] - env.mock.now()))
-                    env.mock.offset += 4000
+            job = env.worker.claim()
+            env.worker.run_job(job)
+            self.assertEqual([x[0] for x in env.mock.log if x[0] in ('complete', 'fail')], [])
+            self.assertIsNone(env.worker.store.pending())
             j = env.mock.jobs[1]
-            self.assertEqual((j['attempts'], j['disposition'], j['next_attempt_at']), (3, 'needs_human_review', None))
-            self.assertEqual(j['fails'], ['MODEL_UNAVAILABLE'] * 3)
-            self.assertEqual([d // 10 * 10 for d in delays], [120, 240])
-            self.assertIsNone(env.worker.claim())
-            # one fallback per attempt, no mixed pipeline: primary plan then backup plan
+            self.assertEqual(j['fails'], [])
+            # one fallback, no mixed pipeline: primary plan then backup plan
             self.assertEqual(env.ollama.calls[:2], [('gemma4:31b', 'plan'), ('qwen3.8:27b', 'plan')])
+            env.mock.offset += 1000                      # the lease and the attempt deadline are over
+            self.assertIsNone(env.worker.claim())        # recovered as an expired attempt; retry delay 120 s
+            self.assertEqual((env.mock.jobs[1]['attempts'], env.mock.jobs[1]['disposition']), (1, None))
+            env.mock.offset += 200
+            again = env.worker.claim()
+            self.assertIsNotNone(again)
+            self.assertEqual(again['lease']['attempt'], 2)
         finally:
             env.close()
 

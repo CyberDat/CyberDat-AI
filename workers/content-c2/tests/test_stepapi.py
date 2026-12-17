@@ -1,6 +1,7 @@
 """Step mode (stepapi.py): the n8n-facing steps call the worker phases; repeats never duplicate; summaries hold no text."""
 import json
 import secrets
+from pathlib import Path
 import threading
 import time
 import unittest
@@ -765,3 +766,74 @@ class ClaimWarmUp(unittest.TestCase):
         self.assertEqual((st, r['error']['code'], r['error']['detail']['outcome']), (503, 'MODEL_WARMUP_FAILED', 'unavailable'))
         self.assertIn('Ollama не загрузила основную модель', r['message'])
         self.assertEqual(self.claims(), 0)
+
+
+class ModelLoadFailures(unittest.TestCase):
+    """17.12 (#18): Ollama failed to load gemma4:31b (CUDA error) in about half of the loads. Before a claim the main
+    model and then the backup are warmed with the job context; neither loaded: no claim (no attempt used). During the
+    job: both models unavailable after the load retries -> HOLD, nothing sent to the VPS, a Telegram notice."""
+
+    def make(self, telegram=False, **kw):
+        self.env = Env(**kw)
+        self.s = Steps(self.env)
+        self.tg = None
+        if telegram:
+            from c2worker.telegram import Telegram
+            from c2worker.vault import Secret
+            self.tg = FakeTelegram()
+            self.s.runner.notifier = Telegram(Secret(TOKEN), 6522563059, base=self.tg.base, timeout=2)
+            self.s.runner.queue_link = 'https://staging.example/wp-admin/admin.php?page=cyberdat-content'
+        self.s.runner.startup()
+
+    def tearDown(self):
+        self.s.close()
+        self.env.close()
+        if self.tg:
+            self.tg.close()
+
+    def claims(self):
+        return sum(1 for x in self.env.mock.log if x[0] == 'claim')
+
+    def test_warm_up_uses_the_contract_context(self):
+        from c2worker import stepapi
+        self.make()
+        self.assertEqual(self.s('claim')[1]['status'], 'claimed')
+        self.assertEqual(self.env.ollama.warm_ctx, [stepapi.NUM_CTX])
+        common = json.loads((Path(SCHEMAS.dir) / 'common.schema.json').read_text(encoding='utf-8'))
+        self.assertIn('"num_ctx": {"const": %d}' % stepapi.NUM_CTX, json.dumps(common))
+
+    def test_main_model_not_loadable_claims_on_the_backup(self):
+        self.make()
+        self.env.ollama.warm_fail = {'gemma4:31b': 'unavailable'}
+        st, c = self.s('claim')
+        self.assertEqual((st, c['status']), (200, 'claimed'))
+        self.assertEqual(self.env.ollama.warms, ['gemma4:31b', 'qwen3.8:27b'])
+        self.assertEqual(self.s.runner.warm_result[2], 'qwen3.8:27b')
+
+    def test_no_model_loadable_no_claim_attempt_kept(self):
+        self.make()
+        self.env.ollama.warm_fail = 'unavailable'
+        st, r = self.s('claim')
+        self.assertEqual((st, r['error']['code']), (503, 'MODEL_WARMUP_FAILED'))
+        self.assertEqual(r['error']['detail']['tried'], ['gemma4:31b', 'qwen3.8:27b'])
+        self.assertIn('попытка не потрачена', r['message'])
+        self.assertEqual(self.claims(), 0)
+        self.assertEqual(self.env.mock.jobs[1]['attempts'], 0)
+
+    def test_models_lost_during_the_job_hold_nothing_sent(self):
+        self.make(telegram=True, ollama=FakeOllama(fail={('gemma4:31b', 'plan'): 'unavailable',
+                                                         ('qwen3.8:27b', 'plan'): 'unavailable'}))
+        self.s('claim')
+        g = self.s('generate', job_id=1)[1]
+        self.assertEqual((g['status'], g['code']), ('failed', 'MODEL_UNAVAILABLE'))
+        v = self.s('verify', job_id=1)[1]
+        self.assertEqual((v['verdict'], v['code']), ('HOLD', 'MODEL_UNAVAILABLE'))   # n8n: not PASS -> fail branch
+        st, f = self.s('fail', job_id=1)
+        self.assertEqual((st, f['route'], f['disposition']), (200, 'system_error', 'not_sent'))
+        self.assertEqual([x[0] for x in self.env.mock.log if x[0] in ('complete', 'fail')], [])
+        self.assertEqual(self.s('submit', job_id=1)[1]['error']['code'], 'ALREADY_SENT_OTHER')
+        n = self.s('notify', job_id=1)[1]
+        self.assertEqual((n['status'], n['kind']), ('sent', 'failure'))
+        text = self.tg.sent[0]['text']
+        self.assertIn('Ollama не смогла загрузить модели (gemma4:31b, qwen3.8:27b)', text)
+        self.assertIn('истёкшая попытка засчитывается', text)

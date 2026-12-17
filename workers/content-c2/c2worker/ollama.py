@@ -5,6 +5,12 @@ Exactly one model in video memory: other loaded models are unloaded (keep_alive 
 Timeouts of one chat call: until the first bytes of the answer the whole call budget (timeout_s) applies, because a
 cold model load sends nothing (pilot 3, #13 attempt 2: gemma4:31b needed more than 30 s after power-on); after the first
 bytes a gap between two stream chunks may not exceed chunk_timeout (still bounded by the budget).
+
+Load failures (17.12, #18): Ollama itself can fail to start a model (llama-server exits with a CUDA error; HTTP 500, or
+no connection while Ollama restarts) before the model has seen the request. Such a failure is retried up to
+LOAD_RETRIES times after LOAD_PAUSE_S, inside the same call budget, and only then reported as 'unavailable' (the caller
+then moves to the backup model). A failure after the first answer bytes is never retried. on_load(model, ok, reason)
+is told about every load failure and every success (serve records them for the watchdog).
 """
 import http.client
 import json
@@ -12,25 +18,46 @@ import threading
 import time
 
 HOST, PORT = '127.0.0.1', 11434
+LOAD_RETRIES = 2            # extra tries after a load failure, then the caller falls back
+LOAD_PAUSE_S = 10           # pause between two tries (the failed load itself takes about 10 s)
+LOAD_MIN_LEFT_S = 30        # a retry needs this much of the call budget left after the pause
 
 
 class CallFailed(Exception):
     """outcome: unavailable | timeout | invalid_json | cancelled"""
 
-    def __init__(self, outcome, duration_ms=0, raw=None, meta=None):
+    def __init__(self, outcome, duration_ms=0, raw=None, meta=None, load=None):
         super().__init__(outcome)
         self.outcome = outcome
         self.duration_ms = duration_ms
         self.raw = raw
         self.meta = meta
+        self.load = load            # 'http_5xx' | 'no_connection': Ollama could not start the model (retryable)
 
 
 class Ollama:
-    def __init__(self, keep_alive='30m', monotonic=time.monotonic, port=PORT, chunk_timeout=30.0):
+    def __init__(self, keep_alive='30m', monotonic=time.monotonic, port=PORT, chunk_timeout=30.0,
+                 load_retries=LOAD_RETRIES, load_pause_s=LOAD_PAUSE_S, sleep=None):
         self.keep_alive = keep_alive
         self.monotonic = monotonic
         self.port = port                    # the host is always 127.0.0.1; the port is a parameter for tests only
         self.chunk_timeout = chunk_timeout
+        self.load_retries, self.load_pause_s = load_retries, load_pause_s
+        self.sleep = sleep                  # tests: sleep(seconds, cancel); default waits on the cancel event
+        self.on_load = None                 # on_load(model, ok, reason); errors in it are ignored
+
+    def _told(self, model, ok, reason=None):
+        if self.on_load is not None:
+            try:
+                self.on_load(model, ok, reason)
+            except Exception:  # noqa: BLE001 - reporting never breaks a call
+                pass
+
+    def _pause(self, cancel):
+        if self.sleep is not None:
+            self.sleep(self.load_pause_s, cancel)
+        else:
+            (cancel or threading.Event()).wait(self.load_pause_s)
 
     def _request(self, method, path, body=None, timeout=10):
         conn = http.client.HTTPConnection(HOST, self.port, timeout=timeout)
@@ -61,8 +88,12 @@ class Ollama:
         return out
 
     def loaded(self):
+        return list(self.loaded_contexts())
+
+    def loaded_contexts(self):
+        """{name: context_length} of the models in video memory (context_length None when Ollama does not say)."""
         status, data = self._request('GET', '/api/ps')
-        return [m['name'] for m in json.loads(data).get('models', [])] if status == 200 else []
+        return {m['name']: m.get('context_length') for m in json.loads(data).get('models', [])} if status == 200 else {}
 
     def unload(self, model):
         self._request('POST', '/api/generate', {'model': model, 'keep_alive': 0}, timeout=60)
@@ -72,23 +103,70 @@ class Ollama:
             if name != model:
                 self.unload(name)
 
-    def warm(self, model, timeout_s=600):
+    def warm(self, model, timeout_s=600, num_ctx=None, cancel=None):
         """Load model into video memory ahead of a job (other models are unloaded first), kept for self.keep_alive.
-        Returns the wall time in ms. CallFailed('unavailable') when Ollama refuses or does not answer in timeout_s."""
+        num_ctx: the context of the job calls, so that the first call does not reload the model with other options.
+        A load failure is retried like a call (LOAD_RETRIES after LOAD_PAUSE_S). Returns the wall time in ms.
+        CallFailed('unavailable', load=...) when Ollama still cannot load it or does not answer in timeout_s."""
         t0 = self.monotonic()
-        try:
-            self.only(model)
-            status, data = self._request('POST', '/api/generate', {'model': model, 'keep_alive': self.keep_alive},
-                                         timeout=timeout_s)
-        except (OSError, http.client.HTTPException, ValueError):
-            raise CallFailed('unavailable', int((self.monotonic() - t0) * 1000))
-        if status != 200:
-            raise CallFailed('unavailable', int((self.monotonic() - t0) * 1000))
-        return int((self.monotonic() - t0) * 1000)
+        body = {'model': model, 'keep_alive': self.keep_alive}
+        if num_ctx:
+            body['options'] = {'num_ctx': num_ctx}
+        tries = 0
+        while True:
+            load = None
+            try:
+                self.only(model)
+                status, _data = self._request('POST', '/api/generate', body, timeout=timeout_s)
+                if status != 200:
+                    load = 'http_5xx' if status >= 500 else 'http_%d' % status
+            except (OSError, http.client.HTTPException, ValueError):
+                load = 'no_connection'
+            if load is None:
+                self._told(model, True)
+                return int((self.monotonic() - t0) * 1000)
+            self._told(model, False, load)
+            if not load.startswith(('http_5', 'no_conn')) or tries >= self.load_retries:
+                raise CallFailed('unavailable', int((self.monotonic() - t0) * 1000), load=load)
+            tries += 1
+            self._pause(cancel)
+            if cancel is not None and cancel.is_set():
+                raise CallFailed('cancelled', int((self.monotonic() - t0) * 1000))
 
     def chat(self, model, messages, parameters, schema, timeout_s, cancel=None):
-        """One structured-JSON call. Returns (parsed_json, raw_text, meta). Streams so that timeout/cancel are exact."""
+        """One structured-JSON call. Returns (parsed_json, raw_text, meta). Streams so that timeout/cancel are exact.
+        A load failure (no answer byte yet) is retried up to load_retries times within timeout_s; meta['load_retries']
+        and the duration cover every try."""
         cancel = cancel or threading.Event()
+        t0, tries = self.monotonic(), 0
+        while True:
+            left = timeout_s - (self.monotonic() - t0)
+            try:
+                parsed, raw, meta = self._chat_once(model, messages, parameters, schema, left, cancel)
+            except CallFailed as e:
+                total = int((self.monotonic() - t0) * 1000)
+                if e.load is None:
+                    if tries:
+                        e.duration_ms = total
+                        e.meta = dict(e.meta or {}, duration_ms=total, load_retries=tries)
+                    raise
+                self._told(model, False, e.load)
+                left = timeout_s - (self.monotonic() - t0)
+                if tries >= self.load_retries or left < self.load_pause_s + LOAD_MIN_LEFT_S or cancel.is_set():
+                    e.duration_ms = total
+                    e.meta = dict(e.meta or {}, duration_ms=total, load_retries=tries, load=e.load)
+                    raise
+                tries += 1
+                self._pause(cancel)
+                if cancel.is_set():
+                    raise CallFailed('cancelled', int((self.monotonic() - t0) * 1000))
+                continue
+            self._told(model, True)
+            if tries:
+                meta = dict(meta, duration_ms=int((self.monotonic() - t0) * 1000), load_retries=tries)
+            return parsed, raw, meta
+
+    def _chat_once(self, model, messages, parameters, schema, timeout_s, cancel):
         body = {'model': model, 'messages': messages, 'stream': True, 'format': schema, 'think': False,
                 'keep_alive': self.keep_alive,
                 'options': {'num_ctx': parameters['num_ctx'], 'temperature': parameters['temperature'],
@@ -110,10 +188,12 @@ class Ollama:
                 sock = conn.sock
                 resp = conn.getresponse()
             except (OSError, http.client.HTTPException):
-                raise CallFailed('timeout' if late() else 'unavailable', elapsed())
+                if late():
+                    raise CallFailed('timeout', elapsed())
+                raise CallFailed('unavailable', elapsed(), load='no_connection')
             if resp.status != 200:
                 resp.read(65536)
-                raise CallFailed('unavailable', elapsed())
+                raise CallFailed('unavailable', elapsed(), load='http_5xx' if resp.status >= 500 else None)
             buf = b''
             while True:
                 if cancel.is_set():
