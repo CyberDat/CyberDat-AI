@@ -24,6 +24,15 @@ from .transport import SYSTEM_ERROR, ApiError, AuthFailure, TransportError
 log = logging.getLogger('c2worker')
 MODELS = ['gemma4:31b', 'qwen3.8:27b']
 DEFINITIVE_STALE = {'STALE_LEASE', 'INPUT_CHANGED', 'IDEMPOTENCY_CONFLICT'}
+# fail.schema.json (2.2-2.4) knows four stages; the story pipeline also reports 'scenario' (part of drafting) and 'repair'
+# (part of checking). Pilot 7: a repair-stage fail was refused by the VPS as INVALID_SCHEMA.
+WIRE_STAGES = ('plan', 'draft', 'verify', 'submitting')
+STAGE_ON_WIRE = {'scenario': 'draft', 'repair': 'verify'}
+
+
+def wire_stage(stage):
+    stage = STAGE_ON_WIRE.get(stage, stage)
+    return stage if stage in WIRE_STAGES else 'verify'
 LOCAL_CHECK_TRUE = validate.LOCAL_CHECKS
 SUBMIT_RESERVE = 45  # seconds kept before attempt_deadline for local checks and delivery
 
@@ -265,6 +274,10 @@ class Worker:
         if pending is None:
             return None
         route, body = pending['route'], pending['body']
+        if route == 'fail' and body['failure']['stage'] not in WIRE_STAGES:
+            # saved by an older build: same request_id, the VPS refused it on the schema and stored nothing
+            body = dict(body, failure=dict(body['failure'], stage=wire_stage(body['failure']['stage'])))
+            self.store.put_pending(route, body)
         try:
             ack = self.transport.call(route, body)
         except AuthFailure:
@@ -303,7 +316,7 @@ class Worker:
 
     def _fail_body(self, identity, code, stage, retryable):
         return {'schema': 'cyberdat-content-fail-request/' + self.protocol, 'protocol': self.protocol, 'request_id': rid(),
-                'identity': identity, 'failure_id': rid(), 'failure': {'code': code, 'stage': stage, 'retryable': retryable}}
+                'identity': identity, 'failure_id': rid(), 'failure': {'code': code, 'stage': wire_stage(stage), 'retryable': retryable}}
 
     # ---------------------------------------------------------------- job phases
     # run_job() chains these phases in one call; the step mode (stepapi.py) calls the same phases one HTTP step at a time.

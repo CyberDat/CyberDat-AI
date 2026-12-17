@@ -1078,3 +1078,54 @@ class Release5(unittest.TestCase):
         named = 'Drupal sites can be taken over [1]'
         self.assertEqual(sv.hook_with_product(plan, named), named)
 
+
+
+class FailStageOnWire(unittest.TestCase):
+    """Pilot 7 (#18): a story fail at stage 'repair' was refused by the VPS (400 INVALID_SCHEMA): fail.schema.json knows
+    only plan / draft / verify / submitting. Every stage the story pipeline reports must leave as one of those."""
+    IDENT = {'job_id': 18, 'lease_id': '11111111-1111-4111-8111-111111111111', 'lease_token': 'a' * 64, 'attempt': 1,
+             'input_sha256': 'b' * 64}
+
+    def setUp(self):
+        self.schemas = Schemas(revision='2.4')
+
+    def body(self, stage):
+        w = Worker.__new__(Worker)
+        w.transport = type('T', (), {'protocol': '2.4'})()
+        return Worker._fail_body(w, dict(self.IDENT), 'LOCAL_FACT_CHECK_FAILED', stage, False)
+
+    def test_every_pipeline_stage_is_valid_on_the_wire(self):
+        want = {'plan': 'plan', 'draft': 'draft', 'scenario': 'draft', 'verify': 'verify', 'repair': 'verify',
+                'submitting': 'submitting'}
+        for stage, wire in want.items():
+            b = self.body(stage)
+            self.assertEqual(b['failure']['stage'], wire, stage)
+            self.assertTrue(self.schemas.is_valid('fail.schema.json#/$defs/request', b), stage)
+
+    def test_a_pending_fail_saved_by_the_old_build_is_resent_valid(self):
+        old = self.body('verify')
+        old['failure']['stage'] = 'repair'                 # what the store kept for #18
+        sent, saved = [], []
+
+        class Store:
+            def pending(self):
+                return {'route': 'fail', 'body': old}
+
+            def put_pending(self, route, body):
+                saved.append(body)
+
+            def clear_pending(self):
+                pass
+
+        class Transport:
+            def call(self, route, body):
+                sent.append(body)
+                return {'state': 'queued', 'idempotent': False, 'disposition': 'retry_scheduled'}
+
+        w = Worker.__new__(Worker)
+        w.store, w.transport, w.event = Store(), Transport(), lambda *a, **k: None
+        Worker.flush_pending(w)
+        self.assertEqual(sent[0]['failure']['stage'], 'verify')
+        self.assertEqual(sent[0]['request_id'], old['request_id'])     # same request, only the stage fixed
+        self.assertEqual(saved[0], sent[0])
+        self.assertTrue(self.schemas.is_valid('fail.schema.json#/$defs/request', sent[0]))
