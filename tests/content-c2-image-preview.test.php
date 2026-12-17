@@ -85,6 +85,39 @@ try{
  $bad=clone $doc;$bad->why_it_matters=['<script>window.c2_xss=1</script>'];$escaped=cdca_article_render(json_decode(json_encode($bad),true),$data['snapshot'],['hero'=>['url'=>'javascript:alert(1)','alt'=>'" onerror="x']]);viCheck('renderer-script-and-image-url-escaped',!str_contains($escaped,'<script>')&&!str_contains($escaped,'javascript:')&&str_contains($escaped,'&lt;script&gt;'));
  wp_set_current_user($subscriber);viCheck('subscriber-private-image-no-url',!wp_get_attachment_url($attachment));viCheck('subscriber-no-preview-data',cdca_preview_article_data($post)===null);wp_set_current_user(0);viCheck('anonymous-private-image-no-url',!wp_get_attachment_url($attachment));
  wp_set_current_user($admin);$j=$store->read(41);$store->transition(41,'in_review',(int)$j['revision'],'user:'.$admin);$j=$store->read(41);$approved=$store->transition(41,'approved',(int)$j['revision'],'user:'.$admin);viCheck('selected-image-allows-human-approval',$approved['status']==='approved'&&get_post_status($post)==='draft');wp_update_post(['ID'=>$post,'post_status'=>'publish']);viCheck('publication-still-fenced',get_post_status($post)==='draft');
+ // Regeneration preserves the old selection, but must show the NEW version's ready batch.
+ $later=$store->now()+61;$store->clock=static fn()=>$later; // New isolated request window; never change system time or limits.
+ $wpdb->update($store->p.'jobs',['status'=>'draft_ready'],['id'=>41]);
+ $doc2=unserialize(serialize($doc));$doc2->headline_hook.=' — synthetic revision';$hash2=CDCA_C2_JSON::hash($doc2);
+ $wpdb->insert($store->p.'versions',['job_id'=>41,'version'=>2,'submission'=>hash('sha256','wp-images-submission-v2'),'document_hash'=>$hash2,'document'=>CDCA_C2_JSON::canonical($doc2),'quality'=>wp_json_encode($quality),'is_mock'=>0,'created'=>$now+60]);
+ $prepare2=unserialize(serialize($prepare));$prepare2->draft_version=2;$prepare2->document_sha256=$hash2;$prepare2->request_id='00000000-0000-4000-8000-000000000961';$prepare2->idempotency_key='00000000-0000-4000-8000-000000000962';
+ $fourth=unserialize(serialize($prepare2->variants[0]));$fourth->variant_id='00000000-0000-4000-8000-000000000964';$prepare2->variants[]=$fourth;
+ $batch2=$store->tx(fn()=>$images->prepare($worker,$key,$prepare2));
+ foreach($prepare2->variants as $item){foreach(['hero','social'] as $rendition){$m=$item->{$rendition};$bytes=base64_decode($pics[$rendition==='hero'?'png1600':'png1200']);$store->tx(fn()=>$images->upload($worker,$key,$batch2->batch_token,$batch2->batch_id,$item->variant_id,$rendition,$bytes,['content-type'=>$m->mime,'content-length'=>(string)strlen($bytes),'x-content-sha256'=>$m->sha256]));}}
+ $command2=unserialize(serialize($command));$command2->batch_id=$batch2->batch_id;$command2->document_sha256=$hash2;$command2->idempotency_key='00000000-0000-4000-8000-000000000965';$store->tx(fn()=>$images->command('commit',$worker,$key,$batch2->batch_token,$command2));
+ $oldSelection=file_get_contents($root.'/selected-41.json');$privateBefore=[];foreach(glob($root.'/*') as $f){$privateBefore[basename($f)]=hash_file('sha256',$f);}
+ $versionsBefore=$wpdb->get_results("SELECT * FROM {$store->p}versions ORDER BY id",ARRAY_A);$eventsBefore=$wpdb->get_results("SELECT * FROM {$store->p}events ORDER BY id",ARRAY_A);$jobBefore=$store->read(41);
+ $newRow=$wpdb->get_row("SELECT * FROM {$store->p}versions WHERE job_id=41 AND version=2",ARRAY_A);
+ ob_start();cdca_admin_draft_version($store,41,$newRow,true,true);$latestScreen=ob_get_clean();
+ viCheck('v2-four-variants-visible-with-old-v1-selection',substr_count($latestScreen,'type="radio"')===4&&!str_contains($latestScreen,'Illustrations unavailable'));
+ viCheck('v2-nothing-selected-implicitly',!str_contains($latestScreen,' checked')&&cdca_images_hero($store,41,$newRow)===null);
+ viCheck('v2-picker-bound-to-new-hash-version-nonce',str_contains($latestScreen,'name="version" value="2"')&&str_contains($latestScreen,'name="hash" value="'.$hash2.'"')&&str_contains($latestScreen,'cdca-image-select-41-2'));
+ viCheck('v2-latest-summary-open',str_contains($latestScreen,'data-draft-version="2" data-latest="true" open')&&str_contains($latestScreen,'C2 draft version 2 · Latest saved draft'));
+ ob_start();cdca_admin_draft_version($store,41,$saved,false,false);$archive=ob_get_clean();viCheck('v1-collapsed-archived-without-picker',str_contains($archive,'C2 draft version 1 · Archived draft')&&!str_contains($archive,'Choose an illustration')&&!str_contains($archive,'data-latest="true"'));
+ $privateAfter=[];foreach(glob($root.'/*') as $f){$privateAfter[basename($f)]=hash_file('sha256',$f);}
+ viCheck('v2-render-preserves-all-files-and-records',$privateBefore===$privateAfter&&$versionsBefore===$wpdb->get_results("SELECT * FROM {$store->p}versions ORDER BY id",ARRAY_A)&&$eventsBefore===$wpdb->get_results("SELECT * FROM {$store->p}events ORDER BY id",ARRAY_A)&&$jobBefore===$store->read(41));
+ viDeny('v1-choice-still-cannot-approve-v2',fn()=>$store->transition(41,'approved',(int)$jobBefore['revision'],'user:'.$admin));
+ viDeny('strict-selection-does-not-ignore-old-version',fn()=>$images->selected(41,2,$hash2));
+ // A mismatched/corrupt selection is not treated as an ordinary unselected version.
+ $original=json_decode($oldSelection,true);
+ foreach(['wrong-job','unknown-old-version','wrong-old-hash','same-version-wrong-hash'] as $kind){$bad=$original;if($kind==='wrong-job'){$bad['job_id']=42;}elseif($kind==='unknown-old-version'){$bad['draft_version']=99;}elseif($kind==='wrong-old-hash'){$bad['document_sha256']=str_repeat('f',64);}else{$bad['draft_version']=2;$bad['document_sha256']=str_repeat('f',64);}file_put_contents($root.'/selected-41.json',wp_json_encode($bad));$code=null;try{$images->selected(41,2,$hash2,true);}catch(CDCA_C2_Error $e){$code=$e->getMessage();}viCheck('editor-does-not-ignore-'.$kind,$code==='ILLUSTRATION_NOT_READY');}
+ $chosen2=$original;$chosen2['draft_version']=2;$chosen2['document_sha256']=$hash2;$chosen2['batch_id']=$batch2->batch_id;$chosen2['variant_id']=$prepare2->variants[0]->variant_id;file_put_contents($root.'/selected-41.json',wp_json_encode($chosen2));
+ $valid2=$images->selected(41,2,$hash2,true);viCheck('current-version-choice-still-verified',$valid2['selection']['batch_id']===$batch2->batch_id);
+ $pixels=file_get_contents($valid2['hero_path']);file_put_contents($valid2['hero_path'],'corrupt synthetic pixels');viDeny('corrupt-current-pixels-still-block-editor',fn()=>$images->selected(41,2,$hash2,true));file_put_contents($valid2['hero_path'],$pixels);
+ file_put_contents($root.'/selected-41.json',$oldSelection);
+ viCheck('old-selection-preserved-byte-for-byte',file_get_contents($root.'/selected-41.json')===$oldSelection);
+ viCheck('new-batch-has-eight-files',count($images->variants(41,2,$hash2))===4&&count(json_decode(file_get_contents($root.'/batch-'.$batch2->batch_id.'.json'),true)['receipts'])===8);
+ viCheck('approved-other-job-remains-untouched',$approvedUpper===[$store->read(42),hash_file('sha256',$root.'/selected-42.json'),$wpdb->get_results("SELECT * FROM {$store->p}events WHERE job_id=42",ARRAY_A)]);
  viCheck('no-outbound-http',$network===0);
  echo json_encode(['status'=>'PASS','pass'=>count($checks),'total'=>count($checks),'checks'=>$checks],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),"\n";
 }finally{

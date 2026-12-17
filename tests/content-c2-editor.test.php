@@ -77,6 +77,8 @@ try{
  $_GET=[];$before=state();$page=capture('cdca_admin_page');$xp=dom($page);
  editorCheck('real-page-opens-only-version-two',$xp->query('//details[@class="cdca-draft-version" and @open]')->length===1&&str_contains($xp->query('//details[@class="cdca-draft-version" and @open]/summary')->item(0)->textContent,'version 2'));
  editorCheck('real-page-old-version-collapsed',$xp->query('//details[@class="cdca-draft-version" and not(@open)]')->length===1);
+ editorCheck('real-page-latest-version-explicit',$xp->query('//details[@data-draft-version="2" and @data-latest="true" and @open]')->length===1&&str_contains($page,'Latest saved draft: version 2'));
+ editorCheck('real-page-version-one-marked-archive',str_contains($page,'C2 draft version 1 · Archived draft'));
  editorCheck('real-page-get-does-not-write',state()===$before);
  if($path=getenv('CDCA_C2_EDITOR_HTML')){file_put_contents($path,$page);}
  $db->update($store->p.'jobs',['status'=>'in_review'],['id'=>1]);$text=capture('cdca_admin_page');editorCheck('in-review-does-not-auto-open-version',dom($text)->query('//details[@class="cdca-draft-version" and @open]')->length===0);

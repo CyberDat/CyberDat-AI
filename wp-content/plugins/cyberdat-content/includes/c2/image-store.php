@@ -83,8 +83,19 @@ final class CDCA_C2_Images {
         $this->target($r->job_id,$r->draft_version,$r->document_sha256);self::id($r->batch_id);self::id($r->variant_id);
         $this->locked(function()use($r){$b=$this->read($this->root.'/batch-'.$r->batch_id.'.json');CDCA_C2_Error::need($b['state']==='ready'&&$b['job']===$r->job_id&&$b['version']===$r->draft_version&&hash_equals($b['hash'],$r->document_sha256)&&isset($b['variants'][$r->variant_id]),'ILLUSTRATION_NOT_READY');$this->verify($b);$this->write($this->root.'/selected-'.$r->job_id.'.json',json_decode(json_encode($r),true));});
     }
-    public function selected(int $job,int $version,string $hash): array {
-        return $this->locked(function()use($job,$version,$hash){$path=$this->root.'/selected-'.$job.'.json';CDCA_C2_Error::need(is_file($path),'ILLUSTRATION_REQUIRED');$sel=$this->read($path);CDCA_C2_Error::need($sel['draft_version']===$version&&hash_equals($sel['document_sha256'],$hash),'ILLUSTRATION_NOT_READY');self::id($sel['batch_id']);self::id($sel['variant_id']);$b=$this->read($this->root.'/batch-'.$sel['batch_id'].'.json');CDCA_C2_Error::need($b['state']==='ready'&&$b['job']===$job&&$b['version']===$version&&hash_equals($b['hash'],$hash)&&isset($b['variants'][$sel['variant_id']]),'ILLUSTRATION_NOT_READY');$this->verify($b);return ['batch'=>$b,'selection'=>$sel,'variant'=>$b['variants'][$sel['variant_id']],'hero_path'=>$this->file($b,$sel['variant_id'],'hero'),'social_path'=>$this->file($b,$sel['variant_id'],'social')];});
+    public function selected(int $job,int $version,string $hash,bool $forEditor=false): array {
+        return $this->locked(function()use($job,$version,$hash,$forEditor){
+            $path=$this->root.'/selected-'.$job.'.json';CDCA_C2_Error::need(is_file($path),'ILLUSTRATION_REQUIRED');$sel=$this->read($path);
+            if($forEditor&&($sel['schema']??'')==='cyberdat-content-illustration-selection/1'&&($sel['job_id']??null)===$job&&is_int($sel['draft_version']??null)&&$sel['draft_version']>0&&$sel['draft_version']<$version&&is_string($sel['document_sha256']??null)&&preg_match('/^[a-f0-9]{64}$/D',$sel['document_sha256'])){
+                // A verified choice for a previous saved version is history, not a choice for this version.
+                // Do not delete it or relax the strict selection/approval path used by all other callers.
+                self::id($sel['batch_id']??'');self::id($sel['variant_id']??'');
+                $old=$this->store->db->get_var($this->store->db->prepare("SELECT document_hash FROM {$this->store->p}versions WHERE job_id=%d AND version=%d",$job,$sel['draft_version']));
+                CDCA_C2_Error::need(!$this->store->db->last_error&&is_string($old)&&hash_equals($old,$sel['document_sha256']),'ILLUSTRATION_NOT_READY');
+                throw new CDCA_C2_Error('ILLUSTRATION_REQUIRED');
+            }
+            CDCA_C2_Error::need(($sel['draft_version']??null)===$version&&is_string($sel['document_sha256']??null)&&hash_equals($sel['document_sha256'],$hash),'ILLUSTRATION_NOT_READY');self::id($sel['batch_id']);self::id($sel['variant_id']);$b=$this->read($this->root.'/batch-'.$sel['batch_id'].'.json');CDCA_C2_Error::need($b['state']==='ready'&&$b['job']===$job&&$b['version']===$version&&hash_equals($b['hash'],$hash)&&isset($b['variants'][$sel['variant_id']]),'ILLUSTRATION_NOT_READY');$this->verify($b);return ['batch'=>$b,'selection'=>$sel,'variant'=>$b['variants'][$sel['variant_id']],'hero_path'=>$this->file($b,$sel['variant_id'],'hero'),'social_path'=>$this->file($b,$sel['variant_id'],'social')];
+        });
     }
     public function variants(int $job,int $version,string $hash): array {
         return $this->locked(function()use($job,$version,$hash){$out=[];foreach(glob($this->root.'/batch-*.json') as $p){$b=$this->read($p);if($b['state']==='ready'&&$b['job']===$job&&$b['version']===$version&&hash_equals($b['hash'],$hash)){$this->verify($b);foreach($b['variants'] as $id=>$v){$out[]=['batch_id'=>$b['id'],'variant_id'=>$id,'alt'=>$v['alt'],'section_style'=>$v['section_style']];}}}return $out;});
