@@ -26,7 +26,7 @@ function cdca_admin_draft_text($text){
 function cdca_admin_draft_version($store,$job_id,$version,$open=false,$latest=null){
  $document=json_decode($version['document'],true);$quality=json_decode($version['quality'],true);
  $document=is_array($document)?$document:[];$quality=is_array($quality)?$quality:[];$mock=(int)$version['is_mock']!==0;
- echo '<details class="cdca-draft-version" data-draft-version="'.esc_attr($version['version']).'"'.($latest===true?' data-latest="true"':'').($open&&!$mock?' open':'').'><summary>'.($mock?'TEST MOCK version ':'C2 draft version ').esc_html($version['version']).($latest===true?' · Latest saved draft':($latest===false?' · Archived draft':'')).' · '.esc_html(gmdate('c',(int)$version['created'])).'</summary>';
+ echo '<details class="cdca-draft-version" data-draft-version="'.esc_attr($version['version']).'"'.($latest===true?' data-latest="true"':'').($open&&!$mock&&$latest!==false?' open':'').'><summary>'.($mock?'TEST MOCK version ':'C2 draft version ').esc_html($version['version']).($latest===true?' · Latest saved draft':($latest===false?' · Archived draft':'')).' · '.esc_html(gmdate('c',(int)$version['created'])).'</summary>';
  if(!$mock&&cdca_article_v3($document)){
   $snapshot=cdca_admin_version_snapshot($store,$job_id,$quality);
   if($snapshot){echo cdca_article_render($document,$snapshot,['id'=>'review-'.$job_id.'-'.$version['version'],'hero'=>cdca_images_hero($store,$job_id,$version),'warnings'=>$quality['warnings']??[],'editor_approved'=>$store->read($job_id)['status']==='approved'&&(int)$store->db->get_var($store->db->prepare("SELECT MAX(version) FROM {$store->p}versions WHERE job_id=%d",$job_id))===(int)$version['version']]);}else{echo '<p>Frozen evidence unavailable. Preview blocked.</p>';}
@@ -61,6 +61,13 @@ function cdca_admin_draft_version($store,$job_id,$version,$open=false,$latest=nu
  if(function_exists('cdca_images_controls')){cdca_images_controls($store,$job_id,$version);}
  if(function_exists('cdca_preview_controls')){cdca_preview_controls($store,$job_id,$version);}
  echo '<details class="cdca-draft-technical" translate="no"><summary>Technical JSON · document and quality</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'.esc_html(json_encode(['document'=>$document,'quality'=>$quality],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE)).'</pre></details></details>';
+}
+/** Show one current review target; older documents belong to a separate, closed history. */
+function cdca_admin_versions($store,array $job,array $versions): void {
+ if(!$versions){return;}$id=(int)$job['id'];$latest=array_shift($versions);
+ echo '<p class="cdca-latest-draft" data-current-draft-version="'.esc_attr($latest['version']).'">Latest saved draft: version '.esc_html($latest['version']).'. Review and approve this version; its selected background and cover apply only to this version.</p>';
+ cdca_admin_draft_version($store,$id,$latest,in_array($job['status'],['draft_ready','in_review','approved'],true),true);
+ if($versions){echo '<details class="cdca-archived-drafts"><summary>Archived versions · history only ('.esc_html(count($versions)).')</summary><p>These are earlier saved drafts. They are not the current review target; the current version’s background and cover are never applied to them.</p>';foreach($versions as $version){cdca_admin_draft_version($store,$id,$version,false,false);}echo '</details>';}
 }
 function cdca_admin_decision_select($status){
  echo '<label>Human decision <select name="status" required><option value="" selected>— Select a decision —</option>';
@@ -97,8 +104,7 @@ function cdca_admin_page(){
   }
   if($j['status']==='processing'&&(int)$j['lease_until']<time()){echo '<p>Worker lease expired; next worker claim will recover with bounded retry.</p>';}
   $versions=$s->db->get_results($s->db->prepare("SELECT version,document_hash,document,quality,created,is_mock FROM {$s->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 10",$id),ARRAY_A);
-  if($versions){echo '<p class="cdca-latest-draft">Latest saved draft: version '.esc_html($versions[0]['version']).'. Earlier versions below are archived.</p>';}
-  foreach($versions as $i=>$version){cdca_admin_draft_version($s,$id,$version,$i===0&&($j['status']==='draft_ready'||($j['status']==='in_review'&&cdca_article_v3(json_decode($version['document'],true)))),$i===0);}
+  cdca_admin_versions($s,$j,$versions);
   echo '<details class="cdca-evidence-service"><summary>Evidence, enrichment and source audit</summary>';cdca_admin_evidence($j);echo '</details>';
   if(current_user_can('manage_options')){echo '<form data-cdca-decision-form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_content"><input type="hidden" name="operation" value="transition"><input type="hidden" name="confirm_rewrite" value=""><input type="hidden" name="id" value="'.esc_attr($id).'"><input type="hidden" name="revision" value="'.esc_attr($j['revision']).'">';wp_nonce_field('cdca_content_'.$id);cdca_admin_decision_select($j['status']);echo ' <button class="button cdca-decision-save" disabled aria-disabled="true">Save decision</button><noscript>Для сохранения решения включите JavaScript.</noscript></form>';}
   cdca_retry_admin_form($s,$j);

@@ -79,10 +79,12 @@ try{
  editorCheck('real-page-old-version-collapsed',$xp->query('//details[@class="cdca-draft-version" and not(@open)]')->length===1);
  editorCheck('real-page-latest-version-explicit',$xp->query('//details[@data-draft-version="2" and @data-latest="true" and @open]')->length===1&&str_contains($page,'Latest saved draft: version 2'));
  editorCheck('real-page-version-one-marked-archive',str_contains($page,'C2 draft version 1 · Archived draft'));
+ editorCheck('archives-separated-and-closed',$xp->query('//details[@class="cdca-archived-drafts" and not(@open)]//details[@data-draft-version="1" and not(@open)]')->length===1);
+ editorCheck('draft-ready-offers-approve-article',$xp->query('//select[@name="status"]/option[@value="approved"]')->length===1);
  editorCheck('real-page-get-does-not-write',state()===$before);
  editorCheck('save-disabled-until-explicit-choice',$xp->query('//form[@data-cdca-decision-form]//button[contains(@class,"cdca-decision-save") and @disabled]')->length===1);
  if($path=getenv('CDCA_C2_EDITOR_HTML')){file_put_contents($path,$page);}
- $db->update($store->p.'jobs',['status'=>'in_review'],['id'=>1]);$text=capture('cdca_admin_page');editorCheck('in-review-does-not-auto-open-version',dom($text)->query('//details[@class="cdca-draft-version" and @open]')->length===0);
+ $db->update($store->p.'jobs',['status'=>'in_review'],['id'=>1]);$text=capture('cdca_admin_page');editorCheck('in-review-keeps-latest-version-open',dom($text)->query('//details[@data-draft-version="2" and @data-latest="true" and @open]')->length===1);
  foreach(array_keys(cdca_statuses()) as $status){$text=capture(fn()=>cdca_admin_decision_select($status));$xp=dom($text);$first=$xp->query('//select/option')->item(0);editorCheck($status.'-empty-required-placeholder',$xp->query('//select[@name="status" and @required]')->length===1&&$first->getAttribute('value')===''&&$first->hasAttribute('selected')&&$first->textContent==='— Select a decision —');}
  cdca_admin_hooks();$handler=$GLOBALS['hooks']['admin_post_cdca_content'];
  foreach(array_keys(cdca_statuses()) as $status){

@@ -13,7 +13,7 @@ function cdca_template_guidance($template){return [
  'ai'=>['State AI threat model, model/version and test assumptions.','Separate demonstrated behavior from hypothetical risk and claims.']
  ][$template]??[];}
 function cdca_statuses(){return ['selected'=>'Selected','queued'=>'Queued','processing'=>'Processing','system_error'=>'System Error','draft_ready'=>'Draft Ready','in_review'=>'In Review','approved'=>'Approved','rejected'=>'Rejected'];}
-function cdca_transition($from,$to){$allowed=['selected'=>['queued','rejected'],'queued'=>['rejected'],'processing'=>['rejected'],'draft_ready'=>['in_review','queued','rejected'],'in_review'=>['approved','rejected','queued'],'approved'=>['in_review'],'rejected'=>['selected']];return in_array($to,$allowed[$from]??[],true);}
+function cdca_transition($from,$to){$allowed=['selected'=>['queued','rejected'],'queued'=>['rejected'],'processing'=>['rejected'],'draft_ready'=>['in_review','approved','queued','rejected'],'in_review'=>['approved','rejected','queued'],'approved'=>['in_review'],'rejected'=>['selected']];return in_array($to,$allowed[$from]??[],true);}
 function cdca_text($v,$max=12000){cdca_need(is_string($v)&&mb_strlen($v)<= $max&&mb_check_encoding($v,'UTF-8')&&!preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F]/',$v),'invalid_text');return $v;}
 function cdca_brief($evidence,$template,$test){
  cdca_need(isset(cdca_templates()[$template]),'template');cdca_need(is_array($evidence)&&count($evidence['sources']??[])>=1&&count($evidence['sources'])<=20,'sources_required');

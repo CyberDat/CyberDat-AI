@@ -101,7 +101,7 @@ jobs:
           php tests/content-c2-images-health.test.php
           CDCA_C2_TEST_IMAGE_POLICY=c2-illustrations/2 CDCA_C2_TEST_IMAGE_VARIANTS=4 php tests/content-c2-images.test.php
           php tests/content-c2-image-preview.test.php
-          CDCA_COVER_UI_DIR=/tmp/c2-cover-ui php tests/content-c2-cover-wp.test.php
+          CDCA_C2_REVIEW_VERSION_DIR=/tmp/c2-review-versions CDCA_COVER_UI_DIR=/tmp/c2-cover-ui php tests/content-c2-cover-wp.test.php
           php tests/content-c2-article-store.test.php
           php tests/content-c2-article-preview.test.php
           php tests/content-c2-bulletin-freeze.test.php
@@ -128,6 +128,7 @@ jobs:
           PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" ARTICLE_SCREENSHOT_DIR="$RUNNER_TEMP/c2-v31-screenshots" node tests/article-v31-browser.test.cjs
           PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" node tests/content-c2-review-forms.test.cjs
           PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" node tests/content-c2-decisions.test.cjs
+          PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" node tests/content-c2-review-versions.test.cjs
       - name: Publication schedule and mobile owner review
         run: |
           set -euo pipefail
