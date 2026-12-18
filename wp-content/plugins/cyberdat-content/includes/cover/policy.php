@@ -7,6 +7,13 @@ final class CDCA_Cover_Policy {
  public const LOGO_RULE='Official unmodified logos only. Preserve original colors and aspect ratio. Small editorial identification badge only; never advertising, endorsement or promotion of CyberDat.';
  public static function need(bool $ok,string $code): void {if(!$ok){throw new RuntimeException($code);}}
  public static function line(string $s): string {self::need(mb_check_encoding($s,'UTF-8')&&mb_strlen($s)<=60&&trim($s)!==''&&!preg_match('/[\p{C}\r\n<>]|…|\.{3}/u',$s),'COVER_LINE_INVALID');return trim($s);}
+ public static function documentLine(array $doc,string $product,array $snapshot=[]): string {
+  if(empty($doc['_story_profile'])){return self::prefill($doc['headline_hook'],$product,$snapshot);}
+  $text=$doc['cover_line']??$doc['headline_hook'];if(!is_string($text)){return '';}
+  if(class_exists('CDCA_C2_Story',false)){$text=CDCA_C2_Story::plainTitle($text,$snapshot['story_support']['facts']??[]);}
+  else{if(str_contains($text,'{{')){return '';}$text=trim(preg_replace('/\[[1-9][0-9]?\]/','',$text));}
+  try{return self::line($text);}catch(RuntimeException $e){return '';}
+ }
  /** Plain word-boundary fallback for legacy callers; never manufacture ellipses. */
  public static function shorten(string $s,int $max): string {$s=trim(preg_replace('/\[[0-9]+\]/u','',$s));if(mb_strlen($s)<=$max){return $s;}$part=mb_substr($s,0,$max+1);$cut=mb_strrpos($part,' ');return $cut===false?'':rtrim(mb_substr($part,0,$cut),' ,;:-');}
  public static function prefill(string $headline,string $product,array $snapshot=[]): string {

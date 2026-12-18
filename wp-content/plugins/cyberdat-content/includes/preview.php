@@ -43,6 +43,30 @@ function cdca_preview_content($document,$snapshot,$options=[]){
  }
  return $html.'</ol>';
 }
+/** Fail before any WordPress write when a selected background has no usable final cover. */
+function cdca_preview_assets_preflight($store,int $id,array $saved): void {
+ if(!cdca_images_v4($saved)){return;}
+ try{cdca_images_service($store)->selected($id,(int)$saved['version'],$saved['document_hash']);}
+ catch(CDCA_C2_Error $e){if($e->getMessage()==='ILLUSTRATION_REQUIRED'){return;}throw $e;}
+ if(cdca_cover_active()){
+  try{cdca_cover_info($store,$id,(int)$saved['version'],$saved['document_hash']);}
+  catch(RuntimeException $e){if(in_array($e->getMessage(),['COVER_REBUILD_REQUIRED','COVER_LINE_INVALID','COVER_LINE_REQUIRES_EDIT','COVER_LAYOUT_REQUIRES_EDIT','COVER_PANEL_TEXT_TOO_LONG','COVER_GLASS_FACTS_REQUIRED'],true)){throw new CDCA_Error('preview_cover_pending');}throw $e;}
+ }
+}
+function cdca_preview_error_message(Throwable $e): string {
+ $code=$e->getMessage();
+ if(in_array($code,['preview_cover_pending','COVER_REBUILD_REQUIRED','COVER_LINE_INVALID','COVER_LINE_REQUIRES_EDIT','COVER_LAYOUT_REQUIRES_EDIT','COVER_PANEL_TEXT_TOO_LONG','COVER_GLASS_FACTS_REQUIRED'],true)){return 'Сначала завершите обложку текущей версии в блоке Editorial cover: проверьте строку What happened и соберите обложку. Затем повторите Preview as WordPress draft. Утверждение обложки и статьи выполняется отдельно.';}
+ if(in_array($code,['ILLUSTRATION_NOT_READY','INPUT_CHANGED','DRAFT_NOT_READY','preview_stale_version'],true)){return 'Обновите Content Queue и откройте последнюю версию. Выберите иллюстрацию именно для этой версии и повторите предпросмотр.';}
+ if($code==='preview_nonce'){return 'Обновите Content Queue и повторите предпросмотр: срок действия формы истёк.';}
+ if($code==='preview_forbidden'){return 'Предпросмотр доступен только вошедшему редактору или администратору.';}
+ if($code==='preview_busy'){return 'Предпросмотр уже создаётся. Подождите несколько секунд и повторите.';}
+ return 'Не удалось создать предпросмотр. Состояние статьи не изменено. Сообщите администратору номер задания для проверки журнала C2.';
+}
+function cdca_preview_error_log(Throwable $e,int $job,int $version): string {
+ $known=['preview_cover_pending','COVER_REBUILD_REQUIRED','COVER_LINE_INVALID','COVER_LINE_REQUIRES_EDIT','COVER_LAYOUT_REQUIRES_EDIT','COVER_PANEL_TEXT_TOO_LONG','COVER_GLASS_FACTS_REQUIRED','ILLUSTRATION_NOT_READY','INPUT_CHANGED','DRAFT_NOT_READY','preview_stale_version','preview_nonce','preview_forbidden','preview_busy','preview_post_write','preview_post_integrity','preview_duplicate_links','preview_link_not_editable','preview_snapshot_missing'];
+ $code=in_array($e->getMessage(),$known,true)?$e->getMessage():'UNEXPECTED_ERROR';
+ return 'CyberDat C2 preview failed job='.max(0,$job).' version='.max(0,$version).' code='.$code;
+}
 function cdca_preview_create($id,$version,$nonce){
  cdca_need(cdca_stage()&&cdca_preview_can_edit(),'preview_forbidden');
  cdca_need(is_int($id)&&$id>0&&is_int($version)&&$version>0&&is_string($nonce)&&wp_verify_nonce($nonce,cdca_preview_nonce_action($id,$version)),'preview_nonce');
@@ -56,7 +80,7 @@ function cdca_preview_create($id,$version,$nonce){
    $document=json_decode($saved['document'],true);$quality=json_decode($saved['quality'],true);
    cdca_need(is_array($document)&&($quality['server_checks']['facts_valid']??null)===true,'preview_unverified_draft');
    cdca_need(class_exists('CDCA_C2_JSON',false)&&hash_equals($saved['document_hash'],CDCA_C2_JSON::hash(CDCA_C2_JSON::object($document))),'preview_document_changed');
-   $snapshot=cdca_admin_version_snapshot($store,$id,$quality);cdca_need($snapshot!==null,'preview_snapshot_missing');$category=cdca_preview_category($job['template']);
+   $snapshot=cdca_admin_version_snapshot($store,$id,$quality);cdca_need($snapshot!==null,'preview_snapshot_missing');cdca_preview_assets_preflight($store,$id,$saved);$category=cdca_preview_category($job['template']);
    $links=cdca_preview_linked($store,$id);cdca_need(count($links)<=1,'preview_duplicate_links');
    if($links){$post_id=(int)$links[0]['ID'];cdca_need(cdca_preview_owned($post_id)&&$links[0]['post_type']==='post'&&in_array($links[0]['post_status'],['draft','trash'],true)&&current_user_can('edit_post',$post_id),'preview_link_not_editable');}
    $data=['post_type'=>'post','post_status'=>'draft','post_title'=>cdca_preview_text(cdca_story_title($document,$snapshot)),'post_content'=>cdca_preview_content($document,$snapshot,['editor_approved'=>$job['status']==='approved']),'post_excerpt'=>cdca_preview_text(($document['schema']??'')==='cyberdat-content-document/5'?cdca_story_title($document,$snapshot):($document['dek']??$document['summary'])),'post_category'=>[$category],'comment_status'=>'closed','ping_status'=>'closed','post_password'=>'',
@@ -111,7 +135,7 @@ function cdca_preview_hooks(){
  add_action('template_redirect','cdca_preview_guard',0);
  add_action('admin_post_cdca_c2_preview',static function(){
   try{$v=wp_unslash($_POST);cdca_need(preg_match('/^[1-9]\d{0,9}$/D',$v['id']??'')&&preg_match('/^[1-9]\d{0,9}$/D',$v['version']??''),'preview_input');$result=cdca_preview_create((int)$v['id'],(int)$v['version'],$v['_wpnonce']??'');wp_safe_redirect(cdca_admin_job_url((int)$v['id']));exit;}
-  catch(Throwable $e){wp_die(esc_html($e instanceof CDCA_Error?$e->getMessage():'Preview operation failed.'),'Content Queue',['response'=>409]);}
+   catch(Throwable $e){error_log(cdca_preview_error_log($e,(int)($v['id']??0),(int)($v['version']??0)));wp_die(esc_html(cdca_preview_error_message($e)),'Content Queue',['response'=>409]);}
  });
 }
 

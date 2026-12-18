@@ -80,6 +80,7 @@ try{
  editorCheck('real-page-latest-version-explicit',$xp->query('//details[@data-draft-version="2" and @data-latest="true" and @open]')->length===1&&str_contains($page,'Latest saved draft: version 2'));
  editorCheck('real-page-version-one-marked-archive',str_contains($page,'C2 draft version 1 · Archived draft'));
  editorCheck('real-page-get-does-not-write',state()===$before);
+ editorCheck('save-disabled-until-explicit-choice',$xp->query('//form[@data-cdca-decision-form]//button[contains(@class,"cdca-decision-save") and @disabled]')->length===1);
  if($path=getenv('CDCA_C2_EDITOR_HTML')){file_put_contents($path,$page);}
  $db->update($store->p.'jobs',['status'=>'in_review'],['id'=>1]);$text=capture('cdca_admin_page');editorCheck('in-review-does-not-auto-open-version',dom($text)->query('//details[@class="cdca-draft-version" and @open]')->length===0);
  foreach(array_keys(cdca_statuses()) as $status){$text=capture(fn()=>cdca_admin_decision_select($status));$xp=dom($text);$first=$xp->query('//select/option')->item(0);editorCheck($status.'-empty-required-placeholder',$xp->query('//select[@name="status" and @required]')->length===1&&$first->getAttribute('value')===''&&$first->hasAttribute('selected')&&$first->textContent==='— Select a decision —');}
@@ -91,6 +92,8 @@ try{
  }
  unset($_POST['status']);$before=state();$response=null;try{$handler();}catch(EditorResponse $e){$response=$e;}
  editorCheck('missing-decision-rejected-without-state-change',$response?->status===409&&state()===$before);
+ foreach(['queued','rejected'] as $decision){$_POST=['operation'=>'transition','id'=>'1','revision'=>'1','status'=>$decision,'_wpnonce'=>'synthetic-nonce-cdca_content_1'];$before=state();$response=null;try{$handler();}catch(EditorResponse $e){$response=$e;}editorCheck($decision.'-requires-confirmation-before-transition',$response?->getMessage()==='decision_confirmation_required'&&state()===$before);cdca_admin_confirm_decision($decision,'1');}
+ cdca_admin_confirm_decision('in_review','');editorCheck('ordinary-review-no-rewrite-confirmation',true);
  $GLOBALS['allowed']=false;$denied=false;try{capture('cdca_admin_page');}catch(CDCA_Error $e){$denied=$e->getMessage()==='content_forbidden';}
  editorCheck('draft-remains-admin-only',$denied);
  echo json_encode(['pass'=>count(array_filter($checks)),'total'=>count($checks),'checks'=>$checks],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),"\n";

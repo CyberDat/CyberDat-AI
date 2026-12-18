@@ -158,6 +158,11 @@ def validate_document(result,input):
  import sys
  atoms=_load_atoms()
  doc=result['document'];snap=input['evidence_snapshot'];support=snap['story_support'];sources={s['id']:s for s in snap['sources']};numbers={};fields={'/hook':{'kind':'fact','text':doc['hook']}}
+ if 'cover_line' in doc:
+  value=doc['cover_line']
+  if type(value) is not str or not 1<=len(value)<=V['cover_line']['max_length']:raise ValueError('INVALID_SCHEMA')
+  if not re.sub(r'[ \t\r\n\v\f]+','',value) or re.search(r'[\r\n<>]|…|\.{3}',value):raise ValueError('FIELD_TEXT_INVALID')
+  fields['/cover_line']={'kind':'fact','text':value}
  for section in P['sections']:
   if section=='what_this_means':fields['/'+section+'/text']=doc[section]
   else:
@@ -186,9 +191,9 @@ def validate_document(result,input):
     if item.get('name_type')!='identifier':continue
     for hit in re.finditer(r'(?<![\w-])'+re.escape(item['aliases'][0])+r'(?![\w-]|\.\d)',t):
      a,b=hit.span();identifiers.append((a,b,item['id']));plain=plain[:a]+' '*(b-a)+plain[b:]
-  if field=='/hook':need('{{affected_table}}' not in t,'FIELD_TEXT_INVALID')
+  if field in ('/hook','/cover_line'):need('{{affected_table}}' not in t,'FIELD_TEXT_INVALID')
   need(not any(bad in norm(t) for bad in V['banned']),'STYLE_EMPTY_PHRASE')
-  total+=0 if field.startswith('/cover/') else len(words(t))
+  total+=0 if field=='/cover_line' or field.startswith('/cover/') else len(words(t))
   code=prose(plain,v['kind'],support['product'],terms,entities);need(code=='PASS',code)
   safe_text(t,v['kind'])
   if v['kind']=='scenario':
@@ -279,6 +284,9 @@ def validate_document(result,input):
  for hook in [doc['hook'],doc['cover']['hook']]:
   need(any(re.search(r'(?<!\w)'+re.escape(name)+r'(?!\w)',hook,re.I) for name in [support['product']]+P['product_aliases'].get(support['product'],[])),'STYLE_HEADLINE')
  title=re.sub(r'\[[1-9][0-9]?\]','',doc['hook']);title=re.sub(r'\{\{([a-z_]+)\}\}',lambda m:' · '.join(support['facts'][m[1]]) if isinstance(support['facts'].get(m[1]),list) else (support['facts'].get(m[1]) or ''),title).strip();need(0<len(title)<=110,'STYLE_HEADLINE')
+ if 'cover_line' in doc:
+  rendered=re.sub(r'\[[1-9][0-9]?\]','',doc['cover_line']);rendered=re.sub(r'\{\{([a-z_]+)\}\}',lambda m:' · '.join(support['facts'][m[1]]) if isinstance(support['facts'].get(m[1]),list) else (support['facts'].get(m[1]) or ''),rendered).strip()
+  need(0<len(rendered)<=V['cover_line']['max_length'],'FIELD_TEXT_INVALID')
  need(P['word_count'][0]<=total<=P['word_count'][1],'STORY_LENGTH');return 'PASS'
 
 def provenance(p,g):

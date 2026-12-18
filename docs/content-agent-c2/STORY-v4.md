@@ -71,3 +71,8 @@ The owner's drupal-v2.md/xen-v2.md files were not present in the accessible work
 [Release .4](CONTRACT-RELEASE-20261214.4.md) takes precedence for identifier bindings, context checks, scenarios and hooks.
 
 Normative owner amendments: DERIVATION-v3.md and derivation-policy.json. Saved omissions prove unknowns without source negation; literal fixed releases get a dedicated required what_to_do placeholder when available.
+
+
+## Separate cover line (.8)
+
+Updated workers MUST emit factual `document.cover_line` for new stories, with source markers, attributions and fact bindings at `/cover_line`. The target product is optional in this field. The normative constraints, legacy fallback and refusal codes are in [CONTRACT-RELEASE-20261218.8.md](CONTRACT-RELEASE-20261218.8.md). It is not an illustration prompt and does not count towards article length.

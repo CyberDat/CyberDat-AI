@@ -34,6 +34,11 @@ def variants(x):
         y=copy.deepcopy(x)
         y['result']['document']['hook']=d['hook']+' '+phrase
         yield label,y
+    if 'cover_line' in d:
+        for label,phrase in [('name','Northstar Labs'),('version','11.4.14'),('numeric','77'),('actively','actively exploited'),('sentence','already secured. This is an exploit'),('markup','<script>'),('invisible','\u200b'),('orphan','[99]')]:
+            y=copy.deepcopy(x)
+            y['result']['document']['cover_line']='The check '+phrase+' [1]'
+            yield 'cover-line-'+label,y
     y=copy.deepcopy(x)
     a=y['result']['document']['what_happened']
     a[0]['text']=a[0]['text']+' '+y['result']['document']['hook'].split('.')[0]+'.'

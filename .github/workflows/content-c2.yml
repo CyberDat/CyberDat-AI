@@ -73,6 +73,7 @@ jobs:
           php tests/content-c2-source-text.test.php
           php tests/content-c2-kev-projection.test.php
           php tests/content-c2-enrichment-state.test.php
+          php tests/content-c2-preview-errors.test.php
           python tests/content-c2-reference.test.py
           php tests/content-contract.test.php
           php tests/content-evidence.test.php
@@ -105,7 +106,7 @@ jobs:
           php tests/content-c2-article-preview.test.php
           php tests/content-c2-bulletin-freeze.test.php
           php tests/content-c2-templates.test.php
-          php tests/content-c2-editor.test.php
+          CDCA_C2_EDITOR_HTML=/tmp/c2-v31-ui/decisions.html php tests/content-c2-editor.test.php
           php tests/content-c2-wp-preview.test.php
           php tests/content-publication-wp.test.php
           php tests/content-c2-story-wp.test.php
@@ -126,6 +127,7 @@ jobs:
           for attempt in $(seq 1 50); do curl --fail --silent http://127.0.0.1:8898/preview/article-v31.php > /dev/null && break; sleep 0.1; done
           PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" ARTICLE_SCREENSHOT_DIR="$RUNNER_TEMP/c2-v31-screenshots" node tests/article-v31-browser.test.cjs
           PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" node tests/content-c2-review-forms.test.cjs
+          PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" node tests/content-c2-decisions.test.cjs
       - name: Publication schedule and mobile owner review
         run: |
           set -euo pipefail

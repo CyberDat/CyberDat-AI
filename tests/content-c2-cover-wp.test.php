@@ -107,6 +107,29 @@ try{
  viCheck('real-cover-publishes-without-worker',isset($tick['published'][41])&&$tick['errors']===[]);
  $published=(int)$tick['published'][41];viCheck('old-preview-stays-private-after-real-publication',get_post_status($post)==='draft'&&get_post_status($published)==='publish'&&$published!==$post);
  viCheck('published-real-cover-featured-route',str_contains(wp_get_attachment_url(get_post_thumbnail_id($published)),'action=cdca_publication_image'));
+ $GLOBALS['real_cover_service']=$GLOBALS['cdca_test_covers'];
+ class MissingCoverForPreview {function current(...$args){throw new RuntimeException('COVER_REBUILD_REQUIRED');}}
+ $GLOBALS['cdca_test_covers']=new MissingCoverForPreview();$oldPreviewPosts=$wpdb->get_results("SELECT * FROM {$wpdb->posts} ORDER BY ID",ARRAY_A);$oldPreviewMeta=$wpdb->get_results("SELECT * FROM {$wpdb->postmeta} ORDER BY meta_id",ARRAY_A);$beforeJob=$store->read(41);
+ // This isolated fixture is reviewable again; do not touch any staging job.
+ $wpdb->update($store->p.'jobs',['status'=>'draft_ready'],['id'=>41]);
+ $pending=false;try{cdca_preview_create(41,1,wp_create_nonce(cdca_preview_nonce_action(41,1)));}catch(CDCA_Error $e){$pending=$e->getMessage()==='preview_cover_pending';}
+ viCheck('preview-preflight-before-any-post-write',$pending&&$oldPreviewPosts===$wpdb->get_results("SELECT * FROM {$wpdb->posts} ORDER BY ID",ARRAY_A)&&$oldPreviewMeta===$wpdb->get_results("SELECT * FROM {$wpdb->postmeta} ORDER BY meta_id",ARRAY_A));
+ $wpdb->update($store->p.'jobs',['status'=>$beforeJob['status']],['id'=>41]);$GLOBALS['cdca_test_covers']=$GLOBALS['real_cover_service'];unset($GLOBALS['real_cover_service']);
+ // A validated story cover_line builds during background selection, without pressing Rebuild.
+ require_once $plugin.'/includes/c2/story-derivation.php';require_once $plugin.'/includes/c2/story.php';$story=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/v2.4/example.story.json'));$story->input->job_id=43;$story->result->document->cover_line='An authentication check can leave a service open [1]';
+ foreach($story->result->document->attributions as $a){if($a->field==='/hook'){$extra=clone $a;$extra->field='/cover_line';break;}}$story->result->document->attributions[]=$extra;
+ CDCA_C2_Story::validate($story->result,$story->input,new CDCA_C2_Facts(CDCA_C2_Schema::story()->caps()));
+ $storyDoc=CDCA_C2_JSON::canonical($story->result->document);$storyHash=CDCA_C2_JSON::hash($story->result->document);$storyInputHash=CDCA_C2_JSON::hash($story->input);$storyQuality=['input_sha256'=>$storyInputHash,'evidence_sha256'=>$story->input->evidence_sha256,'worker_id'=>$worker,'key_id'=>$key,'server_checks'=>['facts_valid'=>true,'policy'=>'c2-facts/12']];
+ $wpdb->insert($store->p.'jobs',['id'=>43,'job_key'=>hash('sha256','story-cover43'),'topic_id'=>str_repeat('3',64),'source_hash'=>str_repeat('4',64),'brief'=>'{}','template'=>'news','status'=>'draft_ready','is_test'=>0,'revision'=>1,'created'=>$now,'updated'=>$now]);
+ $wpdb->insert($store->p.'versions',['job_id'=>43,'version'=>1,'submission'=>hash('sha256','story-cover43-submit'),'document_hash'=>$storyHash,'document'=>$storyDoc,'quality'=>wp_json_encode($storyQuality),'is_mock'=>0,'created'=>$now]);$wpdb->insert($store->p.'c2_snapshots',['job_id'=>43,'revision'=>1,'input_json'=>CDCA_C2_JSON::canonical($story->input),'input_hash'=>$storyInputHash,'source_hash'=>str_repeat('4',64),'brief_hash'=>str_repeat('5',64),'legacy_brief'=>'{}','created'=>$now,'actor'=>'isolated']);
+ $later=max(time(),$store->now())+61;$store->clock=static fn()=>$later;$new=unserialize(serialize($prepare));$new->job_id=43;$new->document_sha256=$storyHash;$new->idempotency_key='00000000-0000-4000-8000-000000000981';$new->request_id='00000000-0000-4000-8000-000000000982';$batch43=$store->tx(fn()=>$images->prepare($worker,$key,$new));
+ foreach($new->variants as $variant43){foreach(['hero','social'] as $rendition){$m=$variant43->{$rendition};$bytes=base64_decode($pics[$rendition==='hero'?'png1600':'png1200']);$store->tx(fn()=>$images->upload($worker,$key,$batch43->batch_token,$batch43->batch_id,$variant43->variant_id,$rendition,$bytes,['content-type'=>$m->mime,'content-length'=>(string)strlen($bytes),'x-content-sha256'=>$m->sha256]));}}
+ $command43=clone $command;$command43->batch_id=$batch43->batch_id;$command43->document_sha256=$storyHash;$command43->idempotency_key='00000000-0000-4000-8000-000000000983';$store->tx(fn()=>$images->command('commit',$worker,$key,$batch43->batch_token,$command43));
+ wp_set_current_user($admin);cdca_images_select_editor(43,1,$storyHash,$batch43->batch_id,$new->variants[0]->variant_id,wp_create_nonce('cdca_image_select_43_1'));$auto=$GLOBALS['cdca_test_covers']->current(43,1,$storyHash);
+ viCheck('story-cover-line-auto-built-on-selection',$auto['line']==='An authentication check can leave a service open'&&$auto['status']==='needs_review'&&$auto['approved_by']===null);
+ viCheck('auto-cover-still-needs-human-approval',$store->read(43)['status']==='draft_ready');
+ viCheck('story-long-hook-without-cover-line-empty',CDCA_Cover_Policy::documentLine(['_story_profile'=>true,'headline_hook'=>str_repeat('x',61)],'Xen Orchestra')==='');
+ viCheck('story-short-hook-fallback-complete',CDCA_Cover_Policy::documentLine(['_story_profile'=>true,'headline_hook'=>'A short complete hook'],'Xen Orchestra')==='A short complete hook');
  viCheck('no-outbound-http',$network===0);
  echo json_encode(['status'=>'PASS','pass'=>count($checks),'total'=>count($checks),'checks'=>$checks],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),"\n";
 }finally{

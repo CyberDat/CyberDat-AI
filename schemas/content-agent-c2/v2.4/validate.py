@@ -53,3 +53,5 @@ print(json.dumps({'complete_replays':replays,'status':'PASS'}))
 for route in ('complete','heartbeat'):
  assert cycle[route]['identity']['input_sha256']==cycle['hashes']['input_sha256']
 assert cycle['complete_response']['result_sha256']==cycle['hashes']['result_sha256']
+
+assert schemas['document.schema.json']['properties']['cover_line']['maxLength']==reference.V['cover_line']['max_length']

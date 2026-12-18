@@ -1,7 +1,7 @@
 {
-  "release": "c2-story-validation-20261216.7",
+  "release": "c2-story-validation-20261218.8",
   "snapshot_release": "c2-story-20261215.6",
-  "contract_commit": "565e306be45e3172f4645d76655d051028c5a565",
+  "contract_commit": "c50c5078e95a6ca215126397dd5af5ccd4516000",
   "files": [
     {
       "path": "admission.schema.json",
@@ -49,7 +49,7 @@
     },
     {
       "path": "document.schema.json",
-      "sha256": "131db95322e7fcea3028da7be0e33853f0a42c5c73d8c022774729992d73778d"
+      "sha256": "1daeb63c9fd99a0b7aa80665b10f9e3be4bc57359eb07f04bd182236c2361187"
     },
     {
       "path": "error.schema.json",
@@ -141,7 +141,7 @@
     },
     {
       "path": "validation-rules.json",
-      "sha256": "6a10ceb1898e06e6b8086df2c84e13b61f93bfd1421775429a5ff393de065856"
+      "sha256": "3b2b456284a71c33d6f0ee1ca7c556d1db40eb970a902f9600240da65ff2aed3"
     },
     {
       "path": "versions.json",
