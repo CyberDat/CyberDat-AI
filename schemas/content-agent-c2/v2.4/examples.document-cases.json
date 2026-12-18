@@ -7118,6 +7118,1828 @@
           "value": "an authentication check can leave a management service open. an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed. the sources do not say whether every affected installation has been reached by an attacker. the supplied material describes the weakness and the recommended correction, but it does not provide an account of activity on an individual service. that distinction limits what can be concluded from the advisory alone. a statement regarding possible access should therefore remain a statement regarding capability rather than a claim regarding a particular organisation. the guide reads Your  service got hacked. Now what?"
         }
       ]
+    },
+    {
+      "id": "r8/cover-line/no-product",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": "An authentication check can leave a service open [1]"
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "PASS"
+    },
+    {
+      "id": "r8/cover-line/with-product",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": "Xen Orchestra authentication check can leave access open [1]"
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        },
+        {
+          "path": "/result/document/fact_bindings",
+          "value": [
+            {
+              "field": "/hook",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 3
+            },
+            {
+              "field": "/cover_line",
+              "start": 0,
+              "end": 13,
+              "fact_id": "F3",
+              "location_index": 3
+            }
+          ]
+        }
+      ],
+      "expect": "PASS"
+    },
+    {
+      "id": "r8/cover-line/max60",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": "An authentication check can leave a service open [1]        "
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "PASS"
+    },
+    {
+      "id": "r8/cover-line/over60",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": "An authentication check can leave a service open [1]         "
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "INVALID_SCHEMA"
+    },
+    {
+      "id": "r8/cover-line/null",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": null
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "INVALID_SCHEMA"
+    },
+    {
+      "id": "r8/cover-line/number",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": 7
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "INVALID_SCHEMA"
+    },
+    {
+      "id": "r8/cover-line/array",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": []
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "INVALID_SCHEMA"
+    },
+    {
+      "id": "r8/cover-line/object",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": {}
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "INVALID_SCHEMA"
+    },
+    {
+      "id": "r8/cover-line/empty",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": ""
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "INVALID_SCHEMA"
+    },
+    {
+      "id": "r8/cover-line/blank",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": "  "
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "FIELD_TEXT_INVALID"
+    },
+    {
+      "id": "r8/cover-line/newline",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": "An authentication check can\nleave a service open [1]"
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "FIELD_TEXT_INVALID"
+    },
+    {
+      "id": "r8/cover-line/ellipsis",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": "An authentication check can leave a service open… [1]"
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "FIELD_TEXT_INVALID"
+    },
+    {
+      "id": "r8/cover-line/html",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": "<b>access</b> [1]"
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "FIELD_TEXT_INVALID"
+    },
+    {
+      "id": "r8/cover-line/without-attribution",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": "An authentication check can leave a service open [1]"
+        }
+      ],
+      "expect": "ATTRIBUTION_MISSING"
+    },
+    {
+      "id": "r8/cover-line/without-marker",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": "An authentication check can leave a service open"
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "ATTRIBUTION_MISSING"
+    },
+    {
+      "id": "r8/cover-line/unknown-marker",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": "An authentication check can leave a service open [99]"
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "CITATION_UNBOUND"
+    },
+    {
+      "id": "r8/cover-line/version-in-prose",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": "The fixed release is 6.10.1 [1]"
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "VERSION_IN_PROSE"
+    },
+    {
+      "id": "r8/cover-line/unknown-company",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": "The authentication check lets Cisco leave access open [1]"
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "UNKNOWN_NAME"
+    },
+    {
+      "id": "r8/cover-line/unsupported-critical",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": "The critical authentication check leaves access open [1]"
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "CITATION_UNSUPPORTED"
+    },
+    {
+      "id": "r8/cover-line/table-placeholder",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/cover_line",
+          "value": "{{affected_table}} [1]"
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "FIELD_TEXT_INVALID"
+    },
+    {
+      "id": "r8/cover-line/body-length-unchanged",
+      "kind": "document",
+      "patches": [
+        {
+          "path": "/result/document/unknowns/0/text",
+          "value": "the sources do not say how many deployments are affected. [1]"
+        },
+        {
+          "path": "/result/document/what_it_is/0/text",
+          "value": "example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example example"
+        },
+        {
+          "path": "/result/document/what_it_is/1/text",
+          "value": "example"
+        },
+        {
+          "path": "/result/document/cover_line",
+          "value": "An authentication check can leave a service open [1]"
+        },
+        {
+          "path": "/result/document/attributions",
+          "value": [
+            {
+              "field": "/hook",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/0/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/what_happened/1/text",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": null
+            },
+            {
+              "field": "/how_attack_works/0/text",
+              "claim": "attack_mechanism",
+              "source_id": "S5",
+              "fragment_ids": [
+                "E198"
+              ],
+              "marker": 3,
+              "support_id": null
+            },
+            {
+              "field": "/what_to_do/0/text",
+              "claim": "fix",
+              "source_id": "S2",
+              "fragment_ids": [
+                "E200",
+                "E21"
+              ],
+              "marker": 2,
+              "support_id": null
+            },
+            {
+              "field": "/unknowns/0/text",
+              "claim": "source_limit",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199"
+              ],
+              "marker": 1,
+              "support_id": "U1"
+            },
+            {
+              "field": "/cover_line",
+              "claim": "vulnerability_description",
+              "source_id": "S3",
+              "fragment_ids": [
+                "E199",
+                "E30"
+              ],
+              "marker": 1,
+              "support_id": null
+            }
+          ]
+        }
+      ],
+      "expect": "STORY_LENGTH"
     }
   ]
 }

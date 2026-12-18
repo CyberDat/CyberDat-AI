@@ -1,5 +1,5 @@
 {
-  "release": "c2-story-validation-20261216.7",
+  "release": "c2-story-validation-20261218.8",
   "snapshot_release": "c2-story-20261215.6",
   "exploitation": "\\b(?:already|actively)\\b[^.!?\\r\\n]{0,60}\\b(?:attack|exploit)|\\bknown\\s+exploited\\b|\\bactive\\s+exploitation\\b",
   "wild": "\\bexploited\\s+in\\s+the\\s+wild\\b",
@@ -23,5 +23,12 @@
     "this is being exploited in the wild",
     "this flaw is being exploited in the wild",
     "this vulnerability is being exploited in the wild"
-  ]
+  ],
+  "cover_line": {
+    "max_length": 60,
+    "product_required": false,
+    "count_in_story_length": false,
+    "single_line": true,
+    "forbid_ellipsis": true
+  }
 }
