@@ -132,10 +132,14 @@ try{
  viCheck('story-short-hook-fallback-complete',CDCA_Cover_Policy::documentLine(['_story_profile'=>true,'headline_hook'=>'A short complete hook'],'Xen Orchestra')==='A short complete hook');
  // Owner review path for both version 1 and version 2. Synthetic database/files only.
  require_once $plugin.'/includes/story-admin.php';update_option('cdca_publication_enabled',false);
- $review=static function()use($store,$wpdb){$job=$store->read(43);$versions=$wpdb->get_results("SELECT * FROM {$store->p}versions WHERE job_id=43 ORDER BY version DESC",ARRAY_A);ob_start();echo '<section id="job-43">';cdca_admin_versions($store,$job,$versions);cdca_admin_decision_select($job['status']);echo '</section>';return ob_get_clean();};
+ $review=static function()use($store,$wpdb){$job=$store->read(43);$versions=$wpdb->get_results("SELECT * FROM {$store->p}versions WHERE job_id=43 ORDER BY version DESC",ARRAY_A);ob_start();echo '<section id="job-43">';cdca_admin_versions($store,$job,$versions);cdca_admin_decision_select($job['status'],cdca_admin_article_approval($store,$job));echo '</section>';return ob_get_clean();};
  $xpath=static function($html){$dom=new DOMDocument();libxml_use_internal_errors(true);$dom->loadHTML('<?xml encoding="UTF-8">'.$html);libxml_clear_errors();return new DOMXPath($dom);};
  $approval=static function()use($store){$job=$store->read(43);return $store->transition(43,'approved',(int)$job['revision'],'user:'.get_current_user_id());};
  $blocked=false;try{$approval();}catch(RuntimeException $e){$blocked=$e->getMessage()==='COVER_EDITOR_APPROVAL_REQUIRED';}viCheck('direct-draft-ready-approval-keeps-cover-guard',$blocked&&$store->read(43)['status']==='draft_ready');
+ $pendingCoverHash=hash_file('sha256',$covers.'/cover-43.json');$pendingJob=$store->read(43);$pendingView=$review();$pendingXP=$xpath($pendingView);
+ viCheck('pending-cover-hides-approve-and-explains-next-step',$pendingXP->query('//select[@name="status"]/option[@value="approved"]')->length===0&&str_contains($pendingView,'Утвердите обложку, чтобы появилось Approve article'));
+ viCheck('approval-hint-is-read-only',$pendingCoverHash===hash_file('sha256',$covers.'/cover-43.json')&&$pendingJob===$store->read(43));
+ if($dir=getenv('CDCA_C2_REVIEW_VERSION_DIR')){if(!is_dir($dir)){mkdir($dir,0700,true);}file_put_contents($dir.'/pending-cover.html',$pendingView);}
  cdca_cover_editor_change(['job'=>43,'version'=>1,'hash'=>$storyHash,'operation'=>'approve','line'=>$auto['line'],'signature'=>$auto['signature'],'_wpnonce'=>wp_create_nonce('cdca_cover_edit_43_1')]);$approvedV1=$GLOBALS['cdca_test_covers']->current(43,1,$storyHash,true);
  viCheck('auto-resolved-plain-not-an-approval-blocker',$approvedV1['template_choice']==='auto'&&$approvedV1['template']==='plain');
  viCheck('version-one-draft-ready-can-approve-directly',$xpath($review())->query('//select[@name="status"]/option[@value="approved"]')->length===1&&$approval()['status']==='approved');
@@ -143,6 +147,7 @@ try{
  $storyV2=unserialize(serialize($story->result));$storyV2->document->what_it_is[0]->text.="\n";CDCA_C2_Story::validate($storyV2,$story->input,new CDCA_C2_Facts(CDCA_C2_Schema::story()->caps()));$hashV2=CDCA_C2_JSON::hash($storyV2->document);
  $wpdb->insert($store->p.'versions',['job_id'=>43,'version'=>2,'submission'=>hash('sha256','story-cover43-submit2'),'document_hash'=>$hashV2,'document'=>CDCA_C2_JSON::canonical($storyV2->document),'quality'=>wp_json_encode($storyQuality),'is_mock'=>0,'created'=>$now+1]);$store->write(43,['status'=>'draft_ready']);
  $blocked=false;try{$approval();}catch(CDCA_C2_Error $e){$blocked=$e->getMessage()==='ILLUSTRATION_NOT_READY';}viCheck('old-version-cover-cannot-approve-new-version',$blocked&&$store->read(43)['status']==='draft_ready');
+ $oldChoiceView=$review();viCheck('old-version-choice-gives-current-cover-hint',!str_contains($oldChoiceView,'<option value="approved"')&&str_contains($oldChoiceView,'Утвердите обложку, чтобы появилось Approve article'));
  $later+=61;$store->clock=static fn()=>$later;$prepareV2=unserialize(serialize($new));$prepareV2->draft_version=2;$prepareV2->document_sha256=$hashV2;$prepareV2->idempotency_key='00000000-0000-4000-8000-000000000984';$prepareV2->request_id='00000000-0000-4000-8000-000000000985';$batchV2=$store->tx(fn()=>$images->prepare($worker,$key,$prepareV2));
  foreach($prepareV2->variants as $variantV2){foreach(['hero','social'] as $rendition){$m=$variantV2->{$rendition};$bytes=base64_decode($pics[$rendition==='hero'?'png1600':'png1200']);$store->tx(fn()=>$images->upload($worker,$key,$batchV2->batch_token,$batchV2->batch_id,$variantV2->variant_id,$rendition,$bytes,['content-type'=>$m->mime,'content-length'=>(string)strlen($bytes),'x-content-sha256'=>$m->sha256]));}}
  $commandV2=clone $command43;$commandV2->batch_id=$batchV2->batch_id;$commandV2->document_sha256=$hashV2;$commandV2->idempotency_key='00000000-0000-4000-8000-000000000986';$store->tx(fn()=>$images->command('commit',$worker,$key,$batchV2->batch_token,$commandV2));
@@ -154,10 +159,12 @@ try{
   viCheck($status.'-history-separated-and-closed',$xp->query('//details[@class="cdca-archived-drafts" and not(@open)]//details[@data-draft-version="1" and not(@open)]')->length===1);
   viCheck($status.'-only-version-two-has-editable-picker',$xp->query('//form[@id="cdca-image-select-43-2"]')->length===1&&$xp->query('//form[@id="cdca-image-select-43-1"]')->length===0);
   viCheck($status.'-approve-article-available',$xp->query('//select[@name="status"]/option[@value="approved"]')->length===1);
+  viCheck($status.'-approved-cover-clears-pending-hint',$xp->query('//p[contains(@class,"cdca-approval-hint")]')->length===0);
   viCheck($status.'-render-does-not-change-cover-or-job',$coverBefore===hash_file('sha256',$covers.'/cover-43.json')&&$selectionBefore===hash_file('sha256',$root.'/selected-43.json')&&$beforeJob===$store->read(43));
   if($dir=getenv('CDCA_C2_REVIEW_VERSION_DIR')){if(!is_dir($dir)){mkdir($dir,0700,true);}file_put_contents($dir.'/'.$status.'.html',$html);}
  }
  viCheck('version-two-approval-uses-latest-approved-cover',$approval()['status']==='approved'&&$GLOBALS['cdca_test_covers']->current(43,2,$hashV2,true)['status']==='approved');
+ viCheck('approved-article-does-not-ask-for-cover-approval-again',cdca_admin_article_approval($store,$store->read(43))['hint']==='');
  viCheck('review-path-keeps-all-versions-and-no-wordpress-publication',$versionsBefore===$wpdb->get_results("SELECT * FROM {$store->p}versions WHERE job_id=43 ORDER BY version",ARRAY_A)&&$postsBefore===$wpdb->get_results("SELECT * FROM {$wpdb->posts} ORDER BY ID",ARRAY_A));
  viCheck('no-outbound-http',$network===0);
  echo json_encode(['status'=>'PASS','pass'=>count($checks),'total'=>count($checks),'checks'=>$checks],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),"\n";

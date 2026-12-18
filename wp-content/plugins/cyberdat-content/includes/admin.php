@@ -69,14 +69,30 @@ function cdca_admin_versions($store,array $job,array $versions): void {
  cdca_admin_draft_version($store,$id,$latest,in_array($job['status'],['draft_ready','in_review','approved'],true),true);
  if($versions){echo '<details class="cdca-archived-drafts"><summary>Archived versions · history only ('.esc_html(count($versions)).')</summary><p>These are earlier saved drafts. They are not the current review target; the current version’s background and cover are never applied to them.</p>';foreach($versions as $version){cdca_admin_draft_version($store,$id,$version,false,false);}echo '</details>';}
 }
-function cdca_admin_decision_select($status){
+/** Presentation only. Reuse the same latest-version asset guard as the approval transition. */
+function cdca_admin_article_approval($store,array $job): array {
+ if(!cdca_transition($job['status'],'approved')){return ['available'=>false,'hint'=>'','code'=>'not_reviewable'];}
+ $id=(int)$job['id'];$row=$store->db->get_row($store->db->prepare("SELECT * FROM {$store->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 1",$id),ARRAY_A);
+ if($store->db->last_error||!$row){return ['available'=>false,'hint'=>'Готовый черновик недоступен. Обновите страницу.','code'=>'draft_unavailable'];}
+ if(!function_exists('cdca_images_v4')){if(in_array(json_decode($row['document'],true)['schema']??'',['cyberdat-content-document/4','cyberdat-content-document/5'],true)){return ['available'=>false,'hint'=>'Проверка обложек недоступна. Сообщите администратору.','code'=>'cover_runtime_unavailable'];}return ['available'=>true,'hint'=>'','code'=>'legacy'];}
+ if(!cdca_images_v4($row)){return ['available'=>true,'hint'=>'','code'=>'legacy'];}
+ try{cdca_images_approval_guard($store,$id);return ['available'=>true,'hint'=>'','code'=>'ready'];}
+ catch(Throwable $e){
+  $code=$e->getMessage();
+  if(in_array($code,['ILLUSTRATION_REQUIRED','ILLUSTRATION_NOT_READY','INPUT_CHANGED','COVER_REBUILD_REQUIRED','COVER_EDITOR_APPROVAL_REQUIRED','COVER_LINE_INVALID','COVER_LINE_REQUIRES_EDIT','COVER_LAYOUT_REQUIRES_EDIT','COVER_PANEL_TEXT_TOO_LONG','COVER_GLASS_FACTS_REQUIRED'],true)){return ['available'=>false,'hint'=>'Утвердите обложку, чтобы появилось Approve article. Выберите фон для текущей версии; после сборки нажмите Approve this final cover.','code'=>'cover_approval_required'];}
+  if($code==='illustration_featured_missing'){return ['available'=>false,'hint'=>'Обновите Preview as WordPress draft, чтобы привязать утверждённую обложку текущей версии.','code'=>'featured_refresh_required'];}
+  return ['available'=>false,'hint'=>'Не удалось проверить обложку текущей версии. Обновите страницу; если ошибка остаётся, сообщите администратору.','code'=>'cover_check_unavailable'];
+ }
+}
+function cdca_admin_decision_select($status,?array $approval=null){
  echo '<label>Human decision <select name="status" required><option value="" selected>— Select a decision —</option>';
- foreach(cdca_statuses() as $key=>$label){if(cdca_transition($status,$key)){
+ foreach(cdca_statuses() as $key=>$label){if(cdca_transition($status,$key)&&($key!=='approved'||$approval===null||$approval['available'])){
   if($key==='queued'){$label='Queue for generation (worker)';}
   if($key==='approved'){$label=class_exists('CDCA_Publications',false)&&CDCA_Publications::enabled()?'Approve article & reserve next free slot':'Approve article (publication paused)';}
   echo '<option value="'.esc_attr($key).'">'.esc_html($label).'</option>';
  }}
  echo '</select></label><p class="description">Queue for generation sends work to the worker; it does not approve an article. Review the saved draft, then approve the article. Approving a cover confirms the image only.</p>';
+ if($approval!==null&&$approval['hint']!==''){echo '<p class="description cdca-approval-hint" role="status">'.esc_html($approval['hint']).'</p>';}
 }
 function cdca_admin_can_view(){return current_user_can('manage_options')||(function_exists('cdca_preview_can_edit')&&cdca_preview_can_edit());}
 function cdca_admin_confirm_decision($status,$confirmed): void {if(in_array($status,['queued','rejected'],true)){cdca_need($confirmed==='1','decision_confirmation_required');}}
@@ -106,7 +122,7 @@ function cdca_admin_page(){
   $versions=$s->db->get_results($s->db->prepare("SELECT version,document_hash,document,quality,created,is_mock FROM {$s->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 10",$id),ARRAY_A);
   cdca_admin_versions($s,$j,$versions);
   echo '<details class="cdca-evidence-service"><summary>Evidence, enrichment and source audit</summary>';cdca_admin_evidence($j);echo '</details>';
-  if(current_user_can('manage_options')){echo '<form data-cdca-decision-form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_content"><input type="hidden" name="operation" value="transition"><input type="hidden" name="confirm_rewrite" value=""><input type="hidden" name="id" value="'.esc_attr($id).'"><input type="hidden" name="revision" value="'.esc_attr($j['revision']).'">';wp_nonce_field('cdca_content_'.$id);cdca_admin_decision_select($j['status']);echo ' <button class="button cdca-decision-save" disabled aria-disabled="true">Save decision</button><noscript>Для сохранения решения включите JavaScript.</noscript></form>';}
+  if(current_user_can('manage_options')){echo '<form data-cdca-decision-form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_content"><input type="hidden" name="operation" value="transition"><input type="hidden" name="confirm_rewrite" value=""><input type="hidden" name="id" value="'.esc_attr($id).'"><input type="hidden" name="revision" value="'.esc_attr($j['revision']).'">';wp_nonce_field('cdca_content_'.$id);cdca_admin_decision_select($j['status'],cdca_admin_article_approval($s,$j));echo ' <button class="button cdca-decision-save" disabled aria-disabled="true">Save decision</button><noscript>Для сохранения решения включите JavaScript.</noscript></form>';}
   cdca_retry_admin_form($s,$j);
   $events=$s->db->get_results($s->db->prepare("SELECT action,old_status,new_status,actor,created FROM {$s->p}events WHERE job_id=%d ORDER BY id DESC LIMIT 20",$id),ARRAY_A);echo '<details><summary>Recent processing history (20 entries)</summary><ul>';foreach($events as $event){echo '<li>'.esc_html(gmdate('c',(int)$event['created']).' · '.$event['action'].' · '.$event['old_status'].' → '.$event['new_status'].' · '.$event['actor']).'</li>';}echo '</ul>';cdca_retry_admin_history($s,$id);echo '</details></section>';
  }
