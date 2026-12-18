@@ -499,6 +499,55 @@ def cmd_watchdog(a):
     return 1 if r['send_error'] else 0
 
 
+def _file_log(path):
+    log_file = Path(path) if path else None
+
+    def log(line):
+        print(line, flush=True)
+        if log_file:
+            with open(log_file, 'a', encoding='utf-8') as f:
+                f.write(line + '\n')
+    return log
+
+
+def cmd_reboot_weekly(a):
+    """Weekly maintenance reboot (task "CyberDat C2 weekly reboot"): only without work in flight; else defer (<= 3)."""
+    from . import reboot
+    c = load_config(a.config)
+    log = _file_log(a.log)
+    notifier, why = build_notifier(c)
+    if notifier is None:
+        log('weekly reboot: telegram ' + why + ' (the decision is still taken)')
+    port = c.get('step_port', 8765)
+
+    def status():
+        try:
+            _u, secret = WindowsVault().read(c['vault']['step_api'])
+        except (VaultError, KeyError):
+            return None
+        return reboot.serve_status(port, secret)
+    store = Store(c.get('data_dir'))
+    reboot.weekly(store.root, status, notifier.send if notifier else (lambda t: None), reboot.reboot_windows, log=log,
+                  dry_run=a.dry_run)
+    return 0
+
+
+def cmd_boot_report(a):
+    """After every Windows start (task "CyberDat C2 boot report"): Ollama, serve, gemma -> Telegram."""
+    from . import reboot
+    c = load_config(a.config)
+    log = _file_log(a.log)
+    notifier, why = build_notifier(c)
+    if notifier is None:
+        log('boot report: telegram ' + why)
+    store = Store(c.get('data_dir'))
+    import time as _t
+    ok, _text = reboot.boot_report(store.root, c.get('step_port', 8765), notifier.send if notifier else (lambda t: None),
+                                   wait_s=a.wait, now=_t.time(), boot_time=reboot.boot_time_text(),
+                                   signed_in=reboot.signed_in_now(), log=log)
+    return 0 if ok else 1
+
+
 def cmd_schedule(a):
     """Turn the n8n schedule off/on on purpose so that n8n applies it at once (CLI + restart of the n8n container when
     the worker is idle + export check). The watchdog then reports a manual pause once (and a daily reminder), checks
@@ -729,11 +778,20 @@ def main(argv=None):
     pw = sub.add_parser('watchdog')
     pw.add_argument('--config', required=True)
     pw.add_argument('--log')
+    pb = sub.add_parser('reboot-weekly', help='weekly maintenance reboot: only without work in flight, else defer (<= 3)')
+    pb.add_argument('--config', required=True)
+    pb.add_argument('--log')
+    pb.add_argument('--dry-run', action='store_true', help='decide and log only: no state, no Telegram, no reboot')
+    pr2 = sub.add_parser('boot-report', help='after a Windows start: Ollama, serve, gemma -> Telegram')
+    pr2.add_argument('--config', required=True)
+    pr2.add_argument('--log')
+    pr2.add_argument('--wait', type=int, default=900, help='seconds to wait for Ollama, serve and gemma')
     a = p.parse_args(argv)
     return {'digests': cmd_digests, 'check': cmd_check, 'run': cmd_run, 'serve': cmd_serve,
             'step-secret': cmd_step_secret, 'telegram-chat': cmd_telegram_chat,
             'telegram-test': cmd_telegram_test, 'install': cmd_install, 'watchdog': cmd_watchdog,
-            'schedule': cmd_schedule, 'check-stats': cmd_check_stats, 'wake': cmd_wake, 'session': cmd_session}[a.cmd](a) or 0
+            'schedule': cmd_schedule, 'check-stats': cmd_check_stats, 'wake': cmd_wake, 'session': cmd_session,
+            'reboot-weekly': cmd_reboot_weekly, 'boot-report': cmd_boot_report}[a.cmd](a) or 0
 
 
 if __name__ == '__main__':

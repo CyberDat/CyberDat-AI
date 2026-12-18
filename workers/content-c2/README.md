@@ -254,6 +254,26 @@ The status contract has no queue counter and the watchdog must not claim, so `n8
 emergency rule take their picture of the queue from the status/claim answers that `serve` writes to `watch.json`:
 times, step names, statuses and codes only.
 
+## Start without sign-in, weekly reboot, boot report (`ops/`, `reboot-weekly`, `boot-report`)
+
+After the CUDA fault of 17.12 (gemma crashed while loading in the flash-attention kernel; only a reboot helped) the PC
+is made to come back by itself. `ops/install-boot-tasks.ps1` (run by the owner; asks the Windows password once - the
+Microsoft-account password, not the PIN - and hands it only to the Task Scheduler) sets up:
+
+| Task | When | What |
+|---|---|---|
+| `CyberDat Ollama` | Windows start, no sign-in | `ops/ollama-serve.cmd`: `ollama serve` with the settings the tray app used (127.0.0.1, context 8192, Vulkan on), log `%LOCALAPPDATA%\Ollama\server.log`; restarted on a crash (3 x 1 min) |
+| `CyberDat C2 worker serve` | Windows start, no sign-in (was: at sign-in) | unchanged action; waits for Ollama up to 300 s; restarted on a crash |
+| `CyberDat C2 weekly reboot` | Sunday 04:00, 05:00, 06:00, 07:00 | `c2worker reboot-weekly`: reboots (120 s notice) only without work in flight - no VPS lease, no live local job, no pending submission, no step running; otherwise defers by an hour (at most 3 times), the fourth busy run skips the week. Unknown state (serve silent, VPS unreachable) = busy. Every decision goes to Telegram; state in `<data_dir>/reboot.json`, log `reboot.log`. Does not wake the PC from sleep |
+| `CyberDat C2 boot report` | 2 min after every Windows start | `c2worker boot-report`: waits up to 15 min for Ollama, serve and gemma (loads gemma once with ctx 16384 when it is not in memory) and sends the result to Telegram, with "planned reboot" and whether someone is signed in |
+
+A stored password ("run whether the user is signed in or not") and not S4U: the worker secrets are in this account's
+Credential Manager and DPAPI, which Windows opens only for a logon with the password. No auto-logon. The Ollama tray
+app is taken out of Startup (parked in `%LOCALAPPDATA%\CyberDat\disabled-startup`): it would start a second server and
+installs updates by itself. `install-boot-tasks.ps1 -Rollback` restores start-at-sign-in and the tray app.
+`c2worker reboot-weekly --dry-run` shows the decision without state, Telegram or reboot. The watchdog task is unchanged
+(still runs only while signed in; `install` re-registers it).
+
 ## Sleep + wake mode: `wake` and `session`
 
 The PC sleeps between work sessions; Windows wakes it on a timer. No inbound connection, no Wake-on-LAN, no reboot.
