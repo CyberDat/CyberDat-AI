@@ -538,6 +538,11 @@ def evening_stats(root, send, state, now, schedule_on, localtime=time.localtime)
     today = time.strftime('%Y-%m-%d', localtime(now))
     if localtime(now).tm_hour < STATS_HOUR or quiet(now, localtime) or state.get('stats_sent_on') == today:
         return None
+    return _day_stats(root, send, state, today, schedule_on, localtime)
+
+
+def _day_stats(root, send, state, today, schedule_on, localtime):
+    from . import daystats
     s = daystats.summary(daystats.load(root), today, localtime)
     if not s['claimed'] and not schedule_on:
         state['stats_sent_on'] = today
@@ -548,6 +553,22 @@ def evening_stats(root, send, state, now, schedule_on, localtime=time.localtime)
         return getattr(e, 'code', type(e).__name__)
     state['stats_sent_on'] = today
     return 'sent'
+
+
+def stats_before_sleep(root, send, now, schedule_on, localtime=time.localtime):
+    """Sleep + wake mode: the PC is usually asleep at STATS_HOUR, so the last wake session of the day sends the day
+    statistics right before it suspends the PC, and records stats_sent_on in the watchdog state so that the watchdog
+    does not send them again. Not in the quiet hours, at most once a day; returns like evening_stats."""
+    today = time.strftime('%Y-%m-%d', localtime(now))
+    state = _migrate(read_json(root / STATE_FILE))
+    if quiet(now, localtime) or state.get('stats_sent_on') == today:
+        return None
+    r = _day_stats(root, send, state, today, schedule_on, localtime)
+    if r in ('sent', 'none'):
+        fresh = _migrate(read_json(root / STATE_FILE))     # a watchdog pass may have written meanwhile
+        fresh['stats_sent_on'] = today
+        _atomic_json(root / STATE_FILE, fresh)
+    return r
 
 
 TASK_NAME = 'CyberDat C2 watchdog'

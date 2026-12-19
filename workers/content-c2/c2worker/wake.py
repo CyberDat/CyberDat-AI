@@ -300,6 +300,9 @@ class Session:
             woke = rec['woke_at'] if rec['timer_wake'] else None
             rec['sleep_blockers'] = self.wait_sleep_conditions(woke) if do_sleep else self.sleep_blockers(woke)
             rec['will_sleep'] = bool(do_sleep) and not rec['sleep_blockers']
+            if rec['will_sleep'] and self.last_of_day(start):
+                rec['day_stats'] = watchdog.stats_before_sleep(self.root, self.send, int(self.clock()),
+                                                               rec['drain_stop'] != 'schedule_off', self.localtime)
             rec['message'] = self.message(rec)
             try:
                 self.send(rec['message'])
@@ -326,6 +329,12 @@ class Session:
             rec['state'] = 'resumed'
             self._write(rec)
         return rec
+
+    def last_of_day(self, start):
+        """True when the session started at or after the last wake time of the day (config wake.times)."""
+        t = self.localtime(start)
+        last = max(tuple(int(x) for x in hm.split(':')) for hm in self.cfg['times'])
+        return (t.tm_hour, t.tm_min) >= last
 
     def wait_services(self):
         """{name: {'ok': bool, 'after_s': seconds until it answered or None}} - waits up to services_wait_minutes."""

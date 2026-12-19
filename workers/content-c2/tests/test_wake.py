@@ -335,3 +335,45 @@ class WatchdogDuringSession(Base):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class DayStatsBeforeSleep(Base):
+    """Sleep + wake: the PC sleeps at 21:00, so the last session of the day sends the day statistics before it sleeps."""
+    EVENING = NOW + 11 * 3600            # 19:00, after the last wake time 18:30
+
+    def setUp(self):
+        super().setUp()
+        self.clock.t = self.EVENING
+        from c2worker import daystats
+        daystats.record(self.root, 'claim', 200, {'status': 'claimed', 'job_id': 20, 'attempt': 1}, now=self.EVENING - 3600)
+
+    def run_session(self, **kw):
+        return self.session(wake=(self.EVENING - 30, 'Timer - CyberDat C2 wake', 8), **kw).run()
+
+    def test_last_session_sends_stats_then_watchdog_does_not_repeat(self):
+        self.schedule('on')
+        r = self.run_session()
+        self.assertEqual((r['day_stats'], self.p.suspended), ('sent', 1))
+        self.assertEqual(len(self.sent), 2)
+        self.assertIn('итог дня 2027-01-15', self.sent[0])
+        self.assertIn('взято 1', self.sent[0])
+        state = watchdog.read_json(self.root / watchdog.STATE_FILE)
+        self.assertEqual(state['stats_sent_on'], '2027-01-15')
+        later = []
+        self.assertIsNone(watchdog.evening_stats(self.root, later.append, state, NOW + 13 * 3600, True, time.gmtime))
+        self.assertEqual(later, [])
+        self.assertIsNone(self.run_session().get('day_stats'))        # once a day
+
+    def test_morning_and_midday_sessions_send_nothing(self):
+        self.schedule('on')
+        self.clock.t = NOW + 4 * 3600 + 35 * 60                        # 12:35
+        r = self.session(wake=(self.clock.t - 30, 'Timer - CyberDat C2 wake', 8)).run()
+        self.assertNotIn('day_stats', r)
+        self.assertEqual(len(self.sent), 1)
+
+    def test_owner_at_pc_leaves_it_to_the_watchdog(self):
+        self.schedule('on')
+        r = self.run_session(idle=0, cfg={'sleep_wait_minutes': 1})
+        self.assertFalse(r['will_sleep'])
+        self.assertNotIn('day_stats', r)
+        self.assertEqual(len(self.sent), 1)

@@ -302,6 +302,10 @@ installs updates by itself. `install-boot-tasks.ps1 -Rollback` restores start-at
   max); repairs after the VPS pre-check; one line per job.
 * Evening Telegram: the watchdog sends the short text once a day from 21:00 local time (before the quiet hours) when a
   job was claimed that day or the n8n schedule is on; `--telegram` sends it by hand.
+* Sleep + wake mode: the PC is usually asleep at 21:00, so the last wake session of the day (started at or after the
+  last `wake.times` entry) sends the same day text right before it suspends the PC, outside the quiet hours, and
+  records `stats_sent_on` in the watchdog state; the watchdog then does not send it again. When the session stays
+  awake (owner at the PC), the watchdog sends it at 21:00 as before.
 
 ## Sleep + wake mode: `wake` and `session`
 
