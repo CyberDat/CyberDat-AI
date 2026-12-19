@@ -26,5 +26,5 @@ require_once $p.'/includes/c2/input31.php';kevCheck('cisa-advisories-registry-ro
 $entry=$official;$entry['cveID']='CVE-2026-99999';kevCheck('identity-conflict-no-official-fragment',cdca_kev_official_fields($entry,['CVE-2026-12345'])===null);
 $bad=$official;$bad['shortDescription']='<script>unsafe</script>';kevCheck('rewritten-field-not-quoted',!isset(cdca_kev_official_fields($bad,['CVE-2026-12345'])['shortDescription']));
 $src=cdca_source_record($row,2);$src['active']=false;kevCheck('inactive-no-membership-template',!array_filter(cdca_fragments([$src]),static fn($f)=>str_contains($f['locator'],'#template=')));
-kevCheck('manifest-current-contract',json_decode(file_get_contents($p.'/resources/c2/manifest.json'),true)['contract_commit']==='49eb74de004cc52afa01f01a637d31e39c9c9162');
+kevCheck('manifest-current-contract',json_decode(file_get_contents($p.'/resources/c2/manifest.json'),true)['contract_commit']===json_decode(file_get_contents($p.'/resources/c2/auto-import/manifest.json'),true)['contract_commit']&&preg_match('/^[a-f0-9]{40}$/D',json_decode(file_get_contents($p.'/resources/c2/manifest.json'),true)['contract_commit'])===1);
 echo json_encode(['pass'=>count($checks),'total'=>count($checks),'real_jobs'=>count($cases)-1,'checks'=>$checks],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),"\n";
