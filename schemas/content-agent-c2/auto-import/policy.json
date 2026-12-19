@@ -1,0 +1,42 @@
+{
+  "release": "c2-auto-import-20261219.1",
+  "policy": "c2-auto-import/1",
+  "protocol": "2.4",
+  "facts_policy": "c2-facts/12",
+  "default_enabled": false,
+  "daily_default": 6,
+  "daily_max": 6,
+  "dedup_days": 14,
+  "timezone": "Europe/Berlin",
+  "summary_time": "08:00",
+  "candidate_age_days": 30,
+  "scan_limit": 30,
+  "reasons": [
+    "CISA_KEV",
+    "ZERO_DAY",
+    "CRITICAL_POPULAR_PRODUCT",
+    "INCIDENT",
+    "CAMPAIGN_OR_MALWARE",
+    "IMPORTANT_RESEARCH"
+  ],
+  "proofs": [
+    "official_kev",
+    "fetched_first_party",
+    "reviewed_original_report"
+  ],
+  "org_roles": [
+    "vendor_advisory",
+    "cisa_kev",
+    "cert_advisory",
+    "researcher",
+    "independent_media"
+  ],
+  "derivative_pattern": "(?i)\\b(?:reprint(?:ed)?|republish(?:ed)?|syndicat\\w*|mirror(?:ed)?|aggregat\\w*|press release|originally published|according to|as reported by)\\b",
+  "original_reporting_pattern": "(?i)\\b(?:we (?:identified|discovered|observed|investigated|confirmed)|our (?:research|investigation|analysis))\\b",
+  "blueprint_patterns": {
+    "ZERO_DAY": "(?i)\\b(?:this vulnerability (?:is|was) (?:a )?zero.day|exploited as a zero.day|zero.day vulnerability (?:is|was) exploited)\\b",
+    "INCIDENT": "(?i)\\bwe (?:detected|confirmed|investigated) (?:a|the) (?:security incident|data breach)\\b",
+    "CAMPAIGN_OR_MALWARE": "(?i)\\bwe (?:identified|observed|discovered) (?:a |the )?(?:new )?(?:malware|ransomware|threat) campaign\\b"
+  },
+  "uncertain_signal_pattern": "(?i)\\b(?:not|never|unconfirmed|suspected|potential|may|might|could|reportedly|alleged)\\b"
+}
