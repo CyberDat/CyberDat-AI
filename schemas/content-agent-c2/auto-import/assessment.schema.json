@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "identity_certain": {
+      "type": "boolean"
+    },
+    "blueprint_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "importance_approved": {
+      "type": "boolean"
+    },
+    "happened": {
+      "type": "boolean"
+    },
+    "mechanism": {
+      "type": "boolean"
+    },
+    "action": {
+      "type": "boolean"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "organization": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "report_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "proof": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "proof_verified": {
+            "type": "boolean"
+          },
+          "role": {
+            "type": "string"
+          },
+          "content_truncated": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "scope_certain": {
+            "type": "boolean"
+          },
+          "derived_from": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "organization",
+          "report_id",
+          "proof",
+          "proof_verified",
+          "role",
+          "content_truncated",
+          "scope_certain",
+          "derived_from",
+          "text"
+        ]
+      }
+    }
+  },
+  "required": [
+    "identity_certain",
+    "blueprint_reason",
+    "importance_approved",
+    "happened",
+    "mechanism",
+    "action",
+    "sources"
+  ],
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/auto-import/assessment.schema.json"
+}

@@ -39,3 +39,5 @@ Output `admission.schema.json` stores policy, decision, ordered reason_codes, do
 | All gates satisfied | article; news_explained |
 
 Editor may resolve borderline judgement with an audited decision. Editor cannot override minimum independence, source completeness, PID, facts, role restrictions or image approval gate. If any hard downgrade remains, output stays card. A card itself still needs valid evidence under existing sufficiency rules; article downgrade is not permission to generate unsupported text.
+
+Automatic server assessment exception: see [AUTO-IMPORT.md](AUTO-IMPORT.md), c2-auto-import/1. This does not alter historical human-reviewed plans.

@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+import pathlib,json,importlib.util
+from jsonschema import Draft202012Validator
+r=pathlib.Path(__file__).resolve().parents[1];d=r/'schemas/content-agent-c2/auto-import'
+spec=importlib.util.spec_from_file_location('auto_reference',d/'reference.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+v=Draft202012Validator(json.loads((d/'assessment.schema.json').read_text()));cases=json.loads((d/'examples.assessment.json').read_text())['cases']
+for c in cases:
+ v.validate(c['input']);assert m.assess(c['input'])==c['expected'],c['id']
+print(json.dumps({'status':'PASS','assessment_vectors':len(cases)}))
+
+blueprints=json.loads((d/'examples.blueprint.json').read_text())['cases']
+for case in blueprints:assert m.blueprint(**case['input'])==case['expected'],case['id']
+print(json.dumps({'status':'PASS','blueprint_vectors':len(blueprints)}))
