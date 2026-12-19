@@ -73,6 +73,7 @@ MODEL_FAIL_MIN = 3                   # one failed call with its two retries is a
 MODEL_FAIL_KEEP = 20                 # failures kept in watch.json
 QUIET_FROM, QUIET_TO = 23, 7          # local hours, [23:00, 07:00)
 REMINDER_HOUR = 9                     # the daily reminder about a manual pause
+STATS_HOUR = 21                       # the evening day statistics (daystats), once a day from this local hour
 
 EMERGENCY = ('docker_down', 'serve_down', 'ollama_down', 'model_load_failing', 'comfy_missing', 'comfy_failed')
 EVENTS = ('images_vps_refused',)      # one message per key, no repeat, no "recovered"
@@ -514,6 +515,7 @@ def run(root, probes, send, now=None, illustrations_on=True, log=print, localtim
         except Exception as e:  # noqa: BLE001 - kept unsent: the next pass tries again
             result['send_error'] = getattr(e, 'code', type(e).__name__)
             result['recovered'] = []
+    result['stats'] = evening_stats(root, send, state, now, schedule_on, localtime)
     if len(events) > 50:
         for k in sorted(events, key=events.get)[:-50]:
             events.pop(k)
@@ -526,6 +528,26 @@ def run(root, probes, send, now=None, illustrations_on=True, log=print, localtim
         result['recovered'] or '-', result['closed'] or '-', ' quiet' if is_quiet else '',
         ' send_error=%s' % result['send_error'] if result['send_error'] else ''))
     return result
+
+
+def evening_stats(root, send, state, now, schedule_on, localtime=time.localtime):
+    """Once a day from STATS_HOUR (before the quiet hours): the short day statistics, when a job was claimed that day
+    or the schedule is on (a day without jobs while the flow runs is news too). Returns 'sent', 'none', the send error
+    code or None (not due)."""
+    from . import daystats
+    today = time.strftime('%Y-%m-%d', localtime(now))
+    if localtime(now).tm_hour < STATS_HOUR or quiet(now, localtime) or state.get('stats_sent_on') == today:
+        return None
+    s = daystats.summary(daystats.load(root), today, localtime)
+    if not s['claimed'] and not schedule_on:
+        state['stats_sent_on'] = today
+        return 'none'
+    try:
+        send(daystats.telegram_text(s))
+    except Exception as e:  # noqa: BLE001 - the next pass tries again
+        return getattr(e, 'code', type(e).__name__)
+    state['stats_sent_on'] = today
+    return 'sent'
 
 
 TASK_NAME = 'CyberDat C2 watchdog'

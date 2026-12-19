@@ -289,6 +289,20 @@ installs updates by itself. `install-boot-tasks.ps1 -Rollback` restores start-at
 * `--wait N` waits until `serve` removed the flag (exit code 3 if it is still running after N s). A flag written while
   no `serve` ran is removed at the next start.
 
+## Daily statistics (`stats --day`)
+
+    python -m c2worker stats --config <config> --day [YYYY-MM-DD] [--telegram]
+
+* `serve` appends one line per job step to `<data>/job-stats.jsonl` (`daystats.py`): time, job id, attempt, status,
+  codes, model name and scenario path only; no article text, no title, no evidence, no token. Lines older than 60 days
+  are dropped.
+* The report counts the attempts claimed on that local day: claimed, accepted (draft_ready), refused with the fail
+  code, the VPS code and the rule codes, held (no VPS verdict, not sent), lease lost; the scenario path
+  (`model` / `template_fallback`); the backup model with its reason; generation time and claim-to-ack time (median,
+  max); repairs after the VPS pre-check; one line per job.
+* Evening Telegram: the watchdog sends the short text once a day from 21:00 local time (before the quiet hours) when a
+  job was claimed that day or the n8n schedule is on; `--telegram` sends it by hand.
+
 ## Sleep + wake mode: `wake` and `session`
 
 The PC sleeps between work sessions; Windows wakes it on a timer. No inbound connection, no Wake-on-LAN, no reboot.
@@ -438,6 +452,11 @@ default until the owner switches.
   * `UNKNOWN_RESTATES_FACT`: an unknown that turns a fact a source states into a question is dropped whole.
   * `SOURCE_COPIED` (nine or more words in a row from the source; one short quotation in quotation marks is allowed),
     `DANGLING_REFERENCE` ("following that advisory" without saying what it was).
+  * Retelling a fact sentence (before the real-flow week): the draft and both repair hints carry one rule with both
+    limits (`RETELL`: at least half of the words from ONE source sentence, never nine in a row, never two source
+    sentences joined, one short quotation per story). The repair details name, per sentence, the source sentence it
+    retells and either the copied run or the words that source does not use. A sentence still copied after the repairs
+    is dropped by the local trim (up to 8 passes, one finding per field each).
   * Scenario: `SCENARIO_PATCH_SENTENCE` (stock "could depend on / could remain unclear" sentences),
     `SCENARIO_MELODRAMA`, `SCENARIO_BARE_EXPLOITED` ("attackers are already exploiting it" outside the story); these
     never count as failed scenario repairs for the template fallback; the scenario ends with a full stop.

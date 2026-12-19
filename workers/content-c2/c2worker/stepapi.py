@@ -26,7 +26,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import article, story, watchdog
+from . import article, daystats, story, watchdog
 from .jsonutil import JSONRejected, loads_strict, sha256_jcs
 from .storage import StorageError
 from .transport import SYSTEM_ERROR, ApiError, AuthFailure, TransportError
@@ -212,6 +212,7 @@ class StepRunner:
         self.stopping = None                # the stop request (STOP_FILE) once seen: no new claim
         self.closing = False                # set just before the HTTP server shuts down: every step refused
         self.inflight = 0                   # steps being answered right now
+        self.gen_stats = None               # daily statistics of the last generation (daystats: ms, scenario path, rule codes)
         self._inflight_lock = threading.Lock()
 
     # ---------------------------------------------------------------- stop flag
@@ -459,6 +460,7 @@ class StepRunner:
         ident = Worker.identity_of(job)
         t0 = time.monotonic()
         self.w.last_failure = None
+        self.gen_stats = None
         try:
             out = self.w.generate(job, ident, self.hb)
         except _LeaseLost as e:
@@ -493,6 +495,7 @@ class StepRunner:
     def _record_generation(self, rec, out, ms):
         if out[0] == 'generated':
             doc, prov, diag = out[1]
+            self.gen_stats = {'ms': ms, 'scenario_path': (diag.get('scenario') or {}).get('path'), 'rules': []}
             rec['generated'] = {'doc': doc, 'prov': prov, 'diag': json.loads(json.dumps(diag)),
                                 'assembly': getattr(self.w, 'last_assembly', None)}
             rec['generation'] = dict({'status': 'generated', 'duration_ms': ms, 'model': prov['model'],
@@ -510,6 +513,8 @@ class StepRunner:
             detail = fail.detail if fail is not None else {}
             calls = detail.get('calls', [])
             diag = detail.get('diagnostics', {})
+            self.gen_stats = {'ms': ms, 'scenario_path': (diag.get('scenario') or {}).get('path'),
+                              'rules': daystats._rule_codes(diag.get('final'))}
             rec['generation'] = {'status': 'failed', 'duration_ms': ms, 'code': body['failure']['code'],
                                  'stage': body['failure']['stage'], 'model': calls[-1]['model'] if calls else None,
                                  'calls': len(calls), 'codes_after_draft': _codes(diag.get('after_draft')),
@@ -912,6 +917,9 @@ class StepRunner:
         out = dict(out, step=name, duration_ms=int((time.monotonic() - t0) * 1000))
         if watch_root is not None:
             watchdog.record_step(watch_root, name, 'done', out)
+            extra = dict(self.gen_stats or {}) if name == 'generate' else {}
+            extra.update(job=(body or {}).get('job_id') if isinstance(body, dict) else None)
+            daystats.record(watch_root, name, status, out, extra)
         log.info('step %s -> %s %s %s', name, status, out.get('status'), (out.get('error') or {}).get('code', ''))
         return status, out
 

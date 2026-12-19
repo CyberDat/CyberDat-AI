@@ -13,6 +13,8 @@ Manager target names. Output never contains credential values, prompts or model 
                (re)register the watchdog scheduled task
   watchdog     one check of Docker / n8n / Ollama / ComfyUI / serve / n8n calls; Telegram message per reason, max 1/hour
   check-stats  weekly local-check statistics (block / warn / repaired per rule, and the words), from <data>/check-stats.json
+  stats        daily job statistics (--day [YYYY-MM-DD]): claimed / accepted / refused with codes, scenario path, times,
+               backup model, from <data>/job-stats.jsonl (written by serve); --telegram sends the short evening text
 """
 import secrets as pysecrets
 import argparse
@@ -760,6 +762,27 @@ def cmd_check_stats(a):
     return 0
 
 
+def cmd_stats(a):
+    import time
+    from . import daystats
+    c = load_config(a.config)
+    store = Store(c.get('data_dir'))
+    day = a.day if a.day and a.day != 'today' else daystats.day_of(int(time.time()))
+    if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', day):
+        print('BLOCKED: --day takes YYYY-MM-DD')
+        return 2
+    s = daystats.summary(daystats.load(store.root), day)
+    print(daystats.report(s))
+    if a.telegram:
+        notifier, why = build_notifier(c)
+        if notifier is None:
+            print('telegram: ' + why)
+            return 1
+        notifier.send(daystats.telegram_text(s))
+        print('telegram: sent')
+    return 0
+
+
 def cmd_step_secret(a):
     c = load_config(a.config)
     target = c['vault'].get('step_api')
@@ -819,6 +842,10 @@ def main(argv=None):
     pz = sub.add_parser('check-stats', help='weekly local-check statistics: blocks / warnings / repairs per rule')
     pz.add_argument('--config', required=True)
     pz.add_argument('--weeks', type=int, default=0, help='the last N weeks (default: this week)')
+    ps = sub.add_parser('stats', help='daily job statistics: claimed / accepted / refused (codes), scenario path, times')
+    ps.add_argument('--config', required=True)
+    ps.add_argument('--day', nargs='?', const='today', default='today', help='YYYY-MM-DD (default: today, local time)')
+    ps.add_argument('--telegram', action='store_true', help='also send the short evening text to Telegram')
     pv = sub.add_parser('wake', help='sleep + wake mode: the Windows wake task at config wake.times, power settings')
     pv.add_argument('action', choices=('install', 'enable', 'disable', 'remove', 'status', 'power'))
     pv.add_argument('--config', required=True)
@@ -843,7 +870,7 @@ def main(argv=None):
             'step-secret': cmd_step_secret, 'telegram-chat': cmd_telegram_chat,
             'telegram-test': cmd_telegram_test, 'install': cmd_install, 'watchdog': cmd_watchdog,
             'schedule': cmd_schedule, 'check-stats': cmd_check_stats, 'wake': cmd_wake, 'session': cmd_session,
-            'reboot-weekly': cmd_reboot_weekly, 'boot-report': cmd_boot_report, 'serve-stop': cmd_serve_stop}[a.cmd](a) or 0
+            'reboot-weekly': cmd_reboot_weekly, 'boot-report': cmd_boot_report, 'serve-stop': cmd_serve_stop, 'stats': cmd_stats}[a.cmd](a) or 0
 
 
 if __name__ == '__main__':
