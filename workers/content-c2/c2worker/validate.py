@@ -300,10 +300,11 @@ def check_kev_binding(snap):
     """Worker-local guard (not a contract rule): a CISA KEV record is used only for the job's target CVE. Each source
     with role cisa_kev must name exactly the target CVE (cveID / cve_metadata / CVE IDs in its fragments) and no other;
     otherwise the job is refused with KEV_CVE_MISMATCH and nothing is generated."""
-    target = snap['scope']['target']['cve'].upper()
+    target = snap['scope']['target']['cve']
     for src in snap['sources']:
         if src['role'] == 'cisa_kev':
-            need(kev_cves(src) == {target}, 'KEV_CVE_MISMATCH')
+            # .9: a non-CVE topic (target cve null) has no KEV record of its own
+            need(target is not None and kev_cves(src) == {target.upper()}, 'KEV_CVE_MISMATCH')
 
 
 def validate_job_22(job, schemas, scanner, contexts):

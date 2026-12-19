@@ -156,7 +156,32 @@ def _contains(outer, inner):
     return re.search(r'(?<!\w)' + re.escape(_fold(inner)) + r'(?!\w)', _fold(outer)) is not None
 
 
+def assessment(snap):
+    """'automatic' / 'manual' / None for the frozen snapshot, for the owner's messages and statistics only.
+    Contract .9 (c2-auto-import/1): the wire is unchanged and carries no assessment_mode; the VPS scopes the evidence
+    of an automatically assessed job with fragment verification source_reported, of an owner-reviewed plan with
+    human_reviewed (VPS bb8d49ab scope.php). So: any human_reviewed fragment outside CyberDat context = manual; only
+    source_reported (no human_reviewed) = automatic (auto-assessed); otherwise unknown. Never used for any decision."""
+    seen = set()
+    for src in (snap or {}).get('sources') or []:
+        if src.get('role') == 'cyberdat_context':
+            continue
+        for fr in src.get('fragments') or []:
+            seen.add(fr.get('verification'))
+    if 'human_reviewed' in seen:
+        return 'manual'
+    if 'source_reported' in seen:
+        return 'automatic'
+    return None
+
+
 def job_facts(job):
+    facts = _job_facts(job)
+    facts['assessment'] = assessment((job.get('input') or {}).get('evidence_snapshot'))
+    return facts
+
+
+def _job_facts(job):
     """The job's MAIN CVE and its vendor and product, for the message only. v2.1 jobs: brief.target (and the format and
     the number of reference links whose text was not retrieved). Older jobs without a target: display aliases from
     the frozen ledger as follows.
@@ -169,7 +194,7 @@ def job_facts(job):
     target = (inp.get('brief') or {}).get('target')
     if target:
         # C2 v2.1: the reviewed target (brief.target == snapshot.scope.target) is the subject of the job
-        return {'cve': [clean(target['cve'], 60)], 'vendor': [clean(target['vendor'], 60)] if target.get('vendor') else [],
+        return {'cve': [clean(target['cve'], 60)] if target.get('cve') else [], 'vendor': [clean(target['vendor'], 60)] if target.get('vendor') else [],
                 'product': [clean(target['product'], 60)], 'format': inp['brief'].get('allowed_format'),
                 'link_only': sum(1 for r in snap.get('reference_links') or [] if r.get('retrieval') != 'received')}
     ledger = snap['fact_ledger']
@@ -227,7 +252,8 @@ def draft_message(job_id, version, title, facts, model, duration_ms, url, illust
         'CVE: %s · Вендор: %s · Продукт: %s' % (j(facts['cve']), j(facts['vendor']), j(facts['product']))]
         + (['Формат: %s' % fmt] if fmt else [])
         + (['Ссылки без текста (не прочитаны): %d' % links] if links else []) + [
-        'Проверка фактов: PASS',
+        'Проверка фактов: PASS']
+        + (['Оценка темы: автоматическая (auto-assessed, c2-auto-import/1)'] if facts.get('assessment') == 'automatic' else []) + [
         'Модель: %s · генерация %.0f с' % (clean(model or '—', 40), (duration_ms or 0) / 1000),
         'Задание #%s · версия %s' % (job_id, version if version is not None else '—')]
         + ([illustrations_line(illustrations)] if illustrations else []) + [

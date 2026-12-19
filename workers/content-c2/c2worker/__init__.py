@@ -27,7 +27,7 @@ PROMPT_TEMPLATE_REVISION = 'c2-prompts/2'
 CONTRACT_COMMIT = '3363b7a5d34d79a0183a57846478bafe4429897f'
 
 # Wire profiles. 2.3 / document 4 is the default; 2.4 / document 5 (contract release c2-story-20261215.6, contract
-# commit c50c5078, validator c2-story-validation-20261218.8, news_story) is selected with the config key protocol = "2.4". One profile per worker process.
+# commit f1b5743d, validator c2-story-validation-20261219.9, news_story) is selected with the config key protocol = "2.4". One profile per worker process.
 WIRE = {'2.3': {'protocol': '2.3', 'facts_policy': 'c2-facts/7', 'document_revision': '4'},
         '2.4': {'protocol': '2.4', 'facts_policy': 'c2-facts/12', 'document_revision': '5'}}
 STORY_RELEASE_ID = 'c2-story-20261215.6'

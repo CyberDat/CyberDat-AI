@@ -585,7 +585,7 @@ class NotifyMainCve(unittest.TestCase):
         inp = digest_input(1)
         self.assertEqual(telegram.job_facts({'input': inp}),
                          {'cve': ['CVE-2099-55502'], 'vendor': ['Acmeflow Systems'], 'product': ['Acmeflow Gateway'],
-                          'format': 'news_brief', 'link_only': 0})
+                          'format': 'news_brief', 'link_only': 0, 'assessment': 'manual'})
         env = Env()   # the full step flow runs on the protocol 2.2 job: its message names brief.target only
         tg = FakeTelegram()
         s = Steps(env)
@@ -610,7 +610,8 @@ class NotifyMainCve(unittest.TestCase):
         inp = digest_input(1, subject='VectorGate advisory')
         inp['brief']['target'] = None      # a job without a v2.1 target (older contract): ledger fallback
         self.assertEqual(telegram.job_facts({'input': inp}),
-                         {'cve': ['CVE-2026-12345'], 'vendor': ['Northstar Labs'], 'product': ['VectorGate']})
+                         {'cve': ['CVE-2026-12345'], 'vendor': ['Northstar Labs'], 'product': ['VectorGate'],
+                      'assessment': 'manual'})
 
 
 if __name__ == '__main__':

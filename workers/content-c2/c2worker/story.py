@@ -643,7 +643,8 @@ def identifier_location(plan, fid, attrs):
     for i, loc in enumerate(item['locations']):
         src = plan.by_id[loc['source_id']]
         if loc['pointer'].endswith('/vendor_bulletin/advisory_id'):
-            ids = {f['id'] for f in src['fragments'] if re.search(r'(?<![\w-])' + re.escape(cve) + r'(?![\w-])', f['text'], re.I)}
+            # .9: a non-CVE topic (target cve null) cannot prove the bulletin id
+            ids = {f['id'] for f in src['fragments'] if cve is not None and re.search(r'(?<![\w-])' + re.escape(cve) + r'(?![\w-])', f['text'], re.I)}
         else:
             ids = {src['fragments'][int(loc['pointer'].split('/')[4])]['id']}
         if any(a['source_id'] == src['id'] and ids & set(a['fragment_ids']) for a in attrs):

@@ -1,6 +1,7 @@
 """The story release c2-story-20261215.6 as the worker uses it: the normative data files and predicates of
-schemas/content-agent-c2/v2.4 (contract @ c50c5078, byte-identical to the VPS 483dfa9e bundle; document validator
-c2-story-validation-20261218.8 = validation-rules.json, with the optional factual document.cover_line), including the derivation
+schemas/content-agent-c2/v2.4 (contract @ f1b5743d, byte-identical to the VPS bb8d49ab bundle; document validator
+c2-story-validation-20261219.9 = validation-rules.json, with the optional factual document.cover_line; .9: target cve may be
+null for a non-CVE topic), including the derivation
 tables (derivation-policy.json) and their offline oracle derivation_reference.py.
 
 The predicates (prose kinds, scenario composer, warnings, citation support filter, admission, provenance and the full
@@ -19,8 +20,8 @@ DOCUMENT = '5'
 DOCUMENT_SCHEMA = 'cyberdat-content-document/5'
 FACTS_POLICY = 'c2-facts/12'
 FORMAT = 'news_story'
-CONTRACT_COMMIT = 'c50c5078e95a6ca215126397dd5af5ccd4516000'
-VALIDATION_RELEASE = 'c2-story-validation-20261218.8'   # validation-rules.json; the snapshot format stays RELEASE
+CONTRACT_COMMIT = 'f1b5743d1a00a93106bd7d4865b721a897ee6634'
+VALIDATION_RELEASE = 'c2-story-validation-20261219.9'   # validation-rules.json; the snapshot format stays RELEASE
 
 
 def contract_dir():

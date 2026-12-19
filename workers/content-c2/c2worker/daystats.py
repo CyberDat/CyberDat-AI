@@ -86,7 +86,8 @@ def event(name, status, out, extra=None):
     if name == 'claim':
         if out.get('status') != 'claimed':
             return None
-        return {'ev': 'claim', 'job': job, 'attempt': attempt, 'precheck': out.get('precheck')}
+        return {'ev': 'claim', 'job': job, 'attempt': attempt, 'precheck': out.get('precheck'),
+                'assessment': out.get('assessment')}
     if name == 'generate':
         if out.get('status') == 'not_run':
             return None
@@ -176,9 +177,11 @@ def _mmss(ms):
 def summary(rows, day, localtime=time.localtime):
     att = attempts(rows, day, localtime)
     s = {'day': day, 'claimed': len(att), 'outcomes': {}, 'refusals': [], 'scenario': {}, 'backup': [],
-         'generation_ms': [], 'total_s': [], 'repairs': 0, 'jobs': []}
+         'generation_ms': [], 'total_s': [], 'repairs': 0, 'jobs': [], 'auto': 0}
     for (job, attempt), a in sorted(att.items(), key=lambda kv: kv[1]['claim']['at']):
         o = outcome(a)
+        auto = a['claim'].get('assessment') == 'automatic'
+        s['auto'] += auto
         s['outcomes'][o] = s['outcomes'].get(o, 0) + 1
         g, v, d = a.get('generate') or {}, a.get('verify') or {}, a.get('done') or {}
         if g.get('scenario_path'):
@@ -201,7 +204,7 @@ def summary(rows, day, localtime=time.localtime):
         s['jobs'].append({'job': job, 'attempt': attempt, 'outcome': o, 'code': code,
                           'claimed': time.strftime('%H:%M', localtime(a['claim']['at'])),
                           'generation': _mmss(g.get('ms')) if g.get('ms') else None,
-                          'model': g.get('model'), 'scenario': g.get('scenario_path')})
+                          'model': g.get('model'), 'scenario': g.get('scenario_path'), 'auto': auto})
     return s
 
 
@@ -223,6 +226,8 @@ def report(s):
     other = ['%s: %d' % (OUTCOME_RU[k], n) for k, n in sorted(o.items()) if k not in ('accepted', 'refused')]
     if other:
         lines.append('прочее: ' + '; '.join(other))
+    if s.get('auto'):
+        lines.append('автоматически оценённых тем (auto-assessed): %d из %d' % (s['auto'], s['claimed']))
     for r in s['refusals']:
         lines.append('  отклонено #%s a%s: %s%s%s%s' % (
             r['job'], r['attempt'], r['code'] or '?', ' (VPS %s)' % r['server_code'] if r['server_code'] else '',
@@ -238,7 +243,7 @@ def report(s):
         lines.append('  #%s a%s %s %s%s%s%s' % (
             j['job'], j['attempt'], j['claimed'], OUTCOME_RU[j['outcome']], ' ' + j['code'] if j['code'] else '',
             ', генерация ' + j['generation'] if j['generation'] else '',
-            ', ' + j['model'] if j['model'] else ''))
+            ', ' + j['model'] if j['model'] else '') + (' [auto-assessed]' if j.get('auto') else ''))
     return '\n'.join(lines)
 
 
@@ -250,6 +255,8 @@ def telegram_text(s):
     other = ['%s %d' % (OUTCOME_RU[k], n) for k, n in sorted(o.items()) if k not in ('accepted', 'refused')]
     if other:
         lines.append(', '.join(other))
+    if s.get('auto'):
+        lines.append('авто-оценка (auto-assessed): %d из %d' % (s['auto'], s['claimed']))
     codes = {}
     for r in s['refusals']:
         codes[r['code'] or '?'] = codes.get(r['code'] or '?', 0) + 1

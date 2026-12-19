@@ -140,7 +140,7 @@ def identifiers(s, contract):
                     or path.rstrip('/').rsplit('/', 1)[-1].upper() != value or not re.fullmatch('(?:%s)' % pattern, value) \
                     or value == 'USER 1':
                 continue
-            if not any(re.search(r'(?<![\w-])' + re.escape(cve) + r'(?![\w-])', f['text'], re.I) for f in src['fragments']):
+            if cve is None or not any(re.search(r'(?<![\w-])' + re.escape(cve) + r'(?![\w-])', f['text'], re.I) for f in src['fragments']):
                 continue
             entry(value)['locations'].append({'source_id': src['id'], 'pointer': '/sources/%d/vendor_bulletin/advisory_id' % i,
                                               'start': 0, 'end': len(value)})
@@ -178,7 +178,7 @@ def support(s, contract, approved_terms=()):
             if not t.strip().startswith('{') and re.search(r'vulnerab|impact|allow|execut|bypass|expos|take.over|scripting|spoof|privileg', t, re.I):
                 impact.append(t)
             origin = {'source_id': src['id'], 'fragment_ids': [fr['id']]}
-            if cve in t.upper():
+            if cve is not None and cve in t.upper():
                 origins['cve'].append(origin)
             if src['role'] == 'cisa_kev' and re.search('dateAdded', fr.get('locator') or '', re.I):
                 m = re.search(r'\b[0-9]{4}-[0-9]{2}-[0-9]{2}\b', t)

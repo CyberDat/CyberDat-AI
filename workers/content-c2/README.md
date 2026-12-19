@@ -480,6 +480,14 @@ default until the owner switches.
     vectors" passed the field checks but failed the contract's `field_evidence` rule (the `already ... attack`
     pattern needs the exploitation claim). The worker now runs that rule per field (`EXPLOITATION_WORDING`): repair
     first, then only that sentence is dropped locally; the vendor's own "exploited in the wild" sentence stays.
+* Release c2-story-validation-20261219.9 (contract f1b5743d, VPS bb8d49ab; automatic assessment c2-auto-import/1 is
+  server-only, the wire is unchanged):
+  * `scope.target.cve` may be null for a non-CVE topic. The worker then binds no vendor bulletin id, collects no CVE
+    origins (as the VPS story-input.php); the worker-local KEV guard refuses a CISA KEV source (`KEV_CVE_MISMATCH`).
+  * Auto-assessed marker for the owner only: the VPS scopes an automatic job's evidence as `source_reported`, a manual
+    plan's as `human_reviewed`. A job with no `human_reviewed` fragment outside CyberDat context gets the line
+    "Оценка темы: автоматическая" in the draft-ready Telegram message, `assessment` in the claim answer and an
+    auto-assessed count in `stats --day` and the evening summary. Never used for any decision.
 * `"wake_status": true` (default false) adds `wake: {enabled}` to every `/status` (WAKE-WATCH c2-wake/1, 2.3 and 2.4)
   from the state of the task "CyberDat C2 wake", and `c2worker wake enable|disable` then sends one `/status` through
   `serve`. Switch it on only with a VPS that has release .2 (0ae0f88d or later): an older VPS refuses the field.

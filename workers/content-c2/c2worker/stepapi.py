@@ -420,7 +420,8 @@ class StepRunner:
                     attempt_deadline=rec['job']['lease']['attempt_deadline'],
                     models=[m['name'] for m in inp['generation']['allowed_models']],
                     sources=len(snap['sources']), ledger_facts=len(snap['fact_ledger']),
-                    precheck=rec.get('verify', {}).get('code') or 'OK')
+                    precheck=rec.get('verify', {}).get('code') or 'OK',
+                    assessment=(rec.get('facts') or {}).get('assessment'))
 
     def step_generate(self, body):
         jid = body.get('job_id')
