@@ -46,7 +46,8 @@ from .story_input import cvss_from_vector
 from .validate import BACKUP, FALLBACK_FOR, PRIMARY
 
 REVISION = 'c2-prompts/3'           # result.schema const (release .4 keeps it)
-TEXT_REVISION = 3                      # local: release .4 (scenario call, identifiers, product in both hooks)
+TEXT_REVISION = 4                      # local: release .8 (factual cover_line); .4: scenario call, identifiers, product in both hooks
+COVER_LINE_ASK = 54                    # characters the model is asked for: 60 minus the source marker " [n]" and a margin
 # release .4: plan -> draft -> scenario -> verify; the scenario call is the optional fourth base call of the contract
 BASE_STAGES = ('plan', 'draft', 'scenario', 'verify')
 MAX_REPAIRS = 2
@@ -484,6 +485,9 @@ class StoryPlan:
     def slots(self):
         """[(field, kind, unit key or None)] in document order (the outline the draft fills)."""
         out = [('/hook', 'fact', self.hook_unit)]
+        if self.hook_unit is not None:
+            # release .8: the factual cover line (at most 60 code points) retells the hook's source sentence
+            out.append(('/cover_line', 'fact', self.hook_unit))
         for i in range(self.explainers['what_it_is']):
             out.append(('/what_it_is/%d/text' % i, 'explainer', None))
         n = 0
@@ -526,6 +530,7 @@ def build_document(plan, texts, scenario, cover):
         return plan.numbers[sid]
     sections = {s: [] for s in c.sections if s != 'what_this_means'}
     hook = None
+    cover_text = None
     for field, kind, key in plan.slots():
         if kind == 'scenario':
             continue
@@ -557,6 +562,9 @@ def build_document(plan, texts, scenario, cover):
         if field == '/hook':
             hook = text
             continue
+        if field == '/cover_line':
+            cover_text = text
+            continue
         sec = field.split('/')[1]
         sections[sec].append({'kind': kind, 'text': text})
     doc['hook'] = hook or ''
@@ -570,6 +578,8 @@ def build_document(plan, texts, scenario, cover):
                       for sid, n in sorted(plan.numbers.items(), key=lambda x: x[1])]
     doc['attributions'] = attributions
     doc['cover'] = cover
+    if cover_text is not None:
+        doc['cover_line'] = cover_text
     doc['fact_bindings'] = fact_bindings(plan, doc)
     plan.doc = doc                                     # the last assembled document (editorial sentence lookups)
     return doc
@@ -577,6 +587,8 @@ def build_document(plan, texts, scenario, cover):
 
 def prose_fields(doc, sections):
     out = [('/hook', 'fact', doc['hook'])]
+    if 'cover_line' in doc:
+        out.append(('/cover_line', 'fact', doc['cover_line']))
     for sec in sections:
         if sec == 'what_this_means':
             out.append(('/what_this_means/text', 'scenario', doc['what_this_means']['text']))
@@ -750,7 +762,8 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
     quote_field = None                                  # the one field allowed its short quotation
     fixed = plan.fixed_texts()
     for field, kind, text in prose_fields(doc, c.sections):
-        total += len(c.words(text))
+        if field != '/cover_line':
+            total += len(c.words(text))                 # release .8: the cover line is not article length
         if kind == 'scenario':
             s = doc['what_this_means']
             if scenario_path == 'template_fallback':
@@ -769,6 +782,11 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
                     if style:
                         out.append((field, style[0][0]))
             continue
+        if field == '/cover_line':
+            code = cover_line_code(plan, text)
+            if code:
+                out.append((field, code))
+                continue
         idents = []
         if kind == 'fact':
             idents, plain = identifier_spans(plan, text)
@@ -804,7 +822,7 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
             elif explainer_product_name(plan, text):
                 out.append((field, 'STYLE_PRODUCT_NAME'))
             continue
-        if field == '/hook' and '{{affected_table}}' in text:
+        if field in ('/hook', '/cover_line') and '{{affected_table}}' in text:
             out.append((field, 'FIELD_TEXT_INVALID'))
             continue
         if '{{affected_table}}' in text and not field.startswith('/what_to_do/') and \
@@ -826,6 +844,12 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
                 break
         if bad:
             out.append((field, bad))
+            continue
+        # the contract's field evidence rule (validate_document): words that read as a claim of attacks ("already
+        # protected from known attack vectors", "exploited in the wild") need the exploitation claim or the vendor's
+        # own statement; offline run .8 (Drupal): a retold vendor sentence failed only the full-document check
+        if c.ref.field_evidence(text, attrs, [int(n) for n in re.findall(r'\[([1-9][0-9]?)\]', text)], sources) != 'PASS':
+            out.append((field, 'EXPLOITATION_WORDING'))
             continue
         if field.startswith('/unknowns/') and not re.search(r'^(?:the )?sources do not say\b', text, re.I):
             out.append((field, 'STYLE_UNKNOWN_WORLD_ASSERTION'))
@@ -863,7 +887,7 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
             out.append((field, 'DANGLING_REFERENCE'))
         elif field.startswith('/what_to_do/') and vague_action(plan, field, text):
             out.append((field, 'STYLE_VAGUE_ACTION'))
-        elif field != '/hook' and not field.startswith('/unknowns/') and copied_sentences(plan, field, text, quote_used=quote_field not in (None, field)):
+        elif field not in ('/hook', '/cover_line') and not field.startswith('/unknowns/') and copied_sentences(plan, field, text, quote_used=quote_field not in (None, field)):
             out.append((field, 'SOURCE_COPIED'))
         elif filler_sentences(text):
             out.append((field, 'STYLE_FILLER'))
@@ -926,6 +950,25 @@ def hook_names_product(plan, text):
     # hook and in the cover hook
     names = [plan.product] + list(plan.c.policy.get('product_aliases', {}).get(plan.product, []))
     return any(re.search(r'(?<!\w)' + re.escape(n) + r'(?!\w)', text, re.I) for n in names)
+
+
+def rendered_line(plan, text):
+    """The visible line as the contract renders it: citation markers removed, fact placeholders resolved."""
+    out = MARKER.sub('', text or '')
+    return PLACEHOLDER.sub(lambda m: ' · '.join(plan.facts[m[1]]) if isinstance(plan.facts.get(m[1]), list)
+                           else (plan.facts.get(m[1]) or ''), out).strip()
+
+
+def cover_line_code(plan, text):
+    """Release .8 shape of document.cover_line, before the factual checks it shares with the hook: None, or
+    COVER_LINE_LENGTH (over the contract's 60 code points with its markers, or rendered) / COVER_LINE_TEXT (blank, a
+    line break, an ellipsis or an HTML delimiter). The worker never cuts the line: the model rewrites it (repair)."""
+    limit = plan.c.ref.V['cover_line']['max_length']
+    if not re.sub(r'[ \t\r\n\v\f]+', '', MARKER.sub('', text or '')) or re.search(r'[\r\n<>]|\u2026|\.{3}', text or ''):
+        return 'COVER_LINE_TEXT'
+    if len(text) > limit or not 0 < len(rendered_line(plan, text)) <= limit:
+        return 'COVER_LINE_LENGTH'
+    return None
 
 
 VERSION_TOKEN = re.compile(r'\b\d+(?:\.\d+|\.x)+\b')
@@ -1397,7 +1440,7 @@ def table_last(text):
 EDITORIAL = {'UNSUPPORTED_TECHNICAL_DETAIL', 'STYLE_FILLER', 'STYLE_PRODUCT_NAME', 'TABLE_OUTSIDE_ACTIONS',
              'SOURCE_COPIED', 'DANGLING_REFERENCE', 'UNKNOWN_RESTATES_FACT', 'SCENARIO_PATCH_SENTENCE',
              'SCENARIO_MELODRAMA', 'SCENARIO_BARE_EXPLOITED', 'STYLE_HOOK_PRODUCT', 'VERSION_OMITTED',
-             'SCENARIO_STOCK_OPENING', 'STYLE_REPEATED_EXPLANATION', 'STYLE_VAGUE_ACTION'}
+             'SCENARIO_STOCK_OPENING', 'STYLE_REPEATED_EXPLANATION', 'STYLE_VAGUE_ACTION', 'EXPLOITATION_WORDING'}
 
 
 def editorial_sentences(plan, field, kind, text, code):
@@ -1420,6 +1463,12 @@ def editorial_sentences(plan, field, kind, text, code):
         return dangling_references(text)
     if code == 'VERSION_OMITTED':
         return version_omitted(plan, field, text)
+    if code == 'EXPLOITATION_WORDING':
+        # first the "already / actively ... attack" sentences (never allowed without the exploitation claim); the vendor's
+        # own "exploited in the wild" statement only when there are none
+        v = plan.c.ref.V
+        sents = split_sentences(MARKER.sub('', text))
+        return [x for x in sents if re.search(v['exploitation'], x, re.I)] or [x for x in sents if re.search(v['wild'], x, re.I)]
     if code.startswith('SCENARIO_') and kind == 'scenario':
         return [s for c2, s in scenario_style(plan, text) if c2 == code]
     return []
@@ -1605,6 +1654,10 @@ def _budget(plan):
     per = plan.explainer_ask('/what_it_is/0/text')
     return {'hook': 'a headline of at most 80 characters (6-12 words): the product and the core of the news in your own '
                     'order, never the source sentence copied, no placeholder',
+            'cover_line': 'a cover line of at most %d characters including spaces (count them; 5-9 words): the core of '
+                          'the news in plain words, e.g. for another story "Exposed installer lets attackers take over '
+                          'sites"; the product name is optional; one line, a complete phrase, never cut off, no '
+                          'ellipsis, no placeholder' % COVER_LINE_ASK,
             'fact': 'retell every one of its source_sentences (one sentence of yours for each), nothing added',
             'explainer': 'at least %d words (count them), every sentence concrete, no filler' % per, 'scenario': '90-130 words',
             'mechanism': 'about %d words (count them): how the attack works as the sources tell it, step by step, in '
@@ -1674,15 +1727,15 @@ def draft_messages(plan, planned):
         if k == 'scenario' or f in fixed:
             continue
         two = plan.explainers.get('how_attack_works') == 2
-        size = b['hook'] if f == '/hook' else (
+        size = b['hook'] if f == '/hook' else b['cover_line'] if f == '/cover_line' else (
             ((b['normal'] if two else b['mechanism']) if f == '/how_attack_works/0/text' else b['steps'])
             if k == 'explainer' and f.startswith('/how_attack_works/') else b[k])
         item = {'field': f, 'kind': k, 'length': size, 'intent': intents.get(f, '')}
         if u:
             item.update(_unit_view(plan, u))
-            if f == '/hook' and plan.hook_sentence:
+            if f in ('/hook', '/cover_line') and plan.hook_sentence:
                 item['source_sentences'] = [plan.hook_sentence]
-                item['how'] = 'at least half of the hook\'s words come from this one sentence'
+                item['how'] = 'at least half of the %s\'s words come from this one sentence' % ('hook' if f == '/hook' else 'line')
         if k == 'explainer' and f.startswith('/how_attack_works/') and not (two and f == '/how_attack_works/0/text'):
             facts = mechanism_facts(plan)
             if facts:
@@ -1784,6 +1837,15 @@ HINTS = {
     'ATTRIBUTION_ROLE': 'claims something this source cannot support: stay with what the source unit says.',
     'FIELD_TEXT_INVALID': 'contains markup or a table placeholder where it is not allowed.',
     'STYLE_HEADLINE': 'the hook must be 1-100 characters.',
+    'COVER_LINE_LENGTH': 'the cover line is too long: rewrite it as a shorter complete phrase of at most %d characters '
+                         'including spaces (5-8 words) that keeps the core of the news; do not cut it off, do not end '
+                         'with an ellipsis.' % COVER_LINE_ASK,
+    'EXPLOITATION_WORDING': 'a sentence reads as a claim that attackers are attacking or exploiting it ("already ... '
+                            'attack", "actively exploited", "exploited in the wild"), which this source unit cannot '
+                            'support: rewrite it without "already" / "actively" near attack or exploit words (e.g. "sites '
+                            'that use the recommended mitigations are protected from the known attack vectors") or '
+                            'remove it.',
+    'COVER_LINE_TEXT': 'the cover line must be one line of plain words: no line break, no ellipsis, no < or >.',
     'UNSUPPORTED_FACT_FORMAT': 'contains a word with mixed capitals or symbols: use plain words.',
     'STYLE_HOOK_PRODUCT': 'the hook must name the product and say what can happen (e.g. "Drupal sites can be taken over '
                           'through an exposed installer"), using words of its source sentences.',
@@ -1954,9 +2016,11 @@ def fix_messages(plan, texts, findings, stage, doc=None, scenario_locked=False):
         item = {'field': field, 'kind': k, 'problem': _hint(code) + (' Exactly: ' + extra if extra else ''), 'current_text': texts.get(field, '')}
         if u:
             item.update(_unit_view(plan, u))
-            if field == '/hook' and plan.hook_sentence:
+            if field in ('/hook', '/cover_line') and plan.hook_sentence:
                 item['source_sentences'] = [plan.hook_sentence]
-                item['how'] = 'at least half of the hook\'s words come from this one sentence'
+                item['how'] = 'at least half of the %s\'s words come from this one sentence' % ('hook' if field == '/hook' else 'line')
+            if field == '/cover_line':
+                item['length'] = _budget(plan)['cover_line']
         items.append(item)
     if length:
         for f, (k, _u) in slots.items():
@@ -2257,7 +2321,7 @@ def trim(plan, doc, field, kind, text, code=None):
         new = ' '.join(keep)
         return new if 2 <= len(keep) < len(sents) and explainer_ok(plan, new) else None
     attrs = [a for a in doc['attributions'] if a['field'] == field]
-    if field == '/hook' or not attrs:
+    if field in ('/hook', '/cover_line') or not attrs:
         return None
     if code == 'VERSION_OMITTED':
         bad = set(version_omitted(plan, field, text))
@@ -2293,7 +2357,7 @@ TRIMMABLE = {'explainer': {'EXPLAINER_FACT', 'FACT_NOT_IN_EVIDENCE', 'UNKNOWN_NA
                            'STYLE_HYPOTHETICAL', 'UNSUPPORTED_FACT_FORMAT', 'UNSUPPORTED_TECHNICAL_DETAIL', 'STYLE_FILLER',
                            'STYLE_PRODUCT_NAME', 'STYLE_REPEATED_EXPLANATION'},
              'fact': {'CITATION_UNSUPPORTED', 'VERSION_OMITTED', 'TABLE_OUTSIDE_ACTIONS', 'DANGLING_REFERENCE', 'STYLE_FILLER',
-                      'SOURCE_COPIED'} | set(ATOM_CODES),
+                      'SOURCE_COPIED', 'EXPLOITATION_WORDING'} | set(ATOM_CODES),
              'scenario': {'SCENARIO_PATCH_SENTENCE', 'SCENARIO_MELODRAMA', 'SCENARIO_BARE_EXPLOITED', 'SCENARIO_STOCK_OPENING'}}
 SCENARIO_FIELD = '/what_this_means/text'
 ADVISORY = {'STYLE_GUIDE_TITLE'}                  # sent to repair, never blocking
@@ -2537,7 +2601,8 @@ class StoryPipeline:
         findings = [x for x in findings if x[1] not in ADVISORY]
         set_phase('submitting')
         trace = {'path': state['scenario_path'], 'repair_failures': scenario_failures[:MAX_REPAIRS]}
-        diagnostics['words'] = sum(len(self.c.words(t)) for _f, _k, t in prose_fields(doc, self.c.sections))
+        diagnostics['words'] = sum(len(self.c.words(t)) for f, _k, t in prose_fields(doc, self.c.sections) if f != '/cover_line')
+        diagnostics['cover_line'] = rendered_line(plan, doc.get('cover_line', ''))
         diagnostics['model_scenario'] = state.get('model_scenario')
         diagnostics['scenario_source'] = state.get('scenario_source')
         diagnostics['scenario'] = trace

@@ -430,6 +430,20 @@ default until the owner switches.
     that calls the product by a frozen name readers do not use, e.g. "Core" for Drupal core: the contract lets
     explainers name only `story_support.product`, so they describe it in plain words), `TABLE_OUTSIDE_ACTIONS` (the
     version table only in what_to_do; its sentence goes last in the paragraph, with no full stop after it).
+* Release c2-story-validation-20261218.8 (contract c50c5078, VPS 483dfa9e): the worker writes `document.cover_line`,
+  the short line the VPS compositor puts on the cover, e.g. "Exposed installer lets attackers take over sites".
+  * It is a fact field like the hook: it retells the hook's source sentence (half of its words from that sentence),
+    carries its own source marker, attribution and fact bindings at `/cover_line`, and passes every hook check
+    (prose, atoms, citation, `{{affected_table}}` forbidden). The product name is optional.
+  * At most 60 code points with the marker and after rendering, one line, no ellipsis, no `<` / `>`. The model is
+    asked for at most 54 characters (`COVER_LINE_ASK`). A longer or broken line is `COVER_LINE_LENGTH` /
+    `COVER_LINE_TEXT` and goes to repair; the worker never cuts it, and a line still too long after the repairs
+    fails the job like any other field.
+  * It does not count towards the article length. `diagnostics.cover_line` shows the visible line.
+  * Found in the offline run: a description paragraph that retells "... are already protected from known attack
+    vectors" passed the field checks but failed the contract's `field_evidence` rule (the `already ... attack`
+    pattern needs the exploitation claim). The worker now runs that rule per field (`EXPLOITATION_WORDING`): repair
+    first, then only that sentence is dropped locally; the vendor's own "exploited in the wild" sentence stays.
 * `"wake_status": true` (default false) adds `wake: {enabled}` to every `/status` (WAKE-WATCH c2-wake/1, 2.3 and 2.4)
   from the state of the task "CyberDat C2 wake", and `c2worker wake enable|disable` then sends one `/status` through
   `serve`. Switch it on only with a VPS that has release .2 (0ae0f88d or later): an older VPS refuses the field.

@@ -92,8 +92,8 @@ class ContractImport(unittest.TestCase):
         self.assertEqual(C.versions['release'], 'c2-story-20261215.6')
         self.assertEqual((C.versions['protocol'], C.versions['document'], C.versions['facts_policy']), ('2.4', '5', 'c2-facts/12'))
         self.assertEqual(S24.revision, '2.4')                   # pinned: Schemas() verifies every v2.4 file hash
-        self.assertEqual(json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())['contract_commit'][:8], '565e306b')
-        self.assertEqual(C.validation_release, 'c2-story-validation-20261216.7')   # release .7 validator, same snapshot format
+        self.assertEqual(json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())['contract_commit'][:8], 'c50c5078')
+        self.assertEqual(C.validation_release, 'c2-story-validation-20261218.8')   # release .8 validator (cover_line), same snapshot format
 
     def test_example_cycle_is_a_valid_job(self):
         self.assertTrue(S24.is_valid('job.schema.json', EXAMPLE_JOB))
@@ -1016,9 +1016,17 @@ class Release6(unittest.TestCase):
             return str(e)
 
     def test_the_replay_still_produces_the_released_document(self):
+        # release .8 adds only document.cover_line with its own attribution and bindings: the rest is the released
+        # document byte for byte, and the whole document passes the .8 contract validator
         _pipe, _ol, (doc, prov, diag) = run()
-        self.assertEqual(doc, self.W['document'])
+        self.assertEqual(doc['cover_line'], 'Exposed console can give attackers control of hosts [1]')
+        legacy = copy.deepcopy(doc)
+        del legacy['cover_line']
+        legacy['attributions'] = [a for a in legacy['attributions'] if a['field'] != '/cover_line']
+        legacy['fact_bindings'] = [x for x in legacy['fact_bindings'] if x['field'] != '/cover_line']
+        self.assertEqual(legacy, self.W['document'])
         self.assertEqual(diag['warnings_out'] or [], self.W['warnings'])
+        self.assertEqual(self.verdict(dict(self.base, document=doc, provenance=prov)), 'PASS')
 
     def test_location_parity_as_story_parity(self):
         # story_parity.py: every location of every binding passes, one past the end / a missing binding / a short span fail
@@ -1122,6 +1130,100 @@ def pipeline_stages():
         found |= set(re.findall(r"PipelineFailed\('\w+', '(\w+)'", src))
         found |= set(re.findall(r"PipelineFailed\('\w+', '(\w+)' if", src))
     return found
+
+
+class CoverLine8(unittest.TestCase):
+    """Release .8: the worker writes the factual document.cover_line (at most 60 code points with its markers, checked
+    like the hook, product optional, not article length); a line that does not fit goes to repair and is never cut."""
+
+    SHORT = 'Exposed console can give attackers control of hosts'
+    LONG = 'An exposed Xen Orchestra console can give attackers full control of every managed host'
+
+    def calls_with(self, draft_line, fixes=()):
+        calls = copy.deepcopy(REPLAY['calls'])
+        next(c for c in calls if c['stage'] == 'draft')['value']['texts']['/cover_line'] = draft_line
+        rest = [c for c in calls if c['stage'] in ('verify', 'repair')]
+        calls = [c for c in calls if c['stage'] in ('plan', 'draft', 'scenario')]
+        for i, c in enumerate(rest):
+            if i < len(fixes) and fixes[i] is not None:
+                c['value']['fixes']['/cover_line'] = fixes[i]
+        return calls + rest
+
+    def test_the_prompts_ask_for_a_short_factual_line(self):
+        _p, ol, (doc, _prov, diag) = run()
+        draft = next(m for _model, s, m in ol.seen if s == 'draft')[1]['content']
+        self.assertIn('"field": "/cover_line"', draft)
+        self.assertIn('at most %d characters' % sv.COVER_LINE_ASK, draft)
+        self.assertEqual(diag['cover_line'], self.SHORT)
+        self.assertNotIn('Xen Orchestra', doc['cover_line'])          # the product is optional in the cover line
+        self.assertTrue(any(a['field'] == '/cover_line' for a in doc['attributions']))
+
+    def test_too_long_goes_to_repair_and_is_never_cut(self):
+        _p, ol, (doc, _prov, _d) = run(ollama=ReplayOllama(self.calls_with(self.LONG, [self.SHORT])))
+        self.assertEqual(doc['cover_line'], self.SHORT + ' [1]')
+        fix = next(m for _model, s, m in ol.seen if s == 'fix')[1]['content']
+        self.assertIn('the cover line is too long', fix)
+
+    def test_a_line_the_model_never_shortens_fails_the_job(self):
+        with self.assertRaises(PipelineFailed) as e:
+            run(ollama=ReplayOllama(self.calls_with(self.LONG, [self.LONG, self.LONG, self.LONG])))
+        self.assertEqual(e.exception.code, 'LOCAL_FACT_CHECK_FAILED')
+
+    def test_shape_codes_agree_with_the_contract(self):
+        _p, _o, (doc, prov, _d) = run()
+        plan = sv.StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
+        base = CYCLE24['complete']['result']
+        cases = {self.LONG + ' [1]': ('COVER_LINE_LENGTH', 'INVALID_SCHEMA'),
+                 'Exposed console can give attackers control... [1]': ('COVER_LINE_TEXT', 'FIELD_TEXT_INVALID'),
+                 'Exposed console can give attackers control\u2026 [1]': ('COVER_LINE_TEXT', 'FIELD_TEXT_INVALID'),
+                 ' [1]': ('COVER_LINE_TEXT', 'FIELD_TEXT_INVALID'),
+                 self.SHORT + ' [1]': (None, 'PASS')}
+        for line, (mine, theirs) in cases.items():
+            self.assertEqual(sv.cover_line_code(plan, line), mine, line)
+            d = copy.deepcopy(doc)
+            d['cover_line'] = line
+            try:
+                verdict = C.validate_document(dict(copy.deepcopy(base), document=d, provenance=prov), copy.deepcopy(EXAMPLE_JOB['input']))
+            except ValueError as e:
+                verdict = str(e)
+            self.assertEqual(verdict, theirs, line)
+
+    def test_not_counted_in_article_length(self):
+        _p, _o, (doc, _prov, diag) = run()
+        plan = sv.StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
+        n = sum(len(C.words(t)) for f, _k, t in sv.prose_fields(doc, C.sections) if f != '/cover_line')
+        self.assertEqual(diag['words'], n)
+        d = copy.deepcopy(doc)
+        del d['cover_line']
+        self.assertEqual([x for x in sv.check(plan, d) if x[0] == '/'], [x for x in sv.check(plan, doc) if x[0] == '/'])
+
+
+class ExploitationWording(unittest.TestCase):
+    """Offline run .8 (Drupal): a retold vendor sentence "... are already protected from known attack vectors" in a
+    description paragraph passed the worker's field checks but failed the contract's field_evidence rule in the
+    full-document check. The worker now reports it per field (EXPLOITATION_WORDING) so repair and the local trim see it."""
+
+    def test_field_check_agrees_with_the_contract(self):
+        _p, _o, (doc, prov, _d) = run()
+        plan = sv.StoryPlan(copy.deepcopy(EXAMPLE_JOB), C)
+        field = '/what_happened/0/text'
+        d = copy.deepcopy(doc)
+        body = sv.MARKER.sub('', d['what_happened'][0]['text']).rstrip()
+        marks = ' '.join(sv.MARKER.findall(d['what_happened'][0]['text']))
+        d['what_happened'][0]['text'] = body + ' Hosts behind a firewall are already protected from known attack vectors. ' + marks
+        d['fact_bindings'] = sv.fact_bindings(plan, d)
+        self.assertIn((field, 'EXPLOITATION_WORDING'), sv.check(plan, d))
+        with self.assertRaises(ValueError) as e:
+            C.validate_document(dict(copy.deepcopy(CYCLE24['complete']['result']), document=d, provenance=prov), copy.deepcopy(EXAMPLE_JOB['input']))
+        self.assertEqual(str(e.exception), 'CITATION_UNSUPPORTED')
+        plan.doc = d
+        bad = sv.editorial_sentences(plan, field, 'fact', d['what_happened'][0]['text'], 'EXPLOITATION_WORDING')
+        self.assertEqual(bad, ['Hosts behind a firewall are already protected from known attack vectors.'])
+        self.assertEqual(sv.check(plan, doc), [])
+        # the last local step drops only that sentence (offline run .8, Drupal run 2)
+        self.assertIn('EXPLOITATION_WORDING', sv.TRIMMABLE['fact'])
+        new = sv.trim(plan, d, field, 'fact', sv.MARKER.sub('', d['what_happened'][0]['text']).strip(), 'EXPLOITATION_WORDING')
+        self.assertEqual(new, sv.MARKER.sub('', doc['what_happened'][0]['text']).strip())
 
 
 class HeartbeatPhaseOnWire(unittest.TestCase):
