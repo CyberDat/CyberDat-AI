@@ -217,7 +217,8 @@ def render(comfy, scenes, style, document_sha256, prefer='image/webp', on_image=
     deck = montage.ScreenDeck(style, seeds(document_sha256, 0)[0])     # one deck per article: no repeat until all used
     for i, scene in enumerate(scenes):
         seed, up_seed = seeds(document_sha256, i)
-        prompt = realistic.flux_prompt(scene, style) if look == 'realistic' else flux_prompt(scene, style)
+        prompt = (realistic.flux_prompt_tech(scene, style) if scene.get('shot') else realistic.flux_prompt(scene, style)) \
+            if look == 'realistic' else flux_prompt(scene, style)
         t0 = time.monotonic()
         png, caption = comfy.generate(prompt, seed, up_seed)
         im = Image.open(io.BytesIO(png))
@@ -294,8 +295,8 @@ def run(ollama, model, comfy, doc, document_sha256, style='cyber', count=4, pref
     t0 = time.monotonic()
     if look == 'realistic':
         from . import realistic
-        scenes, meta = realistic.ask_scenes(ollama, model, doc, style, count, topic=topic, extra_names=extra_names,
-                                            context_keys=context_keys, recent=recent)
+        scenes, meta = realistic.plan_scenes(ollama, model, doc, style, count, topic=topic, extra_names=extra_names,
+                                             context_keys=context_keys, recent=recent)
     else:
         scenes, meta = ask_scenes(ollama, model, doc, style, count, extra_names=extra_names)
     t['scenes_s'] = round(time.monotonic() - t0, 1)

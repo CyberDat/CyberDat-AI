@@ -158,12 +158,14 @@ class Pipeline(unittest.TestCase):
                 return png_bytes(dark_left(green_scene(seed=seed), 0.6)), 'upsampled caption'
 
         c = GreenComfy(log)
-        variants, t = illustrate.run(Ollama(GOOD), 'm', c, DOC, 'cd' * 32, 'cyber', 4, look='realistic',
+        from test_scenes3 import Ollama as Tech
+        variants, t = illustrate.run(Tech(), 'm', c, DOC, 'cd' * 32, 'cyber', 4, look='realistic',
                                      topic=CVE_TOPIC, policy='c2-illustrations/2')
         self.assertEqual(log, ['comfy.start'] + ['comfy.generate'] * 4 + ['comfy.stop'])
         for v, sent in zip(variants, c.prompts):
             L = v['local']
-            self.assertEqual((L['look'], L['montage'], L['screens'], L['policy']), ('realistic', [], False, 'c2-illustrations/2'))
+            self.assertEqual((L['look'], L['montage'], L['policy']), ('realistic', [], 'c2-illustrations/2'))
+            self.assertEqual(L['screens'], L['setting'].endswith('/workstation'))   # screens stay as drawn: no montage
             self.assertEqual(L['prompt'], sent)                     # verbatim
             self.assertEqual(L['flux_text'], 'upsampled caption')
             self.assertIn('negative space on the left', sent)
@@ -323,7 +325,8 @@ class ThemeMap(unittest.TestCase):
 
     def test_illustrator_keeps_a_local_history(self):
         store = make_store()
-        o = Ollama(GOOD)
+        from test_scenes3 import Ollama as Tech
+        o = Tech()
 
         class Up:
             t = type('T', (), {'image_policy': 'c2-illustrations/2'})()
@@ -331,11 +334,8 @@ class ThemeMap(unittest.TestCase):
         ill.make(41, 1, DOC, 'ab' * 32, topic=CVE_TOPIC)
         h = store.scene_history()
         self.assertEqual(h[-1]['job_id'], 41)
-        self.assertEqual(h[-1]['settings'], [s['setting'] for s in GOOD])
+        self.assertEqual(h[-1]['settings'], ['virtualization/' + sh for sh in realistic.SHOTS])   # realistic-v3-tech
         ill.make(42, 1, DOC, 'cd' * 32, topic=CVE_TOPIC)
-        second = o.calls[-1][1]['content']
-        for st in ('virt_host_room', 'virt_blade_chassis', 'virt_infra_office'):
-            self.assertNotIn('- %s (' % st, second)
         self.assertEqual([x['job_id'] for x in store.scene_history()], [41, 42])
 
 

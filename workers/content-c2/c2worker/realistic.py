@@ -1,4 +1,6 @@
-"""Realistic cover backgrounds, style realistic-v2 (STYLE.md section 9; owner decision 2026-12-12).
+"""Realistic cover backgrounds, style realistic-v2 (STYLE.md section 9; owner decision 2026-12-12); scenes planned by
+realistic-v3-tech (plan_scenes, end of this file; 2026-12-19: real technical shots only, STYLE.md section 1
+palette); the v2 planner below is kept but no longer called by illustrate.run.
 
 The cover is a realistic FLUX photograph used as the BACKGROUND; the VPS draws the product plate on top of it. So:
   * the main subject stands in the right half of the frame and the left ~45 % stays calm dark negative space for the
@@ -346,3 +348,210 @@ def plate_check(im):
     m = {'mean': round(float(left.mean()), 4), 'p95': round(float(np.percentile(left, 95)), 4), 'grad': round(grad, 4)}
     m['score'] = round(max(m['mean'] / PLATE['mean'], m['p95'] / PLATE['p95'], m['grad'] / PLATE['grad']), 3)
     return m['score'] <= 1.0, m
+
+
+# ---------------------------------------------------------------- realistic-v3: real technical scenes (owner, 19.12)
+# Owner, 19.12 (after a first metaphor trial): no symbolic objects or metaphors at all (no doors, windows, helmets,
+# building sites, scaffolding). Every cover shows real technology, like the approved cover of #19 (a server rack, cables,
+# status lights): four different shots of real equipment - a wide shot of the server room, a hardware close-up, an
+# admin / SOC workstation with screens, a network cabinet - in the light of STYLE.md section 1 (teal and magenta with
+# amber accents, haze, crisp focus) and with the dark calm left part for the plate. Gemma names the system type and
+# writes one detailed prompt per shot from the article; the catalogue in theme-map.json (tech_scenes) gives the
+# reference prompts and the fallback scenes.
+PLANNER = 'realistic-v3-tech'
+SHOTS = ('wide', 'closeup', 'workstation', 'cabinet')
+SHOT_TEXT = {'wide': 'a wide shot of the room where the system runs (server room, data center aisle, mail server room)',
+             'closeup': 'a close-up of real hardware (boards, ports, status LEDs, a router, a firewall appliance, drives)',
+             'workstation': 'the empty workstation of an administrator or a SOC analyst: monitors with consoles, logs '
+                            'and dashboards (for a website or CMS: an admin panel and code), the server room behind',
+             'cabinet': 'a network or server cabinet: patch panels, switches, cable bundles, the open cabinet seen '
+                        'from close by'}
+TECH_PARAMETERS = {'num_ctx': 12288, 'temperature': 0.7, 'max_output_tokens': 3000}
+WORDS3 = (45, 130)                      # accepted prompt length (asked: 60 to 100)
+STYLE_TECH = ('Photo-realistic cinematic still from a cybersecurity thriller, shot on 35mm lens, the main hardware in '
+              'crisp sharp focus with clean well-defined shapes, dark moody scene lit by teal and magenta light with '
+              'warm amber accents, thin smoke haze catching volumetric light beams, high contrast, small details '
+              'fading into the haze in the background.')
+COMPOSITION_TECH = ('Main subject on the right side of the frame, calm dark negative space on the left: the left two '
+                    'fifths of the frame are a plain dark wall, deep shadow or soft dark haze with nothing in it.')
+SCREENS_TECH = ('Screens show crisp glyphs, charts, log lines and interface blocks with no readable words, letters or '
+                'numbers.')
+NO_MARKS_TECH = 'No logos, no brand names, no readable text, no numbers, no signage.'
+# symbolic objects the owner ruled out (19.12): a scene with one of them is rewritten
+SYMBOLIC = re.compile(r'\b(doors?|doorways?|(?<!terminal )windows?|helmets?|hard hats?|scaffold(?:ing)?|construction|cranes?|'
+                      r'padlocks?|locks?|keys|key rings?|key cards?|vaults?|safes?|envelopes?|mailboxes|levers?|'
+                      r'(?<!cable )ladders?|gates?|fences?|turnstiles?|bridges?|puzzles?|chains?|masks?|metaphors?)\b', re.I)
+
+ADMIN_UI = re.compile(r'\badmin(?:istration)?[ -](?:panel|console|page|interface|dashboard|area)s?\b', re.I)
+
+EXAMPLE3 = ('A tall server rack seen from close by, rows of slim hypervisor hosts with blinking green and amber '
+            'status lights, dense bundles of black and teal network cables dropping into the cable manager, brushed '
+            'steel rails with small scratches, warm air shimmering behind the fans, a thin haze lit by teal and '
+            'magenta light from the ceiling, the left two fifths of the frame a dark plain wall in deep shadow.')
+
+TECH_SYSTEM = (
+    'You are the photo editor of a cybersecurity news site and write prompts for a photo-realistic image model. The '
+    'images are the BACKGROUND of the cover: the site lays a plate with the product name over the left side, so the '
+    'left two fifths of every frame stay dark, calm and empty (a dark wall, deep shadow or soft dark haze) and the '
+    'main subject stands in the right part of the frame.\n'
+    'Only real technology, shown as it is: server rooms, racks, data centers, network equipment, cables, hardware '
+    'close-ups (boards, ports, LEDs, routers, firewalls, drives), the workstation of an administrator or a SOC analyst '
+    'with monitors showing consoles, logs and dashboards. Never a symbolic object or a metaphor: no doors, windows, '
+    'keys, locks, gates, helmets, building sites, scaffolding, ladders, letters or envelopes. No people at all: '
+    'describe the empty desk, never the person (never the words administrator, analyst, engineer or operator).\n'
+    'First system_type: the kind of system the article is about. Then exactly one scene per shot:\n'
+    + ''.join('- %s: %s\n' % (k, v) for k, v in SHOT_TEXT.items()) +
+    'Fit the scenes to the article: what the system is and where it runs (for a website or CMS the workstation screens '
+    'show an admin panel and code with a server room behind; for email the mail servers; for cloud a data center; for '
+    'virtualization the hosts and the management console with many virtual machines).\n'
+    'prompt: 60 to 100 words in English, one paragraph. Begin with the main visible object (a noun phrase, never with '
+    'In, At, On or There). Then real materials and textures (brushed steel, scratched paint, braided cables, dusty '
+    'vents, glossy screens), status lights and their colours, the surroundings, how the teal, magenta and amber light '
+    'falls and where the haze is, and that the left part of the frame is in deep calm shadow. Example of the right '
+    'detail (%d words): "%s"\n'
+    'light: ONE concrete light source in a few words (teal LED strips along the rack, magenta glow of a status panel, '
+    'amber light of a monitor). Screens show glyphs, charts and interface blocks without readable words. Never the '
+    'words illustration, art, painting, neon, hologram, floating windows, cyberpunk, mask or respirator. No names of '
+    'companies, products, people or places, no logos, no brand names, no readable text, no digits, no CVE identifiers, '
+    'no quotation marks.\n'
+    'label: three to six plain words for the editor. why_matches_article: one sentence that refers to the article. '
+    'alt: the closest item of the list.' % (len(EXAMPLE3.split()), EXAMPLE3))
+
+
+def tech_catalogue():
+    """{system type: {shot: {label, prompt, light}}} from theme-map.json."""
+    return themes()['tech_scenes']
+
+
+def system_types():
+    return list(tech_catalogue())
+
+
+def tech_schema(shots):
+    return {'type': 'object', 'additionalProperties': False, 'required': ['system_type', 'scenes'],
+            'properties': {'system_type': {'enum': system_types()},
+                           'scenes': {'type': 'array', 'minItems': len(shots), 'maxItems': len(shots), 'items': {
+                               'type': 'object', 'additionalProperties': False,
+                               'required': ['shot', 'label', 'why_matches_article', 'prompt', 'light', 'alt'],
+                               'properties': {'shot': {'enum': list(shots)},
+                                              'label': {'type': 'string', 'minLength': 3, 'maxLength': 60},
+                                              'why_matches_article': {'type': 'string', 'minLength': 10, 'maxLength': 300},
+                                              'prompt': {'type': 'string', 'minLength': 200, 'maxLength': 900},
+                                              'light': {'type': 'string', 'minLength': 8, 'maxLength': 90},
+                                              'alt': {'enum': list(illustrate.ALTS)}}}}}}
+
+
+def scene3_problems(s, banned_words):
+    """Rule violations of one technical scene (no people, no symbolic object, the v2 word and name rules)."""
+    out = []
+    p = s.get('prompt') or ''
+    words = p.split()
+    if not WORDS3[0] <= len(words) <= WORDS3[1]:
+        out.append('prompt has %d words, write 60 to 100' % len(words))
+    tech = {f: ADMIN_UI.sub('control panel', s.get(f) or '') for f in ('prompt', 'light', 'label')}   # a screen, not a person
+    out += [m for m in scene_problems(dict(s, scene_type='product', **tech), banned_words) if not m.startswith('prompt has')]
+    for field in ('prompt', 'light', 'label'):
+        m = SYMBOLIC.search(tech[field])
+        if m:
+            out.append('%s shows a symbolic object (%s): only real technology, no metaphor' % (field, m.group(0)))
+    return out
+
+
+def scene3_set_problems(scenes, banned_words, shots):
+    out = []
+    got = [s.get('shot') for s in scenes]
+    for sh in shots:
+        if got.count(sh) != 1:
+            out.append('shot %s appears %d times: exactly one scene per shot (%s)' % (sh, got.count(sh), ', '.join(shots)))
+    starts = [' '.join((s.get('prompt') or '').lower().split()[:4]) for s in scenes]
+    for st in sorted(set(starts)):
+        if starts.count(st) > 1:
+            out.append('two scenes begin with "%s": four different views of the equipment' % st)
+    for i, s in enumerate(scenes, 1):
+        out += ['scene %d (%s): %s' % (i, s.get('shot'), m) for m in scene3_problems(s, banned_words)]
+    return out
+
+
+def plan_scenes(ollama, model, doc, section_style, count=4, topic=None, timeout_s=360, extra_names=(),
+                context_keys=(), recent=(), monotonic=time.monotonic):
+    """realistic-v3-tech: one call (system type + one scene per shot), checked and rewritten at most REWRITES times;
+    missing or broken scenes come from the catalogue of the system type. Returns (scenes, meta); scene 'setting' is
+    '<system type>/<shot>'."""
+    text, facts = article_text(doc)
+    banned = illustrate.forbidden_words(doc, extra_names)
+    guess = product_type((topic or {}).get('product') or facts.get('product'), context_keys, section_style)
+    if guess not in tech_catalogue():
+        guess = 'os_endpoint'
+    shots = SHOTS[:count]
+    cat = tech_catalogue()
+    refs = '\n'.join('- %s (%s): %s Light: %s.' % (sh, cat[guess][sh]['label'], cat[guess][sh]['prompt'],
+                                                   cat[guess][sh]['light']) for sh in shots)
+    user = ('Product type guessed from the product name: %s (change system_type if the article says otherwise).\n'
+            'Reference prompts for this type (write your own for this article, as detailed as these):\n%s\n\n'
+            'Write exactly %d scenes: one per shot %s.\nKey facts: %s\n\nFull article text (never copy names, numbers '
+            'or identifiers):\n%s' % (guess, refs, len(shots), ', '.join(shots), facts, text))
+    messages = [{'role': 'system', 'content': TECH_SYSTEM}, {'role': 'user', 'content': user}]
+    meta = {'planner': PLANNER, 'duration_ms': 0, 'outcome': 'ok', 'attempts': 0, 'problems': [], 'refused': 0,
+            'fallback': 0, 'product_type': guess, 'system_type': None}
+    t0 = monotonic()
+    got = []
+    try:
+        for attempt in range(REWRITES + 1):
+            left = timeout_s - (monotonic() - t0)
+            if left <= 5:
+                break
+            value, raw, _m = ollama.chat(model, messages, TECH_PARAMETERS, tech_schema(shots), left)
+            if value.get('system_type') in cat:
+                meta['system_type'] = value['system_type']
+            got = list(value.get('scenes') or [])
+            meta['attempts'] = attempt + 1
+            bad = scene3_set_problems(got, banned, shots)
+            meta['problems'].append(bad)
+            if not bad:
+                break
+            messages += [{'role': 'assistant', 'content': raw},
+                         {'role': 'user', 'content': 'Check and rewrite the scenes before any picture is made. Problems:\n- '
+                          + '\n- '.join(bad) + '\nKeep the scenes that have no problem unchanged.'}]
+    except Exception as e:  # noqa: BLE001 - the catalogue scenes fill in
+        meta['outcome'] = getattr(e, 'outcome', type(e).__name__)
+    meta['rewrites'] = max(0, meta['attempts'] - 1)
+    meta['duration_ms'] = int((monotonic() - t0) * 1000)
+    return complete3(got, meta['system_type'] or guess, banned, shots, meta), meta
+
+
+def complete3(got, system, banned, shots, meta):
+    """Keep the valid scenes (one per shot, different starts), then the catalogue scene of each missing shot."""
+    cat = tech_catalogue()[system]
+    by_shot = {}
+    for s in got:
+        sh = s.get('shot')
+        if sh not in shots or sh in by_shot or scene3_problems(s, banned):
+            meta['refused'] += 1
+            continue
+        start = ' '.join(s['prompt'].lower().split()[:4])
+        if any(' '.join(x['subject'].lower().split()[:4]) == start for x in by_shot.values()):
+            meta['refused'] += 1
+            continue
+        by_shot[sh] = {'label': s['label'].strip(), 'subject': s['prompt'].strip(), 'light': s['light'].strip(),
+                       'alt': s['alt'], 'scene_type': 'product', 'setting': '%s/%s' % (system, sh), 'shot': sh,
+                       'screens': sh == 'workstation', 'why_matches_article': s.get('why_matches_article', ''),
+                       'source': 'gemma'}
+    for sh in shots:
+        if sh not in by_shot:
+            x = cat[sh]
+            by_shot[sh] = {'label': x['label'], 'subject': x['prompt'], 'light': x['light'],
+                           'alt': illustrate.ALTS[3 if sh == 'workstation' else 1 if sh == 'cabinet' else 0],
+                           'scene_type': 'product', 'setting': '%s/%s' % (system, sh), 'shot': sh,
+                           'screens': sh == 'workstation', 'why_matches_article': '', 'source': 'fallback'}
+            meta['fallback'] += 1
+    return [by_shot[sh] for sh in shots]
+
+
+def flux_prompt_tech(scene, section_style):
+    """The text sent to ComfyUI for a technical scene: subject, light, (ai_news violet), plate space, STYLE.md
+    palette and haze, screens rule, no people, no marks."""
+    parts = [scene['subject'].rstrip('.') + '.', 'Lit by %s.' % scene['light'].rstrip('.')]
+    if section_style == 'ai_news':
+        parts.append(LIGHT_AI)
+    parts += [COMPOSITION_TECH, STYLE_TECH, SCREENS_TECH, NO_PEOPLE, NO_MARKS_TECH]
+    return ' '.join(parts)
