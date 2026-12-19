@@ -1400,3 +1400,45 @@ class FailStageOnWire(unittest.TestCase):
         self.assertEqual(sent[0]['request_id'], old['request_id'])     # same request, only the stage fixed
         self.assertEqual(saved[0], sent[0])
         self.assertTrue(self.schemas.is_valid('fail.schema.json#/$defs/request', sent[0]))
+
+
+class Retell(unittest.TestCase):
+    """Before the real-flow week: one rule names both limits of a fact sentence (close enough for the contract citation,
+    never COPY_RUN words in a row), and the repair names, per sentence, the source sentence and what to change."""
+
+    def setUp(self):
+        self.d = StoryPlan(copy.deepcopy(INPUTS['drupal']), C, keep_unsupported=True)
+        self.field = '/what_happened/0/text'
+        unit = self.d.units[{f: u for f, k, u in self.d.slots()}[self.field]]
+        self.attr = {'field': self.field, 'source_id': unit['source_id'], 'fragment_ids': unit['fragment_ids'],
+                     'claim': unit['claim']}
+
+    def test_draft_and_both_hints_carry_the_rule(self):
+        self.assertIn(sv.RETELL, sv.HINTS['SOURCE_COPIED'])
+        self.assertIn(sv.RETELL, sv.HINTS['CITATION_UNSUPPORTED'])
+        self.assertNotIn('close to a source sentence', sv.HINTS['CITATION_UNSUPPORTED'])   # the old one-sided hint
+        self.assertIn('%d or more words in a row' % sv.COPY_RUN, sv.RETELL)
+        _p, ol, _out = run()
+        draft = next(m for _model, s, m in ol.seen if s == 'draft')[1]['content']
+        self.assertIn('Never join two source sentences into one sentence.', draft)
+
+    def test_copied_sentence_names_its_source_and_the_run(self):
+        pairs = sv.retell_pairs(self.d, {'attributions': []}, self.field, DRUPAL_V3['copied'])
+        self.assertEqual(len(pairs), 1)
+        self.assertIn('but copies "', pairs[0])
+        run_words = pairs[0].split('but copies "')[1].split('"')[0].split()
+        self.assertGreaterEqual(len(run_words), sv.COPY_RUN)
+
+    def test_sentence_too_far_lists_the_foreign_words(self):
+        far = 'Hackers quietly abuse forgotten setup pages on many servers.'
+        pairs = sv.retell_pairs(self.d, {'attributions': [self.attr]}, self.field, far)
+        self.assertEqual(len(pairs), 1)
+        self.assertIn('is too far from', pairs[0])
+        self.assertIn('hackers', pairs[0])
+        own = ('Some production sites remain vulnerable to site takeover because their install states are unusual '
+               'or incomplete.')                                  # retold: same words, no 9-word run
+        self.assertEqual(sv.retell_pairs(self.d, {'attributions': [self.attr]}, self.field, own), [])
+
+    def test_common_run(self):
+        self.assertEqual(sv._common_run('a b c d e', 'x b c d y'), 'b c d')
+        self.assertEqual(sv._common_run('one two', 'three'), '')

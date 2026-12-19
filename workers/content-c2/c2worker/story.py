@@ -1176,6 +1176,13 @@ def vague_action(plan, field, text):
 
 # 3. Copying and dangling references in fact paragraphs.
 COPY_RUN = 9                      # words in a row taken from a source sentence (outside one quotation)
+# the two limits of a fact sentence together (owner review before the real-flow week: the model swung between
+# CITATION_UNSUPPORTED - too free - and SOURCE_COPIED - too close - when each hint named only one of them)
+RETELL = ('Each sentence retells ONE source sentence: keep its nouns, verbs and any not/no/never (at least half of the '
+          'words of your sentence must appear in that one source sentence), but never take %d or more words in a row '
+          'from it: start the sentence differently, change the order and the small connecting words, or split a long '
+          'sentence in two. Never join two source sentences into one sentence. One short quotation in double quotation marks (at most twenty words) is allowed once in the '
+          'whole story.' % COPY_RUN)
 COPY_RUN_STEP = 12                # a what_to_do instruction may stay closer to the advisory's wording
 
 
@@ -1249,6 +1256,64 @@ def copied_sentences(plan, field, text, quote_used=False):
         limit = COPY_RUN_STEP if field.startswith('/what_to_do/') else COPY_RUN
         if any(_run(cmp, s, plan) >= limit for s in src):
             out.append(sent)
+    return out
+
+
+def _words(text):
+    return re.findall(r"[^\W_]+(?:'[^\W_]+)?", text.lower())
+
+
+def _common_run(a, b):
+    """The longest run of equal consecutive words of a and b (plain words, for the repair hint)."""
+    wa, wb = _words(a), _words(b)
+    best, end, prev = 0, 0, [0] * (len(wb) + 1)
+    for i, x in enumerate(wa):
+        cur = [0] * (len(wb) + 1)
+        for j, y in enumerate(wb):
+            if x == y:
+                cur[j + 1] = prev[j] + 1
+                if cur[j + 1] > best:
+                    best, end = cur[j + 1], i + 1
+        prev = cur
+    return ' '.join(wa[end - best:end])
+
+
+def retell_pairs(plan, doc, field, text):
+    """For each sentence of a fact field that is copied (COPY_RUN words in a row) or too far from its source
+    (contract citation), the source sentence it retells and what to change: the copied run, or the words the source
+    does not use. Guides the repair to stay between the two limits."""
+    slot = {f: u for f, k, u in plan.slots()}.get(field)
+    if not slot:
+        return []
+    u = plan.units[slot]
+    src_sents = [x.strip() for x in re.split(r'(?<=[.!?])\s+|\n+', u['text']) if x.strip()]
+    stop = set(plan.c.policy['stop_words'])
+    attrs = [a for a in doc['attributions'] if a['field'] == field]
+    copied = set(copied_sentences(plan, field, text))
+    out = []
+    for sent, _span in sentence_spans(MARKER.sub('', text)):
+        plain = PLACEHOLDER.sub(' ', sent)
+        terms = {w for w in _words(plain) if w not in stop}
+        if not terms or not src_sents:
+            continue
+        best = max(src_sents, key=lambda s: len(terms & set(_words(s))))
+        weak = False
+        for a in attrs:
+            s = plan.by_id[a['source_id']]
+            fr = [f['text'] for f in s['fragments'] if f['id'] in a['fragment_ids']]
+            if plan.c.citation(sent, fr, a['claim'], s['role'], plan.facts.get('cvss')) != 'PASS':
+                weak = True
+                break
+        if sent in copied:
+            out.append('"%s" retells "%s" but copies "%s": break that run' % (sent, best, _common_run(plain, best)))
+        elif weak:
+            foreign = sorted(terms - set(_words(best)))
+            other = max((s for s in src_sents if s != best), key=lambda s: len(set(foreign) & set(_words(s))), default=None)
+            if other and len(set(foreign) & set(_words(other))) * 2 >= max(2, len(foreign)):
+                out.append('"%s" joins two source sentences ("%s" and "%s"): write one sentence for each' % (sent, best, other))
+                continue
+            out.append('"%s" is too far from "%s": these words are not in it: %s - use the source\'s words instead'
+                       % (sent, best, ', '.join(foreign) or '(none)'))
     return out
 
 
@@ -1660,7 +1725,7 @@ def _budget(plan):
                           'the news in plain words, in the form of this made-up example about another product: "%s" '
                           '(never copy it); the product name is optional; one line, a complete phrase, never cut off, '
                           'no ellipsis, no placeholder' % (COVER_LINE_ASK, COVER_LINE_EXAMPLE),
-            'fact': 'retell every one of its source_sentences (one sentence of yours for each), nothing added',
+            'fact': 'retell every one of its source_sentences (one sentence of yours for each), nothing added. ' + RETELL,
             'explainer': 'at least %d words (count them), every sentence concrete, no filler' % per, 'scenario': '90-130 words',
             'mechanism': 'about %d words (count them): how the attack works as the sources tell it, step by step, in '
                          'plain words: explain every fact of explain_these_facts (what the attacker sends, what the '
@@ -1826,8 +1891,8 @@ def scenario_schema():
 HINTS = {
     'STYLE_GUIDE_TITLE': 'write the guide title exactly as the source writes it, with its capitals, in double quotation '
                          'marks (quote_title_exactly).',
-    'CITATION_UNSUPPORTED': 'a sentence does not reuse at least half of its content words from one sentence of its source '
-                            'unit (with the same not/no/never). Rewrite each sentence close to a source sentence.',
+    'CITATION_UNSUPPORTED': 'a sentence moved too far from its source sentence. ' + RETELL + ' For every sentence named '
+                            'below: put back the source words it lost (replace the words the source does not use).',
     'NUMERIC_IN_PROSE': 'contains a digit: remove it (numbers only as allowed placeholders).',
     'VERSION_IN_PROSE': 'contains a version-like number: remove it (versions only via {{affected_table}}).',
     'UNKNOWN_NAME': 'contains a capitalised word that is not a known name: write it in lower case or remove it.',
@@ -1868,11 +1933,11 @@ HINTS = {
     'STYLE_PRODUCT_NAME': 'an explainer calls the product by a bare name readers do not use: describe it in plain words '
                           '(e.g. "the content management system").',
     'TABLE_OUTSIDE_ACTIONS': 'the version table belongs only to what_to_do: remove {{affected_table}} here.',
-    'SOURCE_COPIED': 'a sentence copies the source word for word: retell it in your own words. Keep the nouns (they '
-                     'carry the citation) and the negation, but change the verbs, the sentence start and the order, '
-                     'never eight words in a row from the source. E.g. source "the affected service normally checks '
-                     'who is making a request before allowing protected actions" -> "Before any protected action, the '
-                     'service normally verifies who sent the request".',
+    'SOURCE_COPIED': 'a sentence copies the source word for word. ' + RETELL + ' For every sentence named below: break '
+                     'the copied run by moving its parts or changing its small words, keep its nouns and verbs. E.g. '
+                     'source "the affected service normally checks who is making a request before allowing protected '
+                     'actions" -> "Before any protected action is allowed, the affected service normally checks who is '
+                     'making the request".',
     'DANGLING_REFERENCE': 'points to an advisory the reader was never told about ("following that advisory"): say what '
                           'that earlier advisory did (e.g. "an earlier advisory fixed installer flaws, but some '
                           'sites are still exposed after it") or leave the reference out.',
@@ -1934,6 +1999,10 @@ def details(plan, doc, field, code):
         if code in EDITORIAL:
             return 'these sentences: %s' % ' | '.join(x for c2, x in scenario_style(plan, text) if c2 == code)
         return scenario_details(plan, s['attack_type'], s['consequence_ids'], text)
+    if code in ('CITATION_UNSUPPORTED', 'SOURCE_COPIED') and {f: k for f, k, _u in plan.slots()}.get(field) == 'fact':
+        pairs = retell_pairs(plan, doc, field, text)
+        if pairs:
+            return ' | '.join(pairs)
     if code == 'UNSUPPORTED_TECHNICAL_DETAIL':
         return ' | '.join('"%s" (no source names: %s)' % (s, ', '.join(w))
                           for s, w in technical_details(plan, text))
@@ -2548,7 +2617,7 @@ class StoryPipeline:
         if calls[-1]['stage'] == 'repair' and calls[-1]['outcome'] != 'ok' and state['scenario_path'] != 'template_fallback':
             findings = findings or [('/', 'REPAIR_FAILED')]
         trims = []
-        for _round in range(4):                         # one finding per field and pass: a few passes
+        for _round in range(8):                         # one finding per field and pass (Drupal .8: 4 were too few)
             changed = False
             # an unknown that restates a stated fact is dropped whole (no honest unknown is better than a false one)
             for field, code in list(findings):
