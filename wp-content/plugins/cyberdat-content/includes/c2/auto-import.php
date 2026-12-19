@@ -4,7 +4,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__.'/auto-plan.php';
 /** Separate C2 admission ledger. Existing jobs, versions and Research remain authoritative. */
 final class CDCA_C2_Auto_Import {
- public function __construct(public readonly CDCA_C2_Store $s) {}
+ public function __construct(public readonly CDCA_Store $s) {}
  public static function schemas(string $p,string $charset): array {
   return ["CREATE TABLE {$p}c2_import_control (
  id bigint(20) unsigned NOT NULL,
@@ -88,6 +88,7 @@ final class CDCA_C2_Auto_Import {
  }
  /** Called while serialized; transaction contains v1 creation and full freeze, never HTTP. */
  public function create(array $e,array $target,callable $compile,string $subject=''): array {
+  CDCA_C2_Auto_Error::need($this->s instanceof CDCA_C2_Store,'CAPACITY_UNAVAILABLE');
   CDCA_C2_Auto_Error::need((int)$this->control()['enabled']===1&&$this->remaining()>0,'IMPORT_DISABLED_OR_QUOTA');CDCA_C2_Auto_Error::need(!$this->duplicate($target,$subject),'DUPLICATE_14_DAYS');$created=false;$assessment=null;
   $id=$this->s->create($e,'news',false,'c2-auto-import',function(int $id)use($e,$target,$compile,$subject,&$created,&$assessment){
    $lockedControl=$this->control(true);CDCA_C2_Auto_Error::need((int)$lockedControl['enabled']===1&&$this->remaining()>0,'IMPORT_DISABLED_OR_QUOTA');CDCA_C2_Auto_Error::need(!$this->duplicate($target,$subject,$id),'DUPLICATE_14_DAYS');
@@ -114,7 +115,7 @@ final class CDCA_C2_Auto_Import {
   usort($out,static fn($a,$b)=>((int)$b['kev_confirmed']<=>(int)$a['kev_confirmed'])?:($b['published_epoch']<=>$a['published_epoch'])?:((int)$a['id']<=>(int)$b['id']));return $out;
  }
  public function tick(bool $dry=false,?callable $read=null,?callable $collect=null): array {
-  return $this->lock(function()use($dry,$read,$collect){$c=$this->control();if(!(int)$c['enabled']){return ['enabled'=>false,'created'=>[],'scanned'=>0];}$created=[];$cards=[];$enriched=0;$scanned=0;
+  return $this->lock(function()use($dry,$read,$collect){$c=$this->control();if(!(int)$c['enabled']){return ['enabled'=>false,'created'=>[],'scanned'=>0];}CDCA_C2_Auto_Error::need($this->s instanceof CDCA_C2_Store,'CAPACITY_UNAVAILABLE');$created=[];$cards=[];$enriched=0;$scanned=0;
    foreach($this->candidates() as $row){if($this->remaining()<=0||$enriched>=2||$scanned>=CDCA_C2_Auto_Policy::data()['scan_limit']){break;}$id=(int)$row['id'];$diagnostic=[];$hash=$row['content_hash'];$reviewed=false;try{$e=($read??static fn($id)=>cdca_research_evidence($id,false))($id);$hash=$e['source_hash'];
     $past=$this->s->db->get_row($this->s->db->prepare("SELECT COUNT(*) AS n,MAX(created) AS latest FROM {$this->s->p}c2_import_audit WHERE research_item=%d AND source_hash=%s AND code='ENRICHMENT_STARTED'",$id,$hash),ARRAY_A);if((int)$past['n']>=3||((int)$past['n']>0&&(int)$past['latest']+300*2**((int)$past['n']-1)>$this->s->now())){continue;}
     $httpUsed=(int)$this->s->db->get_var($this->s->db->prepare("SELECT COUNT(*) FROM {$this->s->p}c2_import_audit WHERE research_item=%d AND source_hash=%s AND code='HTTP_REQUEST_STARTED'",$id,$hash));if($httpUsed>=6){continue;}

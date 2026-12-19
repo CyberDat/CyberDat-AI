@@ -2,7 +2,9 @@
 declare(strict_types=1);
 defined('ABSPATH') || exit;
 function cdca_auto_runtime(): CDCA_C2_Auto_Import {
- CDCA_C2_Auto_Error::need(cdca_stage()&&current_user_can('manage_options'),'EDITOR_FORBIDDEN');$config=CDCA_C2_Config::load();CDCA_C2_Auto_Error::need($config!==null,'CAPACITY_UNAVAILABLE');$schema=CDCA_C2_Schema::story();return new CDCA_C2_Auto_Import(new CDCA_C2_Store($config,$schema,new CDCA_C2_Facts($schema->caps())));
+ CDCA_C2_Auto_Error::need(cdca_stage()&&current_user_can('manage_options'),'EDITOR_FORBIDDEN');
+ // Admin metadata never reads the worker lease secret; the admin FPM pool deliberately cannot.
+ return new CDCA_C2_Auto_Import(new CDCA_Store());
 }
 function cdca_auto_audit_card(CDCA_Store $s,int $id): void {
  $table=$s->p.'c2_imports';if($s->db->get_var($s->db->prepare('SHOW TABLES LIKE %s',$s->db->esc_like($table)))!==$table){return;}
