@@ -1,0 +1,167 @@
+{
+  "cases": [
+    {
+      "input": {
+        "cvss": {
+          "version": "4.0",
+          "score": 0,
+          "vector": "CVSS:4.0/AV:N"
+        }
+      },
+      "expected": [
+        "0"
+      ]
+    },
+    {
+      "input": {
+        "cvss": {
+          "version": "4.0",
+          "score": 3.1,
+          "vector": "CVSS:4.0/AV:N"
+        }
+      },
+      "expected": [
+        "3.1"
+      ]
+    },
+    {
+      "input": {
+        "cvss": {
+          "version": "4.0",
+          "score": 8.9,
+          "vector": "CVSS:4.0/AV:N"
+        }
+      },
+      "expected": [
+        "8.9"
+      ]
+    },
+    {
+      "input": {
+        "cvss": {
+          "version": "4.0",
+          "score": 9,
+          "vector": "CVSS:4.0/AV:N"
+        }
+      },
+      "expected": [
+        "9"
+      ]
+    },
+    {
+      "input": {
+        "cvss": {
+          "version": "4.0",
+          "score": 9.0,
+          "vector": "CVSS:4.0/AV:N"
+        }
+      },
+      "expected": [
+        "9"
+      ]
+    },
+    {
+      "input": {
+        "cvss": {
+          "version": "4.0",
+          "score": 9.8,
+          "vector": "CVSS:4.0/AV:N"
+        }
+      },
+      "expected": [
+        "9.8"
+      ]
+    },
+    {
+      "input": {
+        "cvss": {
+          "version": "4.0",
+          "score": 10,
+          "vector": "CVSS:4.0/AV:N"
+        }
+      },
+      "expected": [
+        "10"
+      ]
+    },
+    {
+      "input": {
+        "cvss": {
+          "version": "4.0",
+          "score": 10.1,
+          "vector": "CVSS:4.0/AV:N"
+        }
+      },
+      "expected": []
+    },
+    {
+      "input": {
+        "cvss": {
+          "version": "4.0",
+          "score": -0.1,
+          "vector": "CVSS:4.0/AV:N"
+        }
+      },
+      "expected": []
+    },
+    {
+      "input": {
+        "cvss": {
+          "version": "4.0",
+          "score": "9.8",
+          "vector": "CVSS:4.0/AV:N"
+        }
+      },
+      "expected": []
+    },
+    {
+      "input": {
+        "cvss": {
+          "version": "4.0",
+          "score": null,
+          "vector": "CVSS:4.0/AV:N"
+        }
+      },
+      "expected": []
+    },
+    {
+      "input": {
+        "cvss": {
+          "version": "4.0",
+          "score": true,
+          "vector": "CVSS:4.0/AV:N"
+        }
+      },
+      "expected": []
+    },
+    {
+      "input": {
+        "cvss": {
+          "version": "4.0",
+          "score": 9.85,
+          "vector": "CVSS:4.0/AV:N"
+        }
+      },
+      "expected": []
+    },
+    {
+      "input": {
+        "cvss": {
+          "score": 9.0
+        },
+        "cvss_assessments": [
+          {
+            "score": 9
+          },
+          {
+            "score": 9.8
+          }
+        ]
+      },
+      "expected": [
+        "9",
+        "9.8"
+      ]
+    }
+  ]
+}

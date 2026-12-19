@@ -11,3 +11,7 @@ print(json.dumps({'status':'PASS','assessment_vectors':len(cases)}))
 blueprints=json.loads((d/'examples.blueprint.json').read_text())['cases']
 for case in blueprints:assert m.blueprint(**case['input'])==case['expected'],case['id']
 print(json.dumps({'status':'PASS','blueprint_vectors':len(blueprints)}))
+
+scores=json.loads((d/'examples.scores.json').read_text())['cases']
+for case in scores:assert m.explicit_scores(case['input'])==case['expected']
+print(json.dumps({'status':'PASS','explicit_score_vectors':len(scores)}))
