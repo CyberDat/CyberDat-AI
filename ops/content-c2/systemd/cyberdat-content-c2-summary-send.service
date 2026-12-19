@@ -1,0 +1,18 @@
+[Unit]
+Description=CyberDat C2 counts-only morning summary delivery
+After=network-online.target
+[Service]
+Type=oneshot
+User=cyberdat-c2-monitor
+Group=cyberdat-c2-monitor
+SupplementaryGroups=cyberdat-staging
+ExecStart=/usr/bin/python3 /usr/local/libexec/cyberdat-c2/auto_summary_sender.py
+TimeoutStartSec=30
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/cyberdat-c2-alerts/import-summary /var/lib/cyberdat-c2-monitor
+MemoryMax=64M
+CPUQuota=50%

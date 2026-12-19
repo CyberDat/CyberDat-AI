@@ -34,10 +34,6 @@ def send(token,chat,text,opener=None):
     except Exception:return False
 
 def message(event):
-    if event.get('kind') == 'import_summary':
-        if set(event)!={'kind','id','date','created','waiting'} or not re.fullmatch(r'[a-f0-9]{64}',event.get('id','')) or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}',event.get('date','')) or any(type(event[k]) is not int or not 0<=event[k]<=10000 for k in ('created','waiting')):raise ValueError('ALERT_FORMAT')
-        datetime.date.fromisoformat(event['date'])
-        return f"CyberDat C2 · {event['date']}\nСоздано заданий: {event['created']}\nЧерновиков ждут утверждения: {event['waiting']}\nhttps://staging.cyberdat.eu/wp-admin/admin.php?page=cyberdat-content"
     if event.get('kind') == 'wake':
         if set(event)!={'kind','id','code','window','at'} or not re.fullmatch(r'[a-f0-9]{64}',event.get('id','')) or event.get('code') not in ('PC_WAKE_MISSED','PC_BACK_ONLINE') or not re.fullmatch(r'(?:[01][0-9]|2[0-3]):[0-5][0-9]',event.get('window','')) or not re.fullmatch(r'[0-9TZ:.-]{20,30}',event.get('at','')):raise ValueError('ALERT_FORMAT')
         return ('ПК не проснулся в '+event['window']) if event['code']=='PC_WAKE_MISSED' else ('ПК снова на связи (окно '+event['window']+')')
@@ -63,7 +59,7 @@ def main():
             info=path.lstat()
             if not stat.S_ISREG(info.st_mode) or info.st_size>2048:continue
             event=json.loads(path.read_text());text=message(event)
-            event_id=event.get('id') if event.get('kind') in ('wake','import_summary') else None
+            event_id=event.get('id') if event.get('kind')=='wake' else None
             if event_id in state['delivered']:path.unlink();continue
             if time.time()-info.st_mtime>7*86400:path.unlink();continue
             if state['sent']>=12:pending+=1;continue
