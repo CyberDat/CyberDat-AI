@@ -1,7 +1,7 @@
 name: Content C2 isolated acceptance
 on:
   push:
-    branches: [feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import]
+    branches: [feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import, feat/content-agent-c2-identity-flow]
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,6 +51,8 @@ jobs:
           python tests/content-c2-auto-contract.test.py
           python tests/content-c2-auto-differential.py
           php tests/content-c2-auto-cli.test.php
+          python tests/content-c2-auto-ops.test.py
+          python tests/content-c2-auto-runner.test.py
           python tests/content-c2-story.test.py
           python tests/content-c2-story-differential.py
           python tests/content-c2-derivation.test.py

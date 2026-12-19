@@ -1,0 +1,18 @@
+[Unit]
+Description=CyberDat C2 import incidents and recovery (send-only)
+After=network-online.target
+[Service]
+Type=oneshot
+User=cyberdat-c2-monitor
+Group=cyberdat-c2-monitor
+SupplementaryGroups=cyberdat-staging
+ExecStart=/usr/bin/python3 /usr/local/libexec/cyberdat-c2/auto_ops_sender.py
+TimeoutStartSec=45
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/cyberdat-c2-alerts/import-ops /var/lib/cyberdat-c2-monitor
+MemoryMax=64M
+CPUQuota=50%

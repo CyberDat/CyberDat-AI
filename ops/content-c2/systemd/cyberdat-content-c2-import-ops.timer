@@ -1,0 +1,8 @@
+[Unit]
+Description=Deliver C2 import incidents with quiet hours and deduplication
+[Timer]
+OnCalendar=*-*-* *:*:30
+Persistent=true
+Unit=cyberdat-content-c2-import-ops.service
+[Install]
+WantedBy=timers.target

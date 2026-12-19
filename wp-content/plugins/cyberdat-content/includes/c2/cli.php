@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 defined('ABSPATH') || exit;
+require_once __DIR__.'/auto-trace.php';
 
 /** Explicit operator-only commands. Merely loading the plugin runs none of them. */
 final class CDCA_C2_CLI {
@@ -13,15 +14,19 @@ final class CDCA_C2_CLI {
         $s->query($s->db->prepare("INSERT IGNORE INTO {$s->p}c2_import_control(id,enabled,daily_limit,summary_time,revision,updated) VALUES(1,0,6,'08:00',1,%d)",$s->now()));
         WP_CLI::success('C2 auto-import metadata ready; existing configuration preserved, default OFF.');
     }
-    /** @synopsis <inspect|dry-run|tick|summary|enable|disable> [--daily-limit=<n>] [--summary-time=<HH:MM>] */
+    /** @synopsis <inspect|dry-run|tick|summary|enable|disable|retry-enrichment> [--daily-limit=<n>] [--summary-time=<HH:MM>] [--research=<id>] [--reason=<text>] */
     public function auto($args,$options): void {
+        $autoExit=0;try{CDCA_C2_Auto_Trace::context(null,null,'bootstrap');
         $s=$this->store('2.4');$a=new CDCA_C2_Auto_Import($s);$action=$args[0]??'inspect';
         if(in_array($action,['enable','disable'],true)){$c=$a->control();$result=$a->configure($action==='enable',(int)($options['daily-limit']??$c['daily_limit']),$options['summary-time']??$c['summary_time'],(int)$c['revision'],'user:'.get_current_user_id());}
+        elseif($action==='retry-enrichment'){CDCA_C2_Auto_Error::need(preg_match('/^[1-9][0-9]{0,15}$/D',$options['research']??'')===1,'INVALID_SCHEMA');$result=$a->resetEnrichment((int)$options['research'],$options['reason']??'','user:'.get_current_user_id());}
         elseif($action==='inspect'){$result=['control'=>$a->control(),'remaining'=>$a->remaining()];}
         elseif(in_array($action,['tick','dry-run'],true)){$result=$a->tick($action==='dry-run');}
         elseif($action==='summary'){$result=$a->summary();}else{throw new CDCA_C2_Error('INVALID_SCHEMA');}
         // Machine-readable command output must survive the service's global --quiet flag.
         echo json_encode($result,JSON_UNESCAPED_SLASHES),"\n";
+        if(!empty($result['system_errors'])){$autoExit=1;}
+        }catch(Throwable $error){echo json_encode(['enabled'=>true,'created'=>[],'system_errors'=>[CDCA_C2_Auto_Trace::error($error)]],JSON_UNESCAPED_SLASHES),"\n";$autoExit=1;}if($autoExit){WP_CLI::halt($autoExit);}
     }
     /** Run as the staging service UID; installation also repeats under real FastCGI route INI. */
     public function imagehealth(): void {

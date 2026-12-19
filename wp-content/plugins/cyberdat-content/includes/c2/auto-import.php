@@ -2,6 +2,7 @@
 declare(strict_types=1);
 defined('ABSPATH') || exit;
 require_once __DIR__.'/auto-plan.php';
+require_once __DIR__.'/auto-trace.php';
 /** Separate C2 admission ledger. Existing jobs, versions and Research remain authoritative. */
 final class CDCA_C2_Auto_Import {
  public function __construct(public readonly CDCA_Store $s) {}
@@ -67,9 +68,9 @@ final class CDCA_C2_Auto_Import {
   $r=$this->s->db->get_row("SELECT * FROM {$this->s->p}c2_import_control WHERE id=1".($lock?' FOR UPDATE':''),ARRAY_A);CDCA_C2_Auto_Error::need($r!==null,'CAPACITY_UNAVAILABLE');
   CDCA_C2_Auto_Error::need(in_array((int)$r['enabled'],[0,1],true)&&(int)$r['daily_limit']>=1&&(int)$r['daily_limit']<=CDCA_C2_Auto_Policy::data()['daily_max']&&preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D',$r['summary_time'])===1,'CAPACITY_UNAVAILABLE');return $r;
  }
- private function audit(int $item,string $hash,string $decision,string $code,array $detail=[],string $actor='c2-auto-import'): void {
+ private function audit(int $item,string $hash,string $decision,string $code,array $detail=[],string $actor='c2-auto-import'): int {
   CDCA_C2_Auto_Error::need(strlen(cdca_json($detail))<=200000,'JOB_TOO_LARGE');
-  CDCA_C2_Auto_Error::need($this->s->db->insert($this->s->p.'c2_import_audit',['research_item'=>$item,'source_hash'=>$hash,'decision'=>$decision,'code'=>$code,'detail'=>cdca_json($detail),'actor'=>$actor,'created'=>$this->s->now()])!==false,'DATABASE_UNAVAILABLE');
+  CDCA_C2_Auto_Error::need($this->s->db->insert($this->s->p.'c2_import_audit',['research_item'=>$item,'source_hash'=>$hash,'decision'=>$decision,'code'=>$code,'detail'=>cdca_json($detail),'actor'=>$actor,'created'=>$this->s->now()])!==false,'DATABASE_UNAVAILABLE');return (int)$this->s->db->insert_id;
  }
  public function configure(bool $enabled,int $limit,string $summary,int $revision,string $actor): array {
   CDCA_C2_Auto_Error::need(cdca_stage()&&current_user_can('manage_options'),'EDITOR_FORBIDDEN');
@@ -103,6 +104,14 @@ final class CDCA_C2_Auto_Import {
   });
   CDCA_C2_Auto_Error::need($created,'DUPLICATE_EXISTING_JOB');return ['job_id'=>$id,'assessment'=>$assessment];
  }
+ public function retryState(int $item,string $hash):array {
+  $db=$this->s->db;$p=$this->s->p;$reset=(int)$db->get_var($db->prepare("SELECT COALESCE(MAX(id),0) FROM {$p}c2_import_audit WHERE research_item=%d AND source_hash=%s AND code='ENRICHMENT_RETRY_RESET'",$item,$hash));
+  $r=$db->get_row($db->prepare("SELECT COUNT(*) AS n,MAX(created) AS latest FROM {$p}c2_import_audit a WHERE research_item=%d AND source_hash=%s AND code='ENRICHMENT_STARTED' AND id>%d",$item,$hash,$reset),ARRAY_A);return ['n'=>(int)$r['n'],'latest'=>(int)$r['latest'],'reset_id'=>$reset];
+ }
+ public function resetEnrichment(int $item,string $reason,string $actor):array {
+  CDCA_C2_Auto_Error::need(cdca_stage()&&current_user_can('manage_options'),'EDITOR_FORBIDDEN');CDCA_C2_Auto_Error::need($item>0&&strlen(trim($reason))>=10&&strlen($reason)<=500,'INVALID_SCHEMA');
+  return $this->lock(function()use($item,$reason,$actor){$e=cdca_research_evidence($item,false);$previous=$this->retryState($item,$e['source_hash']);$this->audit($item,$e['source_hash'],'operator','ENRICHMENT_RETRY_RESET',['previous'=>$previous,'reason'=>cdca_evidence_text($reason,500),'http_budget_reset'=>false,'old_history_preserved'=>true],$actor);return ['research_item'=>$item,'source_hash'=>$e['source_hash'],'before'=>$previous,'after'=>$this->retryState($item,$e['source_hash']),'http_budget_reset'=>false];});
+ }
  public function reserveRequest(int $item,string $hash): void {
   $n=(int)$this->s->db->get_var($this->s->db->prepare("SELECT COUNT(*) FROM {$this->s->p}c2_import_audit WHERE research_item=%d AND source_hash=%s AND code='HTTP_REQUEST_STARTED'",$item,$hash));
   CDCA_C2_Error::need($n<6,'CAPACITY_UNAVAILABLE');$this->audit($item,$hash,'pending','HTTP_REQUEST_STARTED');
@@ -115,19 +124,19 @@ final class CDCA_C2_Auto_Import {
   usort($out,static fn($a,$b)=>((int)$b['kev_confirmed']<=>(int)$a['kev_confirmed'])?:($b['published_epoch']<=>$a['published_epoch'])?:((int)$a['id']<=>(int)$b['id']));return $out;
  }
  public function tick(bool $dry=false,?callable $read=null,?callable $collect=null): array {
-  return $this->lock(function()use($dry,$read,$collect){$c=$this->control();if(!(int)$c['enabled']){return ['enabled'=>false,'created'=>[],'scanned'=>0];}CDCA_C2_Auto_Error::need($this->s instanceof CDCA_C2_Store,'CAPACITY_UNAVAILABLE');$created=[];$cards=[];$enriched=0;$scanned=0;
-   foreach($this->candidates() as $row){if($this->remaining()<=0||$enriched>=2||$scanned>=CDCA_C2_Auto_Policy::data()['scan_limit']){break;}$id=(int)$row['id'];$diagnostic=[];$hash=$row['content_hash'];$reviewed=false;try{$e=($read??static fn($id)=>cdca_research_evidence($id,false))($id);$hash=$e['source_hash'];
-    $past=$this->s->db->get_row($this->s->db->prepare("SELECT COUNT(*) AS n,MAX(created) AS latest FROM {$this->s->p}c2_import_audit WHERE research_item=%d AND source_hash=%s AND code='ENRICHMENT_STARTED'",$id,$hash),ARRAY_A);if((int)$past['n']>=3||((int)$past['n']>0&&(int)$past['latest']+300*2**((int)$past['n']-1)>$this->s->now())){continue;}
+  return $this->lock(function()use($dry,$read,$collect){CDCA_C2_Auto_Trace::context(null,null,'control');$c=$this->control();if(!(int)$c['enabled']){return ['enabled'=>false,'created'=>[],'scanned'=>0];}CDCA_C2_Auto_Error::need($this->s instanceof CDCA_C2_Store,'CAPACITY_UNAVAILABLE');$created=[];$cards=[];$systemErrors=[];$enriched=0;$scanned=0;CDCA_C2_Auto_Trace::context(null,null,'pid_preflight');try{CDCA_C2_Vendor::pid('A local service received a security bulletin.');}catch(CDCA_C2_PID_Infrastructure $e){$error=CDCA_C2_Auto_Trace::error($e);if(!$dry){$this->audit(0,str_repeat('0',64),'system_error',$error['code']);}return ['enabled'=>true,'created'=>[],'cards'=>[],'enriched'=>0,'scanned'=>0,'system_errors'=>[$error]];}
+   foreach($this->candidates() as $row){if($this->remaining()<=0||$enriched>=2||$scanned>=CDCA_C2_Auto_Policy::data()['scan_limit']){break;}$id=(int)$row['id'];CDCA_C2_Auto_Trace::context($id,null,'research_evidence');$diagnostic=[];$hash=$row['content_hash'];$reviewed=false;try{$e=($read??static fn($id)=>cdca_research_evidence($id,false))($id);$hash=$e['source_hash'];
+    $past=$this->retryState($id,$hash);if((int)$past['n']>=3||((int)$past['n']>0&&(int)$past['latest']+300*2**((int)$past['n']-1)>$this->s->now())){continue;}
     $httpUsed=(int)$this->s->db->get_var($this->s->db->prepare("SELECT COUNT(*) FROM {$this->s->p}c2_import_audit WHERE research_item=%d AND source_hash=%s AND code='HTTP_REQUEST_STARTED'",$id,$hash));if($httpUsed>=6){continue;}
     $last=$this->s->db->get_row($this->s->db->prepare("SELECT decision,code,created FROM {$this->s->p}c2_import_audit WHERE research_item=%d AND source_hash=%s ORDER BY id DESC LIMIT 1",$id,$hash),ARRAY_A);if($last&&$last['decision']==='card'&&(int)$past['n']===0&&(int)$last['created']+86400>$this->s->now()){continue;}++$scanned;$reviewed=true;
     $raw=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);$raw['source']=$row['source'];$target=CDCA_C2_Auto_Plan::target($e,$raw);$topic=CDCA_C2_Auto_Plan::topic($e,$raw,$target);$diagnostic=['target'=>$target,'topic'=>$topic];if($this->duplicate($target,$topic['subject_key'])){$cards[]=['research_item'=>$id,'code'=>'DUPLICATE_14_DAYS'];if(!$dry){$this->audit($id,$hash,'card','DUPLICATE_14_DAYS');}continue;}
      if($dry){$cards[]=['research_item'=>$id,'code'=>'REQUIRES_FULL_FREEZE','target'=>$target];continue;}
-     $this->audit($id,$hash,'pending','ENRICHMENT_STARTED');++$enriched;$e['subject']=$target['cve']??$target['product'];$legacy=cdca_brief($e,'news',false);
+     $this->audit($id,$hash,'pending','ENRICHMENT_STARTED');++$enriched;CDCA_C2_Auto_Trace::context($id,null,'enrichment');$e['subject']=$target['cve']??$target['product'];$legacy=cdca_brief($e,'news',false);
      $admission=fn()=>$this->reserveRequest($id,$hash);$artifact=($collect??static fn($legacy,$target,$config,$admit)=>CDCA_C2_Story_Enrichment::collect(0,$legacy,$target,$config,null,$admit))($legacy,$target,$this->s->config,$admission);$diagnostic['enrichment_errors']=$artifact['payload']['errors']??[];$attached=CDCA_C2_Enrichment::attach($legacy,$artifact,0,$this->s->config);
      $result=$this->create($e,$target,function($job)use($attached,$target,$topic){$uuid=wp_generate_uuid4();$plan=CDCA_C2_Auto_Plan::prepare($attached,$target,$job,$this->s->config,$this->s->facts,$uuid,$this->s->now(),$topic);if($plan['prepared']===null){throw new CDCA_C2_Auto_Card($plan['assessment']);}$prepared=$plan['prepared'];$input=CDCA_C2_Input::build($job,$prepared,$this->s->config,$this->s->schema,$this->s->facts,$uuid,$this->s->now(),$prepared['c2_scope']['annotations']);return ['input'=>$input,'assessment'=>$plan['assessment'],'audit'=>['manifest'=>$prepared['c2_scope']['audit'],'original_input_json'=>$prepared['c2_scope']['audit_input_json']]];},$topic['subject_key']);$created[]=$result;
-    }catch(Throwable $error){if(!$reviewed){++$scanned;}$code=$error->getMessage();$safe=preg_match('/^[A-Z_]{1,64}$/D',$code)?$code:'AUTO_IMPORT_FAILED';$cards[]=['research_item'=>$id,'code'=>$safe];if(!$dry){$this->audit($id,$hash,'card',$safe,$error instanceof CDCA_C2_Auto_Card?array_merge($diagnostic,['assessment'=>$error->assessment]):$diagnostic);}}
+    }catch(Throwable $error){if(!$reviewed){++$scanned;}if($error instanceof CDCA_C2_PID_Infrastructure){$safeError=CDCA_C2_Auto_Trace::error($error);$systemErrors[]=$safeError;if(!$dry){$this->audit($id,$hash,'system_error',$safeError['code']);}continue;}$code=$error->getMessage();$safe=preg_match('/^[A-Z_]{1,64}$/D',$code)?$code:'AUTO_IMPORT_FAILED';$cards[]=['research_item'=>$id,'code'=>$safe];if(!$dry){$this->audit($id,$hash,'card',$safe,$error instanceof CDCA_C2_Auto_Card?array_merge($diagnostic,['assessment'=>$error->assessment]):$diagnostic);}}
    }
-   return ['enabled'=>true,'dry_run'=>$dry,'created'=>$created,'cards'=>$cards,'enriched'=>$enriched,'scanned'=>$scanned];
+   return ['enabled'=>true,'dry_run'=>$dry,'created'=>$created,'cards'=>$cards,'enriched'=>$enriched,'scanned'=>$scanned,'system_errors'=>$systemErrors];
   });
  }
  public static function spoolRoot(): string {return defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST?($GLOBALS['cdca_auto_summary_spool']??'/nonexistent-isolated-import-summary'):'/var/lib/cyberdat-c2-alerts/import-summary';}

@@ -23,6 +23,7 @@ final class CDCA_C2_Source_JSON {
     }
 }
 
+final class CDCA_C2_PID_Infrastructure extends RuntimeException {public function __construct(public readonly string $reason){parent::__construct('EVIDENCE_INSUFFICIENT');}}
 final class CDCA_C2_Vendor {
     public static function hosts(): array {return json_decode(file_get_contents(dirname(__DIR__,2).'/resources/c2/vendor-domains.json'),true,16,JSON_THROW_ON_ERROR)['hosts'];}
     public static function retrievalDecision(array $v): string {
@@ -75,12 +76,12 @@ final class CDCA_C2_Vendor {
     /** Fixed offline engine; stdin only, no shell interpolation or diagnostic excerpts. */
     public static function pid(string $text): array {
         CDCA_C2_Error::need(strlen($text)<=256000,'EVIDENCE_INSUFFICIENT');$root=dirname(__DIR__,2).'/resources/c2';$node=(defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&getenv('CDCA_C2_TEST_NODE'))?getenv('CDCA_C2_TEST_NODE'):'/usr/bin/node';
-        CDCA_C2_Error::need(hash_file('sha256',$root.'/pid-engine.cjs')==='05794e544b7a1185858afbae4d9d3945968c983f8dbaaafce16039f9fa226c8a'&&is_file($node),'EVIDENCE_INSUFFICIENT');
-        $p=proc_open([$node,'--max-old-space-size=64',$root.'/pid-runner.cjs'],[['pipe','r'],['pipe','w'],['pipe','w']],$pipes,null,['PATH'=>'/usr/bin:/bin']);CDCA_C2_Error::need(is_resource($p),'EVIDENCE_INSUFFICIENT');
+        if(!is_file($node)||!is_executable($node)){throw new CDCA_C2_PID_Infrastructure('PID_NODE_UNAVAILABLE');}if(!is_file($root.'/pid-engine.cjs')||hash_file('sha256',$root.'/pid-engine.cjs')!=='05794e544b7a1185858afbae4d9d3945968c983f8dbaaafce16039f9fa226c8a'){throw new CDCA_C2_PID_Infrastructure('PID_ENGINE_INTEGRITY');}if(!function_exists('proc_open')){throw new CDCA_C2_PID_Infrastructure('PID_PROCESS_UNAVAILABLE');}
+        $p=proc_open([$node,'--max-old-space-size=64',$root.'/pid-runner.cjs'],[['pipe','r'],['pipe','w'],['pipe','w']],$pipes,null,['PATH'=>'/usr/bin:/bin']);if(!is_resource($p)){throw new CDCA_C2_PID_Infrastructure('PID_PROCESS_UNAVAILABLE');}
         fwrite($pipes[0],$text);fclose($pipes[0]);stream_set_blocking($pipes[1],false);stream_set_blocking($pipes[2],false);$out='';$start=microtime(true);$exit=-1;
-        try{do{$out.=stream_get_contents($pipes[1]);stream_get_contents($pipes[2]);CDCA_C2_Error::need(strlen($out)<4096&&microtime(true)-$start<5,'EVIDENCE_INSUFFICIENT');$status=proc_get_status($p);if(!$status['running']){$exit=$status['exitcode'];break;}usleep(10000);}while(true);$out.=stream_get_contents($pipes[1]);}
+        try{do{$out.=stream_get_contents($pipes[1]);stream_get_contents($pipes[2]);if(strlen($out)>=4096){throw new CDCA_C2_PID_Infrastructure('PID_PROTOCOL_ERROR');}if(microtime(true)-$start>=5){throw new CDCA_C2_PID_Infrastructure('PID_TIMEOUT');}$status=proc_get_status($p);if(!$status['running']){$exit=$status['exitcode'];break;}usleep(10000);}while(true);$out.=stream_get_contents($pipes[1]);}
         finally{foreach([1,2] as $i){fclose($pipes[$i]);}if(proc_get_status($p)['running']){proc_terminate($p,9);}proc_close($p);}
-        $r=json_decode($out,true);CDCA_C2_Error::need($exit===0&&is_array($r)&&($r['engine']??'')==='1.0.5'&&($r['ruleset']??'')==='2026-11-14.1'&&($r['findings']??-1)===0&&($r['truncated']??true)===false,'EVIDENCE_INSUFFICIENT');
+        $r=json_decode($out,true);if($exit!==0){throw new CDCA_C2_PID_Infrastructure('PID_RUNTIME_FAILED');}if(!is_array($r)||($r['engine']??'')!=='1.0.5'||($r['ruleset']??'')!=='2026-11-14.1'||!is_int($r['findings']??null)||$r['findings']<0||!is_bool($r['truncated']??null)){throw new CDCA_C2_PID_Infrastructure('PID_PROTOCOL_ERROR');}CDCA_C2_Error::need($r['findings']===0&&$r['truncated']===false,'EVIDENCE_INSUFFICIENT');
         return ['engine_version'=>'1.0.5','rules_revision'=>'2026-11-14.1','artifact_sha256'=>'05794e544b7a1185858afbae4d9d3945968c983f8dbaaafce16039f9fa226c8a','decision'=>'clear','finding_count'=>0];
     }
 }
