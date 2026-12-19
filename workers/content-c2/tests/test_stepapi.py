@@ -837,3 +837,88 @@ class ModelLoadFailures(unittest.TestCase):
         text = self.tg.sent[0]['text']
         self.assertIn('Ollama не смогла загрузить модели (gemma4:31b, qwen3.8:27b)', text)
         self.assertIn('истёкшая попытка засчитывается', text)
+
+
+class StopFlag(unittest.TestCase):
+    """Owner request after release .8: a graceful stop of serve that works from any Windows session (serve runs in
+    session 0 since the start-without-sign-in tasks): `c2worker serve-stop` writes serve.stop in the data directory;
+    serve takes no new job, finishes the held one (or only the step in flight with --now) and exits."""
+
+    def setUp(self):
+        self.env = Env()
+        self.s = Steps(self.env)
+        self.s.runner.startup()
+        self.root = self.s.runner.store.root
+
+    def tearDown(self):
+        self.s.close()
+        self.env.close()
+
+    def test_flag_refuses_claim_and_finishes_the_held_job(self):
+        from c2worker.stepapi import request_stop, read_stop
+        self.assertFalse(self.s.runner.ready_to_exit())                       # no flag: keeps serving
+        self.assertEqual(self.s('claim')[0], 200)
+        self.assertEqual(self.s('generate', job_id=1)[0], 200)
+        request_stop(self.root, reason='test')
+        self.assertEqual(read_stop(self.root)['mode'], 'after_job')
+        st, r = self.s('claim')
+        self.assertEqual((st, r['error']['code']), (503, 'WORKER_STOPPING'))
+        self.assertFalse(self.s.runner.ready_to_exit())                       # the held job comes first
+        self.assertEqual(self.s('verify', job_id=1)[1]['verdict'], 'PASS')    # its steps still run
+        self.assertEqual(self.s('submit', job_id=1)[1]['status'], 'sent')
+        self.assertTrue(self.s.runner.ready_to_exit())
+        self.assertEqual(sum(1 for x in self.env.mock.log if x[0] == 'claim'), 1)
+
+    def test_now_mode_exits_with_a_held_job(self):
+        from c2worker.stepapi import request_stop
+        self.assertEqual(self.s('claim')[0], 200)
+        request_stop(self.root, now=True)
+        self.assertTrue(self.s.runner.ready_to_exit())
+
+    def test_server_shuts_down_and_refuses_steps_while_closing(self):
+        from c2worker.stepapi import request_stop
+        request_stop(self.root)
+        self.s.server.watch_stop(interval=0.05)
+        self.s.server.thread.join(10)
+        self.assertFalse(self.s.server.thread.is_alive())                     # serve() returns in the main thread
+        self.assertTrue(self.s.runner.closing)
+        st, out = self.s.runner.run_step('status', {})
+        self.assertEqual((st, out['error']['code']), (503, 'WORKER_STOPPING'))
+        self.assertEqual(self.s.runner.inflight, 0)
+
+    def test_step_in_flight_is_answered_before_exit(self):
+        from c2worker.stepapi import request_stop
+        self.s.runner.inflight = 1                                            # a step is being answered
+        request_stop(self.root, now=True)
+        self.assertFalse(self.s.runner.ready_to_exit())
+        self.s.runner.inflight = 0
+        self.assertTrue(self.s.runner.ready_to_exit())
+
+    def test_unreadable_flag_still_stops_and_stale_check_uses_its_time(self):
+        from c2worker.stepapi import STOP_FILE, clear_stop, read_stop, request_stop
+        (Path(self.root) / STOP_FILE).write_text('not json', encoding='utf-8')
+        self.assertEqual(read_stop(self.root), {'mode': 'after_job', 'reason': '', 'at': None})
+        clear_stop(self.root)
+        self.assertIsNone(read_stop(self.root))
+        clear_stop(self.root)                                                 # no flag: nothing to do
+        data = request_stop(self.root, now=True, reason='x' * 500, clock=lambda: 1234)
+        self.assertEqual((data['mode'], len(data['reason']), read_stop(self.root)['at']), ('now', 200, 1234))
+        self.assertFalse((Path(self.root) / (STOP_FILE + '.tmp')).exists())
+
+
+class StopFlagCli(unittest.TestCase):
+    """serve-stop writes the flag into the configured data directory; --wait returns once serve removed it."""
+
+    def test_serve_stop_command(self):
+        import tempfile
+        from unittest import mock
+        from c2worker import __main__ as cli
+        from c2worker.stepapi import read_stop, clear_stop
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(cli, 'load_config', return_value={'data_dir': d}):
+                self.assertEqual(cli.main(['serve-stop', '--config', 'x', '--reason', 'maintenance']), 0)
+                self.assertEqual(read_stop(d)['mode'], 'after_job')
+                threading.Timer(0.5, clear_stop, args=(d,)).start()           # serve exits and removes the flag
+                self.assertEqual(cli.main(['serve-stop', '--config', 'x', '--now', '--wait', '10']), 0)
+                self.assertIsNone(read_stop(d))
+                self.assertEqual(cli.main(['serve-stop', '--config', 'x', '--wait', '1']), 3)   # nobody removes it

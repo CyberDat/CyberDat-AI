@@ -274,6 +274,21 @@ installs updates by itself. `install-boot-tasks.ps1 -Rollback` restores start-at
 `c2worker reboot-weekly --dry-run` shows the decision without state, Telegram or reboot. The watchdog task is unchanged
 (still runs only while signed in; `install` re-registers it).
 
+## Graceful stop of `serve` (`serve-stop`)
+
+`serve` runs in session 0 since the start-without-sign-in tasks, so Ctrl+C from a signed-in session cannot reach it
+(AttachConsole: access denied). The stop works through a flag file instead, from any session:
+
+    python -m c2worker serve-stop --config <config> [--now] [--reason "..."] [--wait 600]
+
+* It writes `serve.stop` in the data directory. `serve` reads it on every step and every 2 s: `claim` answers 503
+  `WORKER_STOPPING` (no new job); the steps of a held job still run, and `serve` exits once that job is closed
+  (`--now`: right after the step in flight, the held lease then expires on the VPS).
+* On exit it unloads the Ollama models and frees ComfyUI's video memory, removes the flag and ends with code 0, so the
+  Task Scheduler does not restart it (`Start-ScheduledTask "CyberDat C2 worker serve"` brings it back).
+* `--wait N` waits until `serve` removed the flag (exit code 3 if it is still running after N s). A flag written while
+  no `serve` ran is removed at the next start.
+
 ## Sleep + wake mode: `wake` and `session`
 
 The PC sleeps between work sessions; Windows wakes it on a timer. No inbound connection, no Wake-on-LAN, no reboot.
@@ -436,7 +451,9 @@ default until the owner switches.
     carries its own source marker, attribution and fact bindings at `/cover_line`, and passes every hook check
     (prose, atoms, citation, `{{affected_table}}` forbidden). The product name is optional.
   * At most 60 code points with the marker and after rendering, one line, no ellipsis, no `<` / `>`. The model is
-    asked for at most 54 characters (`COVER_LINE_ASK`). A longer or broken line is `COVER_LINE_LENGTH` /
+    asked for at most 54 characters (`COVER_LINE_ASK`), with a made-up example about another product
+    (`COVER_LINE_EXAMPLE`, "Hidden debug page lets outsiders reset printers"): the first prompt used the
+    Drupal line and the model copied it word for word. A longer or broken line is `COVER_LINE_LENGTH` /
     `COVER_LINE_TEXT` and goes to repair; the worker never cuts it, and a line still too long after the repairs
     fails the job like any other field.
   * It does not count towards the article length. `diagnostics.cover_line` shows the visible line.

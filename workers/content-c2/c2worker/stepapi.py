@@ -20,9 +20,11 @@ import hmac
 import http.server
 import json
 import logging
+import os
 import re
 import threading
 import time
+from pathlib import Path
 
 from . import article, story, watchdog
 from .jsonutil import JSONRejected, loads_strict, sha256_jcs
@@ -51,6 +53,43 @@ WARM_BACKUP = MODELS[1]             # tried before the claim only when the main 
 NUM_CTX = 16384                     # common.schema.json generation parameters: num_ctx const (warm-up = job calls)
 BACKUP_WARM_FRESH = 600             # a backup-only warm-up lets claims through for this long, then the main model is retried
 CLAIM_WARM_WAIT = 45                # claim waits this long for a running warm-up (the n8n claim node times out at 60 s)
+
+
+STOP_FILE = 'serve.stop'            # in the data directory: written by `c2worker serve-stop` from any session
+
+
+def request_stop(root, now=False, reason='', clock=time.time):
+    """Ask a running serve to stop (atomic write of STOP_FILE). mode after_job: no new claim, a held job is finished
+    first; now: exit after the step in flight even with a held job (its lease then expires on the VPS)."""
+    root = Path(root)
+    data = {'mode': 'now' if now else 'after_job', 'reason': str(reason or '')[:200], 'at': int(clock())}
+    tmp = root / (STOP_FILE + '.tmp')
+    tmp.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+    os.replace(tmp, root / STOP_FILE)
+    return data
+
+
+def read_stop(root):
+    """The stop request in root, or None. Unreadable content still asks for a stop (mode after_job)."""
+    p = Path(root) / STOP_FILE
+    if not p.is_file():
+        return None
+    try:
+        data = json.loads(p.read_text(encoding='utf-8'))
+        if not isinstance(data, dict):
+            raise ValueError
+    except (OSError, ValueError):
+        data = {}
+    mode = data.get('mode') if data.get('mode') in ('now', 'after_job') else 'after_job'
+    at = data.get('at') if isinstance(data.get('at'), (int, float)) and not isinstance(data.get('at'), bool) else None
+    return {'mode': mode, 'reason': str(data.get('reason') or '')[:200], 'at': at}
+
+
+def clear_stop(root):
+    try:
+        (Path(root) / STOP_FILE).unlink()
+    except FileNotFoundError:
+        pass
 
 
 class StepError(Exception):
@@ -170,6 +209,33 @@ class StepRunner:
         self.needs_startup = False          # startup was refused by the VPS (426): retried before the next VPS step
         self.warm_thread = None             # one background load of WARM_MODEL at a time
         self.warm_result = None             # (True, ms) | (False, outcome) of the last warm-up
+        self.stopping = None                # the stop request (STOP_FILE) once seen: no new claim
+        self.closing = False                # set just before the HTTP server shuts down: every step refused
+        self.inflight = 0                   # steps being answered right now
+        self._inflight_lock = threading.Lock()
+
+    # ---------------------------------------------------------------- stop flag
+    def check_stop(self):
+        """The stop request (read from STOP_FILE once, then kept), or None."""
+        if self.stopping is None:
+            root = getattr(self.store, 'root', None)
+            s = read_stop(root) if root is not None else None
+            if s is not None:
+                self.stopping = s
+                self.w.event('serve_stop_requested', mode=s['mode'])
+                log.info('stop requested (%s): no new claim', s['mode'])
+        return self.stopping
+
+    def ready_to_exit(self):
+        """True when a stop was requested and nothing is running: no step in flight, no generation, and (mode
+        after_job) no held job left."""
+        s = self.check_stop()
+        if s is None or self.inflight or (self.gen_thread is not None and self.gen_thread.is_alive()):
+            return False
+        if s['mode'] == 'now':
+            return True
+        rec = self.store.step()
+        return not (rec is not None and rec['state'] in LIVE)
 
     # ---------------------------------------------------------------- warm-up
     def _in_memory(self):
@@ -803,7 +869,13 @@ class StepRunner:
         watch_root = getattr(self.store, 'root', None)
         if watch_root is not None:
             watchdog.record_step(watch_root, name, 'start')
+        with self._inflight_lock:
+            self.inflight += 1
         try:
+            if self.closing:
+                raise StepError(503, 'WORKER_STOPPING', {'mode': (self.stopping or {}).get('mode')})
+            if name == 'claim' and self.check_stop():
+                raise StepError(503, 'WORKER_STOPPING', {'mode': self.stopping['mode'], 'why': 'stop requested: no new job'})
             if self.halted and name not in ('status',) + self.NOTIFY_STEPS:
                 raise StepError(503, 'WORKER_HALTED', {'why': self.halted})
             if self.needs_startup and name not in self.NOTIFY_STEPS:
@@ -830,6 +902,9 @@ class StepRunner:
         except Stop as e:
             self.halted = e.reason
             status, out = 503, {'status': 'error', 'error': {'code': 'WORKER_STOPPED', 'detail': {'why': e.reason}}}
+        finally:
+            with self._inflight_lock:
+                self.inflight -= 1
         if status != 200:
             if name not in self.NOTIFY_STEPS:
                 self._remember_error(name, out['error']['code'], out['error']['detail'])
@@ -852,6 +927,7 @@ class StepServer:
         self.runner = runner
         self.port = port
         self.httpd = None
+        self.thread = None                  # serve(block=False): the thread of serve_forever
 
     def authorized(self, header):
         return hmac.compare_digest(hashlib.sha256((header or '').encode('utf-8')).digest(), self._digest)
@@ -918,8 +994,25 @@ class StepServer:
         if block:
             self.httpd.serve_forever()
         else:
-            threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+            self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+            self.thread.start()
         return 'http://127.0.0.1:%d' % self.port
+
+    def watch_stop(self, interval=2.0):
+        """Background check of the stop flag: once the runner is ready to exit, every new step is refused and the HTTP
+        server stops (serve() then returns in the main thread)."""
+        def loop():
+            while self.httpd is not None:
+                if self.runner.ready_to_exit():
+                    self.runner.closing = True
+                    while self.runner.inflight:     # a request that started just before is answered first
+                        time.sleep(0.05)
+                    self.httpd.shutdown()
+                    return
+                time.sleep(interval)
+        t = threading.Thread(target=loop, daemon=True)
+        t.start()
+        return t
 
     def shutdown(self):
         if self.httpd:

@@ -1154,6 +1154,12 @@ class CoverLine8(unittest.TestCase):
         draft = next(m for _model, s, m in ol.seen if s == 'draft')[1]['content']
         self.assertIn('"field": "/cover_line"', draft)
         self.assertIn('at most %d characters' % sv.COVER_LINE_ASK, draft)
+        # owner review: the example is synthetic - no pilot product, not the Drupal line the model copied
+        self.assertIn(sv.COVER_LINE_EXAMPLE, draft)
+        self.assertNotIn('Exposed installer lets attackers take over sites', draft)
+        self.assertLessEqual(len(sv.COVER_LINE_EXAMPLE), sv.COVER_LINE_ASK)
+        for name in ('drupal', 'xen', 'orchestra', 'azure', 'exchange', 'installer', 'console', 'takeover', 'take over'):
+            self.assertNotIn(name, sv.COVER_LINE_EXAMPLE.lower())
         self.assertEqual(diag['cover_line'], self.SHORT)
         self.assertNotIn('Xen Orchestra', doc['cover_line'])          # the product is optional in the cover line
         self.assertTrue(any(a['field'] == '/cover_line' for a in doc['attributions']))

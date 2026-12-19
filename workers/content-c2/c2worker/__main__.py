@@ -4,6 +4,8 @@ The configuration file holds no secrets: only origin, worker id, key id (not sec
 Manager target names. Output never contains credential values, prompts or model responses.
   run          automatic mode: status/claim loop until stopped
   serve        step mode for n8n: local HTTP interface on 127.0.0.1:<step_port> (stepapi.py), same worker logic
+  serve-stop   ask a running serve to stop (flag file in the data directory, works from any Windows session): no new
+               claim, a held job is finished (--now: only the step in flight), models unloaded, serve exits with 0
   step-secret  create the local step-API secret in the Windows vault and copy it to the clipboard (never printed)
   telegram-chat  one getUpdates call: find the private chat that sent /start to the bot, save its id (--save)
   telegram-test  send one test message to the saved chat
@@ -30,7 +32,7 @@ from .schemas import Schemas
 from .storage import Store, StorageError
 from . import checklevels, rejects
 from .transport import ApiError, AuthFailure, Transport, TransportError, check_origin
-from .stepapi import MAX_REPAIRS, StepRunner, StepServer
+from .stepapi import MAX_REPAIRS, StepRunner, StepServer, clear_stop, read_stop, request_stop
 from .telegram import Telegram, TelegramError, queue_url
 from .vault import Secret, VaultError, WindowsVault
 from .worker import MODELS, Stop, Worker
@@ -327,6 +329,8 @@ def refused(e, protocol=PROTOCOL):
 
 
 def cmd_serve(a):
+    import time as _time
+    started = _time.time()
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(name)s %(message)s')
     c = load_config(a.config)
     if 'step_api' not in c['vault']:
@@ -386,14 +390,57 @@ def cmd_serve(a):
     server = StepServer(runner, step_secret, c.get('step_port', 8765))
     from . import watchdog
     watchdog.record_step(w.store.root, 'serve', 'startup')
-    print('step mode on http://127.0.0.1:%d (n8n: http://host.docker.internal:%d); Ctrl+C stops' % (server.port, server.port))
+    old = read_stop(w.store.root)
+    if old is not None and (old['at'] is None or old['at'] < started):
+        clear_stop(w.store.root)                         # written while no serve ran: not meant for this one
+        print('stale stop flag removed (written before this serve started)')
+    print('step mode on http://127.0.0.1:%d (n8n: http://host.docker.internal:%d); Ctrl+C or '
+          '`c2worker serve-stop` stops' % (server.port, server.port), flush=True)
     try:
-        server.serve()
+        server.serve(block=False)
+        server.watch_stop()
+        while server.thread.is_alive():                  # ends when watch_stop shuts the HTTP server down
+            _time.sleep(0.5)
     except KeyboardInterrupt:
         pass
     finally:
+        server.shutdown()
         unload_models()
+        if illustrator is not None:
+            try:
+                illustrator.comfy.free()                 # FLUX out of video memory too (ComfyUI keeps running)
+            except Exception:
+                pass
+    if runner.stopping:
+        clear_stop(w.store.root)
+        w.event('serve_stopped_by_flag', mode=runner.stopping['mode'])
+        print('stopped by the stop flag (%s%s); models unloaded' % (
+            runner.stopping['mode'], ': ' + runner.stopping['reason'] if runner.stopping['reason'] else ''), flush=True)
     return 0
+
+
+def cmd_serve_stop(a):
+    """Write the stop flag for a running serve; with --wait, wait until serve has removed it (it exited)."""
+    import time as _time
+    from .storage import default_data_dir
+    c = load_config(a.config)
+    root = Path(c.get('data_dir') or default_data_dir())
+    if not root.is_dir():
+        print('BLOCKED: data directory %s not found' % root)
+        return 1
+    request_stop(root, now=a.now, reason=a.reason or '')
+    print('stop requested (%s): no new claim; %s' % ('now' if a.now else 'after_job',
+          'serve exits after the step in flight' if a.now else 'a held job is finished first'), flush=True)
+    if not a.wait:
+        return 0
+    end = _time.monotonic() + a.wait
+    while _time.monotonic() < end:
+        if read_stop(root) is None:
+            print('serve stopped (flag removed by serve)')
+            return 0
+        _time.sleep(2)
+    print('serve still running after %d s (the flag stays; serve stops once its work is done). Is serve running?' % a.wait)
+    return 3
 
 
 def build_notifier(c):
@@ -747,6 +794,11 @@ def main(argv=None):
     pr.add_argument('--once', action='store_true')
     ps = sub.add_parser('serve')
     ps.add_argument('--config', required=True)
+    pq = sub.add_parser('serve-stop', help='ask a running serve to stop (flag file, any Windows session)')
+    pq.add_argument('--config', required=True)
+    pq.add_argument('--now', action='store_true', help='exit after the step in flight even with a held job')
+    pq.add_argument('--reason', help='short note for the log')
+    pq.add_argument('--wait', type=int, default=0, help='seconds to wait until serve has exited')
     pk = sub.add_parser('step-secret')
     pk.add_argument('--config', required=True)
     pk.add_argument('--rotate', action='store_true')
@@ -791,7 +843,7 @@ def main(argv=None):
             'step-secret': cmd_step_secret, 'telegram-chat': cmd_telegram_chat,
             'telegram-test': cmd_telegram_test, 'install': cmd_install, 'watchdog': cmd_watchdog,
             'schedule': cmd_schedule, 'check-stats': cmd_check_stats, 'wake': cmd_wake, 'session': cmd_session,
-            'reboot-weekly': cmd_reboot_weekly, 'boot-report': cmd_boot_report}[a.cmd](a) or 0
+            'reboot-weekly': cmd_reboot_weekly, 'boot-report': cmd_boot_report, 'serve-stop': cmd_serve_stop}[a.cmd](a) or 0
 
 
 if __name__ == '__main__':

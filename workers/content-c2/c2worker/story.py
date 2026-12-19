@@ -48,6 +48,8 @@ from .validate import BACKUP, FALLBACK_FOR, PRIMARY
 REVISION = 'c2-prompts/3'           # result.schema const (release .4 keeps it)
 TEXT_REVISION = 4                      # local: release .8 (factual cover_line); .4: scenario call, identifiers, product in both hooks
 COVER_LINE_ASK = 54                    # characters the model is asked for: 60 minus the source marker " [n]" and a margin
+# owner review of release .8: a synthetic example (no pilot product, no fixture wording) - the Drupal one was copied
+COVER_LINE_EXAMPLE = 'Hidden debug page lets outsiders reset printers'
 # release .4: plan -> draft -> scenario -> verify; the scenario call is the optional fourth base call of the contract
 BASE_STAGES = ('plan', 'draft', 'scenario', 'verify')
 MAX_REPAIRS = 2
@@ -1655,9 +1657,9 @@ def _budget(plan):
     return {'hook': 'a headline of at most 80 characters (6-12 words): the product and the core of the news in your own '
                     'order, never the source sentence copied, no placeholder',
             'cover_line': 'a cover line of at most %d characters including spaces (count them; 5-9 words): the core of '
-                          'the news in plain words, e.g. for another story "Exposed installer lets attackers take over '
-                          'sites"; the product name is optional; one line, a complete phrase, never cut off, no '
-                          'ellipsis, no placeholder' % COVER_LINE_ASK,
+                          'the news in plain words, in the form of this made-up example about another product: "%s" '
+                          '(never copy it); the product name is optional; one line, a complete phrase, never cut off, '
+                          'no ellipsis, no placeholder' % (COVER_LINE_ASK, COVER_LINE_EXAMPLE),
             'fact': 'retell every one of its source_sentences (one sentence of yours for each), nothing added',
             'explainer': 'at least %d words (count them), every sentence concrete, no filler' % per, 'scenario': '90-130 words',
             'mechanism': 'about %d words (count them): how the attack works as the sources tell it, step by step, in '
