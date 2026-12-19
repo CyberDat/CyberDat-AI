@@ -93,11 +93,12 @@ final class CDCA_C2_Auto_Plan {
   $support['allowed_cover_hints']=$isKev?['exploited']:(($support['context_key']!==null&&str_contains(strtolower(implode(' ',array_map(static fn($f)=>$f->text,$context->fragments))),'web'))?['web']:[]);$popular=false;$scores=[];
   foreach(CDCA_C2_Story::data('popular-products')['products'] as $row){if($row['vendor_id']===mb_strtolower($target['vendor'])){foreach($row['aliases'] as $alias){if(mb_strtolower($alias)===mb_strtolower(CDCA_C2_Story_Derivation::product($target['vendor'],$target['product']))){$popular=true;}}}}
   foreach($s->sources as $src){if($src->role==='nvd'){foreach($src->fragments as $fragment){$scores=array_merge($scores,CDCA_C2_Story_Derivation::scores($fragment->text));}}}
+  foreach($prepared['evidence']['sources'] as $source){if(($source['source']??'')==='nvd'){$scores=array_merge($scores,CDCA_C2_Auto_Policy::explicitScores($source));}}
   $reason=CDCA_C2_Auto_Policy::blueprint($sources,$popular,$scores);
 
   // No heuristic escalation from feed priority, unknown publisher or importance claims.
   $assessment=CDCA_C2_Auto_Policy::assess(['identity_certain'=>true,'blueprint_reason'=>$reason,'importance_approved'=>false,'happened'=>$hasHappened,'mechanism'=>$hasMechanism,'action'=>$hasAction,'sources'=>$sources]);
-  $audit=$prepared['c2_scope']['audit'];$audit['assessment']=$assessment;$audit['proofs']=array_values(array_map(static function($p){unset($p['text']);return $p;},$proofs));$audit['automatic_exclusions']=$omitted;
+  $audit=$prepared['c2_scope']['audit'];$audit['assessment']=$assessment;$audit['blueprint_support']=['reason'=>$reason,'popular_product'=>$popular,'verified_nvd_scores'=>array_values(array_unique($scores))];$audit['proofs']=array_values(array_map(static function($p){unset($p['text']);return $p;},$proofs));$audit['automatic_exclusions']=$omitted;
   $prepared['c2_scope']['audit']=$audit;$prepared['c2_scope']['audit_sha256']=CDCA_C2_JSON::hash(CDCA_C2_JSON::object($audit));
   if($assessment['decision']!=='article'){return ['assessment'=>$assessment,'prepared'=>null];}
   $product=CDCA_C2_Story_Derivation::product($target['vendor'],$target['product']);$vendor=mb_strtolower($target['vendor']);

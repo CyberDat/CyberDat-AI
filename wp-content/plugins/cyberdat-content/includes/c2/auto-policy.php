@@ -11,6 +11,9 @@ final class CDCA_C2_Auto_Card extends CDCA_C2_Auto_Error {
 final class CDCA_C2_Auto_Policy {
  public static function data(): array {$root=dirname(__DIR__,2).'/resources/c2/auto-import/';$m=json_decode(file_get_contents($root.'manifest.json'),true,32,JSON_THROW_ON_ERROR);foreach($m['files'] as $f){self::integrity(is_file($root.$f['path'])&&!is_link($root.$f['path'])&&hash_equals($f['sha256'],hash_file('sha256',$root.$f['path'])));}return json_decode(file_get_contents($root.'policy.json'),true,32,JSON_THROW_ON_ERROR);}
  private static function integrity(bool $ok): void {if(!$ok){throw new CDCA_C2_Auto_Error('CAPACITY_UNAVAILABLE');}}
+ public static function explicitScores(array $source): array {
+  $out=[];foreach(array_merge([$source['cvss']??null],$source['cvss_assessments']??[]) as $assessment){$v=is_array($assessment)?($assessment['score']??null):null;if((is_int($v)||is_float($v))&&is_finite((float)$v)&&$v>=0&&$v<=10&&abs($v*10-round($v*10))<0.00000001){$out[]=rtrim(rtrim(number_format((float)$v,1,'.',''),'0'),'.');}}return array_values(array_unique($out));
+ }
  public static function blueprint(array $sources,bool $popular=false,array $scores=[],bool $importance=false): ?string {
   $p=self::data();$good=array_values(array_filter($sources,static fn($s)=>($s['proof_verified']??null)===true&&($s['scope_certain']??null)===true&&($s['content_truncated']??null)===false));
   foreach($good as $s){if(($s['proof']??null)==='official_kev'&&($s['role']??null)==='cisa_kev'){return 'CISA_KEV';}}

@@ -1,6 +1,6 @@
 # Default-off automatic C2 admission
 
-Base VPS 483dfa9e; contract 0b0c84ba (validation .9 / c2-auto-import/1). Separate branch feat/content-agent-c2-auto-import. No worker or Research collector code is changed.
+Base VPS 483dfa9e; contract 042cbb04 (validation .9 / c2-auto-import/1). Separate branch feat/content-agent-c2-auto-import. No worker or Research collector code is changed.
 
 The importer reads Research, derives a conservative target and formal Blueprint reason, retrieves only through the existing owner-selected source registry and protected C2 transport, scopes evidence, constructs a source-bound ledger/support plan and runs the normal full 2.4 freeze. The legacy queue create operation accepts a transaction callback, so registration, native selected→queued transition, immutable snapshot and quota ledger commit together. Any refusal rolls back the queue row and records a bounded candidate audit. Manual imports retain Ready; only a server-created matching automatic ledger row selects the read-only non-Ready freshness path. No approval/publication path is called.
 

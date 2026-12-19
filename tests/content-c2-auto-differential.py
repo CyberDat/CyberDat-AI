@@ -25,3 +25,8 @@ blueprints=json.loads((d/'examples.blueprint.json').read_text())['cases']
 p=subprocess.run(['php',str(r/'tests/content-c2-auto-policy-runner.php')],input=''.join(json.dumps({'kind':'blueprint','input':c['input']})+'\n' for c in blueprints),text=True,capture_output=True,check=True)
 for c,line in zip(blueprints,p.stdout.splitlines(),strict=True):assert json.loads(line)==m.blueprint(**c['input']),(c,line)
 print(json.dumps({'status':'PASS','blueprint_differential':len(blueprints),'mismatches':0}))
+
+scores=json.loads((d/'examples.scores.json').read_text())['cases']
+p=subprocess.run(['php',str(r/'tests/content-c2-auto-policy-runner.php')],input=''.join(json.dumps({'kind':'scores','input':c['input']})+'\n' for c in scores),text=True,capture_output=True,check=True)
+for case,line in zip(scores,p.stdout.splitlines(),strict=True):assert json.loads(line)==m.explicit_scores(case['input'])
+print(json.dumps({'status':'PASS','score_differential':len(scores),'mismatches':0}))

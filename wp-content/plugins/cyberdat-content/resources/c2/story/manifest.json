@@ -1,7 +1,7 @@
 {
   "release": "c2-story-validation-20261219.9",
   "snapshot_release": "c2-story-20261215.6",
-  "contract_commit": "0b0c84ba79a123677ebc36c1dccb8218be9e6a9e",
+  "contract_commit": "042cbb04081fda6292458f43b8732c947c49e8a5",
   "files": [
     {
       "path": "admission.schema.json",

@@ -1,6 +1,15 @@
 """Normative conservative automatic assessment, no IO/network/model calls."""
 import json,pathlib,re,hashlib,unicodedata
 POLICY=json.loads(pathlib.Path(__file__).with_name('policy.json').read_text())
+def explicit_scores(source):
+    import math
+    out=[]
+    for assessment in [source.get('cvss')]+source.get('cvss_assessments',[]):
+        value=assessment.get('score') if isinstance(assessment,dict) else None
+        if type(value) not in (int,float) or not math.isfinite(value) or not 0<=value<=10 or abs(value*10-round(value*10))>=0.00000001:continue
+        canonical=format(value,'.1f').rstrip('0').rstrip('.')
+        if canonical not in out:out.append(canonical)
+    return out
 def blueprint(sources,popular=False,scores=(),importance=False):
     good=[s for s in sources if s.get('proof_verified') is True and s.get('scope_certain') is True and s.get('content_truncated') is False]
     if any(s.get('proof')=='official_kev' and s.get('role')=='cisa_kev' for s in good):return 'CISA_KEV'
