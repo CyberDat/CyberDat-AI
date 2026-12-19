@@ -55,6 +55,10 @@ final class CDCA_C2_Auto_Import {
   $row=$wpdb->get_row($wpdb->prepare("SELECT job_id,source_hash,research_item FROM {$p}c2_imports WHERE job_id=%d",$job['id']),ARRAY_A);
   return $row&&(int)$row['research_item']===(int)$job['research_item']&&hash_equals($row['source_hash'],$job['source_hash']);
  }
+ public static function researchPermitted(array $job): bool {
+  global $wpdb;$p=$wpdb->prefix.'cdra_';$r=$wpdb->get_row($wpdb->prepare("SELECT active,editorial_status FROM {$p}items WHERE id=%d",$job['research_item']),ARRAY_A);
+  return $r&&(int)$r['active']===1&&!in_array($r['editorial_status'],['rejected','archived'],true);
+ }
  public function lock(callable $f): mixed {
   $key='c2_import_'.substr(hash('sha256',$this->s->p),0,32);CDCA_C2_Auto_Error::need((int)$this->s->db->get_var($this->s->db->prepare('SELECT GET_LOCK(%s,0)',$key))===1,'CAPACITY_UNAVAILABLE');
   try{return $f();}finally{$this->s->db->get_var($this->s->db->prepare('SELECT RELEASE_LOCK(%s)',$key));}
@@ -104,7 +108,7 @@ final class CDCA_C2_Auto_Import {
  public function candidates(): array {
   $db=$this->s->db;$p=$db->prefix.'cdra_';$since=$this->s->now()-86400*CDCA_C2_Auto_Policy::data()['candidate_age_days'];
   // Research SELECT only. Original publication time, not a recently re-seen old feed item.
-  $rows=$db->get_results($db->prepare("SELECT id,source,payload,content_hash,active,kev_confirmed FROM {$p}items WHERE active=1 AND first_seen>=%d ORDER BY kev_confirmed DESC,first_seen DESC,id DESC LIMIT 300",$since),ARRAY_A);CDCA_C2_Auto_Error::need(!$db->last_error,'DATABASE_UNAVAILABLE');$out=[];
+  $rows=$db->get_results($db->prepare("SELECT id,source,payload,content_hash,active,kev_confirmed FROM {$p}items WHERE active=1 AND editorial_status NOT IN ('rejected','archived') AND first_seen>=%d ORDER BY kev_confirmed DESC,first_seen DESC,id DESC LIMIT 300",$since),ARRAY_A);CDCA_C2_Auto_Error::need(!$db->last_error,'DATABASE_UNAVAILABLE');$out=[];
   foreach($rows as $row){$raw=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);$published=strtotime($raw['published']??'');if(!$published||$published<$since||$published>$this->s->now()+300){continue;}$row['published_epoch']=$published;$out[]=$row;}
   usort($out,static fn($a,$b)=>((int)$b['kev_confirmed']<=>(int)$a['kev_confirmed'])?:($b['published_epoch']<=>$a['published_epoch'])?:((int)$a['id']<=>(int)$b['id']));return $out;
  }

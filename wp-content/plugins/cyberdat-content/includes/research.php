@@ -23,4 +23,4 @@ function cdca_research_evidence($id,$require_selected=true) {
  cdca_need(strlen(cdca_json($e))<=220000,'evidence_size');return $e;
 }
 function cdca_selected_evidence($id){return cdca_research_evidence($id,true);}
-function cdca_research_current($job){if((int)$job['is_test']){return true;}try{$automatic=class_exists('CDCA_C2_Auto_Import',false)&&CDCA_C2_Auto_Import::registered($job);$now=cdca_research_evidence((int)$job['research_item'],!$automatic);return hash_equals($job['source_hash'],$now['source_hash']);}catch(Throwable $e){return false;}}
+function cdca_research_current($job){if((int)$job['is_test']){return true;}try{$automatic=class_exists('CDCA_C2_Auto_Import',false)&&CDCA_C2_Auto_Import::registered($job);if($automatic&&!CDCA_C2_Auto_Import::researchPermitted($job)){return false;}$now=cdca_research_evidence((int)$job['research_item'],!$automatic);return hash_equals($job['source_hash'],$now['source_hash']);}catch(Throwable $e){return false;}}
