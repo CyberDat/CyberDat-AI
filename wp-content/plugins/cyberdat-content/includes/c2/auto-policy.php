@@ -11,6 +11,11 @@ final class CDCA_C2_Auto_Card extends CDCA_C2_Auto_Error {
 final class CDCA_C2_Auto_Policy {
  public static function data(): array {$root=dirname(__DIR__,2).'/resources/c2/auto-import/';$m=json_decode(file_get_contents($root.'manifest.json'),true,32,JSON_THROW_ON_ERROR);foreach($m['files'] as $f){self::integrity(is_file($root.$f['path'])&&!is_link($root.$f['path'])&&hash_equals($f['sha256'],hash_file('sha256',$root.$f['path'])));}return json_decode(file_get_contents($root.'policy.json'),true,32,JSON_THROW_ON_ERROR);}
  private static function integrity(bool $ok): void {if(!$ok){throw new CDCA_C2_Auto_Error('CAPACITY_UNAVAILABLE');}}
+ public static function reportId(string $text): string {return 'body:'.hash('sha256',trim(preg_replace('/\\s+/u',' ',mb_convert_case(Normalizer::normalize($text,Normalizer::FORM_C),MB_CASE_FOLD,'UTF-8'))));}
+ public static function originalStatement(string $text): bool {
+  $p=self::data();if(preg_match('~'.$p['derivative_pattern'].'~u',$text)){return false;}
+  foreach(preg_split('/[.!?]\\s+/u',$text) as $sentence){if(preg_match('~'.$p['original_reporting_pattern'].'~u',$sentence)&&!preg_match('~'.$p['uncertain_signal_pattern'].'~u',$sentence)){return true;}}return false;
+ }
  public static function explicitScores(array $source): array {
   $out=[];foreach(array_merge([$source['cvss']??null],$source['cvss_assessments']??[]) as $assessment){$v=is_array($assessment)?($assessment['score']??null):null;if((is_int($v)||is_float($v))&&is_finite((float)$v)&&$v>=0&&$v<=10&&abs($v*10-round($v*10))<0.00000001){$out[]=rtrim(rtrim(number_format((float)$v,1,'.',''),'0'),'.');}}return array_values(array_unique($out));
  }

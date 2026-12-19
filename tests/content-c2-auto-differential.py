@@ -30,3 +30,13 @@ scores=json.loads((d/'examples.scores.json').read_text())['cases']
 p=subprocess.run(['php',str(r/'tests/content-c2-auto-policy-runner.php')],input=''.join(json.dumps({'kind':'scores','input':c['input']})+'\n' for c in scores),text=True,capture_output=True,check=True)
 for case,line in zip(scores,p.stdout.splitlines(),strict=True):assert json.loads(line)==m.explicit_scores(case['input'])
 print(json.dumps({'status':'PASS','score_differential':len(scores),'mismatches':0}))
+
+originality=json.loads((d/'examples.originality.json').read_text())['cases']
+p=subprocess.run(['php',str(r/'tests/content-c2-auto-policy-runner.php')],input=''.join(json.dumps({'kind':'originality','text':c['text']})+'\n' for c in originality),text=True,capture_output=True,check=True)
+for case,line in zip(originality,p.stdout.splitlines(),strict=True):assert json.loads(line)==m.original_statement(case['text'])
+print(json.dumps({'status':'PASS','originality_differential':len(originality),'mismatches':0}))
+
+reports=json.loads((d/'examples.report-identity.json').read_text())['cases']
+p=subprocess.run(['php',str(r/'tests/content-c2-auto-policy-runner.php')],input=''.join(json.dumps({'kind':'report_id','text':c['text']})+'\n' for c in reports),text=True,capture_output=True,check=True)
+for case,line in zip(reports,p.stdout.splitlines(),strict=True):assert json.loads(line)==m.report_id(case['text'])
+print(json.dumps({'status':'PASS','report_identity_differential':len(reports),'mismatches':0}))

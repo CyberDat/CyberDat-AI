@@ -32,7 +32,7 @@
     "independent_media"
   ],
   "derivative_pattern": "(?i)\\b(?:reprint(?:ed)?|republish(?:ed)?|syndicat\\w*|mirror(?:ed)?|aggregat\\w*|press release|originally published|according to|as reported by)\\b",
-  "original_reporting_pattern": "(?i)\\b(?:we (?:identified|discovered|observed|investigated|confirmed)|our (?:research|investigation|analysis)|this (?:security )?advisory)\\b",
+  "original_reporting_pattern": "(?i)\\b(?:we (?:identified|discovered|observed|investigated|confirmed)|our (?:research|investigation|analysis))\\b",
   "blueprint_patterns": {
     "ZERO_DAY": "(?i)\\b(?:this vulnerability (?:is|was) (?:a )?zero.day|exploited as a zero.day|zero.day vulnerability (?:is|was) exploited)\\b",
     "INCIDENT": "(?i)\\bwe (?:detected|confirmed|investigated) (?:a|the) (?:security incident|data breach)\\b",

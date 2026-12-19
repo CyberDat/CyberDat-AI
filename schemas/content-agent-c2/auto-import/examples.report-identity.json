@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "text": "Our investigation identified an exposed installer.",
+      "expected": "body:23a4312c9ee314e09a0ed2e9dd91941cb14b5e9e18aa8ce49a612152f02578e9"
+    },
+    {
+      "text": "OUR INVESTIGATION  identified an exposed installer.",
+      "expected": "body:23a4312c9ee314e09a0ed2e9dd91941cb14b5e9e18aa8ce49a612152f02578e9"
+    },
+    {
+      "text": "Our investigation\nidentified an exposed installer.",
+      "expected": "body:23a4312c9ee314e09a0ed2e9dd91941cb14b5e9e18aa8ce49a612152f02578e9"
+    },
+    {
+      "text": "An independent report.",
+      "expected": "body:56e3c04b4f4457b2ce0f1c976472ed7d4d31d68fc82e400cd8b59fa1f52d21d6"
+    },
+    {
+      "text": "caf\u00e9\u00a0analysis",
+      "expected": "body:93ca09e777dc1e1abdb934ceb20922d144e2775f5785e4e4ec28f5b3dfb58979"
+    }
+  ]
+}

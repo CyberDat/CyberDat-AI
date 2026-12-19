@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "text": "This security advisory describes the vendor bulletin.",
+      "expected": false
+    },
+    {
+      "text": "We investigated the exposed installer.",
+      "expected": true
+    },
+    {
+      "text": "Our analysis found an exposed installer.",
+      "expected": true
+    },
+    {
+      "text": "We did not investigate this issue.",
+      "expected": false
+    },
+    {
+      "text": "We observed a malware campaign.",
+      "expected": true
+    },
+    {
+      "text": "We observed a report according to another publisher.",
+      "expected": false
+    },
+    {
+      "text": "Our research was originally published elsewhere.",
+      "expected": false
+    },
+    {
+      "text": "A researcher discovered an exposed installer.",
+      "expected": false
+    }
+  ]
+}

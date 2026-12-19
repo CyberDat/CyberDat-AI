@@ -1,6 +1,12 @@
 """Normative conservative automatic assessment, no IO/network/model calls."""
 import json,pathlib,re,hashlib,unicodedata
 POLICY=json.loads(pathlib.Path(__file__).with_name('policy.json').read_text())
+def report_id(text):
+    canonical=re.sub(r'\s+',' ',unicodedata.normalize('NFC',text).casefold()).strip()
+    return 'body:'+hashlib.sha256(canonical.encode()).hexdigest()
+def original_statement(text):
+    if re.search(POLICY['derivative_pattern'],text):return False
+    return any(re.search(POLICY['original_reporting_pattern'],sentence) and not re.search(POLICY['uncertain_signal_pattern'],sentence) for sentence in re.split(r'[.!?]\s+',text))
 def explicit_scores(source):
     import math
     out=[]

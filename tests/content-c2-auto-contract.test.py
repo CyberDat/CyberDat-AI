@@ -15,3 +15,12 @@ print(json.dumps({'status':'PASS','blueprint_vectors':len(blueprints)}))
 scores=json.loads((d/'examples.scores.json').read_text())['cases']
 for case in scores:assert m.explicit_scores(case['input'])==case['expected']
 print(json.dumps({'status':'PASS','explicit_score_vectors':len(scores)}))
+
+originality=json.loads((d/'examples.originality.json').read_text())['cases']
+for case in originality:assert m.original_statement(case['text'])==case['expected']
+print(json.dumps({'status':'PASS','originality_vectors':len(originality)}))
+
+reports=json.loads((d/'examples.report-identity.json').read_text())['cases']
+for case in reports:assert m.report_id(case['text'])==case['expected']
+assert reports[0]['expected']==reports[1]['expected']==reports[2]['expected']
+print(json.dumps({'status':'PASS','report_identity_vectors':len(reports)}))

@@ -35,7 +35,7 @@ final class CDCA_C2_Auto_Plan {
    try{$row=CDCA_C2_Story_HTTP::entry($source['url']);$entry=$row['id'];$org=$row['independence_group'];$role=$row['role'];$p=$source['vendor_bulletin']??$source['story_retrieval'];
     // Only the existing extractor can mint these sealed artifacts. No proof from an arbitrary Research URL.
     $verified=($p['final_url']??null)===$source['url']&&preg_match('/^[a-f0-9]{64}$/D',$p['response_sha256']??'')===1&&hash_equals($p['text_sha256']??'',hash('sha256',$source['extracted_text']??''))&&($p['detector']['finding_count']??null)===0;
-    if($verified&&(($role==='vendor_advisory'&&$org===mb_strtolower($target['vendor']))||($role!=='vendor_advisory'&&preg_match('~'.CDCA_C2_Auto_Policy::data()['original_reporting_pattern'].'~u',$source['extracted_text']??'')))){$proof='fetched_first_party';$report=$org.':'.hash('sha256',$source['url']);}
+    if($verified&&(($role==='vendor_advisory'&&$org===mb_strtolower($target['vendor']))||($role!=='vendor_advisory'&&CDCA_C2_Auto_Policy::originalStatement($source['extracted_text']??'')))){$proof='fetched_first_party';$report=CDCA_C2_Auto_Policy::reportId($source['extracted_text']);}
     else{$verified=false;}
    }catch(Throwable $e){/* A link is not an original-report proof. */}
   }
@@ -53,7 +53,7 @@ final class CDCA_C2_Auto_Plan {
   }unset($received);
 
   foreach($legacy['evidence']['sources'] as $i=>$source){
-   $proof=self::proof($source,$target);$proofs[$source['id']]=$proof;
+   $proof=self::proof($source,$target);if($proof['proof_verified']&&isset($source['story_registry_entry'])&&$proof['role']!=='vendor_advisory'){$legacy['evidence']['sources'][$i]['publisher']=$proof['organization'];$proof['publisher_origin']='owner_registry:'.$proof['registry_entry'];}$proofs[$source['id']]=$proof;
    if(!$proof['proof_verified']||!$proof['scope_certain']){$omitted[]=['source_id'=>$source['id'],'reason'=>$proof['scope_certain']?'ORIGIN_UNCERTAIN':'AMBIGUOUS_SCOPE'];continue;}
    $fs=array_values(array_filter($legacy['evidence']['fragments'],static fn($f)=>$f['source_id']===$source['id']));
    foreach($fs as $j=>$f){
