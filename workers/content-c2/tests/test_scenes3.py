@@ -22,7 +22,7 @@ def sc(shot, start, light='teal LED strips along the rack'):
 
 
 GOOD = [sc('wide', 'A long row of hypervisor racks'), sc('closeup', 'A blade chassis seen close up'),
-        sc('workstation', 'An empty IT desk with three monitors showing a management console'),
+        sc('workstation', 'An empty IT desk with two monitors showing a management console'),
         sc('cabinet', 'An open server cabinet with a fold-out console drawer')]
 
 
@@ -66,6 +66,9 @@ class Planner(unittest.TestCase):
                   'left two fifths of the frame', 'no readable words', 'No people', 'No logos'):
             self.assertIn(w, p)
         self.assertIsNone(realistic.FORBIDDEN.search(p))
+        self.assertIn(realistic.FRAMING['workstation'], p)
+        self.assertLess(p.index('Framing:'), p.index('Lit by'))              # framing right after the subject
+        self.assertIn('begins right of the centre of the frame', system)
 
     def test_metaphors_are_rewritten_then_replaced(self):
         door = dict(GOOD[0], prompt=long_prompt('A heavy server room door left wide open'))
@@ -129,7 +132,7 @@ class Catalogue(unittest.TestCase):
             for sh, x in shots.items():
                 s = {'prompt': x['prompt'], 'light': x['light'], 'label': x['label'], 'alt': illustrate.ALTS[0]}
                 self.assertEqual(realistic.scene3_problems(s, set()), [], (kind, sh))
-                self.assertIn('left two fifths', x['prompt'])
+                self.assertIn('right half of the frame; the left two fifths', x['prompt'])
                 self.assertIsNone(realistic.SYMBOLIC.search(x['prompt']), (kind, sh))
         n = len(realistic.EXAMPLE3.split())
         self.assertTrue(60 <= n <= 100)

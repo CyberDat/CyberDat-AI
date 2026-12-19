@@ -366,6 +366,19 @@ SHOT_TEXT = {'wide': 'a wide shot of the room where the system runs (server room
                             'and dashboards (for a website or CMS: an admin panel and code), the server room behind',
              'cabinet': 'a network or server cabinet: patch panels, switches, cable bundles, the open cabinet seen '
                         'from close by'}
+# per-shot framing (owner 19.12: the plate zone passed in 4 of 8 frames): the equipment begins in the right half
+FRAMING = {
+    'wide': 'Framing: the row of racks begins right of the centre of the frame and runs away from the camera on the '
+            'right side only; the whole left half of the frame is the dark end wall and the dark floor in haze, with '
+            'no rack, cable or light in it.',
+    'closeup': 'Framing: the hardware sits right of the centre of the frame, seen at an angle from the right, and fills '
+               'only the right half; the whole left half of the frame is deep dark out-of-focus shadow with no '
+               'hardware in it.',
+    'workstation': 'Framing: the desk with one or two monitors stands right of the centre of the frame; the whole left '
+                   'half of the frame is a dark empty wall and dark floor with no screen, desk edge or light in it.',
+    'cabinet': 'Framing: the cabinet stands right of the centre of the frame; the whole left half of the frame is a '
+               'dark plain wall in haze with no cable, rack or light in it.',
+}
 TECH_PARAMETERS = {'num_ctx': 12288, 'temperature': 0.7, 'max_output_tokens': 3000}
 WORDS3 = (45, 130)                      # accepted prompt length (asked: 60 to 100)
 STYLE_TECH = ('Photo-realistic cinematic still from a cybersecurity thriller, shot on 35mm lens, the main hardware in '
@@ -404,8 +417,11 @@ TECH_SYSTEM = (
     'Fit the scenes to the article: what the system is and where it runs (for a website or CMS the workstation screens '
     'show an admin panel and code with a server room behind; for email the mail servers; for cloud a data center; for '
     'virtualization the hosts and the management console with many virtual machines).\n'
+    'Framing is strict: the equipment (row of racks, server, monitors, cabinet) begins right of the centre of the '
+    'frame; the whole left half is only a dark wall, dark floor or dark haze, never part of a rack, a desk or a '
+    'screen. The workstation has one or two monitors, never a curved row of three or more.\n'
     'prompt: 60 to 100 words in English, one paragraph. Begin with the main visible object (a noun phrase, never with '
-    'In, At, On or There). Then real materials and textures (brushed steel, scratched paint, braided cables, dusty '
+    'In, At, On or There), say that it stands right of the centre of the frame. Then real materials and textures (brushed steel, scratched paint, braided cables, dusty '
     'vents, glossy screens), status lights and their colours, the surroundings, how the teal, magenta and amber light '
     'falls and where the haze is, and that the left part of the frame is in deep calm shadow. Example of the right '
     'detail (%d words): "%s"\n'
@@ -550,7 +566,10 @@ def complete3(got, system, banned, shots, meta):
 def flux_prompt_tech(scene, section_style):
     """The text sent to ComfyUI for a technical scene: subject, light, (ai_news violet), plate space, STYLE.md
     palette and haze, screens rule, no people, no marks."""
-    parts = [scene['subject'].rstrip('.') + '.', 'Lit by %s.' % scene['light'].rstrip('.')]
+    parts = [scene['subject'].rstrip('.') + '.']
+    if scene.get('shot') in FRAMING:
+        parts.append(FRAMING[scene['shot']])
+    parts.append('Lit by %s.' % scene['light'].rstrip('.'))
     if section_style == 'ai_news':
         parts.append(LIGHT_AI)
     parts += [COMPOSITION_TECH, STYLE_TECH, SCREENS_TECH, NO_PEOPLE, NO_MARKS_TECH]
