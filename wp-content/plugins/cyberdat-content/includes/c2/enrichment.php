@@ -25,7 +25,7 @@ final class CDCA_C2_Enrichment {
         try{$dom=new DOMDocument();$dom->loadHTML('<?xml encoding="UTF-8">'.$body,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING);$xp=new DOMXPath($dom);$article=$xp->query('//article')->item(0)??$xp->query('//main')->item(0);CDCA_C2_Error::need($article!==null,'EVIDENCE_INSUFFICIENT');
             foreach(iterator_to_array($xp->query('.//script|.//style|.//nav|.//aside|.//footer|.//form|.//noscript',$article)) as $node){$node->parentNode->removeChild($node);}
             $parts=[];foreach($xp->query('.//h1|.//h2|.//h3|.//h4|.//p|.//li',$article) as $node){$text=trim($node->textContent);if($text!==''){$parts[]=['text'=>$text,'locator'=>'HTML:'.$node->getNodePath()];}}
-            $text=self::clean(implode("\n",array_column($parts,'text')));CDCA_C2_Error::need(in_array($target['cve'],CDCA_C2_Scope::cves($text),true)&&str_contains($text,$target['product'])&&mb_strlen($text)>=100,'EVIDENCE_INSUFFICIENT');
+            $text=self::clean(implode("\n",array_column($parts,'text')));CDCA_C2_Error::need(($target['cve']===null?!CDCA_C2_Scope::cves($text):in_array($target['cve'],CDCA_C2_Scope::cves($text),true))&&str_contains($text,$target['product'])&&mb_strlen($text)>=100,'EVIDENCE_INSUFFICIENT');
             return ['text'=>$text,'parts'=>$parts,'title'=>mb_substr($parts[0]['text']??$target['product'],0,500)];
         }finally{libxml_clear_errors();libxml_use_internal_errors($previous);}
     }
@@ -107,7 +107,7 @@ final class CDCA_C2_Enrichment {
             if(($source['kind']??'')==='stored_msrc_rss'){
                 $matched=false;foreach($legacy['evidence']['sources'] as &$existing){if(($existing['research_item_id']??0)===$source['research_item_id']){CDCA_C2_Error::need(hash_equals(hash('sha256',cdca_json($existing)),$source['source_sha256']),'INPUT_CHANGED');$existing['enrichment_audit']=$source['audit'];$matched=true;break;}}unset($existing);CDCA_C2_Error::need($matched,'INPUT_CHANGED');continue;
             }
-            $id='S'.(count($legacy['evidence']['sources'])+1);$source['id']=$id;$source['source']=isset($source['story_registry_entry'])&&($source['story_role']??'')!=='vendor_advisory'?'story':'vendor';$source['cves']=[$p['target']['cve']];$source['published']=null;$source['source_updated']=null;$source['authors']=[];$source['content_hash']=$source['vendor_bulletin']['response_sha256']??$source['story_retrieval']['response_sha256'];$source['content']=['level'=>'summary','content_truncated'=>false];$source['research_item_id']=0;
+            $id='S'.(count($legacy['evidence']['sources'])+1);$source['id']=$id;$source['source']=isset($source['story_registry_entry'])&&($source['story_role']??'')!=='vendor_advisory'?'story':'vendor';$source['cves']=$p['target']['cve']===null?[]:[$p['target']['cve']];$source['published']=null;$source['source_updated']=null;$source['authors']=[];$source['content_hash']=$source['vendor_bulletin']['response_sha256']??$source['story_retrieval']['response_sha256'];$source['content']=['level'=>'summary','content_truncated'=>false];$source['research_item_id']=0;
             $legacy['evidence']['sources'][]=$source;foreach($source['parts'] as $part){$legacy['evidence']['fragments'][]=['source_id'=>$id,'text'=>$part['text'],'locator'=>$part['locator'],'evidence_type'=>'official_excerpt','verification_status'=>'unverified'];}
         }
         return $legacy;

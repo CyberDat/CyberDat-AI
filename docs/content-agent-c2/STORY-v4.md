@@ -76,3 +76,5 @@ Normative owner amendments: DERIVATION-v3.md and derivation-policy.json. Saved o
 ## Separate cover line (.8)
 
 Updated workers MUST emit factual `document.cover_line` for new stories, with source markers, attributions and fact bindings at `/cover_line`. The target product is optional in this field. The normative constraints, legacy fallback and refusal codes are in [CONTRACT-RELEASE-20261218.8.md](CONTRACT-RELEASE-20261218.8.md). It is not an illustration prompt and does not count towards article length.
+
+Automatic server assessment exception: see [AUTO-IMPORT.md](AUTO-IMPORT.md), c2-auto-import/1. This does not alter historical human-reviewed plans.

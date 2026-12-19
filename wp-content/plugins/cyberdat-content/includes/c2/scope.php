@@ -17,7 +17,7 @@ final class CDCA_C2_Scope {
             if($text!==$u['text']||!($a>=0&&$b>$a&&$b<=mb_strlen($v['original']))){$reason='SOURCE_IDENTITY_CONFLICT';}
             elseif(array_diff(self::cves($text),[$v['target']])){$reason='FOREIGN_CVE';}
             elseif(array_diff($u['reviewed_products'],[$v['product']])){$reason='FOREIGN_PRODUCT';}
-            elseif(!$u['reviewed_cves']||array_values(array_unique($u['reviewed_cves']))!==[$v['target']]||$u['reviewed_products']!==[$v['product']]){$reason='AMBIGUOUS_SCOPE';}
+            elseif(($v['target']===null?$u['reviewed_cves']!==[]:(!$u['reviewed_cves']||array_values(array_unique($u['reviewed_cves']))!==[$v['target']]))||$u['reviewed_products']!==[$v['product']]){$reason='AMBIGUOUS_SCOPE';}
             else{$reason=null;}
             if($reason!==null){$excluded[]=['unit'=>$u['id'],'reason'=>$reason];continue;}
             $accepted[]=$u['id'];$facts=array_merge($facts,self::cves($text));
@@ -49,9 +49,9 @@ final class CDCA_C2_Scope {
     public static function literal(string $text,string $name): bool {return preg_match('/(?<![\p{L}\p{M}\p{N}_])'.preg_quote($name,'/').'(?![\p{L}\p{M}\p{N}_])/u',$text)===1;}
     public static function target(array $target,array $legacy): void {
         self::need(array_keys($target)===['cve','product','vendor']||count(array_diff(array_keys($target),['cve','product','vendor']))===0);
-        self::need(isset($target['cve'],$target['product'])&&is_string($target['cve'])&&preg_match('/^CVE-[0-9]{4}-[0-9]{4,}$/D',$target['cve'])===1&&is_string($target['product'])&&trim($target['product'])!==''&&mb_strlen($target['product'])<=300&&array_key_exists('vendor',$target));
+        self::need(array_key_exists('cve',$target)&&isset($target['product'])&&($target['cve']===null||(is_string($target['cve'])&&preg_match('/^CVE-[0-9]{4}-[0-9]{4,}$/D',$target['cve'])===1))&&is_string($target['product'])&&trim($target['product'])!==''&&mb_strlen($target['product'])<=300&&array_key_exists('vendor',$target));
         self::need($target['vendor']===null||(is_string($target['vendor'])&&trim($target['vendor'])!==''&&mb_strlen($target['vendor'])<=300));
-        self::need(in_array($target['cve'],$legacy['evidence']['cves']??[],true));
+        self::need($target['cve']===null?empty($legacy['evidence']['cves']):in_array($target['cve'],$legacy['evidence']['cves']??[],true));
     }
     /** Review spans refer to exact original source fields, before S/E remapping. */
     public static function prepare(array $legacy,array $plan): array {
@@ -72,7 +72,7 @@ final class CDCA_C2_Scope {
                 $decision=self::select(['target'=>$target['cve'],'product'=>$target['product'],'original'=>$original,'units'=>[$u],'structured'=>[]]);
                 if(!$decision['accepted']){$audit['excluded']=array_merge($audit['excluded'],$decision['excluded']);continue;}
                 self::need(mb_strlen($text)<=12000);$j=count($sourceFragments);$newPointer='/sources/'.count($sources).'/fragments/'.$j.'/text';
-                $sourceFragments[]=['source_id'=>$newSid,'text'=>$text,'evidence_type'=>'official_excerpt','locator'=>(str_contains($pointer,'/fragments/')?($oldFragments[(int)explode('/fragments/',$pointer)[1]]['locator']??$pointer):$pointer).'#cp='.$a.':'.$b,'verification_status'=>'human_reviewed'];$identityText.="\n".$text;
+                $sourceFragments[]=['source_id'=>$newSid,'text'=>$text,'evidence_type'=>'official_excerpt','locator'=>(str_contains($pointer,'/fragments/')?($oldFragments[(int)explode('/fragments/',$pointer)[1]]['locator']??$pointer):$pointer).'#cp='.$a.':'.$b,'verification_status'=>($plan['assessment_mode']??'manual')==='automatic'?'source_reported':'human_reviewed'];$identityText.="\n".$text;
                 $audit['selected'][]=['source_id'=>$oldSid,'pointer'=>$pointer,'start'=>$a,'end'=>$b,'fragment_pointer'=>$newPointer,'text_sha256'=>hash('sha256',$text)];
                 foreach($plan['annotations']??[] as $ann){
                     if(($ann['source_id']??null)!==$oldSid||($ann['pointer']??null)!==$pointer){continue;}
@@ -91,14 +91,14 @@ final class CDCA_C2_Scope {
                 }
             }
             if(!$sourceFragments){continue;}self::need(count($sourceFragments)<=30);
-            $source['id']=$newSid;$source['cves']=[$target['cve']];$sources[]=$source;$fragments=array_merge($fragments,$sourceFragments);
+            $source['id']=$newSid;$source['cves']=$target['cve']===null?[]:[$target['cve']];$sources[]=$source;$fragments=array_merge($fragments,$sourceFragments);
             foreach(['kev_notes'=>$source['notes_links']??[],'nvd_references'=>($source['source']??'')==='nvd'?($source['references']??[]):[]] as $origin=>$urls){foreach(array_values(array_unique($urls)) as $url){if(cdca_public_url($url)!==null){$links[]=['id'=>'R'.(count($links)+1),'source_id'=>$newSid,'origin'=>$origin,'url'=>$url,'retrieval'=>'link_only','bulletin_source_id'=>null];}}}
         }
         self::need($sources&&count($fragments)<=200&&count($links)<=100&&self::literal($identityText,$target['product']));
         if($target['vendor']!==null){self::need(self::literal($identityText,$target['vendor']));}
         CDCA_C2_Vendor::pid(implode('\n',array_merge(array_column($sources,'title'),array_column($sources,'publisher'),array_column($fragments,'text'))));
-        $prepared=$legacy;$prepared['evidence']['sources']=$sources;$prepared['evidence']['fragments']=$fragments;$prepared['evidence']['cves']=[$target['cve']];
-        $substantive=false;foreach($sources as $s){$texts=array_column(array_filter($fragments,static fn($f)=>$f['source_id']===$s['id']&&$f['evidence_type']!=='cve_metadata'),'text');if(mb_strlen(implode("\n",$texts))>=100&&!empty($s['published'])&&in_array($s['source']??'',['kev','nvd','msrc','cisa-advisories','vendor'],true)){$substantive=true;}}
+        $prepared=$legacy;$prepared['evidence']['sources']=$sources;$prepared['evidence']['fragments']=$fragments;$prepared['evidence']['cves']=$target['cve']===null?[]:[$target['cve']];
+        $substantive=false;foreach($sources as $s){$texts=array_column(array_filter($fragments,static fn($f)=>$f['source_id']===$s['id']&&$f['evidence_type']!=='cve_metadata'),'text');if(mb_strlen(implode("\n",$texts))>=100&&!empty($s['published'])&&(in_array($s['source']??'',['kev','nvd','msrc','cisa-advisories','vendor'],true)||(($s['source']??'')==='story'&&($s['story_retrieval']['final_url']??null)===$s['url']&&($s['story_retrieval']['detector']['finding_count']??null)===0))){$substantive=true;}}
         self::need($substantive);$vendor=false;foreach($sources as $s){if(($s['source']??'')!=='vendor'||!isset($s['vendor_bulletin'])){continue;}$selected=array_values(array_filter($fragments,static fn($f)=>$f['source_id']===$s['id']));$texts=implode('\n',array_column($selected,'text'));$locators=implode('\n',array_column($selected,'locator'));if(preg_match('/affect|vulnerab|version/i',$texts)&&preg_match('/fix|update|patch|install|recommend/i',$texts)){CDCA_C2_Vendor::pid(($s['title']??'').'\n'.$texts);$vendor=true;}}
         $prepared['sufficiency']=['generation_allowed'=>true,'allowed_format'=>$vendor?'news_explained':'news_brief'];
         $prepared['c2_scope']=['target'=>$target,'audit'=>$audit,'audit_input_json'=>cdca_json($legacy),'audit_sha256'=>CDCA_C2_JSON::hash(CDCA_C2_JSON::object($audit)),'reference_links'=>$links,'annotations'=>$annotations];

@@ -1,7 +1,7 @@
 name: Content C2 isolated acceptance
 on:
   push:
-    branches: [feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3]
+    branches: [feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import]
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,6 +47,9 @@ jobs:
           python tools/content-c2-contract-resources.py --check
           python tools/content-c2-story-resources.py --check
           python schemas/content-agent-c2/v2.4/validate.py
+          python tools/content-c2-auto-resources.py --check
+          python tests/content-c2-auto-contract.test.py
+          python tests/content-c2-auto-differential.py
           python tests/content-c2-story.test.py
           python tests/content-c2-story-differential.py
           python tests/content-c2-derivation.test.py
@@ -92,6 +95,9 @@ jobs:
           export CDCA_C2_TEST_WP_UPGRADE="$CDCA_C2_TEST_WP_ROOT/wp-admin/includes/upgrade.php"
           echo "0d1d0e6e9c135452641b5a518ba41f6907e67ac668d27d5e38690f53e846527e  $CDCA_C2_TEST_WP_UPGRADE" | sha256sum --check
           php tests/content-c2-migrations.test.php
+          php tests/content-c2-auto-migrations.test.php
+          php tests/content-c2-auto-store.test.php
+          CDCA_C2_AUTO_UI_DIR=/tmp/c2-auto-ui php tests/content-c2-auto-ui.test.php
           php tests/content-c2-article-freeze.test.php
           php tests/content-c2-article31-freeze.test.php
           php tests/content-c2-role-submit.test.php

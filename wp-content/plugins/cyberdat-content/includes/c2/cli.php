@@ -6,6 +6,22 @@ defined('ABSPATH') || exit;
 final class CDCA_C2_CLI {
     private function authorize(): void {CDCA_C2_Error::need(defined('WP_CLI')&&WP_CLI&&cdca_stage()&&current_user_can('manage_options'),'WORKER_FORBIDDEN');}
     private function store(string $protocol='2.1'): CDCA_C2_Store {$this->authorize();$c=CDCA_C2_Config::load();CDCA_C2_Error::need($c!==null,'CAPACITY_UNAVAILABLE');$schema=match($protocol){'2.4'=>CDCA_C2_Schema::story(),'2.3'=>CDCA_C2_Schema::article31(),'2.2'=>CDCA_C2_Schema::article(),default=>new CDCA_C2_Schema()};return new CDCA_C2_Store($c,$schema,new CDCA_C2_Facts($schema->caps()));}
+    /** Additive auto-import tables only; default OFF, no selection, HTTP or queue changes. */
+    public function auto_install(): void {
+        $s=$this->store('2.4');require_once ABSPATH.'wp-admin/includes/upgrade.php';
+        foreach(CDCA_C2_Auto_Import::schemas($s->p,$s->db->get_charset_collate()) as $ddl){dbDelta($ddl);}
+        $s->query($s->db->prepare("INSERT IGNORE INTO {$s->p}c2_import_control(id,enabled,daily_limit,summary_time,revision,updated) VALUES(1,0,6,'08:00',1,%d)",$s->now()));
+        WP_CLI::success('C2 auto-import metadata ready; existing configuration preserved, default OFF.');
+    }
+    /** @synopsis <inspect|dry-run|tick|summary|enable|disable> [--daily-limit=<n>] [--summary-time=<HH:MM>] */
+    public function auto($args,$options): void {
+        $s=$this->store('2.4');$a=new CDCA_C2_Auto_Import($s);$action=$args[0]??'inspect';
+        if(in_array($action,['enable','disable'],true)){$c=$a->control();$result=$a->configure($action==='enable',(int)($options['daily-limit']??$c['daily_limit']),$options['summary-time']??$c['summary_time'],(int)$c['revision'],'user:'.get_current_user_id());}
+        elseif($action==='inspect'){$result=['control'=>$a->control(),'remaining'=>$a->remaining()];}
+        elseif(in_array($action,['tick','dry-run'],true)){$result=$a->tick($action==='dry-run');}
+        elseif($action==='summary'){$result=$a->summary();}else{throw new CDCA_C2_Error('INVALID_SCHEMA');}
+        WP_CLI::log(json_encode($result,JSON_UNESCAPED_SLASHES));
+    }
     /** Run as the staging service UID; installation also repeats under real FastCGI route INI. */
     public function imagehealth(): void {
         $this->authorize();try{echo json_encode(CDCA_C2_Image_Health::check()),"\n";}

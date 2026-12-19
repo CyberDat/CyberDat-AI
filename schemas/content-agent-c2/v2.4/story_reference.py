@@ -272,7 +272,7 @@ def validate_document(result,input):
    loc=item['locations'][bound['location_index']];src=sources[loc['source_id']]
    if loc['pointer'].endswith('/vendor_bulletin/advisory_id'):
     need(src['role']=='vendor_advisory' and (src.get('vendor_bulletin') or {}).get('advisory_id','').upper()==t[start:end],'UNBOUND_FACT')
-    fragids={f['id'] for f in src['fragments'] if re.search(r'(?<![\w-])'+re.escape(snap['scope']['target']['cve'])+r'(?![\w-])',f['text'],re.I)}
+    fragids={f['id'] for f in src['fragments'] if snap['scope']['target']['cve'] is not None and re.search(r'(?<![\w-])'+re.escape(snap['scope']['target']['cve'])+r'(?![\w-])',f['text'],re.I)}
    else:
     f=src['fragments'][int(loc['pointer'].split('/')[4])];fragids={f['id']}
     need(f['text'][loc['start']:loc['end']]==t[start:end],'UNBOUND_FACT')

@@ -1,0 +1,17 @@
+[Unit]
+Description=CyberDat C2 conservative auto-import (default OFF)
+After=mariadb.service network-online.target
+[Service]
+Type=oneshot
+User=cyberdat-staging
+Group=cyberdat-staging
+ExecStart=/usr/bin/python3 /usr/local/libexec/cyberdat-c2/auto_runner.py tick
+TimeoutStartSec=310
+UMask=0007
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/cyberdat-c2-alerts /var/lib/cyberdat-staging/content-c2/editorial
+MemoryMax=256M
+CPUQuota=50%

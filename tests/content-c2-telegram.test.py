@@ -59,4 +59,18 @@ class WakeTests(unittest.TestCase):
     def test_wake_injection_denied(self):
         event={'kind':'wake','id':'a'*64,'code':'PC_WAKE_MISSED','window':'06:30\nSECRET','at':'2026-12-14T05:50:00Z'}
         with self.assertRaises(ValueError):M.message(event)
+class SummaryTests(unittest.TestCase):
+    def test_counts_only_and_validation(self):
+        summary={'kind':'import_summary','id':'a'*64,'date':'2026-12-19','created':6,'waiting':3}
+        self.assertIn('Создано заданий: 6',M.message(summary))
+        for bad in [dict(summary,created=True),dict(summary,waiting=-1),dict(summary,created=10001),dict(summary,token='synthetic'),dict(summary,date='2026-99-99')]:
+            with self.assertRaises((ValueError,TypeError)):M.message(bad)
+    def test_summary_retry_uses_daily_id(self):
+        event={'kind':'import_summary','id':'b'*64,'date':'2026-12-19','created':6,'waiting':3}
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d);spool=root/'spool';spool.mkdir();state=root/'state.json'
+            with mock.patch.object(M,'credentials',return_value=('synthetic','123456')),mock.patch.object(M,'SPOOL',spool),mock.patch.object(M,'STATE',state),mock.patch.object(M,'send',return_value=True) as deliver,contextlib.redirect_stdout(io.StringIO()):
+                for _ in range(2):
+                    (spool/'summary.json').write_text(json.dumps(event));self.assertEqual(M.main(),0)
+                self.assertEqual(deliver.call_count,1)
 if __name__=='__main__':unittest.main()

@@ -1,0 +1,136 @@
+<?php
+declare(strict_types=1);
+defined('ABSPATH') || exit;
+require_once __DIR__.'/auto-plan.php';
+/** Separate C2 admission ledger. Existing jobs, versions and Research remain authoritative. */
+final class CDCA_C2_Auto_Import {
+ public function __construct(public readonly CDCA_C2_Store $s) {}
+ public static function schemas(string $p,string $charset): array {
+  return ["CREATE TABLE {$p}c2_import_control (
+ id bigint(20) unsigned NOT NULL,
+ enabled tinyint(4) NOT NULL DEFAULT 0,
+ daily_limit int(11) NOT NULL DEFAULT 6,
+ summary_time varchar(5) NOT NULL DEFAULT '08:00',
+ revision bigint(20) unsigned NOT NULL DEFAULT 1,
+ updated bigint(20) unsigned NOT NULL,
+ PRIMARY KEY  (id)
+) ENGINE=InnoDB $charset;",
+ "CREATE TABLE {$p}c2_imports (
+ id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+ job_id bigint(20) unsigned NOT NULL,
+ research_item bigint(20) unsigned NOT NULL,
+ identity_key char(64) NOT NULL,
+ source_hash char(64) NOT NULL,
+ created bigint(20) unsigned NOT NULL,
+ local_day varchar(10) NOT NULL,
+ assessment longtext NOT NULL,
+ PRIMARY KEY  (id),
+ UNIQUE KEY job_id (job_id),
+ KEY identity_created (identity_key,created),
+ KEY local_day (local_day)
+) ENGINE=InnoDB $charset;",
+ "CREATE TABLE {$p}c2_import_audit (
+ id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+ research_item bigint(20) unsigned NOT NULL,
+ source_hash char(64) NOT NULL,
+ decision varchar(24) NOT NULL,
+ code varchar(64) NOT NULL,
+ detail longtext NOT NULL,
+ actor varchar(64) NOT NULL,
+ created bigint(20) unsigned NOT NULL,
+ PRIMARY KEY  (id),
+ KEY candidate (research_item,source_hash,created)
+) ENGINE=InnoDB $charset;",
+ "CREATE TABLE {$p}c2_import_summaries (
+ local_day varchar(10) NOT NULL,
+ event_json text NOT NULL,
+ created bigint(20) unsigned NOT NULL,
+ PRIMARY KEY  (local_day)
+) ENGINE=InnoDB $charset;"];
+ }
+ public static function registered(array $job): bool {
+  global $wpdb;if(!isset($wpdb)){return false;}$p=$wpdb->prefix.'cdca_';
+  // Old installations fail closed without a table or forged flags in a legacy brief.
+  if($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s',$wpdb->esc_like($p.'c2_imports')))!==$p.'c2_imports'){return false;}
+  $row=$wpdb->get_row($wpdb->prepare("SELECT job_id,source_hash,research_item FROM {$p}c2_imports WHERE job_id=%d",$job['id']),ARRAY_A);
+  return $row&&(int)$row['research_item']===(int)$job['research_item']&&hash_equals($row['source_hash'],$job['source_hash']);
+ }
+ public function lock(callable $f): mixed {
+  $key='c2_import_'.substr(hash('sha256',$this->s->p),0,32);CDCA_C2_Auto_Error::need((int)$this->s->db->get_var($this->s->db->prepare('SELECT GET_LOCK(%s,0)',$key))===1,'CAPACITY_UNAVAILABLE');
+  try{return $f();}finally{$this->s->db->get_var($this->s->db->prepare('SELECT RELEASE_LOCK(%s)',$key));}
+ }
+ public function control(): array {
+  $r=$this->s->db->get_row("SELECT * FROM {$this->s->p}c2_import_control WHERE id=1",ARRAY_A);CDCA_C2_Auto_Error::need($r!==null,'CAPACITY_UNAVAILABLE');
+  CDCA_C2_Auto_Error::need(in_array((int)$r['enabled'],[0,1],true)&&(int)$r['daily_limit']>=1&&(int)$r['daily_limit']<=CDCA_C2_Auto_Policy::data()['daily_max']&&preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D',$r['summary_time'])===1,'CAPACITY_UNAVAILABLE');return $r;
+ }
+ private function audit(int $item,string $hash,string $decision,string $code,array $detail=[],string $actor='c2-auto-import'): void {
+  CDCA_C2_Auto_Error::need(strlen(cdca_json($detail))<=200000,'JOB_TOO_LARGE');
+  CDCA_C2_Auto_Error::need($this->s->db->insert($this->s->p.'c2_import_audit',['research_item'=>$item,'source_hash'=>$hash,'decision'=>$decision,'code'=>$code,'detail'=>cdca_json($detail),'actor'=>$actor,'created'=>$this->s->now()])!==false,'DATABASE_UNAVAILABLE');
+ }
+ public function configure(bool $enabled,int $limit,string $summary,int $revision,string $actor): array {
+  CDCA_C2_Auto_Error::need(cdca_stage()&&current_user_can('manage_options'),'EDITOR_FORBIDDEN');
+  CDCA_C2_Auto_Error::need($limit>=1&&$limit<=CDCA_C2_Auto_Policy::data()['daily_max']&&preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D',$summary)===1,'INVALID_SCHEMA');
+  return $this->lock(fn()=>$this->s->tx(function()use($enabled,$limit,$summary,$revision,$actor){$old=$this->control();CDCA_C2_Auto_Error::need((int)$old['revision']===$revision,'INPUT_CHANGED');$next=['enabled'=>(int)$enabled,'daily_limit'=>$limit,'summary_time'=>$summary,'revision'=>$revision+1,'updated'=>$this->s->now()];CDCA_C2_Auto_Error::need($this->s->db->update($this->s->p.'c2_import_control',$next,['id'=>1])!==false,'DATABASE_UNAVAILABLE');$this->audit(0,str_repeat('0',64),'configure','OWNER_CONFIGURATION',['before'=>$old,'after'=>$next],$actor);return $this->control();}));
+ }
+ public function remaining(): int {$c=$this->control();$day=CDCA_C2_Auto_Policy::day($this->s->now());$used=(int)$this->s->db->get_var($this->s->db->prepare("SELECT COUNT(*) FROM {$this->s->p}c2_imports WHERE local_day=%s",$day['date']));return max(0,(int)$c['daily_limit']-$used);}
+ public function duplicate(array $target,string $subject=''): bool {
+  $key=CDCA_C2_Auto_Policy::key($target,$subject);$since=$this->s->now()-86400*CDCA_C2_Auto_Policy::data()['dedup_days'];$db=$this->s->db;$p=$this->s->p;
+  if($db->get_var($db->prepare("SELECT id FROM {$p}c2_imports WHERE identity_key=%s AND created>%d LIMIT 1",$key,$since))){return true;}
+  $jobs=$db->get_results($db->prepare("SELECT id,brief FROM {$p}jobs WHERE is_test=0 AND created>%d ORDER BY id LIMIT 1000",$since),ARRAY_A);
+  foreach($jobs as $job){$input=$db->get_var($db->prepare("SELECT input_json FROM {$p}c2_snapshots WHERE job_id=%d ORDER BY revision DESC LIMIT 1",$job['id']));$in=$input?json_decode($input,true):null;$t=$in['evidence_snapshot']['scope']['target']??null;
+   if($t){try{if(hash_equals($key,CDCA_C2_Auto_Policy::key($t,$in['evidence_snapshot']['topic']['subject_key']??''))){return true;}}catch(Throwable $e){/* Unknown target is handled by the conservative CVE fallback. */}}
+   $brief=json_decode($job['brief'],true);$cves=$brief['evidence']['cves']??[];if(!$t&&$target['cve']!==null&&in_array($target['cve'],$cves,true)){return true;}
+  }return false;
+ }
+ /** Called while serialized; transaction contains v1 creation and full freeze, never HTTP. */
+ public function create(array $e,array $target,callable $compile,string $subject=''): array {
+  CDCA_C2_Auto_Error::need((int)$this->control()['enabled']===1&&$this->remaining()>0,'IMPORT_DISABLED_OR_QUOTA');CDCA_C2_Auto_Error::need(!$this->duplicate($target,$subject),'DUPLICATE_14_DAYS');$created=false;$assessment=null;
+  $id=$this->s->create($e,'news',false,'c2-auto-import',function(int $id)use($e,$target,$compile,$subject,&$created,&$assessment){
+   $assessment=['policy'=>'c2-auto-import/1','assessment_mode'=>'automatic','decision'=>'pending'];
+   CDCA_C2_Auto_Error::need($this->s->db->insert($this->s->p.'c2_imports',['job_id'=>$id,'research_item'=>$e['research_item'],'identity_key'=>CDCA_C2_Auto_Policy::key($target,$subject),'source_hash'=>$e['source_hash'],'created'=>$this->s->now(),'local_day'=>CDCA_C2_Auto_Policy::day($this->s->now())['date'],'assessment'=>cdca_json($assessment)])!==false,'DATABASE_UNAVAILABLE');
+   $job=$this->s->read($id);$job['status']='queued';$job['revision']=2;$built=$compile($job);$input=$built['input'];$assessment=$built['assessment'];
+   CDCA_C2_Auto_Error::need(($assessment['decision']??null)==='article'&&$input->brief->schema==='cyberdat-content-worker-brief/2.4'&&$input->brief->allowed_format==='news_story','ARTICLE_EVIDENCE_INSUFFICIENT');
+   CDCA_C2_Auto_Error::need(CDCA_C2_JSON::canonical(CDCA_C2_JSON::object($target))===CDCA_C2_JSON::canonical($input->evidence_snapshot->scope->target)&&($target['cve']!==null||$subject===$input->evidence_snapshot->topic->subject_key),'INPUT_CHANGED');
+   $legacy=cdca_job_brief($job);$legacy['sufficiency']['generation_allowed']=true;$legacy['sufficiency']['allowed_format']='news_brief';$legacy['sufficiency']['status']='sufficient';$legacy['sufficiency']['reasons'][]='Full automatic scoped 2.4 validation completed before queue transition.';$this->s->write($id,['brief'=>cdca_json($legacy)]);$this->s->transition($id,'queued',1,'c2-auto-import');$job=$this->s->read($id);
+   $this->s->freeze($id,$input,cdca_hash(cdca_job_brief($job)),'c2-auto-import',false,$built['audit']);
+   CDCA_C2_Auto_Error::need($this->s->db->update($this->s->p.'c2_imports',['assessment'=>cdca_json($assessment)],['job_id'=>$id])!==false,'DATABASE_UNAVAILABLE');$this->audit((int)$e['research_item'],$e['source_hash'],'article','FROZEN',['job_id'=>$id,'assessment'=>$assessment]);$this->s->event($id,'auto_imported','queued','queued','c2-auto-import');$created=true;
+  });
+  CDCA_C2_Auto_Error::need($created,'DUPLICATE_EXISTING_JOB');return ['job_id'=>$id,'assessment'=>$assessment];
+ }
+ public function reserveRequest(int $item,string $hash): void {
+  $n=(int)$this->s->db->get_var($this->s->db->prepare("SELECT COUNT(*) FROM {$this->s->p}c2_import_audit WHERE research_item=%d AND source_hash=%s AND code='HTTP_REQUEST_STARTED'",$item,$hash));
+  CDCA_C2_Error::need($n<6,'CAPACITY_UNAVAILABLE');$this->audit($item,$hash,'pending','HTTP_REQUEST_STARTED');
+ }
+ public function candidates(): array {
+  $db=$this->s->db;$p=$db->prefix.'cdra_';$since=$this->s->now()-86400*CDCA_C2_Auto_Policy::data()['candidate_age_days'];
+  // Research SELECT only. Original publication time, not a recently re-seen old feed item.
+  $rows=$db->get_results($db->prepare("SELECT id,source,payload,content_hash,active,kev_confirmed FROM {$p}items WHERE active=1 AND first_seen>=%d ORDER BY kev_confirmed DESC,first_seen DESC,id DESC LIMIT 300",$since),ARRAY_A);CDCA_C2_Auto_Error::need(!$db->last_error,'DATABASE_UNAVAILABLE');$out=[];
+  foreach($rows as $row){$raw=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);$published=strtotime($raw['published']??'');if(!$published||$published<$since||$published>$this->s->now()+300){continue;}$row['published_epoch']=$published;$out[]=$row;}
+  usort($out,static fn($a,$b)=>((int)$b['kev_confirmed']<=>(int)$a['kev_confirmed'])?:($b['published_epoch']<=>$a['published_epoch'])?:((int)$a['id']<=>(int)$b['id']));return $out;
+ }
+ public function tick(bool $dry=false,?callable $read=null,?callable $collect=null): array {
+  return $this->lock(function()use($dry,$read,$collect){$c=$this->control();if(!(int)$c['enabled']){return ['enabled'=>false,'created'=>[],'scanned'=>0];}$created=[];$cards=[];$enriched=0;$scanned=0;
+   foreach($this->candidates() as $row){if($this->remaining()<=0||$enriched>=2||$scanned>=CDCA_C2_Auto_Policy::data()['scan_limit']){break;}$id=(int)$row['id'];$diagnostic=[];$hash=$row['content_hash'];$reviewed=false;try{$e=($read??static fn($id)=>cdca_research_evidence($id,false))($id);$hash=$e['source_hash'];
+    $past=$this->s->db->get_row($this->s->db->prepare("SELECT COUNT(*) AS n,MAX(created) AS latest FROM {$this->s->p}c2_import_audit WHERE research_item=%d AND source_hash=%s AND code='ENRICHMENT_STARTED'",$id,$hash),ARRAY_A);if((int)$past['n']>=3||((int)$past['n']>0&&(int)$past['latest']+300*2**((int)$past['n']-1)>$this->s->now())){continue;}
+    $httpUsed=(int)$this->s->db->get_var($this->s->db->prepare("SELECT COUNT(*) FROM {$this->s->p}c2_import_audit WHERE research_item=%d AND source_hash=%s AND code='HTTP_REQUEST_STARTED'",$id,$hash));if($httpUsed>=6){continue;}
+    $last=$this->s->db->get_row($this->s->db->prepare("SELECT decision,code,created FROM {$this->s->p}c2_import_audit WHERE research_item=%d AND source_hash=%s ORDER BY id DESC LIMIT 1",$id,$hash),ARRAY_A);if($last&&$last['decision']==='card'&&(int)$past['n']===0&&(int)$last['created']+86400>$this->s->now()){continue;}++$scanned;$reviewed=true;
+    $raw=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);$raw['source']=$row['source'];$target=CDCA_C2_Auto_Plan::target($e,$raw);$topic=CDCA_C2_Auto_Plan::topic($e,$raw,$target);$diagnostic=['target'=>$target,'topic'=>$topic];if($this->duplicate($target,$topic['subject_key'])){$cards[]=['research_item'=>$id,'code'=>'DUPLICATE_14_DAYS'];if(!$dry){$this->audit($id,$hash,'card','DUPLICATE_14_DAYS');}continue;}
+     if($dry){$cards[]=['research_item'=>$id,'code'=>'REQUIRES_FULL_FREEZE','target'=>$target];continue;}
+     $this->audit($id,$hash,'pending','ENRICHMENT_STARTED');++$enriched;$e['subject']=$target['cve']??$target['product'];$legacy=cdca_brief($e,'news',false);
+     $admission=fn()=>$this->reserveRequest($id,$hash);$artifact=($collect??static fn($legacy,$target,$config,$admit)=>CDCA_C2_Story_Enrichment::collect(0,$legacy,$target,$config,null,$admit))($legacy,$target,$this->s->config,$admission);$diagnostic['enrichment_errors']=$artifact['payload']['errors']??[];$attached=CDCA_C2_Enrichment::attach($legacy,$artifact,0,$this->s->config);
+     $result=$this->create($e,$target,function($job)use($attached,$target,$topic){$uuid=wp_generate_uuid4();$plan=CDCA_C2_Auto_Plan::prepare($attached,$target,$job,$this->s->config,$this->s->facts,$uuid,$this->s->now(),$topic);if($plan['prepared']===null){throw new CDCA_C2_Auto_Card($plan['assessment']);}$prepared=$plan['prepared'];$input=CDCA_C2_Input::build($job,$prepared,$this->s->config,$this->s->schema,$this->s->facts,$uuid,$this->s->now(),$prepared['c2_scope']['annotations']);return ['input'=>$input,'assessment'=>$plan['assessment'],'audit'=>['manifest'=>$prepared['c2_scope']['audit'],'original_input_json'=>$prepared['c2_scope']['audit_input_json']]];},$topic['subject_key']);$created[]=$result;
+    }catch(Throwable $error){if(!$reviewed){++$scanned;}$code=$error->getMessage();$safe=preg_match('/^[A-Z_]{1,64}$/D',$code)?$code:'AUTO_IMPORT_FAILED';$cards[]=['research_item'=>$id,'code'=>$safe];if(!$dry){$this->audit($id,$hash,'card',$safe,$error instanceof CDCA_C2_Auto_Card?array_merge($diagnostic,['assessment'=>$error->assessment]):$diagnostic);}}
+   }
+   return ['enabled'=>true,'dry_run'=>$dry,'created'=>$created,'cards'=>$cards,'enriched'=>$enriched,'scanned'=>$scanned];
+  });
+ }
+ public function summary(?callable $spool=null): array {
+  return $this->lock(function()use($spool){$c=$this->control();if(!(int)$c['enabled']){return ['enabled'=>false];}$day=CDCA_C2_Auto_Policy::day($this->s->now());$clock=(new DateTimeImmutable('@'.$this->s->now()))->setTimezone(new DateTimeZone('Europe/Berlin'))->format('H:i');if($clock<$c['summary_time']){return ['due'=>false];}$db=$this->s->db;$p=$this->s->p;$event=$db->get_var($db->prepare("SELECT event_json FROM {$p}c2_import_summaries WHERE local_day=%s",$day['date']));
+   if(!$event){$prev=CDCA_C2_Auto_Policy::day($this->s->now(),-1);$made=(int)$db->get_var($db->prepare("SELECT COUNT(*) FROM {$p}c2_imports WHERE created>=%d AND created<%d",$prev['start'],$prev['end']));$waiting=(int)$db->get_var("SELECT COUNT(*) FROM {$p}jobs WHERE is_test=0 AND status IN ('draft_ready','in_review')");$event=cdca_json(['kind'=>'import_summary','id'=>hash('sha256','c2-import-summary:'.$day['date']),'date'=>$prev['date'],'created'=>$made,'waiting'=>$waiting]);CDCA_C2_Auto_Error::need($db->insert($p.'c2_import_summaries',['local_day'=>$day['date'],'event_json'=>$event,'created'=>$this->s->now()])!==false,'DATABASE_UNAVAILABLE');}
+   ($spool??[self::class,'spool'])(json_decode($event,true));return ['due'=>true,'event'=>json_decode($event,true)];
+  });
+ }
+ public static function spool(array $event): void {
+  $root='/var/lib/cyberdat-c2-alerts';CDCA_C2_Auto_Error::need(is_dir($root)&&!is_link($root)&&is_writable($root),'CAPACITY_UNAVAILABLE');$path=$root.'/'.$event['id'].'.json';CDCA_C2_Auto_Error::need(!is_link($path),'CAPACITY_UNAVAILABLE');if(file_exists($path)){return;}$tmp=$root.'/.summary-'.bin2hex(random_bytes(6));$f=fopen($tmp,'xb');CDCA_C2_Auto_Error::need($f!==false,'CAPACITY_UNAVAILABLE');chmod($tmp,0660);try{$raw=cdca_json($event);CDCA_C2_Auto_Error::need(fwrite($f,$raw)===strlen($raw)&&fflush($f)&&fsync($f),'CAPACITY_UNAVAILABLE');fclose($f);$f=null;CDCA_C2_Auto_Error::need(link($tmp,$path)||file_exists($path),'CAPACITY_UNAVAILABLE');}finally{if(is_resource($f)){fclose($f);}if(is_file($tmp)){unlink($tmp);}}
+ }
+}

@@ -16,14 +16,14 @@ class CDCA_Store {
  "CREATE TABLE {$p}agents (worker_id varchar(32) NOT NULL, last_seen bigint NOT NULL, window_start bigint NOT NULL, requests int NOT NULL, PRIMARY KEY  (worker_id)) ENGINE=InnoDB $charset;"
  ];}
  public static function install(){cdca_need(cdca_stage(),'staging_only');global $wpdb;require_once ABSPATH.'wp-admin/includes/upgrade.php';$s=new self();foreach(self::schemas($s->p,$wpdb->get_charset_collate()) as $sql){dbDelta($sql);}foreach(['jobs','versions','events','agents'] as $t){cdca_need($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s',$wpdb->esc_like($s->p.$t)))===$s->p.$t,'content_schema');}}
- public function create($evidence,$template,$is_test,$actor){
+ public function create($evidence,$template,$is_test,$actor,$prepare=null){
   $brief=cdca_brief($evidence,$template,$is_test);$key=cdca_hash([$evidence['topic_id'],$template,$evidence['source_hash'],(bool)$is_test]);
   // Hold the selection lock until COMMIT; never release before a rival insert.
   $guard='cdca_select_'.substr(hash('sha256',$this->p),0,32);cdca_need((int)$this->db->get_var($this->db->prepare('SELECT GET_LOCK(%s,0)',$guard))===1,'selection_busy');
-  try{return $this->tx(function()use($brief,$evidence,$template,$is_test,$actor,$key){
+  try{return $this->tx(function()use($brief,$evidence,$template,$is_test,$actor,$key,$prepare){
    $old=$this->db->get_var($this->db->prepare("SELECT id FROM {$this->p}jobs WHERE job_key=%s",$key));if($old){return (int)$old;}
     cdca_need((int)$this->db->get_var("SELECT COUNT(*) FROM {$this->p}jobs")<1000,'queue_capacity');$active=$this->db->get_var($this->db->prepare("SELECT id FROM {$this->p}jobs WHERE topic_id=%s AND template=%s AND status NOT IN ('rejected','approved') LIMIT 1",$evidence['topic_id'],$template));cdca_need(!$active,'topic_already_queued');
-    cdca_need($this->db->insert($this->p.'jobs',['job_key'=>$key,'topic_id'=>$evidence['topic_id'],'research_item'=>$evidence['research_item'],'source_hash'=>$evidence['source_hash'],'brief'=>cdca_json($brief),'template'=>$template,'status'=>'selected','is_test'=>(int)$is_test,'created'=>$this->now(),'updated'=>$this->now()])!==false,'content_create');$id=(int)$this->db->insert_id;$this->event($id,'selected','','selected',$actor);return $id;
+    cdca_need($this->db->insert($this->p.'jobs',['job_key'=>$key,'topic_id'=>$evidence['topic_id'],'research_item'=>$evidence['research_item'],'source_hash'=>$evidence['source_hash'],'brief'=>cdca_json($brief),'template'=>$template,'status'=>'selected','is_test'=>(int)$is_test,'created'=>$this->now(),'updated'=>$this->now()])!==false,'content_create');$id=(int)$this->db->insert_id;$this->event($id,'selected','','selected',$actor);if($prepare!==null){$prepare($id);}return $id;
   });}finally{$this->db->get_var($this->db->prepare('SELECT RELEASE_LOCK(%s)',$guard));}
  }
  public function transition($id,$to,$revision,$actor){$operation=function()use($id,$to,$revision,$actor){$result=$this->tx(function()use($id,$to,$revision,$actor){$j=$this->read($id,true);cdca_need((int)$j['revision']===$revision,'stale_review');cdca_need(cdca_transition($j['status'],$to),'invalid_transition');if($to==='queued'||$to==='approved'){cdca_need(cdca_research_current($j),'research_changed');}if($to==='queued'&&!(int)$j['is_test']){$brief=cdca_job_brief($j);cdca_need(($brief['sufficiency']['generation_allowed']??false)===true,'evidence_insufficient');}if($to==='queued'){cdca_need((int)$this->db->get_var($this->db->prepare("SELECT COUNT(*) FROM {$this->p}versions WHERE job_id=%d",$id))<10,'version_capacity');}

@@ -179,7 +179,7 @@ final class CDCA_C2_Story {
      $term=mb_substr($text,$binding->start,$binding->end-$binding->start);
      if(!isset($m[2])){
       CDCA_C2_Error::need($identifier&&$src->role==='vendor_advisory'&&strtoupper($src->vendor_bulletin->advisory_id??'')===$term,'UNBOUND_FACT');
-      CDCA_C2_Error::need((bool)array_filter($src->fragments,static fn($f)=>$cited($f)&&preg_match('~(?<![\w-])'.preg_quote($snap->scope->target->cve,'~').'(?![\w-])~iu',$f->text)),'UNBOUND_FACT');
+      CDCA_C2_Error::need((bool)array_filter($src->fragments,static fn($f)=>$cited($f)&&$snap->scope->target->cve!==null&&preg_match('~(?<![\w-])'.preg_quote($snap->scope->target->cve,'~').'(?![\w-])~iu',$f->text)),'UNBOUND_FACT');
       continue;
      }
      $fragment=$src->fragments[(int)$m[2]]??null;

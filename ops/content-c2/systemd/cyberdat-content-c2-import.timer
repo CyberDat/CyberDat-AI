@@ -1,0 +1,9 @@
+[Unit]
+Description=Bounded C2 auto-import tick; OFF performs no selection or HTTP
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+RandomizedDelaySec=30
+Unit=cyberdat-content-c2-import.service
+[Install]
+WantedBy=timers.target

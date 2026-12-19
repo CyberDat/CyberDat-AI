@@ -1,0 +1,1848 @@
+{
+  "cases": [
+    {
+      "id": "0",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability was a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": "ZERO_DAY"
+    },
+    {
+      "id": "1",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability was a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "2",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability was a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "3",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability was a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "4",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability was a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "5",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability was a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "6",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "It was exploited as a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": "ZERO_DAY"
+    },
+    {
+      "id": "7",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "It was exploited as a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "8",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "It was exploited as a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "9",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "It was exploited as a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "10",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "It was exploited as a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "11",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "It was exploited as a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "12",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability was not a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "13",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability was not a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "14",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability was not a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "15",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability was not a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "16",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability was not a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "17",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability was not a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "18",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability may be exploited as a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "19",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability may be exploited as a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "20",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability may be exploited as a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "21",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability may be exploited as a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "22",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability may be exploited as a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "23",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "This vulnerability may be exploited as a zero-day."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "24",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We confirmed a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": "INCIDENT"
+    },
+    {
+      "id": "25",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We confirmed a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "26",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We confirmed a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "27",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We confirmed a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "28",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We confirmed a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "29",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We confirmed a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "30",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We investigated the data breach."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": "INCIDENT"
+    },
+    {
+      "id": "31",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We investigated the data breach."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "32",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We investigated the data breach."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "33",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We investigated the data breach."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "34",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We investigated the data breach."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "35",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We investigated the data breach."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "36",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We reportedly confirmed a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "37",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We reportedly confirmed a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "38",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We reportedly confirmed a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "39",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We reportedly confirmed a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "40",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We reportedly confirmed a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "41",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We reportedly confirmed a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "42",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We observed a malware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": "CAMPAIGN_OR_MALWARE"
+    },
+    {
+      "id": "43",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We observed a malware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "44",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We observed a malware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "45",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We observed a malware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "46",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We observed a malware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "47",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We observed a malware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "48",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We identified a new ransomware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": "CAMPAIGN_OR_MALWARE"
+    },
+    {
+      "id": "49",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We identified a new ransomware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "50",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We identified a new ransomware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "51",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We identified a new ransomware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "52",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We identified a new ransomware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "53",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We identified a new ransomware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "54",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "A media aggregator discusses a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "55",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "A media aggregator discusses a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "56",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "A media aggregator discusses a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "57",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "A media aggregator discusses a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "58",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "A media aggregator discusses a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "59",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "A media aggregator discusses a security incident."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "60",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "A zero-day might be suspected."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "61",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "A zero-day might be suspected."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "62",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "A zero-day might be suspected."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "63",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "A zero-day might be suspected."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "64",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "A zero-day might be suspected."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "65",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "A zero-day might be suspected."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "66",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We did not identify a malware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "67",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We did not identify a malware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "68",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": true,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We did not identify a malware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "69",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": false,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We did not identify a malware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "70",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": true,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We did not identify a malware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "71",
+      "input": {
+        "sources": [
+          {
+            "source_id": "S2",
+            "organization": "drupal",
+            "report_id": "drupal:synthetic",
+            "proof": "fetched_first_party",
+            "proof_verified": false,
+            "role": "vendor_advisory",
+            "content_truncated": null,
+            "scope_certain": true,
+            "derived_from": [],
+            "text": "We did not identify a malware campaign."
+          }
+        ],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "cvss/72",
+      "input": {
+        "sources": [],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "cvss/73",
+      "input": {
+        "sources": [],
+        "popular": true,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "cvss/74",
+      "input": {
+        "sources": [],
+        "popular": false,
+        "scores": [
+          "3.1"
+        ],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "cvss/75",
+      "input": {
+        "sources": [],
+        "popular": true,
+        "scores": [
+          "3.1"
+        ],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "cvss/76",
+      "input": {
+        "sources": [],
+        "popular": false,
+        "scores": [
+          "8.9"
+        ],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "cvss/77",
+      "input": {
+        "sources": [],
+        "popular": true,
+        "scores": [
+          "8.9"
+        ],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "cvss/78",
+      "input": {
+        "sources": [],
+        "popular": false,
+        "scores": [
+          "9.0"
+        ],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "cvss/79",
+      "input": {
+        "sources": [],
+        "popular": true,
+        "scores": [
+          "9.0"
+        ],
+        "importance": false
+      },
+      "expected": "CRITICAL_POPULAR_PRODUCT"
+    },
+    {
+      "id": "cvss/80",
+      "input": {
+        "sources": [],
+        "popular": false,
+        "scores": [
+          "10"
+        ],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "cvss/81",
+      "input": {
+        "sources": [],
+        "popular": true,
+        "scores": [
+          "10"
+        ],
+        "importance": false
+      },
+      "expected": "CRITICAL_POPULAR_PRODUCT"
+    },
+    {
+      "id": "cvss/82",
+      "input": {
+        "sources": [],
+        "popular": false,
+        "scores": [
+          "9.1",
+          "9.1"
+        ],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "cvss/83",
+      "input": {
+        "sources": [],
+        "popular": true,
+        "scores": [
+          "9.1",
+          "9.1"
+        ],
+        "importance": false
+      },
+      "expected": "CRITICAL_POPULAR_PRODUCT"
+    },
+    {
+      "id": "cvss/84",
+      "input": {
+        "sources": [],
+        "popular": false,
+        "scores": [
+          "9.1",
+          "9.8"
+        ],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "cvss/85",
+      "input": {
+        "sources": [],
+        "popular": true,
+        "scores": [
+          "9.1",
+          "9.8"
+        ],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "research/False",
+      "input": {
+        "sources": [],
+        "popular": false,
+        "scores": [],
+        "importance": false
+      },
+      "expected": null
+    },
+    {
+      "id": "research/True",
+      "input": {
+        "sources": [],
+        "popular": false,
+        "scores": [],
+        "importance": true
+      },
+      "expected": "IMPORTANT_RESEARCH"
+    }
+  ]
+}

@@ -28,7 +28,7 @@ final class CDCA_C2_Story_Input {
     $host=strtolower(parse_url($url,PHP_URL_HOST)?:'');
     $hosts=['drupal'=>['www.drupal.org','drupal.org'],'vates'=>['docs.vates.tech']];
     if(!in_array($host,$hosts[$s->topic->vendor_id],true)||!str_starts_with($url,'https://')||strtoupper(basename(parse_url($url,PHP_URL_PATH)?:''))!==$value||!preg_match('~^(?:'.$pattern.')$~uD',$value)||$value==='USER 1'){continue;}
-    if(!array_filter($src->fragments,static fn($f)=>preg_match('~(?<![\w-])'.preg_quote($s->scope->target->cve,'~').'(?![\w-])~i',$f->text))){continue;}
+    if($s->scope->target->cve===null||!array_filter($src->fragments,static fn($f)=>preg_match('~(?<![\w-])'.preg_quote($s->scope->target->cve,'~').'(?![\w-])~i',$f->text))){continue;}
     $out[$value]??=(object)['id'=>'F'.($base+count($out)+1),'kind'=>'name','name_type'=>'identifier','canonical'=>CDCA_C2_Facts::canonical('name',$value),'aliases'=>[$value],'locations'=>[]];
     $out[$value]->locations[]=(object)['source_id'=>$src->id,'pointer'=>"/sources/$i/vendor_bulletin/advisory_id",'start'=>0,'end'=>strlen($value)];
     continue;
@@ -80,7 +80,7 @@ final class CDCA_C2_Story_Input {
   $patterns=$dp['impact_patterns'];
   foreach($s->sources as $src){$sources[$src->id]=$src;if($src->role==='cyberdat_context'||$src->content_truncated!==false){continue;}
    foreach($src->fragments as $fragment){$t=$fragment->text;if(!str_starts_with(trim($t),'{')&&preg_match('/vulnerab|impact|allow|execut|bypass|expos|take.over|scripting|spoof|privileg/i',$t)){$impactTexts[]=$t;}$origin=['source_id'=>$src->id,'fragment_ids'=>[$fragment->id]];
-    if(str_contains(strtoupper($t),$facts['cve'])){$origins['cve'][]=$origin;}
+    if($facts['cve']!==null&&str_contains(strtoupper($t),$facts['cve'])){$origins['cve'][]=$origin;}
     if($src->role==='cisa_kev'&&preg_match('/dateAdded/i',$fragment->locator)&&preg_match('/\b[0-9]{4}-[0-9]{2}-[0-9]{2}\b/',$t,$m)){try{$date=CDCA_C2_Facts::canonical('date',$m[0]);$dateCandidates[$date][]=$origin;}catch(CDCA_C2_Error $e){/* A malformed date cannot become a rendered fact. */}}
     if($src->role==='nvd'){if(preg_match('~CVSS:3\.[01]/[A-Z0-9:/]+~',$t,$vv)&&CDCA_C2_Story_Derivation::vector($vv[0])!==null&&preg_match('~(?:^|/)AV:([NALP])(?:/|$)~',$vv[0],$av)){$facts['attack_vector']=['N'=>'network','A'=>'adjacent','L'=>'local','P'=>'physical'][$av[1]];$origins['attack_vector'][]=$origin;}foreach(CDCA_C2_Story_Derivation::scores($t) as $score){$scoreCandidates[$score][]=$origin;}}
     foreach($patterns as $type=>$pattern){if(in_array($src->role,['nvd','vendor_advisory','cert_advisory','researcher'],true)&&preg_match('/'.$pattern.'/i',$t)){$types[]=$type;}}
