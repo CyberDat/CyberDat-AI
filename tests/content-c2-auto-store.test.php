@@ -42,6 +42,8 @@ try{
  ok('six-only',$auto->remaining()===0&&(int)$db->get_var("SELECT COUNT(*) FROM {$prefix}c2_imports")===6);
  [$e,$target,$html]=autoFixture('CVE-2026-99997',907);$denied=false;try{importFixture($auto,$s,$cfg,$facts,$e,$target,$html);}catch(CDCA_C2_Auto_Error $error){$denied=$error->getMessage()==='IMPORT_DISABLED_OR_QUOTA';}ok('seventh-denied',$denied);
  $now+=86400;ok('new-local-day-quota',$auto->remaining()===6);
+ $otherStore=new CDCA_C2_Store($cfg,$schema,$facts,$other,$prefix,static function()use(&$now){return $now;},static fn()=>true);$otherAuto=new CDCA_C2_Auto_Import($otherStore);$during=$auto->lock(fn()=>$otherAuto->configure(true,6,'08:00',(int)$otherAuto->control()['revision'],'user:1'));ok('admin-control-not-blocked-by-enrichment-lock',(int)$during['enabled']===1);
+
  $before=(int)$db->get_var("SELECT COUNT(*) FROM {$prefix}jobs");$denied=false;try{$auto->lock(fn()=>$auto->create($e,$target,static function(){throw new RuntimeException('synthetic freeze failure');}));}catch(RuntimeException $error){$denied=true;}
  ok('failed-freeze-no-orphan-or-quota',$denied&&(int)$db->get_var("SELECT COUNT(*) FROM {$prefix}jobs")===$before&&$auto->remaining()===6);
  // Non-CVE incident: explicit original reporting from two organizations; no fabricated CVE.
@@ -58,6 +60,6 @@ try{
  $GLOBALS['is_admin']=false;$denied=false;try{$auto->configure(false,6,'08:00',2,'worker');}catch(CDCA_C2_Auto_Error $error){$denied=$error->getMessage()==='EDITOR_FORBIDDEN';}ok('worker-cannot-configure',$denied);$GLOBALS['is_admin']=true;
  $savedNow=$now;$now=strtotime('2026-12-19T10:00:00Z')+86400*14;ok('dedup-expires-at-14-days',!$auto->duplicate(['cve'=>'CVE-2026-99991','product'=>'Drupal core','vendor'=>'Drupal']));$now=$savedNow;
  $GLOBALS['cdca_auto_summary_spool']=$root;$pending=$root.'/'.str_repeat('a',64).'.json';file_put_contents($pending,json_encode(['kind'=>'import_summary','id'=>str_repeat('a',64),'date'=>'2026-12-19','created'=>0,'waiting'=>0]));
- $auto->configure(false,6,'08:00',2,'user:1');ok('disable-removes-pending-summary-only',!file_exists($pending)&&is_file($root.'/policy.json'));ok('disable-preserves-created-job-freshness',CDCA_C2_Auto_Import::registered($first));ok('queue-mode-unchanged',$s->mode()==='paused');ok('no-version-or-publication',(int)$db->get_var("SELECT COUNT(*) FROM {$prefix}versions")===0);
+ $auto->configure(false,6,'08:00',(int)$auto->control()['revision'],'user:1');ok('disable-removes-pending-summary-only',!file_exists($pending)&&is_file($root.'/policy.json'));ok('disable-preserves-created-job-freshness',CDCA_C2_Auto_Import::registered($first));ok('queue-mode-unchanged',$s->mode()==='paused');ok('no-version-or-publication',(int)$db->get_var("SELECT COUNT(*) FROM {$prefix}versions")===0);
  echo json_encode(['status'=>'PASS','checks'=>count($checks),'names'=>$checks]),"\n";
 }finally{foreach(['items','discovery','cves'] as $name){$db->query('DROP TABLE IF EXISTS '.$research.$name);}foreach(array_reverse($tables) as $t){$db->query('DROP TABLE IF EXISTS '.$prefix.$t);}foreach(glob($root.'/{*,.*}',GLOB_BRACE) as $file){if(is_file($file)){unlink($file);}}rmdir($root);}

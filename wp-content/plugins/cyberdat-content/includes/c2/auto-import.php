@@ -63,8 +63,8 @@ final class CDCA_C2_Auto_Import {
   $key='c2_import_'.substr(hash('sha256',$this->s->p),0,32);CDCA_C2_Auto_Error::need((int)$this->s->db->get_var($this->s->db->prepare('SELECT GET_LOCK(%s,0)',$key))===1,'CAPACITY_UNAVAILABLE');
   try{return $f();}finally{$this->s->db->get_var($this->s->db->prepare('SELECT RELEASE_LOCK(%s)',$key));}
  }
- public function control(): array {
-  $r=$this->s->db->get_row("SELECT * FROM {$this->s->p}c2_import_control WHERE id=1",ARRAY_A);CDCA_C2_Auto_Error::need($r!==null,'CAPACITY_UNAVAILABLE');
+ public function control(bool $lock=false): array {
+  $r=$this->s->db->get_row("SELECT * FROM {$this->s->p}c2_import_control WHERE id=1".($lock?' FOR UPDATE':''),ARRAY_A);CDCA_C2_Auto_Error::need($r!==null,'CAPACITY_UNAVAILABLE');
   CDCA_C2_Auto_Error::need(in_array((int)$r['enabled'],[0,1],true)&&(int)$r['daily_limit']>=1&&(int)$r['daily_limit']<=CDCA_C2_Auto_Policy::data()['daily_max']&&preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D',$r['summary_time'])===1,'CAPACITY_UNAVAILABLE');return $r;
  }
  private function audit(int $item,string $hash,string $decision,string $code,array $detail=[],string $actor='c2-auto-import'): void {
@@ -74,13 +74,13 @@ final class CDCA_C2_Auto_Import {
  public function configure(bool $enabled,int $limit,string $summary,int $revision,string $actor): array {
   CDCA_C2_Auto_Error::need(cdca_stage()&&current_user_can('manage_options'),'EDITOR_FORBIDDEN');
   CDCA_C2_Auto_Error::need($limit>=1&&$limit<=CDCA_C2_Auto_Policy::data()['daily_max']&&preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D',$summary)===1,'INVALID_SCHEMA');
-  return $this->lock(fn()=>$this->s->tx(function()use($enabled,$limit,$summary,$revision,$actor){$old=$this->control();CDCA_C2_Auto_Error::need((int)$old['revision']===$revision,'INPUT_CHANGED');$next=['enabled'=>(int)$enabled,'daily_limit'=>$limit,'summary_time'=>$summary,'revision'=>$revision+1,'updated'=>$this->s->now()];CDCA_C2_Auto_Error::need($this->s->db->update($this->s->p.'c2_import_control',$next,['id'=>1])!==false,'DATABASE_UNAVAILABLE');$this->audit(0,str_repeat('0',64),'configure','OWNER_CONFIGURATION',['before'=>$old,'after'=>$next],$actor);if(!$enabled){self::discardPendingSummaries();}return $this->control();}));
+  return $this->s->tx(function()use($enabled,$limit,$summary,$revision,$actor){$old=$this->control(true);CDCA_C2_Auto_Error::need((int)$old['revision']===$revision,'INPUT_CHANGED');$next=['enabled'=>(int)$enabled,'daily_limit'=>$limit,'summary_time'=>$summary,'revision'=>$revision+1,'updated'=>$this->s->now()];CDCA_C2_Auto_Error::need($this->s->db->update($this->s->p.'c2_import_control',$next,['id'=>1,'revision'=>$revision])===1,'DATABASE_UNAVAILABLE');$this->audit(0,str_repeat('0',64),'configure','OWNER_CONFIGURATION',['before'=>$old,'after'=>$next],$actor);if(!$enabled){self::discardPendingSummaries();}return $this->control();});
  }
  public function remaining(): int {$c=$this->control();$day=CDCA_C2_Auto_Policy::day($this->s->now());$used=(int)$this->s->db->get_var($this->s->db->prepare("SELECT COUNT(*) FROM {$this->s->p}c2_imports WHERE local_day=%s",$day['date']));return max(0,(int)$c['daily_limit']-$used);}
- public function duplicate(array $target,string $subject=''): bool {
+ public function duplicate(array $target,string $subject='',int $exclude=0): bool {
   $key=CDCA_C2_Auto_Policy::key($target,$subject);$since=$this->s->now()-86400*CDCA_C2_Auto_Policy::data()['dedup_days'];$db=$this->s->db;$p=$this->s->p;
-  if($db->get_var($db->prepare("SELECT id FROM {$p}c2_imports WHERE identity_key=%s AND created>%d LIMIT 1",$key,$since))){return true;}
-  $jobs=$db->get_results($db->prepare("SELECT id,brief FROM {$p}jobs WHERE is_test=0 AND created>%d ORDER BY id LIMIT 1000",$since),ARRAY_A);
+  if($db->get_var($db->prepare("SELECT id FROM {$p}c2_imports WHERE identity_key=%s AND created>%d AND job_id<>%d LIMIT 1",$key,$since,$exclude))){return true;}
+  $jobs=$db->get_results($db->prepare("SELECT id,brief FROM {$p}jobs WHERE is_test=0 AND created>%d AND id<>%d ORDER BY id LIMIT 1000",$since,$exclude),ARRAY_A);
   foreach($jobs as $job){$input=$db->get_var($db->prepare("SELECT input_json FROM {$p}c2_snapshots WHERE job_id=%d ORDER BY revision DESC LIMIT 1",$job['id']));$in=$input?json_decode($input,true):null;$t=$in['evidence_snapshot']['scope']['target']??null;
    if($t){try{if(hash_equals($key,CDCA_C2_Auto_Policy::key($t,$in['evidence_snapshot']['topic']['subject_key']??''))){return true;}}catch(Throwable $e){/* Unknown target is handled by the conservative CVE fallback. */}}
    $brief=json_decode($job['brief'],true);$cves=$brief['evidence']['cves']??[];if(!$t&&$target['cve']!==null&&in_array($target['cve'],$cves,true)){return true;}
@@ -90,6 +90,7 @@ final class CDCA_C2_Auto_Import {
  public function create(array $e,array $target,callable $compile,string $subject=''): array {
   CDCA_C2_Auto_Error::need((int)$this->control()['enabled']===1&&$this->remaining()>0,'IMPORT_DISABLED_OR_QUOTA');CDCA_C2_Auto_Error::need(!$this->duplicate($target,$subject),'DUPLICATE_14_DAYS');$created=false;$assessment=null;
   $id=$this->s->create($e,'news',false,'c2-auto-import',function(int $id)use($e,$target,$compile,$subject,&$created,&$assessment){
+   $lockedControl=$this->control(true);CDCA_C2_Auto_Error::need((int)$lockedControl['enabled']===1&&$this->remaining()>0,'IMPORT_DISABLED_OR_QUOTA');CDCA_C2_Auto_Error::need(!$this->duplicate($target,$subject,$id),'DUPLICATE_14_DAYS');
    $assessment=['policy'=>'c2-auto-import/1','assessment_mode'=>'automatic','decision'=>'pending'];
    CDCA_C2_Auto_Error::need($this->s->db->insert($this->s->p.'c2_imports',['job_id'=>$id,'research_item'=>$e['research_item'],'identity_key'=>CDCA_C2_Auto_Policy::key($target,$subject),'source_hash'=>$e['source_hash'],'created'=>$this->s->now(),'local_day'=>CDCA_C2_Auto_Policy::day($this->s->now())['date'],'assessment'=>cdca_json($assessment)])!==false,'DATABASE_UNAVAILABLE');
    $job=$this->s->read($id);$job['status']='queued';$job['revision']=2;$built=$compile($job);$input=$built['input'];$assessment=$built['assessment'];
@@ -134,11 +135,18 @@ final class CDCA_C2_Auto_Import {
   foreach(glob($root.'/*.json') as $path){$id=basename($path,'.json');if(!preg_match('/^[a-f0-9]{64}$/D',$id)||is_link($path)||!is_file($path)||filesize($path)>2048){continue;}$event=json_decode(file_get_contents($path),true);if(($event['kind']??null)==='import_summary'&&($event['id']??null)===$id){CDCA_C2_Auto_Error::need(unlink($path),'CAPACITY_UNAVAILABLE');}}
  }
  public function summary(?callable $spool=null): array {
-  return $this->lock(function()use($spool){$c=$this->control();if(!(int)$c['enabled']){self::discardPendingSummaries();return ['enabled'=>false];}$day=CDCA_C2_Auto_Policy::day($this->s->now());$clock=(new DateTimeImmutable('@'.$this->s->now()))->setTimezone(new DateTimeZone('Europe/Berlin'))->format('H:i');if($clock<$c['summary_time']){return ['due'=>false];}$db=$this->s->db;$p=$this->s->p;$event=$db->get_var($db->prepare("SELECT event_json FROM {$p}c2_import_summaries WHERE local_day=%s",$day['date']));
-   if(!$event){$prev=CDCA_C2_Auto_Policy::day($this->s->now(),-1);$made=(int)$db->get_var($db->prepare("SELECT COUNT(*) FROM {$p}c2_imports WHERE created>=%d AND created<%d",$prev['start'],$prev['end']));$waiting=(int)$db->get_var("SELECT COUNT(*) FROM {$p}jobs WHERE is_test=0 AND status IN ('draft_ready','in_review')");$event=cdca_json(['kind'=>'import_summary','id'=>hash('sha256','c2-import-summary:'.$day['date']),'date'=>$prev['date'],'created'=>$made,'waiting'=>$waiting]);CDCA_C2_Auto_Error::need($db->insert($p.'c2_import_summaries',['local_day'=>$day['date'],'event_json'=>$event,'created'=>$this->s->now()])!==false,'DATABASE_UNAVAILABLE');}
-   ($spool??[self::class,'spool'])(json_decode($event,true));return ['due'=>true,'event'=>json_decode($event,true)];
+  return $this->lock(function()use($spool){
+   $c=$this->control();if(!(int)$c['enabled']){self::discardPendingSummaries();return ['enabled'=>false];}
+   return $this->s->tx(function()use($spool){
+    $c=$this->control(true);if(!(int)$c['enabled']){self::discardPendingSummaries();return ['enabled'=>false];}
+    $day=CDCA_C2_Auto_Policy::day($this->s->now());$clock=(new DateTimeImmutable('@'.$this->s->now()))->setTimezone(new DateTimeZone('Europe/Berlin'))->format('H:i');if($clock<$c['summary_time']){return ['due'=>false];}
+    $db=$this->s->db;$p=$this->s->p;$event=$db->get_var($db->prepare("SELECT event_json FROM {$p}c2_import_summaries WHERE local_day=%s",$day['date']));
+    if(!$event){$prev=CDCA_C2_Auto_Policy::day($this->s->now(),-1);$made=(int)$db->get_var($db->prepare("SELECT COUNT(*) FROM {$p}c2_imports WHERE created>=%d AND created<%d",$prev['start'],$prev['end']));$waiting=(int)$db->get_var("SELECT COUNT(*) FROM {$p}jobs WHERE is_test=0 AND status IN ('draft_ready','in_review')");$event=cdca_json(['kind'=>'import_summary','id'=>hash('sha256','c2-import-summary:'.$day['date']),'date'=>$prev['date'],'created'=>$made,'waiting'=>$waiting]);CDCA_C2_Auto_Error::need($db->insert($p.'c2_import_summaries',['local_day'=>$day['date'],'event_json'=>$event,'created'=>$this->s->now()])!==false,'DATABASE_UNAVAILABLE');}
+    ($spool??[self::class,'spool'])(json_decode($event,true));return ['due'=>true,'event'=>json_decode($event,true)];
+   });
   });
  }
+
  public static function spool(array $event): void {
   $root=self::spoolRoot();CDCA_C2_Auto_Error::need(is_dir($root)&&!is_link($root)&&is_writable($root),'CAPACITY_UNAVAILABLE');$path=$root.'/'.$event['id'].'.json';CDCA_C2_Auto_Error::need(!is_link($path),'CAPACITY_UNAVAILABLE');if(file_exists($path)){return;}$tmp=$root.'/.summary-'.bin2hex(random_bytes(6));$f=fopen($tmp,'xb');CDCA_C2_Auto_Error::need($f!==false,'CAPACITY_UNAVAILABLE');chmod($tmp,0660);try{$raw=cdca_json($event);CDCA_C2_Auto_Error::need(fwrite($f,$raw)===strlen($raw)&&fflush($f)&&fsync($f),'CAPACITY_UNAVAILABLE');fclose($f);$f=null;CDCA_C2_Auto_Error::need(link($tmp,$path)||file_exists($path),'CAPACITY_UNAVAILABLE');}finally{if(is_resource($f)){fclose($f);}if(is_file($tmp)){unlink($tmp);}}
  }
