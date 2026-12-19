@@ -50,6 +50,7 @@ jobs:
           python tools/content-c2-auto-resources.py --check
           python tests/content-c2-auto-contract.test.py
           python tests/content-c2-auto-differential.py
+          php tests/content-c2-auto-cli.test.php
           python tests/content-c2-story.test.py
           python tests/content-c2-story-differential.py
           python tests/content-c2-derivation.test.py

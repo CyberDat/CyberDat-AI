@@ -20,7 +20,8 @@ final class CDCA_C2_CLI {
         elseif($action==='inspect'){$result=['control'=>$a->control(),'remaining'=>$a->remaining()];}
         elseif(in_array($action,['tick','dry-run'],true)){$result=$a->tick($action==='dry-run');}
         elseif($action==='summary'){$result=$a->summary();}else{throw new CDCA_C2_Error('INVALID_SCHEMA');}
-        WP_CLI::log(json_encode($result,JSON_UNESCAPED_SLASHES));
+        // Machine-readable command output must survive the service's global --quiet flag.
+        echo json_encode($result,JSON_UNESCAPED_SLASHES),"\n";
     }
     /** Run as the staging service UID; installation also repeats under real FastCGI route INI. */
     public function imagehealth(): void {

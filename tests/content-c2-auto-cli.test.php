@@ -1,0 +1,21 @@
+<?php
+declare(strict_types=1);
+// Isolate the CLI boundary, including the real Quiet logger's suppression of info().
+define('ABSPATH','/isolated-c2-cli/');define('WP_CLI',true);
+class WP_CLI {public static function log($value):void{} public static function add_command(...$args):void{}}
+function cdca_stage(){return true;}function current_user_can($cap){return true;}
+class CDCA_C2_Error {public static function need($ok,$code){if(!$ok){throw new RuntimeException($code);}}}
+class CDCA_C2_Config {public static function load(){return new self();}}
+class CDCA_C2_Schema {public static function story(){return new self();}public function caps(){return [];}}
+class CDCA_C2_Facts {public function __construct(...$args){}}
+class CDCA_C2_Store {public function __construct(...$args){}}
+class CDCA_C2_Auto_Import {
+ public function __construct(...$args){}
+ public function control(){return ['enabled'=>0,'daily_limit'=>6,'summary_time'=>'08:00'];}
+ public function remaining(){return 6;}
+ public function tick($dry){return ['enabled'=>false,'created'=>[],'scanned'=>0];}
+ public function summary(){return ['enabled'=>false];}
+}
+require __DIR__.'/../wp-content/plugins/cyberdat-content/includes/c2/cli.php';
+foreach(['inspect','tick','dry-run','summary'] as $action){ob_start();(new CDCA_C2_CLI())->auto([$action],[]);$raw=ob_get_clean();$data=json_decode($raw,true,512,JSON_THROW_ON_ERROR);if(!is_array($data)||!str_ends_with($raw,"\n")){throw new RuntimeException('CLI_MACHINE_JSON');}if($action==='inspect'&&($data['remaining']!==6||$data['control']['enabled']!==0)){throw new RuntimeException('CLI_INSPECT');}if($action!=='inspect'&&$data['enabled']!==false){throw new RuntimeException('CLI_OFF');}}
+echo json_encode(['status'=>'PASS','quiet_cli_json_checks'=>4]),"\n";
