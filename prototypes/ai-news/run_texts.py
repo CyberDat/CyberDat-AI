@@ -7,16 +7,18 @@ import time
 import urllib.request
 from pathlib import Path
 
+import importlib
+
 import ainews
 import gpu_guard
 
 MODEL = 'gemma4:31b'
 NUM_CTX = 16384            # the C2 worker warms gemma with this context: no reload
-REPAIRS = 2
+REPAIRS = 3
 
 
-def chat(system, user, temperature=0.4, timeout=900):
-    body = {'model': MODEL, 'stream': False, 'keep_alive': '30m', 'format': ainews.SCHEMA,
+def chat(system, user, temperature=0.4, timeout=900, schema=None):
+    body = {'model': MODEL, 'stream': False, 'keep_alive': '30m', 'format': schema or ainews.SCHEMA,
             'options': {'temperature': temperature, 'num_ctx': NUM_CTX},
             'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}]}
     req = urllib.request.Request('http://127.0.0.1:11434/api/chat', data=json.dumps(body).encode('utf-8'),
@@ -32,6 +34,7 @@ def main():
     names = sys.argv[3].split(',') if len(sys.argv) > 3 and sys.argv[3] else sorted(p.stem for p in (proto / 'inputs').glob('*.json'))
     out = proto / (sys.argv[4] if len(sys.argv) > 4 else 'texts')
     out.mkdir(exist_ok=True)
+    fmt = importlib.import_module(sys.argv[5] if len(sys.argv) > 5 else 'ainews')
     for name in names:
         ok, why = gpu_guard.check(worker_dir, needed_min=15)
         print(name, 'guard:', why, flush=True)
@@ -40,21 +43,22 @@ def main():
             return 2
         story = json.loads((proto / 'inputs' / (name + '.json')).read_text(encoding='utf-8'))
         today = story.get('as_of') or time.strftime('%Y-%m-%d')   # as_of: the day a daily run would have seen it
-        system, user = ainews.prompt(story, today)
-        doc, secs = chat(system, user)
-        rounds = [{'call': 'draft', 's': secs, 'findings': ainews.check(doc, story, today)}]
+        system, user = fmt.prompt(story, today)
+        sch = fmt.schema(story['type']) if hasattr(fmt, 'schema') else None
+        doc, secs = chat(system, user, schema=sch)
+        rounds = [{'call': 'draft', 's': secs, 'findings': fmt.check(doc, story, today)}]
         for i in range(REPAIRS):
             if not rounds[-1]['findings']:
                 break
-            s2, u2 = ainews.repair_prompt(story, today, doc, rounds[-1]['findings'])
-            doc, secs = chat(s2, u2, temperature=0.2)
-            rounds.append({'call': 'repair%d' % (i + 1), 's': secs, 'findings': ainews.check(doc, story, today)})
+            s2, u2 = fmt.repair_prompt(story, today, doc, rounds[-1]['findings'])
+            doc, secs = chat(s2, u2, temperature=0.2, schema=sch)
+            rounds.append({'call': 'repair%d' % (i + 1), 's': secs, 'findings': fmt.check(doc, story, today)})
         (out / (name + '.json')).write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding='utf-8')
-        (out / (name + '.md')).write_text(ainews.markdown(doc, story), encoding='utf-8')
+        (out / (name + '.md')).write_text(fmt.markdown(doc, story), encoding='utf-8')
         (out / (name + '.check.json')).write_text(json.dumps(
-            {'model': MODEL, 'as_of': today, 'rounds': rounds, 'words': ainews.words(doc), 'decision': doc['selection']['decision']},
+            {'model': MODEL, 'format': fmt.__name__, 'as_of': today, 'stats': fmt.stats(doc) if hasattr(fmt, 'stats') else None, 'rounds': rounds, 'words': fmt.words(doc), 'decision': doc['selection']['decision']},
             ensure_ascii=False, indent=1), encoding='utf-8')
-        print(name, doc['selection']['decision'], ainews.words(doc), 'words;',
+        print(name, doc['selection']['decision'], fmt.words(doc), 'words;',
               ' -> '.join('%s %ss %d' % (r['call'], r['s'], len(r['findings'])) for r in rounds), flush=True)
         for f in rounds[-1]['findings']:
             print('   left:', f['message'][:200], flush=True)
