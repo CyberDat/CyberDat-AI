@@ -107,7 +107,7 @@
           "const": "c2-vendor-text/1"
         },
         "domain_policy_revision": {
-          "const": "c2-source-domains/3"
+          "const": "c2-source-domains/4"
         },
         "detector": {
           "type": "object",
@@ -226,6 +226,103 @@
         "artifact_sha256",
         "decision",
         "finding_count"
+      ]
+    },
+    "transport_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "policy": {
+          "const": "c2-retrieval/1"
+        },
+        "original_url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048
+        },
+        "final_url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048
+        },
+        "redirects": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 2048
+              },
+              "to": {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 2048
+              },
+              "status": {
+                "enum": [
+                  301,
+                  302,
+                  303,
+                  307,
+                  308
+                ]
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "status"
+            ]
+          }
+        },
+        "wire_sha256": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "decoded_sha256": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "wire_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2097152
+        },
+        "decoded_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000000
+        },
+        "content_encoding": {
+          "enum": [
+            "identity",
+            "gzip"
+          ]
+        },
+        "media_type": {
+          "enum": [
+            "text/html",
+            "application/json",
+            "text/json",
+            "application/xml",
+            "text/xml",
+            "text/plain"
+          ]
+        }
+      },
+      "required": [
+        "policy",
+        "original_url",
+        "final_url",
+        "redirects",
+        "wire_sha256",
+        "decoded_sha256",
+        "wire_bytes",
+        "decoded_bytes",
+        "content_encoding",
+        "media_type"
       ]
     }
   }

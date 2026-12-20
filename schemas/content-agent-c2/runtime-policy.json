@@ -22,9 +22,15 @@
       "schema_count": 26
     },
     "2.5": {
-      "facts": "c2-facts/13",
+      "facts": "c2-facts/14",
       "directory": "group",
-      "schema_count": 26
+      "schema_count": 26,
+      "version_grammar": {
+        "revision": "c2-vendor-build/1",
+        "minimum_components": 4,
+        "padded_component": "last",
+        "preserve_padding": true
+      }
     }
   },
   "limits": {

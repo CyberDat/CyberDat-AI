@@ -231,7 +231,7 @@
                         "maxLength": 80
                       },
                       "domain_policy_revision": {
-                        "const": "c2-source-domains/3"
+                        "const": "c2-source-domains/4"
                       },
                       "detector": {
                         "$ref": "evidence.schema.json#/$defs/detector"
@@ -250,6 +250,9 @@
                     "type": "null"
                   }
                 ]
+              },
+              "transport_provenance": {
+                "$ref": "evidence.schema.json#/$defs/transport_provenance"
               }
             },
             "required": [
@@ -496,6 +499,9 @@
               },
               "source_type": {
                 "const": "cyberdat-context"
+              },
+              "transport_provenance": {
+                "$ref": "evidence.schema.json#/$defs/transport_provenance"
               }
             },
             "required": [
@@ -708,7 +714,7 @@
       "maxItems": 1000
     },
     "facts_policy": {
-      "const": "c2-facts/13"
+      "const": "c2-facts/14"
     },
     "caps_revision": {
       "const": "c2-caps/2"

@@ -12,3 +12,7 @@ for name,value in [('snapshot',x['input']['evidence_snapshot']),('brief',x['inpu
  errors=list(validators[name+'.schema.json'].iter_errors(value));assert not errors,(name,[(list(e.path),e.message) for e in errors[:3]])
 spec=importlib.util.spec_from_file_location('group_reference',D/'group_reference.py');g=importlib.util.module_from_spec(spec);spec.loader.exec_module(g);assert g.validate_document(x['result'],x['input'])=='PASS'
 print(json.dumps({'status':'PASS','identity_vectors':len(cases),'group_schemas':len(schemas),'group_full_document':1}))
+
+spec=importlib.util.spec_from_file_location('retrieval_reference',N/'identity/retrieval_reference.py');retrieval=importlib.util.module_from_spec(spec);spec.loader.exec_module(retrieval);rc=json.loads((N/'identity/examples.retrieval.json').read_text())['cases']
+for case in rc:assert retrieval.evaluate(retrieval.expand(case['input']))['code']==case['expected_code'],case['id']
+print(json.dumps({'status':'PASS','retrieval_reference_vectors':len(rc)}))

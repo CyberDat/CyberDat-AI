@@ -1,6 +1,7 @@
 """Normative c2-bulletin-group/1 predicates. Inherits every story fact/content predicate from 2.4."""
 import copy,hashlib,importlib.util,pathlib,re,unicodedata
 ROOT=pathlib.Path(__file__).parent
+spec=importlib.util.spec_from_file_location('c2_retrieval',ROOT.parent/'identity/retrieval_reference.py');RETRIEVAL=importlib.util.module_from_spec(spec);spec.loader.exec_module(RETRIEVAL)
 spec=importlib.util.spec_from_file_location('c2_inherited_story',ROOT.parent/'v2.4/story_reference.py');STORY=importlib.util.module_from_spec(spec);spec.loader.exec_module(STORY)
 def need(ok,code):
  if not ok:raise ValueError(code)
@@ -16,7 +17,7 @@ def legacy(value):
 
 def validate_group(input):
  s=input['evidence_snapshot'];b=input['brief'];g=s['bulletin_group'];cs=g['cves'];target=s['scope']['target']
- need(b['schema']=='cyberdat-content-worker-brief/2.5' and b['document_revision']=='6' and s['facts_policy']=='c2-facts/13','UNSUPPORTED_PROTOCOL')
+ need(b['schema']=='cyberdat-content-worker-brief/2.5' and b['document_revision']=='6' and s['facts_policy']=='c2-facts/14','UNSUPPORTED_PROTOCOL')
  need(cs==sorted(set(cs)) and 1<=len(cs)<=8 and b['covered_cves']==cs and target['cve']==cs[0],'TARGET_MISMATCH')
  pk=key(target['vendor'],target['product']);need(g['product_sha256']==pk and g['bulletin_group_sha256']==hashlib.sha256((g['bulletin_url']+'\0'+pk).encode()).hexdigest(),'TARGET_MISMATCH')
  ids=set();members=set()
@@ -25,6 +26,7 @@ def validate_group(input):
  need(sorted(members)==cs,'TARGET_MISMATCH')
  sources={src['id']:src for src in s['sources']}
  for src in s['sources']:
+  if 'transport_provenance' in src:need(RETRIEVAL.provenance(src['transport_provenance']) and src['transport_provenance']['final_url']==src['url'] and src['transport_provenance']['wire_sha256']==src['content_sha256'],'SOURCE_ORIGIN_INVALID')
   for f in src['fragments']:need(not cves(f['text'])-set(cs),'TARGET_MISMATCH')
  verified=set()
  for p in g['verified_pairs']:
