@@ -25,6 +25,8 @@ foreach($vectors['cases'] as $case){$variant=$case['variant'];$got=null;
  }catch(CDCA_C2_Error $e){$got=$e->getMessage();}
  sxCheck($case['id'],$got===$case['expected']);
 }
+// Wildcard branches are typed only by the explicit Drupal version field or product/version cue.
+$body=str_replace('&lt;10.6.23','11.3.x and 10.6.x',sxDrupal());$body=str_replace('</div></body>','<p>Drupal 12.0.x is a release branch. A decimal 8.7.x without a version cue is not inferred.</p></div></body>',$body);$parsed=CDCA_C2_Source_Text::extract($body,['cve'=>'CVE-2026-12345','product'=>'Drupal core','vendor'=>'Drupal'],'https://classic.drupal.org/sa-core-2026-001');$values=[];foreach($parsed['extraction']['version_atoms'] as $atom){$part=array_values(array_filter($parsed['parts'],static fn($p)=>$p['locator']===$atom['locator']))[0];$values[]=mb_substr($part['text'],$atom['start'],$atom['end']-$atom['start']);}sxCheck('drupal/wildcard-typed-source-locators',$values===['11.3','10.6','12.0']);
 // Exercise the real collector and attachment path: zero HTTP for a stored official summary.
 class SxNoHTTP extends CDCA_C2_Vendor_HTTP {public int $calls=0;public function fetch(string $url): array {++$this->calls;throw new RuntimeException('NETWORK_MUST_NOT_RUN');}}
 $cycle=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/examples.cycle.json'),true);$config=new CDCA_C2_Config(['enabled'=>false,'origin'=>'https://staging.cyberdat.eu','basic_user'=>'fixture','lease_secret'=>str_repeat('0',64),'models'=>$cycle['claim_response']['job']['input']['generation']['allowed_models']]);

@@ -44,6 +44,12 @@ final class CDCA_C2_Identity_Runtime {
   foreach(CDCA_C2_Context31::registry()['records'] as $context){foreach($context['reviewed_target_aliases'] as $alias){if(preg_match('~(?<![\p{L}\p{M}\p{N}_])'.preg_quote($alias,'~').'(?![\p{L}\p{M}\p{N}_])~iu',$text)){$product=$context['display_name'];$vendor=$context['vendor_id']??null;if($vendor===null){$vendor=match($context['key']){'drupal-core'=>'Drupal','xen-orchestra'=>'Vates','azure-api-management','microsoft-exchange'=>'Microsoft',default=>null};}if($vendor!==null){$matches[CDCA_C2_Identity_Policy::key($vendor,$product)]=['cve'=>null,'product'=>$product,'vendor'=>$vendor];}}}}
   CDCA_C2_Auto_Error::need(count($matches)===1,'IDENTITY_UNCERTAIN');return array_values($matches)[0];
  }
+ /** Verify the artifact against the exact collected brief before deriving any new aliases. */
+ public static function attachVerifiedBulletins(array $legacy,array $artifact,int $job,CDCA_C2_Config $config,int $research):array {
+  $attached=CDCA_C2_Enrichment::attach($legacy,$artifact,$job,$config);
+  $attached['c2_identity']=self::bulletinAliases($legacy['c2_identity']??[],$artifact['payload']['sources'],$research);
+  return $attached;
+ }
  public static function bulletinAliases(array $identities,array $sources,int $research):array {
   foreach($identities as &$identity){if($identity['decision']!=='resolved'){continue;}$t=$identity['target'];$names=array_unique([$t['product'],$t['vendor'].' '.$t['product']]);
    foreach($sources as $src){if(!isset($src['vendor_bulletin'])){continue;}foreach($src['parts'] as $i=>$part){foreach($names as $name){preg_match_all('~(?<![\p{L}\p{M}\p{N}_])'.preg_quote($name,'~').'(?![\p{L}\p{M}\p{N}_])~iu',$part['text'],$hits,PREG_OFFSET_CAPTURE);foreach($hits[0] as [$value,$offset]){$start=mb_strlen(substr($part['text'],0,$offset));$proof=['record_id'=>$research,'sha256'=>$src['vendor_bulletin']['response_sha256'],'authority'=>'vendor_advisory','locator'=>$part['locator'].'#cp='.$start.':'.($start+mb_strlen($value)),'candidate_sha256'=>$t['identity_sha256'],'source_url'=>$src['url'],'version'=>$src['vendor_bulletin']['extractor_revision'],'retrieved_at'=>$src['vendor_bulletin']['retrieved_at']];$identity['aliases'][]=['value'=>$value,'vendor'=>$t['vendor'],'candidate_sha256'=>$t['identity_sha256'],'proof'=>$proof,'approval'=>'automatic_authoritative'];}}}}

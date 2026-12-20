@@ -11,6 +11,10 @@ final class CDCA_C2_Snapshot {
         CDCA_C2_Error::need(is_string($v),'INPUT_CHANGED');return $v;
     }
     public function validate(stdClass $s,bool $fixture=false): void {
+        $run=fn()=>$this->validateScoped($s,$fixture);
+        if($this->schema->protocol()==='2.5'){CDCA_C2_Facts::groupScope($run);}else{$run();}
+    }
+    private function validateScoped(stdClass $s,bool $fixture): void {
         self::sourceFlags($s);$this->schema->validate('snapshot.schema.json',$s);if($this->schema->protocol()==='2.2'){require_once __DIR__.'/article-input.php';CDCA_C2_Article_Input::support($s,$this->schema,$this->facts);}if($this->schema->protocol()==='2.3'){CDCA_C2_Input31::support($s,$this->schema,$this->facts);}$sourceIds=[];$fragmentIds=[];$factIds=[];$fragments=0;
         foreach($s->sources as $source){
             CDCA_C2_Error::need(!isset($sourceIds[$source->id]),'INPUT_CHANGED');$sourceIds[$source->id]=true;
