@@ -511,6 +511,27 @@ default until the owner switches.
   fails, code may only drop that field's failing sentences (`diagnostics.local_trims`). The result is submitted only
   after the contract's own full-document validator and provenance rule pass.
 
+## Protocol 2.5 / document 6 (bulletin groups, config `"protocol": "2.5"`)
+
+Contract `feat/content-agent-c2-contract` @ 98c2b28 (release `c2-bulletin-identity-20261220.1`, files `schemas/content-agent-c2/v2.5/`,
+pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one article.
+
+* Wire: every body `.../2.5`, capabilities `protocols ["2.5"]`, `c2-facts/14`, document 6. One protocol per process:
+  a 2.5 worker never claims a 2.4 job and an old 2.4 worker never claims a 2.5 job (profile `no_worker_downgrade`).
+  Keep `"protocol": "2.4"` until the VPS serves 2.5; a 2.5 worker against a 2.4-only VPS is refused at `/status`.
+* Job check (`story_check.validate_job25`): v2.5 job schema, then the contract's group predicates
+  (`group_reference.validate_group`: `UNSUPPORTED_PROTOCOL`, `TARGET_MISMATCH`, `SOURCE_ORIGIN_INVALID`), then the
+  2.4 story checks on the contract's legacy view. Anything else (for example a 2.4 job) is `INVALID_SCHEMA`, a
+  `LOCAL_SCHEMA_FAILED` fail, never a crash.
+* Document: `covered_cves` is copied by code from `brief.covered_cves` (sorted, primary first). The local result check
+  refuses a missing, extra, reordered or duplicated CVE (`TARGET_MISMATCH`) before the contract validator and the
+  VPS presubmit run.
+* Prose: the 2.4 rules stand. No CVE ids, versions or numbers in model text: the server renders the CVE list, the
+  vendor rows (component, vulnerable, fixed: one row per channel, never merged) and keyed metrics from
+  `story_support`. The contract also refuses a count in the hook or cover line ("7 vulnerabilities" =
+  `NUMERIC_IN_PROSE`), so the group prompt rule asks for the product and "the vulnerabilities" in words.
+* Telegram draft message: `CVE (n): <every covered CVE>`.
+
 ## Connecting to the VPS (owner steps, not done)
 
 1. Operator provisions on the VPS: worker id, key id (UUID), 256-bit token verifier (90-day expiry), the separate worker-only

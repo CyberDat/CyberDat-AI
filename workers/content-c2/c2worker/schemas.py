@@ -18,7 +18,8 @@ from referencing.jsonschema import DRAFT202012
 
 PIN = json.loads(Path(__file__).with_name('contract-pin.json').read_text(encoding='utf-8'))
 BASE_ROOT = 'https://cyberdat.eu/schemas/content-agent-c2/'
-BASES = {'2.1': BASE_ROOT, '2.2': BASE_ROOT + 'v2.2/', '2.3': BASE_ROOT + 'v2.3/', '2.4': BASE_ROOT + 'v2.4/'}
+BASES = {'2.1': BASE_ROOT, '2.2': BASE_ROOT + 'v2.2/', '2.3': BASE_ROOT + 'v2.3/', '2.4': BASE_ROOT + 'v2.4/',
+         '2.5': BASE_ROOT + 'v2.5/'}
 
 
 class ContractMismatch(Exception):
@@ -92,7 +93,7 @@ class Schemas:
             verify_pin(self.root)
         self.revision = revision
         self.base = BASES[revision]
-        self.dir = self.root / ('v' + revision) if revision in ('2.2', '2.3', '2.4') else self.root
+        self.dir = self.root / ('v' + revision) if revision in ('2.2', '2.3', '2.4', '2.5') else self.root
         self.docs = {}
         resources = []
         for p in sorted(self.dir.glob('*.schema.json')):

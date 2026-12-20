@@ -5,6 +5,10 @@ validate_job24: schema, size, hashes, revisions and context release, brief = sna
   package = INPUT_CHANGED), admission 'article' (otherwise the job is refused before any model call).
 validate_result24: result schema, hashes, size, credentials, the contract provenance rule (repairs <= 2, role = stage)
   and the contract full-document validator (story_reference.validate_document via story_contract.Contract).
+validate_job25 / validate_result25 (protocol 2.5, contract 98c2b28): the v2.5 envelope and the group predicates of
+  v2.5/group_reference.py (covered_cves = bulletin_group.cves, members, verified product+CVE pairs, no undeclared CVE in a
+  fragment), then every inherited 2.4 check on the legacy view of the input (as the VPS CDCA_C2_Group::validate); the
+  result is document 6 with covered_cves = brief.covered_cves, checked by group_reference.validate_document.
 The flags of local_checks are set only after this passed; the VPS repeats every check."""
 from . import CONTEXT_RELEASE_ID, CONTEXT_RELEASE_SHA256, CONTEXT_REVISION, CAPS_REVISION, WIRE
 from . import story_input
@@ -12,20 +16,43 @@ from .jsonutil import jcs_bytes, sha256_jcs
 from .validate import DOCUMENT_LIMIT, JOB_LIMIT, Invalid, credentials_absent, need
 
 WIRE24 = WIRE['2.4']
+WIRE25 = WIRE['2.5']
 LOCAL_CHECKS24 = {'policy': WIRE24['facts_policy'], 'schema_valid': True, 'input_hash_match': True, 'facts_valid': True,
                   'no_active_content': True, 'credentials_absent': True, 'violations': [], 'article_structure_valid': True,
                   'citations_valid': True, 'context_scope_valid': True, 'style_valid': True, 'style_policy': 'c2-style/2'}
 RESULT_SCHEMA = 'cyberdat-content-result/2.4'
+LOCAL_CHECKS25 = dict(LOCAL_CHECKS24, policy=WIRE25['facts_policy'])
+RESULT_SCHEMA25 = 'cyberdat-content-result/2.5'
 
 
-def validate_job24(job, schemas, contract):
+def _envelope(job, schemas):
     need(schemas.is_valid('job.schema.json', job), 'INVALID_SCHEMA')
     need(len(jcs_bytes(job)) <= JOB_LIMIT, 'JOB_TOO_LARGE')
     inp = job['input']
     need(sha256_jcs(inp['evidence_snapshot']) == inp['evidence_sha256'], 'INPUT_CHANGED')
     need(sha256_jcs(inp) == job['input_sha256'], 'INPUT_CHANGED')
-    snap, brief = inp['evidence_snapshot'], inp['brief']
     need(job['lease']['attempt'] >= 1, 'INVALID_SCHEMA')
+    return inp
+
+
+def validate_job24(job, schemas, contract):
+    return _story_input(_envelope(job, schemas), contract)
+
+
+def validate_job25(job, schemas, contract):
+    """Protocol 2.5: a job of another protocol fails the v2.5 job schema (INVALID_SCHEMA; the claim of this worker only
+    asks for 2.5, so the VPS never hands it a 2.4 job); then the group predicates and the inherited story checks."""
+    inp = _envelope(job, schemas)
+    need(job.get('protocol') == WIRE25['protocol'], 'UNSUPPORTED_PROTOCOL')
+    try:
+        contract.validate_group(inp)
+    except ValueError as e:
+        raise Invalid(str(e))
+    return _story_input(contract.legacy(inp), contract)
+
+
+def _story_input(inp, contract):
+    snap, brief = inp['evidence_snapshot'], inp['brief']
     need(brief['target'] == snap['scope']['target'] and brief['topic'] == snap['topic'] and brief['cwes'] == snap['cwes']
          and brief['admission'] == snap['admission'], 'INPUT_CHANGED')
     need(brief['document_revision'] == WIRE24['document_revision'] and brief['context_revision'] == CONTEXT_REVISION, 'INVALID_SCHEMA')
@@ -55,6 +82,17 @@ def result24(job, doc, prov, warnings=()):
     if warnings:
         r['warnings'] = list(warnings)
     return r
+
+
+def result25(job, doc, prov, warnings=()):
+    r = result24(job, doc, prov, warnings)
+    r['schema'], r['local_checks'] = RESULT_SCHEMA25, dict(LOCAL_CHECKS25)
+    return r
+
+
+def validate_result25(result, job, schemas, contract, secrets=()):
+    need(result['document'].get('covered_cves') == job['input']['brief'].get('covered_cves'), 'TARGET_MISMATCH')
+    return validate_result24(result, job, schemas, contract, secrets)
 
 
 def validate_result24(result, job, schemas, contract, secrets=()):

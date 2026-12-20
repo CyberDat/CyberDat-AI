@@ -59,7 +59,8 @@ def load_config(path):
     if not isinstance(c.get('soft_unknown_names', False), bool):
         raise SystemExit('BLOCKED: soft_unknown_names must be true or false (unknown plain terms as warnings; needs VPS support)')
     if c.get('protocol', PROTOCOL) not in WIRE:
-        raise SystemExit('BLOCKED: protocol must be "2.3" (document 4, default) or "2.4" (document 5, news_story)')
+        raise SystemExit('BLOCKED: protocol must be "2.3" (document 4, default), "2.4" (document 5, news_story) or "2.5" '
+                         '(document 6, news_story with bulletin groups)')
     if c.get('story_scenario', 'model') != 'model':
         raise SystemExit('BLOCKED: story_scenario must be "model" (release c2-story-20261215.6: the model writes the scenario; '
                          'the contract template is only the fallback after two failed scenario repairs)')

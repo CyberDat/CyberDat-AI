@@ -195,6 +195,9 @@ class StoryPlan:
         inp = job['input']
         self.brief = inp['brief']
         self.snap = inp['evidence_snapshot']
+        # protocol 2.5: the CVEs of one vendor bulletin for one product (brief.covered_cves = bulletin_group.cves); the
+        # server renders the complete list as code-derived facts, the prose never writes CVE ids
+        self.covered = list(inp['brief'].get('covered_cves') or [])
         self.ss = self.snap['story_support']
         self.art = self.snap['article_support']
         self.by_id = {s['id']: s for s in self.snap['sources']}
@@ -523,7 +526,7 @@ def _field_key(field):
 def build_document(plan, texts, scenario, cover):
     """texts {field: text without markers}; scenario {attack_type, consequence_ids, text}; returns the document."""
     c = plan.c
-    doc = {'schema': DOCUMENT_SCHEMA, 'format': FORMAT}
+    doc = {'schema': getattr(c, 'document_schema', DOCUMENT_SCHEMA), 'format': FORMAT}
     attributions, used = [], {}
     slot_kind = {f: (k, u) for f, k, u in plan.slots()}
     claims = c.policy['placeholder_claims']
@@ -583,6 +586,8 @@ def build_document(plan, texts, scenario, cover):
     if cover_text is not None:
         doc['cover_line'] = cover_text
     doc['fact_bindings'] = fact_bindings(plan, doc)
+    if getattr(c, 'group', False):
+        doc['covered_cves'] = list(plan.covered)       # document 6: identical to brief.covered_cves, all of them
     plan.doc = doc                                     # the last assembled document (editorial sentence lookups)
     return doc
 
@@ -1704,6 +1709,14 @@ RULES = [
 ]
 
 
+GROUP_RULE = ('ONE BULLETIN, SEVERAL VULNERABILITIES: this story covers every vulnerability of one vendor bulletin for '
+              '{display}. Write about them together as "the vulnerabilities" or "these flaws"; never single out one as if '
+              'it were the only one, never write a CVE id or a count (code lists all of them), and never say that one '
+              'fix or one version covers all of them unless the unit says so. The hook and the cover line name '
+              '"{display}" and the core of the news in words the units support; no digits and no number words '
+              '(the contract refuses a count in a headline).')
+
+
 def _rules(plan):
     names = [e for e in plan.entities if e.lower() != plan.product.lower()]
     if plan.display.lower() == plan.product.lower():
@@ -1712,10 +1725,11 @@ def _rules(plan):
         product_rule = ('none: readers know this product as "%s", a name explainers may not use, and "%s" alone means '
                         'nothing to them, so describe it in plain words (e.g. "the content management system", "the '
                         'base package every site runs")' % (plan.display, plan.product))
+    rules = RULES + ([GROUP_RULE] if len(getattr(plan, 'covered', ())) > 1 else [])
     return '\n'.join('%d. %s' % (i + 1, r.format(product=plan.product, numwords=NUMBER_WORDS, display=plan.display,
                                                   product_rule=product_rule,
                                                   entities=', '.join('"%s"' % e for e in names) or 'none'))
-                      for i, r in enumerate(RULES))
+                      for i, r in enumerate(rules))
 
 
 def _budget(plan):

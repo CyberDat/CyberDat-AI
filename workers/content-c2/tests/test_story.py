@@ -92,7 +92,7 @@ class ContractImport(unittest.TestCase):
         self.assertEqual(C.versions['release'], 'c2-story-20261215.6')
         self.assertEqual((C.versions['protocol'], C.versions['document'], C.versions['facts_policy']), ('2.4', '5', 'c2-facts/12'))
         self.assertEqual(S24.revision, '2.4')                   # pinned: Schemas() verifies every v2.4 file hash
-        self.assertEqual(json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())['contract_commit'][:8], 'f1b5743d')
+        self.assertEqual(json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())['contract_commit'][:8], '98c2b28b')
         self.assertEqual(C.validation_release, 'c2-story-validation-20261219.9')   # release .9 validator (nullable target cve), same snapshot format
 
     def test_example_cycle_is_a_valid_job(self):

@@ -22,6 +22,12 @@ FACTS_POLICY = 'c2-facts/12'
 FORMAT = 'news_story'
 CONTRACT_COMMIT = 'f1b5743d1a00a93106bd7d4865b721a897ee6634'
 VALIDATION_RELEASE = 'c2-story-validation-20261219.9'   # validation-rules.json; the snapshot format stays RELEASE
+# protocol 2.5 (contract 98c2b28, AUTO-IDENTITY.md): the same story profile for one bulletin group
+GROUP_RELEASE = 'c2-bulletin-identity-20261220.1'
+GROUP_PROTOCOL = '2.5'
+GROUP_DOCUMENT_SCHEMA = 'cyberdat-content-document/6'
+GROUP_FACTS_POLICY = 'c2-facts/14'
+GROUP_POLICY = 'c2-bulletin-group/1'
 
 
 def contract_dir():
@@ -31,8 +37,11 @@ def contract_dir():
 class Contract:
     """Data + reference predicates of the story release. One instance per process (the reference module is loaded once)."""
 
-    def __init__(self, directory=None):
+    def __init__(self, directory=None, group=False):
+        """group=True: protocol 2.5 - the group predicates of v2.5/group_reference.py (which delegates every inherited
+        document rule to v2.4/story_reference.py) and the c2-vendor-build/1 version grammar in the atom scanner."""
         self.dir = Path(directory or contract_dir())
+        self.group = bool(group)
         read = lambda n: json.loads((self.dir / n).read_text(encoding='utf-8'))   # noqa: E731
         self.policy = read('story-policy.json')
         self.consequences = read('attack-consequences.json')
@@ -54,6 +63,16 @@ class Contract:
         self.release = RELEASE
         self.validation_release = VALIDATION_RELEASE
         self._atoms = None
+        self.gref = None
+        if self.group:
+            gdir = self.dir.parent / 'v2.5'
+            profile = json.loads((gdir / 'profile.json').read_text(encoding='utf-8'))
+            if profile['release'] != GROUP_RELEASE or profile['protocol'] != GROUP_PROTOCOL or profile['group'] != GROUP_POLICY:
+                raise RuntimeError('group contract files are not release %s' % GROUP_RELEASE)
+            spec = importlib.util.spec_from_file_location('c2_group_reference', gdir / 'group_reference.py')
+            self.gref = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(self.gref)
+        self.document_schema = GROUP_DOCUMENT_SCHEMA if self.group else DOCUMENT_SCHEMA
 
     # --- reference predicates (unchanged contract code)
     def words(self, text):
@@ -75,8 +94,19 @@ class Contract:
         return self.ref.admission(groups, happened, attack, action)
 
     def validate_document(self, result, inp):
-        """'PASS' or raises ValueError(code) - the contract's full-document check."""
+        """'PASS' or raises ValueError(code) - the contract's full-document check (2.5: group predicates first, then the
+        inherited 2.4 document rules, as group_reference.validate_document)."""
+        if self.group:
+            return self.gref.validate_document(result, inp)
         return self.ref.validate_document(result, inp)
+
+    def validate_group(self, inp):
+        """2.5 only: 'PASS' or ValueError(UNSUPPORTED_PROTOCOL | TARGET_MISMATCH | SOURCE_ORIGIN_INVALID)."""
+        return self.gref.validate_group(inp)
+
+    def legacy(self, inp):
+        """2.5 only: the input as the inherited 2.4 story checks see it (group_reference.legacy; VPS CDCA_C2_Group::legacy)."""
+        return self.gref.legacy(inp)
 
     def provenance(self, prov, generation):
         return self.ref.provenance(prov, generation)
@@ -95,6 +125,7 @@ class Contract:
             finally:
                 sys.argv = argv
             mod.MARKERS.discard('vendor')          # release .4: "vendor" no longer marks a name (as validate_document)
+            mod.GROUP_VERSION_GRAMMAR = self.group  # 2.5 / c2-facts/14: zero-padded last component of a 4-6 part build
             self._atoms = mod
         return self._atoms
 

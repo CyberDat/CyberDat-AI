@@ -26,7 +26,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import article, daystats, story, watchdog
+from . import STORY_PROTOCOLS, article, daystats, story, watchdog
 from .jsonutil import JSONRejected, loads_strict, sha256_jcs
 from .storage import StorageError
 from .transport import SYSTEM_ERROR, ApiError, AuthFailure, TransportError
@@ -611,7 +611,7 @@ class StepRunner:
             self.w.keep_refused(job, 'vps_validate', vio, req['result'])
             if len(repairs) >= MAX_REPAIRS:
                 return None, out
-            if self.w.protocol == '2.4':
+            if self.w.protocol in STORY_PROTOCOLS:
                 if not vio['field']:
                     return None, out
                 result = req['result']

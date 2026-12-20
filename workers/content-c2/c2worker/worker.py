@@ -13,8 +13,8 @@ import threading
 import time
 import uuid
 
-from . import (CONTEXT_REVISION, ILLUSTRATIONS_POLICY, ILLUSTRATIONS_POLICY_V2, PROTOCOL, WIRE, WORKER_VERSION,
-               story_check, validate)
+from . import (CONTEXT_REVISION, ILLUSTRATIONS_POLICY, ILLUSTRATIONS_POLICY_V2, PROTOCOL, STORY_PROTOCOLS, WIRE,
+               WORKER_VERSION, story_check, validate)
 from .transport import ApiError
 from . import checklevels, document4, rejects
 from .article import Pipeline, PipelineFailed
@@ -138,7 +138,7 @@ class Worker:
     def contract(self):
         if self._contract is None:
             from .story_contract import Contract
-            self._contract = Contract()
+            self._contract = Contract(group=self.protocol == '2.5')
         return self._contract
 
     # ---------------------------------------------------------------- helpers
@@ -340,7 +340,9 @@ class Worker:
     def check_job(self, job, identity):
         """Job validation and local model digests. Returns a ('fail', body) outcome or None when the job is usable."""
         try:
-            if self.protocol == '2.4':
+            if self.protocol == '2.5':
+                story_check.validate_job25(job, self.schemas, self.contract())
+            elif self.protocol == '2.4':
                 story_check.validate_job24(job, self.schemas, self.contract())
             else:
                 validate.validate_job(job, self.schemas, self.scanner, self.contexts)
@@ -361,7 +363,7 @@ class Worker:
         Raises _LeaseLost (or Stop for a credential refusal) when the heartbeat lost the lease."""
         deadline_local = self.server_to_local(job['lease']['attempt_deadline']) - SUBMIT_RESERVE
         deadline_mono = self.monotonic() + (deadline_local - self.clock())
-        if self.protocol == '2.4':
+        if self.protocol in STORY_PROTOCOLS:
             from .story import StoryPipeline
             pipe = StoryPipeline(self.ollama, self.store, self.contract(), WORKER_VERSION, self.ollama.version(),
                                  clock=self.clock, monotonic=self.monotonic, soft_unknown_names=self.soft_unknown_names,
@@ -401,9 +403,10 @@ class Worker:
 
     def local_checks(self, job, identity, doc, prov, diag):
         """Schemas + c2-facts/7 + document/4 + provenance + credentials on the proposed result. Returns ('complete'|'fail', body)."""
-        story = self.protocol == '2.4'
+        story = self.protocol in STORY_PROTOCOLS
         if story:
-            result = story_check.result24(job, doc, prov, diag.get('warnings_out') or ())
+            make = story_check.result25 if self.protocol == '2.5' else story_check.result24
+            result = make(job, doc, prov, diag.get('warnings_out') or ())
         else:
             result = {'schema': 'cyberdat-content-result/2.3', 'input_sha256': job['input_sha256'],
                       'evidence_sha256': job['input']['evidence_sha256'], 'document': doc, 'provenance': prov,
@@ -411,7 +414,8 @@ class Worker:
         secrets = self.transport.secrets() + [job['lease']['lease_token']]
         try:
             if story:
-                story_check.validate_result24(result, job, self.schemas, self.contract(), secrets)
+                check = story_check.validate_result25 if self.protocol == '2.5' else story_check.validate_result24
+                check(result, job, self.schemas, self.contract(), secrets)
             else:
                 validate.validate_result(result, job, self.schemas, self.scanner, self.contexts, secrets)
         except validate.Invalid as e:
