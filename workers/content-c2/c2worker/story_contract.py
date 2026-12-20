@@ -28,6 +28,7 @@ GROUP_PROTOCOL = '2.5'
 GROUP_DOCUMENT_SCHEMA = 'cyberdat-content-document/6'
 GROUP_FACTS_POLICY = 'c2-facts/14'
 GROUP_POLICY = 'c2-bulletin-group/1'
+GROUP_SOURCE_POLICY = 'c2-source-domains/4'
 
 
 def contract_dir():
@@ -72,6 +73,13 @@ class Contract:
             spec = importlib.util.spec_from_file_location('c2_group_reference', gdir / 'group_reference.py')
             self.gref = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(self.gref)
+            # 2.5 source policy c2-source-domains/4 (identity/source-domains.json, AUTO-IDENTITY.md): the VPS checks
+            # source origins against it (Story::data('source-domains')); it adds the official vendor bulletin
+            # registries (mitel, barracuda, acronis, ping). 2.4 keeps c2-source-domains/2.
+            reg = json.loads((self.dir.parent / 'identity' / 'source-domains.json').read_text(encoding='utf-8'))
+            if reg['policy'] != GROUP_SOURCE_POLICY:
+                raise RuntimeError('group source registry is not %s' % GROUP_SOURCE_POLICY)
+            self.registry = reg
         self.document_schema = GROUP_DOCUMENT_SCHEMA if self.group else DOCUMENT_SCHEMA
 
     # --- reference predicates (unchanged contract code)

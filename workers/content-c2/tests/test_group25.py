@@ -117,6 +117,28 @@ class SevenCveGroup(unittest.TestCase):
         self.assertIn('ONE BULLETIN, SEVERAL VULNERABILITIES', GROUP_RULE)
 
 
+class SourceRegistry(unittest.TestCase):
+    """20.12 #236 (Mitel): 2.5 checks source origins against c2-source-domains/4 (identity/source-domains.json), which
+    adds the official vendor bulletin registries; the 2.4 registry (c2-source-domains/2) lacks them and refused the
+    real job with SOURCE_ORIGIN_INVALID at claim."""
+
+    def snapshot_with(self, entry):
+        s = copy.deepcopy(G.group_input(7, C25)['evidence_snapshot'])
+        vendor = next(x for x in s['sources'] if x['role'] == 'vendor_advisory')
+        vendor['origin']['registry_entry'] = entry
+        vendor['origin']['independence_group'] = next(e for e in C25.registry['entries'] if e['id'] == entry)['independence_group']
+        return s
+
+    def test_25_uses_source_domains_4(self):
+        from c2worker import story_input
+        self.assertEqual(C25.registry['policy'], 'c2-source-domains/4')
+        self.assertEqual(TS.C.registry['policy'], 'c2-source-domains/2')
+        for entry in ('mitel', 'barracuda', 'acronis', 'ping'):
+            story_input.reports(self.snapshot_with(entry), C25.registry)          # no SOURCE_ORIGIN_INVALID
+            with self.assertRaises(Exception):
+                story_input.reports(self.snapshot_with(entry), TS.C.registry)   # the d4a49a9 defect
+
+
 class Membership(unittest.TestCase):
     def test_group_sizes(self):
         for n in (1, 2, 7, 8):
