@@ -1,0 +1,27 @@
+{
+  "revision": "c2-auto-alerts/1",
+  "timezone": "Europe/Berlin",
+  "quiet_start": "23:00",
+  "quiet_end": "07:00",
+  "repeat_seconds": 21600,
+  "messages": {
+    "PID_NODE_UNAVAILABLE": "Node недоступен сервисному пользователю; проверка PID не запущена.",
+    "PID_ENGINE_INTEGRITY": "Не совпал закреплённый хеш движка PID.",
+    "PID_PROCESS_UNAVAILABLE": "Не удалось запустить изолированный процесс PID.",
+    "PID_TIMEOUT": "Проверка PID превысила лимит времени.",
+    "PID_RUNTIME_FAILED": "Процесс PID завершился с ошибкой.",
+    "PID_PROTOCOL_ERROR": "PID вернул некорректный служебный ответ.",
+    "DATABASE_UNAVAILABLE": "Хранилище Content C2 временно недоступно.",
+    "CAPACITY_UNAVAILABLE": "Недоступен ресурс или блокировка цикла Content C2.",
+    "AUTO_IMPORT_METADATA_INVALID": "Исходные метаданные не удалось безопасно разобрать.",
+    "AUTO_IMPORT_INTERNAL": "Внутренняя ошибка цикла автоимпорта.",
+    "AUTO_IMPORT_TIMEOUT": "Цикл автоимпорта превысил общий бюджет времени.",
+    "AUTO_IMPORT_PROCESS_EXIT": "Процесс автоимпорта завершился без штатного ответа.",
+    "AUTO_IMPORT_JSON_INVALID": "Процесс автоимпорта вернул невалидный служебный JSON.",
+    "AUTO_IMPORT_OUTPUT_TOO_LARGE": "Служебный ответ превысил допустимый размер.",
+    "AUTO_IMPORT_FAILURE": "Ранее получен общий отказ автоимпорта; точная причина в старом сообщении не сохранена.",
+    "AUTO_IMPORT_RUNNER_UNAVAILABLE": "Служебный процесс автоимпорта не запустился; требуется проверка runtime.",
+    "EVIDENCE_CACHE_UNAVAILABLE": "Приватное хранилище evidence недоступно; попытка генерации не списывается."
+  },
+  "message_privacy": "Codes and fixed text only; no stderr, prompts, draft text, URLs, credentials or arbitrary exception messages."
+}

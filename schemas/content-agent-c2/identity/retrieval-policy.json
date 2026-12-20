@@ -1,0 +1,43 @@
+{
+  "policy": "c2-retrieval/1",
+  "owner_decision": "2026-12-20",
+  "wire_limit_bytes": 2097152,
+  "robots_limit_bytes": 262144,
+  "decoded_limit_bytes": 5000000,
+  "max_compression_ratio": 100,
+  "http_timeout_seconds": 15,
+  "chunk_bytes": 256,
+  "text_types": [
+    "text/html",
+    "application/json",
+    "text/json",
+    "application/xml",
+    "text/xml",
+    "text/plain"
+  ],
+  "gzip_container_types": [
+    "application/gzip",
+    "application/x-gzip",
+    "application/octet-stream"
+  ],
+  "drupal_redirect": {
+    "source_hosts": [
+      "drupal.org",
+      "www.drupal.org"
+    ],
+    "target_host": "classic.drupal.org",
+    "path_pattern": "^/sa-(?:core|contrib)-[0-9]{4}-[0-9]+/?$",
+    "same_bulletin_path": true
+  },
+  "codes": [
+    "RESPONSE_ENCODING_UNSUPPORTED",
+    "RESPONSE_ENCODING_INVALID",
+    "RESPONSE_TOO_LARGE",
+    "RESPONSE_COMPRESSION_RATIO_EXCEEDED",
+    "RESPONSE_DECODE_TIMEOUT",
+    "RESPONSE_NOT_TEXT",
+    "RESPONSE_ARCHIVE_DENIED",
+    "REDIRECT_HOST_CHANGED",
+    "REDIRECT_SCOPE_DENIED"
+  ]
+}

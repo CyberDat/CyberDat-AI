@@ -23,6 +23,8 @@ jobs:
         run: python tests/content-c2-contract-v31/validate.py
       - name: Story profile schemas, reference and full cycle
         run: python schemas/content-agent-c2/v2.4/validate.py
+      - name: Target identity, bulletin group and negative vectors
+        run: python tests/content-c2-identity-contract.test.py
       - name: Conservative automatic assessment and Blueprint vectors
         run: python tests/content-c2-auto-contract.test.py
       - name: Gitleaks on contract commits, no scanner exceptions

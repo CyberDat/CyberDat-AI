@@ -1,0 +1,52 @@
+{
+  "revision": "c2-product-identity/2",
+  "registry": "c2-product-aliases/1",
+  "owner_decision": "2026-12-20",
+  "authorities": [
+    "cisa_kev",
+    "nvd_cpe"
+  ],
+  "normalization": "NFC+Unicode-casefold; CPE underscores normalize to spaces for exact identity comparison; collapse whitespace; no fuzzy matching",
+  "max_cpe_nodes": 256,
+  "max_cpe_depth": 12,
+  "max_group_cves": 8,
+  "max_aliases_per_product": 64,
+  "quiet_timezone": "Europe/Berlin",
+  "quiet_start": "23:00",
+  "quiet_end": "07:00",
+  "alert_repeat_seconds": 21600,
+  "errors": [
+    "IDENTITY_UNCERTAIN",
+    "MULTIPLE_PRODUCTS",
+    "PRODUCT_IDENTITY_CONFLICT",
+    "SOURCE_APPLICABILITY_INVALID",
+    "SOURCE_REJECTED",
+    "BULLETIN_SCOPE_UNVERIFIED",
+    "GROUP_TOO_LARGE"
+  ],
+  "pid_infrastructure_codes": [
+    "PID_NODE_UNAVAILABLE",
+    "PID_ENGINE_INTEGRITY",
+    "PID_PROCESS_UNAVAILABLE",
+    "PID_TIMEOUT",
+    "PID_RUNTIME_FAILED",
+    "PID_PROTOCOL_ERROR"
+  ],
+  "cache_ttl_seconds": 3600,
+  "cache_max_files": 100,
+  "cache_max_bytes": 67108864,
+  "alias_authorities": [
+    "cisa_kev",
+    "nvd_cpe",
+    "vendor_advisory"
+  ],
+  "metadata": {
+    "revision": "c2-registry-metadata/1",
+    "score_min": 0,
+    "score_max": 10,
+    "score_decimal_places": 1,
+    "cvss_label": "CVSS "
+  },
+  "authoritative_display_alias": "parenthesized acronym must equal product-word initials; no fuzzy matching",
+  "scope_selection": "unique intersection of KEV and vulnerable CPE product sets; vendor confirmation required when excluding other products"
+}

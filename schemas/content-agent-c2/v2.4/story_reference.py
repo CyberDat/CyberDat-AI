@@ -157,6 +157,7 @@ def validate_document(result,input):
  """Validate a schema-conforming document and its frozen support."""
  import sys
  atoms=_load_atoms()
+ atoms.GROUP_VERSION_GRAMMAR=input.get('brief',{}).get('schema')=='cyberdat-content-worker-brief/2.5' and input.get('evidence_snapshot',{}).get('facts_policy')=='c2-facts/14'
  doc=result['document'];snap=input['evidence_snapshot'];support=snap['story_support'];sources={s['id']:s for s in snap['sources']};numbers={};fields={'/hook':{'kind':'fact','text':doc['hook']}}
  if 'cover_line' in doc:
   value=doc['cover_line']

@@ -1,0 +1,197 @@
+"""Normative automatic identity/grouping rules. Pure data; never fetches or trusts model aliases."""
+import hashlib,json,pathlib,re,unicodedata
+P=json.loads(pathlib.Path(__file__).with_name('policy.json').read_text())
+def norm(s):return ' '.join(unicodedata.normalize('NFC',s).casefold().replace('_',' ').split())
+def key(vendor,product):return hashlib.sha256((norm(vendor)+'\0'+norm(product)).encode()).hexdigest()
+def valid_proof(r):return type(r.get('record_id')) is int and r['record_id']>0 and isinstance(r.get('sha256'),str) and bool(re.fullmatch(r'[a-f0-9]{64}',r['sha256'])) and isinstance(r.get('locator'),str) and r['locator'].startswith('/')
+def cpe_parts(s):
+ if not isinstance(s,str) or len(s)>2048:raise ValueError('SOURCE_APPLICABILITY_INVALID')
+ parts=[];current='';escaped=False
+ for ch in s:
+  if escaped:current+='\\'+ch;escaped=False
+  elif ch=='\\':escaped=True
+  elif ch==':':parts.append(current);current=''
+  else:current+=ch
+ if escaped:raise ValueError('SOURCE_APPLICABILITY_INVALID')
+ parts.append(current)
+ if len(parts)!=13 or parts[:2]!=['cpe','2.3'] or parts[2] not in ['a','o','h']:raise ValueError('SOURCE_APPLICABILITY_INVALID')
+ v,p=parts[3:5]
+ if v in ['','*','-'] or p in ['','*','-']:raise ValueError('SOURCE_APPLICABILITY_INVALID')
+ return re.sub(r'\\(.)',r'\1',v),re.sub(r'\\(.)',r'\1',p)
+def cpe_rows(configurations):
+ out=[];count=0
+ def visit(x,path,conditions,depth):
+  nonlocal count
+  count+=1
+  if count>P['max_cpe_nodes'] or depth>P['max_cpe_depth'] or not isinstance(x,dict) or not x:raise ValueError('SOURCE_APPLICABILITY_INVALID')
+  op=x.get('operator','OR');neg=x.get('negate',False)
+  if op not in ['AND','OR'] or type(neg) is not bool or neg:raise ValueError('SOURCE_APPLICABILITY_INVALID')
+  condition={'path':path,'operator':op};conditions=conditions+[condition]
+  if not isinstance(x.get('cpeMatch',[]),list):raise ValueError('SOURCE_APPLICABILITY_INVALID')
+  for i,m in enumerate(x.get('cpeMatch',[])):
+   if not isinstance(m,dict) or type(m.get('vulnerable')) is not bool:raise ValueError('SOURCE_APPLICABILITY_INVALID')
+   if not m['vulnerable']:
+    if not isinstance(m.get('criteria'),str) or not m['criteria'].startswith('cpe:2.3:'):raise ValueError('SOURCE_APPLICABILITY_INVALID')
+    continue
+   v,p=cpe_parts(m.get('criteria'))
+   if m['vulnerable']:
+    row={'vendor':v,'product':p,'locator':path+'/cpeMatch/'+str(i)+'/criteria','criteria':m['criteria'],'conditions':conditions}
+    bounds={k:m[k] for k in ['versionStartIncluding','versionStartExcluding','versionEndIncluding','versionEndExcluding'] if k in m}
+    if bounds:
+     if any(not isinstance(x,str) or not x or len(x)>128 for x in bounds.values()) or ('versionStartIncluding' in bounds and 'versionStartExcluding' in bounds) or ('versionEndIncluding' in bounds and 'versionEndExcluding' in bounds):row['range_omitted']='OPTIONAL_FIELD_AMBIGUOUS'
+     else:row['version_range']=bounds
+    out.append(row)
+  for name in ['nodes','children']:
+   rows=x.get(name,[])
+   if not isinstance(rows,list):raise ValueError('SOURCE_APPLICABILITY_INVALID')
+   for i,n in enumerate(rows):visit(n,path+'/'+name+'/'+str(i),conditions,depth+1)
+ if not isinstance(configurations,list):raise ValueError('SOURCE_APPLICABILITY_INVALID')
+ for i,x in enumerate(configurations):visit(x,'/configurations/'+str(i),[],0)
+ return out
+
+def display_product(value):
+ m=re.fullmatch(r'(.{3,}) \(([A-Z][A-Za-z0-9-]{1,9})\)',value)
+ if not m:return value
+ words=re.findall(r'[^\W_]+',m[1],re.UNICODE)
+ initials=''.join(w[0] for w in words if w.casefold() not in ['of','the','and'])
+ return m[1] if initials.casefold()==m[2].replace('-','').casefold() else value
+
+def resolve(value):
+ cve=value.get('cve');candidates={};proofs=[];aliases=[];per_authority={};error=None
+ if not isinstance(cve,str) or not re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,}',cve):return result('IDENTITY_UNCERTAIN',[],[],[])
+ for r in value.get('records',[]):
+  if r.get('cve')!=cve:continue
+  if not valid_proof(r):error='IDENTITY_UNCERTAIN';continue
+  if r.get('authority') not in P['authorities'] or r.get('verified') is not True:continue
+  if r.get('rejected') is True:error='SOURCE_REJECTED';continue
+  if r.get('active') is not True:continue
+  rows=[]
+  if r['authority']=='nvd_cpe':
+   if r.get('applicability_unusable') is True:error='SOURCE_APPLICABILITY_INVALID';continue
+   if r.get('configurations') is None:continue
+   try:rows=cpe_rows(r['configurations'])
+   except ValueError as e:error=str(e);continue
+  else:
+   vendor=r.get('vendor');products=r.get('products',[])
+   if not isinstance(vendor,str) or not vendor.strip() or not isinstance(products,list):error='IDENTITY_UNCERTAIN';continue
+   rows=[{'vendor':vendor,'product':p,'locator':r.get('product_locators',[])[i] if len(r.get('product_locators',[]))>i else r['locator']+'/products/'+str(i)} for i,p in enumerate(products) if isinstance(p,str) and p.strip()]
+  keys=[]
+  for row in rows:
+   vendor,product=row['vendor'],row['product']
+   # Explicit existing reviewed equivalences only; aliases are not guessed from a name's similarity.
+   mapped=[a for a in value.get('reviewed_equivalences',[]) if norm(a['vendor'])==norm(vendor) and norm(a['alias'])==norm(product) and a.get('approved') is True]
+   if len(mapped)>1:error='PRODUCT_IDENTITY_CONFLICT';continue
+   if mapped:vendor,product=mapped[0]['canonical_vendor'],mapped[0]['canonical_product']
+   elif r['authority']=='cisa_kev':product=display_product(product)
+   k=key(vendor,product);keys.append(k)
+   candidates.setdefault(k,{'identity_sha256':k,'vendor':vendor,'product':product})
+   proof={'record_id':r['record_id'],'sha256':r['sha256'],'authority':r['authority'],'locator':(r['locator']+row['locator'] if r['authority']=='nvd_cpe' else row['locator']),'candidate_sha256':k}
+   if mapped and 'provenance' in mapped[0]:proof['equivalence']=mapped[0]['provenance']
+   if 'criteria' in row:
+    proof.update(criteria=row['criteria'],conditions=row['conditions'])
+    if row.get('version_range'):proof['version_range']=row['version_range']
+    if row.get('range_omitted'):proof['range_omitted']=row['range_omitted']
+   proofs.append(proof)
+   if True:aliases.append({'value':row['product'],'vendor':row['vendor'],'candidate_sha256':k,'proof':proof,'approval':'automatic_authoritative'})
+   if r['authority']=='cisa_kev' and display_product(row['product'])!=row['product']:
+    aliases.append({'value':display_product(row['product']),'vendor':row['vendor'],'candidate_sha256':k,'proof':proof,'approval':'automatic_authoritative'})
+  if keys:per_authority.setdefault(r['authority'],set()).update(keys)
+ sets=list(per_authority.values())
+ selection=None
+ if len(sets)>1 and any(x!=sets[0] for x in sets[1:]):
+  common=set.intersection(*sets)
+  if len(common)==1 and error is None:
+   chosen=next(iter(common));excluded=sorted(k for k in candidates if k!=chosen)
+   selection={'policy':P['revision'],'selected_identity_sha256':chosen,'excluded_identity_sha256':excluded,'reason':'CVE_TARGET_SCOPE','vendor_confirmation_required':True,'excluded_candidates':sorted([candidates[k] for k in excluded],key=lambda x:x['identity_sha256']),'excluded_proofs':sorted([p for p in proofs if p['candidate_sha256']!=chosen],key=lambda x:(x['record_id'],x['locator'],x['candidate_sha256']))}
+   candidates={chosen:candidates[chosen]};proofs=[p for p in proofs if p['candidate_sha256']==chosen];aliases=[a for a in aliases if a['candidate_sha256']==chosen]
+  else:error=error or ('MULTIPLE_PRODUCTS' if len(common)>1 else 'PRODUCT_IDENTITY_CONFLICT')
+ if error:return result(error,list(candidates.values()),proofs,aliases)
+ if len(candidates)==0:return result('IDENTITY_UNCERTAIN',[],proofs,aliases)
+ if len(candidates)>1:return result('MULTIPLE_PRODUCTS',list(candidates.values()),proofs,aliases)
+ out=result('IDENTITY_CONFIRMED',list(candidates.values()),proofs,aliases)
+ if selection:out['selection']=selection
+ return out
+
+def result(code,candidates,proofs,aliases):
+ candidates=sorted(candidates,key=lambda x:x['identity_sha256']);proofs=sorted(proofs,key=lambda x:(x['record_id'],x['locator'],x['candidate_sha256']));aliases=sorted(aliases,key=lambda x:(x['candidate_sha256'],x['vendor'],x['value'],x['proof']['record_id']))
+ return {'policy':P['revision'],'decision':'resolved' if code=='IDENTITY_CONFIRMED' else 'card','code':code,'target':candidates[0] if code=='IDENTITY_CONFIRMED' else None,'candidates':candidates,'proofs':proofs,'aliases':aliases}
+
+def group(value):
+ members={}
+ for m in value.get('members',[]):
+  c=m['cve']
+  if c in members and members[c]['identity']!=m['identity']:return {'decision':'card','code':'PRODUCT_IDENTITY_CONFLICT','cves':sorted(members)}
+  members.setdefault(c,m)
+ cves=sorted(members)
+ if not cves:return {'decision':'card','code':'IDENTITY_UNCERTAIN','cves':[]}
+ if len(cves)>P['max_group_cves']:return {'decision':'card','code':'GROUP_TOO_LARGE','cves':cves}
+ sets=[];candidate={}
+ for m in members.values():
+  if m['identity']['code']!='IDENTITY_CONFIRMED':return {'decision':'card','code':m['identity']['code'],'cves':cves}
+  keys={r['identity_sha256'] for r in m['identity']['candidates']};sets.append(keys)
+  candidate.update({r['identity_sha256']:r for r in m['identity']['candidates']})
+ common=set.intersection(*sets) if sets else set()
+ if len(common)!=1:return {'decision':'card','code':'MULTIPLE_PRODUCTS' if len(common)>1 else 'PRODUCT_IDENTITY_CONFLICT','cves':cves}
+ k=next(iter(common));pairs=value.get('vendor_verified_pairs',[])
+ if (len(cves)>1 or any(m['identity'].get('selection',{}).get('vendor_confirmation_required') for m in members.values())) and (value.get('bulletin_verified') is not True or any(not any(p.get('cve')==c and p.get('product_sha256')==k and p.get('verified') is True for p in pairs) for c in cves)):
+  return {'decision':'card','code':'BULLETIN_SCOPE_UNVERIFIED','cves':cves}
+ url=value.get('bulletin_url','')
+ if len(cves)>1 and not re.fullmatch(r'https://[^/?#@]+/[^?#]+',url):return {'decision':'card','code':'BULLETIN_SCOPE_UNVERIFIED','cves':cves}
+ bulletin_group_sha256=hashlib.sha256((url+'\0'+k).encode()).hexdigest()
+ return {'decision':'group' if len(cves)>1 else 'single','code':'GROUP_CONFIRMED' if len(cves)>1 else 'IDENTITY_CONFIRMED','cves':cves,'target':candidate[k],'bulletin_group_sha256':bulletin_group_sha256,'bulletin_url':url,'representative_research_id':min(m['research_id'] for m in members.values())}
+
+
+def project_metadata(value):
+ """Typed scalar registry projection; opaque CVSS vectors never become software versions."""
+ p=P['metadata'];m=value.get('metadata',{});allowed=value.get('allowed_cves',[]);parts=[];omissions=[]
+ def omit(field,code):omissions.append({'field':field,'code':code})
+ if not isinstance(m,dict) or not isinstance(m.get('cves'),list):return {'policy':p['revision'],'fragments':[],'omissions':[{'field':'/cves','code':'SUBJECT_NOT_BOUND'}]}
+ cves=m['cves'];selected=[]
+ for i,c in enumerate(cves):
+  if isinstance(c,str) and re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,}',c) and c in allowed:
+   if c not in selected:parts.append({'text':c,'pointer':'/cves/'+str(i),'kind':'cve'});selected.append(c)
+ if not selected:return {'policy':p['revision'],'fragments':[],'omissions':[{'field':'/cves','code':'SUBJECT_NOT_BOUND'}]}
+ scoped=all(c in allowed for c in cves) and len(set(cves))==1
+ if not scoped:
+  omit('/cwe','UNKEYED_METRIC');omit('/cvss','UNKEYED_METRIC')
+ else:
+  cwes=m.get('cwe',[])
+  if isinstance(cwes,list) and all(isinstance(c,str) and re.fullmatch(r'CWE-[0-9]+',c) for c in cwes):
+   seen=set()
+   for i,c in enumerate(cwes):
+    if c not in seen:parts.append({'text':c,'pointer':'/cwe/'+str(i),'kind':'cwe'});seen.add(c)
+  elif cwes is not None:omit('/cwe','OPTIONAL_FIELD_INVALID')
+  if value.get('source_is_nvd') is True:
+   assessments=[('/cvss',m.get('cvss'))]+[('/cvss_assessments/'+str(i),a) for i,a in enumerate(m.get('cvss_assessments',[]))] if isinstance(m.get('cvss_assessments',[]),list) else []
+   scores={};bad=False
+   for path,a in assessments:
+    if a is None:continue
+    if not isinstance(a,dict):bad=True;continue
+    score=a.get('score')
+    if score is not None:
+     if type(score) not in [int,float] or not __import__('math').isfinite(score) or score<p['score_min'] or score>p['score_max'] or abs(score*10-round(score*10))>=0.00000001:bad=True
+     else:scores.setdefault(format(score,'.1f').rstrip('0').rstrip('.'),path+'/score')
+    for key in ['version','vector']:
+     if key in a:omit(path+'/'+key,'CVSS_FORMAT_NOT_SOFTWARE_VERSION')
+   if bad:omit('/cvss','OPTIONAL_FIELD_INVALID')
+   elif len(scores)>1:omit('/cvss','OPTIONAL_FIELD_AMBIGUOUS')
+   elif scores:
+    score,path=next(iter(scores.items()));parts.append({'text':p['cvss_label']+score,'pointer':path,'kind':'number'})
+  elif m.get('cvss') is not None:omit('/cvss','UNVERIFIED_METRIC_ROLE')
+ return {'policy':p['revision'],'fragments':parts,'omissions':omissions}
+
+# Stable dispatcher name used by normative vectors.
+
+def kev_fields(value):
+ source=value['source'];records=value['records'];cves=source.get('cves',[])
+ if source.get('source')!='kev' or len(cves)!=1:return {}
+ for r in records:
+  if r.get('authority')=='cisa_kev' and r.get('verified') is True and r.get('active') is True and r.get('cve')==cves[0] and r.get('record_id')==source.get('research_item_id') and r.get('sha256')==source.get('content_hash') and isinstance(r.get('vendor'),str) and isinstance(r.get('original_product'),str):return {'cveID':r['cve'],'vendorProject':r['vendor'],'product':r['original_product']}
+ return {}
+
+def facts14_version(value):
+ import importlib.util,sys
+ path=__import__('pathlib').Path(__file__).parent.parent/'v2.4/story_reference.py'
+ spec=importlib.util.spec_from_file_location('facts14_story',path);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);atoms=module._load_atoms();atoms.GROUP_VERSION_GRAMMAR=value.get('protocol')=='2.5' and value.get('facts_policy')=='c2-facts/14'
+ try:return {'code':'PASS','canonical':atoms.version(value['value'])}
+ except atoms.Rejected as error:return {'code':error.code}

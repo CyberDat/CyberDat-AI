@@ -111,9 +111,10 @@ def date(s):
   n=int(day);expect='th' if n%100 in (11,12,13) else {1:'st',2:'nd',3:'rd'}.get(n%10,'th');need(suffix==expect)
  try:return datetime.date(int(year),MONTHS[mo],int(day)).isoformat()
  except ValueError:reject()
+GROUP_VERSION_GRAMMAR=False
 def version(s):
  m=re.fullmatch(r'[vV]?([0-9]+(?:\.[0-9]+){1,5})([-+][A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?',norm(s));need(m is not None)
- parts=m[1].split('.');need(all((p=='0' or not p.startswith('0')) and int(p)<=999999 for p in parts));parts=[str(int(p)) for p in parts]
+ parts=m[1].split('.');need(all(len(p)<=6 and (p=='0' or not p.startswith('0') or (GROUP_VERSION_GRAMMAR and len(parts)>=json.loads((S/'runtime-policy.json').read_text())['protocols']['2.5']['version_grammar']['minimum_components'] and i==len(parts)-1)) and int(p)<=999999 for i,p in enumerate(parts)))
  while len(parts)>2 and parts[-1]=='0':parts.pop()
  return '.'.join(parts)+(m[2] or '')
 def cve(s):need(re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,}',s,re.I) is not None);return s.upper()
