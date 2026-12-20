@@ -3,7 +3,7 @@ declare(strict_types=1);
 defined('ABSPATH') || exit;
 /** Independent PHP c2-facts/12 predicates; policy data is generated from the contract. */
 final class CDCA_C2_Story {
- public static function data(string $name): array {
+ public static function data(string $name): array {if($name==='source-domains'){require_once __DIR__.'/identity-policy.php';return CDCA_C2_Identity_Policy::data('source-domains');}
   $root=dirname(__DIR__,2).'/resources/c2/story/';CDCA_C2_Error::need((bool)preg_match('/^[a-z-]+$/D',$name),'CAPACITY_UNAVAILABLE');$manifest=json_decode(file_get_contents($root.'manifest.json'),true,64,JSON_THROW_ON_ERROR);$sha=null;foreach($manifest['files'] as $entry){if($entry['path']===$name.'.json'){$sha=$entry['sha256'];break;}}$file=$root.$name.'.json';CDCA_C2_Error::need(is_string($sha)&&is_file($file)&&!is_link($file)&&hash_equals($sha,hash_file('sha256',$file)),'CAPACITY_UNAVAILABLE');return json_decode(file_get_contents($file),true,64,JSON_THROW_ON_ERROR);
  }
  public static function norm(string $t): string {return CDCA_C2_Unicode::fold(CDCA_C2_Unicode::normalize($t));}

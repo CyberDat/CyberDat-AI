@@ -11,7 +11,7 @@ final class CDCA_C2_Schema {
         CDCA_C2_Error::need(is_file($autoload),'CAPACITY_UNAVAILABLE');require_once $autoload;
         $this->directory=$directory??dirname(__DIR__,2).'/resources/c2';
         $expectedCount=CDCA_C2_Limits::policy()['protocols'][$this->protocol()]['schema_count'];
-        if(in_array($this->protocol(),['2.3','2.4'],true)){
+        if(in_array($this->protocol(),['2.3','2.4','2.5'],true)){
             $manifest=json_decode(file_get_contents($this->directory.'/manifest.json'),true,32,JSON_THROW_ON_ERROR);$expected=[];
             foreach($manifest['files'] as $entry){if(str_ends_with($entry['path'],'.schema.json')){$expected[]=$entry['path'];$path=$this->directory.'/'.$entry['path'];CDCA_C2_Error::need(is_file($path)&&!is_link($path)&&hash_equals($entry['sha256'],hash_file('sha256',$path)),'CAPACITY_UNAVAILABLE');}}
             CDCA_C2_Error::need(count($expected)===$expectedCount,'CAPACITY_UNAVAILABLE');
@@ -38,13 +38,14 @@ final class CDCA_C2_Schema {
         catch(Throwable $e){throw new CDCA_C2_Error('INVALID_SCHEMA');}
         CDCA_C2_Error::need($ok,'INVALID_SCHEMA');
     }
-    public function protocol(): string {return str_ends_with($this->directory,'/story')?'2.4':(str_ends_with($this->directory,'/v31')?'2.3':(str_ends_with($this->directory,'/v3')?'2.2':'2.1'));}
+    public function protocol(): string {return str_ends_with($this->directory,'/group')?'2.5':(str_ends_with($this->directory,'/story')?'2.4':(str_ends_with($this->directory,'/v31')?'2.3':(str_ends_with($this->directory,'/v3')?'2.2':'2.1')));}
     public function factsPolicy(): string {return CDCA_C2_Limits::policy()['protocols'][$this->protocol()]['facts'];}
+    public static function group(): self {return new self(dirname(__DIR__,2).'/resources/c2/group');}
     public static function story(): self {return new self(dirname(__DIR__,2).'/resources/c2/story');}
     public static function article31(): self {return new self(dirname(__DIR__,2).'/resources/c2/v31');}
     public static function article(): self {return new self(dirname(__DIR__,2).'/resources/c2/v3');}
     public function caps(): array {
-        $v=json_decode(file_get_contents($this->directory.'/caps.json'),true,32,JSON_THROW_ON_ERROR);
+        $v=json_decode(file_get_contents(($this->protocol()==='2.5'?dirname($this->directory).'/story':$this->directory).'/caps.json'),true,32,JSON_THROW_ON_ERROR);
         CDCA_C2_Error::need($v['revision']==='c2-caps/2','CAPACITY_UNAVAILABLE');
         return array_merge($v['acronyms'],$v['weekdays'],$v['months'],$v['pronouns']);
     }

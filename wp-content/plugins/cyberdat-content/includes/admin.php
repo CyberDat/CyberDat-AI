@@ -30,7 +30,7 @@ function cdca_admin_draft_version($store,$job_id,$version,$open=false,$latest=nu
  if(!$mock&&cdca_article_v3($document)){
   $snapshot=cdca_admin_version_snapshot($store,$job_id,$quality);
   if($snapshot){echo cdca_article_render($document,$snapshot,['id'=>'review-'.$job_id.'-'.$version['version'],'hero'=>cdca_images_hero($store,$job_id,$version),'warnings'=>$quality['warnings']??[],'editor_approved'=>$store->read($job_id)['status']==='approved'&&(int)$store->db->get_var($store->db->prepare("SELECT MAX(version) FROM {$store->p}versions WHERE job_id=%d",$job_id))===(int)$version['version']]);}else{echo '<p>Frozen evidence unavailable. Preview blocked.</p>';}
-  if(($document['schema']??'')==='cyberdat-content-document/5'){cdca_story_warning_controls($store,$job_id,$version,$quality);echo '<p>Story admission: '.esc_html(implode(', ',$snapshot['story_support']['admission']['reasons']??[])).'</p>';}
+  if(in_array($document['schema']??'',['cyberdat-content-document/5','cyberdat-content-document/6'],true)){cdca_story_warning_controls($store,$job_id,$version,$quality);echo '<p>Story admission: '.esc_html(implode(', ',$snapshot['story_support']['admission']['reasons']??[])).'</p>';}
   echo '<details class="cdca-draft-service"><summary>Server fact check and generation provenance</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'.esc_html(json_encode(['server_checks'=>$quality['server_checks']??null,'provenance'=>$quality['provenance']??null],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)).'</pre></details>';
  }elseif(!$mock){
   echo '<article class="cdca-draft" translate="no" style="white-space:pre-wrap;overflow-wrap:anywhere"><h3>'.esc_html($document['title']??'').'</h3><h4>Summary</h4>';
@@ -74,7 +74,7 @@ function cdca_admin_article_approval($store,array $job): array {
  if(!cdca_transition($job['status'],'approved')){return ['available'=>false,'hint'=>'','code'=>'not_reviewable'];}
  $id=(int)$job['id'];$row=$store->db->get_row($store->db->prepare("SELECT * FROM {$store->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 1",$id),ARRAY_A);
  if($store->db->last_error||!$row){return ['available'=>false,'hint'=>'Готовый черновик недоступен. Обновите страницу.','code'=>'draft_unavailable'];}
- if(!function_exists('cdca_images_v4')){if(in_array(json_decode($row['document'],true)['schema']??'',['cyberdat-content-document/4','cyberdat-content-document/5'],true)){return ['available'=>false,'hint'=>'Проверка обложек недоступна. Сообщите администратору.','code'=>'cover_runtime_unavailable'];}return ['available'=>true,'hint'=>'','code'=>'legacy'];}
+ if(!function_exists('cdca_images_v4')){if(in_array(json_decode($row['document'],true)['schema']??'',['cyberdat-content-document/4','cyberdat-content-document/5','cyberdat-content-document/6'],true)){return ['available'=>false,'hint'=>'Проверка обложек недоступна. Сообщите администратору.','code'=>'cover_runtime_unavailable'];}return ['available'=>true,'hint'=>'','code'=>'legacy'];}
  if(!cdca_images_v4($row)){return ['available'=>true,'hint'=>'','code'=>'legacy'];}
  try{cdca_images_approval_guard($store,$id);return ['available'=>true,'hint'=>'','code'=>'ready'];}
  catch(Throwable $e){

@@ -43,7 +43,7 @@ final class CDCA_C2_Enrichment {
         if($host==='api.msrc.microsoft.com'){
             CDCA_C2_Error::need(in_array($type,['application/json','text/json'],true),'EVIDENCE_INSUFFICIENT');$extracted=self::msrcText(CDCA_C2_Source_JSON::decode($body),$target);
         }else{CDCA_C2_Error::need($type==='text/html'&&!preg_match('/captcha|access denied|verify you are human/i',$body),'EVIDENCE_INSUFFICIENT');$extracted=self::html($body,$target,$response['url']);}
-        $detector=CDCA_C2_Vendor::pid($extracted['text']);$now=gmdate('Y-m-d\TH:i:s\Z');$parts=$extracted['parts'];
+        $detector=CDCA_C2_Vendor::pid($extracted['text']);$now=$response['cached_at']??gmdate('Y-m-d\TH:i:s\Z');$parts=$extracted['parts'];
         foreach($parts as &$part){$part['text']=self::clean($part['text'],12000);}unset($part);CDCA_C2_Error::need(count($parts)<=30,'EVIDENCE_INSUFFICIENT');
         // Re-run PID on exactly the selected candidate assembly and metadata.
         CDCA_C2_Vendor::pid($extracted['title']."\n".implode("\n",array_column($parts,'text')));

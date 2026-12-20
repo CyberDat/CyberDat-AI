@@ -72,18 +72,25 @@ def spool(event,root=SPOOL):
 def main():
  action=sys.argv[1] if len(sys.argv)==2 else ''
  if action not in ['tick','summary']:return 2
- context_file=None
+ context_file=None;sha=None;p=None;id=os.urandom(16).hex()
  try:
-  sha=build();p=policy();id=os.urandom(16).hex()
+  sha=build();p=policy()
   if not RUNTIME.is_dir() or RUNTIME.is_symlink():raise ValueError('RUNTIME_CONTEXT_UNAVAILABLE')
   context_file=RUNTIME/('context-'+id+'.json');fd=os.open(context_file,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600);os.close(fd)
   command=['/usr/bin/php','/usr/local/libexec/cyberdat-c2/wp-cli.phar','--path=/var/www/cyberdat-staging/public','--user=cyberdat_staging_admin','--quiet','cyberdat-content','c2','auto',action]
   raw,code,error=execute(command,{**os.environ,'WP_CLI_DISABLE_AUTO_CHECK_UPDATE':'1','CDCA_AUTO_TRACE_ID':id});state,errors,created=outcome(raw,code,error,p,trace(context_file,id));now=int(time.time())
   event={'schema':'c2-auto-cycle/1','id':hashlib.sha256(id.encode()).hexdigest(),'action':action,'at':now,'build':sha,'outcome':state,'errors':errors};spool(event)
   print(json.dumps({'status':'PASS' if state!='failed' else 'FAIL','action':action,'enabled':state!='skipped','created':created,'build':sha,'errors':errors}));return 1 if state=='failed' else 0
- except Exception:
-  # No fabricated commit or Research/Job=0. Installation must verify metadata/context/spool before enabling units.
-  print(json.dumps({'status':'FAIL','action':action,'code':'AUTO_IMPORT_RUNNER_UNAVAILABLE'}));return 1
+ except Exception as failure:
+  # Only fixed safe codes leave the process. Never emit raw stderr, evidence or exception text.
+  allowed=['BUILD_METADATA_UNAVAILABLE','RUNTIME_CONTEXT_UNAVAILABLE','ALERT_SPOOL_UNAVAILABLE']
+  code=str(failure) if isinstance(failure,ValueError) and str(failure) in allowed else ('BUILD_METADATA_UNAVAILABLE' if sha is None else 'AUTO_IMPORT_RUNNER_UNAVAILABLE')
+  context=trace(context_file,id) if context_file is not None else (None,None)
+  error={'code':code,'research_id':context[0],'job_id':context[1]}
+  if sha is not None and p is not None and code in p['messages']:
+   try:spool({'schema':'c2-auto-cycle/1','id':hashlib.sha256(id.encode()).hexdigest(),'action':action,'at':int(time.time()),'build':sha,'outcome':'failed','errors':[error]})
+   except (OSError,ValueError):pass
+  print(json.dumps({'status':'FAIL','action':action,'build':sha,'errors':[error]}));return 1
  finally:
   if context_file is not None:context_file.unlink(missing_ok=True)
 if __name__=='__main__':raise SystemExit(main())

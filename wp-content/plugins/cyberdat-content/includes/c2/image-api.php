@@ -7,7 +7,7 @@ final class CDCA_C2_Image_API {
     public function handle(string $path,string $method,string $raw,array $headers,array $transport): array {
         $id=null;$schema=$this->store->schema;$scopeChecked=false;$images=null;$action=null;
         try{
-            CDCA_C2_Error::need(in_array($schema->protocol(),['2.3','2.4'],true)&&($headers['x-cyberdat-protocol']??'')===$schema->protocol(),'UNSUPPORTED_PROTOCOL');
+            CDCA_C2_Error::need(in_array($schema->protocol(),['2.3','2.4','2.5'],true)&&($headers['x-cyberdat-protocol']??'')===$schema->protocol(),'UNSUPPORTED_PROTOCOL');
             CDCA_C2_Error::need(($transport['tls']??false)===true&&($transport['origin']??'')===$this->store->config->origin()&&($transport['query']??'')==='','WORKER_FORBIDDEN');
             CDCA_C2_Error::need(($transport['basic_user']??'')===$this->store->config->basicUser(),'AUTH_REQUIRED');CDCA_C2_Error::need($this->store->config->enabled(),'CAPACITY_UNAVAILABLE');
             $w=$headers['x-cyberdat-worker-id']??'';$k=$headers['x-cyberdat-key-id']??'';$token=$headers['x-cyberdat-worker-token']??'';CDCA_C2_Error::need($w!==''&&$k!==''&&$token!=='','AUTH_REQUIRED');$this->store->chargeAuthenticated($w,$k,$token);

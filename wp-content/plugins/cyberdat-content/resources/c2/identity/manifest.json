@@ -1,0 +1,18 @@
+{
+  "release": "c2-bulletin-identity-20261219.1",
+  "contract_commit": "ee1c638b5359e849a3012dd76964146e6da46844",
+  "files": [
+    {
+      "path": "alerts.json",
+      "sha256": "4d973092bafabed46a420d5e61b29be97c848c6650ce58aae5ce69c7f2f1a4fc"
+    },
+    {
+      "path": "policy.json",
+      "sha256": "a1241ccf120a1e8874e98475523be2e872c57fecf592edca50e3aea6460d6380"
+    },
+    {
+      "path": "source-domains.json",
+      "sha256": "09cb522e8cc28142b4882d2f9fd9c2c76562a85b603ac868bb600798c27c95f0"
+    }
+  ]
+}

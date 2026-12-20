@@ -26,7 +26,7 @@ final class CDCA_C2_API {
             if(isset($body->capabilities)&&is_object($body->capabilities)&&is_array($body->capabilities->protocols??null)&&is_array($body->capabilities->facts_policies??null)){
                 CDCA_C2_Error::need(in_array($protocol,$body->capabilities->protocols??[],true)&&in_array($policy,$body->capabilities->facts_policies??[],true),'UNSUPPORTED_PROTOCOL');
             }
-            if(in_array($protocol,['2.3','2.4'],true)&&isset($body->capabilities)){CDCA_C2_Error::need(in_array('c2-context/2',$body->capabilities->context_revisions??[],true)&&in_array($protocol==='2.4'?'5':'4',$body->capabilities->document_revisions??[],true)&&in_array($this->store->imagePolicy,$body->capabilities->illustrations_policies??[],true),'UNSUPPORTED_PROTOCOL');}
+            if(in_array($protocol,['2.3','2.4','2.5'],true)&&isset($body->capabilities)){CDCA_C2_Error::need(in_array('c2-context/2',$body->capabilities->context_revisions??[],true)&&in_array($protocol==='2.5'?'6':($protocol==='2.4'?'5':'4'),$body->capabilities->document_revisions??[],true)&&in_array($this->store->imagePolicy,$body->capabilities->illustrations_policies??[],true),'UNSUPPORTED_PROTOCOL');}
             if($protocol==='2.2'&&isset($body->capabilities)){CDCA_C2_Error::need(in_array('c2-context/1',$body->capabilities->context_revisions??[],true)&&in_array('3',$body->capabilities->document_revisions??[],true),'UNSUPPORTED_PROTOCOL');}
             if(isset($body->result->local_checks->policy)){CDCA_C2_Error::need($body->result->local_checks->policy===$policy,'UNSUPPORTED_PROTOCOL');}
             $this->store->schema->validate($action.'.schema.json#/$defs/request',$body);
@@ -61,17 +61,17 @@ final class CDCA_C2_API {
             $headers=self::headers($protocol,$this->store->imagePolicy);if($e->retryable){$headers['Retry-After']=(string)CDCA_C2_Limits::get('backoff_seconds');}if($e->http===405){$headers['Allow']='POST';}
             if($e->http===426){$headers['X-CyberDat-Supported-Protocols']=$protocol;$headers['X-CyberDat-Supported-Facts-Policies']=$policy;}
             $body=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-error/'.$protocol,'protocol'=>$protocol,'request_id'=>$id,'error'=>['code'=>$e->getMessage(),'message'=>$e->safeMessage(),'retryable'=>$e->retryable,'retry_after_seconds'=>$e->retryable?CDCA_C2_Limits::get('backoff_seconds'):null]]);
-            if(in_array($protocol,['2.2','2.3','2.4'],true)){$body->error->field=$e->field;$body->error->offset=null;}
-            if(in_array($protocol,['2.3','2.4'],true)&&in_array($action,['complete','validate'],true)&&$e->http===422){$body->error->field=$e->field??'/result/document';$body->error->claim=$e->claim;$body->error->role=$e->role;}
+            if(in_array($protocol,['2.2','2.3','2.4','2.5'],true)){$body->error->field=$e->field;$body->error->offset=null;}
+            if(in_array($protocol,['2.3','2.4','2.5'],true)&&in_array($action,['complete','validate'],true)&&$e->http===422){$body->error->field=$e->field??'/result/document';$body->error->claim=$e->claim;$body->error->role=$e->role;}
             return ['status'=>$e->http,'headers'=>$headers,'body'=>$body];
         }
     }
-    public static function headers(string $protocol='2.2',string $imagePolicy='c2-illustrations/1'): array {return (in_array($protocol,['2.3','2.4'],true)?['X-CyberDat-Illustrations-Policy'=>$imagePolicy,'X-CyberDat-Image-Max-Bytes'=>(string)CDCA_C2_Image::limit($imagePolicy)]:[])+ ['Content-Type'=>'application/json; charset=utf-8','Cache-Control'=>'no-store','X-Robots-Tag'=>'noindex, nofollow','X-CyberDat-Protocol'=>$protocol];}
+    public static function headers(string $protocol='2.2',string $imagePolicy='c2-illustrations/1'): array {return (in_array($protocol,['2.3','2.4','2.5'],true)?['X-CyberDat-Illustrations-Policy'=>$imagePolicy,'X-CyberDat-Image-Max-Bytes'=>(string)CDCA_C2_Image::limit($imagePolicy)]:[])+ ['Content-Type'=>'application/json; charset=utf-8','Cache-Control'=>'no-store','X-Robots-Tag'=>'noindex, nofollow','X-CyberDat-Protocol'=>$protocol];}
 }
 
 function cdca_c2_runtime(string $protocol='2.1',string $imagePolicy='c2-illustrations/1'): ?CDCA_C2_Store {
     if(!cdca_stage()){return null;}$config=CDCA_C2_Config::load();if($config===null||!$config->enabled()){return null;}
-    $schema=match($protocol){'2.4'=>CDCA_C2_Schema::story(),'2.3'=>CDCA_C2_Schema::article31(),'2.2'=>CDCA_C2_Schema::article(),default=>new CDCA_C2_Schema()};return new CDCA_C2_Store($config,$schema,new CDCA_C2_Facts($schema->caps()),imagePolicy:$imagePolicy);
+    $schema=match($protocol){'2.5'=>CDCA_C2_Schema::group(),'2.4'=>CDCA_C2_Schema::story(),'2.3'=>CDCA_C2_Schema::article31(),'2.2'=>CDCA_C2_Schema::article(),default=>new CDCA_C2_Schema()};return new CDCA_C2_Store($config,$schema,new CDCA_C2_Facts($schema->caps()),imagePolicy:$imagePolicy);
 }
 function cdca_c2_dispatch($request){
     try{
@@ -82,9 +82,9 @@ function cdca_c2_dispatch($request){
         $transport=['tls'=>is_ssl(),'origin'=>'https://'.($_SERVER['HTTP_HOST']??''),'path'=>$path,'query'=>$_SERVER['QUERY_STRING']??'','method'=>$request->get_method(),'basic_user'=>$_SERVER['REMOTE_USER']??''];
         if(str_starts_with((string)$path,'/wp-json/cyberdat-content/v2/illustrations/')){$out=(new CDCA_C2_Image_API($store))->handle($path,$request->get_method(),$request->get_body(),$headers,$transport);}else{$out=(new CDCA_C2_API($store))->handle($action,$request->get_body(),$headers,$transport);}
     }catch(Throwable $e){
-        $error=$e instanceof CDCA_C2_Error?$e:new CDCA_C2_Error('CAPACITY_UNAVAILABLE');$protocol=in_array($protocol??'', ['2.1','2.2','2.3','2.4'],true)?$protocol:'2.2';
+        $error=$e instanceof CDCA_C2_Error?$e:new CDCA_C2_Error('CAPACITY_UNAVAILABLE');$protocol=in_array($protocol??'', ['2.1','2.2','2.3','2.4','2.5'],true)?$protocol:'2.2';
         $body=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-error/'.$protocol,'protocol'=>$protocol,'request_id'=>null,'error'=>['code'=>$error->getMessage(),'message'=>$error->safeMessage(),'retryable'=>$error->retryable,'retry_after_seconds'=>$error->retryable?60:null]]);
-        if(in_array($protocol,['2.2','2.3','2.4'],true)){$body->error->field=$e->field;$body->error->offset=null;}
+        if(in_array($protocol,['2.2','2.3','2.4','2.5'],true)){$body->error->field=$e->field;$body->error->offset=null;}
 
         $out=['status'=>$error->http,'headers'=>CDCA_C2_API::headers($protocol)+($error->retryable?['Retry-After'=>(string)CDCA_C2_Limits::get('backoff_seconds')]:[]),'body'=>$body];
     }

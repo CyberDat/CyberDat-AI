@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 defined('ABSPATH') || exit;
-require_once __DIR__.'/story.php';require_once __DIR__.'/story-derivation.php';
+require_once __DIR__.'/story.php';require_once __DIR__.'/group.php';require_once __DIR__.'/story-derivation.php';
 final class CDCA_C2_Story_Card extends RuntimeException {
  public function __construct(public readonly int $job,public readonly int $revision,public readonly string $sourceHash,public readonly stdClass $admission){parent::__construct('ARTICLE_EVIDENCE_INSUFFICIENT');}
 }

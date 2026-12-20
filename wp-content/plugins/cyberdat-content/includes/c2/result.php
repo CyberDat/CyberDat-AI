@@ -8,12 +8,12 @@ final class CDCA_C2_Result {
         $schema->validate('result.schema.json',$r);
         CDCA_C2_Error::need(hash_equals($inputHash,$r->input_sha256)&&hash_equals($input->evidence_sha256,$r->evidence_sha256)&&hash_equals(CDCA_C2_JSON::hash($input->evidence_snapshot),$input->evidence_sha256),'INPUT_CHANGED');
         CDCA_C2_Error::need($input->brief->gate->generation_allowed===true&&$input->brief->gate->scope_approved===true,'EVIDENCE_INSUFFICIENT');
-        if($schema->protocol()==='2.4'){self::storyProvenance($r->provenance,$input->generation,$now);}else{self::provenance($r->provenance,$input->generation,$now);}
+        if(in_array($schema->protocol(),['2.4','2.5'],true)){self::storyProvenance($r->provenance,$input->generation,$now);}else{self::provenance($r->provenance,$input->generation,$now);}
         $doc=$r->document;
-        if($schema->protocol()==='2.4'){
+        if(in_array($schema->protocol(),['2.4','2.5'],true)){
             CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($doc))<=CDCA_C2_Limits::get('document_bytes'),'RESULT_TOO_LARGE');
-            CDCA_C2_Story_Input::validate($input);CDCA_C2_Image::assertInertResult($r,$secrets);CDCA_C2_Story::validate($r,$input,$facts);
-            return CDCA_C2_JSON::object(['policy'=>'c2-facts/12','schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
+            if($schema->protocol()==='2.5'){CDCA_C2_Group::validate($input);CDCA_C2_Group::document($r,$input);}else{CDCA_C2_Story_Input::validate($input);}CDCA_C2_Image::assertInertResult($r,$secrets);CDCA_C2_Story::validate($r,$input,$facts);
+            return CDCA_C2_JSON::object(['policy'=>$schema->factsPolicy(),'schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
         }
         if($schema->protocol()==='2.3'){
             require_once __DIR__.'/article31.php';CDCA_C2_Input31::validateBrief($input);CDCA_C2_Error::need($doc->format===$input->brief->allowed_format,'FORMAT_GATE');CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($doc))<=CDCA_C2_Limits::get('document_bytes'),'RESULT_TOO_LARGE');

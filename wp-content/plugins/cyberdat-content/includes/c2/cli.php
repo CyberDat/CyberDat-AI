@@ -6,7 +6,7 @@ require_once __DIR__.'/auto-trace.php';
 /** Explicit operator-only commands. Merely loading the plugin runs none of them. */
 final class CDCA_C2_CLI {
     private function authorize(): void {CDCA_C2_Error::need(defined('WP_CLI')&&WP_CLI&&cdca_stage()&&current_user_can('manage_options'),'WORKER_FORBIDDEN');}
-    private function store(string $protocol='2.1'): CDCA_C2_Store {$this->authorize();$c=CDCA_C2_Config::load();CDCA_C2_Error::need($c!==null,'CAPACITY_UNAVAILABLE');$schema=match($protocol){'2.4'=>CDCA_C2_Schema::story(),'2.3'=>CDCA_C2_Schema::article31(),'2.2'=>CDCA_C2_Schema::article(),default=>new CDCA_C2_Schema()};return new CDCA_C2_Store($c,$schema,new CDCA_C2_Facts($schema->caps()));}
+    private function store(string $protocol='2.1'): CDCA_C2_Store {$this->authorize();$c=CDCA_C2_Config::load();CDCA_C2_Error::need($c!==null,'CAPACITY_UNAVAILABLE');$schema=match($protocol){'2.5'=>CDCA_C2_Schema::group(),'2.4'=>CDCA_C2_Schema::story(),'2.3'=>CDCA_C2_Schema::article31(),'2.2'=>CDCA_C2_Schema::article(),default=>new CDCA_C2_Schema()};return new CDCA_C2_Store($c,$schema,new CDCA_C2_Facts($schema->caps()));}
     /** Additive auto-import tables only; default OFF, no selection, HTTP or queue changes. */
     public function auto_install(): void {
         $s=$this->store('2.4');require_once ABSPATH.'wp-admin/includes/upgrade.php';
@@ -14,12 +14,13 @@ final class CDCA_C2_CLI {
         $s->query($s->db->prepare("INSERT IGNORE INTO {$s->p}c2_import_control(id,enabled,daily_limit,summary_time,revision,updated) VALUES(1,0,6,'08:00',1,%d)",$s->now()));
         WP_CLI::success('C2 auto-import metadata ready; existing configuration preserved, default OFF.');
     }
-    /** @synopsis <inspect|dry-run|tick|summary|enable|disable|retry-enrichment> [--daily-limit=<n>] [--summary-time=<HH:MM>] [--research=<id>] [--reason=<text>] */
+    /** @synopsis <inspect|assess|dry-run|tick|summary|enable|disable|retry-enrichment> [--daily-limit=<n>] [--summary-time=<HH:MM>] [--research=<id>] [--reason=<text>] */
     public function auto($args,$options): void {
         $autoExit=0;try{CDCA_C2_Auto_Trace::context(null,null,'bootstrap');
         $s=$this->store('2.4');$a=new CDCA_C2_Auto_Import($s);$action=$args[0]??'inspect';
         if(in_array($action,['enable','disable'],true)){$c=$a->control();$result=$a->configure($action==='enable',(int)($options['daily-limit']??$c['daily_limit']),$options['summary-time']??$c['summary_time'],(int)$c['revision'],'user:'.get_current_user_id());}
         elseif($action==='retry-enrichment'){CDCA_C2_Auto_Error::need(preg_match('/^[1-9][0-9]{0,15}$/D',$options['research']??'')===1,'INVALID_SCHEMA');$result=$a->resetEnrichment((int)$options['research'],$options['reason']??'','user:'.get_current_user_id());}
+        elseif($action==='assess'){require_once __DIR__.'/auto-assess.php';$result=$a->lock(fn()=>CDCA_C2_Auto_Assess::run($a,(int)($options['research']??0)));}
         elseif($action==='inspect'){$result=['control'=>$a->control(),'remaining'=>$a->remaining()];}
         elseif(in_array($action,['tick','dry-run'],true)){$result=$a->tick($action==='dry-run');}
         elseif($action==='summary'){$result=$a->summary();}else{throw new CDCA_C2_Error('INVALID_SCHEMA');}
@@ -103,13 +104,13 @@ final class CDCA_C2_CLI {
      * @synopsis --job=<id> --scope=<file> --annotations=<file> [--bulletin-artifact=<file>] [--protocol=<2.1|2.2|2.3>] [--article-plan=<file>]
      */
     public function freeze($args,$options): void {
-        $protocol=$options['protocol']??'2.1';CDCA_C2_Error::need(in_array($protocol,['2.1','2.2','2.3','2.4'],true),'UNSUPPORTED_PROTOCOL');$s=$this->store($protocol);$id=(int)($options['job']??0);$path=$options['annotations']??'';
+        $protocol=$options['protocol']??'2.1';CDCA_C2_Error::need(in_array($protocol,['2.1','2.2','2.3','2.4','2.5'],true),'UNSUPPORTED_PROTOCOL');$s=$this->store($protocol);$id=(int)($options['job']??0);$path=$options['annotations']??'';
         CDCA_C2_Error::need(is_file($path)&&!is_link($path)&&filesize($path)<=200000,'INVALID_SCHEMA');$annotations=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);CDCA_C2_Error::need(is_array($annotations)&&array_is_list($annotations),'INVALID_SCHEMA');
         $scopePath=$options['scope']??'';CDCA_C2_Error::need(is_file($scopePath)&&!is_link($scopePath)&&filesize($scopePath)<=200000,'INVALID_SCHEMA');$plan=json_decode(file_get_contents($scopePath),true,32,JSON_THROW_ON_ERROR);$plan['annotations']=$annotations;
         try{$s->tx(function()use($s,$id,$plan,$options){
             $j=$s->read($id,true);CDCA_C2_Error::need(cdca_research_current($j),'INPUT_CHANGED');$original=cdca_job_brief($j);$legacy=$original;
             if(isset($options['bulletin-artifact'])){$artifact=$this->readArtifact($options['bulletin-artifact']);$legacy=CDCA_C2_Enrichment::attach($legacy,$artifact,$id,$s->config);CDCA_C2_Error::need($artifact['payload']['target']===$plan['target'],'INPUT_CHANGED');}
-            $prepared=CDCA_C2_Scope::prepare($legacy,$plan);if(in_array($s->schema->protocol(),['2.2','2.3','2.4'],true)){$path=$options['article-plan']??'';CDCA_C2_Error::need(is_file($path)&&!is_link($path)&&filesize($path)<=200000,'FORMAT_GATE');$prepared[in_array($s->schema->protocol(),['2.3','2.4'],true)?'c2_plan31':'c2_article_support']=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);}$uuid=wp_generate_uuid4();$input=CDCA_C2_Input::build($j,$prepared,$s->config,$s->schema,$s->facts,$uuid,$s->now(),$prepared['c2_scope']['annotations']);
+            $prepared=CDCA_C2_Scope::prepare($legacy,$plan);if(in_array($s->schema->protocol(),['2.2','2.3','2.4','2.5'],true)){$path=$options['article-plan']??'';CDCA_C2_Error::need(is_file($path)&&!is_link($path)&&filesize($path)<=200000,'FORMAT_GATE');$prepared[in_array($s->schema->protocol(),['2.3','2.4','2.5'],true)?'c2_plan31':'c2_article_support']=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);}$uuid=wp_generate_uuid4();$input=CDCA_C2_Input::build($j,$prepared,$s->config,$s->schema,$s->facts,$uuid,$s->now(),$prepared['c2_scope']['annotations']);
             $s->freeze($id,$input,cdca_hash($original),'user:'.get_current_user_id(),false,['manifest'=>$prepared['c2_scope']['audit'],'original_input_json'=>$prepared['c2_scope']['audit_input_json']]);
             if($s->schema->protocol()==='2.4'&&$j['last_error']==='story_card'){$s->write($id,['last_error'=>'']);}
         });}catch(CDCA_C2_Story_Card $card){CDCA_C2_Story_Input::recordCard($s,$card,'user:'.get_current_user_id());WP_CLI::log(json_encode(['decision'=>'card','reasons'=>$card->admission->reasons,'job_id'=>$card->job,'prose_assignment_frozen'=>false]));return;}

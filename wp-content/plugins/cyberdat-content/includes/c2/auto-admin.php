@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-defined('ABSPATH') || exit;
+defined('ABSPATH') || exit;require_once __DIR__.'/identity-admin.php';
 function cdca_auto_runtime(): CDCA_C2_Auto_Import {
  CDCA_C2_Auto_Error::need(cdca_stage()&&current_user_can('manage_options'),'EDITOR_FORBIDDEN');
  // Admin metadata never reads the worker lease secret; the admin FPM pool deliberately cannot.
@@ -15,13 +15,13 @@ function cdca_auto_audit_card(CDCA_Store $s,int $id): void {
 }
 function cdca_auto_page(?CDCA_C2_Auto_Import $runtime=null): void {
  cdca_need(cdca_stage()&&current_user_can('manage_options'),'content_forbidden');$auto=$runtime??cdca_auto_runtime();$c=$auto->control();
- echo '<div class="wrap"><h1>Content C2 auto-import</h1><p>Creates private news_story 2.4 assignments only. Research remains read-only. Publication requires owner approval; queue mode and publication settings are independent.</p><form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_auto_settings"><input type="hidden" name="revision" value="'.esc_attr($c['revision']).'">';wp_nonce_field('cdca_auto_settings');
+ echo '<div class="wrap"><h1>Content C2 auto-import</h1><p>Creates private news_story assignments. Existing 2.4 jobs remain supported; identity/bulletin jobs negotiate 2.5. Research collection remains separate. Publication requires owner approval; queue mode and publication settings are independent.</p><form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_auto_settings"><input type="hidden" name="revision" value="'.esc_attr($c['revision']).'">';wp_nonce_field('cdca_auto_settings');
  echo '<p><label><input type="checkbox" name="enabled" value="1"'.((int)$c['enabled']?' checked':'').'> Enable automatic import (currently '.((int)$c['enabled']?'ON':'OFF').')</label></p><p><label>Daily maximum <input type="number" name="daily_limit" min="1" max="6" required value="'.esc_attr($c['daily_limit']).'"></label> Europe/Berlin; up to 6 new assignments.</p><p><label>Morning summary <input type="time" required name="summary_time" value="'.esc_attr($c['summary_time']).'"></label> Europe/Berlin</p><p><button class="button button-primary">Save settings</button></p></form><h2>Recent assessment audit</h2>';
  $rows=$auto->s->db->get_results("SELECT research_item,decision,code,detail,actor,created FROM {$auto->s->p}c2_import_audit ORDER BY id DESC LIMIT 50",ARRAY_A);
  foreach($rows as $row){echo '<details><summary>'.esc_html(gmdate('Y-m-d H:i:s\Z',(int)$row['created']).' · Research #'.$row['research_item'].' · '.$row['decision'].' · '.$row['code']).'</summary><pre style="white-space:pre-wrap">'.esc_html($row['detail']).'</pre></details>';}
- echo '</div>';
+ cdca_identity_panel($auto->s);echo '</div>';
 }
-function cdca_auto_hooks(): void {
+function cdca_auto_hooks(): void {cdca_identity_hooks();
  add_action('admin_menu',static function(){if(cdca_stage()){add_submenu_page('cyberdat-research','C2 auto-import','C2 auto-import','manage_options','cyberdat-c2-auto-import','cdca_auto_page');}});
  add_action('admin_post_cdca_auto_settings',static function(){try{cdca_need(cdca_stage()&&current_user_can('manage_options')&&wp_verify_nonce($_POST['_wpnonce']??'','cdca_auto_settings'),'content_forbidden');$v=wp_unslash($_POST);cdca_auto_runtime()->configure(($v['enabled']??'')==='1',(int)($v['daily_limit']??0),$v['summary_time']??'',(int)($v['revision']??0),'user:'.get_current_user_id());wp_safe_redirect(admin_url('admin.php?page=cyberdat-c2-auto-import'));exit;}catch(Throwable $e){wp_die('Auto-import settings refused.','C2 auto-import',['response'=>409]);}});
 }

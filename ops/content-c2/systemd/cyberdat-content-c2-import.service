@@ -13,6 +13,6 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths=/var/lib/cyberdat-c2-alerts /var/lib/cyberdat-staging/content-c2/editorial /var/lib/cyberdat-staging/content-c2/auto-runtime
+ReadWritePaths=/var/lib/cyberdat-c2-alerts /var/lib/cyberdat-staging/content-c2/editorial /var/lib/cyberdat-staging/content-c2/auto-runtime /var/lib/cyberdat-staging/content-c2/evidence-cache
 MemoryMax=256M
 CPUQuota=50%

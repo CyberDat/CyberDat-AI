@@ -20,6 +20,11 @@
       "facts": "c2-facts/12",
       "directory": "story",
       "schema_count": 26
+    },
+    "2.5": {
+      "facts": "c2-facts/13",
+      "directory": "group",
+      "schema_count": 26
     }
   },
   "limits": {

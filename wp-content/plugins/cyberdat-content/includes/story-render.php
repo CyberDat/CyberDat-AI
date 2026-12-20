@@ -5,9 +5,9 @@ function cdca_story_display_warnings(array $warnings): array {
  $terms=CDCA_C2_Story::data('story-policy')['common_terms'];if(function_exists('current_user_can')&&current_user_can('manage_options')&&class_exists('CDCA_C2_Editorial_Data')){try{$terms=array_merge($terms,CDCA_C2_Editorial_Data::read()['terms']);}catch(Throwable $e){/* A failed read must not silently clear warning marks. */}}
  $terms=array_map([CDCA_C2_Story::class,'norm'],$terms);foreach($warnings as &$w){if(in_array(CDCA_C2_Story::norm($w['word']),$terms,true)){$w['level']='known';}}unset($w);return $warnings;
 }
-function cdca_story_title(array $doc,array $snapshot): string {return ($doc['schema']??'')==='cyberdat-content-document/5'?CDCA_C2_Story::plainTitle($doc['hook'],(array)($snapshot['story_support']['facts']??[])):($doc['headline_hook']??$doc['title']??'');}
+function cdca_story_title(array $doc,array $snapshot): string {return in_array($doc['schema']??'',['cyberdat-content-document/5','cyberdat-content-document/6'],true)?CDCA_C2_Story::plainTitle($doc['hook'],(array)($snapshot['story_support']['facts']??[])):($doc['headline_hook']??$doc['title']??'');}
 function cdca_story_render(array $doc,array $snapshot,array $options=[]): string {
- $options['warnings']=cdca_story_display_warnings($options['warnings']??[]);$support=$snapshot['story_support']??[];$facts=$support['facts']??[];$prefix='c2-story-'.substr(hash('sha256',json_encode([$options['id']??'review',$doc])),0,12);$refs=[];$sources=[];foreach($snapshot['sources']??[] as $s){$sources[$s['id']]=$s;}foreach($doc['sources']??[] as $ref){$refs[$ref['number']]=$sources[$ref['source_id']]??null;}
+ $options['warnings']=cdca_story_display_warnings($options['warnings']??[]);$support=$snapshot['story_support']??[];$facts=$support['facts']??[];if(isset($doc['covered_cves'])){$facts['cve']=$doc['covered_cves'];}$prefix='c2-story-'.substr(hash('sha256',json_encode([$options['id']??'review',$doc])),0,12);$refs=[];$sources=[];foreach($snapshot['sources']??[] as $s){$sources[$s['id']]=$s;}foreach($doc['sources']??[] as $ref){$refs[$ref['number']]=$sources[$ref['source_id']]??null;}
  $render=static function(string $text,string $field)use($facts,$prefix,$refs,$options): string {
   $pieces=preg_split('/(\{\{[a-z_]+\}\}|\[[1-9][0-9]?\])/', $text,-1,PREG_SPLIT_DELIM_CAPTURE);$html='';
   foreach($pieces as $piece){
@@ -33,6 +33,6 @@ function cdca_story_render(array $doc,array $snapshot,array $options=[]): string
  $h.='</aside></div></article>';return $h;
 }
 function cdca_story_cover_document(array $doc,array $snapshot): array {
- if(($doc['schema']??'')!=='cyberdat-content-document/5'){return $doc;}$s=$snapshot['story_support'];$facts=$s['facts'];$fixed=[];foreach($facts['affected_table']??[] as $row){$fixed[]=$row['fixed'];}
+ if(!in_array($doc['schema']??'',['cyberdat-content-document/5','cyberdat-content-document/6'],true)){return $doc;}$s=$snapshot['story_support'];$facts=$s['facts'];$fixed=[];foreach($facts['affected_table']??[] as $row){$fixed[]=$row['fixed'];}
  $view=$doc;$view['_story_profile']=true;$view['schema']='cyberdat-content-document/4';$view['headline_hook']=cdca_story_title($doc,$snapshot);$view['dek']=$view['headline_hook'];$view['key_facts']=['cve'=>$facts['cve'],'product'=>$s['product'],'fixed_in'=>array_values(array_unique($fixed)),'cwe'=>$facts['cwe'],'status'=>array_filter($snapshot['sources'],static fn($src)=>$src['role']==='cisa_kev')?'known_exploited':'reported','impact'=>implode(' / ',$s['attack_types'])];$view['affected_table']=$facts['affected_table']??[];$view['how_to_check']=[];$view['related_cve']=[$facts['cve']];return $view;
 }

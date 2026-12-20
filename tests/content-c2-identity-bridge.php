@@ -1,0 +1,3 @@
+<?php
+declare(strict_types=1);define('ABSPATH','/isolated-c2-identity/');require __DIR__.'/../wp-content/plugins/cyberdat-content/includes/c2/identity-policy.php';
+while(($line=fgets(STDIN))!==false){try{$v=CDCA_C2_Identity_Policy::native(json_decode($line,false,512,JSON_THROW_ON_ERROR));$out=match($v['action']){'resolve'=>CDCA_C2_Identity_Policy::resolve($v['value']),'group'=>CDCA_C2_Identity_Policy::group($v['value']),default=>throw new RuntimeException('INVALID_ACTION')};echo json_encode($out,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),"\n";}catch(Throwable $e){fwrite(STDERR,$e->getMessage()."\n");exit(1);}}

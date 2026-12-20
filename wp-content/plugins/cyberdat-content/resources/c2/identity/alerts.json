@@ -19,7 +19,9 @@
     "AUTO_IMPORT_PROCESS_EXIT": "Процесс автоимпорта завершился без штатного ответа.",
     "AUTO_IMPORT_JSON_INVALID": "Процесс автоимпорта вернул невалидный служебный JSON.",
     "AUTO_IMPORT_OUTPUT_TOO_LARGE": "Служебный ответ превысил допустимый размер.",
-    "AUTO_IMPORT_FAILURE": "Ранее получен общий отказ автоимпорта; точная причина в старом сообщении не сохранена."
+    "AUTO_IMPORT_FAILURE": "Ранее получен общий отказ автоимпорта; точная причина в старом сообщении не сохранена.",
+    "AUTO_IMPORT_RUNNER_UNAVAILABLE": "Служебный процесс автоимпорта не запустился; требуется проверка runtime.",
+    "EVIDENCE_CACHE_UNAVAILABLE": "Приватное хранилище evidence недоступно; попытка генерации не списывается."
   },
   "message_privacy": "Codes and fixed text only; no stderr, prompts, draft text, URLs, credentials or arbitrary exception messages."
 }

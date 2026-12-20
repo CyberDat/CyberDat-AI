@@ -11,13 +11,13 @@ final class CDCA_C2_Scope {
     }
     /** Exact decision-table API shared with the documented synthetic vectors. */
     public static function select(array $v): array {
-        $accepted=[];$excluded=[];$facts=[];$locations=[];
+        $accepted=[];$excluded=[];$facts=[];$locations=[];$allowed=$v['group_cves']??[$v['target']];
         foreach($v['units'] as $u){
             $a=$u['start'];$b=$u['end'];$text=mb_substr($v['original'],$a,max(0,$b-$a));
             if($text!==$u['text']||!($a>=0&&$b>$a&&$b<=mb_strlen($v['original']))){$reason='SOURCE_IDENTITY_CONFLICT';}
-            elseif(array_diff(self::cves($text),[$v['target']])){$reason='FOREIGN_CVE';}
+            elseif(array_diff(self::cves($text),$allowed)){$reason='FOREIGN_CVE';}
             elseif(array_diff($u['reviewed_products'],[$v['product']])){$reason='FOREIGN_PRODUCT';}
-            elseif(($v['target']===null?$u['reviewed_cves']!==[]:(!$u['reviewed_cves']||array_values(array_unique($u['reviewed_cves']))!==[$v['target']]))||$u['reviewed_products']!==[$v['product']]){$reason='AMBIGUOUS_SCOPE';}
+            elseif(($v['target']===null?$u['reviewed_cves']!==[]:(!$u['reviewed_cves']||array_diff($u['reviewed_cves'],$allowed)))||$u['reviewed_products']!==[$v['product']]){$reason='AMBIGUOUS_SCOPE';}
             else{$reason=null;}
             if($reason!==null){$excluded[]=['unit'=>$u['id'],'reason'=>$reason];continue;}
             $accepted[]=$u['id'];$facts=array_merge($facts,self::cves($text));
@@ -27,7 +27,7 @@ final class CDCA_C2_Scope {
             }
         }
         foreach($v['structured'] as $row){
-            if(($row['cve']??null)===$v['target']){$facts[]=$row['cve'];if(isset($row['metric'])){$facts[]=$row['metric'];}}
+            if(in_array($row['cve']??null,$allowed,true)){$facts[]=$row['cve'];if(isset($row['metric'])){$facts[]=$row['metric'];}}
             elseif(!isset($row['cve'])){$excluded[]=['structured'=>$row['id'],'reason'=>'UNKEYED_METRIC'];}
             else{$excluded[]=['structured'=>$row['id'],'reason'=>'FOREIGN_CVE'];}
         }
@@ -55,7 +55,7 @@ final class CDCA_C2_Scope {
     }
     /** Review spans refer to exact original source fields, before S/E remapping. */
     public static function prepare(array $legacy,array $plan): array {
-        $target=$plan['target']??[];self::target($target,$legacy);self::need(is_array($plan['units']??null)&&array_is_list($plan['units']));
+        $target=$plan['target']??[];$allowed=$plan['group_cves']??[$target['cve']??null];self::target($target,$legacy);self::need(is_array($plan['units']??null)&&array_is_list($plan['units']));
         self::need(count($plan['units'])<=200&&count($legacy['evidence']['sources'])<=20);
         $audit=['policy'=>'c2-evidence-scope/1','target'=>$target,'original_sha256'=>hash('sha256',cdca_json($legacy)),'selected'=>[],'excluded'=>[]];
         $sources=[];$fragments=[];$annotations=[];$links=[];$identityText='';
@@ -69,7 +69,7 @@ final class CDCA_C2_Scope {
                 $pointer=$unit['pointer']??'';CDCA_C2_Error::need(isset($fields[$pointer])&&is_int($unit['start']??null)&&is_int($unit['end']??null),'INVALID_SCHEMA');
                 $original=$fields[$pointer];$a=$unit['start'];$b=$unit['end'];CDCA_C2_Error::need($a>=0&&$b>$a&&$b<=mb_strlen($original),'INVALID_SCHEMA');
                 $text=mb_substr($original,$a,$b-$a);self::need(($a===0||mb_substr($original,$a-1,1)==="\n")&&($b===mb_strlen($original)||mb_substr($original,$b,1)==="\n"));$u=['id'=>'U'.$n,'text'=>$text,'start'=>$a,'end'=>$b,'reviewed_cves'=>$unit['reviewed_cves']??[],'reviewed_products'=>$unit['reviewed_products']??[],'annotations'=>[]];
-                $decision=self::select(['target'=>$target['cve'],'product'=>$target['product'],'original'=>$original,'units'=>[$u],'structured'=>[]]);
+                $decision=self::select(['target'=>$target['cve'],'group_cves'=>$allowed,'product'=>$target['product'],'original'=>$original,'units'=>[$u],'structured'=>[]]);
                 if(!$decision['accepted']){$audit['excluded']=array_merge($audit['excluded'],$decision['excluded']);continue;}
                 self::need(mb_strlen($text)<=12000);$j=count($sourceFragments);$newPointer='/sources/'.count($sources).'/fragments/'.$j.'/text';
                 $sourceFragments[]=['source_id'=>$newSid,'text'=>$text,'evidence_type'=>'official_excerpt','locator'=>(str_contains($pointer,'/fragments/')?($oldFragments[(int)explode('/fragments/',$pointer)[1]]['locator']??$pointer):$pointer).'#cp='.$a.':'.$b,'verification_status'=>($plan['assessment_mode']??'manual')==='automatic'?'source_reported':'human_reviewed'];$identityText.="\n".$text;
@@ -83,21 +83,22 @@ final class CDCA_C2_Scope {
             }
             // A multi-CVE metadata blob may retain only the literal target ID;
             // unkeyed metrics/CWE/actions from that shared blob are never copied.
-            if(in_array($target['cve'],$source['cves']??[],true)){
+            if(array_intersect($allowed,$source['cves']??[])){
                 foreach($oldFragments as $f){if(($f['evidence_type']??'')!=='cve_metadata'){continue;}
-                    $data=json_decode($f['text'],true);if(!is_array($data)||!in_array($target['cve'],$data['cves']??[],true)){continue;}
-                    if(count($data['cves'])!==1){$data=['cves'=>[$target['cve']]];$audit['excluded'][]=['reason'=>'UNKEYED_METRIC','source_id'=>$oldSid];}
+                    $data=json_decode($f['text'],true);if(!is_array($data)||!array_intersect($allowed,$data['cves']??[])){continue;}
+                    if(array_diff($data['cves'],$allowed)){$data=['cves'=>array_values(array_intersect($allowed,$data['cves']))];$audit['excluded'][]=['reason'=>'UNKEYED_METRIC','source_id'=>$oldSid];}
                     $sourceFragments[]=['source_id'=>$newSid,'text'=>json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE),'evidence_type'=>'cve_metadata','locator'=>$f['locator'],'verification_status'=>'source_reported'];
                 }
             }
             if(!$sourceFragments){continue;}self::need(count($sourceFragments)<=30);
-            $source['id']=$newSid;$source['cves']=$target['cve']===null?[]:[$target['cve']];$sources[]=$source;$fragments=array_merge($fragments,$sourceFragments);
+            $source['id']=$newSid;$source['cves']=$target['cve']===null?[]:array_values(array_intersect($allowed,$source['cves']??$allowed));$sources[]=$source;$fragments=array_merge($fragments,$sourceFragments);
             foreach(['kev_notes'=>$source['notes_links']??[],'nvd_references'=>($source['source']??'')==='nvd'?($source['references']??[]):[]] as $origin=>$urls){foreach(array_values(array_unique($urls)) as $url){if(cdca_public_url($url)!==null){$links[]=['id'=>'R'.(count($links)+1),'source_id'=>$newSid,'origin'=>$origin,'url'=>$url,'retrieval'=>'link_only','bulletin_source_id'=>null];}}}
         }
-        self::need($sources&&count($fragments)<=200&&count($links)<=100&&self::literal($identityText,$target['product']));
-        if($target['vendor']!==null){self::need(self::literal($identityText,$target['vendor']));}
+        $identityLiteral=static fn($name)=>(($plan['assessment_mode']??'manual')==='automatic')?preg_match('~(?<![\p{L}\p{M}\p{N}_])'.preg_quote($name,'~').'(?![\p{L}\p{M}\p{N}_])~iu',$identityText)===1:self::literal($identityText,$name);
+        self::need($sources&&count($fragments)<=200&&count($links)<=100&&$identityLiteral($target['product']));
+        if($target['vendor']!==null){self::need($identityLiteral($target['vendor']));}
         CDCA_C2_Vendor::pid(implode('\n',array_merge(array_column($sources,'title'),array_column($sources,'publisher'),array_column($fragments,'text'))));
-        $prepared=$legacy;$prepared['evidence']['sources']=$sources;$prepared['evidence']['fragments']=$fragments;$prepared['evidence']['cves']=$target['cve']===null?[]:[$target['cve']];
+        $prepared=$legacy;$prepared['evidence']['sources']=$sources;$prepared['evidence']['fragments']=$fragments;$prepared['evidence']['cves']=$target['cve']===null?[]:$allowed;
         $substantive=false;foreach($sources as $s){$texts=array_column(array_filter($fragments,static fn($f)=>$f['source_id']===$s['id']&&$f['evidence_type']!=='cve_metadata'),'text');if(mb_strlen(implode("\n",$texts))>=100&&!empty($s['published'])&&(in_array($s['source']??'',['kev','nvd','msrc','cisa-advisories','vendor'],true)||(($s['source']??'')==='story'&&($s['story_retrieval']['final_url']??null)===$s['url']&&($s['story_retrieval']['detector']['finding_count']??null)===0))){$substantive=true;}}
         self::need($substantive);$vendor=false;foreach($sources as $s){if(($s['source']??'')!=='vendor'||!isset($s['vendor_bulletin'])){continue;}$selected=array_values(array_filter($fragments,static fn($f)=>$f['source_id']===$s['id']));$texts=implode('\n',array_column($selected,'text'));$locators=implode('\n',array_column($selected,'locator'));if(preg_match('/affect|vulnerab|version/i',$texts)&&preg_match('/fix|update|patch|install|recommend/i',$texts)){CDCA_C2_Vendor::pid(($s['title']??'').'\n'.$texts);$vendor=true;}}
         $prepared['sufficiency']=['generation_allowed'=>true,'allowed_format'=>$vendor?'news_explained':'news_brief'];

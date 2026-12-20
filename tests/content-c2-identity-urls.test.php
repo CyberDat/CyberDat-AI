@@ -1,0 +1,6 @@
+<?php
+declare(strict_types=1);define('ABSPATH','/isolated-c2-identity-urls/');
+$p=__DIR__.'/../wp-content/plugins/cyberdat-content/includes/c2/';foreach(['error','json','unicode','vendor','vendor-http','story','editorial-data'] as $m){require_once $p.$m.'.php';}
+$cases=[['mitel','https://www.mitel.com/support/security-advisories/misa-synthetic'],['barracuda','https://trust.barracuda.com/security/cve-synthetic'],['ping','https://support.pingidentity.com/s/article/SECADV-synthetic'],['acronis','https://security-advisory.acronis.com/advisories/SEC-synthetic']];$n=0;
+foreach($cases as [$id,$url]){if(CDCA_C2_Story_HTTP::matchEntry($url,[$id])['id']!==$id){throw new RuntimeException('allowed source');}++$n;foreach([str_replace('https:','http:',$url),str_replace('https://','https://user@',$url),$url.'?x=1',$url.'#x',preg_replace('~(https://[^/]+)~','$1:444',$url),preg_replace('~(https://[^/]+)~','$1.evil.example',$url),preg_replace('~(https://[^/]+).*~','$1/not-a-bulletin',$url),str_replace('/advisories/','/%2e%2e/',str_replace('/security/','/%2e%2e/',$url))] as $u){if($u===$url){continue;}$bad=false;try{CDCA_C2_Story_HTTP::matchEntry($u,[$id]);}catch(CDCA_C2_Error $e){$bad=true;}if(!$bad){throw new RuntimeException('URL not denied');}++$n;}}
+echo json_encode(['status'=>'PASS','identity_url_checks'=>$n]),"\n";

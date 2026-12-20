@@ -48,6 +48,14 @@ jobs:
           python tools/content-c2-story-resources.py --check
           python schemas/content-agent-c2/v2.4/validate.py
           python tools/content-c2-auto-resources.py --check
+          python tools/content-c2-identity-resources.py --check
+          python tests/content-c2-identity-contract.test.py
+          python tests/content-c2-identity-differential.py
+          python tests/content-c2-group-differential.py
+          php tests/content-c2-nvd-applicability.test.php
+          php tests/research.test.php
+          php tests/content-c2-evidence-cache.test.php
+          php tests/content-c2-identity-urls.test.php
           python tests/content-c2-auto-contract.test.py
           python tests/content-c2-auto-differential.py
           php tests/content-c2-auto-cli.test.php

@@ -1,0 +1,478 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.5/story-support.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "policy_release": {
+      "const": "c2-story-20261215.6"
+    },
+    "product": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "attack_types": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "site_takeover",
+          "auth_bypass",
+          "rce",
+          "data_exposure",
+          "privilege_escalation",
+          "dos",
+          "unclassified",
+          "client_script_execution"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "facts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cve": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ]
+        },
+        "kev_date": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ]
+        },
+        "cvss": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ]
+        },
+        "affected_table": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ]
+        },
+        "cwe": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ]
+        },
+        "fixed_versions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "affected_count": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "actor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "attack_vector": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "approved_terms": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      },
+      "uniqueItems": true
+    },
+    "entity_names": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "uniqueItems": true
+    },
+    "admission": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "article",
+            "card"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "independent_groups": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "decision",
+        "reasons",
+        "independent_groups"
+      ]
+    },
+    "fact_origins": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cve": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        },
+        "kev_date": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        },
+        "cvss": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        },
+        "affected_table": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        },
+        "cwe": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        },
+        "fixed_versions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        },
+        "affected_count": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        },
+        "actor": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        },
+        "attack_vector": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        }
+      },
+      "required": [
+        "cve",
+        "kev_date",
+        "cvss",
+        "affected_table",
+        "cwe",
+        "fixed_versions",
+        "affected_count",
+        "actor",
+        "attack_vector"
+      ]
+    },
+    "omissions": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "fact_key": {
+            "enum": [
+              "affected_count",
+              "actor",
+              "attack_vector",
+              "fixed_versions",
+              "cvss"
+            ]
+          },
+          "topic": {
+            "type": "string"
+          },
+          "sources_reviewed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "sources_sha256": {
+            "$ref": "common.schema.json#/$defs/sha256"
+          }
+        },
+        "required": [
+          "id",
+          "fact_key",
+          "topic",
+          "sources_reviewed",
+          "sources_sha256"
+        ]
+      }
+    },
+    "mechanism_origins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source_id": {
+            "type": "string"
+          },
+          "fragment_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "source_id",
+          "fragment_ids"
+        ]
+      }
+    },
+    "action_origins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source_id": {
+            "type": "string"
+          },
+          "fragment_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "source_id",
+          "fragment_ids"
+        ]
+      }
+    }
+  },
+  "required": [
+    "policy_release",
+    "product",
+    "attack_types",
+    "facts",
+    "approved_terms",
+    "entity_names",
+    "admission",
+    "fact_origins",
+    "omissions",
+    "mechanism_origins",
+    "action_origins"
+  ]
+}
