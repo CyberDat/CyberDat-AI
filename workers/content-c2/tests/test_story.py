@@ -287,6 +287,17 @@ class Editorial(unittest.TestCase):
         self.assertEqual(version_omitted(plan, '/hook', bad), [])
         self.assertEqual(version_omitted(plan, '/cover_line', bad), [])
 
+    def test_length_risk_hint_for_every_story(self):
+        """#237: a story in bounds whose failing sentences would take it under the minimum gets a concrete length ask
+        (advisory STORY_LENGTH_RISK), also when it is not a few-facts story."""
+        from c2worker.story import fix_messages
+        plan = StoryPlan(copy.deepcopy(INPUTS['drupal']), C)
+        msgs, fields = fix_messages(plan, {}, [('/', 'STORY_LENGTH_RISK:452')], 'repair')
+        body = json.dumps(msgs)
+        self.assertIn('would have 452 words', body)
+        self.assertIn('words longer', body)
+        self.assertTrue(any(f.startswith('/what_it_is/') for f in fields))
+
     def test_journal_retention_covers_every_stage(self):
         from c2worker.storage import _JOURNAL_NAME
         for stage in ('job', 'plan', 'draft', 'scenario', 'verify', 'repair'):

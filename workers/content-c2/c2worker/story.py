@@ -61,6 +61,7 @@ FACT_FULL = 250                        # fact words of a well documented story (
 # few facts (two mechanism explainers): the story aims at LOW_FACT_TARGET words after verify and repair, so the draft
 # asks for LOW_FACT_DRAFT (verify/repair drop unsupported sentences: pilot 5 Xen lost 30-120 words there)
 LOW_FACT_TARGET = 520
+LENGTH_RISK_FLOOR = 470                # a story whose failing sentences would leave fewer words gets a length repair
 LOW_FACT_DRAFT = 680
 LOW_FACT_EXTRA = 20                    # words added to each mechanism explainer's ask in a few-facts story
 KEEP_SHARE = 0.8                       # verify/repair keep an explainer at >= 80 % of its ask in a few-facts story
@@ -909,6 +910,15 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
         out.append((first or '/what_to_do/0/text', 'FIX_VERSIONS_MISSING'))
     if not LENGTH_BOUNDS[0] <= total <= LENGTH_BOUNDS[1]:
         out.append(('/', 'STORY_LENGTH:%d' % total))
+    else:
+        # live #237 (20.12): the story was in bounds until the last local step dropped a failing sentence (431 words),
+        # when no model call was left. The length at risk counts the longest sentence of every failing field as lost;
+        # below LENGTH_RISK_FLOOR the repair asks the explainers for more words now (advisory, never blocking).
+        failing = {f for f, _c in out if f not in ('/', '/hook', '/cover_line')}
+        risk = sum(max((len(c.words(x)) for x in split_sentences(MARKER.sub('', t))), default=0)
+                   for f, _k, t in prose_fields(doc, c.sections) if f in failing)
+        if risk and total - risk < LENGTH_RISK_FLOOR:
+            out.append(('/', 'STORY_LENGTH_RISK:%d' % (total - risk)))
     title = MARKER.sub('', doc['hook'])
     title = PLACEHOLDER.sub(lambda m: ' · '.join(plan.facts[m[1]]) if isinstance(plan.facts.get(m[1]), list) else (plan.facts.get(m[1]) or ''), title).strip()
     if not 0 < len(title) <= 110:
@@ -1915,7 +1925,10 @@ HINTS = {
     'STYLE_GUIDE_TITLE': 'write the guide title exactly as the source writes it, with its capitals, in double quotation '
                          'marks (quote_title_exactly).',
     'CITATION_UNSUPPORTED': 'a sentence moved too far from its source sentence. ' + RETELL + ' For every sentence named '
-                            'below: put back the source words it lost (replace the words the source does not use).',
+                            'below: put back the source words it lost (replace the words the source does not use). No '
+                            'synonyms for the source nouns and verbs: if the source says "take control" and '
+                            '"unauthenticated", write "take control" and "unauthenticated" (not "seize", "without '
+                            'accounts"); change only small words or split the sentence in two.',
     'NUMERIC_IN_PROSE': 'contains a digit: remove it (numbers only as allowed placeholders).',
     'VERSION_IN_PROSE': 'contains a version-like number: remove it (versions only via {{affected_table}}).',
     'UNKNOWN_NAME': 'contains a capitalised word that is not a known name: write it in lower case or remove it.',
@@ -1960,7 +1973,12 @@ HINTS = {
                      'the copied run by moving its parts or changing its small words, keep its nouns and verbs. E.g. '
                      'source "the affected service normally checks who is making a request before allowing protected '
                      'actions" -> "Before any protected action is allowed, the affected service normally checks who is '
-                     'making the request".',
+                     'making the request". A long source sentence of the form "A in B allows C to D via E" becomes TWO '
+                     'short sentences with the same nouns and verbs: "B has A." and "This lets C D with E." (only '
+                     'small words change: allows -> lets, via -> with or through); e.g. source "improper input '
+                     'handling in the upload page of the console allows remote attackers to read files via a crafted '
+                     'path" -> "The upload page of the console has improper input handling. This lets remote attackers '
+                     'read files with a crafted path."',
     'DANGLING_REFERENCE': 'points to an advisory the reader was never told about ("following that advisory"): say what '
                           'that earlier advisory did (e.g. "an earlier advisory fixed installer flaws, but some '
                           'sites are still exposed after it") or leave the reference out.',
@@ -1992,14 +2010,16 @@ GAP_TEXT = {
 }
 
 
-def _length_hint(plan, n, texts, slots):
-    """STORY_LENGTH in a few-facts story: how many words each explainer should add to reach LOW_FACT_TARGET."""
+def _length_hint(plan, n, texts, slots, risk=False):
+    """STORY_LENGTH below the minimum, or STORY_LENGTH_RISK (failing sentences would take it below): how many words
+    each explainer should add to reach LOW_FACT_TARGET."""
     exp = [f for f, (k, _u) in slots.items() if k == 'explainer']
     add = -(-(LOW_FACT_TARGET - n) // max(1, len(exp)))
-    return ('the whole story has %d words; it needs %d-%d, aim for about %d. Make this explainer about %d words longer: '
-            'explain the facts of this story in more depth for a beginner (what each step of the attack means, why it '
-            'matters, what the affected part normally does), using only what the sources say; no filler, no repetition, '
-            'no invented detail.' % (n, LENGTH_BOUNDS[0], LENGTH_BOUNDS[1], LOW_FACT_TARGET, add))
+    head = 'without the sentences that still fail, the story would have %d words' if risk else 'the whole story has %d words'
+    return ((head + '; it needs %d-%d, aim for about %d. Make this explainer about %d words longer: '
+             'explain the facts of this story in more depth for a beginner (what each step of the attack means, why it '
+             'matters, what the affected part normally does), using only what the sources say; no filler, no repetition, '
+             'no invented detail.') % (n, LENGTH_BOUNDS[0], LENGTH_BOUNDS[1], LOW_FACT_TARGET, add))
 
 
 def _hint(code):
@@ -2094,8 +2114,9 @@ def fix_messages(plan, texts, findings, stage, doc=None, scenario_locked=False):
     for field, code in findings:
         if field == '/':
             length = _hint(code)
-            if code.startswith('STORY_LENGTH:') and plan.few_facts() and int(code.split(':')[1]) < LENGTH_BOUNDS[0]:
-                length = _length_hint(plan, int(code.split(':')[1]), texts, slots)
+            if code.startswith(('STORY_LENGTH:', 'STORY_LENGTH_RISK:')) and int(code.split(':')[1]) < LENGTH_RISK_FLOOR:
+                # every story, not only a few-facts one (#237: the general hint was ignored by the repair call)
+                length = _length_hint(plan, int(code.split(':')[1]), texts, slots, code.startswith('STORY_LENGTH_RISK:'))
             continue
         if field not in slots:
             continue
@@ -2454,7 +2475,7 @@ TRIMMABLE = {'explainer': {'EXPLAINER_FACT', 'FACT_NOT_IN_EVIDENCE', 'UNKNOWN_NA
                       'SOURCE_COPIED', 'EXPLOITATION_WORDING'} | set(ATOM_CODES),
              'scenario': {'SCENARIO_PATCH_SENTENCE', 'SCENARIO_MELODRAMA', 'SCENARIO_BARE_EXPLOITED', 'SCENARIO_STOCK_OPENING'}}
 SCENARIO_FIELD = '/what_this_means/text'
-ADVISORY = {'STYLE_GUIDE_TITLE'}                  # sent to repair, never blocking
+ADVISORY = {'STYLE_GUIDE_TITLE'}                  # sent to repair, never blocking (and STORY_LENGTH_RISK:<n>)
 SCENARIO_CODES = ('SCENARIO_LENGTH', 'SCENARIO_CONSEQUENCE_DENIED', 'SCENARIO_TEXT_UNSUPPORTED', 'NUMERIC_IN_PROSE',
                   'VERSION_IN_PROSE', 'FACT_NOT_IN_EVIDENCE', 'UNKNOWN_NAME')
 
@@ -2692,7 +2713,8 @@ class StoryPipeline:
         diagnostics['local_trims'] = trims
         # advisory findings were sent to repair but never block (owner review: the guide title as the source writes it)
         diagnostics['advisory'] = [x for x in findings if x[1] in ADVISORY]
-        findings = [x for x in findings if x[1] not in ADVISORY]
+        diagnostics['advisory'] += [x for x in findings if x[1].startswith('STORY_LENGTH_RISK:')]
+        findings = [x for x in findings if x[1] not in ADVISORY and not x[1].startswith('STORY_LENGTH_RISK:')]
         set_phase('submitting')
         trace = {'path': state['scenario_path'], 'repair_failures': scenario_failures[:MAX_REPAIRS]}
         diagnostics['words'] = sum(len(self.c.words(t)) for f, _k, t in prose_fields(doc, self.c.sections) if f != '/cover_line')
