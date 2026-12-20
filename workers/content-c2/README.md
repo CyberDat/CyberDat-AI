@@ -455,8 +455,10 @@ default until the owner switches.
 * `"soft_unknown_names": true` sends `warnings` in the contract format (`{field, word, rule: UNKNOWN_NAME, level}`):
   a new term is `warn`, a release / owner-approved term `known`; recognised entities (frozen names, the release entity
   list, company markers / suffixes, popular product aliases) stay blocking.
-* Editorial checks of the worker: the hook names the product; a sentence that retells a source sentence with
-  versions carries `{{affected_table}}` or is dropped (`VERSION_OMITTED`); exact repeated sentences are removed; one
+* Editorial checks of the worker: the hook names the product; a what_to_do sentence that retells a source sentence
+  with versions carries `{{affected_table}}` or is dropped (`VERSION_OMITTED`; only what_to_do since 20.12: the
+  version placeholders are allowed there alone, and live #237 failed on a hook and a description that correctly left
+  the build numbers out); exact repeated sentences are removed; one
   paragraph per distinct source passage. Since the owner's review of drupal-v3 (each: repair first, then the offending
   sentences are dropped locally, nothing is added):
   * `UNSUPPORTED_TECHNICAL_DETAIL`: every explainer (since the review of xen-v4) may name protocols, commands, tables,
@@ -531,6 +533,25 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
   `story_support`. The contract also refuses a count in the hook or cover line ("7 vulnerabilities" =
   `NUMERIC_IN_PROSE`), so the group prompt rule asks for the product and "the vulnerabilities" in words.
 * Telegram draft message: `CVE (n): <every covered CVE>`.
+* Source registry: 2.5 checks source origins against `c2-source-domains/4` (`identity/source-domains.json`, the
+  official vendor bulletin registries mitel, barracuda, acronis, ping); 2.4 keeps `c2-source-domains/2` (fix 9097d5d
+  after live #236).
+
+## Claim-stage refusal = infrastructure fault (hold + claim pause)
+
+Owner 20.12 (#236): a job the worker cannot read by its own schema or contract (`LOCAL_SCHEMA_FAILED` at claim) or
+cannot run with its local models (`MODEL_UNAVAILABLE`, model digests) is not an article problem. The worker sends
+**no fail** (a fail puts the job into needs_human_review): the claim outcome becomes a hold, the n8n fail step ends
+with `route: system_error, disposition: not_sent`, the heartbeat stops and the lease expires, so the VPS gives the job
+back to the queue (counting one expired attempt; a worker cannot refund an attempt in contract 2.5). At the same time
+`<data_dir>/claim-pause.json` is written and every later claim answers `no_job` / `claims_paused` until
+`python -m c2worker claims resume --config <config>` (after the cause is fixed); `claims status` shows the pause.
+Telegram: "⏸ Задание #N не взято в работу ...". A content refusal at claim (`KEV_CVE_MISMATCH`) stays an ordinary fail.
+The VPS side (a fail code that releases the lease without an attempt and without human review) is Codex's part.
+
+Every claimed job is also kept in the private journal (`<t>-<job>-a<n>-c0-job.bin`, DPAPI, 30 days, lease token
+removed) for offline analysis; the step record is replaced by the next claim. The journal retention now covers every
+stage (scenario and repair records were never deleted before).
 
 ## Connecting to the VPS (owner steps, not done)
 

@@ -6,6 +6,7 @@ Manager target names. Output never contains credential values, prompts or model 
   serve        step mode for n8n: local HTTP interface on 127.0.0.1:<step_port> (stepapi.py), same worker logic
   serve-stop   ask a running serve to stop (flag file in the data directory, works from any Windows session): no new
                claim, a held job is finished (--now: only the step in flight), models unloaded, serve exits with 0
+  claims       status | resume: the claim pause a held claim-stage refusal sets (a job this worker could not read)
   step-secret  create the local step-API secret in the Windows vault and copy it to the clipboard (never printed)
   telegram-chat  one getUpdates call: find the private chat that sent /start to the bot, save its id (--save)
   telegram-test  send one test message to the saved chat
@@ -223,6 +224,26 @@ def cmd_sleep_guard(a):
         return 0
     print_sleep_preview(c)
     return 0
+
+
+def cmd_claims(a):
+    """status: whether serve may claim; resume: lift the pause after the cause is fixed (the held job comes back to the
+    queue by itself once its lease expires)."""
+    import datetime
+    from .stepapi import claims_paused, resume_claims
+    c = load_config(a.config)
+    root = Store(c.get('data_dir')).root
+    if a.action == 'resume':
+        r = resume_claims(root)
+        print('claims resumed' + (' (pause from job %s, %s)' % (r.get('job_id'), r.get('reason')) if r else ' (no pause was set)'))
+        return 0
+    r = claims_paused(root)
+    if r is None:
+        print('claims: allowed')
+        return 0
+    print('claims: PAUSED since %s - job %s could not be read (%s); `c2worker claims resume --config ...` lifts it'
+          % (datetime.datetime.fromtimestamp(r.get('at') or 0).strftime('%Y-%m-%d %H:%M'), r.get('job_id'), r.get('reason')))
+    return 1
 
 
 def tls_info(origin):
@@ -897,6 +918,9 @@ def main(argv=None):
     pg.add_argument('action', choices=('off', 'on', 'status'))
     pg.add_argument('--config', required=True)
     pg.add_argument('--reason')
+    pc = sub.add_parser('claims', help='status | resume: the pause after a job this worker could not read')
+    pc.add_argument('action', choices=('status', 'resume'))
+    pc.add_argument('--config', required=True)
     pw = sub.add_parser('watchdog')
     pw.add_argument('--config', required=True)
     pw.add_argument('--log')
@@ -914,7 +938,7 @@ def main(argv=None):
             'telegram-test': cmd_telegram_test, 'install': cmd_install, 'watchdog': cmd_watchdog,
             'schedule': cmd_schedule, 'check-stats': cmd_check_stats, 'wake': cmd_wake, 'session': cmd_session,
             'reboot-weekly': cmd_reboot_weekly, 'boot-report': cmd_boot_report, 'serve-stop': cmd_serve_stop, 'stats': cmd_stats,
-            'sleep-guard': cmd_sleep_guard}[a.cmd](a) or 0
+            'sleep-guard': cmd_sleep_guard, 'claims': cmd_claims}[a.cmd](a) or 0
 
 
 if __name__ == '__main__':

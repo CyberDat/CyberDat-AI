@@ -244,14 +244,63 @@ class StepFailures(unittest.TestCase):
         self.assertEqual((st, v['error']['code']), (409, 'LEASE_LOST'))
         self.assertEqual([x for x in self.env.mock.log if x[0] == 'complete'], [])
 
-    def test_model_digest_mismatch_fails_at_claim(self):
+    def test_model_digest_mismatch_is_held_at_claim(self):
+        """owner 20.12: a claim-stage refusal is an infrastructure fault - nothing to the VPS, claims paused."""
+        from c2worker.stepapi import claims_paused, resume_claims
         self.make(ollama=FakeOllama(digests={'gemma4:31b': 'sha256:' + '0' * 64, 'qwen3.8:27b': 'sha256:' + '1' * 64}))
         st, c = self.s('claim')
         self.assertEqual(c['precheck'], 'MODEL_UNAVAILABLE')
         self.assertEqual(self.s('generate', job_id=1)[1]['status'], 'not_run')
         self.assertEqual(self.s('verify', job_id=1)[1]['verdict'], 'FAIL')
-        self.assertEqual(self.s('fail', job_id=1)[1]['code'], 'MODEL_UNAVAILABLE')
+        st, f = self.s('fail', job_id=1)
+        self.assertEqual((f['route'], f['disposition']), ('system_error', 'not_sent'))
+        self.assertEqual(self.env.mock.jobs[1]['fails'], [])                 # no fail -> no needs_human_review
         self.assertEqual(self.env.ollama.calls, [])
+        root = self.s.runner.store.root
+        self.assertEqual(claims_paused(root)['job_id'], 1)
+        st, c2 = self.s('claim')
+        self.assertEqual((c2['status'], c2['reason']), ('no_job', 'claims_paused'))
+        self.assertEqual(resume_claims(root)['reason'], 'MODEL_UNAVAILABLE')
+        self.assertIsNone(claims_paused(root))
+
+    def test_schema_refusal_is_held_at_claim(self):
+        """#236: the job fails the worker's own job check (schema / contract input predicates)."""
+        from unittest import mock
+        from c2worker import story_check, validate
+        from c2worker.stepapi import claims_paused
+        self.make()
+        boom = mock.Mock(side_effect=validate.Invalid('SOURCE_ORIGIN_INVALID'))
+        with mock.patch.object(validate, 'validate_job', boom), mock.patch.object(story_check, 'validate_job24', boom), \
+                mock.patch.object(story_check, 'validate_job25', boom):
+            st, c = self.s('claim')
+        self.assertEqual(c['precheck'], 'LOCAL_SCHEMA_FAILED')
+        st, f = self.s('fail', job_id=1)
+        self.assertEqual((f['route'], f['disposition']), ('system_error', 'not_sent'))
+        self.assertEqual(self.env.mock.jobs[1]['fails'], [])
+        self.assertEqual(claims_paused(self.s.runner.store.root)['reason'], 'SOURCE_ORIGIN_INVALID')
+
+    def test_kev_mismatch_at_claim_is_still_a_fail(self):
+        """A content refusal at claim (KEV source of another CVE) stays an ordinary fail; no pause."""
+        from unittest import mock
+        from c2worker import story_check, validate
+        from c2worker.stepapi import claims_paused
+        self.make()
+        boom = mock.Mock(side_effect=validate.Invalid('KEV_CVE_MISMATCH'))
+        with mock.patch.object(validate, 'validate_job', boom), mock.patch.object(story_check, 'validate_job24', boom), \
+                mock.patch.object(story_check, 'validate_job25', boom):
+            self.s('claim')
+        st, f = self.s('fail', job_id=1)
+        self.assertEqual(f['route'], 'fail')
+        self.assertIsNone(claims_paused(self.s.runner.store.root))
+
+    def test_claimed_job_is_kept_in_the_journal(self):
+        self.make()
+        self.s('claim')
+        names = [p.name for p in (self.s.runner.store.root / 'journal').iterdir() if p.name.endswith('-c0-job.bin')]
+        self.assertEqual(len(names), 1)
+        rec = self.s.runner.store.read_journal(names[0])
+        self.assertEqual(rec['job']['input']['job_id'], 1)
+        self.assertFalse([k for k in rec['job']['lease'] if 'token' in k])
 
 
 

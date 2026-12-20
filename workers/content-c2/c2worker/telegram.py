@@ -290,6 +290,17 @@ def system_error_message(job_id, server_code, url):
         'Очередь: %s' % url])
 
 
+def claim_hold_message(job_id, code, reason, url):
+    """A claim-stage refusal held as an infrastructure fault (owner 20.12, #236): nothing was sent, claims are paused."""
+    return '\n'.join([
+        '⏸ Задание #%s не взято в работу: воркер не смог прочитать его по своей схеме (%s: %s)'
+        % (job_id, clean(code or '—', 40), clean(reason or '—', 60)),
+        'Это сбой инфраструктуры, не статьи: на VPS ничего не отправлено. Аренда истечёт, задание вернётся в очередь '
+        '(VPS засчитает одну истёкшую попытку).',
+        'Воркер больше не берёт задания, пока пауза не снята: c2worker claims resume.',
+        'Очередь: %s' % url])
+
+
 def held_message(job_id, reason, url):
     """validate gave no verdict (pilot 5 rule): the article was neither submitted nor failed."""
     return '\n'.join([

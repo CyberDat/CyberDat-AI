@@ -275,6 +275,23 @@ class Editorial(unittest.TestCase):
         self.assertEqual(version_omitted(plan, field, 'Install the latest version: {{affected_table}}.'), [])
         self.assertEqual(dedupe(bad), 'If you use Drupal, update to Drupal.')
 
+    def test_version_omitted_only_in_what_to_do(self):
+        """#237 (20.12): a headline or description that retells a versioned source sentence without the numbers is
+        correct (version placeholders are allowed only in what_to_do), so VERSION_OMITTED is never raised there."""
+        plan = StoryPlan(copy.deepcopy(INPUTS['drupal']), C)
+        field = next(f for f, k, u in plan.slots() if f.startswith('/what_to_do/') and 'affected_table' in plan.units[u]['placeholders'])
+        bad = 'If you use Drupal, update to Drupal.'
+        self.assertTrue(version_omitted(plan, field, bad))
+        for other in [f for f, k, u in plan.slots() if not f.startswith('/what_to_do/')]:
+            self.assertEqual(version_omitted(plan, other, bad), [], other)
+        self.assertEqual(version_omitted(plan, '/hook', bad), [])
+        self.assertEqual(version_omitted(plan, '/cover_line', bad), [])
+
+    def test_journal_retention_covers_every_stage(self):
+        from c2worker.storage import _JOURNAL_NAME
+        for stage in ('job', 'plan', 'draft', 'scenario', 'verify', 'repair'):
+            self.assertTrue(_JOURNAL_NAME.fullmatch('1797794388-237-a1-c%d-%s.bin' % (0 if stage == 'job' else 5, stage)), stage)
+
     def test_one_paragraph_per_passage(self):
         # one paragraph per passage outside what_to_do (unknowns: one per omission); what_to_do: one per instruction
         plan = StoryPlan(copy.deepcopy(INPUTS['drupal']), C)

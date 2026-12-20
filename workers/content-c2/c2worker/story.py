@@ -21,7 +21,7 @@ What the model writes, what code builds:
     A scenario that fails the contract filter goes into the repair calls; only after two failed scenario repairs
     (two repair calls) is the contract composer text submitted, as provenance.scenario.path = template_fallback with
     the codes and SHA256 of the rejected texts (never the texts);
-  * code removes exact repeated sentences inside a paragraph; a fact sentence that retells a source sentence with
+  * code removes exact repeated sentences inside a paragraph; a what_to_do sentence that retells a source sentence with
     versions must carry {{affected_table}} or go (VERSION_OMITTED); the hook must name the product.
 
 Calls: plan -> draft -> verify on one model (fallback restart on the backup as in protocol 2.3), then at most two
@@ -989,8 +989,16 @@ def _overlap(a, b):
 
 
 def version_omitted(plan, field, text):
-    """Sentences of a fact paragraph that retell a source sentence naming versions, without {{affected_table}}:
-    either the version table belongs there, or the sentence lost its meaning (e.g. "update to Drupal")."""
+    """Sentences of a what_to_do paragraph that retell a source sentence naming versions, without {{affected_table}}:
+    either the version table belongs there, or the sentence lost its meaning (e.g. "update to Drupal").
+    Only what_to_do: the version placeholders are allowed there alone (TABLE_OUTSIDE_ACTIONS, fixed_versions slot), so
+    elsewhere the finding could never be repaired. Live #237 (20.12, Barracuda ESG): the NVD description "... builds
+    before 9.4.0.033 allows unauthenticated remote attackers to execute ..." made the hook, the cover line and the
+    what_happened retelling fail; verify then copied the source sentence (SOURCE_COPIED), the trim dropped it and the
+    story fell to 431 words. A headline or a description without the build numbers is correct: the versions are
+    rendered in what_to_do."""
+    if not field.startswith('/what_to_do/'):
+        return []
     slot = {f: u for f, k, u in plan.slots()}.get(field)
     if not slot:
         return []

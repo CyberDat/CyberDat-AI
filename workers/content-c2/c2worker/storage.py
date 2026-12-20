@@ -22,7 +22,7 @@ from . import vault
 RETENTION_SECONDS = 30 * 86400
 _ENTROPY_SPOOL = b'cyberdat-c2/spool/1'
 _ENTROPY_JOURNAL = b'cyberdat-c2/journal/1'
-_JOURNAL_NAME = re.compile(r'([0-9]{10})-[0-9]{1,16}-a[1-3]-c[1-6]-(plan|draft|verify)\.bin')
+_JOURNAL_NAME = re.compile(r'([0-9]{10})-[0-9]{1,16}-a[1-3]-c[0-9]{1,2}-[a-z_]{1,16}\.bin')   # c0-job: the claimed job
 
 
 class StorageError(Exception):

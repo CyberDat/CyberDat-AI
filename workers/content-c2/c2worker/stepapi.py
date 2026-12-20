@@ -55,6 +55,8 @@ BACKUP_WARM_FRESH = 600             # a backup-only warm-up lets claims through 
 CLAIM_WARM_WAIT = 45                # claim waits this long for a running warm-up (the n8n claim node times out at 60 s)
 
 
+CLAIM_PAUSE_FILE = 'claim-pause.json'   # in the data directory: a held claim-stage refusal stops new claims
+CLAIM_HOLD_CODES = ('LOCAL_SCHEMA_FAILED', 'MODEL_UNAVAILABLE')   # claim-stage refusals that are infrastructure faults
 STOP_FILE = 'serve.stop'            # in the data directory: written by `c2worker serve-stop` from any session
 
 
@@ -91,6 +93,45 @@ def clear_stop(root):
     except FileNotFoundError:
         pass
 
+
+
+def claims_paused(root):
+    """The claim pause record ({job_id, reason, at}) or None."""
+    p = Path(root) / CLAIM_PAUSE_FILE
+    try:
+        return json.loads(p.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+
+
+def pause_claims(root, job_id, reason, now):
+    p = Path(root) / CLAIM_PAUSE_FILE
+    tmp = p.with_name('.tmp-' + p.name)
+    tmp.write_text(json.dumps({'job_id': job_id, 'reason': str(reason)[:80], 'at': int(now)}), encoding='utf-8')
+    os.replace(tmp, p)
+
+
+def resume_claims(root):
+    """Removes the pause. Returns the removed record or None."""
+    rec = claims_paused(root)
+    try:
+        (Path(root) / CLAIM_PAUSE_FILE).unlink()
+    except FileNotFoundError:
+        pass
+    return rec
+
+
+def keep_job_copy(store, job, event=None):
+    """The claimed job in the private journal (DPAPI, owner-only, 30 days) as <t>-<job>-a<n>-c0-job.bin: the step
+    record is replaced by the next claim, and an offline analysis of a failed job needs its exact input (20.12, #237).
+    The lease token is not kept. Never fails the claim."""
+    try:
+        lease = {k: v for k, v in job['lease'].items() if 'token' not in k}
+        store.journal(job['input']['job_id'], job['lease']['attempt'], 0, 'job',
+                      {'job': dict(job, lease=lease), 'stage': 'job', 'messages': [], 'raw_response': None})
+    except Exception as e:  # noqa: BLE001
+        if event is not None:
+            event('job_copy_failed', code=type(e).__name__)
 
 class StepError(Exception):
     def __init__(self, http_status, code, detail=None):
@@ -376,6 +417,11 @@ class StepRunner:
         rec = self.store.step()
         if rec is not None and rec['state'] in LIVE:
             return dict(self._claim_summary(rec), status='claimed', repeated=True)
+        pause = claims_paused(self.store.root)
+        if pause is not None:
+            # a job this worker could not read was held (below): no new claim until `c2worker claims resume`
+            return {'status': 'no_job', 'reason': 'claims_paused', 'paused_job_id': pause.get('job_id'),
+                    'paused_code': pause.get('reason'), 'poll_after_seconds': 1800}
         if self.store.pending() is not None:
             self.w.flush_pending()
             if self.store.pending() is not None:
@@ -404,12 +450,23 @@ class StepRunner:
                     'poll_after_seconds': self.w.control['poll_after_seconds']}
         rec = {'job': job, 'state': 'claimed', 'claimed_at': int(self.w.clock()), 'facts': telegram.job_facts(job)}
         self._save(rec)
+        keep_job_copy(self.store, job, self.w.event)
         ident, self.hb = self.w.begin_job(job)
         outcome = self.w.check_job(job, ident)
         if outcome is not None:
-            rec.update(state='checked', verdict='FAIL', code=outcome[1]['failure']['code'], outcome=list(outcome),
-                       verify={'verdict': 'FAIL', 'code': outcome[1]['failure']['code'], 'stage': 'claim',
-                               'reason': getattr(self.w, 'last_invalid_code', None)})
+            code = outcome[1]['failure']['code']
+            reason = getattr(self.w, 'last_invalid_code', None)
+            if code in CLAIM_HOLD_CODES:
+                # owner 20.12 (#236): a job this worker cannot read by its own schema/contract, or cannot run with its
+                # local models, is an infrastructure fault, not an article problem. A fail would put it into
+                # needs_human_review; instead nothing is sent (the lease expires and the VPS gives the job back to the
+                # queue, counting one expired attempt) and this worker stops claiming until the owner resumes it.
+                outcome = ('hold', outcome[1])
+                pause_claims(self.store.root, job['input']['job_id'], reason or code, self.w.clock())
+                self.w.event('claim_held', code=code, reason=reason)
+            rec.update(state='checked', verdict='HOLD' if outcome[0] == 'hold' else 'FAIL', code=code, outcome=list(outcome),
+                       claim_hold=outcome[0] == 'hold',
+                       verify={'verdict': 'FAIL', 'code': code, 'stage': 'claim', 'reason': reason})
             self._save(rec)
         return dict(self._claim_summary(rec), status='claimed', repeated=False)
 
@@ -790,7 +847,9 @@ class StepRunner:
         ack, gen = rec['ack'], rec.get('generation') or {}
         jid = base['job_id']
         accepted = ack['route'] == 'complete' and ack.get('version') is not None
-        if ack['route'] == 'system_error' and ack.get('disposition') == 'not_sent' and ack.get('server_code') == 'MODEL_UNAVAILABLE':
+        if ack['route'] == 'system_error' and ack.get('disposition') == 'not_sent' and rec.get('claim_hold'):
+            text = telegram.claim_hold_message(jid, ack.get('server_code'), (rec.get('verify') or {}).get('reason'), self.queue_link)
+        elif ack['route'] == 'system_error' and ack.get('disposition') == 'not_sent' and ack.get('server_code') == 'MODEL_UNAVAILABLE':
             text = telegram.model_held_message(jid, gen.get('models') or [], self.queue_link)
         elif ack['route'] == 'system_error' and ack.get('disposition') == 'not_sent':
             text = telegram.held_message(jid, ((rec.get('verify') or {}).get('precheck') or {}).get('reason'), self.queue_link)
