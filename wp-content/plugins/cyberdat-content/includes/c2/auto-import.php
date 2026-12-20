@@ -70,7 +70,7 @@ final class CDCA_C2_Auto_Import {
   CDCA_C2_Auto_Error::need(in_array((int)$r['enabled'],[0,1],true)&&(int)$r['daily_limit']>=1&&(int)$r['daily_limit']<=CDCA_C2_Auto_Policy::data()['daily_max']&&preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D',$r['summary_time'])===1,'CAPACITY_UNAVAILABLE');return $r;
  }
  private function audit(int $item,string $hash,string $decision,string $code,array $detail=[],string $actor='c2-auto-import'): int {
-  CDCA_C2_Auto_Error::need(strlen(cdca_json($detail))<=200000,'JOB_TOO_LARGE');
+  $detail['identity_revision']=CDCA_C2_Identity_Policy::policy()['revision'];$detail['source_revision']=CDCA_C2_Identity_Policy::data('source-domains')['policy'];CDCA_C2_Auto_Error::need(strlen(cdca_json($detail))<=200000,'JOB_TOO_LARGE');
   CDCA_C2_Auto_Error::need($this->s->db->insert($this->s->p.'c2_import_audit',['research_item'=>$item,'source_hash'=>$hash,'decision'=>$decision,'code'=>$code,'detail'=>cdca_json($detail),'actor'=>$actor,'created'=>$this->s->now()])!==false,'DATABASE_UNAVAILABLE');return (int)$this->s->db->insert_id;
  }
  public function configure(bool $enabled,int $limit,string $summary,int $revision,string $actor): array {
@@ -107,6 +107,9 @@ final class CDCA_C2_Auto_Import {
   });
   CDCA_C2_Auto_Error::need($created,'DUPLICATE_EXISTING_JOB');return ['job_id'=>$id,'assessment'=>$assessment];
  }
+ public function recentCard(?array $last):bool {
+  if(!$last||$last['decision']!=='card'||(int)$last['created']+86400<=$this->s->now()){return false;}$detail=json_decode($last['detail']??'{}',true);return ($detail['identity_revision']??null)===CDCA_C2_Identity_Policy::policy()['revision']&&($detail['source_revision']??null)===CDCA_C2_Identity_Policy::data('source-domains')['policy'];
+ }
  public function retryState(int $item,string $hash):array {
   $db=$this->s->db;$p=$this->s->p;$reset=(int)$db->get_var($db->prepare("SELECT COALESCE(MAX(id),0) FROM {$p}c2_import_audit WHERE research_item=%d AND source_hash=%s AND code='ENRICHMENT_RETRY_RESET'",$item,$hash));
   $r=$db->get_row($db->prepare("SELECT COUNT(*) AS n,MAX(created) AS latest FROM {$p}c2_import_audit a WHERE research_item=%d AND source_hash=%s AND code='ENRICHMENT_STARTED' AND id>%d AND NOT EXISTS (SELECT 1 FROM {$p}c2_import_audit e WHERE e.research_item=a.research_item AND e.source_hash=a.source_hash AND e.decision='system_error' AND JSON_EXTRACT(e.detail,'$.started_id')=a.id)",$item,$hash,$reset),ARRAY_A);return ['n'=>(int)$r['n'],'latest'=>(int)$r['latest'],'reset_id'=>$reset];
@@ -131,7 +134,7 @@ final class CDCA_C2_Auto_Import {
    $candidateRows=$this->candidates();$batch=new CDCA_C2_Identity_Batch($candidateRows);$absorbed=[];foreach($candidateRows as $row){if($this->remaining()<=0||$enriched>=2||$scanned>=CDCA_C2_Auto_Policy::data()['scan_limit']){break;}$id=(int)$row['id'];if(isset($absorbed[$id])){continue;}CDCA_C2_Auto_Trace::context($id,null,'research_evidence');$diagnostic=[];$startedId=null;$hash=$row['content_hash'];$reviewed=false;try{$e=($read??static fn($id)=>cdca_research_evidence($id,false))($id);$hash=$e['source_hash'];
     $past=$this->retryState($id,$hash);if((int)$past['n']>=3||((int)$past['n']>0&&(int)$past['latest']+300*2**((int)$past['n']-1)>$this->s->now())){continue;}
     $httpUsed=(int)$this->s->db->get_var($this->s->db->prepare("SELECT COUNT(*) FROM {$this->s->p}c2_import_audit WHERE research_item=%d AND source_hash=%s AND code='HTTP_REQUEST_STARTED'",$id,$hash));if($httpUsed>=6){continue;}
-    $last=$this->s->db->get_row($this->s->db->prepare("SELECT decision,code,created FROM {$this->s->p}c2_import_audit WHERE research_item=%d AND source_hash=%s ORDER BY id DESC LIMIT 1",$id,$hash),ARRAY_A);if($last&&$last['decision']==='card'&&(int)$past['n']===0&&(int)$last['created']+86400>$this->s->now()){continue;}++$scanned;$reviewed=true;
+    $last=$this->s->db->get_row($this->s->db->prepare("SELECT decision,code,created,detail FROM {$this->s->p}c2_import_audit WHERE research_item=%d AND source_hash=%s ORDER BY id DESC LIMIT 1",$id,$hash),ARRAY_A);if($this->recentCard($last)&&(int)$past['n']===0){continue;}++$scanned;$reviewed=true;
     $raw=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);$raw['source']=$row['source'];$planBatch=$batch->plan($e,$raw);$target=$planBatch['target'];$e=$planBatch['evidence'];$diagnostic['identities']=$planBatch['identities'];$diagnostic['group']=$planBatch['group'];$registry=new CDCA_C2_Identity_Registry($this->s);if(!$dry){foreach($planBatch['identities'] as $identity){$this->s->tx(fn()=>$registry->store($identity));}}$topic=CDCA_C2_Auto_Plan::topic($e,$raw,$target);$diagnostic+=['target'=>$target,'topic'=>$topic];if($this->duplicate($target,$topic['subject_key'])){$cards[]=['research_item'=>$id,'code'=>'DUPLICATE_14_DAYS'];if(!$dry){$this->audit($id,$hash,'card','DUPLICATE_14_DAYS');}continue;}
      if($dry){$cards[]=['research_item'=>$id,'code'=>'REQUIRES_FULL_FREEZE','target'=>$target];continue;}
      $startedId=$this->audit($id,$hash,'pending','ENRICHMENT_STARTED');++$enriched;CDCA_C2_Auto_Trace::context($id,null,'enrichment');$e['subject']=$target['cve']??$target['product'];$legacy=cdca_brief($e,'news',false);$legacy['c2_identity']=$planBatch['identities'];$legacy['c2_excluded_products']=$planBatch['excluded_products'];if($planBatch['group']){$legacy['c2_group']=$planBatch['group'];}
