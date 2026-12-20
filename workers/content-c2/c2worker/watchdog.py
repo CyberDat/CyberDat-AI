@@ -544,6 +544,7 @@ def evening_stats(root, send, state, now, schedule_on, localtime=time.localtime)
 def _day_stats(root, send, state, today, schedule_on, localtime):
     from . import daystats
     s = daystats.summary(daystats.load(root), today, localtime)
+    s['sleep_cancelled'] = daystats.sleep_cancellations(root, today, localtime)
     if not s['claimed'] and not schedule_on:
         state['stats_sent_on'] = today
         return 'none'

@@ -336,14 +336,26 @@ All keys are optional (these are the defaults). Change the times in the config, 
   4. drains the queue **only when `schedule.json` says `on`** (`schedule on`): runs the C2 workflow in n8n job by job
      (`n8n execute`) until a claim hands out no job, a claim fails, or `max_jobs` jobs ran. With the schedule off it
      drains nothing;
-  5. sleeps only when no job is between claim and notify, nobody used the mouse or keyboard for `idle_minutes`, and the
-     GPU is below `gpu_busy_percent` (3 samples, the worker idle, so the load is someone else's; unreadable = not busy).
-     If a condition does not clear within `sleep_wait_minutes`, the PC stays on (the owner is working). After a
-     timer wake (wake source type 8) Windows resets the input counter by itself (14.12: 26 s after the wake, nobody
-     there), so no input later than 60 s after a timer wake counts as "nobody there"; after any other wake the full
-     `idle_minutes` apply;
-  6. one Telegram message: `ПК проснулся в HH:MM, сделано N статей, ушёл в сон.` (or `остался включённым: <why>`),
-     plus a line for a service that did not come up, a failed status call or a stopped drain.
+  5. **puts the PC to sleep only when this task's own wake timer woke it for this window** (wake source type 8 that
+     names `CyberDat C2 wake`, within 15 min before the session). A PC that was on before the window, or that a
+     person or another timer woke, is **never** put to sleep (owner 20.12: the 06:30 and 12:30 sessions had put a
+     working PC to sleep under Claude Code and Codex). After its own wake the PC still stays on when: the sleep guard
+     is off (`sleep-guard off`); a job is between claim and notify; there was keyboard/mouse input in the last
+     max(`idle_minutes`, 15) minutes; `claude`, `codex`, `Code` (VS Code) or `ssh` runs (an unreadable process list
+     also keeps it on); another program holds a power request (`powercfg /requests` - it needs elevation, the task
+     runs with limited rights, so this check is skipped and recorded as `power_requests: unavailable`); ComfyUI has a
+     queue while the worker is idle; the GPU is above `gpu_busy_percent` (3 samples; unreadable = not busy).
+     "Not our wake" and "guard off" end the session at once; the other reasons are waited for up to
+     `sleep_wait_minutes`. After a timer wake Windows resets the input counter by itself (14.12: 26 s after the wake),
+     so no input later than 60 s after our timer wake counts as "nobody there";
+  6. one Telegram message only for a session that goes to sleep or has something to report (a service that did not
+     come up, a failed status call, a stopped drain): `ПК проснулся в HH:MM, сделано N статей, ушёл в сон.` A cancelled
+     sleep is not a message of its own: the reason goes to `wake.log` (`session: сон отменён: ...`),
+     `wake-history.jsonl` and the evening day statistics (`сон отменён: 12:30 — ПК был включён до окна, активны: VS Code`).
+- `python -m c2worker sleep-guard off|on|status --config <config>`: `off` forbids the worker to put the PC to sleep at
+  all until `on` (`<data_dir>/sleep-guard.json`); `status` prints the same as `check --status` below.
+- `python -m c2worker check --config <config> --status` also prints who woke the PC last (the worker's timer or not),
+  the guard, and whether a session ending now would put the PC to sleep, with the reasons.
   The session is kept in `wake-session.json` and appended to `wake-history.jsonl` (data dir).
 - The watchdog skips its pass while a session is still bringing the services up (state `starting`, at most 15 min).
 

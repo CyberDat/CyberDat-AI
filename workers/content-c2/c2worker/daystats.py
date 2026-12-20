@@ -208,6 +208,32 @@ def summary(rows, day, localtime=time.localtime):
     return s
 
 
+def sleep_cancellations(root, day, localtime=time.localtime):
+    """Wake sessions of the day that did not put the PC to sleep, from wake-history.jsonl (wake.py):
+    [{'at': 'HH:MM', 'reasons': [...]}] (owner 20.12: the reason goes to the evening statistics, not to Telegram on its
+    own)."""
+    import json
+    from pathlib import Path
+    out = []
+    path = Path(root) / 'wake-history.jsonl'
+    if not path.is_file():
+        return out
+    for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        at = rec.get('started_at')
+        if not at or day_of(at, localtime) != day or rec.get('will_sleep') or rec.get('test'):
+            continue
+        out.append({'at': time.strftime('%H:%M', localtime(at)), 'reasons': rec.get('sleep_blockers') or ['сон выключен']})
+    return out
+
+
+def _sleep_line(s):
+    return 'сон отменён: ' + '; '.join('%s — %s' % (c['at'], ', '.join(c['reasons'])) for c in s['sleep_cancelled'])
+
+
 def _stats_line(values, fmt):
     if not values:
         return '—'
@@ -239,6 +265,8 @@ def report(s):
     lines.append('генерация: ' + _stats_line(s['generation_ms'], _mmss))
     lines.append('от взятия до ответа VPS: ' + _stats_line(s['total_s'], lambda x: _mmss(x * 1000)))
     lines.append('исправлений после проверки VPS: %d' % s['repairs'])
+    if s.get('sleep_cancelled'):
+        lines.append(_sleep_line(s))
     for j in s['jobs']:
         lines.append('  #%s a%s %s %s%s%s%s' % (
             j['job'], j['attempt'], j['claimed'], OUTCOME_RU[j['outcome']], ' ' + j['code'] if j['code'] else '',
@@ -267,4 +295,6 @@ def telegram_text(s):
     if s['generation_ms']:
         lines.append('генерация: ' + _stats_line(s['generation_ms'], _mmss))
     lines.append('резервная модель: %d' % len(s['backup']))
+    if s.get('sleep_cancelled'):
+        lines.append(_sleep_line(s))
     return '\n'.join(lines)

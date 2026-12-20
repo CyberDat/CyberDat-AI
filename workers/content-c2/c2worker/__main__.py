@@ -22,6 +22,7 @@ import json
 import logging
 import re
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -180,11 +181,47 @@ def cmd_check(a):
             ok = False
         if a.status and ok:
             ok &= check_server(c)
+        if a.status:
+            print_sleep_preview(c)
     elif a.status:
         print('--status needs --config')
         ok = False
     print('PASS' if ok else 'BLOCKED')
     return 0 if ok else 1
+
+
+def print_sleep_preview(c):
+    """Who woke the PC and whether the worker would put it to sleep now (wake.preview, no waiting, no sleep)."""
+    from . import wake
+    store = Store(c.get('data_dir'))
+    root, wf = comfy_paths(c)
+    r = wake.preview(store.root, wake.settings(c), wake.Probes(c.get('step_port', 8765), root, wf), store, time.time())
+    hm = lambda t: time.strftime('%Y-%m-%d %H:%M', time.localtime(t)) if t else '-'   # noqa: E731
+    print('last wake from sleep: %s, %s (%s)' % (hm(r['last_wake']), 'by the worker wake timer' if r['by_worker'] else
+                                                 'NOT by the worker', r['source'] or 'source unknown'))
+    print('sleep guard: %s%s' % (r['guard']['state'], ' since %s' % hm(r['guard'].get('at')) if r['guard'].get('at') else ''))
+    print('power requests: %s' % ('not readable without elevation (check skipped)' if r['power_requests'] == 'unavailable'
+                                  else r['power_requests']))
+    print('sleep if a window ended now: %s' % ('YES' if r['will_sleep'] else 'NO: ' + '; '.join(r['blockers'])))
+    ls = r['last_session']
+    if ls:
+        print('last session %s: woke by worker=%s, sleep=%s%s' % (
+            hm(ls['started_at']), ls.get('woke_by_worker'), ls.get('will_sleep'),
+            '' if ls.get('will_sleep') else ' (%s)' % '; '.join(ls.get('sleep_blockers') or ['-'])))
+
+
+def cmd_sleep_guard(a):
+    """off: the worker never puts the PC to sleep until `on`; status: the flag and the current decision."""
+    from . import wake
+    c = load_config(a.config)
+    store = Store(c.get('data_dir'))
+    if a.action in ('on', 'off'):
+        r = wake.set_guard(store.root, a.action, time.time(), a.reason)
+        print('sleep guard %s: %s' % (r['state'], 'the worker may put the PC to sleep after a window it woke it for'
+                                      if r['state'] == 'on' else 'the worker never puts the PC to sleep'))
+        return 0
+    print_sleep_preview(c)
+    return 0
 
 
 def tls_info(origin):
@@ -748,7 +785,7 @@ def cmd_session(a):
     session = wake.Session(store.root, s, wake.Probes(c.get('step_port', 8765), root, wf, step_secret=secret), send,
                            store=store, log=log)
     r = session.run(test=a.test, do_sleep=not a.no_sleep)
-    return 0 if r.get('sent') else 1
+    return 0 if r.get('sent') is not False else 1
 
 
 def cmd_check_stats(a):
@@ -772,6 +809,7 @@ def cmd_stats(a):
         print('BLOCKED: --day takes YYYY-MM-DD')
         return 2
     s = daystats.summary(daystats.load(store.root), day)
+    s['sleep_cancelled'] = daystats.sleep_cancellations(store.root, day)
     print(daystats.report(s))
     if a.telegram:
         notifier, why = build_notifier(c)
@@ -854,6 +892,10 @@ def main(argv=None):
     pn.add_argument('--log')
     pn.add_argument('--test', action='store_true', help='mark the Telegram line as a check')
     pn.add_argument('--no-sleep', action='store_true', help='everything except the sleep at the end')
+    pg = sub.add_parser('sleep-guard', help='off: the worker never puts the PC to sleep; on: only after its own wake')
+    pg.add_argument('action', choices=('off', 'on', 'status'))
+    pg.add_argument('--config', required=True)
+    pg.add_argument('--reason')
     pw = sub.add_parser('watchdog')
     pw.add_argument('--config', required=True)
     pw.add_argument('--log')
@@ -870,7 +912,8 @@ def main(argv=None):
             'step-secret': cmd_step_secret, 'telegram-chat': cmd_telegram_chat,
             'telegram-test': cmd_telegram_test, 'install': cmd_install, 'watchdog': cmd_watchdog,
             'schedule': cmd_schedule, 'check-stats': cmd_check_stats, 'wake': cmd_wake, 'session': cmd_session,
-            'reboot-weekly': cmd_reboot_weekly, 'boot-report': cmd_boot_report, 'serve-stop': cmd_serve_stop, 'stats': cmd_stats}[a.cmd](a) or 0
+            'reboot-weekly': cmd_reboot_weekly, 'boot-report': cmd_boot_report, 'serve-stop': cmd_serve_stop, 'stats': cmd_stats,
+            'sleep-guard': cmd_sleep_guard}[a.cmd](a) or 0
 
 
 if __name__ == '__main__':

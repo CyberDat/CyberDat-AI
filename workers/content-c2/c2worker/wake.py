@@ -13,11 +13,17 @@ wake.times and the setting "wake the computer to run this task". Each run is one
      workflow in n8n one job at a time until the claim hands out no job, a step fails, or wake.max_jobs jobs are done.
      With the schedule off (a manual pause) the session checks the services and drains nothing;
   5. put the PC to sleep (S3 via SetSuspendState, never hibernation: wake timers do not fire from it on every board)
-     only when no job is between claim and notify, nobody used the mouse or keyboard for wake.idle_minutes, and the
-     GPU is not busy with another program (utilisation below wake.gpu_busy_percent while the worker is idle). When a
-     condition does not clear within wake.sleep_wait_minutes the PC stays on: the owner is working;
-  6. one Telegram message per session, sent before the sleep:
-     "ПК проснулся в HH:MM, сделано N статей, ушёл в сон." (+ a line when a service did not come up).
+     ONLY when this task's wake timer woke the PC for this window (owner 20.12: the 06:30 and 12:30 sessions put a PC
+     to sleep that was already on, with Claude Code and Codex working on it). A PC that was on before the window or
+     that a person woke is never put to sleep. Even after our own timer wake the PC stays on when: `c2worker
+     sleep-guard off` is set; a job is between claim and notify; there was keyboard or mouse input in the last
+     max(wake.idle_minutes, 15) minutes; Claude Code, Codex, VS Code or an ssh client runs; another program holds a
+     power request (powercfg /requests, read only when the task may run it); ComfyUI has a queue while the worker is
+     idle; the GPU is busy with another program. Hard reasons (guard off, not our wake) end the session at once;
+     the others are waited for up to wake.sleep_wait_minutes;
+  6. one Telegram message per session that goes to sleep (or that has a problem to report): "ПК проснулся в HH:MM,
+     сделано N статей, ушёл в сон." A cancelled sleep is not sent on its own: its reason is in wake.log,
+     wake-history.jsonl and the evening day statistics ("сон отменён: 12:30 — ПК был включён до окна").
 
 Outbound only: no listening port, no Wake-on-LAN, no reboot. A wake the PC misses (switched off, no power) is noticed
 by the VPS watchdog: no /status call from this worker inside the wake window (see README).
@@ -35,6 +41,11 @@ from .telegram import clean
 TASK_NAME = 'CyberDat C2 wake'
 SESSION_FILE = watchdog.WAKE_SESSION_FILE
 HISTORY_FILE = 'wake-history.jsonl'
+GUARD_FILE = 'sleep-guard.json'  # `c2worker sleep-guard off` -> the worker never puts the PC to sleep until `on`
+INPUT_RECENT_MIN = 15            # input this recent always keeps the PC on (owner 20.12)
+# processes that mean somebody works on this PC (image name without .exe, lower case) -> Russian label
+BUSY_PROCESSES = {'claude': 'Claude Code', 'codex': 'Codex', 'code': 'VS Code', 'ssh': 'ssh-сессия'}
+OWN_POWER_REQUEST = '.cyberdat-c2-venv'   # the worker's own processes (session, serve) in powercfg /requests
 DEFAULTS = {'times': ['06:30', '12:30', '18:30'], 'max_jobs': 3, 'idle_minutes': 15, 'gpu_busy_percent': 30,
             'services_wait_minutes': 10, 'sleep_wait_minutes': 30, 'job_timeout_minutes': 60}
 WOKE_RECENT_S = 15 * 60          # a wake event this close before the session start is "this" wake
@@ -213,6 +224,41 @@ class Probes:
         except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
             return None
 
+    def processes(self):
+        """Image names of the running processes (lower case, without .exe), None when they cannot be listed."""
+        try:
+            p = subprocess.run(['tasklist', '/fo', 'csv', '/nh'], capture_output=True, timeout=60)
+            if p.returncode != 0:
+                return None
+            names = set()
+            for line in p.stdout.decode('mbcs', 'replace').splitlines():
+                name = line.split('","')[0].strip().strip('"').lower()
+                if name:
+                    names.add(name[:-4] if name.endswith('.exe') else name)
+            return names
+        except (OSError, subprocess.SubprocessError, LookupError):
+            return None
+
+    def power_requests(self):
+        """powercfg /requests output, None when it cannot be read (it needs an elevated process; the wake task runs
+        with limited rights, then this check is skipped and the session record says so)."""
+        try:
+            p = subprocess.run(['powercfg', '/requests'], capture_output=True, timeout=60)
+            return p.stdout.decode('mbcs', 'replace') if p.returncode == 0 else None
+        except (OSError, subprocess.SubprocessError, LookupError):
+            return None
+
+    def comfy_queue(self, port=8188):
+        """Running + pending prompts of a ComfyUI on 127.0.0.1, None when none answers (not started)."""
+        import urllib.request
+        try:
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
+                    'http://127.0.0.1:%d/queue' % port, timeout=5) as r:
+                q = json.loads(r.read().decode('utf-8'))
+            return len(q.get('queue_running') or []) + len(q.get('queue_pending') or [])
+        except (OSError, ValueError):
+            return None
+
     def keep_awake(self, on):
         ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | (ES_SYSTEM_REQUIRED if on else 0))
 
@@ -270,6 +316,48 @@ def articles_word(n):
     return 'статей'
 
 
+def parse_power_requests(text, own=OWN_POWER_REQUEST):
+    """Requesters from `powercfg /requests` (any language: section lines end with ':', 'None.' or its translation is a
+    single line), the worker's own processes left out. ['[PROCESS] ...\\Code.exe', ...]"""
+    out = []
+    for line in (text or '').splitlines():
+        t = line.strip()
+        if t.startswith('[') and ']' in t and own.lower() not in t.lower():
+            out.append(t)
+    return out
+
+
+def guard(root):
+    """{'state': 'on'|'off', 'at', 'reason'}; on (the worker may put the PC to sleep) when never set."""
+    g = watchdog.read_json(Path(root) / GUARD_FILE)
+    return g if g.get('state') in ('on', 'off') else {'state': 'on'}
+
+
+def set_guard(root, state, now, reason=None):
+    rec = {'state': state, 'at': int(now), 'reason': reason}
+    watchdog._atomic_json(Path(root) / GUARD_FILE, rec)
+    return rec
+
+
+def wake_origin(wake, start):
+    """Who woke the PC for a session that starts at `start`: (woke_at, source, timer_wake, by_worker)."""
+    woke_at = wake[0] if wake and start - WOKE_RECENT_S <= wake[0] <= start + 60 else None
+    source = wake[1] if woke_at else None
+    timer = bool(woke_at) and len(wake) > 2 and wake[2] == WAKE_TIMER_TYPE
+    return woke_at, source, timer, timer and TASK_NAME.lower() in (source or '').lower()
+
+
+def hard_blockers(root, by_worker, woke_at, source):
+    """Reasons that no wait can clear: the sleep guard is off, or this task did not wake the PC."""
+    out = []
+    if guard(root)['state'] == 'off':
+        out.append('сон запрещён командой sleep-guard off')
+    if not by_worker:
+        out.append('ПК был включён до окна' if not woke_at else
+                   'ПК разбудил не воркер (%s)' % clean(source or '?', 80))
+    return out
+
+
 class Session:
     def __init__(self, root, cfg, probes, send, store=None, clock=time.time, sleep=time.sleep, log=print,
                  localtime=time.localtime):
@@ -286,10 +374,8 @@ class Session:
         self._write(rec)
         self.p.keep_awake(True)
         try:
-            wake = self.p.last_wake()
-            rec['woke_at'] = wake[0] if wake and start - WOKE_RECENT_S <= wake[0] <= start + 60 else None
-            rec['wake_source'] = wake[1] if rec['woke_at'] else None
-            rec['timer_wake'] = bool(rec['woke_at']) and len(wake) > 2 and wake[2] == WAKE_TIMER_TYPE
+            rec['woke_at'], rec['wake_source'], rec['timer_wake'], rec['woke_by_worker'] = \
+                wake_origin(self.p.last_wake(), start)
             rec['services'] = self.wait_services()
             rec['vps_status'] = self.p.vps_status() if rec['services']['serve']['ok'] else 'serve_down'
             rec['state'] = 'draining'
@@ -297,18 +383,28 @@ class Session:
             rec.update(self.drain())
             rec['state'] = 'deciding'
             self._write(rec)
-            woke = rec['woke_at'] if rec['timer_wake'] else None
-            rec['sleep_blockers'] = self.wait_sleep_conditions(woke) if do_sleep else self.sleep_blockers(woke)
+            woke = rec['woke_at'] if rec['woke_by_worker'] else None
+            hard = hard_blockers(self.root, rec['woke_by_worker'], rec['woke_at'], rec['wake_source'])
+            if hard:
+                rec['sleep_blockers'] = hard + self.sleep_blockers(woke)
+            else:
+                rec['sleep_blockers'] = self.wait_sleep_conditions(woke) if do_sleep else self.sleep_blockers(woke)
+            rec['power_requests'] = self.power_note
             rec['will_sleep'] = bool(do_sleep) and not rec['sleep_blockers']
+            if not rec['will_sleep'] and do_sleep:
+                self.log('session: сон отменён: %s' % '; '.join(rec['sleep_blockers']))
             if rec['will_sleep'] and self.last_of_day(start):
                 rec['day_stats'] = watchdog.stats_before_sleep(self.root, self.send, int(self.clock()),
                                                                rec['drain_stop'] != 'schedule_off', self.localtime)
             rec['message'] = self.message(rec)
-            try:
-                self.send(rec['message'])
-                rec['sent'] = True
-            except Exception as e:  # noqa: BLE001 - the sleep must not depend on Telegram
-                rec['sent'], rec['send_error'] = False, getattr(e, 'code', type(e).__name__)
+            if rec['will_sleep'] or self.problems(rec) or rec.get('test') or not do_sleep:
+                try:
+                    self.send(rec['message'])
+                    rec['sent'] = True
+                except Exception as e:  # noqa: BLE001 - the sleep must not depend on Telegram
+                    rec['sent'], rec['send_error'] = False, getattr(e, 'code', type(e).__name__)
+            else:
+                rec['sent'] = None          # a cancelled sleep alone is no Telegram message (owner 20.12)
             rec['ended_at'] = int(self.clock())
             rec['state'] = 'sleeping' if rec['will_sleep'] else 'awake'
             self._write(rec)
@@ -391,6 +487,8 @@ class Session:
         rec = self.store.step() if self.store is not None else None
         return bool(rec) and rec.get('state') == 'done' and (rec.get('ack') or {}).get('route') == 'complete'
 
+    power_note = None
+
     def sleep_blockers(self, timer_woke_at=None):
         """Why the PC must not sleep now (Russian phrases); [] = it may sleep. After a timer wake, no input since the
         wake (give or take the counter reset Windows does around it) means nobody is there: the PC was asleep before."""
@@ -400,8 +498,26 @@ class Session:
         idle = self.p.idle_seconds()
         untouched = timer_woke_at is not None and idle is not None and \
             idle >= self.clock() - timer_woke_at - WAKE_INPUT_SLACK_S
-        if not untouched and (idle is None or idle < self.cfg['idle_minutes'] * 60):
+        if not untouched and (idle is None or idle < max(self.cfg['idle_minutes'], INPUT_RECENT_MIN) * 60):
             out.append('владелец за ПК (ввод %s назад)' % ('?' if idle is None else '%d мин' % (idle // 60)))
+        procs = self.p.processes()
+        if procs is None:
+            out.append('список процессов не прочитан')
+        else:
+            busy = sorted({label for name, label in BUSY_PROCESSES.items() if name in procs})
+            if busy:
+                out.append('активны: ' + ', '.join(busy))
+        text = self.p.power_requests()
+        if text is None:
+            self.power_note = 'unavailable'
+        else:
+            req = parse_power_requests(text)
+            self.power_note = len(req)
+            if req:
+                out.append('запросы питания других программ: ' + clean('; '.join(req), 160))
+        q = self.p.comfy_queue()
+        if q and not n8nsync.worker_busy(self.store):
+            out.append('ComfyUI занят не воркером (%d в очереди)' % q)
         samples = [g for g in (self.p.gpu_percent() for _ in range(3)) if g is not None]
         if samples and sum(samples) / len(samples) >= self.cfg['gpu_busy_percent']:
             out.append('видеокарта занята другой программой (%d%%)' % round(sum(samples) / len(samples)))
@@ -414,6 +530,15 @@ class Session:
             if not b or self.clock() - t0 >= self.cfg['sleep_wait_minutes'] * 60:
                 return b
             self.sleep(60)
+
+    def problems(self, rec):
+        """Lines worth a Telegram message even without a sleep: services down, no VPS status, a stopped drain."""
+        out = [label for name, label in SERVICES if not rec['services'][name]['ok']]
+        if rec.get('vps_status') not in VPS_MODES:
+            out.append('VPS /status')
+        if rec['drain_stop'] not in ('no_job', 'max_jobs', 'schedule_off', None):
+            out.append(rec['drain_stop'])
+        return out
 
     def message(self, rec):
         if rec['woke_at']:
@@ -436,3 +561,21 @@ class Session:
         if rec.get('test'):
             lines[0] = '[проверка] ' + lines[0]
         return 'CyberDat C2 — сон/пробуждение:\n' + '\n'.join(clean(x, 300) for x in lines)
+
+
+def preview(root, cfg, probes, store, now):
+    """For `c2worker check --status`: who woke the PC last, and whether a session that ended now would put it to
+    sleep (same rules as Session, no waiting). {'last_wake', 'source', 'by_worker', 'blockers', 'will_sleep',
+    'guard', 'last_session'}."""
+    wake = probes.last_wake()
+    woke_at, source, _timer, by = wake_origin(wake, now)
+    sess = Session(root, cfg, probes, None, store=store, clock=lambda: now)
+    blockers = hard_blockers(root, by, woke_at, source) + sess.sleep_blockers(woke_at if by else None)
+    last = watchdog.read_json(Path(root) / SESSION_FILE)
+    return {'last_wake': wake[0] if wake else None, 'source': wake[1] if wake else None,
+            'timer': bool(wake) and len(wake) > 2 and wake[2] == WAKE_TIMER_TYPE,
+            'by_worker': bool(wake) and len(wake) > 2 and wake[2] == WAKE_TIMER_TYPE and
+            TASK_NAME.lower() in (wake[1] or '').lower(),
+            'blockers': blockers, 'will_sleep': not blockers, 'guard': guard(root), 'power_requests': sess.power_note,
+            'last_session': {k: last.get(k) for k in ('started_at', 'woke_at', 'woke_by_worker', 'sleep_blockers',
+                                                      'will_sleep', 'state')} if last else None}

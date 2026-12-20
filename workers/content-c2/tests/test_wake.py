@@ -33,9 +33,10 @@ class Store:
 
 class Probes:
     def __init__(self, clock, root, store, idle=3600, gpu=5, services=None, up_after=None, wake=None, claims=(),
-                 vps='paused'):
+                 vps='paused', procs=(), power=None, comfy=None):
         self.clock, self.root, self.store = clock, Path(root), store
         self.idle, self.gpu, self.vps = idle, gpu, vps
+        self.procs, self.power, self.comfy = procs, power, comfy
         self.status_calls = 0
         self.services = services or {}
         self.up_after = up_after or {}
@@ -61,6 +62,15 @@ class Probes:
 
     def last_wake(self):
         return self.wake
+
+    def processes(self):
+        return None if self.procs is None else set(self.procs)
+
+    def power_requests(self):
+        return self.power
+
+    def comfy_queue(self):
+        return self.comfy
 
     def keep_awake(self, on):
         self.awake.append(on)
@@ -220,33 +230,37 @@ class Sessions(Base):
 
     def test_owner_at_pc_stays_awake(self):
         self.schedule('off')
-        r = self.session(idle=20, wake=(NOW - 600, 'timer', 8)).run()
+        r = self.session(idle=20, wake=(NOW - 600, 'Timer - CyberDat C2 wake', 8)).run()
         self.assertEqual(self.p.suspended, 0)
         self.assertFalse(r['will_sleep'])
-        self.assertIn('остался включённым: владелец за ПК (ввод 0 мин назад)', self.sent[0])
+        self.assertEqual(r['sleep_blockers'], ['владелец за ПК (ввод 0 мин назад)'])
+        self.assertEqual(self.sent, [])                       # a cancelled sleep alone is no message (owner 20.12)
+        self.assertIsNone(r['sent'])
         self.assertGreaterEqual(self.clock() - NOW, CFG['sleep_wait_minutes'] * 60)
         self.assertEqual(watchdog.read_json(self.root / wake.SESSION_FILE)['state'], 'awake')
 
     def test_timer_wake_counter_reset_is_not_the_owner(self):
         # 14.12: woke 02:44:03, the input counter read 02:44:29 although nobody was there
         self.schedule('off')
-        r = self.session(wake=(NOW - 30, 'timer', 8), idle=lambda t: t - (NOW - 4)).run()
+        r = self.session(wake=(NOW - 30, 'Timer - CyberDat C2 wake', 8), idle=lambda t: t - (NOW - 4)).run()
         self.assertTrue(r['timer_wake'])
         self.assertEqual(self.p.suspended, 1)
         self.assertLess(self.clock() - NOW, 60)
 
     def test_input_after_timer_wake_is_the_owner(self):
         self.schedule('off')
-        r = self.session(wake=(NOW - 600, 'timer', 8), idle=30).run()
+        r = self.session(wake=(NOW - 600, 'Timer - CyberDat C2 wake', 8), idle=30).run()
         self.assertEqual(self.p.suspended, 0)
         self.assertIn('владелец за ПК', r['sleep_blockers'][0])
 
-    def test_device_wake_input_is_the_owner(self):
+    def test_device_wake_never_sleeps(self):
+        # owner 20.12: only a PC that the worker's own timer woke may be put to sleep; a person woke this one
         self.schedule('off')
         r = self.session(wake=(NOW - 30, 'USB', 5), idle=lambda t: t - (NOW - 4)).run()
         self.assertFalse(r['timer_wake'])
-        self.assertEqual(self.p.suspended, 1)                  # sleeps only after 15 min without input
-        self.assertGreaterEqual(self.clock() - NOW, 15 * 60 - 60)
+        self.assertEqual(self.p.suspended, 0)
+        self.assertIn('ПК разбудил не воркер (USB)', r['sleep_blockers'])
+        self.assertLess(self.clock() - NOW, 60)               # no waiting for a reason no wait can clear
 
     def test_owner_leaves_then_sleep(self):
         self.schedule('off')
@@ -257,9 +271,9 @@ class Sessions(Base):
 
     def test_gpu_busy_blocks_sleep(self):
         self.schedule('off')
-        self.session(gpu=85).run()
+        r = self.session(gpu=85).run()
         self.assertEqual(self.p.suspended, 0)
-        self.assertIn('видеокарта занята другой программой (85%)', self.sent[0])
+        self.assertIn('видеокарта занята другой программой (85%)', r['sleep_blockers'])
 
     def test_gpu_unknown_does_not_block(self):
         self.schedule('off')
@@ -269,9 +283,9 @@ class Sessions(Base):
     def test_job_in_flight_blocks_sleep(self):
         self.schedule('off')
         self.store.rec = {'state': 'generating'}
-        self.session().run()
+        r = self.session().run()
         self.assertEqual(self.p.suspended, 0)
-        self.assertIn('задание в работе', self.sent[0])
+        self.assertIn('задание в работе', r['sleep_blockers'])
 
     def test_services_waited_for_and_reported(self):
         self.schedule('off')
@@ -287,10 +301,13 @@ class Sessions(Base):
         self.assertIn('Не поднялись за 10 мин: Ollama.', self.sent[0])
         self.assertEqual(self.p.suspended, 1)
 
-    def test_not_woken_says_so(self):
+    def test_not_woken_says_so_when_there_is_news(self):
         self.schedule('off')
-        self.session(wake=(NOW - 5 * 3600, 'x')).run()
+        r = self.session(wake=(NOW - 5 * 3600, 'x'), services={'ollama': False}).run()
         self.assertIn('Сессия в 08:00 (ПК не спал)', self.sent[0])
+        self.assertIn('остался включённым: ПК был включён до окна', self.sent[0])
+        self.assertEqual(self.p.suspended, 0)
+        self.assertIsNone(r['woke_at'])
 
     def test_telegram_failure_does_not_block_sleep(self):
         self.schedule('off')
@@ -376,4 +393,113 @@ class DayStatsBeforeSleep(Base):
         r = self.run_session(idle=0, cfg={'sleep_wait_minutes': 1})
         self.assertFalse(r['will_sleep'])
         self.assertNotIn('day_stats', r)
-        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(self.sent, [])                       # no sleep: the watchdog sends the day stats at 21:00
+
+
+class SleepOnlyAfterOwnWake(Base):
+    """Owner 20.12: the 06:30 and 12:30 sessions put a PC to sleep that was already on (Claude Code, Codex over ssh).
+    The worker may put the PC to sleep only when its own wake timer woke it, and nobody works on it."""
+
+    def test_timer_wake_no_input_no_processes_sleeps(self):
+        self.schedule('on')
+        r = self.session(procs=('explorer', 'ollama', 'docker desktop')).run()
+        self.assertTrue(r['woke_by_worker'])
+        self.assertEqual((r['will_sleep'], self.p.suspended), (True, 1))
+
+    def test_pc_on_before_window_never_sleeps(self):
+        self.schedule('off')
+        r = self.session(wake=(NOW - 6 * 3600, 'Timer - CyberDat C2 wake', 8), idle=4 * 3600).run()
+        self.assertEqual((r['woke_by_worker'], r['will_sleep'], self.p.suspended), (False, False, 0))
+        self.assertEqual(r['sleep_blockers'][0], 'ПК был включён до окна')
+        self.assertLess(self.clock() - NOW, 60)
+        self.assertEqual(self.sent, [])
+
+    def test_no_wake_event_at_all_never_sleeps(self):
+        self.schedule('off')
+        r = self.session(wake=False).run()
+        self.assertEqual(self.p.suspended, 0)
+        self.assertIn('ПК был включён до окна', r['sleep_blockers'])
+
+    def test_other_timer_wake_never_sleeps(self):
+        self.schedule('off')
+        r = self.session(wake=(NOW - 30, 'Timer - Windows Update', 8)).run()
+        self.assertTrue(r['timer_wake'])
+        self.assertFalse(r['woke_by_worker'])
+        self.assertEqual(self.p.suspended, 0)
+
+    def test_editor_and_agents_block_sleep_after_own_wake(self):
+        for procs, label in ((('code',), 'VS Code'), (('claude',), 'Claude Code'), (('codex',), 'Codex'),
+                             (('ssh',), 'ssh-сессия')):
+            with self.subTest(label):
+                self.clock.t = NOW
+                r = self.session(procs=procs, cfg={'sleep_wait_minutes': 2}).run()
+                self.assertEqual(self.p.suspended, 0)
+                self.assertIn('активны: ' + label, r['sleep_blockers'])
+
+    def test_unreadable_process_list_blocks(self):
+        self.schedule('off')
+        r = self.session(procs=None, cfg={'sleep_wait_minutes': 1}).run()
+        self.assertEqual(self.p.suspended, 0)
+        self.assertIn('список процессов не прочитан', r['sleep_blockers'])
+
+    def test_input_in_last_15_minutes_blocks(self):
+        self.schedule('off')
+        r = self.session(wake=(NOW - 1200, 'Timer - CyberDat C2 wake', 8), idle=14 * 60,
+                         cfg={'idle_minutes': 5, 'sleep_wait_minutes': 1}).run()
+        self.assertEqual(self.p.suspended, 0)
+        self.assertIn('владелец за ПК (ввод 14 мин назад)', r['sleep_blockers'])
+
+    def test_sleep_guard_off_blocks_then_on_allows(self):
+        self.schedule('off')
+        wake.set_guard(self.root, 'off', NOW - 60, 'manual')
+        r = self.session().run()
+        self.assertEqual(self.p.suspended, 0)
+        self.assertEqual(r['sleep_blockers'][0], 'сон запрещён командой sleep-guard off')
+        wake.set_guard(self.root, 'on', NOW)
+        self.clock.t = NOW
+        self.assertTrue(self.session().run()['will_sleep'])
+
+    def test_power_requests_of_other_programs_block(self):
+        self.schedule('off')
+        text = ('DISPLAY:\nNone.\n\nSYSTEM:\n[PROCESS] \\Device\\HarddiskVolume3\\Users\\x\\.cyberdat-c2-venv\\Scripts\\'
+                'pythonw.exe\n\nEXECUTION:\n[PROCESS] \\Device\\HarddiskVolume3\\Program Files\\App\\app.exe\nrender\n')
+        r = self.session(power=text, cfg={'sleep_wait_minutes': 1}).run()
+        self.assertEqual(self.p.suspended, 0)
+        self.assertEqual(r['power_requests'], 1)
+        self.assertIn('app.exe', ' '.join(r['sleep_blockers']))
+        self.assertNotIn('pythonw', ' '.join(r['sleep_blockers']))
+
+    def test_own_power_request_only_sleeps_and_unreadable_is_noted(self):
+        self.schedule('off')
+        own = 'SYSTEM:\n[PROCESS] \\Device\\C\\.cyberdat-c2-venv\\Scripts\\pythonw.exe\n'
+        self.assertTrue(self.session(power=own).run()['will_sleep'])
+        self.clock.t = NOW
+        r = self.session(power=None).run()
+        self.assertEqual((r['will_sleep'], r['power_requests']), (True, 'unavailable'))
+
+    def test_comfy_queue_not_from_worker_blocks(self):
+        self.schedule('off')
+        r = self.session(comfy=2, cfg={'sleep_wait_minutes': 1}).run()
+        self.assertEqual(self.p.suspended, 0)
+        self.assertIn('ComfyUI занят не воркером (2 в очереди)', r['sleep_blockers'])
+
+    def test_cancelled_sleep_goes_to_evening_stats_not_telegram(self):
+        from c2worker import daystats
+        self.schedule('on')
+        self.clock.t = NOW + 4 * 3600 + 30 * 60                          # 12:30, PC on since the morning
+        self.session(wake=(NOW - 3600, 'Timer - CyberDat C2 wake', 8), procs=('code',)).run()
+        self.assertEqual(self.sent, [])
+        c = daystats.sleep_cancellations(self.root, '2027-01-15', time.gmtime)
+        self.assertEqual(c, [{'at': '12:30', 'reasons': ['ПК был включён до окна', 'активны: VS Code']}])
+        s = dict(daystats.summary([], '2027-01-15', time.gmtime), sleep_cancelled=c)
+        self.assertIn('сон отменён: 12:30 — ПК был включён до окна, активны: VS Code', daystats.telegram_text(s))
+        self.assertIn('сон отменён: 12:30', daystats.report(s))
+
+    def test_preview_for_check_status(self):
+        self.p = Probes(self.clock, self.root, self.store, wake=(NOW - 7200, 'Timer - CyberDat C2 wake', 8),
+                        procs=('code',))
+        r = wake.preview(self.root, CFG, self.p, self.store, NOW)
+        self.assertTrue(r['by_worker'])
+        self.assertFalse(r['will_sleep'])
+        self.assertEqual(r['blockers'][:1], ['ПК был включён до окна'])
+        self.assertIn('активны: VS Code', r['blockers'])
