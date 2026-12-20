@@ -33,6 +33,9 @@ final class CDCA_C2_Identity_Runtime {
    $candidates=array_values(array_filter($r['candidates'],static fn($x)=>$x['identity_sha256']===$row['selected_identity_sha256']));if(count($candidates)===1){$r['decision']='resolved';$r['code']='IDENTITY_CONFIRMED';$r['target']=$candidates[0];$r['owner_resolution']=['revision'=>(int)$row['revision'],'input_hash'=>$row['input_hash']];$r['proofs']=array_values(array_filter($r['proofs'],static fn($x)=>$x['candidate_sha256']===$row['selected_identity_sha256']));$r['aliases']=array_values(array_filter($r['aliases'],static fn($x)=>$x['candidate_sha256']===$row['selected_identity_sha256']));}
   }return $r;
  }
+ public static function projectKev(array $source,?array $records=null):array {
+  if(($source['source']??null)!=='kev'||count($source['cves']??[])!==1){return $source;}$fields=CDCA_C2_Identity_Policy::kevFields($source,$records??self::records($source['cves'][0]));if($fields){$source['cisa_original']=array_merge($source['cisa_original']??[],$fields);}return $source;
+ }
  public static function target(array $e,array $raw):array {
   $cves=array_values(array_unique($raw['cve_ids']??[]));CDCA_C2_Auto_Error::need(count($cves)<=1,'IDENTITY_UNCERTAIN');
   if($cves){$r=self::resolve($cves[0]);CDCA_C2_Auto_Error::need($r['decision']==='resolved',$r['code']);return ['cve'=>$cves[0],'product'=>$r['target']['product'],'vendor'=>$r['target']['vendor']];}
@@ -85,7 +88,7 @@ final class CDCA_C2_Identity_Registry {
 ) ENGINE=InnoDB $charset;"];
  }
  public function store(array $identity,string $actor='c2-auto-import'):void {
-  CDCA_C2_Auto_Error::need($identity['decision']==='resolved','IDENTITY_UNCERTAIN');$target=$identity['target'];CDCA_C2_Vendor::pid($target['vendor'].' '.$target['product']);$db=$this->s->db;$p=$this->s->p;$key=$target['identity_sha256'];$old=$db->get_row($db->prepare("SELECT * FROM {$p}identity_registry WHERE product_sha256=%s FOR UPDATE",$key),ARRAY_A);$data=array_intersect_key($identity,array_flip(['policy','decision','code','target','proofs','aliases']));
+  CDCA_C2_Auto_Error::need($identity['decision']==='resolved','IDENTITY_UNCERTAIN');$target=$identity['target'];CDCA_C2_Vendor::pid($target['vendor'].' '.$target['product']);$db=$this->s->db;$p=$this->s->p;$key=$target['identity_sha256'];$old=$db->get_row($db->prepare("SELECT * FROM {$p}identity_registry WHERE product_sha256=%s FOR UPDATE",$key),ARRAY_A);$data=array_intersect_key($identity,array_flip(['policy','decision','code','target','proofs','aliases','selection']));
   $previous=$old?json_decode($old['data'],true,64,JSON_THROW_ON_ERROR):['proofs'=>[],'aliases'=>[]];$proofs=[];$aliases=[];
   foreach(array_merge($previous['proofs'],$identity['proofs']) as $v){$signature=$v;unset($signature['retrieved_at']);$proofs[cdca_hash($signature)]??=$v;}
   foreach(array_merge($previous['aliases'],$identity['aliases']) as $v){$ak=CDCA_C2_Identity_Policy::norm($v['vendor']).'|'.CDCA_C2_Identity_Policy::norm($v['value']).'|'.$v['candidate_sha256'];$aliases[$ak]??=$v;$origins=[];foreach(array_merge($aliases[$ak]['proofs']??[$aliases[$ak]['proof']],$v['proofs']??[$v['proof']]) as $proof){$signature=$proof;unset($signature['retrieved_at']);$origins[cdca_hash($signature)]??=$proof;}$aliases[$ak]['proofs']=array_slice(array_values($origins),-64);}

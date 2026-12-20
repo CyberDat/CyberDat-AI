@@ -1,0 +1,630 @@
+{
+  "policy": "c2-retrieval/1",
+  "cases": [
+    {
+      "id": "gzip-html",
+      "input": {
+        "payload": "html",
+        "encoding": "gzip",
+        "type": "text/html"
+      },
+      "expected_code": "PASS"
+    },
+    {
+      "id": "gzip-json",
+      "input": {
+        "payload": "json",
+        "encoding": "gzip",
+        "type": "application/json"
+      },
+      "expected_code": "PASS"
+    },
+    {
+      "id": "gzip-xml",
+      "input": {
+        "payload": "xml",
+        "encoding": "gzip",
+        "type": "application/xml"
+      },
+      "expected_code": "PASS"
+    },
+    {
+      "id": "gzip-plain",
+      "input": {
+        "payload": "plain",
+        "encoding": "gzip",
+        "type": "text/plain"
+      },
+      "expected_code": "PASS"
+    },
+    {
+      "id": "single-gz-document",
+      "input": {
+        "payload": "html",
+        "encoding": "identity",
+        "gz_document": true,
+        "type": "application/gzip"
+      },
+      "expected_code": "PASS"
+    },
+    {
+      "id": "gzip-bomb-ratio",
+      "input": {
+        "payload": "bomb",
+        "encoding": "gzip",
+        "type": "text/plain"
+      },
+      "expected_code": "RESPONSE_COMPRESSION_RATIO_EXCEEDED"
+    },
+    {
+      "id": "decoded-above-five-million",
+      "input": {
+        "payload": "oversize",
+        "encoding": "gzip",
+        "type": "text/plain"
+      },
+      "expected_code": "RESPONSE_TOO_LARGE"
+    },
+    {
+      "id": "double-gzip",
+      "input": {
+        "payload": "html",
+        "wraps": 2,
+        "encoding": "gzip",
+        "type": "text/html"
+      },
+      "expected_code": "RESPONSE_ENCODING_INVALID"
+    },
+    {
+      "id": "gzip-binary",
+      "input": {
+        "payload": "binary",
+        "encoding": "gzip",
+        "type": "text/html"
+      },
+      "expected_code": "RESPONSE_NOT_TEXT"
+    },
+    {
+      "id": "gzip-invalid_utf8",
+      "input": {
+        "payload": "invalid_utf8",
+        "encoding": "gzip",
+        "type": "text/html"
+      },
+      "expected_code": "RESPONSE_NOT_TEXT"
+    },
+    {
+      "id": "gzip-zip",
+      "input": {
+        "payload": "zip",
+        "encoding": "gzip",
+        "type": "text/plain"
+      },
+      "expected_code": "RESPONSE_ARCHIVE_DENIED"
+    },
+    {
+      "id": "gzip-tar",
+      "input": {
+        "payload": "tar",
+        "encoding": "gzip",
+        "type": "text/plain"
+      },
+      "expected_code": "RESPONSE_ARCHIVE_DENIED"
+    },
+    {
+      "id": "gzip-truncated",
+      "input": {
+        "payload": "html",
+        "encoding": "gzip",
+        "type": "text/html",
+        "mutate": "truncated"
+      },
+      "expected_code": "RESPONSE_ENCODING_INVALID"
+    },
+    {
+      "id": "gzip-crc",
+      "input": {
+        "payload": "html",
+        "encoding": "gzip",
+        "type": "text/html",
+        "mutate": "crc"
+      },
+      "expected_code": "RESPONSE_ENCODING_INVALID"
+    },
+    {
+      "id": "gzip-concat",
+      "input": {
+        "payload": "html",
+        "encoding": "gzip",
+        "type": "text/html",
+        "mutate": "concat"
+      },
+      "expected_code": "RESPONSE_ENCODING_INVALID"
+    },
+    {
+      "id": "gzip-tail",
+      "input": {
+        "payload": "html",
+        "encoding": "gzip",
+        "type": "text/html",
+        "mutate": "tail"
+      },
+      "expected_code": "RESPONSE_ENCODING_INVALID"
+    },
+    {
+      "id": "encoding-br",
+      "input": {
+        "payload": "html",
+        "encoding": "br",
+        "type": "text/html"
+      },
+      "expected_code": "RESPONSE_ENCODING_UNSUPPORTED"
+    },
+    {
+      "id": "encoding-deflate",
+      "input": {
+        "payload": "html",
+        "encoding": "deflate",
+        "type": "text/html"
+      },
+      "expected_code": "RESPONSE_ENCODING_UNSUPPORTED"
+    },
+    {
+      "id": "encoding-gzip,gzip",
+      "input": {
+        "payload": "html",
+        "encoding": "gzip,gzip",
+        "type": "text/html"
+      },
+      "expected_code": "RESPONSE_ENCODING_UNSUPPORTED"
+    },
+    {
+      "id": "encoding-gzip, br",
+      "input": {
+        "payload": "html",
+        "encoding": "gzip, br",
+        "type": "text/html"
+      },
+      "expected_code": "RESPONSE_ENCODING_UNSUPPORTED"
+    },
+    {
+      "id": "misdeclared-binary-mime",
+      "input": {
+        "payload": "html",
+        "encoding": "gzip",
+        "type": "image/png"
+      },
+      "expected_code": "RESPONSE_NOT_TEXT"
+    },
+    {
+      "id": "deadline-expired",
+      "input": {
+        "payload": "html",
+        "encoding": "gzip",
+        "type": "text/html",
+        "expired": true
+      },
+      "expected_code": "RESPONSE_DECODE_TIMEOUT"
+    },
+    {
+      "id": "wire-limit-preserved",
+      "input": {
+        "payload": "wire_oversize",
+        "wraps": 0,
+        "encoding": "identity",
+        "type": "text/plain"
+      },
+      "expected_code": "RESPONSE_TOO_LARGE"
+    },
+    {
+      "id": "utf8-boundary",
+      "input": {
+        "payload": "utf8_boundary",
+        "wraps": 0,
+        "encoding": "identity",
+        "type": "text/plain"
+      },
+      "expected_code": "PASS"
+    },
+    {
+      "id": "fake-gz-document",
+      "input": {
+        "payload": "html",
+        "wraps": 0,
+        "encoding": "identity",
+        "gz_document": true,
+        "type": "application/gzip"
+      },
+      "expected_code": "RESPONSE_ENCODING_INVALID"
+    },
+    {
+      "id": "official-core-redirect",
+      "input": {
+        "action": "redirect",
+        "original": "https://www.drupal.org/sa-core-2026-9000",
+        "from": "https://www.drupal.org/sa-core-2026-9000",
+        "to": "https://classic.drupal.org/sa-core-2026-9000"
+      },
+      "expected_code": "PASS"
+    },
+    {
+      "id": "redirect-denied-26",
+      "input": {
+        "action": "redirect",
+        "original": "https://evil.example/sa-core-2026-9000",
+        "from": "https://www.drupal.org/sa-core-2026-9000",
+        "to": "https://classic.drupal.org/sa-core-2026-9000"
+      },
+      "expected_code": "REDIRECT_SCOPE_DENIED"
+    },
+    {
+      "id": "redirect-denied-27",
+      "input": {
+        "action": "redirect",
+        "original": "https://www.drupal.org/sa-core-2026-9000",
+        "from": "https://drupal.org/sa-core-2026-9000",
+        "to": "https://classic.drupal.org/sa-core-2026-9000"
+      },
+      "expected_code": "REDIRECT_SCOPE_DENIED"
+    },
+    {
+      "id": "redirect-denied-28",
+      "input": {
+        "action": "redirect",
+        "original": "https://www.drupal.org/sa-core-2026-9000",
+        "from": "https://www.drupal.org/sa-core-2026-9000",
+        "to": "https://evil.example/sa-core-2026-9000"
+      },
+      "expected_code": "REDIRECT_SCOPE_DENIED"
+    },
+    {
+      "id": "redirect-denied-29",
+      "input": {
+        "action": "redirect",
+        "original": "https://www.drupal.org/sa-core-2026-9000",
+        "from": "https://www.drupal.org/sa-core-2026-9000",
+        "to": "http://classic.drupal.org/sa-core-2026-9000"
+      },
+      "expected_code": "REDIRECT_SCOPE_DENIED"
+    },
+    {
+      "id": "redirect-denied-30",
+      "input": {
+        "action": "redirect",
+        "original": "https://www.drupal.org/sa-core-2026-9000",
+        "from": "https://www.drupal.org/sa-core-2026-9000",
+        "to": "https://classic.drupal.org/sa-core-2026-9000?x=1"
+      },
+      "expected_code": "REDIRECT_SCOPE_DENIED"
+    },
+    {
+      "id": "redirect-denied-31",
+      "input": {
+        "action": "redirect",
+        "original": "https://www.drupal.org/sa-core-2026-9000",
+        "from": "https://www.drupal.org/sa-core-2026-9000",
+        "to": "https://classic.drupal.org/sa-core-2026-9000#x"
+      },
+      "expected_code": "REDIRECT_SCOPE_DENIED"
+    },
+    {
+      "id": "redirect-denied-32",
+      "input": {
+        "action": "redirect",
+        "original": "https://www.drupal.org/sa-core-2026-9000",
+        "from": "https://www.drupal.org/sa-core-2026-9000",
+        "to": "https://classic.drupal.org/sa-core-2026-9001"
+      },
+      "expected_code": "REDIRECT_SCOPE_DENIED"
+    },
+    {
+      "id": "redirect-denied-33",
+      "input": {
+        "action": "redirect",
+        "original": "https://www.drupal.org/sa-core-2026-9000",
+        "from": "https://www.drupal.org/sa-core-2026-9000",
+        "to": "https://classic.drupal.org.evil.example/sa-core-2026-9000"
+      },
+      "expected_code": "REDIRECT_SCOPE_DENIED"
+    },
+    {
+      "id": "redirect-denied-34",
+      "input": {
+        "action": "redirect",
+        "original": "https://www.drupal.org/sa-core-2026-9000",
+        "from": "https://www.drupal.org/sa-core-2026-9000",
+        "to": "https://classic.drupal.org/user/login"
+      },
+      "expected_code": "REDIRECT_SCOPE_DENIED"
+    },
+    {
+      "id": "redirect-denied-35",
+      "input": {
+        "action": "redirect",
+        "original": "https://www.drupal.org/sa-core-2026-9000",
+        "from": "https://www.drupal.org/sa-core-2026-9000",
+        "to": "https://classic.drupal.org:444/sa-core-2026-9000"
+      },
+      "expected_code": "REDIRECT_SCOPE_DENIED"
+    },
+    {
+      "id": "official-contrib-redirect",
+      "input": {
+        "action": "redirect",
+        "original": "https://drupal.org/sa-contrib-2026-9000",
+        "from": "https://drupal.org/sa-contrib-2026-9000",
+        "to": "https://classic.drupal.org/sa-contrib-2026-9000"
+      },
+      "expected_code": "PASS"
+    },
+    {
+      "id": "complete-provenance",
+      "input": {
+        "action": "provenance",
+        "value": {
+          "policy": "c2-retrieval/1",
+          "original_url": "https://www.drupal.org/sa-core-2026-9000",
+          "final_url": "https://classic.drupal.org/sa-core-2026-9000",
+          "redirects": [
+            {
+              "from": "https://www.drupal.org/sa-core-2026-9000",
+              "to": "https://classic.drupal.org/sa-core-2026-9000",
+              "status": 302
+            }
+          ],
+          "wire_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "decoded_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "wire_bytes": 500,
+          "decoded_bytes": 500,
+          "content_encoding": "identity",
+          "media_type": "text/html"
+        }
+      },
+      "expected_code": "PASS"
+    },
+    {
+      "id": "provenance-redirects",
+      "input": {
+        "action": "provenance",
+        "value": {
+          "policy": "c2-retrieval/1",
+          "original_url": "https://www.drupal.org/sa-core-2026-9000",
+          "final_url": "https://classic.drupal.org/sa-core-2026-9000",
+          "redirects": [],
+          "wire_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "decoded_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "wire_bytes": 500,
+          "decoded_bytes": 500,
+          "content_encoding": "identity",
+          "media_type": "text/html"
+        }
+      },
+      "expected_code": "SOURCE_ORIGIN_INVALID"
+    },
+    {
+      "id": "provenance-original_url",
+      "input": {
+        "action": "provenance",
+        "value": {
+          "policy": "c2-retrieval/1",
+          "original_url": "https://classic.drupal.org/sa-core-2026-9000",
+          "final_url": "https://classic.drupal.org/sa-core-2026-9000",
+          "redirects": [
+            {
+              "from": "https://www.drupal.org/sa-core-2026-9000",
+              "to": "https://classic.drupal.org/sa-core-2026-9000",
+              "status": 302
+            }
+          ],
+          "wire_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "decoded_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "wire_bytes": 500,
+          "decoded_bytes": 500,
+          "content_encoding": "identity",
+          "media_type": "text/html"
+        }
+      },
+      "expected_code": "SOURCE_ORIGIN_INVALID"
+    },
+    {
+      "id": "provenance-final_url",
+      "input": {
+        "action": "provenance",
+        "value": {
+          "policy": "c2-retrieval/1",
+          "original_url": "https://www.drupal.org/sa-core-2026-9000",
+          "final_url": "https://evil.example/sa-core-2026-9000",
+          "redirects": [
+            {
+              "from": "https://www.drupal.org/sa-core-2026-9000",
+              "to": "https://classic.drupal.org/sa-core-2026-9000",
+              "status": 302
+            }
+          ],
+          "wire_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "decoded_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "wire_bytes": 500,
+          "decoded_bytes": 500,
+          "content_encoding": "identity",
+          "media_type": "text/html"
+        }
+      },
+      "expected_code": "SOURCE_ORIGIN_INVALID"
+    },
+    {
+      "id": "provenance-wire_bytes",
+      "input": {
+        "action": "provenance",
+        "value": {
+          "policy": "c2-retrieval/1",
+          "original_url": "https://www.drupal.org/sa-core-2026-9000",
+          "final_url": "https://classic.drupal.org/sa-core-2026-9000",
+          "redirects": [
+            {
+              "from": "https://www.drupal.org/sa-core-2026-9000",
+              "to": "https://classic.drupal.org/sa-core-2026-9000",
+              "status": 302
+            }
+          ],
+          "wire_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "decoded_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "wire_bytes": 2097153,
+          "decoded_bytes": 500,
+          "content_encoding": "identity",
+          "media_type": "text/html"
+        }
+      },
+      "expected_code": "SOURCE_ORIGIN_INVALID"
+    },
+    {
+      "id": "provenance-decoded_bytes",
+      "input": {
+        "action": "provenance",
+        "value": {
+          "policy": "c2-retrieval/1",
+          "original_url": "https://www.drupal.org/sa-core-2026-9000",
+          "final_url": "https://classic.drupal.org/sa-core-2026-9000",
+          "redirects": [
+            {
+              "from": "https://www.drupal.org/sa-core-2026-9000",
+              "to": "https://classic.drupal.org/sa-core-2026-9000",
+              "status": 302
+            }
+          ],
+          "wire_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "decoded_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "wire_bytes": 500,
+          "decoded_bytes": 5000001,
+          "content_encoding": "identity",
+          "media_type": "text/html"
+        }
+      },
+      "expected_code": "SOURCE_ORIGIN_INVALID"
+    },
+    {
+      "id": "provenance-decoded_sha256",
+      "input": {
+        "action": "provenance",
+        "value": {
+          "policy": "c2-retrieval/1",
+          "original_url": "https://www.drupal.org/sa-core-2026-9000",
+          "final_url": "https://classic.drupal.org/sa-core-2026-9000",
+          "redirects": [
+            {
+              "from": "https://www.drupal.org/sa-core-2026-9000",
+              "to": "https://classic.drupal.org/sa-core-2026-9000",
+              "status": 302
+            }
+          ],
+          "wire_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "decoded_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "wire_bytes": 500,
+          "decoded_bytes": 500,
+          "content_encoding": "identity",
+          "media_type": "text/html"
+        }
+      },
+      "expected_code": "SOURCE_ORIGIN_INVALID"
+    },
+    {
+      "id": "provenance-media_type",
+      "input": {
+        "action": "provenance",
+        "value": {
+          "policy": "c2-retrieval/1",
+          "original_url": "https://www.drupal.org/sa-core-2026-9000",
+          "final_url": "https://classic.drupal.org/sa-core-2026-9000",
+          "redirects": [
+            {
+              "from": "https://www.drupal.org/sa-core-2026-9000",
+              "to": "https://classic.drupal.org/sa-core-2026-9000",
+              "status": 302
+            }
+          ],
+          "wire_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "decoded_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "wire_bytes": 500,
+          "decoded_bytes": 500,
+          "content_encoding": "identity",
+          "media_type": "image/png"
+        }
+      },
+      "expected_code": "SOURCE_ORIGIN_INVALID"
+    },
+    {
+      "id": "provenance-content_encoding",
+      "input": {
+        "action": "provenance",
+        "value": {
+          "policy": "c2-retrieval/1",
+          "original_url": "https://www.drupal.org/sa-core-2026-9000",
+          "final_url": "https://classic.drupal.org/sa-core-2026-9000",
+          "redirects": [
+            {
+              "from": "https://www.drupal.org/sa-core-2026-9000",
+              "to": "https://classic.drupal.org/sa-core-2026-9000",
+              "status": 302
+            }
+          ],
+          "wire_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "decoded_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "wire_bytes": 500,
+          "decoded_bytes": 500,
+          "content_encoding": "br",
+          "media_type": "text/html"
+        }
+      },
+      "expected_code": "SOURCE_ORIGIN_INVALID"
+    },
+    {
+      "id": "ratio-exact-100",
+      "input": {
+        "action": "provenance",
+        "value": {
+          "policy": "c2-retrieval/1",
+          "original_url": "https://www.drupal.org/sa-core-2026-9000",
+          "final_url": "https://classic.drupal.org/sa-core-2026-9000",
+          "redirects": [
+            {
+              "from": "https://www.drupal.org/sa-core-2026-9000",
+              "to": "https://classic.drupal.org/sa-core-2026-9000",
+              "status": 302
+            }
+          ],
+          "wire_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "decoded_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "wire_bytes": 100,
+          "decoded_bytes": 10000,
+          "content_encoding": "gzip",
+          "media_type": "text/html"
+        }
+      },
+      "expected_code": "PASS"
+    },
+    {
+      "id": "ratio-above-100",
+      "input": {
+        "action": "provenance",
+        "value": {
+          "policy": "c2-retrieval/1",
+          "original_url": "https://www.drupal.org/sa-core-2026-9000",
+          "final_url": "https://classic.drupal.org/sa-core-2026-9000",
+          "redirects": [
+            {
+              "from": "https://www.drupal.org/sa-core-2026-9000",
+              "to": "https://classic.drupal.org/sa-core-2026-9000",
+              "status": 302
+            }
+          ],
+          "wire_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "decoded_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "wire_bytes": 100,
+          "decoded_bytes": 10001,
+          "content_encoding": "gzip",
+          "media_type": "text/html"
+        }
+      },
+      "expected_code": "SOURCE_ORIGIN_INVALID"
+    }
+  ]
+}

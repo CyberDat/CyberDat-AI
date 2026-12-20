@@ -1,5 +1,5 @@
 {
-  "contract_commit": "ee1c638b5359e849a3012dd76964146e6da46844",
+  "contract_commit": "98c2b28b824a1a3acdbcc6fa0d28bff069a22101",
   "protocol": "2.3",
   "facts_policy": "c2-facts/7",
   "context_revision": "c2-context/2",
@@ -131,7 +131,7 @@
     },
     {
       "path": "runtime-policy.json",
-      "sha256": "b731fbaed785f46631f26ebf40908b392e2926af765715163613fd78c74888cb"
+      "sha256": "c9168fec9a3b32c154ebeeade1e188193eb3c627a76fd243035ebf8f1166cda1"
     },
     {
       "path": "snapshot.schema.json",

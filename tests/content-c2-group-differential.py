@@ -8,7 +8,7 @@ base=json.loads((D/'example.group.json').read_text());cases=[]
 def add(label,x):cases.append((label,x))
 add('full-public-story',base)
 for section in ['what_happened','how_attack_works','what_to_do','unknowns']:
- for text in [' already secured. This is an exploit.',' This is being exploited in the wild.',' CVE-2026-99999',' 1.5',' UnknownCorp']:
+ for text in [' already secured. This is an exploit.',' This is being exploited in the wild.',' CVE-2026-99999',' 1.5',' 9.4.0.033',' 1.2.0.010',' UnknownCorp']:
   x=copy.deepcopy(base);x['result']['document'][section][0]['text']+=text;add(section+text,x)
 for field in list(base['input']['evidence_snapshot']['bulletin_group']):
  for mode in ['missing','null']:
@@ -22,6 +22,12 @@ for field,value in [('role','researcher'),('content_truncated',True),('content_t
  x=copy.deepcopy(base);x['input']['evidence_snapshot']['sources'][1][field]=value;add('vendor/'+field+'/'+str(value),x)
 for text in ['Foreign Product CVE-2026-12345 and CVE-2026-12346','Xen Orchestra CVE-2026-99999','Xen Orchestra cve-2026-12345 and cve-2026-12346','Xen Orchestra covers CVE-2026-12345 and CVE-2026-12346.']:
  x=copy.deepcopy(base);x['input']['evidence_snapshot']['sources'][1]['fragments'][-1]['text']=text;add('pair-text/'+text,x)
+x=copy.deepcopy(base);src=x['input']['evidence_snapshot']['sources'][1];u=src['url'];sha=src['content_sha256'];prov={'policy':'c2-retrieval/1','original_url':u,'final_url':u,'redirects':[],'wire_sha256':sha,'decoded_sha256':sha,'wire_bytes':500,'decoded_bytes':500,'content_encoding':'identity','media_type':'text/html'};src['transport_provenance']=prov;add('transport/valid',x)
+for key,value in [('policy','unknown'),('original_url','https://classic.drupal.org/sa-core-2026-9000'),('final_url','https://evil.example/'),('wire_sha256','0'*64),('decoded_sha256','0'*64),('decoded_bytes',501),('media_type','image/png'),('content_encoding','br'),('redirects',[{'from':u,'to':'https://evil.example/','status':302}])]:
+ y=copy.deepcopy(x);y['input']['evidence_snapshot']['sources'][1]['transport_provenance'][key]=value;add('transport/'+key,y)
+for key in list(prov):
+ for mode in ['null','missing']:
+  y=copy.deepcopy(x);p=y['input']['evidence_snapshot']['sources'][1]['transport_provenance'];p.pop(key) if mode=='missing' else p.update({key:None});add('transport/'+key+'/'+mode,y)
 errors=[];results=[]
 for label,x in cases:
  if not validators['snapshot.schema.json'].is_valid(x['input']['evidence_snapshot']) or not validators['brief.schema.json'].is_valid(x['input']['brief']):verdict='INVALID_SCHEMA'

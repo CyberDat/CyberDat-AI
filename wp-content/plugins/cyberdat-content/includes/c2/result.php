@@ -5,6 +5,9 @@ defined('ABSPATH') || exit;
 /** No unvalidated document is returned to the persistence layer. */
 final class CDCA_C2_Result {
     public static function validate(stdClass $r,stdClass $input,string $inputHash,CDCA_C2_Schema $schema,CDCA_C2_Facts $facts,int $now,array $secrets=[]): stdClass {
+        $run=static fn()=>self::validateScoped($r,$input,$inputHash,$schema,$facts,$now,$secrets);return $schema->protocol()==='2.5'?CDCA_C2_Facts::groupScope($run):$run();
+    }
+    private static function validateScoped(stdClass $r,stdClass $input,string $inputHash,CDCA_C2_Schema $schema,CDCA_C2_Facts $facts,int $now,array $secrets=[]):stdClass {
         $schema->validate('result.schema.json',$r);
         CDCA_C2_Error::need(hash_equals($inputHash,$r->input_sha256)&&hash_equals($input->evidence_sha256,$r->evidence_sha256)&&hash_equals(CDCA_C2_JSON::hash($input->evidence_snapshot),$input->evidence_sha256),'INPUT_CHANGED');
         CDCA_C2_Error::need($input->brief->gate->generation_allowed===true&&$input->brief->gate->scope_approved===true,'EVIDENCE_INSUFFICIENT');

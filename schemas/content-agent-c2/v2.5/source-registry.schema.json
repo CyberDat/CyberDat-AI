@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "properties": {
     "policy": {
-      "const": "c2-source-domains/3"
+      "const": "c2-source-domains/4"
     },
     "approved_on": {
       "type": "string",

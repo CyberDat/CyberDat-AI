@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-defined('ABSPATH') || exit;
+defined('ABSPATH') || exit;require_once __DIR__.'/identity-policy.php';
 class CDCA_C2_Auto_Error extends RuntimeException {
  public static function need(bool $ok,string $code): void {if(!$ok){throw new self($code);}}
 }
@@ -53,7 +53,7 @@ final class CDCA_C2_Auto_Policy {
   return ['date'=>$d->format('Y-m-d'),'start'=>$d->getTimestamp(),'end'=>$d->modify('+1 day')->getTimestamp()];
  }
  public static function product(string $vendor,string $product): string {
-  $value=Normalizer::normalize($product,Normalizer::FORM_C);$value=mb_convert_case(trim($value),MB_CASE_FOLD,'UTF-8');
+  $value=Normalizer::normalize(CDCA_C2_Identity_Policy::displayProduct($product),Normalizer::FORM_C);$value=mb_convert_case(trim($value),MB_CASE_FOLD,'UTF-8');
   $vp=Normalizer::normalize($vendor,Normalizer::FORM_C);$vp=mb_convert_case(trim($vp),MB_CASE_FOLD,'UTF-8');
   $aliases=CDCA_C2_Story::data('derivation-policy')['product_aliases'];foreach($aliases as $a){if(mb_strtolower($a['vendor'])===$vp&&mb_strtolower($a['input'])===$value){$value=mb_strtolower($a['canonical']);}}
   return $value;

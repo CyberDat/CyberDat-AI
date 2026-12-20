@@ -73,7 +73,7 @@
         "vendor_id": "vates"
       }
     },
-    "evidence_sha256": "2e1ef13a2e8398b5daba94a1f13c8b0fbe08321976d063f4ba84ca312b1dc532",
+    "evidence_sha256": "f37e24abefc3b32822a45e5a88cdecc880ba4d359edbacc9ebe67a24a1c1e77a",
     "evidence_snapshot": {
       "admission": {
         "decision": "article",
@@ -614,7 +614,7 @@
           "name_type": "product"
         }
       ],
-      "facts_policy": "c2-facts/13",
+      "facts_policy": "c2-facts/14",
       "reference_links": [],
       "schema": "cyberdat-content-evidence/2.5",
       "scope": {
@@ -729,7 +729,7 @@
               "finding_count": 0,
               "rules_revision": "2026-11-14.1"
             },
-            "domain_policy_revision": "c2-source-domains/3",
+            "domain_policy_revision": "c2-source-domains/4",
             "extractor_revision": "c2-vendor-text/1",
             "final_url": "https://example.invalid/s2",
             "response_sha256": "466ef296d1f458fdabde38034bdea3ff6bd2a093729d6881e834ec5421fddead",
@@ -1043,7 +1043,7 @@
               "S3",
               "S5"
             ],
-            "sources_sha256": "183d12a562da4627f5dddacbfb5368fc3457ad651ba717a028f0a696bc3afadf",
+            "sources_sha256": "c9f25a1469656beedf1cb4fa2595bb48237c14824ebe1e0faf49c36a90e7ab70",
             "topic": "affected deployment count"
           },
           {
@@ -1055,7 +1055,7 @@
               "S3",
               "S5"
             ],
-            "sources_sha256": "183d12a562da4627f5dddacbfb5368fc3457ad651ba717a028f0a696bc3afadf",
+            "sources_sha256": "c9f25a1469656beedf1cb4fa2595bb48237c14824ebe1e0faf49c36a90e7ab70",
             "topic": "attacker identity"
           },
           {
@@ -1067,7 +1067,7 @@
               "S3",
               "S5"
             ],
-            "sources_sha256": "183d12a562da4627f5dddacbfb5368fc3457ad651ba717a028f0a696bc3afadf",
+            "sources_sha256": "c9f25a1469656beedf1cb4fa2595bb48237c14824ebe1e0faf49c36a90e7ab70",
             "topic": "attack vector"
           },
           {
@@ -1079,7 +1079,7 @@
               "S3",
               "S5"
             ],
-            "sources_sha256": "183d12a562da4627f5dddacbfb5368fc3457ad651ba717a028f0a696bc3afadf",
+            "sources_sha256": "c9f25a1469656beedf1cb4fa2595bb48237c14824ebe1e0faf49c36a90e7ab70",
             "topic": "CVSS score"
           }
         ],
@@ -1285,8 +1285,8 @@
         "CVE-2026-12346"
       ]
     },
-    "evidence_sha256": "2e1ef13a2e8398b5daba94a1f13c8b0fbe08321976d063f4ba84ca312b1dc532",
-    "input_sha256": "8c156a2c97ddc9ef56be0b1699114b040da6115d72f9a3ccc788185c2994dfc0",
+    "evidence_sha256": "f37e24abefc3b32822a45e5a88cdecc880ba4d359edbacc9ebe67a24a1c1e77a",
+    "input_sha256": "9d4935964f394c2aecb59a96f702983193339440fad1293c3591e03326d1417f",
     "local_checks": {
       "article_structure_valid": true,
       "citations_valid": true,
@@ -1295,7 +1295,7 @@
       "facts_valid": true,
       "input_hash_match": true,
       "no_active_content": true,
-      "policy": "c2-facts/13",
+      "policy": "c2-facts/14",
       "schema_valid": true,
       "style_policy": "c2-style/2",
       "style_valid": true,

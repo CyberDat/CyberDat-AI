@@ -1,6 +1,6 @@
 {
-  "policy": "c2-source-domains/3",
-  "approved_on": "2026-12-19",
+  "policy": "c2-source-domains/4",
+  "approved_on": "2026-12-20",
   "entries": [
     {
       "id": "msrc",
@@ -29,7 +29,8 @@
       "role": "vendor_advisory",
       "hosts": [
         "drupal.org",
-        "www.drupal.org"
+        "www.drupal.org",
+        "classic.drupal.org"
       ],
       "path_prefixes": [
         "/sa-core-",
@@ -40,8 +41,8 @@
         "html",
         "text"
       ],
-      "reviewed_by": "owner policy 2026-12-12",
-      "redirect_policy": "same_exact_host_only"
+      "reviewed_by": "owner restricted redirect decision 2026-12-20",
+      "redirect_policy": "same_exact_host_or_verified_drupal_security_redirect"
     },
     {
       "id": "vates",

@@ -26,7 +26,7 @@ final class CDCA_C2_Story_Input {
     $value=strtoupper($src->vendor_bulletin->advisory_id??'');
     $url=$src->vendor_bulletin->final_url??'';
     $host=strtolower(parse_url($url,PHP_URL_HOST)?:'');
-    $hosts=['drupal'=>['www.drupal.org','drupal.org'],'vates'=>['docs.vates.tech']];
+    $hosts=['drupal'=>['www.drupal.org','drupal.org','classic.drupal.org'],'vates'=>['docs.vates.tech']];
     if(!in_array($host,$hosts[$s->topic->vendor_id],true)||!str_starts_with($url,'https://')||strtoupper(basename(parse_url($url,PHP_URL_PATH)?:''))!==$value||!preg_match('~^(?:'.$pattern.')$~uD',$value)||$value==='USER 1'){continue;}
     if($s->scope->target->cve===null||!array_filter($src->fragments,static fn($f)=>preg_match('~(?<![\w-])'.preg_quote($s->scope->target->cve,'~').'(?![\w-])~i',$f->text))){continue;}
     $out[$value]??=(object)['id'=>'F'.($base+count($out)+1),'kind'=>'name','name_type'=>'identifier','canonical'=>CDCA_C2_Facts::canonical('name',$value),'aliases'=>[$value],'locations'=>[]];
@@ -118,7 +118,7 @@ final class CDCA_C2_Story_Input {
   CDCA_C2_Error::need($input->brief->allowed_format==='news_story'&&$input->brief->document_revision==='5'&&$s->facts_policy==='c2-facts/12','UNSUPPORTED_PROTOCOL');
  }
  public static function build(array $job,array $legacy,CDCA_C2_Config $config,CDCA_C2_Schema $schema,CDCA_C2_Facts $facts,string $id,int $now,array $annotations): stdClass {
-  $input=CDCA_C2_Input::build($job,$legacy,$config,new CDCA_C2_Schema(),$facts,$id,$now,$annotations);
+  $input=CDCA_C2_Input::build($job,$legacy,$config,CDCA_C2_Schema::projection(isset($legacy['c2_group'])?'2.5':'2.4'),$facts,$id,$now,$annotations);
   $s=$input->evidence_snapshot;$plan=$legacy['c2_plan31']??null;CDCA_C2_Error::need(is_array($plan),'FORMAT_GATE');if(!isset($legacy['c2_group'])){$old=json_decode(file_get_contents(dirname(__DIR__,2).'/resources/c2/story/source-domains.json'),true,64,JSON_THROW_ON_ERROR);$ids=array_merge(array_column($old['entries'],'id'),array_keys($old['offline_roles']));foreach($plan['origins']??[] as $origin){CDCA_C2_Error::need(in_array($origin['registry_entry'],$ids,true),'UNSUPPORTED_PROTOCOL');}}
   foreach(['topic','admission','article_support'] as $k){CDCA_C2_Error::need(isset($plan[$k]),'FORMAT_GATE');$s->{$k}=CDCA_C2_JSON::object($plan[$k]);}
   foreach($s->sources as $index=>$source){$origin=$plan['origins'][$source->id]??null;CDCA_C2_Error::need(is_array($origin),'SOURCE_ORIGIN_INVALID');$source->origin=CDCA_C2_JSON::object($origin);$source->retrieval_provenance=null;$legacySource=$legacy['evidence']['sources'][$index];$entryId=$legacySource['story_registry_entry']??null;

@@ -87,7 +87,13 @@ final class CDCA_C2_Scope {
                 foreach($oldFragments as $f){if(($f['evidence_type']??'')!=='cve_metadata'){continue;}
                     $data=json_decode($f['text'],true);if(!is_array($data)||!array_intersect($allowed,$data['cves']??[])){continue;}
                     if(array_diff($data['cves'],$allowed)){$data=['cves'=>array_values(array_intersect($allowed,$data['cves']))];$audit['excluded'][]=['reason'=>'UNKEYED_METRIC','source_id'=>$oldSid];}
-                    $sourceFragments[]=['source_id'=>$newSid,'text'=>json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE),'evidence_type'=>'cve_metadata','locator'=>$f['locator'],'verification_status'=>'source_reported'];
+                    if(($plan['assessment_mode']??'manual')==='automatic'){
+                        require_once __DIR__.'/metadata-policy.php';$projection=CDCA_C2_Metadata_Policy::project(['metadata'=>$data,'allowed_cves'=>$allowed,'source_is_nvd'=>($source['source']??'')==='nvd']);
+                        $audit['metadata_projections'][]=['source_id'=>$oldSid,'locator'=>$f['locator'],'original_sha256'=>hash('sha256',$f['text']),'policy'=>$projection['policy'],'selected'=>$projection['fragments'],'omissions'=>$projection['omissions']];
+                        foreach($projection['fragments'] as $typed){$sourceFragments[]=['source_id'=>$newSid,'text'=>$typed['text'],'evidence_type'=>'cve_metadata','locator'=>$f['locator'].'#json='.$typed['pointer'].';projection='.$projection['policy'],'verification_status'=>'source_reported'];}
+                    }else{
+                        $sourceFragments[]=['source_id'=>$newSid,'text'=>json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE),'evidence_type'=>'cve_metadata','locator'=>$f['locator'],'verification_status'=>'source_reported'];
+                    }
                 }
             }
             if(!$sourceFragments){continue;}self::need(count($sourceFragments)<=30);

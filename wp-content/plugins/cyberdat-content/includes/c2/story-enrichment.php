@@ -11,7 +11,7 @@ final class CDCA_C2_Story_Enrichment {
    foreach(array_values(array_unique($urls)) as $url){
     if(count($sources)>=3){$errors[]=['reason'=>'SOURCE_TRUNCATED'];break;}
     try{$entry=CDCA_C2_Story_HTTP::entry($url);$r=$http->fetch($url);if(isset($r['error'])){$errors[]=['host'=>parse_url($url,PHP_URL_HOST),'reason'=>$r['error'],'retry_after'=>$r['retry_after']??0];continue;}
-     $source=CDCA_C2_Enrichment::bulletin($r,$target,basename(parse_url($url,PHP_URL_PATH)));$source['story_registry_entry']=$entry['id'];$source['story_role']=$entry['role'];$source['story_retrieval']=$source['vendor_bulletin'];$source['story_retrieval']['domain_policy_revision']='c2-source-domains/2';unset($source['story_retrieval']['advisory_id'],$source['story_retrieval']['retrieved_at']);
+     $extractionTarget=$target;if(isset($legacy['c2_group'])){$extractionTarget['covered_cves']=$legacy['c2_group']['cves'];}$source=CDCA_C2_Enrichment::bulletin($r,$extractionTarget,basename(parse_url($url,PHP_URL_PATH)));$source['story_registry_entry']=$entry['id'];$source['story_role']=$entry['role'];$source['story_retrieval']=$source['vendor_bulletin'];$source['story_retrieval']['domain_policy_revision']='c2-source-domains/2';unset($source['story_retrieval']['advisory_id'],$source['story_retrieval']['retrieved_at']);
      if($entry['role']!=='vendor_advisory'){unset($source['vendor_bulletin']);}$sources[]=$source;
     }catch(Throwable $e){if($e instanceof CDCA_C2_PID_Infrastructure||$e instanceof CDCA_C2_Source_Infrastructure){throw $e;}$errors[]=array_merge(['host'=>parse_url($url,PHP_URL_HOST)],CDCA_C2_Enrichment::error($e));}
    }

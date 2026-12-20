@@ -1,5 +1,5 @@
 {
-  "policy": "c2-product-identity/1",
+  "policy": "c2-product-identity/2",
   "cases": [
     {
       "id": "kev-target-independent-of-primary-feed",
@@ -23,7 +23,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -110,7 +110,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -216,7 +216,7 @@
         "primary_source": "kev"
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -280,7 +280,7 @@
         "primary_source": "nvd"
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -344,7 +344,7 @@
         "primary_source": "news"
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -408,7 +408,7 @@
         "primary_source": "untrusted"
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -471,7 +471,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -534,7 +534,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -597,7 +597,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -628,7 +628,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -659,7 +659,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -690,7 +690,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -721,7 +721,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -752,7 +752,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -783,7 +783,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -814,7 +814,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -845,7 +845,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -876,7 +876,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -907,7 +907,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -938,7 +938,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -969,7 +969,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -1000,7 +1000,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -1031,7 +1031,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -1062,7 +1062,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -1093,7 +1093,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -1124,7 +1124,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1187,7 +1187,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1250,7 +1250,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1313,7 +1313,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1376,7 +1376,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1440,7 +1440,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "MULTIPLE_PRODUCTS",
         "target": null,
@@ -1548,7 +1548,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "PRODUCT_IDENTITY_CONFLICT",
         "target": null,
@@ -1679,7 +1679,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "SOURCE_REJECTED",
         "target": null,
@@ -1748,7 +1748,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1822,7 +1822,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1918,7 +1918,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -1960,7 +1960,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2002,7 +2002,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2044,7 +2044,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2086,7 +2086,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2132,7 +2132,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2232,7 +2232,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2332,7 +2332,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2375,7 +2375,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2418,7 +2418,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2461,7 +2461,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2504,7 +2504,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2532,7 +2532,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -2562,7 +2562,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2592,7 +2592,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2620,7 +2620,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2652,7 +2652,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2688,7 +2688,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2719,7 +2719,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2782,7 +2782,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2845,7 +2845,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2908,7 +2908,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2971,7 +2971,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3034,19 +3034,19 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
-          "identity_sha256": "47b0c8cbd7b145b891c69384e48ca872256b63e89640e283275fed018bcf9760",
+          "identity_sha256": "cf3d1a59e9c9785e4166ad3cae701c54a7565655b2badd0c53411eb2501643d8",
           "vendor": "Barracuda Networks",
-          "product": "Email Security Gateway (ESG)"
+          "product": "Email Security Gateway"
         },
         "candidates": [
           {
-            "identity_sha256": "47b0c8cbd7b145b891c69384e48ca872256b63e89640e283275fed018bcf9760",
+            "identity_sha256": "cf3d1a59e9c9785e4166ad3cae701c54a7565655b2badd0c53411eb2501643d8",
             "vendor": "Barracuda Networks",
-            "product": "Email Security Gateway (ESG)"
+            "product": "Email Security Gateway"
           }
         ],
         "proofs": [
@@ -3055,20 +3055,33 @@
             "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "authority": "cisa_kev",
             "locator": "/payload/cisa_original/products/0",
-            "candidate_sha256": "47b0c8cbd7b145b891c69384e48ca872256b63e89640e283275fed018bcf9760"
+            "candidate_sha256": "cf3d1a59e9c9785e4166ad3cae701c54a7565655b2badd0c53411eb2501643d8"
           }
         ],
         "aliases": [
           {
-            "value": "Email Security Gateway (ESG)",
+            "value": "Email Security Gateway",
             "vendor": "Barracuda Networks",
-            "candidate_sha256": "47b0c8cbd7b145b891c69384e48ca872256b63e89640e283275fed018bcf9760",
+            "candidate_sha256": "cf3d1a59e9c9785e4166ad3cae701c54a7565655b2badd0c53411eb2501643d8",
             "proof": {
               "record_id": 1,
               "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
               "authority": "cisa_kev",
               "locator": "/payload/cisa_original/products/0",
-              "candidate_sha256": "47b0c8cbd7b145b891c69384e48ca872256b63e89640e283275fed018bcf9760"
+              "candidate_sha256": "cf3d1a59e9c9785e4166ad3cae701c54a7565655b2badd0c53411eb2501643d8"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "Email Security Gateway (ESG)",
+            "vendor": "Barracuda Networks",
+            "candidate_sha256": "cf3d1a59e9c9785e4166ad3cae701c54a7565655b2badd0c53411eb2501643d8",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "cf3d1a59e9c9785e4166ad3cae701c54a7565655b2badd0c53411eb2501643d8"
             },
             "approval": "automatic_authoritative"
           }
@@ -3097,7 +3110,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3160,7 +3173,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3223,7 +3236,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3286,7 +3299,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3358,7 +3371,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3430,7 +3443,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -6708,7 +6721,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -6745,7 +6758,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/1",
+        "policy": "c2-product-identity/2",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -7686,6 +7699,2938 @@
           "CVE-2026-10006",
           "CVE-2026-10007",
           "CVE-2026-10008"
+        ]
+      }
+    },
+    {
+      "id": "metadata-cvss-is-score-not-vector-revision",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": 9.8,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          },
+          {
+            "text": "CVSS 9.8",
+            "pointer": "/cvss/score",
+            "kind": "number"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-score-0",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": 0,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          },
+          {
+            "text": "CVSS 0",
+            "pointer": "/cvss/score",
+            "kind": "number"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-score-0_3",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": 0.3,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          },
+          {
+            "text": "CVSS 0.3",
+            "pointer": "/cvss/score",
+            "kind": "number"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-score-1",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": 1,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          },
+          {
+            "text": "CVSS 1",
+            "pointer": "/cvss/score",
+            "kind": "number"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-score-7_8",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": 7.8,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          },
+          {
+            "text": "CVSS 7.8",
+            "pointer": "/cvss/score",
+            "kind": "number"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-score-9",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": 9,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          },
+          {
+            "text": "CVSS 9",
+            "pointer": "/cvss/score",
+            "kind": "number"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-score-10",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": 10,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          },
+          {
+            "text": "CVSS 10",
+            "pointer": "/cvss/score",
+            "kind": "number"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-score-9_8",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": "9.8",
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss",
+            "code": "OPTIONAL_FIELD_INVALID"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-score-True",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": true,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss",
+            "code": "OPTIONAL_FIELD_INVALID"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-score--0_1",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": -0.1,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss",
+            "code": "OPTIONAL_FIELD_INVALID"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-score-10_1",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": 10.1,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss",
+            "code": "OPTIONAL_FIELD_INVALID"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-score-9_81",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": 9.81,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss",
+            "code": "OPTIONAL_FIELD_INVALID"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-score-None",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": null,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-cvss-shape-89",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {}
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          }
+        ],
+        "omissions": []
+      }
+    },
+    {
+      "id": "metadata-cvss-shape-90",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": []
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss",
+            "code": "OPTIONAL_FIELD_INVALID"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-cvss-shape-91",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "4.0",
+            "vector": "CVSS:4.0/AV:N"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-cvss-shape-92",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "score": 5.3
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          },
+          {
+            "text": "CVSS 5.3",
+            "pointer": "/cvss/score",
+            "kind": "number"
+          }
+        ],
+        "omissions": []
+      }
+    },
+    {
+      "id": "metadata-cvss-shape-93",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "score": "3.1"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss",
+            "code": "OPTIONAL_FIELD_INVALID"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-conflicting-optional-score-omitted",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": 9.8,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          },
+          "cvss_assessments": [
+            {
+              "score": 9.1,
+              "version": "4.0"
+            }
+          ]
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss_assessments/0/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss",
+            "code": "OPTIONAL_FIELD_AMBIGUOUS"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-same-score-other-format-not-conflict",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": 9.8,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          },
+          "cvss_assessments": [
+            {
+              "score": 9.8,
+              "version": "4.0"
+            }
+          ]
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          },
+          {
+            "text": "CVSS 9.8",
+            "pointer": "/cvss/score",
+            "kind": "number"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss_assessments/0/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-unkeyed-cwe-score-not-copied",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001",
+            "CVE-2026-10002"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": 9.8,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cwe",
+            "code": "UNKEYED_METRIC"
+          },
+          {
+            "field": "/cvss",
+            "code": "UNKEYED_METRIC"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-invalid-optional-cwe-omitted",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            null
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": 9.8,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CVSS 9.8",
+            "pointer": "/cvss/score",
+            "kind": "number"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cwe",
+            "code": "OPTIONAL_FIELD_INVALID"
+          },
+          {
+            "field": "/cvss/version",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          },
+          {
+            "field": "/cvss/vector",
+            "code": "CVSS_FORMAT_NOT_SOFTWARE_VERSION"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-non-nvd-score-not-authorized",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": 9.8,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": false
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          }
+        ],
+        "omissions": [
+          {
+            "field": "/cvss",
+            "code": "UNVERIFIED_METRIC_ROLE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-foreign-cve-not-copied",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": {
+            "version": "3.1",
+            "score": 9.8,
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          }
+        },
+        "allowed_cves": [
+          "CVE-2026-99999"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [],
+        "omissions": [
+          {
+            "field": "/cves",
+            "code": "SUBJECT_NOT_BOUND"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metadata-no-cvss-does-not-block-identity",
+      "action": "project_metadata",
+      "input": {
+        "metadata": {
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "cwe": [
+            "CWE-287"
+          ],
+          "cvss": null
+        },
+        "allowed_cves": [
+          "CVE-2026-10001"
+        ],
+        "source_is_nvd": true
+      },
+      "expected": {
+        "policy": "c2-registry-metadata/1",
+        "fragments": [
+          {
+            "text": "CVE-2026-10001",
+            "pointer": "/cves/0",
+            "kind": "cve"
+          },
+          {
+            "text": "CWE-287",
+            "pointer": "/cwe/0",
+            "kind": "cwe"
+          }
+        ],
+        "omissions": []
+      }
+    },
+    {
+      "id": "kev-and-cpe-common-target-extra-product-needs-vendor",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Mitel",
+            "products": [
+              "MiCollab"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*"
+                      },
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:mitel:mivoice:*:*:*:*:*:*:*:*"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/2",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+          "vendor": "Mitel",
+          "product": "MiCollab"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "vendor": "Mitel",
+            "product": "MiCollab"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/products/0",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "authority": "nvd_cpe",
+            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+            "conditions": [
+              {
+                "path": "/configurations/0",
+                "operator": "OR"
+              },
+              {
+                "path": "/configurations/0/nodes/0",
+                "operator": "OR"
+              }
+            ]
+          }
+        ],
+        "aliases": [
+          {
+            "value": "MiCollab",
+            "vendor": "Mitel",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "micollab",
+            "vendor": "mitel",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "proof": {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+              "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            },
+            "approval": "automatic_authoritative"
+          }
+        ],
+        "selection": {
+          "policy": "c2-product-identity/2",
+          "selected_identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+          "excluded_identity_sha256": [
+            "a356c98b315375469afd76555f3152da10499655d2600ba6aa97e6872fd76517"
+          ],
+          "reason": "CVE_TARGET_SCOPE",
+          "vendor_confirmation_required": true,
+          "excluded_candidates": [
+            {
+              "identity_sha256": "a356c98b315375469afd76555f3152da10499655d2600ba6aa97e6872fd76517",
+              "vendor": "mitel",
+              "product": "mivoice"
+            }
+          ],
+          "excluded_proofs": [
+            {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/1/criteria",
+              "candidate_sha256": "a356c98b315375469afd76555f3152da10499655d2600ba6aa97e6872fd76517",
+              "criteria": "cpe:2.3:a:mitel:mivoice:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "selected-target-no-vendor-confirmation-is-card",
+      "action": "group",
+      "input": {
+        "members": [
+          {
+            "research_id": 1,
+            "cve": "CVE-2026-10001",
+            "identity": {
+              "policy": "c2-product-identity/2",
+              "decision": "resolved",
+              "code": "IDENTITY_CONFIRMED",
+              "target": {
+                "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+                "vendor": "Mitel",
+                "product": "MiCollab"
+              },
+              "candidates": [
+                {
+                  "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+                  "vendor": "Mitel",
+                  "product": "MiCollab"
+                }
+              ],
+              "proofs": [
+                {
+                  "record_id": 1,
+                  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "authority": "cisa_kev",
+                  "locator": "/payload/cisa_original/products/0",
+                  "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
+                },
+                {
+                  "record_id": 2,
+                  "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "authority": "nvd_cpe",
+                  "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+                  "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+                  "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+                  "conditions": [
+                    {
+                      "path": "/configurations/0",
+                      "operator": "OR"
+                    },
+                    {
+                      "path": "/configurations/0/nodes/0",
+                      "operator": "OR"
+                    }
+                  ]
+                }
+              ],
+              "aliases": [
+                {
+                  "value": "MiCollab",
+                  "vendor": "Mitel",
+                  "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+                  "proof": {
+                    "record_id": 1,
+                    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "authority": "cisa_kev",
+                    "locator": "/payload/cisa_original/products/0",
+                    "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
+                  },
+                  "approval": "automatic_authoritative"
+                },
+                {
+                  "value": "micollab",
+                  "vendor": "mitel",
+                  "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+                  "proof": {
+                    "record_id": 2,
+                    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "authority": "nvd_cpe",
+                    "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+                    "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+                    "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+                    "conditions": [
+                      {
+                        "path": "/configurations/0",
+                        "operator": "OR"
+                      },
+                      {
+                        "path": "/configurations/0/nodes/0",
+                        "operator": "OR"
+                      }
+                    ]
+                  },
+                  "approval": "automatic_authoritative"
+                }
+              ],
+              "selection": {
+                "policy": "c2-product-identity/2",
+                "selected_identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+                "excluded_identity_sha256": [
+                  "a356c98b315375469afd76555f3152da10499655d2600ba6aa97e6872fd76517"
+                ],
+                "reason": "CVE_TARGET_SCOPE",
+                "vendor_confirmation_required": true,
+                "excluded_candidates": [
+                  {
+                    "identity_sha256": "a356c98b315375469afd76555f3152da10499655d2600ba6aa97e6872fd76517",
+                    "vendor": "mitel",
+                    "product": "mivoice"
+                  }
+                ],
+                "excluded_proofs": [
+                  {
+                    "record_id": 2,
+                    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "authority": "nvd_cpe",
+                    "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/1/criteria",
+                    "candidate_sha256": "a356c98b315375469afd76555f3152da10499655d2600ba6aa97e6872fd76517",
+                    "criteria": "cpe:2.3:a:mitel:mivoice:*:*:*:*:*:*:*:*",
+                    "conditions": [
+                      {
+                        "path": "/configurations/0",
+                        "operator": "OR"
+                      },
+                      {
+                        "path": "/configurations/0/nodes/0",
+                        "operator": "OR"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "bulletin_verified": false
+      },
+      "expected": {
+        "decision": "card",
+        "code": "BULLETIN_SCOPE_UNVERIFIED",
+        "cves": [
+          "CVE-2026-10001"
+        ]
+      }
+    },
+    {
+      "id": "selected-target-vendor-confirmation-pass",
+      "action": "group",
+      "input": {
+        "members": [
+          {
+            "research_id": 1,
+            "cve": "CVE-2026-10001",
+            "identity": {
+              "policy": "c2-product-identity/2",
+              "decision": "resolved",
+              "code": "IDENTITY_CONFIRMED",
+              "target": {
+                "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+                "vendor": "Mitel",
+                "product": "MiCollab"
+              },
+              "candidates": [
+                {
+                  "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+                  "vendor": "Mitel",
+                  "product": "MiCollab"
+                }
+              ],
+              "proofs": [
+                {
+                  "record_id": 1,
+                  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "authority": "cisa_kev",
+                  "locator": "/payload/cisa_original/products/0",
+                  "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
+                },
+                {
+                  "record_id": 2,
+                  "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "authority": "nvd_cpe",
+                  "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+                  "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+                  "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+                  "conditions": [
+                    {
+                      "path": "/configurations/0",
+                      "operator": "OR"
+                    },
+                    {
+                      "path": "/configurations/0/nodes/0",
+                      "operator": "OR"
+                    }
+                  ]
+                }
+              ],
+              "aliases": [
+                {
+                  "value": "MiCollab",
+                  "vendor": "Mitel",
+                  "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+                  "proof": {
+                    "record_id": 1,
+                    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "authority": "cisa_kev",
+                    "locator": "/payload/cisa_original/products/0",
+                    "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
+                  },
+                  "approval": "automatic_authoritative"
+                },
+                {
+                  "value": "micollab",
+                  "vendor": "mitel",
+                  "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+                  "proof": {
+                    "record_id": 2,
+                    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "authority": "nvd_cpe",
+                    "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+                    "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+                    "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+                    "conditions": [
+                      {
+                        "path": "/configurations/0",
+                        "operator": "OR"
+                      },
+                      {
+                        "path": "/configurations/0/nodes/0",
+                        "operator": "OR"
+                      }
+                    ]
+                  },
+                  "approval": "automatic_authoritative"
+                }
+              ],
+              "selection": {
+                "policy": "c2-product-identity/2",
+                "selected_identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+                "excluded_identity_sha256": [
+                  "a356c98b315375469afd76555f3152da10499655d2600ba6aa97e6872fd76517"
+                ],
+                "reason": "CVE_TARGET_SCOPE",
+                "vendor_confirmation_required": true,
+                "excluded_candidates": [
+                  {
+                    "identity_sha256": "a356c98b315375469afd76555f3152da10499655d2600ba6aa97e6872fd76517",
+                    "vendor": "mitel",
+                    "product": "mivoice"
+                  }
+                ],
+                "excluded_proofs": [
+                  {
+                    "record_id": 2,
+                    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "authority": "nvd_cpe",
+                    "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/1/criteria",
+                    "candidate_sha256": "a356c98b315375469afd76555f3152da10499655d2600ba6aa97e6872fd76517",
+                    "criteria": "cpe:2.3:a:mitel:mivoice:*:*:*:*:*:*:*:*",
+                    "conditions": [
+                      {
+                        "path": "/configurations/0",
+                        "operator": "OR"
+                      },
+                      {
+                        "path": "/configurations/0/nodes/0",
+                        "operator": "OR"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "bulletin_verified": true,
+        "vendor_verified_pairs": [
+          {
+            "cve": "CVE-2026-10001",
+            "product_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "verified": true
+          }
+        ]
+      },
+      "expected": {
+        "decision": "single",
+        "code": "IDENTITY_CONFIRMED",
+        "cves": [
+          "CVE-2026-10001"
+        ],
+        "target": {
+          "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+          "vendor": "Mitel",
+          "product": "MiCollab"
+        },
+        "bulletin_group_sha256": "5fdebc1e726fcc31a2cd584b082f14db90493f9a396201b057cae82186372f2f",
+        "bulletin_url": "",
+        "representative_research_id": 1
+      }
+    },
+    {
+      "id": "true-kev-cpe-product-conflict-stays-card",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Mitel",
+            "products": [
+              "Other Product"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/2",
+        "decision": "card",
+        "code": "PRODUCT_IDENTITY_CONFLICT",
+        "target": null,
+        "candidates": [
+          {
+            "identity_sha256": "1e2d03e707247b916f1dcd5c69a4c587b4e347af5cb6d1abf3ec16cca4152100",
+            "vendor": "Mitel",
+            "product": "Other Product"
+          },
+          {
+            "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "vendor": "mitel",
+            "product": "micollab"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/products/0",
+            "candidate_sha256": "1e2d03e707247b916f1dcd5c69a4c587b4e347af5cb6d1abf3ec16cca4152100"
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "authority": "nvd_cpe",
+            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+            "conditions": [
+              {
+                "path": "/configurations/0",
+                "operator": "OR"
+              },
+              {
+                "path": "/configurations/0/nodes/0",
+                "operator": "OR"
+              }
+            ]
+          }
+        ],
+        "aliases": [
+          {
+            "value": "Other Product",
+            "vendor": "Mitel",
+            "candidate_sha256": "1e2d03e707247b916f1dcd5c69a4c587b4e347af5cb6d1abf3ec16cca4152100",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "1e2d03e707247b916f1dcd5c69a4c587b4e347af5cb6d1abf3ec16cca4152100"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "micollab",
+            "vendor": "mitel",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "proof": {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+              "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
+    },
+    {
+      "id": "official-display-Email-Security-Gateway-(ESG)",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Example",
+            "products": [
+              "Email Security Gateway (ESG)"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/2",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "ca1f6c041f20758801c78d8a15a2ee90e0b9c38bff50f598a690f0b904354d02",
+          "vendor": "Example",
+          "product": "Email Security Gateway"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "ca1f6c041f20758801c78d8a15a2ee90e0b9c38bff50f598a690f0b904354d02",
+            "vendor": "Example",
+            "product": "Email Security Gateway"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/products/0",
+            "candidate_sha256": "ca1f6c041f20758801c78d8a15a2ee90e0b9c38bff50f598a690f0b904354d02"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "Email Security Gateway",
+            "vendor": "Example",
+            "candidate_sha256": "ca1f6c041f20758801c78d8a15a2ee90e0b9c38bff50f598a690f0b904354d02",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "ca1f6c041f20758801c78d8a15a2ee90e0b9c38bff50f598a690f0b904354d02"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "Email Security Gateway (ESG)",
+            "vendor": "Example",
+            "candidate_sha256": "ca1f6c041f20758801c78d8a15a2ee90e0b9c38bff50f598a690f0b904354d02",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "ca1f6c041f20758801c78d8a15a2ee90e0b9c38bff50f598a690f0b904354d02"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
+    },
+    {
+      "id": "official-display-Xen-Orchestra-(XO)",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Example",
+            "products": [
+              "Xen Orchestra (XO)"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/2",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "b318df553eefadaae2e8ff86fad5f42b5c12efe0e6c0b52aabfbba2c278373e6",
+          "vendor": "Example",
+          "product": "Xen Orchestra"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "b318df553eefadaae2e8ff86fad5f42b5c12efe0e6c0b52aabfbba2c278373e6",
+            "vendor": "Example",
+            "product": "Xen Orchestra"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/products/0",
+            "candidate_sha256": "b318df553eefadaae2e8ff86fad5f42b5c12efe0e6c0b52aabfbba2c278373e6"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "Xen Orchestra",
+            "vendor": "Example",
+            "candidate_sha256": "b318df553eefadaae2e8ff86fad5f42b5c12efe0e6c0b52aabfbba2c278373e6",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "b318df553eefadaae2e8ff86fad5f42b5c12efe0e6c0b52aabfbba2c278373e6"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "Xen Orchestra (XO)",
+            "vendor": "Example",
+            "candidate_sha256": "b318df553eefadaae2e8ff86fad5f42b5c12efe0e6c0b52aabfbba2c278373e6",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "b318df553eefadaae2e8ff86fad5f42b5c12efe0e6c0b52aabfbba2c278373e6"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
+    },
+    {
+      "id": "official-display-MiCollab-(AWV)",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Example",
+            "products": [
+              "MiCollab (AWV)"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/2",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "4322a4825300e203dd98e3998cc9f994d929376a05d6a2fb87e77b8a3f1772c8",
+          "vendor": "Example",
+          "product": "MiCollab (AWV)"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "4322a4825300e203dd98e3998cc9f994d929376a05d6a2fb87e77b8a3f1772c8",
+            "vendor": "Example",
+            "product": "MiCollab (AWV)"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/products/0",
+            "candidate_sha256": "4322a4825300e203dd98e3998cc9f994d929376a05d6a2fb87e77b8a3f1772c8"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "MiCollab (AWV)",
+            "vendor": "Example",
+            "candidate_sha256": "4322a4825300e203dd98e3998cc9f994d929376a05d6a2fb87e77b8a3f1772c8",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "4322a4825300e203dd98e3998cc9f994d929376a05d6a2fb87e77b8a3f1772c8"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
+    },
+    {
+      "id": "official-display-Product-(Other-Product)",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Example",
+            "products": [
+              "Product (Other Product)"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/2",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "a6cc02e3eb889bdef7360ab3b98f77a008224ea42b6556276e4e40c8b68559ac",
+          "vendor": "Example",
+          "product": "Product (Other Product)"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "a6cc02e3eb889bdef7360ab3b98f77a008224ea42b6556276e4e40c8b68559ac",
+            "vendor": "Example",
+            "product": "Product (Other Product)"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/products/0",
+            "candidate_sha256": "a6cc02e3eb889bdef7360ab3b98f77a008224ea42b6556276e4e40c8b68559ac"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "Product (Other Product)",
+            "vendor": "Example",
+            "candidate_sha256": "a6cc02e3eb889bdef7360ab3b98f77a008224ea42b6556276e4e40c8b68559ac",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "a6cc02e3eb889bdef7360ab3b98f77a008224ea42b6556276e4e40c8b68559ac"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vendor-build-2.4-9.4.0.033",
+      "action": "facts14_version",
+      "input": {
+        "value": "9.4.0.033",
+        "protocol": "2.4",
+        "facts_policy": "c2-facts/12"
+      },
+      "expected": {
+        "code": "UNSUPPORTED_FACT_FORMAT"
+      }
+    },
+    {
+      "id": "vendor-build-2.5-9.4.0.033",
+      "action": "facts14_version",
+      "input": {
+        "value": "9.4.0.033",
+        "protocol": "2.5",
+        "facts_policy": "c2-facts/14"
+      },
+      "expected": {
+        "code": "PASS",
+        "canonical": "9.4.0.033"
+      }
+    },
+    {
+      "id": "vendor-build-2.4-v9.4.0.033",
+      "action": "facts14_version",
+      "input": {
+        "value": "v9.4.0.033",
+        "protocol": "2.4",
+        "facts_policy": "c2-facts/12"
+      },
+      "expected": {
+        "code": "UNSUPPORTED_FACT_FORMAT"
+      }
+    },
+    {
+      "id": "vendor-build-2.5-v9.4.0.033",
+      "action": "facts14_version",
+      "input": {
+        "value": "v9.4.0.033",
+        "protocol": "2.5",
+        "facts_policy": "c2-facts/14"
+      },
+      "expected": {
+        "code": "PASS",
+        "canonical": "9.4.0.033"
+      }
+    },
+    {
+      "id": "vendor-build-2.4-9.4.0.33",
+      "action": "facts14_version",
+      "input": {
+        "value": "9.4.0.33",
+        "protocol": "2.4",
+        "facts_policy": "c2-facts/12"
+      },
+      "expected": {
+        "code": "PASS",
+        "canonical": "9.4.0.33"
+      }
+    },
+    {
+      "id": "vendor-build-2.5-9.4.0.33",
+      "action": "facts14_version",
+      "input": {
+        "value": "9.4.0.33",
+        "protocol": "2.5",
+        "facts_policy": "c2-facts/14"
+      },
+      "expected": {
+        "code": "PASS",
+        "canonical": "9.4.0.33"
+      }
+    },
+    {
+      "id": "vendor-build-2.4-1.2.3.00",
+      "action": "facts14_version",
+      "input": {
+        "value": "1.2.3.00",
+        "protocol": "2.4",
+        "facts_policy": "c2-facts/12"
+      },
+      "expected": {
+        "code": "UNSUPPORTED_FACT_FORMAT"
+      }
+    },
+    {
+      "id": "vendor-build-2.5-1.2.3.00",
+      "action": "facts14_version",
+      "input": {
+        "value": "1.2.3.00",
+        "protocol": "2.5",
+        "facts_policy": "c2-facts/14"
+      },
+      "expected": {
+        "code": "PASS",
+        "canonical": "1.2.3.00"
+      }
+    },
+    {
+      "id": "vendor-build-2.4-1.2.3.04",
+      "action": "facts14_version",
+      "input": {
+        "value": "1.2.3.04",
+        "protocol": "2.4",
+        "facts_policy": "c2-facts/12"
+      },
+      "expected": {
+        "code": "UNSUPPORTED_FACT_FORMAT"
+      }
+    },
+    {
+      "id": "vendor-build-2.5-1.2.3.04",
+      "action": "facts14_version",
+      "input": {
+        "value": "1.2.3.04",
+        "protocol": "2.5",
+        "facts_policy": "c2-facts/14"
+      },
+      "expected": {
+        "code": "PASS",
+        "canonical": "1.2.3.04"
+      }
+    },
+    {
+      "id": "vendor-build-2.4-1.2.03.4",
+      "action": "facts14_version",
+      "input": {
+        "value": "1.2.03.4",
+        "protocol": "2.4",
+        "facts_policy": "c2-facts/12"
+      },
+      "expected": {
+        "code": "UNSUPPORTED_FACT_FORMAT"
+      }
+    },
+    {
+      "id": "vendor-build-2.5-1.2.03.4",
+      "action": "facts14_version",
+      "input": {
+        "value": "1.2.03.4",
+        "protocol": "2.5",
+        "facts_policy": "c2-facts/14"
+      },
+      "expected": {
+        "code": "UNSUPPORTED_FACT_FORMAT"
+      }
+    },
+    {
+      "id": "vendor-build-2.4-01.2.3.4",
+      "action": "facts14_version",
+      "input": {
+        "value": "01.2.3.4",
+        "protocol": "2.4",
+        "facts_policy": "c2-facts/12"
+      },
+      "expected": {
+        "code": "UNSUPPORTED_FACT_FORMAT"
+      }
+    },
+    {
+      "id": "vendor-build-2.5-01.2.3.4",
+      "action": "facts14_version",
+      "input": {
+        "value": "01.2.3.4",
+        "protocol": "2.5",
+        "facts_policy": "c2-facts/14"
+      },
+      "expected": {
+        "code": "UNSUPPORTED_FACT_FORMAT"
+      }
+    },
+    {
+      "id": "vendor-build-2.4-1.02",
+      "action": "facts14_version",
+      "input": {
+        "value": "1.02",
+        "protocol": "2.4",
+        "facts_policy": "c2-facts/12"
+      },
+      "expected": {
+        "code": "UNSUPPORTED_FACT_FORMAT"
+      }
+    },
+    {
+      "id": "vendor-build-2.5-1.02",
+      "action": "facts14_version",
+      "input": {
+        "value": "1.02",
+        "protocol": "2.5",
+        "facts_policy": "c2-facts/14"
+      },
+      "expected": {
+        "code": "UNSUPPORTED_FACT_FORMAT"
+      }
+    },
+    {
+      "id": "vendor-build-2.4-1.2.3.0000000",
+      "action": "facts14_version",
+      "input": {
+        "value": "1.2.3.0000000",
+        "protocol": "2.4",
+        "facts_policy": "c2-facts/12"
+      },
+      "expected": {
+        "code": "UNSUPPORTED_FACT_FORMAT"
+      }
+    },
+    {
+      "id": "vendor-build-2.5-1.2.3.0000000",
+      "action": "facts14_version",
+      "input": {
+        "value": "1.2.3.0000000",
+        "protocol": "2.5",
+        "facts_policy": "c2-facts/14"
+      },
+      "expected": {
+        "code": "UNSUPPORTED_FACT_FORMAT"
+      }
+    },
+    {
+      "id": "kev-identity-fields-exact-record",
+      "action": "kev_fields",
+      "input": {
+        "source": {
+          "source": "kev",
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "research_item_id": 1,
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Mitel",
+            "products": [
+              "MiCollab"
+            ],
+            "original_product": "MiCollab"
+          }
+        ]
+      },
+      "expected": {
+        "cveID": "CVE-2026-10001",
+        "vendorProject": "Mitel",
+        "product": "MiCollab"
+      }
+    },
+    {
+      "id": "kev-identity-fields-mismatch-sha256",
+      "action": "kev_fields",
+      "input": {
+        "source": {
+          "source": "kev",
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "research_item_id": 1,
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Mitel",
+            "products": [
+              "MiCollab"
+            ],
+            "original_product": "MiCollab"
+          }
+        ]
+      },
+      "expected": {}
+    },
+    {
+      "id": "kev-identity-fields-mismatch-record_id",
+      "action": "kev_fields",
+      "input": {
+        "source": {
+          "source": "kev",
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "research_item_id": 1,
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "records": [
+          {
+            "record_id": 999,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Mitel",
+            "products": [
+              "MiCollab"
+            ],
+            "original_product": "MiCollab"
+          }
+        ]
+      },
+      "expected": {}
+    },
+    {
+      "id": "kev-identity-fields-mismatch-cve",
+      "action": "kev_fields",
+      "input": {
+        "source": {
+          "source": "kev",
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "research_item_id": 1,
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-99999",
+            "vendor": "Mitel",
+            "products": [
+              "MiCollab"
+            ],
+            "original_product": "MiCollab"
+          }
+        ]
+      },
+      "expected": {}
+    },
+    {
+      "id": "kev-identity-fields-mismatch-active",
+      "action": "kev_fields",
+      "input": {
+        "source": {
+          "source": "kev",
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "research_item_id": 1,
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": false,
+            "cve": "CVE-2026-10001",
+            "vendor": "Mitel",
+            "products": [
+              "MiCollab"
+            ],
+            "original_product": "MiCollab"
+          }
+        ]
+      },
+      "expected": {}
+    },
+    {
+      "id": "kev-identity-fields-mismatch-verified",
+      "action": "kev_fields",
+      "input": {
+        "source": {
+          "source": "kev",
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "research_item_id": 1,
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": false,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Mitel",
+            "products": [
+              "MiCollab"
+            ],
+            "original_product": "MiCollab"
+          }
+        ]
+      },
+      "expected": {}
+    },
+    {
+      "id": "kev-identity-fields-mismatch-authority",
+      "action": "kev_fields",
+      "input": {
+        "source": {
+          "source": "kev",
+          "cves": [
+            "CVE-2026-10001"
+          ],
+          "research_item_id": 1,
+          "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Mitel",
+            "products": [
+              "MiCollab"
+            ],
+            "original_product": "MiCollab"
+          }
+        ]
+      },
+      "expected": {}
+    },
+    {
+      "id": "cpe-secondary-bounds-134",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Mitel",
+            "products": [
+              "MiCollab"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+                        "versionEndIncluding": "1.2.3"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/2",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+          "vendor": "Mitel",
+          "product": "MiCollab"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "vendor": "Mitel",
+            "product": "MiCollab"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/products/0",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "authority": "nvd_cpe",
+            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+            "conditions": [
+              {
+                "path": "/configurations/0",
+                "operator": "OR"
+              },
+              {
+                "path": "/configurations/0/nodes/0",
+                "operator": "OR"
+              }
+            ],
+            "version_range": {
+              "versionEndIncluding": "1.2.3"
+            }
+          }
+        ],
+        "aliases": [
+          {
+            "value": "MiCollab",
+            "vendor": "Mitel",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "micollab",
+            "vendor": "mitel",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "proof": {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+              "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ],
+              "version_range": {
+                "versionEndIncluding": "1.2.3"
+              }
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpe-secondary-bounds-135",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Mitel",
+            "products": [
+              "MiCollab"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+                        "versionEndIncluding": "1.2.3",
+                        "versionEndExcluding": "1.2.4"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/2",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+          "vendor": "Mitel",
+          "product": "MiCollab"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "vendor": "Mitel",
+            "product": "MiCollab"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/products/0",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "authority": "nvd_cpe",
+            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+            "conditions": [
+              {
+                "path": "/configurations/0",
+                "operator": "OR"
+              },
+              {
+                "path": "/configurations/0/nodes/0",
+                "operator": "OR"
+              }
+            ],
+            "range_omitted": "OPTIONAL_FIELD_AMBIGUOUS"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "MiCollab",
+            "vendor": "Mitel",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "micollab",
+            "vendor": "mitel",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "proof": {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+              "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ],
+              "range_omitted": "OPTIONAL_FIELD_AMBIGUOUS"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpe-secondary-bounds-136",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Mitel",
+            "products": [
+              "MiCollab"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+                        "versionStartIncluding": true
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/2",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+          "vendor": "Mitel",
+          "product": "MiCollab"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "vendor": "Mitel",
+            "product": "MiCollab"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/products/0",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "authority": "nvd_cpe",
+            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+            "conditions": [
+              {
+                "path": "/configurations/0",
+                "operator": "OR"
+              },
+              {
+                "path": "/configurations/0/nodes/0",
+                "operator": "OR"
+              }
+            ],
+            "range_omitted": "OPTIONAL_FIELD_AMBIGUOUS"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "MiCollab",
+            "vendor": "Mitel",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "micollab",
+            "vendor": "mitel",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "proof": {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+              "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ],
+              "range_omitted": "OPTIONAL_FIELD_AMBIGUOUS"
+            },
+            "approval": "automatic_authoritative"
+          }
         ]
       }
     }

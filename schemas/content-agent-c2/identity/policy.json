@@ -1,7 +1,7 @@
 {
-  "revision": "c2-product-identity/1",
+  "revision": "c2-product-identity/2",
   "registry": "c2-product-aliases/1",
-  "owner_decision": "2026-12-19",
+  "owner_decision": "2026-12-20",
   "authorities": [
     "cisa_kev",
     "nvd_cpe"
@@ -39,5 +39,14 @@
     "cisa_kev",
     "nvd_cpe",
     "vendor_advisory"
-  ]
+  ],
+  "metadata": {
+    "revision": "c2-registry-metadata/1",
+    "score_min": 0,
+    "score_max": 10,
+    "score_decimal_places": 1,
+    "cvss_label": "CVSS "
+  },
+  "authoritative_display_alias": "parenthesized acronym must equal product-word initials; no fuzzy matching",
+  "scope_selection": "unique intersection of KEV and vulnerable CPE product sets; vendor confirmation required when excluding other products"
 }

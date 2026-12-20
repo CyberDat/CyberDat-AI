@@ -1,6 +1,6 @@
 {
-  "release": "c2-bulletin-identity-20261219.1",
-  "contract_commit": "ee1c638b5359e849a3012dd76964146e6da46844",
+  "release": "c2-bulletin-identity-20261220.1",
+  "contract_commit": "98c2b28b824a1a3acdbcc6fa0d28bff069a22101",
   "files": [
     {
       "path": "admission.schema.json",
@@ -16,7 +16,7 @@
     },
     {
       "path": "claim.schema.json",
-      "sha256": "c224ce22f2c7680576adea21b0781f4de2654adbe8b256ad00750ce5ebbc6147"
+      "sha256": "d46e30db4069906eb0544ecf491a1eb4a0fe624809ee8081fc24dfd12deb17cd"
     },
     {
       "path": "common.schema.json",
@@ -24,7 +24,7 @@
     },
     {
       "path": "complete.schema.json",
-      "sha256": "4f6eb414fd6704636dfdcca51ea14097241356b1f060bda9a09798c004df0c1b"
+      "sha256": "c6f4f2281aec51ef694cd1aa8a48d4926c24c78a5422304ba9ac7c1ba4ca8330"
     },
     {
       "path": "context.schema.json",
@@ -40,7 +40,7 @@
     },
     {
       "path": "evidence.schema.json",
-      "sha256": "e90c7c6f1a46fd9716b05c42c57ca037d70e822d833908eae3a56122c3bbc8e7"
+      "sha256": "5825f9b439758f59976851ed81100ba3779d21af69f66710ba0b17defad7b508"
     },
     {
       "path": "fail.schema.json",
@@ -80,23 +80,23 @@
     },
     {
       "path": "profile.json",
-      "sha256": "e3befbc20304ee0b8daa2564881ff0688cb430819cf35fd3444b74f047bb0d26"
+      "sha256": "67fe1febebad9aa9d250ea387cab2a30e1d60b0f684fd76cfc3b3b68f108c6c0"
     },
     {
       "path": "result.schema.json",
-      "sha256": "7b0cf7594f947f86dc0e4ecea8b2120c143d4e9cf202a97e28c74abf5d285991"
+      "sha256": "2b53435c51c12bb9387a6d597c35fbebe018f191979e4bf002081ed810b3bd84"
     },
     {
       "path": "snapshot.schema.json",
-      "sha256": "c737c437f24064e5d17b46ed1b409ba1d3bc031aab0f1d1a8b723d70ba2ace7f"
+      "sha256": "cd780ac0bc33fd659c77a91486fb45072339bcfe6f4f9f509142ad56a55f6003"
     },
     {
       "path": "source-registry.schema.json",
-      "sha256": "511ff962f911211d9d0feeec610c96fbb0758c8d3f404470c7f43af1cacef2a7"
+      "sha256": "aa85bdd3f5706c09c5a80e41325fcf6bacaf654dfbad3c51806579f76c120855"
     },
     {
       "path": "status.schema.json",
-      "sha256": "b1d2cfcf750a3bb251214b073ba65769de4a896299ef0a51dfded3bc4ca9285a"
+      "sha256": "d8d3b4cb8b6cee390f69f27c8756f428c6e9d3979326d811d48a5d0e27a23353"
     },
     {
       "path": "story-support.schema.json",
@@ -108,7 +108,7 @@
     },
     {
       "path": "validate.schema.json",
-      "sha256": "f8eca89a05e1590f4cef8926216dc971f2ab320a18190d70d9b2d7c1518573f9"
+      "sha256": "a00700af9d72715a7c11028c66cda1accaac9508e772feae405c13ebed2e0933"
     }
   ]
 }

@@ -105,6 +105,9 @@ final class CDCA_C2_Story {
   return 'CITATION_UNSUPPORTED';
  }
  public static function validate(stdClass $r,stdClass $input,CDCA_C2_Facts $facts): void {
+  $run=static fn()=>self::validateScoped($r,$input,$facts);if(($input->evidence_snapshot->facts_policy??null)==='c2-facts/14'&&($input->brief->schema??null)==='cyberdat-content-worker-brief/2.5'){CDCA_C2_Facts::groupScope($run);}else{$run();}
+ }
+ private static function validateScoped(stdClass $r,stdClass $input,CDCA_C2_Facts $facts):void {
   $facts=$facts->forStory();
   $doc=$r->document;$snap=$input->evidence_snapshot;$support=$snap->story_support;$policy=self::data('story-policy');
   if(property_exists($doc,'cover_line')){CDCA_C2_Error::need(is_string($doc->cover_line)&&mb_strlen($doc->cover_line)>0&&mb_strlen($doc->cover_line)<=self::data('validation-rules')['cover_line']['max_length'],'INVALID_SCHEMA');CDCA_C2_Error::need(preg_replace('/[ \t\r\n\v\f]+/','',$doc->cover_line) !== ''&&!preg_match('/[\r\n<>]|…|\.{3}/u',$doc->cover_line),'FIELD_TEXT_INVALID');}

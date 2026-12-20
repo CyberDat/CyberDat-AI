@@ -6,7 +6,7 @@ final class CDCA_C2_Schema {
     private object $validator;
     private array $ids=[];
     public readonly string $directory;
-    public function __construct(?string $directory=null) {
+    public function __construct(?string $directory=null,?self $projectionFor=null) {
         $autoload=dirname(__DIR__,2).'/vendor/autoload.php';
         CDCA_C2_Error::need(is_file($autoload),'CAPACITY_UNAVAILABLE');require_once $autoload;
         $this->directory=$directory??dirname(__DIR__,2).'/resources/c2';
@@ -16,8 +16,9 @@ final class CDCA_C2_Schema {
             foreach($manifest['files'] as $entry){if(str_ends_with($entry['path'],'.schema.json')){$expected[]=$entry['path'];$path=$this->directory.'/'.$entry['path'];CDCA_C2_Error::need(is_file($path)&&!is_link($path)&&hash_equals($entry['sha256'],hash_file('sha256',$path)),'CAPACITY_UNAVAILABLE');}}
             CDCA_C2_Error::need(count($expected)===$expectedCount,'CAPACITY_UNAVAILABLE');
         }
+        $projectionLimit=null;if($projectionFor!==null){CDCA_C2_Error::need($this->protocol()==='2.1'&&in_array($projectionFor->protocol(),['2.4','2.5'],true),'CAPACITY_UNAVAILABLE');$destination=json_decode(file_get_contents($projectionFor->directory.'/snapshot.schema.json'),true,64,JSON_THROW_ON_ERROR);$projectionLimit=$destination['properties']['fact_ledger']['items']['properties']['locations']['maxItems'];CDCA_C2_Error::need(is_int($projectionLimit)&&$projectionLimit>0,'CAPACITY_UNAVAILABLE');}
         $schemas=[];
-        foreach(glob($this->directory.'/*.schema.json') as $file){$s=json_decode(file_get_contents($file),false,32,JSON_THROW_ON_ERROR);$schemas[$s->{'$id'}]=$s;$this->ids[basename($file)]=$s->{'$id'};}
+        foreach(glob($this->directory.'/*.schema.json') as $file){$s=json_decode(file_get_contents($file),false,32,JSON_THROW_ON_ERROR);if($projectionLimit!==null&&basename($file)==='snapshot.schema.json'){$s->properties->fact_ledger->items->properties->locations->maxItems=$projectionLimit;}$schemas[$s->{'$id'}]=$s;$this->ids[basename($file)]=$s->{'$id'};}
         CDCA_C2_Error::need(count($schemas)===$expectedCount&&$expectedCount>0,'CAPACITY_UNAVAILABLE');
         $resolver=new class(array_keys($schemas)) extends \Opis\JsonSchema\Resolvers\SchemaResolver {
             public function __construct(private array $known) {}
@@ -40,6 +41,8 @@ final class CDCA_C2_Schema {
     }
     public function protocol(): string {return str_ends_with($this->directory,'/group')?'2.5':(str_ends_with($this->directory,'/story')?'2.4':(str_ends_with($this->directory,'/v31')?'2.3':(str_ends_with($this->directory,'/v3')?'2.2':'2.1')));}
     public function factsPolicy(): string {return CDCA_C2_Limits::policy()['protocols'][$this->protocol()]['facts'];}
+    /** Internal base shape under the DESTINATION profile's already normative ledger limit. Old wire validation is unchanged. */
+    public static function projection(string $protocol):self {return new self(null,match($protocol){'2.4'=>self::story(),'2.5'=>self::group(),default=>throw new CDCA_C2_Error('UNSUPPORTED_PROTOCOL')});}
     public static function group(): self {return new self(dirname(__DIR__,2).'/resources/c2/group');}
     public static function story(): self {return new self(dirname(__DIR__,2).'/resources/c2/story');}
     public static function article31(): self {return new self(dirname(__DIR__,2).'/resources/c2/v31');}
