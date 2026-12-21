@@ -172,6 +172,8 @@ try{
  viCheck('missing-version-snapshot-cover-fails-closed-without-fatal',str_contains($blockedHTML,'Frozen evidence unavailable. Cover selection, building and approval are blocked'));
  viCheck('missing-version-snapshot-no-cover-edit-form',!str_contains($blockedHTML,'name="action" value="cdca_cover_edit"'));
  viCheck('missing-version-snapshot-render-keeps-job',$store->read(43)===$badBefore);$wpdb->update($store->p.'versions',['quality'=>$savedQuality],['job_id'=>43,'version'=>2]);
+
+ $registryInput=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/v2.5/example.group.json'))->input;$registryInput->evidence_snapshot->scope->target->vendor='Mitel';$registryBefore=cdca_cover_catalogue();cdca_cover_register_frozen_vendor($registryInput);$registryAfter=cdca_cover_catalogue();$autoVendor=CDCA_Logo_Library::match($registryAfter['vendors'],'Mitel');viCheck('frozen-vendor-auto-registered-pending',$autoVendor&&$autoVendor['registration_status']==='pending_owner_review'&&!isset($autoVendor['logo'])&&!isset($autoVendor['candidate']));cdca_cover_register_frozen_vendor($registryInput);viCheck('automatic-vendor-registration-idempotent',cdca_cover_catalogue()['revision']===$registryAfter['revision']);viCheck('automatic-vendor-does-not-rewrite-owner-entry',$registryBefore['vendors']['vates']===cdca_cover_catalogue()['vendors']['vates']);
  viCheck('no-outbound-http',$network===0);
  echo json_encode(['status'=>'PASS','pass'=>count($checks),'total'=>count($checks),'checks'=>$checks],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),"\n";
 }finally{

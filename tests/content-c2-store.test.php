@@ -7,6 +7,7 @@ require $p.'/includes/contracts.php';require $p.'/includes/evidence.php';
 function cdca_job_brief($j){return json_decode($j['brief'],true,32,JSON_THROW_ON_ERROR);}require $p.'/includes/store.php';
 foreach(['error','json','unicode','schema','facts','config','snapshot','result','store','api'] as $m){require $p.'/includes/c2/'.$m.'.php';}
 $cycle=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/examples.cycle.json'));
+$GLOBALS['vendor_commit_calls']=[];$GLOBALS['vendor_commit_throw']=false;function cdca_cover_register_frozen_vendor(stdClass $in){global $db;$GLOBALS['vendor_commit_calls'][]=['job'=>$in->job_id,'in_transaction'=>(int)$db->get_var('SELECT @@in_transaction')];if($GLOBALS['vendor_commit_throw']){throw new RuntimeException('fixture registration failure');}}
 $db=new C2_Test_DB();$prefix='c2fixture_';$now=strtotime('2026-11-28T15:00:45Z');$uuidCounter=1000;
 $uuid=static function()use(&$uuidCounter){return '00000000-0000-4000-8000-'.str_pad((string)++$uuidCounter,12,'0',STR_PAD_LEFT);};
 $cfg=new CDCA_C2_Config(['enabled'=>true,'origin'=>'https://staging.cyberdat.eu','basic_user'=>'c2-fixture-basic','lease_secret'=>str_repeat('0',64),'models'=>array_map(fn($m)=>(array)$m,$cycle->claim_response->job->input->generation->allowed_models)]);
@@ -42,7 +43,7 @@ try{
  $r=cp($cycle->status);$r->capabilities->facts_policies=['c2-facts/2'];check('facts2-peer-rejected',code(callC2('status',$r))==='UNSUPPORTED_PROTOCOL');
  check('json-invalid',code(callC2('status','{"bad":'))==='INVALID_JSON');check('size-before-parse',code(callC2('status',str_repeat('x',65001)))==='REQUEST_TOO_LARGE');
  $r=cp($cycle->status);$r->raw_response='forbidden';check('unknown-field',code(callC2('status',$r))==='INVALID_SCHEMA');freshWindow();
- $id=addJob();[$claimRequest,$o]=claim();check('claim-lease',$o['status']===200&&$o['body']->job->input->job_id===$id);$job=$o['body']->job;
+ $GLOBALS['vendor_commit_throw']=true;$previousLog=ini_get('error_log');$registrationLog=tempnam(sys_get_temp_dir(),'c2-registry-');ini_set('error_log',$registrationLog);$id=addJob();[$claimRequest,$o]=claim();ini_set('error_log',$previousLog);unlink($registrationLog);$GLOBALS['vendor_commit_throw']=false;check('pending-vendor-registration-after-commit-only',count($GLOBALS['vendor_commit_calls'])>=2&&!array_filter($GLOBALS['vendor_commit_calls'],static fn($r)=>$r['in_transaction']!==0));check('vendor-registration-failure-does-not-undo-freeze-or-claim',$o['status']===200&&$s->read($id)['status']==='processing');check('claim-lease',$o['status']===200&&$o['body']->job->input->job_id===$id);$job=$o['body']->job;
  check('lease-180',strtotime($job->lease->expires_at)===$now+180&&strtotime($job->lease->attempt_deadline)===$now+900);
  $replay=callC2('claim',$claimRequest);check('claim-replay',CDCA_C2_JSON::canonical($replay['body']->job)===CDCA_C2_JSON::canonical($job));
  $changed=cp($claimRequest);$changed->capabilities->models=['gemma4:31b'];check('claim-changed-conflict',code(callC2('claim',$changed))==='IDEMPOTENCY_CONFLICT');

@@ -18,7 +18,9 @@ class CDCA_C2_Store extends CDCA_Store {
         if($this->depth>0){return $f();}$this->depth++;
         try{
             $this->query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
-            return parent::tx(function()use($f){$v=$f();foreach($this->sourceGuards as [$job,$meta]){$this->fresh($job,$meta);}if($this->identity!==null){$this->authenticate($this->identity['worker'],$this->identity['key'],$this->identity['token'],true);}return $v;});
+            $result=parent::tx(function()use($f){$v=$f();foreach($this->sourceGuards as [$job,$meta]){$this->fresh($job,$meta);}if($this->identity!==null){$this->authenticate($this->identity['worker'],$this->identity['key'],$this->identity['token'],true);}return $v;});
+            if(function_exists('cdca_cover_register_frozen_vendor')){foreach($this->sourceGuards as [$job,$meta]){try{cdca_cover_register_frozen_vendor($this->input($meta));}catch(Throwable $e){error_log('C2_VENDOR_REGISTRATION_FAILED job='.(int)$job['id'].' class='.get_class($e));}}}
+            return $result;
         }finally{--$this->depth;$this->sourceGuards=[];}
     }
     public static function c2Schemas(string $p,string $charset): array {

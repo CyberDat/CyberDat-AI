@@ -1,12 +1,19 @@
 <?php
 declare(strict_types=1);
 defined('ABSPATH') || exit;
-/** Private content-addressed PNGs; the separate WordPress option is editable only through owner+nonce handlers. */
+/** Private content-addressed PNGs; owner entries use nonce handlers; trusted frozen inputs may add pending vendors only. */
 final class CDCA_Logo_Library {
  public const OPTION='cdca_cover_vendors_v1';
  public function __construct(public readonly string $root){$test=defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&PHP_SAPI==='cli';CDCA_Cover_Policy::need(($test||$root==='/var/lib/cyberdat-staging/content-c2/branding')&&is_dir($root)&&!is_link($root)&&realpath($root)===$root&&(fileperms($root)&0077)===0,'BRANDING_STORAGE_UNAVAILABLE');}
  public static function validate(array $v): array {
   CDCA_Cover_Policy::need(preg_match('/^[a-z0-9][a-z0-9-]{0,47}$/D',$v['id']??'')&&is_string($v['display_name']??null)&&mb_strlen($v['display_name'])<=100&&trim($v['display_name'])!==''&&!preg_match('/[<>\p{C}]/u',$v['display_name']),'VENDOR_INVALID');$domains=array_values(array_unique($v['domains']??[]));CDCA_Cover_Policy::need(count($domains)>=1&&count($domains)<=8,'VENDOR_DOMAINS');foreach($domains as $h){CDCA_Logo_HTTP::host($h);}foreach(['brand_url','press_url'] as $k){if(!empty($v[$k])){CDCA_Logo_HTTP::url($v[$k],$domains);}}$aliases=array_values(array_unique(array_filter($v['aliases']??[],'is_string')));CDCA_Cover_Policy::need(count($aliases)<=16,'VENDOR_ALIASES');foreach($aliases as $a){CDCA_Cover_Policy::need(mb_strlen($a)<=100&&!preg_match('/[<>\p{C}]/u',$a),'VENDOR_ALIASES');}return ['id'=>$v['id'],'display_name'=>trim($v['display_name']),'domains'=>$domains,'aliases'=>$aliases,'brand_url'=>$v['brand_url']??'','press_url'=>$v['press_url']??''];
+ }
+ public static function registration(stdClass $input): ?array {
+  require_once __DIR__.'/../c2/json.php';
+  $name=$input->evidence_snapshot->scope->target->vendor??null;if(!is_string($name)||trim($name)===''||mb_strlen($name)>100||preg_match('/[<>\p{C}]/u',$name)){return null;}$hosts=[];$proofs=[];
+  foreach($input->evidence_snapshot->sources??[] as $index=>$source){if(($source->role??'')!=='vendor_advisory'||($source->vendor_bulletin->detector->decision??'')!=='clear'){continue;}$url=$source->url??'';$p=parse_url($url);if(!$p||($p['scheme']??'')!=='https'||isset($p['user'])||isset($p['pass'])){continue;}$host=$p['host']??'';try{CDCA_Logo_HTTP::host($host);}catch(Throwable $e){continue;}$hosts[$host]=true;$proofs[]=['source_id'=>$source->id,'locator'=>'/evidence_snapshot/sources/'.$index.'/url','url'=>$url,'sha256'=>$source->vendor_bulletin->response_sha256??null];}
+  $slug=trim(preg_replace('/[^a-z0-9]+/','-',strtolower($name)),'-');$id=substr($slug,0,35)?:'vendor';$id.='-'.substr(hash('sha256',mb_strtolower(trim($name))),0,8);
+  return ['id'=>$id,'display_name'=>trim($name),'domains'=>array_slice(array_keys($hosts),0,8),'aliases'=>[],'brand_url'=>'','press_url'=>'','registration_status'=>'pending_owner_review','registered_from'=>['job_id'=>$input->job_id,'input_sha256'=>CDCA_C2_JSON::hash($input),'evidence_sha256'=>$input->evidence_sha256,'sources'=>$proofs],'created_at'=>time()];
  }
  public function locked(callable $fn): mixed {$f=$this->root.'/.lock';CDCA_Cover_Policy::need(!is_link($f),'BRANDING_STORAGE_UNAVAILABLE');$h=fopen($f,'c');CDCA_Cover_Policy::need($h!==false,'BRANDING_STORAGE_UNAVAILABLE');chmod($f,0600);if(!flock($h,LOCK_EX|LOCK_NB)){fclose($h);throw new RuntimeException('BRANDING_BUSY');}try{return $fn();}finally{flock($h,LOCK_UN);fclose($h);}}
  public function save(array $image): string {
@@ -14,7 +21,7 @@ final class CDCA_Logo_Library {
  }
  public function file(string $sha): string {CDCA_Cover_Policy::need(preg_match('/^[a-f0-9]{64}$/D',$sha)===1,'LOGO_HASH');$f=$this->root.'/'.$sha.'.png';CDCA_Cover_Policy::need(is_file($f)&&!is_link($f)&&realpath($f)===$f&&hash_equals($sha,hash_file('sha256',$f)),'LOGO_HASH');return $f;}
  public function approved(array $vendor): ?string {return ($vendor['logo']['status']??'')==='approved'?$this->file($vendor['logo']['sha256']):null;}
- public static function candidate(array $vendor,array $image,string $source,int $owner): array {CDCA_Logo_HTTP::url($source,$vendor['domains']);$vendor['candidate']=['sha256'=>$image['sha256'],'source_url'=>$source,'status'=>'pending','created_at'=>time(),'submitted_by'=>$owner,'width'=>$image['width'],'height'=>$image['height']];return $vendor;}
- public static function approve(array $vendor,int $owner,bool $confirmed): array {CDCA_Cover_Policy::need($confirmed&&($vendor['candidate']['status']??'')==='pending','LOGO_OWNER_REVIEW_REQUIRED');CDCA_Logo_HTTP::url($vendor['candidate']['source_url'],$vendor['domains']);$vendor['logo']=$vendor['candidate']+['approved_by'=>$owner,'approved_at'=>time()];$vendor['logo']['status']='approved';unset($vendor['candidate']);return $vendor;}
+ public static function candidate(array $vendor,array $image,string $source,int $owner): array {CDCA_Logo_HTTP::url($source,$vendor['domains']);$vendor['candidate']=['sha256'=>$image['sha256'],'source_url'=>$source,'status'=>'pending','created_at'=>time(),'submitted_by'=>$owner,'width'=>$image['width'],'height'=>$image['height'],'discovery'=>$image['discovery']??null];return $vendor;}
+ public static function approve(array $vendor,int $owner,bool $confirmed): array {CDCA_Cover_Policy::need($confirmed&&($vendor['candidate']['status']??'')==='pending','LOGO_OWNER_REVIEW_REQUIRED');CDCA_Logo_HTTP::url($vendor['candidate']['source_url'],$vendor['domains']);$vendor['logo']=$vendor['candidate']+['approved_by'=>$owner,'approved_at'=>time()];$vendor['logo']['status']='approved';if(isset($vendor['registration_status'])){$vendor['registration_status']='owner_reviewed';}unset($vendor['candidate']);return $vendor;}
  public static function match(array $catalogue,string $name): ?array {$key=mb_strtolower(trim($name));$found=[];foreach($catalogue as $v){foreach(array_merge([$v['display_name']],$v['aliases']) as $n){if(mb_strtolower(trim($n))===$key){$found[$v['id']]=$v;}}}return count($found)===1?array_values($found)[0]:null;}
 }
