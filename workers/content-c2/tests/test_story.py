@@ -352,6 +352,16 @@ class Editorial(unittest.TestCase):
                                 '{{fixed_versions}}')
         fine = 'Install the fixed release [2]: {{fixed_versions}}'
         self.assertEqual(name_typography(plan, f, fine), fine)
+        # owner 21.12: never "Upgrade your <product> and earlier versions" - the sentence is rebuilt or left to the repair
+        from c2worker.story import _your_product
+        self.assertEqual(_your_product(plan, 'Upgrade Xen Orchestra and earlier versions to the fixed release [2]'),
+                         'Upgrade earlier Xen Orchestra versions to the fixed release [2]')
+        self.assertEqual(_your_product(plan, 'Upgrade Xen Orchestra and earlier to the fixed release [2]'),
+                         'Upgrade earlier Xen Orchestra versions to the fixed release [2]')
+        odd = 'Upgrade Xen Orchestra quickly. [2]'
+        self.assertEqual(_your_product(plan, odd), odd)
+        self.assertNotIn('your Xen Orchestra and', name_typography(
+            plan, f, 'Upgrade Xen Orchestra and earlier releases to the fixed release [2]: {{fixed_versions}}'))
         from c2worker.story import release_names
         self.assertEqual(release_names(plan, f, 'Install Xen Orchestra HF1 or later; HF1 adds hardening. [2]'),
                          'Install the hotfix or later; the hotfix adds hardening. [2]')

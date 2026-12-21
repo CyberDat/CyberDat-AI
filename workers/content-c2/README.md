@@ -472,7 +472,9 @@ default until the owner switches.
   verb kept for the citation) and for the cover line (product-free, within 60 characters with the marker). Real #236 /
   #237 runs (21.12): the cover line keeps parentheses ("Email Security Gateway (ESG)"); in fact paragraphs
   "Upgrade <product> ..." (the contract reads "Upgrade MiCollab" as one unknown name) becomes "Upgrade your
-  <product> ...", and a sentence after a closing `{{placeholder}}` moves in front of it - both only when the paragraph
+  <product> <noun|to> ..." and "Upgrade <product> and earlier [versions]" is rebuilt as "Upgrade earlier <product>
+  versions" (never "your <product> and earlier"; another tail is left to the repair), each variant also passing the
+  citation, and a sentence after a closing `{{placeholder}}` moves in front of it - both only when the paragraph
   fails `UNKNOWN_NAME` and the variant passes; repair hints name both, and release names such as HF1 in what_to_do
   become "the hotfix" / "the fixed release". Exact repeated sentences are
   removed; one

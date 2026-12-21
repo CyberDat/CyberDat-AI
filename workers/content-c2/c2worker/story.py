@@ -1029,10 +1029,20 @@ def scoped_hook(plan, text):
 IMPERATIVE = r'Upgrade|Update|Install|Patch|Apply|Move|Migrate|Restrict|Check|Review|Configure|Disable|Enable|Deploy|Run|Use'
 
 
+READABLE_AFTER_YOUR = (r'(?:servers?|appliances?|systems?|installations?|deployments?|instances?|devices?|hosts?|sites?|'
+                       r'clients?|gateways?|controllers?|consoles?|builds?|releases?|versions?|to|before)\b|[.,;:!?\[]|$')
+
+
 def _your_product(plan, text):
-    names = sorted({plan.display, plan.product}, key=len, reverse=True)
-    pat = re.compile(r'(^|(?<=[.!?]\s)|(?<=\]\s))(%s)\s+(?:the\s+)?(%s)(?!\w)' % (IMPERATIVE, '|'.join(re.escape(n) for n in names)))
-    return pat.sub(lambda m: '%s%s your %s' % (m[1], m[2], m[3]), text)
+    """"Upgrade <product> and earlier [versions] ..." -> "Upgrade earlier <product> versions ..." (the sentence rebuilt,
+    owner 21.12: never "Upgrade your MiCollab and earlier versions"); "Upgrade [the] <product> <noun|to> ..." ->
+    "Upgrade your <product> ..."; any other tail stays as written (the repair rewrites it)."""
+    names = '|'.join(re.escape(n) for n in sorted({plan.display, plan.product}, key=len, reverse=True))
+    lead = r'(^|(?<=[.!?]\s)|(?<=\]\s))(%s)\s+(?:the\s+)?(%s)' % (IMPERATIVE, names)
+    text = re.sub(lead + r'\s+(?:and|or)\s+(?:earlier|older|prior)(?:\s+(versions|releases|builds))?\b',
+                  lambda m: '%s%s earlier %s %s' % (m[1], m[2], m[3], m[4] or 'versions'), text)
+    return re.sub(lead + r'(?=\s+(?:%s)|\s*$)' % READABLE_AFTER_YOUR,
+                  lambda m: '%s%s your %s' % (m[1], m[2], m[3]), text)
 
 
 def _placeholder_last(text):
@@ -1072,16 +1082,27 @@ def name_typography(plan, field, text):
     if not text or plan is None:
         return text
 
+    unit = {f: u for f, _k, u in plan.slots()}.get(field)
+
     def code(t):
         try:
             plan.c.atoms.text_check(_masked(MARKER.sub('', t), (), field, plan), scan_ledger(plan))
         except plan.c.atoms.Rejected as e:
             return e.code
         return 'PASS'
+
+    def cited(t):                                   # a rebuilt sentence must still retell its source sentence
+        if unit is None or unit not in plan.units:
+            return True
+        u = plan.units[unit]
+        src = plan.by_id[u['source_id']]
+        fr = [x['text'] for x in src['fragments'] if x['id'] in u['fragment_ids']]
+        return plan.c.citation(t, fr, u['claim'], src['role'], plan.facts.get('cvss')) == 'PASS'
     if code(text) != 'UNKNOWN_NAME':
         return text
+    must_cite = cited(text)
     for v in (_your_product(plan, text), _placeholder_last(text), _placeholder_last(_your_product(plan, text))):
-        if v != text and code(v) == 'PASS':
+        if v != text and code(v) == 'PASS' and (cited(v) or not must_cite):
             return v
     return text
 
