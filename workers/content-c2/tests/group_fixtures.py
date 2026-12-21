@@ -71,3 +71,39 @@ def group_result(job):
     r['evidence_sha256'] = job['input']['evidence_sha256']
     r['document']['covered_cves'] = list(job['input']['brief']['covered_cves'])
     return r
+
+
+# live #237 shape (Barracuda ESG, 20.12): the hook unit's FIRST sentence is a long NVD-style sentence with a build limit
+# ("... builds before 9.4.0.033 allows unauthenticated remote attackers to execute operating-system commands with the
+# privileges of the web service via causing crafted mail metadata to appear in a log processed by this endpoint.").
+# Inserted after "Xen Orchestra" (offset 13) of the example's vendor fragment E20; ledger offsets behind it are shifted.
+VERSIONED_HOOK = (' builds before 6.9.0.033 allow unauthenticated remote attackers to take control of managed hosts with '
+                  'the privileges of the console service via causing a crafted request to appear in a queue processed '
+                  'by the console endpoint. Exploitation requires the crafted request to be accepted and processed. '
+                  'Xen Orchestra')
+
+
+def versioned_hook_job(n=1, contract=None):
+    c = contract or Contract(group=True)
+    inp = group_input(n, c)
+    s = inp['evidence_snapshot']
+    ptr = None
+    for si, src in enumerate(s['sources']):
+        for fi, f in enumerate(src['fragments']):
+            if f['id'] == 'E20':
+                f['text'] = f['text'][:13] + VERSIONED_HOOK + f['text'][13:]
+                ptr = '/sources/%d/fragments/%d/text' % (si, fi)
+    for e in s['fact_ledger']:
+        for loc in e.get('locations', []):
+            if loc['pointer'] == ptr and loc['start'] >= 13:
+                loc['start'] += len(VERSIONED_HOOK)
+                loc['end'] += len(VERSIONED_HOOK)
+    legacy = c.legacy(inp)['evidence_snapshot']
+    s['fact_ledger'] = [f for f in s['fact_ledger'] if f.get('name_type') != 'identifier'] + story_input.identifiers(legacy, c)
+    legacy = c.legacy(inp)['evidence_snapshot']
+    s['story_support'] = story_input.support(legacy, c, s['story_support'].get('approved_terms') or ())
+    s['admission'] = copy.deepcopy(s['story_support']['admission'])
+    inp['brief']['admission'] = copy.deepcopy(s['admission'])
+    inp['evidence_sha256'] = sha256_jcs(s)
+    return {'schema': 'cyberdat-content-job/2.5', 'protocol': '2.5', 'input': inp, 'input_sha256': sha256_jcs(inp),
+            'lease': copy.deepcopy(LEASE)}

@@ -455,10 +455,20 @@ default until the owner switches.
 * `"soft_unknown_names": true` sends `warnings` in the contract format (`{field, word, rule: UNKNOWN_NAME, level}`):
   a new term is `warn`, a release / owner-approved term `known`; recognised entities (frozen names, the release entity
   list, company markers / suffixes, popular product aliases) stay blocking.
-* Editorial checks of the worker: the hook names the product; a what_to_do sentence that retells a source sentence
-  with versions carries `{{affected_table}}` or is dropped (`VERSION_OMITTED`; only what_to_do since 20.12: the
-  version placeholders are allowed there alone, and live #237 failed on a hook and a description that correctly left
-  the build numbers out); exact repeated sentences are removed; one
+* Editorial checks of the worker: the hook names the product; a sentence of any fact field (hook and cover line
+  included) that retells a source sentence with versions must not just delete the numbers (`VERSION_OMITTED`): where
+  the unit allows `{{affected_table}}` / `{{fixed_versions}}` it carries the placeholder, everywhere else (hook, cover
+  line, units without a version placeholder) it keeps the limit in words - "older builds", "builds before the fix",
+  "unpatched versions" (owner 21.12 after live #237: a headline that reads as if every build were affected does not
+  pass; d394ec8 had limited the rule to what_to_do and is superseded). A copy behind a `VERSION_OMITTED` is shown to the
+  repair too (one finding per field hid it in #237). Typography of the headline and the cover line: a capitalised word
+  right in front of the product ("Older Xen Orchestra builds", "Exposed Xen Orchestra console" - contract UNKNOWN_NAME)
+  becomes "Older builds of Xen Orchestra" / "Exposed console of Xen Orchestra"; the cover line may drop the product
+  ("Older builds let attackers control hosts") to stay within 60 characters with its marker; the noun comes from the
+  model's text or the versioned source sentence, never invented. If the last repair leaves a failing hook or cover line,
+  the most recent earlier version the model wrote in this run that passes every check is restored (diagnostics
+  `headline_restored`). The hook length check counts its source marker (110 with it). Exact repeated sentences are
+  removed; one
   paragraph per distinct source passage. Since the owner's review of drupal-v3 (each: repair first, then the offending
   sentences are dropped locally, nothing is added):
   * `UNSUPPORTED_TECHNICAL_DETAIL`: every explainer (since the review of xen-v4) may name protocols, commands, tables,

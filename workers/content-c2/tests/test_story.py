@@ -4,6 +4,7 @@ import copy
 import json
 import re
 import threading
+import sys
 import time
 import unittest
 from pathlib import Path
@@ -17,7 +18,7 @@ from c2worker.story import (EFFECT_PHRASES, MAX_REPAIRS, REVISION, SCENARIO_FIEL
                              copied_sentences, dangling_references, dedupe, details, eligible_warnings,
                              explainer_product_name, fact_bindings, filler_sentences, hook_names_product,
                              prose_fields, scenario_details, scenario_guide, scenario_policy, scenario_style, sha256_text,
-                             table_last, technical_details, trim, unknown_restates_fact, version_omitted)
+                             table_last, technical_details, trim, unknown_restates_fact, version_omitted, VERSION_TOKEN)
 import c2worker.story as sv
 from c2worker.story_contract import Contract
 from c2worker.transport import tuple_matches
@@ -275,17 +276,77 @@ class Editorial(unittest.TestCase):
         self.assertEqual(version_omitted(plan, field, 'Install the latest version: {{affected_table}}.'), [])
         self.assertEqual(dedupe(bad), 'If you use Drupal, update to Drupal.')
 
-    def test_version_omitted_only_in_what_to_do(self):
-        """#237 (20.12): a headline or description that retells a versioned source sentence without the numbers is
-        correct (version placeholders are allowed only in what_to_do), so VERSION_OMITTED is never raised there."""
+    def test_version_omitted_everywhere_unless_the_limit_is_kept_in_words(self):
+        """#237 (owner 21.12): a sentence that retells a versioned source sentence with the numbers deleted fails in
+        every fact field, the headline included. Where no version placeholder is allowed (hook, cover line, a unit
+        without one) the limit kept in words passes ("older builds"); where the table is allowed it is required."""
         plan = StoryPlan(copy.deepcopy(INPUTS['drupal']), C)
         field = next(f for f, k, u in plan.slots() if f.startswith('/what_to_do/') and 'affected_table' in plan.units[u]['placeholders'])
-        bad = 'If you use Drupal, update to Drupal.'
-        self.assertTrue(version_omitted(plan, field, bad))
-        for other in [f for f, k, u in plan.slots() if not f.startswith('/what_to_do/')]:
-            self.assertEqual(version_omitted(plan, other, bad), [], other)
-        self.assertEqual(version_omitted(plan, '/hook', bad), [])
-        self.assertEqual(version_omitted(plan, '/cover_line', bad), [])
+        u = plan.units[{f: x for f, _k, x in plan.slots()}[field]]
+        src = next(x for x in re.split(r'(?<=[.!?])\s+', u['text']) if VERSION_TOKEN.search(x))
+        bare = VERSION_TOKEN.sub('', src)
+        self.assertTrue(version_omitted(plan, field, bare))
+        self.assertTrue(version_omitted(plan, field, 'If you use older Drupal builds, update to Drupal.'))   # table allowed: required
+        self.assertEqual(version_omitted(plan, field, bare.rstrip('. ') + ': {{affected_table}}'), [])
+
+    def test_version_omitted_in_the_headline_of_a_versioned_hook_unit(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import group_fixtures as G
+        from c2worker.story_contract import Contract
+        c25 = Contract(group=True)
+        job = G.versioned_hook_job(1, c25)
+        self.assertTrue(story_check.validate_job25(job, Schemas(revision='2.5'), c25))
+        plan = StoryPlan(job, c25)
+        self.assertTrue(VERSION_TOKEN.search(plan.hook_sentence))
+        bare = 'Xen Orchestra builds let remote attackers take control of managed hosts'
+        self.assertTrue(version_omitted(plan, '/hook', bare))
+        self.assertTrue(version_omitted(plan, '/cover_line', 'Xen Orchestra builds let attackers take control of hosts'))
+        for kept in ('Older Xen Orchestra builds let remote attackers take control of managed hosts',
+                     'Unpatched Xen Orchestra builds let remote attackers take control of managed hosts',
+                     'Xen Orchestra builds before the fix let remote attackers take control of managed hosts'):
+            self.assertEqual(version_omitted(plan, '/hook', kept), [], kept)
+
+    def test_scope_word_moves_behind_the_product(self):
+        """#237 runs (21.12): "Older Xen Orchestra builds ..." fails the contract name check (the capitalised scope word
+        reads as part of the name); typography turns it into "Older builds of Xen Orchestra ..."."""
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import group_fixtures as G
+        from c2worker.story_contract import Contract
+        from c2worker.story import scope_after_product
+        c25 = Contract(group=True)
+        plan = StoryPlan(G.versioned_hook_job(1, c25), c25)
+        self.assertEqual(scope_after_product(plan, '/hook', 'Older Xen Orchestra builds let attackers control managed hosts [1]'),
+                         'Older builds of Xen Orchestra let attackers control managed hosts [1]')
+        self.assertEqual(scope_after_product(plan, '/cover_line', 'Older Xen Orchestra builds let outsiders control hosts'),
+                         'Older builds let outsiders control hosts')          # the product is optional in the line
+        self.assertEqual(scope_after_product(plan, '/hook', 'Exposed Xen Orchestra console grants host control'),
+                         'Exposed console of Xen Orchestra grants host control')
+        same = 'Xen Orchestra builds before the fix let attackers control managed hosts'
+        self.assertEqual(scope_after_product(plan, '/hook', same), same)
+        self.assertEqual(scope_after_product(plan, '/hook', 'Older consoles let attackers in'), 'Older consoles let attackers in')
+        self.assertEqual(scope_after_product(plan, '/cover_line', 'Older builds of Xen Orchestra let attackers control hosts [1]'),
+                         'Older builds let attackers control hosts [1]')      # n4: 57 characters + marker > 60
+        short = 'Older builds of Xen Orchestra let attackers in'
+        self.assertEqual(scope_after_product(plan, '/cover_line', short), short)
+        bad = 'Unpatched Xen Orchestra lets attackers control hosts'      # n3 run: once became "Unpatched hosts"
+        self.assertEqual(scope_after_product(plan, '/cover_line', bad), 'Unpatched builds let attackers control hosts')
+        self.assertEqual(scope_after_product(plan, '/hook', bad), 'Unpatched builds of Xen Orchestra let attackers control hosts')
+        self.assertEqual(scope_after_product(plan, '/cover_line', 'Unpatched Xen Orchestra servers can be taken over'),
+                         'Unpatched servers can be taken over')
+
+    def test_headline_falls_back_to_an_earlier_passing_version(self):
+        """#237 runs: the last repair left a cover line that fails while the draft's passed; the draft's line is
+        restored (model text of this run), never a line the worker writes; a still failing history changes nothing."""
+        pipe = StoryPipeline.__new__(StoryPipeline)
+        good, bad = 'Unpatched servers can be taken over', 'Unauthenticated attackers can take control of managed hosts'
+        pipe.assemble = lambda plan, st: ({}, [] if st['texts']['/cover_line'] == good else [('/cover_line', 'COVER_LINE_LENGTH')], [])
+        state = {'texts': {'/cover_line': bad, '/hook': 'h'}, 'history': {'/cover_line': [good, bad, bad]}}
+        diag = {}
+        _d, findings, _w = pipe._headline_fallback(None, state, {}, [('/cover_line', 'COVER_LINE_LENGTH')], [], diag)
+        self.assertEqual((findings, state['texts']['/cover_line'], diag['headline_restored']), ([], good, ['/cover_line']))
+        state = {'texts': {'/cover_line': bad, '/hook': 'h'}, 'history': {'/cover_line': [bad, bad]}}
+        _d, findings, _w = pipe._headline_fallback(None, state, {}, [('/cover_line', 'COVER_LINE_LENGTH')], [], diag)
+        self.assertEqual((state['texts']['/cover_line'], diag['headline_restored']), (bad, []))
 
     def test_length_risk_hint_for_every_story(self):
         """#237: a story in bounds whose failing sentences would take it under the minimum gets a concrete length ask

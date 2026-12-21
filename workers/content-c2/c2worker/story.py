@@ -921,7 +921,7 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
             out.append(('/', 'STORY_LENGTH_RISK:%d' % (total - risk)))
     title = MARKER.sub('', doc['hook'])
     title = PLACEHOLDER.sub(lambda m: ' · '.join(plan.facts[m[1]]) if isinstance(plan.facts.get(m[1]), list) else (plan.facts.get(m[1]) or ''), title).strip()
-    if not 0 < len(title) <= 110:
+    if not 0 < len(title) <= 110 or len(doc['hook']) > 110:     # n5 (21.12): 111 with its marker failed the schema
         out.append(('/hook', 'STYLE_HEADLINE'))
     return out
 
@@ -963,6 +963,88 @@ def hook_with_product(plan, text):
     return (min(ok, key=len) + ' ' + marks).strip() if ok else text
 
 
+HEADLINE_FIELDS = ('/hook', '/cover_line')
+SCOPE_NOUNS = (r'builds?|versions?|releases?|servers?|installations?|appliances?|instances?|sites?|consoles?|hosts?|'
+               r'systems?|gateways?|devices?|deployments?|panels?|portals?')
+
+
+def _line_fits(plan, text):
+    """The cover line within the contract length once its source marker is added (texts carry none before assembly)."""
+    return cover_line_code(plan, text if MARKER.search(text) else text + ' [1]') is None
+
+
+def scope_after_product(plan, field, text):
+    """Typography (#237 runs 21.12): a capitalised word right in front of the product ("Older Xen Orchestra builds ...",
+    "Exposed Xen Orchestra console ...") reads as part of the name (contract UNKNOWN_NAME). Candidates: "Older builds of
+    Xen Orchestra ...", "Xen Orchestra: older builds ..." and, for the cover line (the product is optional there),
+    "Older builds ..."; the headline takes the first, the cover line the shortest that passes the contract name check
+    (and the cover line length).
+    Nothing is added; unchanged when the text already passes or no candidate does."""
+    if not text:
+        return text
+    marks = ' '.join(MARKER.findall(text))
+    body = MARKER.sub('', text).strip()
+    names = sorted({plan.display, plan.product} | set(plan.c.policy.get('product_aliases', {}).get(plan.product, [])),
+                   key=len, reverse=True)
+    lead_re = re.compile(r'^([A-Z][a-z]+)\s+(%s)\s+(%s)\b(.*)$' % ('|'.join(re.escape(n) for n in names), SCOPE_NOUNS),
+                         re.S | re.I)
+    m = lead_re.match(body)
+    if not m:
+        # "Unpatched Xen Orchestra lets attackers control hosts" (n5): the scope word sits on the product and a verb
+        # follows; the noun of the versioned source sentence ("builds") carries it: "Unpatched builds of Xen Orchestra
+        # let ..." (the cover line: "Unpatched builds let ...")
+        vm = re.match(r'^(%s)\s+(%s)\s+(lets|allows|gives|grants|enables|exposes|leaves|opens|puts)\b(.*)$' % (
+            'Older|Earlier|Outdated|Unpatched|Unfixed', '|'.join(re.escape(n) for n in names)), body, re.S | re.I)
+        noun = re.search(r'\b(builds|versions|releases)\b', plan.hook_sentence or '', re.I)
+        if vm and noun and vm[1][:1].isupper():
+            verb = vm[3][:-1]
+            cands = ['%s %s of %s %s%s' % (vm[1], noun[1].lower(), vm[2], verb, vm[4])]
+            if field == '/cover_line':
+                cands.append('%s %s %s%s' % (vm[1], noun[1].lower(), verb, vm[4]))
+            for c in sorted(cands, key=len) if field == '/cover_line' else cands:
+                try:
+                    plan.c.atoms.text_check(_masked(c, (), field, plan), scan_ledger(plan))
+                except plan.c.atoms.Rejected:
+                    continue
+                if field != '/cover_line' or _line_fits(plan, (c + ' ' + marks).strip()):
+                    return (c + ' ' + marks).strip()
+            return text
+    if field == '/cover_line' and not m:
+        # "Older builds of Xen Orchestra let attackers control hosts" is over the line's length: the product is optional
+        of = re.match(r'^([A-Z][a-z]+)\s+(%s)\s+of\s+(?:%s)\b(.*)$' % (SCOPE_NOUNS, '|'.join(re.escape(n) for n in names)),
+                      body, re.S | re.I)
+        if of and len(of[3].split()) >= 2:
+            t = '%s %s%s' % (of[1], of[2], of[3])
+            try:
+                plan.c.atoms.text_check(_masked(body, (), field, plan), scan_ledger(plan))
+                fits = _line_fits(plan, text)
+            except plan.c.atoms.Rejected:
+                fits = False
+            if not fits and _line_fits(plan, (t + ' ' + marks).strip()):
+                return (t + ' ' + marks).strip()
+        return text
+    if not m or not m[1][:1].isupper() or hook_names_product(plan, m[1]):
+        return text
+
+    def ok(t):
+        try:
+            plan.c.atoms.text_check(_masked(t, (), field, plan), scan_ledger(plan))
+        except plan.c.atoms.Rejected:
+            return False
+        return field != '/cover_line' or _line_fits(plan, (t + ' ' + marks).strip())
+    if ok(body):
+        return text
+    lead, product, noun, rest = m[1], m[2], m[3], m[4]
+    cands = ['%s %s of %s%s' % (lead, noun, product, rest), '%s: %s %s%s' % (product, lead.lower(), noun, rest)]
+    if field == '/cover_line' and len(rest.split()) >= 2:
+        cands.append('%s %s%s' % (lead, noun, rest))
+    good = [x for x in cands if ok(x)]
+    if not good:
+        return text
+    pick = min(good, key=len) if field == '/cover_line' else good[0]      # the headline keeps the natural order
+    return (pick + ' ' + marks).strip()
+
+
 def hook_names_product(plan, text):
     # release .4 (STYLE_HEADLINE): the complete scoped product or its policy alias ("Drupal" for Drupal core), in the
     # hook and in the cover hook
@@ -998,25 +1080,36 @@ def _overlap(a, b):
     return len(wa & wb) / max(1, len(wa))
 
 
+# A retelling that cannot carry the version numbers keeps their limit in words (owner 21.12, #237): "older builds",
+# "builds before the fix", "unpatched versions" - never a sentence that reads as if every version were affected.
+SCOPE_WORDS = re.compile(
+    r'\b(?:older|earlier|outdated|unpatched|unfixed|not yet (?:updated|patched|fixed)|'
+    r'(?:before|prior to|until) (?:the|a|its|this) (?:fix|fixed|patch|patched|update|updated|latest|security)\w*|'
+    r'(?:affected|vulnerable) (?:builds?|versions?|releases?|firmware))\b', re.I)
+
+
 def version_omitted(plan, field, text):
-    """Sentences of a what_to_do paragraph that retell a source sentence naming versions, without {{affected_table}}:
-    either the version table belongs there, or the sentence lost its meaning (e.g. "update to Drupal").
-    Only what_to_do: the version placeholders are allowed there alone (TABLE_OUTSIDE_ACTIONS, fixed_versions slot), so
-    elsewhere the finding could never be repaired. Live #237 (20.12, Barracuda ESG): the NVD description "... builds
-    before 9.4.0.033 allows unauthenticated remote attackers to execute ..." made the hook, the cover line and the
-    what_happened retelling fail; verify then copied the source sentence (SOURCE_COPIED), the trim dropped it and the
-    story fell to 431 words. A headline or a description without the build numbers is correct: the versions are
-    rendered in what_to_do."""
-    if not field.startswith('/what_to_do/'):
-        return []
+    """Sentences of a fact field (hook, cover line, fact paragraphs) that retell a source sentence naming versions
+    with the numbers simply deleted. A unit that allows {{fixed_versions}} / {{affected_table}} (outside the hook and the
+    cover line) needs the placeholder ("update to Drupal" is nonsense). Everywhere else the numbers cannot be written
+    (VERSION_IN_PROSE, TABLE_OUTSIDE_ACTIONS), so the sentence must keep the limit in words (SCOPE_WORDS): "Barracuda
+    ESG builds allow remote command execution" fails, "Older Barracuda ESG builds allow ..." passes.
+    Live #237 (20.12): the NVD description "... builds before 9.4.0.033 allows unauthenticated remote attackers ..." -
+    hook, cover line and what_happened retold it without the build limit; the finding could not be repaired then (it
+    asked for a table where none is allowed). d394ec8 limited the rule to what_to_do; owner 21.12: a rule that lets such
+    a headline pass is not acceptable, so the rule is back everywhere and the repair keeps the limit in words."""
     slot = {f: u for f, k, u in plan.slots()}.get(field)
     if not slot:
         return []
     u = plan.units[slot]
+    table_ok = field not in ('/hook', '/cover_line') and any(
+        x in u.get('placeholders', ()) for x in ('fixed_versions', 'affected_table'))
     src_sents = [x for x in re.split(r'(?<=[.!?])\s+|\n+', u['text']) if x.strip()]
     bad = []
     for sent in split_sentences(MARKER.sub('', text)):
         if '{{affected_table}}' in sent or '{{fixed_versions}}' in sent:
+            continue
+        if not table_ok and SCOPE_WORDS.search(sent):
             continue
         best = max(src_sents, key=lambda x: _overlap(sent, x), default='')
         if best and _overlap(sent, best) >= 0.6 and VERSION_TOKEN.search(best):
@@ -1699,7 +1792,11 @@ RULES = [
     'leaves nonsense like "update to Drupal"). If the unit allows {{{{fixed_versions}}}} or {{{{affected_table}}}}, '
     'write ONE sentence from the words of its "retell" line (keep at least half of them) that ends with ": '
     '{{{{fixed_versions}}}}" or ": {{{{affected_table}}}}", instead of all the version sentences; code inserts the '
-    'values. The table appears only in what_to_do. Otherwise leave such sentences out. Words the source puts in '
+    'values. The table appears only in what_to_do. Otherwise, and always in the hook and the cover line, keep the '
+    'limit in words instead of the numbers: "older builds", "builds before the fix" or "unpatched versions", written '
+    'after the product name or as "older builds of" the product, never as a capitalised word right in front of the '
+    'name (e.g. "Older builds of Drupal let attackers take over sites" or "Drupal builds before the fix let attackers '
+    'take over sites"), never a sentence that reads as if every version is affected. Words the source puts in '
     'quotation marks or capitals (\'Admin\') are written as plain lower case words (administrator rights).',
     'No digits and no number words anywhere ({numwords}): never write a version, date, score, count or identifier, '
     'not even inside a name (a numbered account such as "user 1" becomes "the main administrator account"; a '
@@ -1952,9 +2049,15 @@ HINTS = {
     'UNSUPPORTED_FACT_FORMAT': 'contains a word with mixed capitals or symbols: use plain words.',
     'STYLE_HOOK_PRODUCT': 'the hook must name the product and say what can happen (e.g. "Drupal sites can be taken over '
                           'through an exposed installer"), using words of its source sentences.',
-    'VERSION_OMITTED': 'a sentence retells a source sentence with version numbers but the numbers were just deleted. Replace '
-                       'such sentences by ONE sentence that ends with ": {{affected_table}}" (e.g. "Install the latest '
-                       'version: {{affected_table}}") if the unit allows it, otherwise remove them.',
+    'VERSION_OMITTED': 'a sentence retells a source sentence with version numbers but the numbers were just deleted, so '
+                       'it reads as if every version were affected. In the hook, the cover line and every paragraph '
+                       'whose unit allows no version placeholder: keep the limit in words - add "older builds", '
+                       '"builds before the fix" or "unpatched versions" after the product name or as "older builds of" the '
+                       'product, never as a capitalised word right in front of the name (e.g. "Older builds of Drupal let '
+                       'attackers take over sites"; a short cover line: "Unpatched sites can be taken over"); keep the '
+                       'rest of the sentence. In what_to_do, when the unit allows '
+                       'it, replace such sentences by ONE sentence that ends with ": {{affected_table}}" (e.g. "Install '
+                       'the latest version: {{affected_table}}").',
     'SCENARIO_CONSEQUENCE_DENIED': 'the scenario contains a consequence or verb outside the allowed effect phrases.',
     'SCENARIO_TEXT_UNSUPPORTED': 'the scenario must use could (not will/shall) and must not claim observed attacks.',
     'SCENARIO_LENGTH': 'the scenario must have 80-150 words (aim at 110-130): eight to ten sentences (the situation, how '
@@ -2056,7 +2159,16 @@ def details(plan, doc, field, code):
     if code in EDITORIAL:
         kind = {f: k for f, k, _u in plan.slots()}.get(field)
         bad = editorial_sentences(plan, field, kind, text, code)
-        return ('these sentences: %s' % ' | '.join(bad)) if bad else ''
+        out = ('these sentences: %s' % ' | '.join(bad)) if bad else ''
+        if code == 'VERSION_OMITTED' and field == '/cover_line':
+            out += ('; the cover line is short: keep the limit without the product name, e.g. "Older builds let '
+                    'attackers control hosts" (words of the source sentence, at most %d characters)' % COVER_LINE_ASK)
+        if code == 'VERSION_OMITTED' and kind == 'fact' and field not in ('/hook', '/cover_line'):
+            # #237: one finding per field - the copy behind a VERSION_OMITTED was never shown to the repair
+            pairs = [x for x in retell_pairs(plan, doc, field, text) if ' but copies ' in x]
+            if pairs:
+                out += '; also: ' + ' | '.join(pairs)
+        return out
     atoms = plan.c.atoms
     if code in ('FACT_NOT_IN_EVIDENCE', 'UNKNOWN_NAME', 'UNSUPPORTED_FACT_FORMAT', 'EXPLAINER_FACT', 'NUMERIC_IN_PROSE', 'VERSION_IN_PROSE'):
         bad = []
@@ -2600,6 +2712,8 @@ class StoryPipeline:
                     msgs, schema = scenario_messages(plan, state['plan']), scenario_schema()
                 else:
                     state['texts'] = dict(state['draft']['texts'], **plan.fixed_texts())
+                    state['history'] = {f: [MARKER.sub('', state['texts'][f]).strip()] for f in HEADLINE_FIELDS
+                                        if isinstance(state['texts'].get(f), str) and state['texts'][f].strip()}
                     self._apply(state, {SCENARIO_FIELD: state['scenario']['scenario']})
                     state['scenario_locked'] = self.scenario_passes(plan, state)
                     doc, findings, _w = self.assemble(plan, state)
@@ -2660,6 +2774,7 @@ class StoryPipeline:
             diagnostics['after_template_fallback'] = findings
         if calls[-1]['stage'] == 'repair' and calls[-1]['outcome'] != 'ok' and state['scenario_path'] != 'template_fallback':
             findings = findings or [('/', 'REPAIR_FAILED')]
+        doc, findings, warnings = self._headline_fallback(plan, state, doc, findings, warnings, diagnostics)
         trims = []
         for _round in range(8):                         # one finding per field and pass (Drupal .8: 4 were too few)
             changed = False
@@ -2787,6 +2902,30 @@ class StoryPipeline:
             return isinstance(value.get('scenario'), str) and bool(value['scenario'].strip())
         return isinstance(value.get('fixes'), dict)
 
+    def _headline_fallback(self, plan, state, doc, findings, warnings, diagnostics):
+        """#237 runs (21.12): after the last repair, a hook or cover line that still fails is replaced by the most
+        recent earlier version the model wrote in this run (draft, verify or a repair) that passes every check; the
+        worker writes nothing itself. Kept only when no other finding is added."""
+        restored = []
+        for f in HEADLINE_FIELDS:
+            if not any(x == f for x, _c in findings) or f not in state['texts']:
+                continue
+            now = state['texts'][f]
+            for old in reversed(state.get('history', {}).get(f, [])[:-1] or []):
+                if old == now:
+                    continue
+                state['texts'][f] = old
+                doc2, f2, w2 = self.assemble(plan, state)
+                if not any(x == f for x, _c in f2) and len(f2) < len(findings):
+                    doc, findings, warnings = doc2, f2, w2
+                    restored.append(f)
+                    break
+                state['texts'][f] = now
+            else:
+                doc, findings, warnings = self.assemble(plan, state)
+        diagnostics['headline_restored'] = restored
+        return doc, findings, warnings
+
     def _apply(self, state, fixes):
         for f, t in fixes.items():
             if not isinstance(t, str) or not t.strip() or f in (state.get('fixed') or ()):
@@ -2802,6 +2941,8 @@ class StoryPipeline:
                 state['model_scenario'] = re.sub(r',?\s+(?:and|or|but|then)\s*([.!?])', r'\1', state['model_scenario'])
             elif f in state['texts']:
                 state['texts'][f] = MARKER.sub('', t).strip()
+                if f in HEADLINE_FIELDS:
+                    state.setdefault('history', {}).setdefault(f, []).append(state['texts'][f])
 
     def scenario(self, plan, state):
         """The submitted what_this_means: the model's text with the attack type of the plan and the consequence ids
@@ -2849,7 +2990,9 @@ class StoryPipeline:
         state['fixed'] = plan.fixed_texts()
         state['texts'].update(state['fixed'])
         if state['texts'].get('/hook'):
-            state['texts']['/hook'] = hook_with_product(plan, state['texts']['/hook'])
+            state['texts']['/hook'] = scope_after_product(plan, '/hook', hook_with_product(plan, state['texts']['/hook']))
+        if state['texts'].get('/cover_line'):
+            state['texts']['/cover_line'] = scope_after_product(plan, '/cover_line', state['texts']['/cover_line'])
         for f, t in list(state['texts'].items()):
             t2 = table_last(dedupe(guide_title(plan, f, cve_location(plan, f, t) if kinds.get(f) == 'fact' else t)))
             if kinds.get(f) == 'fact':
