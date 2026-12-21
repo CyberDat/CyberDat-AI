@@ -553,6 +553,16 @@ Every claimed job is also kept in the private journal (`<t>-<job>-a<n>-c0-job.bi
 removed) for offline analysis; the step record is replaced by the next claim. The journal retention now covers every
 stage (scenario and repair records were never deleted before).
 
+**Contract self-check at serve start** (owner 21.12, `c2worker/selfcheck.py`). After the first /status (whose version
+tuple — protocol, facts policy, document / context / caps revision, context release — transport already checks and serve
+now prints), serve checks offline, before any claim: the pinned contract loads; the source policy the job schema pins
+(`domain_policy_revision`, 2.5: `c2-source-domains/4`) equals the registry the worker checks origins against; the story
+release the job schema pins equals the worker's; the contract example job passes the worker's own claim check and the
+example result passes the document check. The 20.12 bug (2.5 worker on the 2.4 registry) fails it as `SOURCE_POLICY`;
+the contract example alone did not catch it. Failure: `claim-pause.json` with reason `SELF_CHECK:<code>`, Telegram
+"⏸ Воркер не берёт задания: самопроверка контракта ...", serve stays up for /status, nothing is claimed. The next serve
+start that passes removes a self-check pause; a claim-hold pause stays until `claims resume`.
+
 ## Connecting to the VPS (owner steps, not done)
 
 1. Operator provisions on the VPS: worker id, key id (UUID), 256-bit token verifier (90-day expiry), the separate worker-only

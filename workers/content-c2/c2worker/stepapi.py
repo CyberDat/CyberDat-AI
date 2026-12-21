@@ -121,6 +121,33 @@ def resume_claims(root):
     return rec
 
 
+def selfcheck_at_start(w, notifier=None, queue_link=None, run=None):
+    """The contract self-check of serve start (selfcheck.py). Failure: claims paused with reason SELF_CHECK:<code>,
+    event + Telegram; success removes a pause set by an earlier self-check (a claim-hold pause stays). Returns ok."""
+    from . import selfcheck
+    if run is None:
+        run = lambda: selfcheck.run(w.protocol, w.schemas, w.contract)   # noqa: E731
+    ok, code, lines = run()
+    for line in lines:
+        print(line, flush=True)
+    root = w.store.root
+    old = claims_paused(root)
+    if ok:
+        if old and str(old.get('reason', '')).startswith(selfcheck.SELF_CHECK_PREFIX):
+            resume_claims(root)
+            w.event('self_check_pause_removed', reason=old.get('reason'))
+            print('claim pause of an earlier self-check removed', flush=True)
+        return True
+    pause_claims(root, None, selfcheck.SELF_CHECK_PREFIX + code, w.clock())
+    w.event('self_check_failed', code=code)
+    if notifier is not None:
+        try:
+            notifier.send(telegram.self_check_message(w.protocol, code, lines[-1] if lines else '', queue_link))
+        except Exception:                                  # noqa: BLE001  (Telegram never blocks serve)
+            pass
+    return False
+
+
 def keep_job_copy(store, job, event=None):
     """The claimed job in the private journal (DPAPI, owner-only, 30 days) as <t>-<job>-a<n>-c0-job.bin: the step
     record is replaced by the next claim, and an offline analysis of a failed job needs its exact input (20.12, #237).

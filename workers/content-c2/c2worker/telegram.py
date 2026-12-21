@@ -301,6 +301,16 @@ def claim_hold_message(job_id, code, reason, url):
         'Очередь: %s' % url])
 
 
+def self_check_message(protocol, code, detail, url):
+    """serve start: the contract self-check failed (owner 21.12); claims are paused before any job is taken."""
+    return '\n'.join([
+        '⏸ Воркер не берёт задания: самопроверка контракта %s при запуске не прошла (%s)' % (
+            clean(protocol or '—', 8), clean(code or '—', 60)),
+        clean(detail or '', 200),
+        'Ни одно задание не взято, попытки не потрачены. Нужно исправить воркер и перезапустить serve.',
+        'Очередь: %s' % url])
+
+
 def held_message(job_id, reason, url):
     """validate gave no verdict (pilot 5 rule): the article was neither submitted nor failed."""
     return '\n'.join([

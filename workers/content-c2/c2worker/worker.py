@@ -250,6 +250,8 @@ class Worker:
         self.skew = self.clock() - parse_utc(r['server_time'])
         self.last_status = self.monotonic()
         self.server_lease = r['current_lease']
+        self.status_tuple = {k: r.get(k) for k in ('protocol', 'facts_policy', 'document_revision', 'context_release_id',
+                                                   'caps_revision', 'illustrations_policy')}
         self.observe_control(r['control'])
         if abs(self.skew) > 120:
             raise Stop('CLOCK_SKEW')

@@ -36,7 +36,7 @@ from .schemas import Schemas
 from .storage import Store, StorageError
 from . import checklevels, rejects
 from .transport import ApiError, AuthFailure, Transport, TransportError, check_origin
-from .stepapi import MAX_REPAIRS, StepRunner, StepServer, clear_stop, read_stop, request_stop
+from .stepapi import MAX_REPAIRS, StepRunner, StepServer, clear_stop, read_stop, request_stop, selfcheck_at_start
 from .telegram import Telegram, TelegramError, queue_url
 from .vault import Secret, VaultError, WindowsVault
 from .worker import MODELS, Stop, Worker
@@ -439,6 +439,14 @@ def cmd_serve(a):
     except (TransportError, StorageError) as e:
         print('STOPPED: ' + e.code)
         return 2
+    tup = getattr(w, 'status_tuple', None)
+    if tup:
+        print('VPS /status: protocol %s, facts %s, document %s, context %s, caps %s' % (
+            tup.get('protocol'), tup.get('facts_policy'), tup.get('document_revision'), tup.get('context_release_id'),
+            tup.get('caps_revision')))
+    if not selfcheck_at_start(w, notifier, queue_url(c['origin'])):
+        print('CLAIMS PAUSED: contract self-check failed; serve stays up for /status, nothing is claimed '
+              '(fix the worker, restart serve)')
     import time
     from .stepapi import WARM_MODEL
     t0 = time.monotonic()
