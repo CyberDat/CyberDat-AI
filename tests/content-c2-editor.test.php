@@ -110,5 +110,17 @@ try{
  cdca_admin_confirm_decision('in_review','');editorCheck('ordinary-review-no-rewrite-confirmation',true);
  $GLOBALS['allowed']=false;$denied=false;try{capture('cdca_admin_page');}catch(CDCA_Error $e){$denied=$e->getMessage()==='content_forbidden';}
  editorCheck('draft-remains-admin-only',$denied);
+ $GLOBALS['allowed']=true;$db->update($store->p.'jobs',['status'=>'approved'],['id'=>1]);
+ foreach([2,3] as $id){$b=$brief;if($id===2){$b['evidence']['sources']='deliberately invalid fixture';}$db->insert($store->p.'jobs',['id'=>$id,'job_key'=>hash('sha256','card-isolation-'.$id),'topic_id'=>hash('sha256','card-topic-'.$id),'source_hash'=>hash('sha256','card-source-'.$id),'brief'=>json_encode($b),'template'=>'news','status'=>'approved','is_test'=>0,'created'=>100,'updated'=>100]);}
+ $errorFile=tempnam(sys_get_temp_dir(),'c2-card-error-');$previousLog=ini_get('error_log');ini_set('error_log',$errorFile);$before=state();try{$page=capture('cdca_admin_page');}finally{ini_set('error_log',$previousLog);}$logged=file_get_contents($errorFile);unlink($errorFile);$xp=dom($page);
+ editorCheck('broken-middle-card-does-not-hide-previous-or-following-cards',$xp->query('//*[@id="job-3"]')->length===1&&$xp->query('//*[@id="job-2"]')->length===1&&$xp->query('//*[@id="job-1"]')->length===1);
+ editorCheck('broken-card-is-a-local-safe-alert',$xp->query('//*[@id="job-2" and contains(@class,"cdca-card-render-error")]//*[@role="alert"]')->length===1&&str_contains($page,'RENDER_ERROR'));
+ editorCheck('partial-broken-card-html-and-actions-discarded',$xp->query('//*[@id="job-2"]//form|//*[@id="job-2"]//details')->length===0);
+ editorCheck('cards-are-siblings-not-nested-after-error',$xp->query('//*[@id="job-3"]//*[@id="job-2"]|//*[@id="job-2"]//*[@id="job-1"]')->length===0);
+ editorCheck('footer-survives-card-error',str_contains($page,'Previous</a>')&&str_contains($page,'Next</a>'));
+ editorCheck('card-failure-log-has-id-and-safe-location',str_contains($logged,'C2_CARD_RENDER_ERROR job=2')&&str_contains($logged,'class=TypeError')&&str_contains($logged,'file=admin.php'));
+ editorCheck('card-failure-does-not-log-evidence-or-message',!str_contains($logged,'deliberately invalid fixture')&&!str_contains($page,'array_map():'));
+ editorCheck('failed-render-preserves-decisions-and-all-job-data',state()===$before&&$store->read(1)['status']==='approved'&&$store->read(3)['status']==='approved');
+
  echo json_encode(['pass'=>count(array_filter($checks)),'total'=>count($checks),'checks'=>$checks],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),"\n";
 }finally{foreach(array_reverse($tables) as $t){$db->query('DROP TABLE IF EXISTS '.$store->p.$t);}}
