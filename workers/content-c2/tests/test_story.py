@@ -334,6 +334,32 @@ class Editorial(unittest.TestCase):
         self.assertEqual(scope_after_product(plan, '/cover_line', 'Unpatched Xen Orchestra servers can be taken over'),
                          'Unpatched servers can be taken over')
 
+    def test_name_typography_for_the_contract_name_scanner(self):
+        """Real #236 runs (21.12): "Upgrade <Product> ..." is read as one unknown name, and a sentence after a closing
+        {{placeholder}} starts with a capital in the middle of the masked text; typography fixes both only when the
+        variant passes the name check."""
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import group_fixtures as G
+        from c2worker.story import name_typography, scoped_line
+        c25 = Contract(group=True)
+        plan = StoryPlan(G.versioned_hook_job(1, c25), c25)
+        f = '/what_to_do/1/text'
+        self.assertEqual(name_typography(plan, f, 'Update the Xen Orchestra appliances to the fixed release [2]: {{fixed_versions}}'),
+                         'Update your Xen Orchestra appliances to the fixed release [2]: {{fixed_versions}}')
+        moved = name_typography(plan, f, 'Install the fixed release [2]: {{fixed_versions}} Additional hardening steps are '
+                                         'listed in the advisory. [2]')
+        self.assertEqual(moved, 'Additional hardening steps are listed in the advisory. [2] Install the fixed release [2]: '
+                                '{{fixed_versions}}')
+        fine = 'Install the fixed release [2]: {{fixed_versions}}'
+        self.assertEqual(name_typography(plan, f, fine), fine)
+        from c2worker.story import release_names
+        self.assertEqual(release_names(plan, f, 'Install Xen Orchestra HF1 or later; HF1 adds hardening. [2]'),
+                         'Install the hotfix or later; the hotfix adds hardening. [2]')
+        self.assertEqual(release_names(plan, '/what_happened/0/text', 'HF1 shipped. [1]'), 'HF1 shipped. [1]')
+        line = scoped_line(plan)
+        self.assertTrue(line and line.startswith(('Older', 'Unpatched')), line)
+        self.assertEqual(version_omitted(plan, '/cover_line', line), [])
+
     def test_headline_falls_back_to_an_earlier_passing_version(self):
         """#237 runs: the last repair left a cover line that fails while the draft's passed; the draft's line is
         restored (model text of this run), never a line the worker writes; a still failing history changes nothing."""

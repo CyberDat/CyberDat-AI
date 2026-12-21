@@ -968,6 +968,166 @@ SCOPE_NOUNS = (r'builds?|versions?|releases?|servers?|installations?|appliances?
                r'systems?|gateways?|devices?|deployments?|panels?|portals?')
 
 
+def scoped_hook(plan, text):
+    """A headline with the version limit kept in words that passes the contract citation, atoms and VERSION_OMITTED:
+    the model's own headline with "older versions of" / "older builds of" in front of the product, its verb replaced
+    by the hook sentence's verb phrase when that is needed ("let attackers" -> "could allow an attacker to"). Offered
+    to the repair as an example; never written by the worker. None when no candidate passes."""
+    if plan.hook_unit is None or not plan.hook_sentence:
+        return None
+    u = plan.units[plan.hook_unit]
+    src = plan.by_id[u['source_id']]
+    fr = [f['text'] for f in src['fragments'] if f['id'] in u['fragment_ids']]
+    body = MARKER.sub('', text).strip()
+    noun = (re.search(r'\b(builds|versions|releases)\b', plan.hook_sentence, re.I) or [None, 'versions'])[1].lower()
+    names = sorted({plan.display, plan.product}, key=len, reverse=True)
+    m = re.search(r'(?<!\w)(%s)(?!\w)' % '|'.join(re.escape(n) for n in names), body, re.I)
+    if not m:
+        return None
+    rest = re.sub(r'^\s*(?:flaws?|vulnerabilit(?:y|ies)|bugs?|weakness(?:es)?)\b', '', body[m.end():], flags=re.I)
+    rest = re.sub(r'^\s*(allows|lets|gives|enables|grants|exposes)\b', lambda v: ' ' + v[1][:-1], rest, flags=re.I)
+    verb = re.search(r'\b(could allow|allows?|may allow|lets?|enables?)\s+(an? |the )?(\w+\s+)?(attackers?|adversar(?:y|ies))\b', plan.hook_sentence, re.I)
+    rests = [rest]
+    if verb:
+        phrase = verb[0]
+        rests.append(re.sub(r'^\s*(?:lets?|allows?|enables?|gives?)\s+(?:remote\s+|authenticated\s+|unauthenticated\s+)?attackers?\s+(?:to\s+)?',
+                            ' ' + phrase + ' to ', rest, count=1, flags=re.I))
+    cands = []
+    sv = re.search(r'\b(could allow|may allow|allows?|lets?|enables?)\s+((?:\w+\s+){0,4}?(?:attackers?|adversar(?:y|ies)))\s+'
+                   r'(?:with\s+(?:[\w-]+\s+){1,3}?)?to\s+(.+?)(?=,|\.|;|\s+(?:with|due to|via|by|within|through|because)\b|$)',
+                   plan.hook_sentence, re.I)
+    if sv and len(sv[3].split()) <= 6:
+        v = sv[1].lower()
+        v = v[:-1] if v in ('allows', 'lets', 'enables') else v
+        who = [sv[2], sv[2].split()[-1]] if len(sv[2].split()) > 1 else [sv[2]]
+        if v.endswith('allow') and who[-1].lower() in ('attacker', 'adversary'):
+            who.append(who[-1] + 's')
+        for lead in ('Older %s of %s' % (noun, m[1]), 'Unpatched %s of %s' % (noun, m[1])):
+            for w in who:
+                x = '%s %s %s to %s' % (lead, v, w, sv[3].strip())
+                if len(x) <= 100 and x not in cands:
+                    cands.append(x)
+    for r in rests:
+        for lead in ('Older %s of %s' % (noun, m[1]), 'Unpatched %s of %s' % (noun, m[1])):
+            x = re.sub(r'\s+', ' ', (body[:m.start()] + lead + r).strip())
+            x = x[:1].upper() + x[1:]
+            if x not in cands and len(x) <= 100:
+                cands.append(x)
+    for x in cands:
+        if version_omitted(plan, '/hook', x):
+            continue
+        if plan.c.citation(x, fr, u['claim'], src['role'], plan.facts.get('cvss')) != 'PASS':
+            continue
+        try:
+            plan.c.atoms.text_check(_masked(x, (), '/hook', plan), scan_ledger(plan))
+        except plan.c.atoms.Rejected:
+            continue
+        return x
+    return None
+
+
+IMPERATIVE = r'Upgrade|Update|Install|Patch|Apply|Move|Migrate|Restrict|Check|Review|Configure|Disable|Enable|Deploy|Run|Use'
+
+
+def _your_product(plan, text):
+    names = sorted({plan.display, plan.product}, key=len, reverse=True)
+    pat = re.compile(r'(^|(?<=[.!?]\s)|(?<=\]\s))(%s)\s+(?:the\s+)?(%s)(?!\w)' % (IMPERATIVE, '|'.join(re.escape(n) for n in names)))
+    return pat.sub(lambda m: '%s%s your %s' % (m[1], m[2], m[3]), text)
+
+
+def _placeholder_last(text):
+    m = re.match(r'(?s)(.*?\{\{[a-z_]+\}\})\s+([A-Z].*)$', text)
+    if not m:
+        return text
+    head, tail = m[1], m[2].strip()
+    at = head.rfind('{{')
+    cut = max(head.rfind('. ', 0, at), head.rfind('] ', 0, at))
+    lead, last = (head[:cut + 1].strip(), head[cut + 2:].strip()) if cut >= 0 else ('', head.strip())
+    if tail[-1] not in '.!?]':
+        tail += '.'
+    return ' '.join(x for x in (lead, tail, last) if x)
+
+
+RELEASE_WORDS = {'HF': 'the hotfix', 'SP': 'the service pack'}
+
+
+def release_names(plan, field, text):
+    """Real #236 (21.12): the model kept "MiCollab HF1" in what_to_do through both repairs (NUMERIC_IN_PROSE; the
+    versions are in the {{fixed_versions}} table). A hotfix / service pack name with its digits becomes "the hotfix" /
+    "the service pack" (the product in front of it goes too); what_to_do only."""
+    if not text or plan is None or not field.startswith('/what_to_do/'):
+        return text
+    names = '|'.join(re.escape(n) for n in sorted({plan.display, plan.product}, key=len, reverse=True))
+    pat = re.compile(r'(?:\b(?:the\s+)?(?:%s)\s+)?\b(HF|SP)[0-9]+[a-z]?\b' % names)
+    return pat.sub(lambda m: RELEASE_WORDS[m[1]], text)
+
+
+def name_typography(plan, field, text):
+    """Typography for the contract name scanner (real #236, 21.12), applied only when the paragraph fails with
+    UNKNOWN_NAME and a variant passes:
+    - a capitalised imperative right before the product joins it into one unknown name, also across "the"
+      ("Upgrade MiCollab ...", "Update the MiCollab servers") -> "Upgrade your MiCollab ...";
+    - a placeholder is masked by spaces, so a sentence after a closing {{placeholder}} reads as a capital in the middle
+      of a sentence -> the sentences after it move in front of the sentence that ends with it."""
+    if not text or plan is None:
+        return text
+
+    def code(t):
+        try:
+            plan.c.atoms.text_check(_masked(MARKER.sub('', t), (), field, plan), scan_ledger(plan))
+        except plan.c.atoms.Rejected as e:
+            return e.code
+        return 'PASS'
+    if code(text) != 'UNKNOWN_NAME':
+        return text
+    for v in (_your_product(plan, text), _placeholder_last(text), _placeholder_last(_your_product(plan, text))):
+        if v != text and code(v) == 'PASS':
+            return v
+    return text
+
+
+def scoped_line(plan):
+    """A cover line with the version limit kept in words (no product: it is optional there) that passes the contract
+    citation, atoms, VERSION_OMITTED and the line length with its marker. Offered to the repair as an example; None
+    when no candidate passes."""
+    if plan.hook_unit is None or not plan.hook_sentence or not VERSION_TOKEN.search(plan.hook_sentence):
+        return None
+    u = plan.units[plan.hook_unit]
+    src = plan.by_id[u['source_id']]
+    fr = [f['text'] for f in src['fragments'] if f['id'] in u['fragment_ids']]
+    noun = (re.search(r'\b(builds|versions|releases)\b', plan.hook_sentence, re.I) or [None, 'versions'])[1].lower()
+    sv = re.search(r'\b(could allow|may allow|allows?|lets?|enables?)\s+((?:\w+\s+){0,4}?(?:attackers?|adversar(?:y|ies)))\s+'
+                   r'(?:with\s+(?:[\w-]+\s+){1,3}?)?to\s+(.+?)(?=,|\.|;|\s+(?:with|due to|via|by|within|through|because)\b|$)',
+                   plan.hook_sentence, re.I)
+    if not sv:
+        return None
+    v = sv[1].lower()
+    verbs = [v[:-1] if v in ('allows', 'lets', 'enables') else v, 'allow', 'let']
+    words = sv[2].split()
+    whos = [w for w in dict.fromkeys([sv[2], ' '.join(words[-2:]), words[-1], 'attackers', 'an attacker'])
+            if not re.fullmatch(r'(?:\w+\s+)?(?:attacker|adversary)', w) or re.match(r'(?:an?|the)\s', w)]
+    ow = sv[3].split()
+    objs = list(dict.fromkeys([sv[3].strip(), ' '.join(ow[:3]), ' '.join(ow[:1] + ow[-1:])]))
+    cands = []
+    for lead in ('Older %s' % noun, 'Unpatched %s' % noun):
+        for vb in verbs:
+            for w in whos:
+                for o in objs:
+                    x = '%s %s %s %s' % (lead, vb, w, o) if vb == 'let' else '%s %s %s to %s' % (lead, vb, w, o)
+                    cands.append(x)
+    for x in sorted(dict.fromkeys(cands), key=len):
+        if not _line_fits(plan, x) or version_omitted(plan, '/cover_line', x):
+            continue
+        if plan.c.citation(x, fr, u['claim'], src['role'], plan.facts.get('cvss')) != 'PASS':
+            continue
+        try:
+            plan.c.atoms.text_check(_masked(x, (), '/cover_line', plan), scan_ledger(plan))
+        except plan.c.atoms.Rejected:
+            continue
+        return x
+    return None
+
+
 def _line_fits(plan, text):
     """The cover line within the contract length once its source marker is added (texts carry none before assembly)."""
     return cover_line_code(plan, text if MARKER.search(text) else text + ' [1]') is None
@@ -1795,8 +1955,9 @@ RULES = [
     'values. The table appears only in what_to_do. Otherwise, and always in the hook and the cover line, keep the '
     'limit in words instead of the numbers: "older builds", "builds before the fix" or "unpatched versions", written '
     'after the product name or as "older builds of" the product, never as a capitalised word right in front of the '
-    'name (e.g. "Older builds of Drupal let attackers take over sites" or "Drupal builds before the fix let attackers '
-    'take over sites"), never a sentence that reads as if every version is affected. Words the source puts in '
+    'name, and with the verb of the source sentence (e.g. source "Drupal through 10.2 could allow an attacker to take '
+    'over sites" -> "Older versions of Drupal could allow an attacker to take over sites"), never a sentence that '
+    'reads as if every version is affected. Words the source puts in '
     'quotation marks or capitals (\'Admin\') are written as plain lower case words (administrator rights).',
     'No digits and no number words anywhere ({numwords}): never write a version, date, score, count or identifier, '
     'not even inside a name (a numbered account such as "user 1" becomes "the main administrator account"; a '
@@ -2053,9 +2214,9 @@ HINTS = {
                        'it reads as if every version were affected. In the hook, the cover line and every paragraph '
                        'whose unit allows no version placeholder: keep the limit in words - add "older builds", '
                        '"builds before the fix" or "unpatched versions" after the product name or as "older builds of" the '
-                       'product, never as a capitalised word right in front of the name (e.g. "Older builds of Drupal let '
-                       'attackers take over sites"; a short cover line: "Unpatched sites can be taken over"); keep the '
-                       'rest of the sentence. In what_to_do, when the unit allows '
+                       'product, never as a capitalised word right in front of the name, with the verb of the source '
+                       'sentence (e.g. "Older versions of Drupal could allow an attacker to take over sites"; a short '
+                       'cover line: "Unpatched sites can be taken over"); keep the rest of the sentence. In what_to_do, when the unit allows '
                        'it, replace such sentences by ONE sentence that ends with ": {{affected_table}}" (e.g. "Install '
                        'the latest version: {{affected_table}}").',
     'SCENARIO_CONSEQUENCE_DENIED': 'the scenario contains a consequence or verb outside the allowed effect phrases.',
@@ -2160,9 +2321,15 @@ def details(plan, doc, field, code):
         kind = {f: k for f, k, _u in plan.slots()}.get(field)
         bad = editorial_sentences(plan, field, kind, text, code)
         out = ('these sentences: %s' % ' | '.join(bad)) if bad else ''
+        if code == 'VERSION_OMITTED' and field == '/hook':
+            sug = scoped_hook(plan, text)
+            if sug:
+                out += '; for example exactly: "%s"' % sug
         if code == 'VERSION_OMITTED' and field == '/cover_line':
-            out += ('; the cover line is short: keep the limit without the product name, e.g. "Older builds let '
-                    'attackers control hosts" (words of the source sentence, at most %d characters)' % COVER_LINE_ASK)
+            sug = scoped_line(plan)
+            out += ('; the cover line is short: keep the limit without the product name, %s (words of the source '
+                    'sentence, at most %d characters)' % ('for example exactly: "%s"' % sug if sug else
+                                                         'e.g. "Older builds let attackers control hosts"', COVER_LINE_ASK))
         if code == 'VERSION_OMITTED' and kind == 'fact' and field not in ('/hook', '/cover_line'):
             # #237: one finding per field - the copy behind a VERSION_OMITTED was never shown to the repair
             pairs = [x for x in retell_pairs(plan, doc, field, text) if ' but copies ' in x]
@@ -2199,9 +2366,20 @@ def details(plan, doc, field, code):
         out = []
         if bad:
             out.append('remove or rewrite these words: %s' % ', '.join('"%s"' % w for w in dict.fromkeys(bad)))
+            rel = [w for w in dict.fromkeys(bad) if re.fullmatch(r'[A-Z]{1,4}[0-9]+[A-Za-z0-9]*|[A-Z]{2,4}', w)]
+            if rel and field.startswith('/what_to_do/'):
+                # real #236: "HF1" (a hotfix name) -> "HF" (an unknown name) -> "HF1" again
+                out.append('%s is a release or hotfix name: write "the hotfix" or "the fixed release" instead (the '
+                           'table shows the versions), never the letters alone' % ', '.join('"%s"' % w for w in rel))
         if failing:
             out.append('these sentences fail: %s (two names side by side, a name the sources do not use, or a number '
                        'word count as facts)' % ' | '.join(failing))
+        if code == 'UNKNOWN_NAME' and re.search(r'(?:^|[.!?]\s+)(?:%s)\s+(?:the\s+)?%s\b' % (IMPERATIVE, re.escape(plan.product)), body):
+            # real #236: "Upgrade MiCollab ..." is read as one unknown name "Upgrade MiCollab"
+            out.append('a verb right before %s reads as part of the name: write "your %s" (e.g. "Upgrade your %s '
+                       'servers ...")' % (plan.product, plan.product, plan.product))
+        if code == 'UNKNOWN_NAME' and re.search(r'\{\{[a-z_]+\}\}\s+[A-Z]', text):
+            out.append('end the paragraph with the {{placeholder}}: no sentence after it')
         return '; '.join(out)
     if code == 'CITATION_UNSUPPORTED':
         attrs = [a for a in doc['attributions'] if a['field'] == field]
@@ -2234,6 +2412,18 @@ def fix_messages(plan, texts, findings, stage, doc=None, scenario_locked=False):
             continue
         k, u = slots[field]
         extra = details(plan, doc, field, code) if doc is not None else ''
+        if field == '/cover_line' and code in ('COVER_LINE_LENGTH', 'CITATION_UNSUPPORTED', 'UNKNOWN_NAME'):
+            sug = scoped_line(plan)
+            if sug:
+                extra = (extra + '; ' if extra else '') + 'for example exactly: "%s"' % sug
+        if doc is not None and k == 'fact' and code not in ('SOURCE_COPIED', 'VERSION_OMITTED') \
+                and field not in HEADLINE_FIELDS:
+            # real #236 (21.12): the repair of an UNKNOWN_NAME / CITATION_UNSUPPORTED copied the source sentence and the
+            # copy was never shown (one finding per field) - name it in the same call
+            text_now = {f: t for f, _k, t in prose_fields(doc, plan.c.sections)}.get(field) or ''
+            pairs = [x for x in retell_pairs(plan, doc, field, text_now) if ' but copies ' in x]
+            if pairs:
+                extra = (extra + '; ' if extra else '') + 'also: ' + ' | '.join(pairs)
         if k == 'scenario':
             sc = doc['what_this_means'] if doc is not None else {}
             items.append({'field': field, 'kind': 'scenario', 'problem': _hint(code) + (' Exactly: ' + extra if extra else ''),
@@ -2609,7 +2799,13 @@ def cover_line(text):
     """A cover line of whole phrases: no digits or markup, no word repeated in a row, at most COVER_MAX characters cut
     at a word boundary, then trailing articles, prepositions, conjunctions and auxiliaries dropped ("... can lead to a
     a" -> "... compromise"). '' when fewer than two words are left (the caller falls back)."""
-    t = re.sub(r'\s+', ' ', re.sub(r"[^A-Za-z ,'-]", ' ', text or '')).strip(" .,;:-'")
+    # real #237 (21.12): parentheses stay - "Email Security Gateway (ESG)" lost them, the cover hook no longer named
+    # the product and the contract refused the document (STYLE_HEADLINE); unbalanced ones go
+    t = re.sub(r'\s+', ' ', re.sub(r"[^A-Za-z ,'()-]", ' ', text or '')).strip(" .,;:-'")
+    t = re.sub(r'\(\s*\)', ' ', t)
+    if t.count('(') != t.count(')'):
+        t = re.sub(r'[()]', ' ', t)
+    t = re.sub(r'\s+', ' ', t).strip()
     t = re.sub(r'\b(\w+)(?: \1\b)+', r'\1', t, flags=re.I)
     if len(t) > COVER_MAX:
         t = t[:COVER_MAX + 1].rsplit(' ', 1)[0] if ' ' in t[:COVER_MAX + 1] else ''
@@ -2997,6 +3193,7 @@ class StoryPipeline:
             t2 = table_last(dedupe(guide_title(plan, f, cve_location(plan, f, t) if kinds.get(f) == 'fact' else t)))
             if kinds.get(f) == 'fact':
                 t2 = strip_quotes(plan, f, t2)
+                t2 = name_typography(plan, f, release_names(plan, f, t2))
             if kinds.get(f) == 'explainer':
                 cap = sentence_case(t2)
                 if cap != t2 and (explainer_ok(plan, cap) or not explainer_ok(plan, t2)):

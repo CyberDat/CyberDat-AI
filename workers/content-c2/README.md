@@ -467,7 +467,14 @@ default until the owner switches.
   ("Older builds let attackers control hosts") to stay within 60 characters with its marker; the noun comes from the
   model's text or the versioned source sentence, never invented. If the last repair leaves a failing hook or cover line,
   the most recent earlier version the model wrote in this run that passes every check is restored (diagnostics
-  `headline_restored`). The hook length check counts its source marker (110 with it). Exact repeated sentences are
+  `headline_restored`). The hook length check counts its source marker (110 with it). For a versioned hook unit the
+  repair gets one checked example each for the hook ("Older versions of <product> could allow ... to ...", the source
+  verb kept for the citation) and for the cover line (product-free, within 60 characters with the marker). Real #236 /
+  #237 runs (21.12): the cover line keeps parentheses ("Email Security Gateway (ESG)"); in fact paragraphs
+  "Upgrade <product> ..." (the contract reads "Upgrade MiCollab" as one unknown name) becomes "Upgrade your
+  <product> ...", and a sentence after a closing `{{placeholder}}` moves in front of it - both only when the paragraph
+  fails `UNKNOWN_NAME` and the variant passes; repair hints name both, and release names such as HF1 in what_to_do
+  become "the hotfix" / "the fixed release". Exact repeated sentences are
   removed; one
   paragraph per distinct source passage. Since the owner's review of drupal-v3 (each: repair first, then the offending
   sentences are dropped locally, nothing is added):
