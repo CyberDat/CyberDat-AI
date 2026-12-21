@@ -166,6 +166,12 @@ try{
  viCheck('version-two-approval-uses-latest-approved-cover',$approval()['status']==='approved'&&$GLOBALS['cdca_test_covers']->current(43,2,$hashV2,true)['status']==='approved');
  viCheck('approved-article-does-not-ask-for-cover-approval-again',cdca_admin_article_approval($store,$store->read(43))['hint']==='');
  viCheck('review-path-keeps-all-versions-and-no-wordpress-publication',$versionsBefore===$wpdb->get_results("SELECT * FROM {$store->p}versions WHERE job_id=43 ORDER BY version",ARRAY_A)&&$postsBefore===$wpdb->get_results("SELECT * FROM {$wpdb->posts} ORDER BY ID",ARRAY_A));
+
+ $latestRow=$wpdb->get_row("SELECT * FROM {$store->p}versions WHERE job_id=43 ORDER BY version DESC LIMIT 1",ARRAY_A);$savedQuality=$latestRow['quality'];$badQuality=json_decode($savedQuality,true);$badQuality['input_sha256']=str_repeat('f',64);$wpdb->update($store->p.'versions',['quality'=>json_encode($badQuality)],['job_id'=>43,'version'=>2]);
+ $badBefore=$store->read(43);ob_start();try{cdca_cover_controls($store,43,$wpdb->get_row("SELECT * FROM {$store->p}versions WHERE job_id=43 AND version=2",ARRAY_A));$blockedHTML=ob_get_contents();}finally{ob_end_clean();}
+ viCheck('missing-version-snapshot-cover-fails-closed-without-fatal',str_contains($blockedHTML,'Frozen evidence unavailable. Cover selection, building and approval are blocked'));
+ viCheck('missing-version-snapshot-no-cover-edit-form',!str_contains($blockedHTML,'name="action" value="cdca_cover_edit"'));
+ viCheck('missing-version-snapshot-render-keeps-job',$store->read(43)===$badBefore);$wpdb->update($store->p.'versions',['quality'=>$savedQuality],['job_id'=>43,'version'=>2]);
  viCheck('no-outbound-http',$network===0);
  echo json_encode(['status'=>'PASS','pass'=>count($checks),'total'=>count($checks),'checks'=>$checks],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),"\n";
 }finally{

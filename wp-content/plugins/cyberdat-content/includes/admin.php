@@ -13,7 +13,8 @@ function cdca_admin_version_snapshot($store,$job_id,$quality){
  $row=$store->db->get_row($store->db->prepare("SELECT input_json,input_hash FROM {$store->p}c2_snapshots WHERE job_id=%d AND input_hash=%s ORDER BY revision DESC LIMIT 1",$job_id,$input_hash),ARRAY_A);
  if($store->db->last_error||!$row){return null;}
  try{
-  $input=CDCA_C2_JSON::decode($row['input_json']);
+  require_once __DIR__.'/c2/limits.php';
+  $input=CDCA_C2_JSON::decode($row['input_json'],CDCA_C2_Limits::get('job_bytes'));
   if(($input->job_id??null)!==(int)$job_id||!isset($input->evidence_snapshot)||!hash_equals($input_hash,CDCA_C2_JSON::hash($input))||!hash_equals($evidence_hash,CDCA_C2_JSON::hash($input->evidence_snapshot))){return null;}
   return json_decode(CDCA_C2_JSON::canonical($input->evidence_snapshot),true);
  }catch(Throwable $e){return null;}
@@ -30,7 +31,7 @@ function cdca_admin_draft_version($store,$job_id,$version,$open=false,$latest=nu
  if(!$mock&&cdca_article_v3($document)){
   $snapshot=cdca_admin_version_snapshot($store,$job_id,$quality);
   if($snapshot){echo cdca_article_render($document,$snapshot,['id'=>'review-'.$job_id.'-'.$version['version'],'hero'=>cdca_images_hero($store,$job_id,$version),'warnings'=>$quality['warnings']??[],'editor_approved'=>$store->read($job_id)['status']==='approved'&&(int)$store->db->get_var($store->db->prepare("SELECT MAX(version) FROM {$store->p}versions WHERE job_id=%d",$job_id))===(int)$version['version']]);}else{echo '<p>Frozen evidence unavailable. Preview blocked.</p>';}
-  if(in_array($document['schema']??'',['cyberdat-content-document/5','cyberdat-content-document/6'],true)){cdca_story_warning_controls($store,$job_id,$version,$quality);echo '<p>Story admission: '.esc_html(implode(', ',$snapshot['story_support']['admission']['reasons']??[])).'</p>';}
+  if(in_array($document['schema']??'',['cyberdat-content-document/5','cyberdat-content-document/6'],true)){cdca_story_warning_controls($store,$job_id,$version,$quality);$admission=$snapshot['story_support']['admission']??null;echo '<p>Story admission: '.esc_html($admission?implode(' · ',array_filter([$admission['decision']??'',implode(', ',$admission['reasons']??[]),implode(', ',$admission['independent_groups']??[])])):'Unavailable — frozen evidence did not pass its integrity check.').'</p>';}
   echo '<details class="cdca-draft-service"><summary>Server fact check and generation provenance</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'.esc_html(json_encode(['server_checks'=>$quality['server_checks']??null,'provenance'=>$quality['provenance']??null],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)).'</pre></details>';
  }elseif(!$mock){
   echo '<article class="cdca-draft" translate="no" style="white-space:pre-wrap;overflow-wrap:anywhere"><h3>'.esc_html($document['title']??'').'</h3><h4>Summary</h4>';

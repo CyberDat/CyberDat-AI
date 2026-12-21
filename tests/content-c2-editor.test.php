@@ -69,6 +69,18 @@ try{
  editorCheck('render-read-only',state()===$before);
  foreach(['input_sha256','evidence_sha256'] as $key){$bad=$quality;$bad[$key]=str_repeat('f',64);$v=$version;$v['quality']=json_encode($bad);$text=capture(fn()=>cdca_admin_draft_version($store,1,$v));editorCheck('mismatched-'.$key.'-does-not-fallback',str_contains($text,'unavailable or failed its integrity check')&&!str_contains($text,'FROZEN ORIGINAL SOURCE'));}
  editorCheck('other-job-cannot-resolve-snapshot',cdca_admin_version_snapshot($store,2,$quality)===null);
+ // A persisted input uses the job/response size budget, never the incoming-request budget.
+ $large=unserialize(serialize($input));$large->brief->subject=str_repeat('synthetic ordinary words ',3000);$largeRaw=CDCA_C2_JSON::canonical($large);$largeQuality=$quality;$largeQuality['input_sha256']=CDCA_C2_JSON::hash($large);
+ $db->insert($store->p.'c2_snapshots',['job_id'=>1,'revision'=>3,'input_json'=>$largeRaw,'input_hash'=>$largeQuality['input_sha256'],'source_hash'=>hash('sha256','large-source'),'brief_hash'=>hash('sha256','large-brief'),'legacy_brief'=>json_encode($brief),'created'=>300,'actor'=>'synthetic-reviewer']);
+ editorCheck('persisted-input-over-request-limit',strlen($largeRaw)>65000&&strlen($largeRaw)<240000);
+ editorCheck('large-persisted-input-resolves-exact-hash',cdca_admin_version_snapshot($store,1,$largeQuality)!==null);
+ $wrong=$largeQuality;$wrong['evidence_sha256']=str_repeat('f',64);editorCheck('large-input-evidence-mismatch-denied',cdca_admin_version_snapshot($store,1,$wrong)===null);
+ $wrong=$largeQuality;$wrong['input_sha256']=str_repeat('f',64);editorCheck('large-input-wrong-hash-no-active-fallback',cdca_admin_version_snapshot($store,1,$wrong)===null);
+ $huge=unserialize(serialize($large));$huge->brief->subject=str_repeat('synthetic ',30000);$hugeRaw=CDCA_C2_JSON::canonical($huge);$hugeQuality=$quality;$hugeQuality['input_sha256']=CDCA_C2_JSON::hash($huge);
+ $db->insert($store->p.'c2_snapshots',['job_id'=>1,'revision'=>4,'input_json'=>$hugeRaw,'input_hash'=>$hugeQuality['input_sha256'],'source_hash'=>hash('sha256','huge-source'),'brief_hash'=>hash('sha256','huge-brief'),'legacy_brief'=>json_encode($brief),'created'=>400,'actor'=>'synthetic-reviewer']);
+ editorCheck('persisted-job-size-limit-still-enforced',cdca_admin_version_snapshot($store,1,$hugeQuality)===null);
+ $db->query('DELETE FROM '.$store->p.'c2_snapshots WHERE job_id=1 AND revision IN (3,4)');
+
  $db->query("UPDATE {$store->p}c2_snapshots SET input_json='{}' WHERE job_id=1 AND revision=1");
  editorCheck('tampered-frozen-input-rejected',cdca_admin_version_snapshot($store,1,$quality)===null);
  $db->update($store->p.'c2_snapshots',['input_json'=>CDCA_C2_JSON::canonical($input)],['job_id'=>1,'revision'=>1]);
