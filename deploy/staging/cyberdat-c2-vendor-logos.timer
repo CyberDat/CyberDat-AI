@@ -1,0 +1,11 @@
+[Unit]
+Description=CyberDat staging vendor-logo batches every five minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=5min
+AccuracySec=15s
+Unit=cyberdat-c2-vendor-logos.service
+
+[Install]
+WantedBy=timers.target

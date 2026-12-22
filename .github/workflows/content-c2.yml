@@ -77,6 +77,7 @@ jobs:
           php tests/content-publication-policy.test.php
           python tests/content-c2-image-runtime.test.py
           php tests/content-c2-cover.test.php
+          php tests/content-c2-vendor-bulk.test.php
           php tests/content-c2-cover-glass.test.php
           python tests/content-c2-article-v3.test.py
           find wp-content/themes/cyberdat -name '*.php' -print0 | xargs -0 -n 1 php -l
