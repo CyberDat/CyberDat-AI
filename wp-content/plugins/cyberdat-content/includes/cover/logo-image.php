@@ -4,9 +4,24 @@ defined('ABSPATH') || exit;
 /** Untrusted logos never reach a browser as SVG. All accepted files become fresh, metadata-free RGBA PNG. */
 final class CDCA_Logo_Image {
  public const MAX=1048576;
+ /** Expand only literal, single-class fill/stroke color rules; never pass a stylesheet to librsvg. */
+ private static function staticColors(DOMDocument $d): void {
+  $root=$d->documentElement;if($root->hasAttribute('version')){CDCA_Cover_Policy::need(in_array($root->getAttribute('version'),['1.0','1.1','2.0'],true),'LOGO_SVG_UNSAFE');$root->removeAttribute('version');}
+  $rules=[];foreach(iterator_to_array($d->getElementsByTagName('style')) as $style){
+   CDCA_Cover_Policy::need($style->attributes->length===0||($style->attributes->length===1&&$style->getAttribute('type')==='text/css'),'LOGO_SVG_UNSAFE');
+   foreach($style->childNodes as $child){CDCA_Cover_Policy::need(in_array($child->nodeType,[XML_TEXT_NODE,XML_CDATA_SECTION_NODE],true),'LOGO_SVG_UNSAFE');}
+   $css=trim($style->textContent);CDCA_Cover_Policy::need(strlen($css)<=8192,'LOGO_SVG_COMPLEX');
+   while($css!==''){
+    CDCA_Cover_Policy::need(preg_match('/^\.([A-Za-z_][A-Za-z0-9_-]{0,63})\s*\{([^{}]*)\}\s*/s',$css,$m)===1,'LOGO_SVG_UNSAFE');$name=$m[1];CDCA_Cover_Policy::need(!isset($rules[$name])&&count($rules)<64,'LOGO_SVG_UNSAFE');$props=[];
+    foreach(explode(';',$m[2]) as $declaration){if(trim($declaration)===''){continue;}CDCA_Cover_Policy::need(preg_match('/^\s*(fill|stroke)\s*:\s*(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|none)\s*$/D',$declaration,$p)===1&&!isset($props[$p[1]]),'LOGO_SVG_UNSAFE');$props[$p[1]]=$p[2];}
+    CDCA_Cover_Policy::need($props!==[],'LOGO_SVG_UNSAFE');$rules[$name]=$props;$css=substr($css,strlen($m[0]));
+   }$style->parentNode->removeChild($style);
+  }
+  foreach($d->getElementsByTagName('*') as $node){if(!$node->hasAttribute('class')){continue;}$class=$node->getAttribute('class');CDCA_Cover_Policy::need(isset($rules[$class]),'LOGO_SVG_UNSAFE');foreach($rules[$class] as $property=>$value){$node->setAttribute($property,$value);}$node->removeAttribute('class');}
+ }
  public static function svg(string $raw): string {
   CDCA_Cover_Policy::need(strlen($raw)<=524288&&!preg_match('/<!DOCTYPE|<!ENTITY|<\?(?!xml\s)/i',$raw),'LOGO_SVG_UNSAFE');$d=new DOMDocument();$old=libxml_use_internal_errors(true);try{$ok=$d->loadXML($raw,LIBXML_NONET|LIBXML_NOBLANKS);}finally{libxml_clear_errors();libxml_use_internal_errors($old);}CDCA_Cover_Policy::need($ok&&$d->documentElement?->localName==='svg','LOGO_SVG_UNSAFE');
-  $tags=['svg','g','defs','path','rect','circle','ellipse','line','polyline','polygon','linearGradient','radialGradient','stop','clipPath','title','desc'];$attrs=['xmlns','viewBox','width','height','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','d','points','fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','fill-rule','clip-rule','opacity','fill-opacity','stroke-opacity','transform','id','offset','stop-color','stop-opacity','gradientUnits','gradientTransform','fx','fy','clip-path','preserveAspectRatio','role','aria-labelledby'];
+  self::staticColors($d);$tags=['svg','g','defs','path','rect','circle','ellipse','line','polyline','polygon','linearGradient','radialGradient','stop','clipPath','title','desc'];$attrs=['xmlns','viewBox','width','height','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','d','points','fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','fill-rule','clip-rule','opacity','fill-opacity','stroke-opacity','transform','id','offset','stop-color','stop-opacity','gradientUnits','gradientTransform','fx','fy','clip-path','preserveAspectRatio','role','aria-labelledby'];
   $nodes=$d->getElementsByTagName('*');CDCA_Cover_Policy::need($nodes->length<=4000,'LOGO_SVG_COMPLEX');foreach($nodes as $n){CDCA_Cover_Policy::need(in_array($n->localName,$tags,true)&&in_array($n->namespaceURI,['http://www.w3.org/2000/svg',null,''],true),'LOGO_SVG_UNSAFE');foreach(iterator_to_array($n->attributes) as $a){$v=$a->value;CDCA_Cover_Policy::need(in_array($a->name,$attrs,true)&&strlen($v)<=131072&&($a->name==='xmlns'?$v==='http://www.w3.org/2000/svg':!preg_match('/(?:https?:|file:|data:|javascript:|@import|expression|[\x00-\x1f])/i',$v)),'LOGO_SVG_UNSAFE');if(str_contains(strtolower($v),'url')){CDCA_Cover_Policy::need(preg_match('/^url\(#[A-Za-z_][A-Za-z0-9_.-]*\)$/D',$v)===1,'LOGO_SVG_UNSAFE');}}}
   // Processing instructions can reference stylesheets. Keep only the allowlisted element tree.
   return $d->saveXML($d->documentElement);

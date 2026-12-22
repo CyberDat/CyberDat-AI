@@ -26,12 +26,12 @@ final class CDCA_C2_HTTP_Codec {
   return $v['content_encoding']==='identity'?($raw===$size&&$v['wire_sha256']===$v['decoded_sha256']):($size<=$raw*$p['max_compression_ratio']);
  }
  /** Output is a private file stream, never an accumulated decoded string. Caller closes it. */
- public static function decodeStream(string $wire,string $encoding,int $wireLimit,string $type='',bool $gzDocument=false,?float $deadline=null):array {
+ public static function decodeStream(string $wire,string $encoding,int $wireLimit,string $type='',bool $gzDocument=false,?float $deadline=null,?int $decodedCap=null):array {
   $p=self::policy();if(!in_array($wireLimit,[$p['robots_limit_bytes'],$p['wire_limit_bytes']],true)||strlen($wire)>$wireLimit){return ['error'=>'RESPONSE_TOO_LARGE'];}
   $encoding=strtolower(trim($encoding));$type=strtolower(trim(explode(';',$type)[0]));$gzip=$encoding==='gzip'||($gzDocument&&in_array($encoding,['','identity'],true));
   if(!in_array($encoding,['','identity','gzip'],true)){return ['error'=>'RESPONSE_ENCODING_UNSUPPORTED'];}
   if($gzip&&!str_starts_with($wire,"\x1f\x8b")){return ['error'=>'RESPONSE_ENCODING_INVALID'];}
-  $limit=$wireLimit===$p['robots_limit_bytes']?$p['robots_limit_bytes']:$p['decoded_limit_bytes'];$deadline??=microtime(true)+$p['http_timeout_seconds'];$file=tmpfile();if($file===false){return ['error'=>'CAPACITY_UNAVAILABLE'];}$uri=stream_get_meta_data($file)['uri'];chmod($uri,0600);$ok=false;
+  $limit=$wireLimit===$p['robots_limit_bytes']?$p['robots_limit_bytes']:$p['decoded_limit_bytes'];if($decodedCap!==null){if($decodedCap<1||$decodedCap>$limit){return ['error'=>'RESPONSE_TOO_LARGE'];}$limit=$decodedCap;}$deadline??=microtime(true)+$p['http_timeout_seconds'];$file=tmpfile();if($file===false){return ['error'=>'CAPACITY_UNAVAILABLE'];}$uri=stream_get_meta_data($file)['uri'];chmod($uri,0600);$ok=false;
   try{
    $written=0;$hash=hash_init('sha256');$write=static function(string $chunk)use($file,&$written,$limit,$gzip,$wire,$p,$deadline,$hash):void {
     if(microtime(true)>=$deadline){throw new RuntimeException('RESPONSE_DECODE_TIMEOUT');}if($written+strlen($chunk)>$limit){throw new RuntimeException('RESPONSE_TOO_LARGE');}if($gzip&&$written+strlen($chunk)>strlen($wire)*$p['max_compression_ratio']){throw new RuntimeException('RESPONSE_COMPRESSION_RATIO_EXCEEDED');}
