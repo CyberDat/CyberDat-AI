@@ -107,3 +107,42 @@ def versioned_hook_job(n=1, contract=None):
     inp['evidence_sha256'] = sha256_jcs(s)
     return {'schema': 'cyberdat-content-job/2.5', 'protocol': '2.5', 'input': inp, 'input_sha256': sha256_jcs(inp),
             'lease': copy.deepcopy(LEASE)}
+
+
+# owner review of #236 (22.12): a bulletin whose CVEs have different CWEs. Per-CVE NVD records carry the CVE id and its
+# CWE as cve_metadata (as the real evidence does); the vendor advisory tells each CVE in its own sentence, and one
+# sentence calls the CWE-798 CVE "command injection" (the real advisory did that for a CWE-1188 CVE).
+MIXED = {'CVE-2026-12345': ('89', 'A SQL injection vulnerability, CVE-2026-12345, in Xen Orchestra could allow an '
+                                  'authenticated attacker to execute SQL statements via a crafted request.'),
+         'CVE-2026-12346': ('78', 'A command injection vulnerability, CVE-2026-12346, in Xen Orchestra could allow an '
+                                  'unauthenticated attacker to execute arbitrary commands via a crafted request.'),
+         'CVE-2026-12347': ('798', 'A command injection vulnerability, CVE-2026-12347, in Xen Orchestra could allow an '
+                                   'attacker to execute arbitrary commands via a crafted request.')}
+MIXED_NVD = {'CVE-2026-12345': 'A vulnerability in Xen Orchestra could allow an authenticated attacker to run database '
+                               'statements through a crafted request.',
+             'CVE-2026-12346': 'A vulnerability in Xen Orchestra could allow an unauthenticated attacker to execute '
+                               'arbitrary operating system commands.',
+             'CVE-2026-12347': 'A vulnerability in Xen Orchestra uses a built-in password that could allow an attacker '
+                               'to access the console.'}
+
+
+def mixed_types_job(contract=None):
+    c = contract or Contract(group=True)
+    job = group_job(3, c)
+    s = job['input']['evidence_snapshot']
+    vendor = next(src for src in s['sources'] if src['id'] == 'S2')
+    for i, (cve, (_cwe, text)) in enumerate(MIXED.items()):
+        vendor['fragments'].append({**copy.deepcopy(vendor['fragments'][0]), 'id': 'E900%d' % (i + 1), 'text': text})
+    nvd = next(src for src in s['sources'] if src['id'] == 'S3')
+    for i, (cve, (cwe, _t)) in enumerate(MIXED.items()):
+        src = copy.deepcopy(nvd)
+        src['id'], src['title'] = 'S9%d' % i, cve
+        base = copy.deepcopy(nvd['fragments'][0])
+        src['fragments'] = [dict(base, id='E91%d' % i, kind='official_excerpt', text=MIXED_NVD[cve]),
+                            dict(base, id='E92%d' % i, kind='cve_metadata', text=cve),
+                            dict(base, id='E93%d' % i, kind='cve_metadata', text='CWE-%s' % cwe)]
+        s['sources'].append(src)
+    s['story_support']['mechanism_origins'] = [{'source_id': 'S2', 'fragment_ids': ['E900%d' % (i + 1)]} for i in range(3)]
+    job['input']['evidence_sha256'] = sha256_jcs(s)
+    job['input_sha256'] = sha256_jcs(job['input'])
+    return job

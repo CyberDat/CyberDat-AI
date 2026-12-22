@@ -43,6 +43,7 @@ from .article import PipelineFailed, utc_now
 from .ollama import CallFailed
 from .story_contract import DOCUMENT_SCHEMA, FORMAT
 from .story_input import cvss_from_vector
+from . import vulntypes
 from .validate import BACKUP, FALLBACK_FOR, PRIMARY
 
 REVISION = 'c2-prompts/3'           # result.schema const (release .4 keeps it)
@@ -199,6 +200,13 @@ class StoryPlan:
         # protocol 2.5: the CVEs of one vendor bulletin for one product (brief.covered_cves = bulletin_group.cves); the
         # server renders the complete list as code-derived facts, the prose never writes CVE ids
         self.covered = list(inp['brief'].get('covered_cves') or [])
+        self.group = len(self.covered) > 1
+        # owner review of #236 (22.12): every CVE keeps the vulnerability type of its own CWE (evidence cve_metadata)
+        self.cve_cwe = vulntypes.cve_cwes(self.snap)
+        self.primary = (inp['evidence_snapshot']['story_support']['facts'].get('cve') or '').upper()
+        scope = [x.upper() for x in (self.covered or [self.primary]) if x]
+        self.types_known = bool(scope) and all(x in self.cve_cwe for x in scope)
+        self.group_cwes = set().union(*(self.cve_cwe[x] for x in scope)) if self.types_known else set()
         self.ss = self.snap['story_support']
         self.art = self.snap['article_support']
         self.by_id = {s['id']: s for s in self.snap['sources']}
@@ -233,7 +241,8 @@ class StoryPlan:
                 return                                 # the support filter can never pass this claim on these fragments
             u = {'key': key, 'section': section, 'claim': claim, 'source_id': source_id, 'role': src['role'],
                  'fragment_ids': list(fragment_ids), 'support_id': support_id, 'topic': topic,
-                 'summary': text, 'text': joined, 'focus': focus, 'only': only}
+                 'summary': text, 'text': joined, 'focus': focus, 'only': only,
+                 'cves': self.unit_cves(src, fragment_ids)}
             u['placeholders'] = self._placeholders(u)
             same = next((k for k in order if self.units[k]['section'] == section and self.units[k]['source_id'] == source_id
                          and set(self.units[k]['fragment_ids']) == set(fragment_ids) and self.units[k]['claim'] == claim), None)
@@ -266,24 +275,28 @@ class StoryPlan:
             add('KEV', 'what_happened', 'exploitation', kev['id'], [f['id'] for f in kev['fragments']])
         # how_attack_works: the frozen mechanism origins (vendor, CERT or researcher passages that pass the derivation
         # mechanism test), one paragraph per distinct passage text, focused on its mechanism sentences
-        seen_text = set()
-        n = 0
-        for o in self.ss.get('mechanism_origins') or []:
-            src = self.by_id.get(o['source_id'])
-            if src is None:
-                continue
-            body = frag_text(src, o['fragment_ids'])
-            if body in seen_text or not contract.dref.mechanism(src['role'], src['content_truncated'], body):
-                continue
-            seen_text.add(body)
-            focus = [x for x in step_sentences(body) if mechanism_sentence(contract, x)]
-            steps_txt = [a.get('text') for a in self.art['attack_step_support']
-                         if a['source_id'] == o['source_id'] and set(a['fragment_ids']) & set(o['fragment_ids'])]
-            n += 1
-            add('M%d' % n, 'how_attack_works', 'attack_mechanism', o['source_id'], o['fragment_ids'],
-                text=' '.join(t for t in steps_txt if t) or None, focus=focus or None, merge=False)
-            if n == 2:
-                break
+        if self.group and self.types_known:
+            for key, section, claim, sid, ids, focus, text in self._group_units(contract, frag_text):
+                add(key, section, claim, sid, ids, text=text, focus=focus, merge=False)
+        else:
+            seen_text = set()
+            n = 0
+            for o in self.ss.get('mechanism_origins') or []:
+                src = self.by_id.get(o['source_id'])
+                if src is None:
+                    continue
+                body = frag_text(src, o['fragment_ids'])
+                if body in seen_text or not contract.dref.mechanism(src['role'], src['content_truncated'], body):
+                    continue
+                seen_text.add(body)
+                focus = [x for x in step_sentences(body) if mechanism_sentence(contract, x)]
+                steps_txt = [a.get('text') for a in self.art['attack_step_support']
+                             if a['source_id'] == o['source_id'] and set(a['fragment_ids']) & set(o['fragment_ids'])]
+                n += 1
+                add('M%d' % n, 'how_attack_works', 'attack_mechanism', o['source_id'], o['fragment_ids'],
+                    text=' '.join(t for t in steps_txt if t) or None, focus=focus or None, merge=False)
+                if n == 2:
+                    break
         fix_first = [st for st in steps if st['kind'] == 'versions']
         # the releases are told once. With a version table (owner review, pilot 5): code writes the first step, "Update
         # to a fixed version (see the table below)", in words the contract citation finds in the advisory, and the
@@ -456,6 +469,93 @@ class StoryPlan:
             out.append(('/what_this_means', 'NO_ATTACK_TYPE'))
         return out
 
+    def unit_cves(self, src, fragment_ids):
+        """The CVEs a unit is about: the ids its own fragments name, else the one CVE of a per-CVE source (NVD, KEV)."""
+        named = vulntypes.stated_cves(' '.join(f['text'] for f in src['fragments'] if f['id'] in fragment_ids))
+        if named:
+            return sorted(named)
+        meta = vulntypes.stated_cves(' '.join(f['text'] for f in src['fragments'] if f.get('kind') == 'cve_metadata'))
+        meta = meta or vulntypes.stated_cves(src.get('title') or '')
+        return sorted(meta) if len(meta) == 1 else []
+
+    def unit_label(self, u):
+        """The one vulnerability type of a unit's CVEs (by their CWE), or None."""
+        cves = u.get('cves') or []
+        if not cves or not all(x in self.cve_cwe for x in cves):
+            return None
+        labels = {vulntypes.label(self.cve_cwe[x]) for x in cves}
+        return labels.pop() if len(labels) == 1 and None not in labels else None
+
+    def _group_units(self, contract, frag_text):
+        """Protocol 2.5 bulletin groups (owner review of #236, 22.12): CVEs of different types are never told as one
+        type. how_attack_works: the frozen mechanism passages grouped by the type of their CVE's CWE (one paragraph per
+        type, at most two); a passage whose own wording names another type than its CVE's CWE is left out (the vendor
+        called CWE-1188 "command injection"). what_happened: one description paragraph from the CVE's own NVD / KEV
+        record for every type no other paragraph tells (the primary CVE first, at most three).
+        Returns [(key, section, claim, source_id, fragment_ids, focus, summary)] for the units after KEV."""
+        groups = {}
+        for o in self.ss.get('mechanism_origins') or []:
+            src = self.by_id.get(o['source_id'])
+            if src is None or src['content_truncated'] is not False:
+                continue
+            for fid in o['fragment_ids']:
+                body = frag_text(src, [fid])
+                if not contract.dref.mechanism(src['role'], src['content_truncated'], body):
+                    continue
+                cves = self.unit_cves(src, [fid])
+                if not cves or not all(x in self.cve_cwe for x in cves):
+                    continue
+                cwes = set().union(*(self.cve_cwe[x] for x in cves))
+                lb = vulntypes.label(cwes)
+                if lb is None or any(not vulntypes.fits(ids, cwes) for _l, _p, ids in vulntypes.phrases(body)):
+                    continue
+                g = groups.setdefault((o['source_id'], lb), {'ids': [], 'cves': set()})
+                if fid not in g['ids']:
+                    g['ids'].append(fid)
+                    g['cves'] |= set(cves)
+        ordered = sorted(groups.items(), key=lambda kv: (self.primary not in kv[1]['cves'], -len(kv[1]['cves'])))[:2]
+        told = {self.unit_label(u) for u in self.units.values() if u['claim'] == 'vulnerability_description'}
+        told |= {lb for (_sid, lb), _g in ordered}
+        out = []
+        n = 0
+        for cve in sorted(self.covered, key=lambda x: x.upper() != self.primary):
+            lb = vulntypes.label(self.cve_cwe.get(cve.upper(), set()))
+            if lb is None or lb in told or n == 3:
+                continue
+            sid, ids = self._type_passage(cve.upper())
+            if not ids:
+                continue
+            src = self.by_id[sid]
+            n += 1
+            told.add(lb)
+            out.append(('G%d' % n, 'what_happened', 'vulnerability_description', src['id'], ids, None, None))
+        for i, ((sid, _lb), g) in enumerate(ordered):
+            src = self.by_id[sid]
+            body = frag_text(src, g['ids'])
+            focus = [x for x in step_sentences(body) if mechanism_sentence(contract, x)]
+            out.append(('M%d' % (i + 1), 'how_attack_works', 'attack_mechanism', sid, g['ids'], focus or None, None))
+        return out
+
+    def _type_passage(self, cve):
+        """(source id, [fragment id]) telling one CVE for its type paragraph: the advisory's own sentence about that CVE
+        alone (it names the type and no versions) when its type wording fits the CVE's CWE, else the CVE's NVD / KEV
+        record (live #236 runs: the NVD sentences carry "through 10.3" and lost their type in the trims)."""
+        cwes = self.cve_cwe.get(cve, set())
+        for x in self.snap['sources']:
+            if x['role'] not in ('vendor_advisory', 'cert_advisory') or x['content_truncated'] is not False:
+                continue
+            for f in x['fragments']:
+                if f.get('kind') != 'official_excerpt' or vulntypes.stated_cves(f['text']) != {cve}:
+                    continue
+                found = vulntypes.phrases(f['text'])
+                if found and all(vulntypes.fits(ids, cwes) for _l, _p, ids in found) and \
+                        not re.search(r'\d', vulntypes.CVE_ID.sub('', f['text'])):
+                    return x['id'], [f['id']]
+        src = next((x for x in self.snap['sources'] if x['role'] in ('nvd', 'cisa_kev') and x['content_truncated'] is False
+                    and self.unit_cves(x, []) == [cve]), None)
+        ids = [f['id'] for f in src['fragments'] if f.get('kind') == 'official_excerpt'][:1] if src else []
+        return (src['id'] if src else None), ids
+
     def _placeholders(self, u):
         """Placeholders a paragraph of this unit may carry: every origin of the slot is in the unit's source."""
         allowed = self.c.policy['placeholder_fields']
@@ -480,6 +580,8 @@ class StoryPlan:
                 continue
             if not any(u['role'] in self.c.claim_roles(x) for x in claims[slot]):
                 continue
+            if slot == 'cve' and ((u.get('cves') and u['cves'] != [self.primary]) or (self.group and not u.get('cves'))):
+                continue                               # {{cve}} is the primary CVE: never in a paragraph about another one
             mine = [o for o in origins if o['source_id'] == u['source_id']]
             if isinstance(value, list) and len(mine) != len(origins):
                 continue                               # an array block needs every origin attributed
@@ -904,6 +1006,7 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
             out.append((field, 'STYLE_GUIDE_TITLE'))
         if quote_field is None and re.search(r'"[^"]{1,160}"', text):
             quote_field = field
+    out += integrity_findings(plan, doc, out)
     if plan.facts.get('fixed_versions') and not any('{{fixed_versions}}' in p['text'] or '{{affected_table}}' in p['text']
                                                     for p in doc['what_to_do']):
         first = next((f for f, _k, u in plan.slots() if u and 'fixed_versions' in plan.units[u]['placeholders']), None)
@@ -924,6 +1027,146 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
     if not 0 < len(title) <= 110 or len(doc['hook']) > 110:     # n5 (21.12): 111 with its marker failed the schema
         out.append(('/hook', 'STYLE_HEADLINE'))
     return out
+
+
+# 5. Integrity of the text (owner review of #236, 22.12): a group story told every CVE as command injection, its
+# mechanism explainer ended in "particularly a'", one paragraph came twice. Worker findings, repaired by the model, then
+# the offending sentences are dropped locally.
+TERMINAL = re.compile(r'[.!?]["\'\u201d\u2019)\]]*$')
+
+
+def truncated_sentences(text):
+    """The broken end of a paragraph: its last sentence when the text (without markers and closing placeholders) does
+    not end with . ! or ? ("... particularly a'"). A sentence that ends in a colon before a placeholder is complete."""
+    body = MARKER.sub('', text or '').strip()
+    closed = False
+    while True:
+        cut = re.sub(r'\s*\{\{[a-z_]+\}\}$', '', body).rstrip()
+        if cut == body:
+            break
+        body, closed = cut, True
+    if not body or TERMINAL.search(body) or (closed and body.endswith(':')):
+        return []
+    sents = split_sentences(body)
+    return sents[-1:] if sents else []
+
+
+VULN_NOUNS = r'(?:vulnerabilit(?:y|ies)|flaws?|issues?|bugs?|weakness(?:es)?|holes?|cves?)'
+GROUP_WORDS = re.compile(r'\b(?:all|every|each|both|entire|whole)\b|\b(?:these|those|the|several|multiple|many)\s+(?:\w+\s+){0,3}?'
+                         r'(?:vulnerabilities|flaws|issues|bugs|weaknesses|holes|cves)\b', re.I)
+
+
+def type_scope(plan, field, kind, text):
+    """CWE ids the vulnerability types of a field may name: a fact paragraph its unit's CVEs (and the primary CVE when
+    it writes {{cve}}); a paragraph tied to no CVE, an explainer or the scenario every covered CVE. None: not judged
+    (a CVE without a known CWE)."""
+    if not plan.types_known:
+        return None
+    key = {f: u for f, _k, u in plan.slots()}.get(field)
+    cves = list(plan.units[key].get('cves') or []) if kind == 'fact' and key in plan.units else []
+    if '{{cve}}' in (text or '') and plan.primary:
+        cves.append(plan.primary)
+    if not cves:
+        return set(plan.group_cwes)
+    if not all(x in plan.cve_cwe for x in cves):
+        return None
+    return set().union(*(plan.cve_cwe[x] for x in cves))
+
+
+def type_mismatch(plan, field, kind, text):
+    """Sentences that call a flaw by a type its CVE's CWE does not have ("command injection" for a CWE-89 CVE)."""
+    scope = type_scope(plan, field, kind, text)
+    if scope is None:
+        return []
+    return [s for s in split_sentences(MARKER.sub('', text or ''))
+            if any(not vulntypes.fits(ids, scope) for _l, _p, ids in vulntypes.phrases(s))]
+
+
+def type_merged(plan, field, kind, text):
+    """Group stories: sentences that put flaws of different types under one type ("all these command injection
+    flaws") - only where the field speaks for CVEs of more than one type."""
+    scope = type_scope(plan, field, kind, text)
+    if not plan.group or scope is None:
+        return []
+    cves = [x for x in plan.covered if x.upper() in plan.cve_cwe]
+    labels = {vulntypes.label(plan.cve_cwe[x.upper()]) for x in cves if set(plan.cve_cwe[x.upper()]) & scope}
+    if len(labels) < 2:
+        return []
+    return [s for s in split_sentences(MARKER.sub('', text or ''))
+            if GROUP_WORDS.search(s) and vulntypes.phrases(s)]
+
+
+def _norm_words(s):
+    return [w for w in re.findall(r'[a-z]+', PLACEHOLDER.sub(' ', MARKER.sub(' ', s.lower())))]
+
+
+def _alike(a, b):
+    wa, wb = set(_norm_words(a)), set(_norm_words(b))
+    if len(wa) < 5 or len(wb) < 5:
+        return False
+    return len(wa & wb) / len(wa | wb) >= 0.8
+
+
+def repeated_paragraph(doc, field, sections):
+    """Sentences of a paragraph that repeat (word for word or nearly) a sentence of an earlier paragraph, when at least
+    half of its sentences do; [] otherwise. Hook, cover line, scenario and unknowns are not compared."""
+    fields = [(f, t) for f, k, t in prose_fields(doc, sections)
+              if f not in ('/hook', '/cover_line') and k != 'scenario' and not f.startswith('/unknowns/')]
+    idx = next((i for i, (f, _t) in enumerate(fields) if f == field), None)
+    if idx is None:
+        return []
+    earlier = [s for _f, t in fields[:idx] for s in split_sentences(MARKER.sub('', t))]
+    mine = split_sentences(MARKER.sub('', fields[idx][1]))
+    rep = [s for s in mine if any(_alike(s, e) for e in earlier)]
+    return rep if mine and 2 * len(rep) >= len(mine) else []
+
+
+ANAPHOR = re.compile(r'^\W*(?:this|these|that|those|such|it|its|they|their|them|both|the same|the above|the aforementioned|'
+                     r'the latter|the former)\b', re.I)
+INTRODUCED_NOUN = re.compile(r'^\W*the\s+(?:flaws?|issues?|bugs?|problems?|weakness(?:es)?|vulnerabilit(?:y|ies)|holes?)\b', re.I)
+
+
+def no_antecedent(doc, field, sections):
+    """The first sentence of a section (and the hook) that points back to something the reader has not been told
+    ("This flaw ...", "It ...", "The issue ..." before any flaw was named)."""
+    order = [(f, t) for f, k, t in prose_fields(doc, sections)
+             if f != '/cover_line' and k != 'scenario' and not f.startswith('/unknowns/')]
+    idx = next((i for i, (f, _t) in enumerate(order) if f == field), None)
+    if idx is None:
+        return []
+    sec = field.split('/')[1] if field != '/hook' else 'hook'
+    if idx > 0 and order[idx - 1][0].split('/')[1:2] == [sec]:
+        return []                                   # not the first paragraph of its section
+    first = (split_sentences(MARKER.sub('', order[idx][1])) or [''])[0]
+    if ANAPHOR.search(first):
+        return [first]
+    told = ' '.join(t for _f, t in order[:idx])
+    if INTRODUCED_NOUN.search(first) and not re.search(VULN_NOUNS, told, re.I):
+        return [first]
+    return []
+
+
+def integrity_findings(plan, doc, out):
+    """(field, code) of the integrity rules for fields without a finding yet; appended to the check's list."""
+    have = {f for f, _c in out}
+    kinds = {f: k for f, k, _u in plan.slots()}
+    fixed = plan.fixed_texts()
+    new = []
+    for field, kind, text in prose_fields(doc, plan.c.sections):
+        if field in have or field in fixed:
+            continue
+        kind = kinds.get(field, kind)
+        if field not in ('/hook', '/cover_line') and truncated_sentences(text):
+            new.append((field, 'TEXT_TRUNCATED'))
+        elif type_mismatch(plan, field, kind, text):
+            new.append((field, 'VULN_TYPE_MISMATCH'))
+        elif type_merged(plan, field, kind, text):
+            new.append((field, 'VULN_TYPE_MERGED'))
+        elif repeated_paragraph(doc, field, plan.c.sections):
+            new.append((field, 'PARAGRAPH_REPEATED'))
+        elif no_antecedent(doc, field, plan.c.sections):
+            new.append((field, 'SECTION_NO_ANTECEDENT'))
+    return new
 
 
 CVE_PLACE = re.compile(r'\b(in|of|affecting)\s+(\{\{cve\}\})(?!\s*\()', re.I)
@@ -1805,7 +2048,9 @@ def table_last(text):
 EDITORIAL = {'UNSUPPORTED_TECHNICAL_DETAIL', 'STYLE_FILLER', 'STYLE_PRODUCT_NAME', 'TABLE_OUTSIDE_ACTIONS',
              'SOURCE_COPIED', 'DANGLING_REFERENCE', 'UNKNOWN_RESTATES_FACT', 'SCENARIO_PATCH_SENTENCE',
              'SCENARIO_MELODRAMA', 'SCENARIO_BARE_EXPLOITED', 'STYLE_HOOK_PRODUCT', 'VERSION_OMITTED',
-             'SCENARIO_STOCK_OPENING', 'STYLE_REPEATED_EXPLANATION', 'STYLE_VAGUE_ACTION', 'EXPLOITATION_WORDING'}
+             'SCENARIO_STOCK_OPENING', 'STYLE_REPEATED_EXPLANATION', 'STYLE_VAGUE_ACTION', 'EXPLOITATION_WORDING',
+             'TEXT_TRUNCATED', 'VULN_TYPE_MISMATCH', 'VULN_TYPE_MERGED', 'PARAGRAPH_REPEATED', 'SECTION_NO_ANTECEDENT'}
+INTEGRITY = ('TEXT_TRUNCATED', 'VULN_TYPE_MISMATCH', 'VULN_TYPE_MERGED', 'PARAGRAPH_REPEATED', 'SECTION_NO_ANTECEDENT')
 
 
 def editorial_sentences(plan, field, kind, text, code):
@@ -1836,6 +2081,17 @@ def editorial_sentences(plan, field, kind, text, code):
         return [x for x in sents if re.search(v['exploitation'], x, re.I)] or [x for x in sents if re.search(v['wild'], x, re.I)]
     if code.startswith('SCENARIO_') and kind == 'scenario':
         return [s for c2, s in scenario_style(plan, text) if c2 == code]
+    if code == 'TEXT_TRUNCATED':
+        return truncated_sentences(text)
+    if code == 'VULN_TYPE_MISMATCH':
+        return type_mismatch(plan, field, kind, text)
+    if code == 'VULN_TYPE_MERGED':
+        return type_merged(plan, field, kind, text)
+    doc = getattr(plan, 'doc', None)
+    if code == 'PARAGRAPH_REPEATED' and doc:
+        return repeated_paragraph(doc, field, plan.c.sections)
+    if code == 'SECTION_NO_ANTECEDENT' and doc:
+        return no_antecedent(doc, field, plan.c.sections)
     return []
 
 
@@ -1896,6 +2152,10 @@ def _unit_view(plan, key):
                                  if not x.lstrip().startswith('{') and
                                  len(re.findall(r'[^\W\d_]', x)) >= 0.6 * len(re.sub(r'\s', '', x))],
             'placeholders_allowed': {'{{%s}}' % p: PLACEHOLDER_MEANING[p] for p in u['placeholders']}}
+    if plan.group and u['section'] in ('what_happened', 'how_attack_works'):
+        lb = plan.unit_label(u)
+        if lb:
+            view['vulnerability_type'] = lb            # owner review of #236: the type of this unit's CVEs (their CWE)
     if u['section'] == 'unknowns':
         omission = next(o for o in plan.ss['omissions'] if o['id'] == u['support_id'])
         view.pop('source_sentences')
@@ -2007,8 +2267,10 @@ RULES = [
 
 
 GROUP_RULE = ('ONE BULLETIN, SEVERAL VULNERABILITIES: this story covers every vulnerability of one vendor bulletin for '
-              '{display}. Write about them together as "the vulnerabilities" or "these flaws"; never single out one as if '
-              'it were the only one, never write a CVE id or a count (code lists all of them), and never say that one '
+              '{display}, and they are of DIFFERENT TYPES. Each unit paragraph tells only its own flaw by the type in '
+              'its "vulnerability_type" (never another type, never one type for all); sentences about all of them say '
+              'only what they share (the product, the fix, exploitation) and no type. Never single out one as if it '
+              'were the only one, never write a CVE id or a count (code lists all of them), and never say that one '
               'fix or one version covers all of them unless the unit says so. The hook and the cover line name '
               '"{display}" and the core of the news in words the units support; no digits and no number words '
               '(the contract refuses a count in a headline).')
@@ -2201,6 +2463,16 @@ def scenario_schema():
 
 
 HINTS = {
+    'TEXT_TRUNCATED': 'the paragraph breaks off in the middle of a sentence: finish that sentence from the source words '
+                      'or remove it; every paragraph ends with a full stop.',
+    'VULN_TYPE_MISMATCH': 'names a vulnerability type its CVE does not have. Each flaw keeps the type of its own unit '
+                          '("vulnerability_type"); never call it by another flaw\'s type.',
+    'VULN_TYPE_MERGED': 'puts flaws of different types under one type. Say what all of them share (the product, the fix) '
+                        'without a type, or tell each type in its own paragraph.',
+    'PARAGRAPH_REPEATED': 'repeats sentences of an earlier paragraph: tell only what this unit adds, in its own words, '
+                          'or nothing.',
+    'SECTION_NO_ANTECEDENT': 'the section starts by pointing back ("this flaw", "it", "the issue") to something the '
+                             'reader has not been told yet: name it ("A flaw in <product> ...").',
     'STYLE_GUIDE_TITLE': 'write the guide title exactly as the source writes it, with its capitals, in double quotation '
                          'marks (quote_title_exactly).',
     'CITATION_UNSUPPORTED': 'a sentence moved too far from its source sentence. ' + RETELL + ' For every sentence named '
@@ -2324,6 +2596,8 @@ def details(plan, doc, field, code):
         return ''
     if field == '/what_this_means/text':
         s = doc['what_this_means']
+        if code in INTEGRITY:
+            return 'these sentences: %s' % ' | '.join(editorial_sentences(plan, field, 'scenario', text, code))
         if code in EDITORIAL:
             return 'these sentences: %s' % ' | '.join(x for c2, x in scenario_style(plan, text) if c2 == code)
         return scenario_details(plan, s['attack_type'], s['consequence_ids'], text)
@@ -2793,10 +3067,11 @@ def trim(plan, doc, field, kind, text, code=None):
 ATOM_CODES = ('UNSUPPORTED_FACT_FORMAT', 'UNKNOWN_NAME', 'NUMERIC_IN_PROSE', 'VERSION_IN_PROSE', 'FACT_NOT_IN_EVIDENCE')
 TRIMMABLE = {'explainer': {'EXPLAINER_FACT', 'FACT_NOT_IN_EVIDENCE', 'UNKNOWN_NAME', 'NUMERIC_IN_PROSE', 'VERSION_IN_PROSE',
                            'STYLE_HYPOTHETICAL', 'UNSUPPORTED_FACT_FORMAT', 'UNSUPPORTED_TECHNICAL_DETAIL', 'STYLE_FILLER',
-                           'STYLE_PRODUCT_NAME', 'STYLE_REPEATED_EXPLANATION'},
+                           'STYLE_PRODUCT_NAME', 'STYLE_REPEATED_EXPLANATION'} | set(INTEGRITY),
              'fact': {'CITATION_UNSUPPORTED', 'VERSION_OMITTED', 'TABLE_OUTSIDE_ACTIONS', 'DANGLING_REFERENCE', 'STYLE_FILLER',
-                      'SOURCE_COPIED', 'EXPLOITATION_WORDING'} | set(ATOM_CODES),
-             'scenario': {'SCENARIO_PATCH_SENTENCE', 'SCENARIO_MELODRAMA', 'SCENARIO_BARE_EXPLOITED', 'SCENARIO_STOCK_OPENING'}}
+                      'SOURCE_COPIED', 'EXPLOITATION_WORDING'} | set(ATOM_CODES) | set(INTEGRITY),
+             'scenario': {'SCENARIO_PATCH_SENTENCE', 'SCENARIO_MELODRAMA', 'SCENARIO_BARE_EXPLOITED', 'SCENARIO_STOCK_OPENING',
+                          'TEXT_TRUNCATED', 'VULN_TYPE_MISMATCH', 'VULN_TYPE_MERGED'}}
 SCENARIO_FIELD = '/what_this_means/text'
 ADVISORY = {'STYLE_GUIDE_TITLE'}                  # sent to repair, never blocking (and STORY_LENGTH_RISK:<n>)
 SCENARIO_CODES = ('SCENARIO_LENGTH', 'SCENARIO_CONSEQUENCE_DENIED', 'SCENARIO_TEXT_UNSUPPORTED', 'NUMERIC_IN_PROSE',
@@ -2997,6 +3272,14 @@ class StoryPipeline:
             changed = False
             # an unknown that restates a stated fact is dropped whole (no honest unknown is better than a false one)
             for field, code in list(findings):
+                if code == 'PARAGRAPH_REPEATED' and field in state['texts'] and field not in state.get('fixed', {}):
+                    key = {f: u for f, _k, u in plan.slots()}.get(field)
+                    body = split_sentences(MARKER.sub('', state['texts'][field]))
+                    if key and len(repeated_paragraph(doc, field, plan.c.sections)) == len(body):
+                        self._drop_unit(plan, state, key)  # the whole paragraph was said before: it goes
+                        trims.append({'field': field, 'rule': code, 'removed_paragraph': True})
+                        changed = True
+                        break
                 if code == 'UNKNOWN_RESTATES_FACT':
                     key = {f: u for f, _k, u in plan.slots()}[field]
                     self._drop_unit(plan, state, key)

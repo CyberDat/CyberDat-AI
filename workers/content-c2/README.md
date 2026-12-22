@@ -551,6 +551,25 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
   vendor rows (component, vulnerable, fixed: one row per channel, never merged) and keyed metrics from
   `story_support`. The contract also refuses a count in the hook or cover line ("7 vulnerabilities" =
   `NUMERIC_IN_PROSE`), so the group prompt rule asks for the product and "the vulnerabilities" in words.
+* Vulnerability types (owner review of #236, 22.12: every CVE was told as command injection although the CWEs were
+  426, 89, 78, 798, 1188). `c2worker/vulntypes.py` maps each CVE to the CWE of its own NVD / KEV record
+  (cve_metadata) and each CWE to a type (table of common CWEs; others are not judged). Plan: `{{cve}}` (the server
+  renders the primary CVE) only in a paragraph whose unit is about the primary CVE - never in a paragraph about
+  another CVE of the group (the #236 mechanism paragraphs about CWE-78 CVEs carried it and so read "command injection
+  (<the CWE-89 CVE>)"); how_attack_works takes the frozen mechanism passages grouped by type (one paragraph per type,
+  at most two), leaving out a passage whose own wording names another type than its CVE's CWE (the advisory called a
+  CWE-1188 CVE "command injection"); what_happened gets one description paragraph from the CVE's own NVD / KEV
+  record for every type no description tells yet (primary first, at most three). Each unit shows the model its
+  `vulnerability_type`; the group rule asks for every flaw by its own type and no type in sentences about all of them.
+  Single-CVE stories keep their plan and prompt.
+* Integrity checks of the worker (every story; repaired by the model, then the offending sentences are dropped
+  locally): `VULN_TYPE_MISMATCH` (a type phrase the CWE of the field's CVEs - its unit's, and the primary's with
+  `{{cve}}` - does not have; explainers and the scenario may use any type of the group), `VULN_TYPE_MERGED` (group:
+  "all / these ... flaws" with a type where the field speaks for several types), `TEXT_TRUNCATED` (a paragraph that
+  does not end with . ! ? - "particularly a'"; a colon before a closing placeholder is complete),
+  `PARAGRAPH_REPEATED` (half or more of a paragraph's sentences repeat an earlier paragraph, word for word or with
+  80 % word overlap; a wholly repeated fact paragraph is removed), `SECTION_NO_ANTECEDENT` (the first sentence of the
+  hook or of a section starts with "this / it / they ..." or "the flaw / issue ..." before any flaw was named).
 * Telegram draft message: `CVE (n): <every covered CVE>`.
 * Source registry: 2.5 checks source origins against `c2-source-domains/4` (`identity/source-domains.json`, the
   official vendor bulletin registries mitel, barracuda, acronis, ping); 2.4 keeps `c2-source-domains/2` (fix 9097d5d
