@@ -1,15 +1,97 @@
 # CyberDat — Project Status (source of truth)
 
-Last updated: 2026-12-22
-Repository: CyberDat/CyberDat-AI
-Current stage: **Content C2 staging — operational monitoring correction; historical acceptance entries below retain their original scope.**
+Обновлено: **22.12.2026**. Репозиторий: `CyberDat/CyberDat-AI`.
+Текущий этап: **Content Agent C2 — реальный поток на staging**.
+Рабочая ветка VPS: `feat/content-agent-c2-identity-flow`.
 
-## Important rule
-Before planning the next CyberDat task, read this file and relevant repository code. Do not infer completion from an older conversation or from a roadmap. Mark tasks complete only after confirmation/testing. Update this file at the end of each work session.
+Перед работой прочитать этот статус, локальный `private-docs/BLUEPRINT.md`
+(если есть) и документацию компонента. Завершение подтверждать кодом,
+тестами и отчётом установки, а не старой перепиской. Правила работы —
+в [AGENTS.md](../AGENTS.md).
 
-## Content C2 monitoring — 2026-12-22
+## Подтверждённое состояние на 22.12.2026
 
-The owner authorized removing false CAPACITY_UNAVAILABLE notifications on staging. Journals identify the two cited examples as summary/import advisory-lock contention, not PC sleep. The correction distinguishes a busy skipped cycle from actual SQL/resource faults and uses a separate authenticated wake monitor (12-minute window +15-minute reserve, valid lease/fresh heartbeat suppression, six-hour deduplication and one recovery). Worker protocol 2.5, contracts, fact checks, jobs #14–#19, decisions and publication slots remain outside the change. The deployed legacy sender and absent wake timer require a focused staging runtime/unit update. [Monitoring design and acceptance scope](content-agent-c2/WAKE-ALERTS.md). Runtime SHA, backup and CI acceptance are recorded in the task report after installation; this entry does not retroactively accept historical phases.
+- **Протокол 2.5**, групповые задания: один бюллетень/продукт может
+  объединять несколько CVE; идентичность и evidence проверяются по целевым
+  CVE. Совместимость с ранее созданными заданиями сохраняется.
+- Автоимпорт отбирает статьи консервативно: правило Blueprint,
+  достаточное evidence и минимум две независимые организации-источника.
+  Неоднозначные случаи остаются карточками. Лимит — 6 новых заданий/сутки,
+  дедупликация — 14 дней; предусмотрены аудит решения и утренняя сводка.
+  Текущие режимы очереди/импорта проверять в админке: этот документ
+  не является командой включить, остановить или повторить задания.
+- Редакционный путь: черновик → выбор фона → сборка и утверждение обложки
+  → утверждение статьи владельцем. Работают версии черновиков,
+  предпросмотр WordPress и библиотека логотипов. Выбор фона или постановка
+  в очередь сами по себе не означают утверждения статьи.
+
+## Большой снимок evidence — afb300e3
+
+Установлен `afb300e360fb8f69949bd2fe0da31e4b135ba804`:
+админка ошибочно читала сохранённый input 94 368 байт через лимит
+входящего запроса 65 000 байт, что давало `REQUEST_TOO_LARGE`,
+«Frozen evidence unavailable» и затем fatal в Editorial cover.
+Чтение сохранённого снимка использует нормативный `job_bytes=240000`;
+лимит входящих запросов не расширен. Сверки job/input/evidence hashes
+сохранены, подмена снимка не допускается. Отсутствие evidence блокирует
+форму обложки понятным сообщением, без fatal. Изоляция ошибок карточек
+сохраняет доступ к остальным заданиям.
+
+[CI исправления evidence — PASS](https://github.com/CyberDat/CyberDat-AI/actions/runs/50871989377).
+
+## Библиотека логотипов
+
+Каталог: **323 вендора; 107 логотипов утверждено владельцем** по проверке
+22.12.2026. Остальные записи не считаются утверждёнными логотипами.
+Поиск идёт фоновыми ограниченными пачками: официальный источник,
+затем закреплённая библиотека Simple Icons. В галерее видны источник
+и лицензия; есть пакетное утверждение. До утверждения владельцем
+логотип не используется на обложке. Неоднозначные домены не угадываются;
+фото и иллюстрации статьи не заменяют логотип.
+
+## Мониторинг — 6d9e30aa
+
+На staging установлен **`6d9e30aa5d746bc08921576f0cc4d3f08e5d2348`**;
+SHA256 плагина 500/500, четыре PHP-FPM проверки и живой цикл мониторинга PASS.
+
+Две тревоги `CAPACITY_UNAVAILABLE` из примеров владельца вызвала
+конкуренция сводки и автоимпорта за advisory lock. Теперь занятый lock —
+`busy/skipped`, а реальные ошибки БД/ресурсов продолжают вызывать тревогу.
+Сторож пробуждения учитывает аутентифицированные обращения, heartbeat
+и действующую аренду. Пропуск — после 12 минут окна плюс 15 минут запаса;
+для окон 06:30/12:30/18:30 Europe/Berlin это 06:57/12:57/18:57.
+Тихие часы сохраняются: утреннее сообщение откладывается до 07:00.
+Вне окна, при свежем контакте или действующей аренде тревоги нет.
+Дедупликация — 6 часов; после возвращения — одно сообщение о восстановлении.
+Контракт и worker не менялись.
+
+[CI мониторинга — PASS, включая gitleaks](https://github.com/CyberDat/CyberDat-AI/actions/runs/51134664241).
+[Правила мониторинга](content-agent-c2/WAKE-ALERTS.md).
+
+## Текущие ограничения
+
+- Подтверждена staging-среда; production и main не изменялись.
+- Автопубликаций нет. Выпуск через слоты не включать без команды владельца;
+  тестовые слоты «STAGING TEST · Release blocked» не являются разрешением
+  выпуска. Задания #14–#19, решения и тестовые слоты защищены от
+  несогласованных изменений.
+- Проверки источников, robots, HTTPS/allowlist/SSRF, PID и фактов остаются
+  обязательными. Отсутствующий текст бюллетеня нельзя считать прочитанным;
+  `link_only` не даёт фактов. Недостаточное evidence не превращается в статью.
+- Автоматическая проверка не заменяет редактора и не гарантирует истинность
+  текста. Иллюстрации, обложки и логотипы требуют решения владельца.
+- `private-fixtures/`, `private-docs/`, `pilot5-private/` и полные сторонние
+  тексты/snapshots не публикуются в репозитории. Публичные тесты используют
+  синтетические/разрешённые короткие фикстуры; manifest может содержать SHA256.
+- Backup и проверка восстановления обязательны перед установкой.
+  Режимы очереди, активные аренды и статусы заданий — динамические данные,
+  их нужно сверять отдельно без claim и несогласованных изменений.
+
+## История до текущего этапа
+
+Ниже — исторические записи с исходной областью приёмки. Старые ограничения
+и отметки PENDING не описывают текущее состояние C2; они не означают
+повторного разрешения на установку или изменение других компонентов.
 
 ## Content evidence Stage 1.1 accepted with limits — 2026-11-11 05:32:30 UTC
 
