@@ -4,6 +4,7 @@ defined('ABSPATH') || exit;require_once __DIR__.'/identity-policy.php';
 class CDCA_C2_Auto_Error extends RuntimeException {
  public static function need(bool $ok,string $code): void {if(!$ok){throw new self($code);}}
 }
+final class CDCA_C2_Auto_Busy extends RuntimeException {}
 final class CDCA_C2_Auto_Card extends CDCA_C2_Auto_Error {
  public function __construct(public readonly array $assessment){parent::__construct('ARTICLE_EVIDENCE_INSUFFICIENT');}
 }

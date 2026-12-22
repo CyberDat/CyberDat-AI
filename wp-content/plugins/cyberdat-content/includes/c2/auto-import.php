@@ -62,7 +62,7 @@ final class CDCA_C2_Auto_Import {
   $meta=$wpdb->prefix.'cdca_c2_import_members';if($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s',$wpdb->esc_like($meta)))===$meta){$members=$wpdb->get_results($wpdb->prepare("SELECT * FROM {$meta} WHERE job_id=%d",$job['id']),ARRAY_A);foreach($members as $m){$state=$wpdb->get_row($wpdb->prepare("SELECT active,editorial_status FROM {$p}items WHERE id=%d",$m['research_item']),ARRAY_A);if(!$state||(int)$state['active']!==1||in_array($state['editorial_status'],['rejected','archived'],true)){return false;}$e=cdca_research_evidence((int)$m['research_item'],false);if(!hash_equals($m['source_hash'],$e['source_hash'])){return false;}}}return true;
  }
  public function lock(callable $f): mixed {
-  $key='c2_import_'.substr(hash('sha256',$this->s->p),0,32);CDCA_C2_Auto_Error::need((int)$this->s->db->get_var($this->s->db->prepare('SELECT GET_LOCK(%s,0)',$key))===1,'CAPACITY_UNAVAILABLE');
+  $key='c2_import_'.substr(hash('sha256',$this->s->p),0,32);$got=$this->s->db->get_var($this->s->db->prepare('SELECT GET_LOCK(%s,0)',$key));if((string)$got==='0'){throw new CDCA_C2_Auto_Busy('AUTO_IMPORT_BUSY');}CDCA_C2_Auto_Error::need((string)$got==='1','CAPACITY_UNAVAILABLE');
   try{return $f();}finally{$this->s->db->get_var($this->s->db->prepare('SELECT RELEASE_LOCK(%s)',$key));}
  }
  public function control(bool $lock=false): array {

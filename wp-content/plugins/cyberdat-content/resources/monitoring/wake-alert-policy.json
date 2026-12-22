@@ -1,0 +1,10 @@
+{
+  "revision": "c2-vps-wake-alerts/1",
+  "grace_seconds": 900,
+  "repeat_seconds": 21600,
+  "max_lateness_seconds": 300,
+  "fresh_seconds": 180,
+  "context_max_age_seconds": 180,
+  "quiet_start": "22:00",
+  "quiet_end": "07:00"
+}

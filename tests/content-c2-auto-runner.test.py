@@ -10,6 +10,8 @@ raw,code,error=m.execute([sys.executable,'-c','print("x"*5000)'],{},seconds=2,ma
 check('stderr-not-part-of-diagnostics',m.outcome(b'not JSON',1,None,P,(None,None))[1][0]['code']=='AUTO_IMPORT_JSON_INVALID')
 check('exit-without-error-envelope',m.outcome(b'{}',1,None,P,(17,None))[1][0]['code']=='AUTO_IMPORT_PROCESS_EXIT')
 check('off-neutral',m.outcome(b'{"enabled":false,"created":[]}',0,None,P,(None,None))[0]=='skipped')
+check('busy-lock-is-neutral',m.outcome(b'{"enabled":true,"created":[],"busy":true,"system_errors":[]}',0,None,P,(None,None))[0]=='skipped')
+check('busy-cannot-mask-real-failure',m.outcome(b'{"busy":true,"system_errors":[{"code":"CAPACITY_UNAVAILABLE","research_id":null,"job_id":null}]}',1,None,P,(None,None))[0]=='failed')
 check('typed-pid-context',m.outcome(b'{"system_errors":[{"code":"PID_NODE_UNAVAILABLE","research_id":68391,"job_id":null}]}',1,None,P,(None,None))[1][0]['research_id']==68391)
 check('unknown-code-not-forwarded',m.outcome(b'{"system_errors":[{"code":"secret arbitrary text","research_id":1,"job_id":null}]}',1,None,P,(1,None))[1][0]['code']=='AUTO_IMPORT_JSON_INVALID')
 check('invalid-created-type',m.outcome(b'{"created":"bad"}',0,None,P,(None,None))[0]=='failed')

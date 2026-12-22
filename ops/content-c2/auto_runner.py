@@ -57,6 +57,7 @@ def outcome(raw,returncode,error,p,context):
  errors=data.get('system_errors',[])
  if not isinstance(errors,list) or len(errors)>32 or any(not valid_error(e,p) for e in errors):return 'failed',[{'code':'AUTO_IMPORT_JSON_INVALID','research_id':context[0],'job_id':context[1]}],0
  if errors:return 'failed',errors,len(created)
+ if data.get('busy') is True and returncode==0:return 'skipped',[],0
  if returncode:return 'failed',[{'code':'AUTO_IMPORT_PROCESS_EXIT','research_id':context[0],'job_id':context[1]}],0
  return ('skipped' if data.get('enabled') is False else 'healthy'),[],len(created)
 
@@ -80,7 +81,7 @@ def main():
   command=['/usr/bin/php','/usr/local/libexec/cyberdat-c2/wp-cli.phar','--path=/var/www/cyberdat-staging/public','--user=cyberdat_staging_admin','--quiet','cyberdat-content','c2','auto',action]
   raw,code,error=execute(command,{**os.environ,'WP_CLI_DISABLE_AUTO_CHECK_UPDATE':'1','CDCA_AUTO_TRACE_ID':id});state,errors,created=outcome(raw,code,error,p,trace(context_file,id));now=int(time.time())
   event={'schema':'c2-auto-cycle/1','id':hashlib.sha256(id.encode()).hexdigest(),'action':action,'at':now,'build':sha,'outcome':state,'errors':errors};spool(event)
-  print(json.dumps({'status':'PASS' if state!='failed' else 'FAIL','action':action,'enabled':state!='skipped','created':created,'build':sha,'errors':errors}));return 1 if state=='failed' else 0
+  print(json.dumps({'status':'PASS' if state!='failed' else 'FAIL','action':action,'enabled':(state!='skipped' or b'"busy":true' in raw.replace(b' ',b'')),'created':created,'build':sha,'errors':errors}));return 1 if state=='failed' else 0
  except Exception as failure:
   # Only fixed safe codes leave the process. Never emit raw stderr, evidence or exception text.
   allowed=['BUILD_METADATA_UNAVAILABLE','RUNTIME_CONTEXT_UNAVAILABLE','ALERT_SPOOL_UNAVAILABLE']

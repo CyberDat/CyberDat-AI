@@ -1,7 +1,7 @@
 [Unit]
 Description=CyberDat C2 send-only Telegram notifier
-After=network-online.target
-Wants=network-online.target
+After=network-online.target cyberdat-content-c2-wake.service
+Wants=network-online.target cyberdat-content-c2-wake.service
 [Service]
 Type=oneshot
 User=cyberdat-c2-monitor

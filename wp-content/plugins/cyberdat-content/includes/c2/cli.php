@@ -27,7 +27,7 @@ final class CDCA_C2_CLI {
         // Machine-readable command output must survive the service's global --quiet flag.
         echo json_encode($result,JSON_UNESCAPED_SLASHES),"\n";
         if(!empty($result['system_errors'])){$autoExit=1;}
-        }catch(Throwable $error){echo json_encode(['enabled'=>true,'created'=>[],'system_errors'=>[CDCA_C2_Auto_Trace::error($error)]],JSON_UNESCAPED_SLASHES),"\n";$autoExit=1;}if($autoExit){WP_CLI::halt($autoExit);}
+        }catch(CDCA_C2_Auto_Busy $busy){echo json_encode(['enabled'=>true,'created'=>[],'busy'=>true,'system_errors'=>[]]),"\n";}catch(Throwable $error){echo json_encode(['enabled'=>true,'created'=>[],'system_errors'=>[CDCA_C2_Auto_Trace::error($error)]],JSON_UNESCAPED_SLASHES),"\n";$autoExit=1;}if($autoExit){WP_CLI::halt($autoExit);}
     }
     /** Run as the staging service UID; installation also repeats under real FastCGI route INI. */
     public function imagehealth(): void {

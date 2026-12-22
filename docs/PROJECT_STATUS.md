@@ -1,11 +1,15 @@
 # CyberDat — Project Status (source of truth)
 
-Last updated: 2026-11-11
+Last updated: 2026-12-22
 Repository: CyberDat/CyberDat-AI
-Current stage: **Content Agent 0.9.0 Stage 1.1 — staging backend PASS; overall PARTIAL (full-text/browser limits)**
+Current stage: **Content C2 staging — operational monitoring correction; historical acceptance entries below retain their original scope.**
 
 ## Important rule
 Before planning the next CyberDat task, read this file and relevant repository code. Do not infer completion from an older conversation or from a roadmap. Mark tasks complete only after confirmation/testing. Update this file at the end of each work session.
+
+## Content C2 monitoring — 2026-12-22
+
+The owner authorized removing false CAPACITY_UNAVAILABLE notifications on staging. Journals identify the two cited examples as summary/import advisory-lock contention, not PC sleep. The correction distinguishes a busy skipped cycle from actual SQL/resource faults and uses a separate authenticated wake monitor (12-minute window +15-minute reserve, valid lease/fresh heartbeat suppression, six-hour deduplication and one recovery). Worker protocol 2.5, contracts, fact checks, jobs #14–#19, decisions and publication slots remain outside the change. The deployed legacy sender and absent wake timer require a focused staging runtime/unit update. [Monitoring design and acceptance scope](content-agent-c2/WAKE-ALERTS.md). Runtime SHA, backup and CI acceptance are recorded in the task report after installation; this entry does not retroactively accept historical phases.
 
 ## Content evidence Stage 1.1 accepted with limits — 2026-11-11 05:32:30 UTC
 

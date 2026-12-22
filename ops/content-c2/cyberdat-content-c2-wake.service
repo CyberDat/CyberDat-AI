@@ -5,7 +5,7 @@ After=mariadb.service
 Type=oneshot
 User=cyberdat-staging
 Group=cyberdat-staging
-ExecStart=/usr/local/bin/wp --path=/var/www/cyberdat-staging/public --user=1 cyberdat-content c2 wake-watch
+ExecStart=/usr/bin/php /usr/local/libexec/cyberdat-c2/wp-cli.phar --path=/var/www/cyberdat-staging/public --user=cyberdat_staging_admin --quiet cyberdat-content c2 wake-watch
 TimeoutStartSec=45
 UMask=0077
 NoNewPrivileges=true

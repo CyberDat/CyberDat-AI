@@ -9,13 +9,14 @@ class CDCA_C2_Config {public static function load(){return new self();}}
 class CDCA_C2_Schema {public static function story(){return new self();}public function caps(){return [];}}
 class CDCA_C2_Facts {public function __construct(...$args){}}
 class CDCA_C2_Store {public function __construct(...$args){}}
+class CDCA_C2_Auto_Busy extends RuntimeException {}
 class CDCA_C2_Auto_Import {
  public function __construct(...$args){}
  public function control(){return ['enabled'=>0,'daily_limit'=>6,'summary_time'=>'08:00'];}
  public function remaining(){return 6;}
  public function tick($dry){return ['enabled'=>false,'created'=>[],'scanned'=>0];}
- public function summary(){return ['enabled'=>false];}
+ public function summary(){if($GLOBALS['busy']??false){throw new CDCA_C2_Auto_Busy('AUTO_IMPORT_BUSY');}return ['enabled'=>false];}
 }
 require __DIR__.'/../wp-content/plugins/cyberdat-content/includes/c2/cli.php';
 foreach(['inspect','tick','dry-run','summary'] as $action){ob_start();(new CDCA_C2_CLI())->auto([$action],[]);$raw=ob_get_clean();$data=json_decode($raw,true,512,JSON_THROW_ON_ERROR);if(!is_array($data)||!str_ends_with($raw,"\n")){throw new RuntimeException('CLI_MACHINE_JSON');}if($action==='inspect'&&($data['remaining']!==6||$data['control']['enabled']!==0)){throw new RuntimeException('CLI_INSPECT');}if($action!=='inspect'&&$data['enabled']!==false){throw new RuntimeException('CLI_OFF');}}
-echo json_encode(['status'=>'PASS','quiet_cli_json_checks'=>4]),"\n";
+$GLOBALS['busy']=true;ob_start();(new CDCA_C2_CLI())->auto(['summary'],[]);$b=json_decode(ob_get_clean(),true);if(($b['busy']??false)!==true||$b['system_errors']!==[]){throw new RuntimeException('CLI_BUSY_IS_NOT_FAILURE');}echo json_encode(['status'=>'PASS','quiet_cli_json_checks'=>5]),"\n";
