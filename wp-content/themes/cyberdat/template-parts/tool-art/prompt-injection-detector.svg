@@ -1,0 +1,8 @@
+<svg class="tool-art" viewBox="0 0 120 120" width="120" height="120" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><linearGradient id="art-prompt-injection-detector-e" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop stop-color="#00d9f5"/><stop offset=".55" stop-color="#4b91ff"/><stop offset="1" stop-color="#a47bff"/></linearGradient>
+<circle cx="60" cy="60" r="50" stroke="#a47bff" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="3 6"/>
+<path d="M60 20 92 47 78 96H42L28 47Z" fill="#0d2a3f" stroke="url(#art-prompt-injection-detector-e)"/>
+<path d="M28 47h64M60 20 48 47 42 96M60 20l12 27 6 49M48 47l12 49 12-49" stroke="#00d9f5" stroke-opacity=".4" stroke-width="1.5"/>
+<g class="art-scan" style="--t:0.3s;--d:0.9s;--y:-76px" opacity="0"><path d="M20 82h80v14H20Z" fill="#00d9f5" fill-opacity=".18"/><path d="M18 96h84" stroke="#00d9f5" stroke-width="2.5"/></g>
+<circle class="art-in" style="--t:0.85s;--s:.2" cx="66" cy="68" r="4.5" fill="#ff6b5a"/>
+<circle class="art-in" style="--t:1.0s;--s:.4" cx="66" cy="68" r="11" stroke="#ff6b5a"/>
+</svg>

@@ -1,0 +1,8 @@
+<svg class="tool-art" viewBox="0 0 120 120" width="120" height="120" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><linearGradient id="art-ai-model-bom-e" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop stop-color="#00d9f5"/><stop offset=".55" stop-color="#4b91ff"/><stop offset="1" stop-color="#a47bff"/></linearGradient>
+<path class="art-move" style="--t:0.3s;--d:0.6s;--y:-27px" d="M18 93 60 78l42 15-42 15Z" fill="#0d2a3f" fill-opacity=".9" stroke="url(#art-ai-model-bom-e)"/>
+<g class="art-move" style="--t:0.3s;--d:0.6s;--y:-9px"><path d="M18 71 60 56l42 15-42 15Z" fill="#0d2a3f" fill-opacity=".9" stroke="url(#art-ai-model-bom-e)"/><path class="art-in" style="--t:0.95s" d="M18 71 60 56l42 15-42 15Z" fill="#ff6b5a" fill-opacity=".45" stroke="#ff6b5a" stroke-width="2.5"/></g>
+<path class="art-move" style="--t:0.3s;--d:0.6s;--y:9px" d="M18 49 60 34l42 15-42 15Z" fill="#0d2a3f" fill-opacity=".9" stroke="url(#art-ai-model-bom-e)"/>
+<path class="art-move" style="--t:0.3s;--d:0.6s;--y:27px" d="M18 27 60 12l42 15-42 15Z" fill="#0d2a3f" fill-opacity=".9" stroke="url(#art-ai-model-bom-e)"/>
+<path class="art-in" style="--t:0.6s" d="M46 27l14-5 14 5-14 5Z" stroke="#00d9f5" stroke-opacity=".7" stroke-width="1.5"/>
+<g class="art-in" style="--t:1.05s;--s:.4" stroke="#ff6b5a"><circle cx="100" cy="71" r="9" fill="#4a1d22"/><path d="M100 66v5M100 76v.1" stroke="#ffb3aa" stroke-width="2.5"/></g>
+</svg>

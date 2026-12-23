@@ -1,4 +1,4 @@
-# Theme redesign 1.2 — installation package
+# Theme redesign 1.3 — installation package
 
 For whoever installs it on staging (Codex, after the owner's approval). Prepared and tested locally only; nothing here
 was installed anywhere. Theme files only: no plugin, database, option, menu, URL or tool changes.
@@ -7,7 +7,7 @@ was installed anywhere. Theme files only: no plugin, database, option, menu, URL
 |---|---|
 | Branch | `feat/theme-redesign` |
 | Base | `snapshot/staging-theme-20261124` @ `e781091` (a month old) |
-| Files | `manifest.json`: 12 modified, 30 added, 0 removed, each with the SHA-256 of the original and of the new version |
+| Files | `manifest.json`: 12 modified, 41 added, 0 removed, each with the SHA-256 of the original and of the new version |
 
 ## Before the installation: compare with the live theme
 
@@ -67,7 +67,11 @@ state before the installation. A file edited after the installation stops the ro
 
 `inc/tool-previews.json` holds the question, the invented input and the engine's output for every tool. Change a text only
 together with `tests/tool-previews.test.cjs`, which runs the engines. A new tool needs an entry here and a case there; the
-window keeps one height for all cards (five lines, six in a narrow card).
+windows keep one height at every width; the browser test fails when a text does not fit.
+
+`template-parts/tool-art/<slug>.svg` is the drawing beside the window, inlined by the card. The markup is the finished
+picture; `class="art-..."` with `--t` (start) and `--d` (length) plays it, see the end of `assets/css/tool-card.css`. A
+drawing animates opacity and transform only, and its ids start with `art-<slug>-`.
 
 ## Components
 

@@ -1,5 +1,5 @@
 {
- "package": "theme-redesign/3",
+ "package": "theme-redesign/4",
  "theme": "wp-content/themes/cyberdat",
  "base_commit": "e7810914ee46946cab3a1dc5c636c2b3ea1e0b1f",
  "base_branch": "snapshot/staging-theme-20261124",
@@ -23,14 +23,14 @@
    "path": "assets/css/home.css",
    "status": "added",
    "base_sha256": null,
-   "sha256": "87c40b9eccc784534dc7632c49ddb7fd38534771a994344daf5bf49b394bd7ab",
+   "sha256": "30d56648413ed78f49e3220ba6c00431bde31a8c21d62392275ca0e0121cfe78",
    "text": true
   },
   {
    "path": "assets/css/tool-card.css",
    "status": "added",
    "base_sha256": null,
-   "sha256": "50ef1e838bba40cb6d48897b7d68328961005d7a331b4380e94dba4c282f4e67",
+   "sha256": "4e37af15e9b9c826de4363aeb45b5ad55f76f6b16a0ccbee0d18e2d236d9950e",
    "text": true
   },
   {
@@ -72,7 +72,7 @@
    "path": "assets/js/in-view.js",
    "status": "added",
    "base_sha256": null,
-   "sha256": "5ffb7aa686e4404d95524d8e37aa2303b73b058269d5ffa483d3f5ae891a08d3",
+   "sha256": "83ee460f494684feb4caf144b0c3f245103946a33dbfb012f567611a6f781ff0",
    "text": true
   },
   {
@@ -128,7 +128,7 @@
    "path": "inc/redesign.php",
    "status": "added",
    "base_sha256": null,
-   "sha256": "e6e089972827b7d41d6562ec251affbbfd13c7b4db3101c5111eaa3e2ab1a8aa",
+   "sha256": "96e841312da7b8917fd2d10a30e7ffd7e8a18dd1b1a4633e235386a7b2cabd8c",
    "text": true
   },
   {
@@ -170,7 +170,7 @@
    "path": "style.css",
    "status": "modified",
    "base_sha256": "1665b796b96528955050a8176477b6a18978045de5fa2e362dd8c69a7cde2bd5",
-   "sha256": "e154f7e6ff17201b91b2869e6f38a249b5c58698bd40a61b2caf41be770afce4",
+   "sha256": "b9333f4f9d8178fe76a9c90892451a849745fbdd8a95c387eb2f50f11f5ef368",
    "text": true
   },
   {
@@ -205,7 +205,7 @@
    "path": "template-parts/components/tool-card.php",
    "status": "added",
    "base_sha256": null,
-   "sha256": "96ed7f197fa321dd1113067ff9f7257ef0e38d09de173420af39dfa0facf4acb",
+   "sha256": "3886381e80755e23fcf8d2b3401dafd212ccbd8d6c24e7b5de7fc979cd3f16c2",
    "text": true
   },
   {
@@ -290,6 +290,83 @@
    "status": "added",
    "base_sha256": null,
    "sha256": "5c13094e335e137747b7dca068224c2c8fe5508606bdcade662918fcbf31e3b3",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/agent-leak-inspector.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "bec6d48ed1679febb59cb3e6b948565276ca175df5d7b568cf299b1b89abda5a",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/ai-model-bom.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "73527e3b84bd653c11cf1a57bb3eb79606dbdf613a7bfec7624d950de6109e63",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/container-hardening-audit.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "43d7f57f94d2dc0ce6efbec20c7372ab36645e6fc959d9160953f1ca394582c2",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/email-header-analyzer.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "56274d91e4d8f8ce2e99e1d29dd67f96ad021703f02ba4fc085650beaa28178b",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/log-anonymizer.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "0d21625c197037911ff9b131c37ada78eedb882eb7a0ceba34bd4c47309f84cd",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/lotl-command-analyzer.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "b62e4847e871341937146d3fad6ce4418320bc816866c6804b9188057cbfd801",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/mcp-security-checker.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "64893e32a8bfd06c89fde185d99e0af9bc51bb04a251fe7204b8b30691aba66a",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/mitre-atlas-mapper.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "07f041d7f03e0db394fa3aa2487319a136cde6ca522d16ed46ec34f6a508ab06",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/prompt-injection-detector.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "d5db6286073d38224216f71efcc50476ea1a03dd5070eddbd6b1fd3df8ae1963",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/prompt-injection-test-bench.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "9cad49d2b1d5d2c1d3e4ed2b30dd72ef0b851685217fc5e6c9f562056247538e",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/yara-sigma-validator.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "617cfc0347a2d92dbc7bd59f2fccefc15ea50a2e4f92aa04c6b4866b40f0d707",
    "text": true
   },
   {

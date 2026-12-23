@@ -9,14 +9,19 @@
 .tools-roadmap-card:not(.is-available) .tools-status { background: #698bd01f; color: #c7daf4; }
 .tools-roadmap-card .tools-card-category { border: 1px solid #7896df30; background: #698bd01f; color: #c7daf4; }
 .tools-card-visual { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1.75; margin: 0; }
-/* The example stands right under the labels. Every window has the same height, whatever its text: five lines, six in a
-   narrow card. */
-.tools-card-visual.tools-card-visual--term { container-type: inline-size; aspect-ratio: auto; justify-content: flex-start; padding-top: .75rem; }
-.tools-card-visual.tools-card-visual--term figcaption { position: static; align-self: flex-start; margin: .4rem 1rem 0; }
-.tools-card-visual--term .tool-term { height: 8.75rem; }
-@container (max-width: 19.5rem) { .tools-card-visual--term .tool-term { height: 10rem; } }
+/* The window on the left, the drawing on the right; in a narrow card the drawing stands above the window. All windows of
+   a width have one height, whatever their text. */
+.tools-card-visual.tools-card-visual--term { container-type: inline-size; flex-flow: row wrap; justify-content: space-between; box-sizing: border-box; aspect-ratio: auto; padding: .75rem 1rem 0; }
+.tools-card-visual.tools-card-visual--term figcaption { position: static; flex: 0 0 100%; margin: .4rem 0 0; }
+.tool-term { flex: 0 0 66%; box-sizing: border-box; height: 8.75rem; }
+.tools-card-visual > .tool-art { flex: 0 0 31%; width: 31%; height: auto; max-height: 8.75rem; overflow: visible; }
+@container (max-width: 20.25rem) { .tool-term { height: 9.75rem; } }
+@container (max-width: 18.99rem) {
+	.tool-term { flex-basis: 100%; height: 7.75rem; }
+	.tools-card-visual > .tool-art { order: -1; flex-basis: 100%; height: 5.5rem; margin-bottom: .6rem; }
+}
 .tools-card-visual img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 260; object-fit: contain; }
-.tools-card-visual > svg { fill: none; stroke: var(--cd-accent); stroke-width: 1; }
+.tools-card-visual > svg:not(.tool-art) { fill: none; stroke: var(--cd-accent); stroke-width: 1; }
 .tools-card-visual figcaption { position: absolute; inset: auto 1rem 0; color: var(--cd-muted); font: .6875rem/1.4 var(--cd-font); }
 .tools-card-copy { display: flex; flex: 1; flex-direction: column; padding: .9rem 1rem 1rem; }
 .tools-roadmap-card h3 { margin: 0; font-size: 1.1875rem; line-height: 1.3; letter-spacing: -.015em; }
@@ -32,7 +37,7 @@
 .tools-card-release { margin: 0; padding: 0; border: 0; color: var(--cd-muted); font: .8125rem/1.5 var(--cd-font); }
 
 /* A short input and the engine's own output for it (inc/tool-previews.json). */
-.tool-term { width: calc(100% - 2rem); padding: .7rem .85rem; border: 1px solid #00d9f559; border-radius: .6rem; background: #050e1ad9; color: #cfe7f2; font: .75rem/1.6 var(--cd-mono); }
+.tool-term { padding: .6rem .7rem; border: 1px solid #00d9f559; border-radius: .6rem; background: #050e1ad9; color: #cfe7f2; font: .6875rem/1.5 var(--cd-mono); }
 .tool-term p { margin: 0; overflow-wrap: anywhere; }
 .tool-term__in { white-space: pre-line; }
 .tool-term__dots { display: flex; gap: 4px; margin-bottom: .4rem; }
@@ -45,20 +50,36 @@
 	.tools-roadmap-card.is-available:hover { border-color: var(--cd-accent); }
 	.tools-card-link:hover { color: var(--cd-accent); }
 }
-/* Input, then the mark, then the result: once when the card is first seen, again on hover or focus. The first animation
-   stays in the list, so that leaving the card does not start it again. Opacity and colour only, nothing moves. */
-@media (prefers-reduced-motion: no-preference) {
-	.is-waiting .tool-term mark { background: transparent; color: inherit; }
-	.is-waiting :is(.tool-term__out, .tool-term__note) { opacity: 0; }
-	.is-seen .tool-term mark { animation: tool-mark .5s ease-out .3s both; }
-	.is-seen .tool-term__out { animation: tool-reveal .5s ease-out .9s both; }
-	.is-seen .tool-term__note { animation: tool-reveal .5s ease-out 1.2s both; }
-	.is-seen:is(:hover, :focus-within) .tool-term mark { animation: tool-mark .5s ease-out .3s both, tool-mark-again .5s ease-out .2s both; }
-	.is-seen:is(:hover, :focus-within) .tool-term__out { animation: tool-reveal .5s ease-out .9s both, tool-reveal-again .5s ease-out .7s both; }
-	.is-seen:is(:hover, :focus-within) .tool-term__note { animation: tool-reveal .5s ease-out 1.2s both, tool-reveal-again .5s ease-out 1s both; }
+/* Input, then the mark, then the result, and the drawing with them: once when the card is first seen, again on hover or
+   focus (assets/js/in-view.js). A waiting card holds the first frame; the plain markup is the finished picture. */
+@media screen and (prefers-reduced-motion: no-preference) {
+	:is(.is-waiting, .is-seen) .tool-term mark { animation: tool-mark .5s ease-out .3s both; }
+	:is(.is-waiting, .is-seen) .tool-term__out { animation: tool-reveal .5s ease-out .9s both; }
+	:is(.is-waiting, .is-seen) .tool-term__note { animation: tool-reveal .5s ease-out 1.2s both; }
+	:is(.is-waiting, .is-seen) .tool-art [class] { animation: art-in var(--d, .35s) ease-out var(--t) both; }
+	:is(.is-waiting, .is-seen) .tool-art .art-move { animation-name: art-move; animation-timing-function: cubic-bezier(.3, 1.3, .6, 1); }
+	:is(.is-waiting, .is-seen) .tool-art .art-flap { animation-name: art-flap; }
+	:is(.is-waiting, .is-seen) .tool-art .art-lens { animation-name: art-lens; animation-timing-function: ease-in-out; }
+	:is(.is-waiting, .is-seen) .tool-art .art-scan { animation-name: art-scan; animation-timing-function: linear; }
+	:is(.is-waiting, .is-seen) .tool-art .art-run { animation-name: art-run; animation-timing-function: ease-in; }
+	:is(.is-waiting, .is-seen) .tool-art .art-rise { animation-name: art-rise; }
+	:is(.is-waiting, .is-seen) .tool-art .art-flash { animation-name: art-flash; }
+	:is(.is-waiting, .is-seen) .tool-art .art-pulse { animation-name: art-pulse; }
+	.is-waiting :is(.tool-term mark, .tool-term__out, .tool-term__note, .tool-art [class]) { animation-play-state: paused; }
 }
 @keyframes tool-mark { from { background: transparent; color: inherit; } }
-@keyframes tool-mark-again { from { background: transparent; color: inherit; } }
 @keyframes tool-reveal { from { opacity: 0; } }
-@keyframes tool-reveal-again { from { opacity: 0; } }
-@media print { .is-waiting :is(.tool-term__out, .tool-term__note) { opacity: 1; } }
+
+/* Parts of the drawings (template-parts/tool-art/): --t start, --d length, --x --y way, --s size. Opacity and transform
+   only. Parts that only pass by have opacity 0 in the markup. */
+.tool-art [class] { transform-box: fill-box; transform-origin: center; }
+.tool-art .art-flap { transform-origin: bottom; }
+@keyframes art-in { from { opacity: 0; transform: translate(var(--x, 0), var(--y, 0)) scale(var(--s, 1)); } }
+@keyframes art-move { from { transform: translate(var(--x, 0), var(--y, 0)); } }
+@keyframes art-flap { from { transform: scaleY(-1); } }
+@keyframes art-rise { from { opacity: 0; transform: translateY(var(--y)); } 40% { opacity: 1; } }
+@keyframes art-flash { 40% { opacity: 1; } }
+@keyframes art-pulse { 0% { transform: scale(.95); } 30% { opacity: .9; } 100% { transform: scale(1.2); } }
+@keyframes art-scan { 0% { transform: translateY(var(--y)); } 12%, 88% { opacity: 1; } }
+@keyframes art-run { 0% { transform: translate(var(--x, 0), var(--y, 0)); } 15%, 85% { opacity: 1; } }
+@keyframes art-lens { 0% { transform: translate(-16px, -32px); } 30% { transform: translate(12px, -32px); } 45% { transform: translate(-16px, -16px); } 75% { transform: translate(12px, -16px); } }

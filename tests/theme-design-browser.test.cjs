@@ -69,6 +69,7 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
   // Previews: one window per tool, all of one height, nothing cut off, played once, replayed on hover only.
   const hub = await open('/tools/');
   check(await hub.locator('.tool-term').count() === 11 && await hub.locator('.tools-card-visual img').count() === 0, 'eleven previews, no old drawing left');
+  check(await hub.locator('.tool-term + .tool-art[aria-hidden="true"]').count() === 11 && await hub.locator('.tool-art').count() === 11, 'one inline drawing beside every window');
   const state = card => card.evaluate(c => ({ cls: c.className, out: getComputedStyle(c.querySelector('.tool-term__out')).opacity, running: c.getAnimations({ subtree: true }).filter(a => a.playState !== 'finished').length }));
   const last = hub.locator('.tools-roadmap-card').last();
   let s = await state(last);
@@ -99,6 +100,19 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
     await p.context().close();
   }
   check(true, 'all windows have one height and hold their text from 320 to 1440 px');
+  for (const [url, width] of [['/tools/', 320], ['/tools/', 390], ['/tools/', 768], ['/tools/', 1024], ['/tools/', 1280], ['/', 320], ['/', 390], ['/', 1280]]) {
+    const p = await open(url, { viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+    const bad = await p.locator('.tool-art').evaluateAll(all => all.filter(x => { const a = x.getBoundingClientRect(), c = x.closest('article').getBoundingClientRect(), t = x.previousElementSibling.getBoundingClientRect(); return a.width < 48 || a.height < 48 || a.left < c.left || a.right > c.right || (t.width > 0 && a.left < t.right && a.bottom > t.top); }).length);
+    assert.equal(bad, 0, url + ' at ' + width);
+    await p.context().close();
+  }
+  check(true, 'the drawing is visible and clear of the window on the hub and the home page from 320 px');
+  // The end of the animation is the plain drawing: the same look as with reduced motion.
+  const look = p => p.locator('.tool-art [class]').evaluateAll(all => all.map(x => { const s = getComputedStyle(x); return s.opacity === '0' ? 'hidden' : +(+s.opacity).toFixed(3) + ' ' + (s.transform === 'matrix(1, 0, 0, 1, 0, 0)' ? 'none' : s.transform); }).join('|'));
+  const still = await open('/tools/', { reducedMotion: 'reduce' }), played = await open('/tools/', { viewport: { width: 1280, height: 4000 } });
+  await played.waitForTimeout(2800);
+  assert.equal(await look(played), await look(still));
+  check(true, 'every drawing ends as the finished one');
 
   await page.click('[data-tools-filter="ai-security"]');
   check(await page.locator('.tools-roadmap-card:visible').count() === 6 && (await page.locator('[data-tools-count]').innerText()).startsWith('6 / 11'), 'category filter');

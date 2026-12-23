@@ -1,0 +1,7 @@
+<svg class="tool-art" viewBox="0 0 120 120" width="120" height="120" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><linearGradient id="art-agent-leak-inspector-e" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop stop-color="#00d9f5"/><stop offset=".55" stop-color="#4b91ff"/><stop offset="1" stop-color="#a47bff"/></linearGradient>
+<rect x="16" y="12" width="74" height="96" rx="7" fill="#0d2a3f" stroke="url(#art-agent-leak-inspector-e)"/>
+<path d="M28 30h50M28 46h42M28 78h46M28 94h30" stroke="#a6bdd5" stroke-opacity=".6" stroke-width="3"/>
+<path d="M28 62h8" stroke="#a6bdd5" stroke-opacity=".6" stroke-width="3"/>
+<g class="art-in" style="--t:1.0s" stroke="#ff6b5a" stroke-width="3"><circle cx="52" cy="62" r="5"/><path d="M57 62h16M67 62v5M73 62v4"/></g>
+<g class="art-lens" style="--t:0.25s;--d:0.85s"><circle cx="62" cy="62" r="20" fill="#00d9f5" fill-opacity=".12" stroke="#00d9f5" stroke-width="2.5"/><path d="m77 77 20 20" stroke="#a47bff" stroke-width="6"/></g>
+</svg>

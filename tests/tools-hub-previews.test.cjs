@@ -49,6 +49,21 @@ for (const tool of catalog) {
 	const canaries = all.match(/CANARY[-\w]*/gu) || [];
 	check(canaries.every(c => /^CANARY-\d{4}$/u.test(c)), tool.slug + ': canary markers are CANARY-<4 digits>');
 }
+// The inline drawings beside the example windows: decorative, self-contained, animated by CSS with opacity and transform only.
+const ART = path.join(THEME, 'template-parts/tool-art');
+check(fs.readdirSync(ART).sort().join() === catalog.map(t => t.slug + '.svg').sort().join(), 'one inline drawing for every catalogue tool');
+check(tpl.includes("'/../tool-art/' . basename( $tool['slug'] ) . '.svg'"), 'template inlines the drawing by slug');
+const css = fs.readFileSync(path.join(THEME, 'assets/css/tool-card.css'), 'utf8');
+const frames = [...css.matchAll(/@keyframes (art-[a-z]+) \{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/gu)];
+check(frames.length === 9 && frames.every(f => [...f[2].matchAll(/[{;]\s*([a-z-]+):/gu)].every(p => ['opacity', 'transform'].includes(p[1]))), 'drawings animate opacity and transform only');
+for (const { slug } of catalog) {
+	const s = fs.readFileSync(path.join(ART, slug + '.svg'), 'utf8');
+	check(/^<svg class="tool-art" viewBox="0 0 120 120" width="120" height="120"[^>]* aria-hidden="true" focusable="false">/u.test(s) && Buffer.byteLength(s) <= 4096, slug + ': decorative, fixed frame, at most 4 KB');
+	check(!/<script|<foreignObject|<image\b|<use\b|<a\b|<style|<text|<animate|<set\b|\son[a-z]+\s*=|href\s*=|url\((?!#)/iu.test(s), slug + ': no script, reference, text or SMIL in the drawing');
+	check([...s.matchAll(/\bid="([^"]+)"/gu)].every(m => m[1].startsWith('art-' + slug + '-')), slug + ': ids are unique on the page');
+	const kinds = new Set([...s.matchAll(/class="(art-[a-z]+)"/gu)].map(m => m[1]));
+	check(kinds.size > 0 && [...kinds].every(k => frames.some(f => f[1] === k)), slug + ': every animated part has its keyframes');
+}
 check(catalog.length === 11, 'eleven catalogue entries checked');
 console.log(failed ? failed + ' check(s) failed' : 'PASS: Hub card previews');
 process.exit(failed ? 1 : 0);

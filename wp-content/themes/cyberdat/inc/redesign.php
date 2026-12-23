@@ -42,3 +42,13 @@ function cyberdat_design_assets() {
 	}
 }
 add_action( 'wp_enqueue_scripts', 'cyberdat_design_assets', 30 );
+
+/** Home and hub without the emoji helper, as on the tool pages: it delays the first paint and may load from a third-party CDN. */
+function cyberdat_design_no_emoji_helper() {
+	if ( cyberdat_design_is_home() || is_page_template( 'page-templates/tools.php' ) ) {
+		remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+		remove_action( 'wp_print_styles', 'print_emoji_styles' );
+		remove_action( 'wp_enqueue_scripts', 'wp_enqueue_emoji_styles' );
+	}
+}
+add_action( 'template_redirect', 'cyberdat_design_no_emoji_helper', 20 );

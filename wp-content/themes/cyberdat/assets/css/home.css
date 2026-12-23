@@ -128,7 +128,10 @@
 	.cd-lead-row .cd-list li:nth-child(n + 4) { display: none; }
 
 	.tools-roadmap-grid.home-tools { gap: .6rem; }
-	.home-tools :is(.tools-card-visual, .tools-card-description, .tools-card-top, .tools-card-footer) { display: none; }
+	.home-tools :is(.tool-term, figcaption, .tools-card-description, .tools-card-top, .tools-card-footer) { display: none; }
+	.home-tools .tools-roadmap-card { flex-direction: row; align-items: center; }
+	.home-tools .tools-card-visual.tools-card-visual--term { flex: 0 0 4.75rem; width: 4.75rem; padding: .5rem 0 .5rem .75rem; }
+	.home-tools .tools-card-visual > .tool-art { height: 4rem; margin: 0; }
 	.home-tools .tools-card-copy { padding: .7rem .9rem; }
 	.home-tools h3 { font-size: 1rem; }
 	.home-tools .tools-card-question { margin-top: .2rem; font-size: .875rem; font-weight: 400; color: var(--cd-muted); }
