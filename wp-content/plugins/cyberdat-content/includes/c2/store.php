@@ -218,14 +218,15 @@ class CDCA_C2_Store extends CDCA_Store {
     }
     public function claimV2(string $worker,stdClass $request,array $key): stdClass|CDCA_C2_Error {
         $this->recoverSystemErrorsV2();
-        $body=CDCA_C2_JSON::object(['capabilities'=>$request->capabilities]);$old=$this->receipt($worker,'claim',$request->claim_id,$body);
+        $body=CDCA_C2_JSON::object(['capabilities'=>$request->capabilities]);if(isset($request->worker_version)){$body->worker_version=$request->worker_version;}$old=$this->receipt($worker,'claim',$request->claim_id,$body);
         if($old){if($old->job_id===0){return CDCA_C2_JSON::object(['control'=>$this->control(),'job'=>null]);}$j=$this->read($old->job_id,true);$m=$this->meta($old->job_id);CDCA_C2_Error::need($j['status']==='processing'&&$j['worker_id']===$worker&&$m['lease_id']===$old->lease_id&&(int)$j['lease_until']>$this->now(),'STALE_LEASE');return CDCA_C2_JSON::object(['control'=>$this->control(),'job'=>$this->wireJob($j,$m)]);}
         $workerRow=$this->row($this->db->prepare("SELECT blocked FROM {$this->p}c2_workers WHERE worker_id=%s FOR UPDATE",$worker));CDCA_C2_Error::need($workerRow&&$workerRow['blocked']==='','CAPACITY_UNAVAILABLE');
         CDCA_C2_Error::need((int)$key['expires_at']>$this->now()+CDCA_C2_Limits::get('attempt_deadline_seconds'),'KEY_EXPIRING');
         CDCA_C2_Error::need(!array_diff(['gemma4:31b','qwen3.8:27b'],$request->capabilities->models),'MODEL_NOT_ALLOWED');$this->recoverC2();
         $active=$this->row($this->db->prepare("SELECT id FROM {$this->p}jobs WHERE worker_id=%s AND status='processing' AND lease_until>%d LIMIT 1 FOR UPDATE",$worker,$this->now()));CDCA_C2_Error::need($active===null,'ACTIVE_JOB_EXISTS');
         if($this->mode()!=='running'){$this->saveReceipt($worker,'claim',$request->claim_id,$body,CDCA_C2_JSON::object(['job_id'=>0]),0,60);return CDCA_C2_JSON::object(['control'=>$this->control(),'job'=>null]);}
-        $eligible=$this->row($this->db->prepare("SELECT j.id FROM {$this->p}jobs j JOIN {$this->p}c2_jobs m ON m.job_id=j.id JOIN {$this->p}c2_snapshots s ON s.job_id=m.job_id AND s.revision=m.snapshot_revision WHERE JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(s.input_json) THEN s.input_json ELSE '{}' END,'$.brief.schema'))=%s AND j.is_test=0 AND j.status='queued' AND j.attempts<%d AND j.next_attempt<=%d AND j.revision=m.parent_revision AND m.blocked='' ORDER BY j.id LIMIT 1 FOR UPDATE",'cyberdat-content-worker-brief/'.$this->schema->protocol(),CDCA_C2_Limits::get('attempts'),$this->now()));
+        $compat=$this->inputCompatibilityClause($worker,$request->worker_version??'');
+        $eligible=$this->row($this->db->prepare("SELECT j.id FROM {$this->p}jobs j JOIN {$this->p}c2_jobs m ON m.job_id=j.id JOIN {$this->p}c2_snapshots s ON s.job_id=m.job_id AND s.revision=m.snapshot_revision WHERE JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(s.input_json) THEN s.input_json ELSE '{}' END,'$.brief.schema'))=%s AND j.is_test=0 AND j.status='queued' AND j.attempts<%d AND j.next_attempt<=%d AND j.revision=m.parent_revision AND m.blocked='' {$compat} ORDER BY j.id LIMIT 1 FOR UPDATE",'cyberdat-content-worker-brief/'.$this->schema->protocol(),CDCA_C2_Limits::get('attempts'),$this->now()));
         if(!$eligible){$this->saveReceipt($worker,'claim',$request->claim_id,$body,CDCA_C2_JSON::object(['job_id'=>0]),0,60);return CDCA_C2_JSON::object(['control'=>$this->control(),'job'=>null]);}
         $id=(int)$eligible['id'];$j=$this->read($id,true);$m=$this->meta($id);
         try{$this->fresh($j,$m);}catch(CDCA_C2_Error $e){$this->update('c2_jobs',['blocked'=>$e->getMessage()],['job_id'=>$id]);return $e;}
@@ -251,7 +252,7 @@ class CDCA_C2_Store extends CDCA_Store {
         $ordinal=1+(int)$this->db->get_var($this->db->prepare("SELECT MAX(attempt) FROM {$this->p}c2_attempts WHERE job_id=%d AND snapshot_revision=%d",$id,$m['snapshot_revision']));
         CDCA_C2_Error::need(!$this->db->last_error,'DATABASE_UNAVAILABLE');
         $this->insert('c2_attempts',['lease_id'=>$lease,'job_id'=>$id,'snapshot_revision'=>$m['snapshot_revision'],'attempt'=>$ordinal,'worker_id'=>$worker,'started'=>$this->now(),'closed'=>0,'outcome'=>'']);
-        $this->saveReceipt($worker,'claim',$request->claim_id,$body,CDCA_C2_JSON::object(['job_id'=>$id,'lease_id'=>$lease]),$id,CDCA_C2_Limits::get('receipt_seconds'));$this->event($id,'c2_claimed','queued','processing',$worker);
+        $this->saveReceipt($worker,'claim',$request->claim_id,$body,CDCA_C2_JSON::object(['job_id'=>$id,'lease_id'=>$lease,'worker_version'=>$request->worker_version??'']),$id,CDCA_C2_Limits::get('receipt_seconds'));$this->event($id,'c2_claimed','queued','processing',$worker);
         return CDCA_C2_JSON::object(['control'=>$this->control(),'job'=>$job]);
     }
     private function leased(string $worker,stdClass $identity): array {
@@ -272,7 +273,30 @@ class CDCA_C2_Store extends CDCA_Store {
     }
     public function failV2(string $worker,stdClass $r): stdClass {
         $body=CDCA_C2_JSON::object(['identity'=>$r->identity,'failure'=>$r->failure]);$old=$this->receipt($worker,'fail',$r->failure_id,$body);if($old){$old->idempotent=true;return $old;}
-        [$j,$m]=$this->leased($worker,$r->identity);if($r->failure->code==='LOCAL_STORAGE_FULL'){$this->update('c2_workers',['blocked'=>'LOCAL_STORAGE_FULL','updated'=>$this->now()],['worker_id'=>$worker]);}$retry=in_array($r->failure->code,['MODEL_UNAVAILABLE','MODEL_TIMEOUT','INVALID_MODEL_JSON'],true);$ack=$this->finishFailure($j,$m,$r->failure->code,$retry,$worker);$this->saveReceipt($worker,'fail',$r->failure_id,$body,$ack,(int)$j['id'],null);return $ack;
+        [$j,$m]=$this->leased($worker,$r->identity);if($r->failure->code==='WORKER_INPUT_UNREADABLE'){$ack=$this->unreadableInput($worker,$j,$m,$r->failure);$this->saveReceipt($worker,'fail',$r->failure_id,$body,$ack,(int)$j['id'],null);return $ack;}if($r->failure->code==='LOCAL_STORAGE_FULL'){$this->update('c2_workers',['blocked'=>'LOCAL_STORAGE_FULL','updated'=>$this->now()],['worker_id'=>$worker]);}$retry=in_array($r->failure->code,['MODEL_UNAVAILABLE','MODEL_TIMEOUT','INVALID_MODEL_JSON'],true);$ack=$this->finishFailure($j,$m,$r->failure->code,$retry,$worker);$this->saveReceipt($worker,'fail',$r->failure_id,$body,$ack,(int)$j['id'],null);return $ack;
+    }
+    /** Permanent incompatibility records use the existing transactional receipt ledger, not the snapshot. */
+    private function inputCompatibilityClause(string $worker,string $version): string {
+        if($this->schema->protocol()!=='2.5'){return '';}
+        $versionClause=$version===''?'':$this->db->prepare(" AND BINARY JSON_UNQUOTE(JSON_EXTRACT(r.ack,'$.worker_version'))=BINARY %s",$version);
+        return $this->db->prepare(" AND NOT EXISTS (SELECT 1 FROM {$this->p}c2_receipts r WHERE r.operation='input_reject' AND r.job_id=j.id AND r.worker_id=%s AND JSON_UNQUOTE(JSON_EXTRACT(r.ack,'$.input_sha256'))=s.input_hash {$versionClause})",$worker);
+    }
+    private function unreadableInput(string $worker,array $j,array $m,stdClass $failure): stdClass {
+        CDCA_C2_Error::need($this->schema->protocol()==='2.5'&&($failure->stage??'')==='claim'&&($failure->retryable??true)===false&&is_string($failure->worker_version??null)&&preg_match('/^[A-Za-z0-9][A-Za-z0-9._+-]{6,63}$/D',$failure->worker_version),'INVALID_SCHEMA');
+        $claimKey=hash('sha256','2.5:'.$worker.':claim:'.$m['claim_id']);
+        $claim=$this->row($this->db->prepare("SELECT ack FROM {$this->p}c2_receipts WHERE receipt_key=%s FOR UPDATE",$claimKey));
+        $claimed=$claim?json_decode($claim['ack'],false,32,JSON_THROW_ON_ERROR):null;
+        CDCA_C2_Error::need($claimed&&($claimed->worker_version??'')===$failure->worker_version&&($claimed->lease_id??'')===$m['lease_id'],'INVALID_SCHEMA');
+        $policy=json_decode(file_get_contents($this->schema->directory.'/worker-input-policy.json'),true,16,JSON_THROW_ON_ERROR);
+        $count=$this->row($this->db->prepare("SELECT COUNT(*) AS n FROM {$this->p}c2_receipts WHERE operation='input_reject' AND job_id=%d AND created>%d",(int)$j['id'],$this->now()-$policy['window_seconds']));
+        $hold=1+(int)$count['n']>=$policy['daily_limit'];$id=(int)$j['id'];$revision=(int)$j['revision']+1;$used=max(0,(int)$j['attempts']-1);
+        $this->write($id,['status'=>'queued','attempts'=>$used,'lease_until'=>0,'lease_hash'=>'','worker_id'=>'','last_error'=>$hold?'c2_needs_human_review':'WORKER_INPUT_UNREADABLE','next_attempt'=>0,'revision'=>$revision,'updated'=>$this->now()]);
+        $this->update('c2_jobs',['parent_revision'=>$revision,'blocked'=>$hold?$policy['hold_code']:'','lease_id'=>'','claim_id'=>''],['job_id'=>$id]);
+        $this->update('c2_attempts',['closed'=>$this->now(),'outcome'=>'WORKER_INPUT_UNREADABLE'],['lease_id'=>$m['lease_id']]);
+        $record=CDCA_C2_JSON::object(['input_sha256'=>$m['input_hash'],'snapshot_revision'=>(int)$m['snapshot_revision'],'worker_version'=>$failure->worker_version,'lease_id'=>$m['lease_id'],'hold'=>$hold,'before'=>['status'=>$j['status'],'attempts'=>(int)$j['attempts'],'revision'=>(int)$j['revision']],'after'=>['status'=>'queued','attempts'=>$used,'revision'=>$revision],'reason'=>'WORKER_INPUT_UNREADABLE']);
+        $this->saveReceipt($worker,'input_reject',$m['lease_id'],$record,$record,$id,null);
+        $this->event($id,$hold?'c2_input_hold':'c2_input_unreadable','processing','queued',$worker);
+        return CDCA_C2_JSON::object(['job_id'=>$id,'state'=>'queued','attempts_used'=>$used,'disposition'=>$hold?'hold':'worker_incompatible','next_attempt_at'=>null,'idempotent'=>false]);
     }
     private function checkedSubmission(string $worker,stdClass $r): array {
         [$j,$m]=$this->leased($worker,$r->identity);$this->fresh($j,$m);$input=$this->input($m);

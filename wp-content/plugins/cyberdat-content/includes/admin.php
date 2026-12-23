@@ -118,6 +118,8 @@ function cdca_admin_page(){
   if(function_exists('cdca_auto_audit_card')){cdca_auto_audit_card($s,$id);}
   if(defined('CDCA_C2_CONFIG')){
    $meta=$s->db->get_row($s->db->prepare("SELECT blocked FROM {$s->p}c2_jobs WHERE job_id=%d",$id),ARRAY_A);
+   $incompat=$s->db->get_var($s->db->prepare("SELECT ack FROM {$s->p}c2_receipts WHERE operation='input_reject' AND job_id=%d ORDER BY created DESC,receipt_key DESC LIMIT 1",$id));
+   if($incompat){$note=json_decode($incompat,true);echo '<p>'.esc_html('Worker incompatibility recorded: '.($note['worker_version']??'unknown').' · input '.($note['input_sha256']??'').' · '.(!empty($note['hold'])?'HOLD — owner review required':'blocked for this worker/version/input')).'</p>';}
    if($meta&&!empty($meta['blocked'])){echo '<p>'.esc_html('C2 needs human review: '.$meta['blocked']).'</p>';}
   }
   if($j['status']==='processing'&&(int)$j['lease_until']<time()){echo '<p>Worker lease expired; next worker claim will recover with bounded retry.</p>';}

@@ -41,6 +41,7 @@ final class CDCA_C2_API {
             },false);
             // Persist a blocked oversize/stale job, but never a successful lease, before reporting its error.
             if($answer instanceof CDCA_C2_Error){throw $answer;}
+            if($action==='fail'&&($answer->disposition??'')==='hold'){CDCA_C2_Guardrails::alert((int)$answer->job_id,'WORKER_INPUT_UNREADABLE_HOLD');}
             CDCA_C2_Wake_Watch::observe($worker,$action,$action==='status'&&isset($body->wake)?$body->wake->enabled:null);
             return ['status'=>200,'headers'=>self::headers($protocol,$this->store->imagePolicy),'body'=>$answer];
         }catch(Throwable $e){

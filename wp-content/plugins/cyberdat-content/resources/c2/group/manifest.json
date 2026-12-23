@@ -1,6 +1,6 @@
 {
   "release": "c2-bulletin-identity-20261220.1",
-  "contract_commit": "98c2b28b824a1a3acdbcc6fa0d28bff069a22101",
+  "contract_commit": "c4f5100310fef1651cbfc5b72e0d11f82883d993",
   "files": [
     {
       "path": "admission.schema.json",
@@ -16,7 +16,7 @@
     },
     {
       "path": "claim.schema.json",
-      "sha256": "d46e30db4069906eb0544ecf491a1eb4a0fe624809ee8081fc24dfd12deb17cd"
+      "sha256": "59d2dda80b22d9776c078a857de421c9bc0f15ec0e939807a6a5641bfb0aec45"
     },
     {
       "path": "common.schema.json",
@@ -44,7 +44,7 @@
     },
     {
       "path": "fail.schema.json",
-      "sha256": "04b611f6b50f8ad02854c0c8bea54b5d6e26d2cae269a2c2acd6578a8ec82223"
+      "sha256": "3bfc8a3d29fbccf3e95d5de7c3f35caa518310d981a054b0cdbc8f52201743f8"
     },
     {
       "path": "heartbeat.schema.json",
@@ -109,6 +109,10 @@
     {
       "path": "validate.schema.json",
       "sha256": "a00700af9d72715a7c11028c66cda1accaac9508e772feae405c13ebed2e0933"
+    },
+    {
+      "path": "worker-input-policy.json",
+      "sha256": "22fd46d3a99bb62f339468e119eeb89a20e1cdcc10249092b0829baa69136d30"
     }
   ]
 }
