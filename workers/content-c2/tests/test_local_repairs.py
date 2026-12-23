@@ -160,6 +160,43 @@ class TypeKeptInTrim(unittest.TestCase):
                          ['insecure default'])
 
 
+class HeadlineVerb(unittest.TestCase):
+    def setUp(self):
+        self.plan = S.StoryPlan(G.versioned_hook_job(1, C25), C25)
+        self.doc = attributions(self.plan)
+
+    def test_a_noun_phrase_is_no_headline(self):
+        for t in ('Older builds of Email Security Gateway (ESG) remote command execution flaw', 'Unpatched hosts',
+                  'Xen Orchestra authentication bypass', 'Remote access flaw in Xen Orchestra [1]'):
+            self.assertFalse(S.headline_has_verb(t), t)
+        for t in ('Xen Orchestra authentication bypass gives admin privilege', 'Drupal sites can be taken over',
+                  'Older builds let attackers execute commands [1]', 'Unpatched consoles leak passwords',
+                  'Older builds of Xen Orchestra allow remote command execution'):
+            self.assertTrue(S.headline_has_verb(t), t)
+
+    def test_headline_without_verb_is_made_a_sentence_from_its_words(self):
+        got = S.local_candidates(self.plan, self.doc, '/hook', 'HEADLINE_NO_VERB',
+                                 'Older builds of Xen Orchestra host takeover flaw')
+        self.assertIn('Older builds of Xen Orchestra have a host takeover flaw', got)
+        self.assertIn('Older builds of Xen Orchestra allow host takeover', got)
+        self.assertTrue(all(S.headline_has_verb(x) and not S.version_omitted(self.plan, '/hook', x) for x in got))
+
+    def test_cover_line_without_verb_takes_the_scoped_line(self):
+        got = S.local_candidates(self.plan, self.doc, '/cover_line', 'HEADLINE_NO_VERB', 'Unpatched hosts')
+        self.assertTrue(got)
+        self.assertTrue(all(S.headline_has_verb(x) and S._line_fits(self.plan, x) for x in got))
+
+
+class ProductLead(unittest.TestCase):
+    def test_in_product_comma_moves_to_the_end(self):
+        plan = S.StoryPlan(G.versioned_hook_job(1, C25), C25)
+        self.assertEqual(S._product_lead_last(plan, 'In Xen Orchestra ({{cve}}), remote attackers can take control. '
+                                                    'It is serious.'),
+                         'Remote attackers can take control in Xen Orchestra ({{cve}}). It is serious.')
+        same = 'Remote attackers can take control in Xen Orchestra.'
+        self.assertEqual(S._product_lead_last(plan, same), same)
+
+
 class ReleaseNames(unittest.TestCase):
     def test_hotfix_name_is_not_doubled(self):
         plan = S.StoryPlan(G.versioned_hook_job(1, C25), C25)

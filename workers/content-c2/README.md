@@ -590,6 +590,13 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
   that source limits versions) goes in front, or the finding stays. Length: the background explainers are sized on
   0.6 of the fact paragraphs' source words (`RETELL_SHARE`; a retelling has about that share), so a story with few
   facts (#237) asks for longer explainers; the few-facts mode and the mechanism size are unchanged.
+* `HEADLINE_NO_VERB` (owner 23.12: "Older builds of Email Security Gateway (ESG) remote command execution flaw"
+  passed): the hook and the cover line need a verb - an auxiliary or modal, a headline verb, or a word that is also a
+  noun ("bypass", "access", "control", "leak" ...) only finite ("bypasses") or bare between a plural subject and its
+  object ("consoles leak passwords"); "authentication bypass" and "remote access flaw" are no verb. Repaired locally
+  like VERSION_OMITTED from the headline's own words ("<subject> <thing> flaw" -> "<subject> has a <thing> flaw" /
+  "<subject> allows <thing>"), else the scoped headline / cover line of the hook sentence; otherwise the repair call
+  gets the hint and an example.
 * Telegram draft message: `CVE (n): <every covered CVE>`.
 * Source registry: 2.5 checks source origins against `c2-source-domains/4` (`identity/source-domains.json`, the
   official vendor bulletin registries mitel, barracuda, acronis, ping); 2.4 keeps `c2-source-domains/2` (fix 9097d5d

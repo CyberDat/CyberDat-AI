@@ -998,6 +998,8 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
             continue                                    # written by code: only the contract checks above
         if version_omitted(plan, field, text):
             out.append((field, 'VERSION_OMITTED'))
+        elif field in HEADLINE_FIELDS and not headline_has_verb(text):
+            out.append((field, 'HEADLINE_NO_VERB'))
         elif field.startswith('/unknowns/') and unknown_restates_fact(plan, text):
             out.append((field, 'UNKNOWN_RESTATES_FACT'))
         elif dangling_references(text):
@@ -1294,6 +1296,19 @@ def _your_product(plan, text):
                   lambda m: '%s%s your %s' % (m[1], m[2], m[3]), text)
 
 
+def _product_lead_last(plan, text):
+    """h4 #237 (23.12): "In Email Security Gateway (ESG) ({{cve}}), attackers can ..." - the capitalised preposition
+    joins the product into one unknown name; the product phrase moves to the end: "Attackers can ... in Email Security
+    Gateway (ESG) ({{cve}})."""
+    names = _names_re(plan)
+    out = []
+    for sent in split_sentences(text):
+        m = re.match(r'^(In|On|For|With|Within)\s+((?:the\s+)?(?:%s)(?:\s+\w+)?(?:\s*\(\{\{[a-z_]+\}\}\))?),\s+(.+?)([.!?])((?:\s*\[\d+\])*)$'
+                     % names, sent)
+        out.append('%s %s %s%s%s' % (m[3][:1].upper() + m[3][1:], m[1].lower(), m[2], m[4], m[5]) if m else sent)
+    return ' '.join(out)
+
+
 def _placeholder_last(text):
     m = re.match(r'(?s)(.*?\{\{[a-z_]+\}\})\s+([A-Z].*)$', text)
     if not m:
@@ -1355,7 +1370,8 @@ def name_typography(plan, field, text):
     if code(text) != 'UNKNOWN_NAME':
         return text
     must_cite = cited(text)
-    for v in (_your_product(plan, text), _placeholder_last(text), _placeholder_last(_your_product(plan, text))):
+    for v in (_your_product(plan, text), _placeholder_last(text), _placeholder_last(_your_product(plan, text)),
+              _product_lead_last(plan, text)):
         if v != text and code(v) == 'PASS' and (cited(v) or not must_cite):
             return v
     return text
@@ -1478,6 +1494,83 @@ def scope_after_product(plan, field, text):
         return text
     pick = min(good, key=len) if field == '/cover_line' else good[0]      # the headline keeps the natural order
     return (pick + ' ' + marks).strip()
+
+
+# 7. A headline is a sentence (owner 23.12: "Older builds of Email Security Gateway (ESG) remote command execution flaw"
+# passed every check). The hook and the cover line need a verb: an auxiliary or modal, a headline verb in any form, or
+# one of the words that are also nouns ("bypass", "access", "control", ...) only in a finite form ("bypasses",
+# "accessed"), so that "authentication bypass" or "remote access flaw" is no verb.
+HEADLINE_VERBS = ('allow|let|give|grant|expose|enable|open|leave|put|lead|cause|permit|reveal|run|execute|take|hand|'
+                  'affect|get|gain|steal|escalate|modify|disable|install|seize|threaten|endanger|carry|contain|include|'
+                  'suffer|fail|accept|send|make|unlock|overwrite|bring|become|remain|undermine|weaken|evade|impersonate|'
+                  'tamper|corrupt|require|mean|bypass|access|control|exploit|fix|patch|risk|change|use|target|crash|leak|'
+                  'hit|break|drop|load|upload|download|inject|abuse|compromise|hijack|spoof|forge|escape|read|write|'
+                  'delete|trust|lack|miss|need|face|turn|show|plant|stay|stop|freeze|halt|stall|own|keep|land|reach|'
+                  'walk|creep|slip|sneak|skip|spill|hide|leave')
+NOUN_LIKE = {'bypass', 'access', 'control', 'exploit', 'fix', 'patch', 'risk', 'change', 'use', 'target', 'crash', 'leak',
+             'hit', 'break', 'drop', 'load', 'upload', 'download', 'inject', 'abuse', 'compromise', 'hijack', 'spoof',
+             'forge', 'escape', 'read', 'write', 'delete', 'trust', 'lack', 'miss', 'need', 'face', 'turn', 'show',
+             'plant', 'stay', 'stop', 'freeze', 'halt', 'stall', 'own', 'keep', 'land', 'reach', 'walk', 'creep',
+             'slip', 'sneak', 'skip', 'spill', 'hide', 'leave', 'open', 'run', 'use'}
+AUX_WORDS = r'is|are|was|were|be|been|has|have|had|can|could|may|might|will|would|must|should|shall|does|do|did'
+_VERB_WORD = re.compile(r'(?<![\w-])(%s)(es|s|ed|d)?(?![\w-])' % HEADLINE_VERBS, re.I)
+
+
+def headline_has_verb(text):
+    body = MARKER.sub('', text or '')
+    if re.search(r'(?<![\w-])(?:%s)(?![\w-])' % AUX_WORDS, body, re.I):
+        return True
+    for m in _VERB_WORD.finditer(body):
+        if m[2] or m[1].lower() not in NOUN_LIKE:
+            return True
+        # a bare noun-like word after a plural subject and before its object: "Unpatched consoles leak passwords"
+        before = re.findall(r"[\w'-]+", body[:m.start()])
+        if before and re.search(r'[^s]s$', before[-1], re.I) and before[-1].lower() not in ('its', 'this', 'his', 'us') \
+                and re.match(r'\s+\w', body[m.end():]):
+            return True
+    return False
+
+
+HEADLINE_HEADS = r'flaws?|vulnerabilit(?:y|ies)|bugs?|weakness(?:es)?|issues?|holes?'
+
+
+def verb_candidates(plan, field, text):
+    """A noun-phrase headline made a sentence from its own words: "<subject> <thing> flaw" -> "<subject> has a <thing>
+    flaw" / "<subject> allows <thing>"; else the scoped headline / cover line of the hook sentence."""
+    body = MARKER.sub('', text or '').strip()
+    names = _names_re(plan)
+    subj = r'(?:(?:Older|Earlier|Outdated|Unpatched|Unfixed) (?:%s)(?: of (?:%s))?|(?:%s)(?: (?:%s))?)' % (
+        SCOPE_NOUNS, names, names, SCOPE_NOUNS)
+    out = []
+    m = re.match(r'^(%s)\s+(.+?)\s+(%s)$' % (subj, HEADLINE_HEADS), body, re.I)
+    if m:
+        sub, np, head = m[1], m[2], m[3]
+        plural = bool(re.match(r'(?:Older|Earlier|Outdated|Unpatched|Unfixed)\b', sub)) or \
+            bool(re.search(r'\b(?:%s)$' % SCOPE_NOUNS, sub) and sub.split()[-1].endswith('s'))
+        one = re.sub(r'(?i)ies$', 'y', re.sub(r'(?i)(?<=[^s])s$|(?<=ss)es$', '', head))
+        art = 'an' if np[:1].lower() in 'aeiou' else 'a'
+        out += ['%s %s %s %s %s' % (sub, 'have' if plural else 'has', art, np, one),
+                '%s %s %s' % (sub, 'allow' if plural else 'allows', np)]
+    if field == '/hook':
+        x = scoped_hook(plan, body)
+        if x:
+            out.append(x)
+        line = scoped_line(plan)
+        lm = re.match(r'^((?:Older|Unpatched) (?:%s)) (.+)$' % SCOPE_NOUNS, line or '')
+        if lm:
+            out.append('%s of %s %s' % (lm[1], plan.display, lm[2]))
+    else:
+        x = scoped_line(plan)
+        if x:
+            out.append(x)
+    good = []
+    for c in dict.fromkeys(out):
+        if not headline_has_verb(c) or version_omitted(plan, field, c):
+            continue
+        if (field == '/hook' and len(c) > 100) or (field == '/cover_line' and not _line_fits(plan, c)):
+            continue
+        good.append(c)
+    return good
 
 
 def hook_names_product(plan, text):
@@ -2514,6 +2607,10 @@ HINTS = {
     'UNSUPPORTED_FACT_FORMAT': 'contains a word with mixed capitals or symbols: use plain words.',
     'STYLE_HOOK_PRODUCT': 'the hook must name the product and say what can happen (e.g. "Drupal sites can be taken over '
                           'through an exposed installer"), using words of its source sentences.',
+    'HEADLINE_NO_VERB': 'the headline / cover line is a list of nouns without a verb ("older builds of the gateway remote '
+                        'command execution flaw"): write it as a short sentence with a verb from its source sentence (e.g. '
+                        '"Older builds of the gateway allow remote command execution", "Older builds let attackers run '
+                        'commands").',
     'VERSION_OMITTED': 'a sentence retells a source sentence with version numbers but the numbers were just deleted, so '
                        'it reads as if every version were affected. In the hook, the cover line and every paragraph '
                        'whose unit allows no version placeholder: keep the limit in words - add "older builds", '
@@ -2616,6 +2713,9 @@ def details(plan, doc, field, code):
         pairs = retell_pairs(plan, doc, field, text)
         if pairs:
             return ' | '.join(pairs)
+    if code == 'HEADLINE_NO_VERB':
+        sug = verb_candidates(plan, field, text)
+        return 'no verb in "%s"%s' % (MARKER.sub('', text).strip(), '; for example exactly: "%s"' % sug[0] if sug else '')
     if code == 'UNSUPPORTED_TECHNICAL_DETAIL':
         return ' | '.join('"%s" (no source names: %s)' % (s, ', '.join(w))
                           for s, w in technical_details(plan, text))
@@ -3102,7 +3202,7 @@ def trim(plan, doc, field, kind, text, code=None):
 #     service's privileges", "A, B, and C" -> "C, B, and A", "could allow an attacker to" -> "could let an attacker".
 # A candidate is kept only when the field loses this finding and no other finding appears (a code the check reports
 # after it in the same field may surface): every contract and worker check runs on the result, none is relaxed.
-LOCAL_FIXABLE = ('VERSION_OMITTED', 'SOURCE_COPIED', 'CITATION_UNSUPPORTED')
+LOCAL_FIXABLE = ('VERSION_OMITTED', 'SOURCE_COPIED', 'CITATION_UNSUPPORTED', 'HEADLINE_NO_VERB')
 SG_PL = {'has': 'have', 'is': 'are', 'was': 'were', 'allows': 'allow', 'lets': 'let', 'contains': 'contain',
          'includes': 'include', 'exposes': 'expose', 'enables': 'enable', 'gives': 'give', 'suffers': 'suffer',
          'could': 'could', 'can': 'can', 'may': 'may', 'might': 'might'}
@@ -3284,6 +3384,8 @@ def local_candidates(plan, doc, field, code, text):
         if x:
             cands.append(x)
         return [c for c in dict.fromkeys(cands) if _line_fits(plan, c) and not version_omitted(plan, field, c)]
+    if code == 'HEADLINE_NO_VERB':
+        return verb_candidates(plan, field, text) if field in HEADLINE_FIELDS else []
     if code == 'VERSION_OMITTED':
         if not field.startswith(('/what_happened/', '/how_attack_works/')):
             return []                               # what_to_do keeps the model's step (or its table placeholder)
@@ -3333,6 +3435,8 @@ def local_candidates(plan, doc, field, code, text):
 def local_bad(plan, field, code, text, doc=None):
     """How many sentences of a field still fail VERSION_OMITTED / SOURCE_COPIED."""
     if field in HEADLINE_FIELDS:
+        if code == 'HEADLINE_NO_VERB':
+            return 0 if headline_has_verb(text) else 1
         return 1 if code == 'VERSION_OMITTED' and version_omitted(plan, field, text) else 0
     body = MARKER.sub('', text)
     if code == 'CITATION_UNSUPPORTED':
@@ -3341,9 +3445,10 @@ def local_bad(plan, field, code, text, doc=None):
 
 
 # codes check() reports after VERSION_OMITTED / SOURCE_COPIED in the same field: they may surface once it is repaired
-LATER_CODES = {'VERSION_OMITTED': {'UNKNOWN_RESTATES_FACT', 'DANGLING_REFERENCE', 'STYLE_VAGUE_ACTION', 'SOURCE_COPIED',
+LATER_CODES = {'VERSION_OMITTED': {'HEADLINE_NO_VERB', 'UNKNOWN_RESTATES_FACT', 'DANGLING_REFERENCE', 'STYLE_VAGUE_ACTION', 'SOURCE_COPIED',
                                    'STYLE_FILLER', 'STYLE_GUIDE_TITLE', 'STYLE_HEADLINE'},
                'SOURCE_COPIED': {'STYLE_FILLER', 'STYLE_GUIDE_TITLE'}}
+LATER_CODES['HEADLINE_NO_VERB'] = {'DANGLING_REFERENCE', 'STYLE_FILLER', 'STYLE_HEADLINE'}
 # after the citation the check reports the atoms, the headline product and then everything after VERSION_OMITTED
 LATER_CODES['CITATION_UNSUPPORTED'] = {'UNSUPPORTED_FACT_FORMAT', 'UNKNOWN_NAME', 'NUMERIC_IN_PROSE', 'VERSION_IN_PROSE',
                                        'FACT_NOT_IN_EVIDENCE', 'STYLE_HOOK_PRODUCT', 'VERSION_OMITTED'} | \
