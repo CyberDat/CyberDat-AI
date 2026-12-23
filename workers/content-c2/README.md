@@ -609,7 +609,9 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
   otherwise both sentences go. `SECTION_NO_ANTECEDENT` is repaired the same way at every assembly. It also covers a what_happened that
   opens on the exploitation of a flaw nobody told yet ("If the exploit succeeds, ..."): one sentence from the hook's
   source sentence (who can do what in which versions) goes in front. When no sentence of that first paragraph survives,
-  an earlier version from the same run or that one sentence takes its place (`diagnostics.description_restored`).
+  an earlier version from the same run or that one sentence takes its place (`diagnostics.description_restored`). A later group paragraph that opens so gets its own type sentence in
+  front (`diagnostics.flaw_named`). A hook that still fails after the repairs and has no passing earlier version is
+  replaced by a headline in the words of its source sentence (`diagnostics.headline_restored`).
 * `STORY_LENGTH` below the minimum after the trims (owner 23.12, live #237: asked to correct one sentence, the model
   returned a fragment of the paragraph). The repair now asks for the complete paragraph, the draft names the words the
   explainer check refuses, and "scans" / "the system shell" become "checks" / "the operating system" where no source

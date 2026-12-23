@@ -1150,8 +1150,8 @@ ANAPHOR = re.compile(r'^\W*(?:this|these|that|those|such|it|its|they|their|them|
                      r'the latter|the former)\b', re.I)
 # owner 23.12 (live k1): the trims took the sentence that told the flaw and what_happened opened on its use - "For
 # exploitation, the crafted log entry must be accepted ...", "If the exploit succeeds, the attacker could ..."
-OPENS_ON_EXPLOIT = re.compile(r'^\W*(?:(?:if|when|once|after|for|upon) )?(?:(?:a|an|the|this|such an?|any) )?(?:successful )?'
-                              r'(?:exploits?|exploitation|exploiting|attacks?)\b', re.I)
+OPENS_ON_EXPLOIT = re.compile(r'^\W*(?:an attacker who (?:successfully )?exploits?\b|(?:(?:if|when|once|after|for|upon) )?(?:(?:a|an|the|this|such an?|any) )?(?:successful )?'
+                              r'(?:exploits?|exploitation|exploiting|attacks?)\b)', re.I)
 INTRODUCED_NOUN = re.compile(r'^\W*the\s+(?:flaws?|issues?|bugs?|problems?|weakness(?:es)?|vulnerabilit(?:y|ies)|holes?)\b', re.I)
 
 
@@ -3328,6 +3328,16 @@ OPENING_BACK = re.compile(r'^(\W*(?:By|With|When|Once|After|Before|Because|If|In
                           r'(this|that|these|those|such)\s+(\w+)', re.I)
 
 
+def source_headlines(plan, doc, earlier=()):
+    """Headlines in the words of the hook's source sentence, each passing the citation and the version limit: the scoped
+    form of the headline or of an earlier one of this run, and the passing cover line with the product."""
+    rx = r'^((?:Older|Unpatched|Affected) (?:%s)) (.+)$' % SCOPE_NOUNS
+    lines = [re.match(rx, MARKER.sub('', x or '').strip()) for x in (doc.get('cover_line'), scoped_line(plan))]
+    cands = [scoped_hook(plan, MARKER.sub('', x)) for x in [doc.get('hook') or '', *earlier]] + ['%s of %s %s' % (m[1], plan.display, m[2]) for m in lines if m]
+    return [x for x in dict.fromkeys(cands) if x and len(x) <= 100 and headline_has_verb(x)
+            and not version_omitted(plan, '/hook', x) and _cited(plan, doc, '/hook', x)]
+
+
 def flaw_leads(plan, doc, field):
     """The first sentence of what_happened when the model's own did not survive the checks: who can do what in which
     versions, in the words of the hook's source sentence; else the headline as a sentence. Each passes the checks of
@@ -3497,6 +3507,17 @@ def _possessive(m):
 
 
 # word order and small words only (the nouns and verbs of the source stay, so the citation still holds)
+def _reversed_list(m):
+    """"could access A, modify B, and stop C" -> "could stop C, modify B, and access A"; never when the verb rules all the
+    items ("could allow access to A, modification of B, and disruption of C": live k2, "This could disruption of ...")."""
+    verbs = not re.match(r'(?:allowing|including|such as)$', m[1])
+    if verbs and (re.match(r'(?:allow|let|enable|cause|lead|result|mean|grant|give|permit|affect|impact|be|have|include|involve|'
+                           r'expose|reveal|harm)\b', m[2])
+                  or any(re.match(r'(?:the|an?|\w+(?:ion|ment|ness|ity|ure|ing|ance|ence))\b', x) for x in (m[3], m[4]))):
+        return m[0]
+    return '%s %s, %s, and %s' % (m[1], m[4], m[3], m[2])
+
+
 COPY_SWAPS = (
     (re.compile(r'\b([a-z][a-z-]+), ([a-z][a-z-]+),? and ([a-z][a-z-]+)\b'), lambda m: '%s, %s, and %s' % (m[3], m[2], m[1])),
     (re.compile(r'\bthe ((?:[a-z-]+ )?[a-z-]+) of the ((?:%s[a-z-]+ )?%s[a-z-]+)(?=[.,;:)]|\s+(?!and\b|or\b)|$)'
@@ -3515,7 +3536,7 @@ COPY_SWAPS = (
     # access A" (only there are the item boundaries certain)
     (re.compile(r'\b(could|can|may|might|(?:attackers?|adversar(?:y|ies)|users?) to|allowing|including|such as) '
                 r'([\w-]+(?: [\w-]+){0,4}), ([\w-]+(?: [\w-]+){0,6}), and ([\w-]+(?: [\w-]+){0,4})(?=[,.;]|$)'),
-     lambda m: '%s %s, %s, and %s' % (m[1], m[4], m[3], m[2])),
+     _reversed_list),
     (re.compile(r'\bvulnerabilit(y|ies)\b'), lambda m: 'flaw' if m[1] == 'y' else 'flaws'),
     (re.compile(r'\bwith (?:potential )?impacts? (?:to|on) the\b'), lambda m: 'affecting the'),
     (re.compile(r'\bvia\b'), lambda m: 'through'),
@@ -4055,6 +4076,7 @@ class StoryPipeline:
             doc, findings, warnings = self.assemble(plan, state)
             diagnostics['after_local_trim'] = findings
         doc, findings, warnings = self._description_fallback(plan, state, doc, findings, warnings, diagnostics)
+        doc, findings, warnings = self._name_the_flaw(plan, state, doc, findings, warnings, diagnostics)
         doc, findings, warnings = self._length_fallback(plan, state, doc, findings, warnings, diagnostics)
         diagnostics['local_trims'] = trims
         diagnostics['local_fixes'] = state.get('local_fixes', [])
@@ -4140,14 +4162,17 @@ class StoryPipeline:
 
     def _headline_fallback(self, plan, state, doc, findings, warnings, diagnostics):
         """#237 runs (21.12): after the last repair, a hook or cover line that still fails is replaced by the most
-        recent earlier version the model wrote in this run (draft, verify or a repair) that passes every check; the
-        worker writes nothing itself. Kept only when no other finding is added."""
+        recent earlier version the model wrote in this run (draft, verify or a repair) that passes every check, the
+        hook else by a headline in the words of its source sentence (source_headlines). Kept only when no other finding is added."""
         restored = []
         for f in HEADLINE_FIELDS:
             if not any(x == f for x, _c in findings) or f not in state['texts']:
                 continue
             now = state['texts'][f]
-            for old in reversed(state.get('history', {}).get(f, [])[:-1] or []):
+            olds = list(reversed(state.get('history', {}).get(f, [])[:-1] or []))
+            if f == '/hook':        # live k2 #237: draft, verify and both repairs all failed the citation
+                olds += source_headlines(plan, doc, olds)
+            for old in olds:
                 if old == now:
                     continue
                 state['texts'][f] = old
@@ -4188,6 +4213,28 @@ class StoryPipeline:
                 return d2, f2, w2
         state['texts'][field] = now
         return self.assemble(plan, state)
+
+    def _name_the_flaw(self, plan, state, doc, findings, warnings, diagnostics):
+        """Live k2 #236: a later group paragraph whose first sentences were trimmed began with "Such an attack could ..." or
+        "A successful exploit could ...". Its own type sentence (type_leads) goes in front when nothing else is found."""
+        named = diagnostics['flaw_named'] = []
+        for field, kind, text in prose_fields(doc, plan.c.sections):
+            body = MARKER.sub('', text).strip()
+            first = (split_sentences(body) or [''])[0]
+            if kind != 'fact' or field == '/what_happened/0/text' or field not in state['texts'] or \
+                    not field.startswith(('/what_happened/', '/how_attack_works/')) or not OPENS_ON_EXPLOIT.search(first):
+                continue
+            before = state['texts'][field]
+            for lead in type_leads(plan, doc, field):
+                state['texts'][field] = lead + ' ' + MARKER.sub('', before).strip()
+                got = self.assemble(plan, state)
+                if set(got[1]) <= set(findings) or not got[1]:
+                    doc, findings, warnings = got
+                    named.append(field)
+                    break
+                state['texts'][field] = before
+        self.assemble(plan, state)
+        return doc, findings, warnings
 
     def _length_fallback(self, plan, state, doc, findings, warnings, diagnostics):
         """Owner 23.12 (#237): asked to correct one sentence of a background explainer the model often returned a fragment

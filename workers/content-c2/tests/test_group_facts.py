@@ -234,6 +234,24 @@ class LostDescription(unittest.TestCase):
         got = S.local_candidates(self.plan, self.doc, self.FIELD, 'SECTION_NO_ANTECEDENT', rest)
         self.assertEqual(got[0], leads[0] + ' ' + rest)
 
+    def test_a_list_ruled_by_one_verb_is_not_turned_round(self):
+        for sent in ('This could allow access to data, modification of settings, and disruption of services.',
+                     'It could lead to data theft, service outages, and account takeover.'):
+            for x in S.copy_candidates(sent):
+                self.assertNotRegex(x, r'could (?:disruption|account|service)')
+        turned = S.copy_candidates('The attacker could access data, modify settings, and stop services.')
+        self.assertIn('The attacker could stop services, modify settings, and access data.', turned)
+
+    def test_a_headline_too_far_from_its_source_is_replaced(self):
+        plan = self.plan
+        doc = {'hook': 'x', 'cover_line': 'Older builds let attackers control hosts [1]', 'attributions': [
+            dict(self.doc['attributions'][0], field='/hook')]}
+        got = S.source_headlines(plan, doc)
+        self.assertTrue(got)
+        for x in got:
+            self.assertRegex(x, r'^Older builds of Xen Orchestra ')
+            self.assertTrue(S._cited(plan, doc, '/hook', x))
+
     def test_possessive_never_crosses_a_small_word(self):
         for x in S.copy_candidates('The attacker can run commands within the context of the system due to improper handling.'):
             self.assertNotIn("due's", x)
