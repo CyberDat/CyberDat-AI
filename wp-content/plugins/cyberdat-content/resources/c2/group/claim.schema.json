@@ -74,6 +74,15 @@
                   "c2-illustrations/2"
                 ]
               ]
+            },
+            "extensions": {
+              "type": "array",
+              "items": {
+                "const": "group_cve_facts"
+              },
+              "minItems": 1,
+              "maxItems": 1,
+              "uniqueItems": true
             }
           },
           "required": [

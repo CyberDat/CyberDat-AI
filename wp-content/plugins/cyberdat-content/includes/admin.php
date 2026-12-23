@@ -11,6 +11,7 @@ function cdca_admin_version_snapshot($store,$job_id,$quality){
  $input_hash=$quality['input_sha256']??'';$evidence_hash=$quality['evidence_sha256']??'';
  if(!is_string($input_hash)||!is_string($evidence_hash)||!preg_match('/^[a-f0-9]{64}$/D',$input_hash)||!preg_match('/^[a-f0-9]{64}$/D',$evidence_hash)){return null;}
  $row=$store->db->get_row($store->db->prepare("SELECT input_json,input_hash FROM {$store->p}c2_snapshots WHERE job_id=%d AND input_hash=%s ORDER BY revision DESC LIMIT 1",$job_id,$input_hash),ARRAY_A);
+ if(!$store->db->last_error&&!$row){$row=$store->db->get_row($store->db->prepare("SELECT input_json,input_hash FROM {$store->p}c2_variants WHERE job_id=%d AND input_hash=%s ORDER BY snapshot_revision DESC LIMIT 1",$job_id,$input_hash),ARRAY_A);}
  if($store->db->last_error||!$row){return null;}
  try{
   require_once __DIR__.'/c2/limits.php';

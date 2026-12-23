@@ -1,6 +1,6 @@
 {
   "release": "c2-bulletin-identity-20261220.1",
-  "contract_commit": "c4f5100310fef1651cbfc5b72e0d11f82883d993",
+  "contract_commit": "0f575e15e52400150f9b527c4958e1716ba22757",
   "files": [
     {
       "path": "admission.schema.json",
@@ -12,11 +12,11 @@
     },
     {
       "path": "brief.schema.json",
-      "sha256": "3afd78c921aef57b758adb15bc0491222ca64c58887bd56afdf9315eb53c4206"
+      "sha256": "4e64b63470149e4f71df81d34df33645e5154ba622a720f5de6e00600e9bd861"
     },
     {
       "path": "claim.schema.json",
-      "sha256": "59d2dda80b22d9776c078a857de421c9bc0f15ec0e939807a6a5641bfb0aec45"
+      "sha256": "2521be6c91b93ad15c8b77486b5d374ffa24b85d5ce62ba416746d6bae981fe3"
     },
     {
       "path": "common.schema.json",

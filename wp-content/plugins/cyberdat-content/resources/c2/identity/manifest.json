@@ -1,6 +1,6 @@
 {
   "release": "c2-bulletin-identity-20261220.1",
-  "contract_commit": "c4f5100310fef1651cbfc5b72e0d11f82883d993",
+  "contract_commit": "0f575e15e52400150f9b527c4958e1716ba22757",
   "files": [
     {
       "path": "alerts.json",

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 defined('ABSPATH')||exit;
-require_once __DIR__.'/identity-policy.php';require_once __DIR__.'/http-codec.php';
+require_once __DIR__.'/group-facts.php';require_once __DIR__.'/identity-policy.php';require_once __DIR__.'/http-codec.php';
 /** Bulletin grouping is a separately negotiated profile. Old workers can never claim it. */
 final class CDCA_C2_Group {
  public static function legacy(stdClass $input):stdClass {
@@ -9,6 +9,7 @@ final class CDCA_C2_Group {
  }
  public static function validate(stdClass $input):void {CDCA_C2_Facts::groupScope(static function()use($input){self::metadata($input);CDCA_C2_Story_Input::validate(self::legacy($input));});}
  public static function metadata(stdClass $input):void {
+  CDCA_C2_Group_Facts::validate($input);
   CDCA_C2_Error::need($input->brief->schema==='cyberdat-content-worker-brief/2.5'&&$input->brief->document_revision==='6'&&$input->evidence_snapshot->facts_policy==='c2-facts/14','UNSUPPORTED_PROTOCOL');$s=$input->evidence_snapshot;$g=$s->bulletin_group;$cves=$g->cves;$sorted=$cves;sort($sorted,SORT_STRING);
   CDCA_C2_Error::need($cves===$sorted&&count(array_unique($cves))===count($cves)&&count($cves)>=1&&count($cves)<=8&&$input->brief->covered_cves===$cves&&$s->scope->target->cve===$cves[0],'TARGET_MISMATCH');
   $key=hash('sha256',CDCA_C2_Identity_Policy::norm($s->scope->target->vendor)."\0".CDCA_C2_Identity_Policy::norm($s->scope->target->product));CDCA_C2_Error::need($g->product_sha256===$key&&hash_equals(hash('sha256',$g->bulletin_url."\0".$key),$g->bulletin_group_sha256),'TARGET_MISMATCH');$members=[];$ids=[];

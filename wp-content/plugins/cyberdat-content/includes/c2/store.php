@@ -2,6 +2,7 @@
 declare(strict_types=1);
 defined('ABSPATH') || exit;
 require_once __DIR__.'/guardrails.php';
+require_once __DIR__.'/group-facts.php';
 
 /** The original queue/version/audit tables remain authoritative. Only C2 metadata is additive. */
 class CDCA_C2_Store extends CDCA_Store {
@@ -58,6 +59,7 @@ class CDCA_C2_Store extends CDCA_Store {
                 blocked varchar(64) NOT NULL DEFAULT '',
                 lease_id char(36) NOT NULL DEFAULT '',
                 claim_id char(36) NOT NULL DEFAULT '',
+                input_profile varchar(32) NOT NULL DEFAULT '',
                 started bigint(20) NOT NULL DEFAULT 0,
                 deadline bigint(20) NOT NULL DEFAULT 0,
                 PRIMARY KEY  (job_id)
@@ -85,6 +87,16 @@ class CDCA_C2_Store extends CDCA_Store {
                 outcome varchar(64) NOT NULL DEFAULT '',
                 UNIQUE KEY attempt (job_id,snapshot_revision,attempt),
                 PRIMARY KEY  (lease_id)
+            ) ENGINE=InnoDB $charset",
+            "CREATE TABLE {$p}c2_variants (
+                job_id bigint(20) unsigned NOT NULL,
+                snapshot_revision int(11) NOT NULL,
+                profile varchar(32) NOT NULL,
+                base_hash char(64) NOT NULL,
+                input_hash char(64) NOT NULL,
+                input_json longtext NOT NULL,
+                created bigint(20) NOT NULL,
+                PRIMARY KEY  (job_id,snapshot_revision,profile)
             ) ENGINE=InnoDB $charset",
             "CREATE TABLE {$p}c2_receipts (
                 receipt_key char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -173,7 +185,13 @@ class CDCA_C2_Store extends CDCA_Store {
             $this->query($this->db->prepare("INSERT INTO {$this->p}c2_jobs(job_id,snapshot_revision,parent_revision,blocked) VALUES(%d,%d,%d,'') ON DUPLICATE KEY UPDATE snapshot_revision=VALUES(snapshot_revision),parent_revision=VALUES(parent_revision),blocked='',lease_id='',claim_id='',started=0,deadline=0",$id,$input->revision,$input->revision));$this->event($id,'c2_snapshot_frozen','queued','queued',$actor);$this->sourceGuards[]=[$j,$this->meta($id)];
         });
     }
-    private function meta(int $id): array {$v=$this->row($this->db->prepare("SELECT m.*,s.input_json,s.input_hash,s.source_hash,s.brief_hash,s.legacy_brief FROM {$this->p}c2_jobs m JOIN {$this->p}c2_snapshots s ON s.job_id=m.job_id AND s.revision=m.snapshot_revision WHERE m.job_id=%d FOR UPDATE",$id));CDCA_C2_Error::need($v!==null,'STALE_LEASE');return $v;}
+    private function meta(int $id): array {$v=$this->row($this->db->prepare("SELECT m.*,s.input_json,s.input_hash,s.source_hash,s.brief_hash,s.legacy_brief FROM {$this->p}c2_jobs m JOIN {$this->p}c2_snapshots s ON s.job_id=m.job_id AND s.revision=m.snapshot_revision WHERE m.job_id=%d FOR UPDATE",$id));CDCA_C2_Error::need($v!==null,'STALE_LEASE');if($v['lease_id']!==''&&($v['input_profile']??'')==='group_cve_facts'){$v=$this->groupVariant($id,$v);}return $v;}
+    private function groupVariant(int $id,array $m):array {
+        CDCA_C2_Error::need($this->schema->protocol()==='2.5','UNSUPPORTED_PROTOCOL');$base=$this->input($m);unset($base->brief->per_cve_facts,$base->brief->group_headline_facts);$baseHash=CDCA_C2_JSON::hash($base);
+        $row=$this->row($this->db->prepare("SELECT * FROM {$this->p}c2_variants WHERE job_id=%d AND snapshot_revision=%d AND profile='group_cve_facts' FOR UPDATE",$id,$m['snapshot_revision']));
+        if(!$row){$variant=CDCA_C2_Group_Facts::extend($base);$this->schema->validate('job.schema.json#/properties/input',$variant);$row=['job_id'=>$id,'snapshot_revision'=>$m['snapshot_revision'],'profile'=>'group_cve_facts','base_hash'=>$baseHash,'input_hash'=>CDCA_C2_JSON::hash($variant),'input_json'=>CDCA_C2_JSON::canonical($variant),'created'=>$this->now()];$this->insert('c2_variants',$row);}
+        CDCA_C2_Error::need(hash_equals($baseHash,$row['base_hash']),'INPUT_CHANGED');$m['input_json']=$row['input_json'];$m['input_hash']=$row['input_hash'];CDCA_C2_Group_Facts::validate($this->input($m));return $m;
+    }
     private function fresh(array $j,array $m): void {
         $private=json_decode($m['legacy_brief'],true,32,JSON_THROW_ON_ERROR);$fixture=defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&($private['__c2_isolated_fixture']??false)===true;
         if(!$fixture){$audit=$private['c2_scope_audit']??null;CDCA_C2_Error::need(is_array($audit)&&is_string($audit['original_input_json']??null)&&hash_equals(hash('sha256',$audit['original_input_json']),$audit['manifest']['original_sha256']??'')&&hash_equals(CDCA_C2_JSON::hash(CDCA_C2_JSON::object($audit['manifest']??[])),$this->input($m)->evidence_snapshot->scope->audit_sha256),'INPUT_CHANGED');}
@@ -225,10 +243,11 @@ class CDCA_C2_Store extends CDCA_Store {
         CDCA_C2_Error::need(!array_diff(['gemma4:31b','qwen3.8:27b'],$request->capabilities->models),'MODEL_NOT_ALLOWED');$this->recoverC2();
         $active=$this->row($this->db->prepare("SELECT id FROM {$this->p}jobs WHERE worker_id=%s AND status='processing' AND lease_until>%d LIMIT 1 FOR UPDATE",$worker,$this->now()));CDCA_C2_Error::need($active===null,'ACTIVE_JOB_EXISTS');
         if($this->mode()!=='running'){$this->saveReceipt($worker,'claim',$request->claim_id,$body,CDCA_C2_JSON::object(['job_id'=>0]),0,60);return CDCA_C2_JSON::object(['control'=>$this->control(),'job'=>null]);}
-        $compat=$this->inputCompatibilityClause($worker,$request->worker_version??'');
+        $profile=$this->schema->protocol()==='2.5'&&in_array('group_cve_facts',$request->capabilities->extensions??[],true)?'group_cve_facts':'';
+        $compat=$this->inputCompatibilityClause($worker,$request->worker_version??'',$profile);
         $eligible=$this->row($this->db->prepare("SELECT j.id FROM {$this->p}jobs j JOIN {$this->p}c2_jobs m ON m.job_id=j.id JOIN {$this->p}c2_snapshots s ON s.job_id=m.job_id AND s.revision=m.snapshot_revision WHERE JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(s.input_json) THEN s.input_json ELSE '{}' END,'$.brief.schema'))=%s AND j.is_test=0 AND j.status='queued' AND j.attempts<%d AND j.next_attempt<=%d AND j.revision=m.parent_revision AND m.blocked='' {$compat} ORDER BY j.id LIMIT 1 FOR UPDATE",'cyberdat-content-worker-brief/'.$this->schema->protocol(),CDCA_C2_Limits::get('attempts'),$this->now()));
         if(!$eligible){$this->saveReceipt($worker,'claim',$request->claim_id,$body,CDCA_C2_JSON::object(['job_id'=>0]),0,60);return CDCA_C2_JSON::object(['control'=>$this->control(),'job'=>null]);}
-        $id=(int)$eligible['id'];$j=$this->read($id,true);$m=$this->meta($id);
+        $id=(int)$eligible['id'];$j=$this->read($id,true);$m=$this->meta($id);if($profile!==''){$m=$this->groupVariant($id,$m);}
         try{$this->fresh($j,$m);}catch(CDCA_C2_Error $e){$this->update('c2_jobs',['blocked'=>$e->getMessage()],['job_id'=>$id]);return $e;}
         try{
             $in=$this->input($m);$this->schema->validate('job.schema.json#/properties/input',$in);
@@ -244,7 +263,7 @@ class CDCA_C2_Store extends CDCA_Store {
         $pj=$j;$pj['worker_id']=$worker;$pj['attempts']=$attempt;$pj['lease_until']=$this->now()+CDCA_C2_Limits::get('lease_seconds');$pm=$m;$pm['lease_id']=$lease;$pm['claim_id']=$request->claim_id;$pm['started']=$this->now();$pm['deadline']=$this->now()+CDCA_C2_Limits::get('attempt_deadline_seconds');
         if(strlen(CDCA_C2_JSON::canonical($this->wireJob($pj,$pm)))>CDCA_C2_Limits::get('job_bytes')){$this->update('c2_jobs',['blocked'=>'JOB_TOO_LARGE'],['job_id'=>$id]);$this->event($id,'c2_input_blocked','queued','queued','system');return new CDCA_C2_Error('JOB_TOO_LARGE');}
         $this->write($id,['status'=>'processing','attempts'=>$attempt,'worker_id'=>$worker,'lease_until'=>$this->now()+CDCA_C2_Limits::get('lease_seconds'),'lease_hash'=>hash('sha256',$this->config->leaseToken($worker,$id,$lease,$attempt,$request->claim_id)),'revision'=>$revision,'updated'=>$this->now()]);
-        $this->update('c2_jobs',['parent_revision'=>$revision,'lease_id'=>$lease,'claim_id'=>$request->claim_id,'started'=>$this->now(),'deadline'=>$this->now()+CDCA_C2_Limits::get('attempt_deadline_seconds')],['job_id'=>$id]);
+        $this->update('c2_jobs',['parent_revision'=>$revision,'lease_id'=>$lease,'claim_id'=>$request->claim_id,'input_profile'=>$profile,'started'=>$this->now(),'deadline'=>$this->now()+CDCA_C2_Limits::get('attempt_deadline_seconds')],['job_id'=>$id]);
         $j=$this->read($id);$m=$this->meta($id);$job=$this->wireJob($j,$m);CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($job))<=CDCA_C2_Limits::get('job_bytes'),'JOB_TOO_LARGE');
         $this->sourceGuards[]=[$j,$m];
         // Historical ordinal never resets. The wire/budget counter above remains 1..3.
@@ -276,10 +295,11 @@ class CDCA_C2_Store extends CDCA_Store {
         [$j,$m]=$this->leased($worker,$r->identity);if($r->failure->code==='WORKER_INPUT_UNREADABLE'){$ack=$this->unreadableInput($worker,$j,$m,$r->failure);$this->saveReceipt($worker,'fail',$r->failure_id,$body,$ack,(int)$j['id'],null);return $ack;}if($r->failure->code==='LOCAL_STORAGE_FULL'){$this->update('c2_workers',['blocked'=>'LOCAL_STORAGE_FULL','updated'=>$this->now()],['worker_id'=>$worker]);}$retry=in_array($r->failure->code,['MODEL_UNAVAILABLE','MODEL_TIMEOUT','INVALID_MODEL_JSON'],true);$ack=$this->finishFailure($j,$m,$r->failure->code,$retry,$worker);$this->saveReceipt($worker,'fail',$r->failure_id,$body,$ack,(int)$j['id'],null);return $ack;
     }
     /** Permanent incompatibility records use the existing transactional receipt ledger, not the snapshot. */
-    private function inputCompatibilityClause(string $worker,string $version): string {
+    private function inputCompatibilityClause(string $worker,string $version,string $profile=''): string {
         if($this->schema->protocol()!=='2.5'){return '';}
         $versionClause=$version===''?'':$this->db->prepare(" AND BINARY JSON_UNQUOTE(JSON_EXTRACT(r.ack,'$.worker_version'))=BINARY %s",$version);
-        return $this->db->prepare(" AND NOT EXISTS (SELECT 1 FROM {$this->p}c2_receipts r WHERE r.operation='input_reject' AND r.job_id=j.id AND r.worker_id=%s AND JSON_UNQUOTE(JSON_EXTRACT(r.ack,'$.input_sha256'))=s.input_hash {$versionClause})",$worker);
+        $inputHash=$profile===''?'s.input_hash':"COALESCE((SELECT v.input_hash FROM {$this->p}c2_variants v WHERE v.job_id=j.id AND v.snapshot_revision=m.snapshot_revision AND v.profile='group_cve_facts'),'not-yet-derived')";
+        return $this->db->prepare(" AND NOT EXISTS (SELECT 1 FROM {$this->p}c2_receipts r WHERE r.operation='input_reject' AND r.job_id=j.id AND r.worker_id=%s AND JSON_UNQUOTE(JSON_EXTRACT(r.ack,'$.input_sha256'))={$inputHash} {$versionClause})",$worker);
     }
     private function unreadableInput(string $worker,array $j,array $m,stdClass $failure): stdClass {
         CDCA_C2_Error::need($this->schema->protocol()==='2.5'&&($failure->stage??'')==='claim'&&($failure->retryable??true)===false&&is_string($failure->worker_version??null)&&preg_match('/^[A-Za-z0-9][A-Za-z0-9._+-]{6,63}$/D',$failure->worker_version),'INVALID_SCHEMA');

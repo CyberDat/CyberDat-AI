@@ -134,6 +134,8 @@ jobs:
           php tests/content-c2-admin-retry.test.php
           php tests/content-c2-story-store.test.php
           php tests/content-c2-worker-input.test.php
+          python tests/content-c2-group-facts.test.py
+          php tests/content-c2-group-facts.test.php
           php tests/content-c2-store.test.php
           php tests/content-c2-concurrency.test.php
           php tests/content-c2-v1-database.test.php
