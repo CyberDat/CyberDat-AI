@@ -84,6 +84,12 @@
             "document_revisions",
             "illustrations_policies"
           ]
+        },
+        "worker_version": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{6,63}$"
         }
       },
       "required": [
