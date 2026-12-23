@@ -11,7 +11,7 @@ get_header();
 				/* translators: %s: Search query. */
 				printf( esc_html__( 'Search results for: %s', 'cyberdat' ), esc_html( get_search_query( false ) ) );
 			} elseif ( is_archive() ) {
-				echo esc_html( wp_strip_all_tags( get_the_archive_title() ) );
+				echo esc_html( is_tax() || is_category() || is_tag() ? single_term_title( '', false ) : wp_strip_all_tags( get_the_archive_title() ) );
 			} else {
 				esc_html_e( 'Latest articles', 'cyberdat' );
 			}
@@ -25,15 +25,18 @@ get_header();
 <?php endif; ?>
 
 <?php if ( have_posts() ) : ?>
-	<div class="<?php echo is_singular( 'post' ) ? 'cd-article-layout' : ( is_singular() ? 'content-column' : 'content-grid' ); ?>">
-		<?php
-		while ( have_posts() ) {
-			the_post();
-			get_template_part( 'template-parts/content', is_singular() ? 'singular' : null );
-		}
-		if ( is_singular( 'post' ) ) { cyberdat_component( 'sidebar', array( 'exclude' => get_queried_object_id() ) ); }
-		?>
-	</div>
+	<?php if ( is_tax( 'editorial_format' ) || is_category() ) : ?>
+		<?php cyberdat_section_stories( $wp_query->posts, ! is_paged() ); ?>
+	<?php else : ?>
+		<div class="<?php echo is_singular() ? 'content-column' : 'content-grid'; ?>">
+			<?php
+			while ( have_posts() ) {
+				the_post();
+				get_template_part( 'template-parts/content', is_singular() ? 'singular' : null );
+			}
+			?>
+		</div>
+	<?php endif; ?>
 	<?php
 	if ( ! is_singular() ) {
 		the_posts_pagination( array( 'mid_size' => 1, 'prev_text' => __( 'Previous', 'cyberdat' ), 'next_text' => __( 'Next', 'cyberdat' ) ) );

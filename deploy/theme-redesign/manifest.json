@@ -1,15 +1,32 @@
 {
- "package": "theme-redesign/4",
+ "package": "theme-redesign/5",
  "theme": "wp-content/themes/cyberdat",
  "base_commit": "e7810914ee46946cab3a1dc5c636c2b3ea1e0b1f",
  "base_branch": "snapshot/staging-theme-20261124",
  "functions_line": "require_once __DIR__ . '/inc/redesign.php';",
+ "module": {
+  "commit": "d699415cb8fe1a3db64cc2a0d358d55172130e8b",
+  "files": [
+   {
+    "path": "assets/css/article-v3.css",
+    "sha256": "0cb53d2761ea6432643baf56a1f786cc95c17de12aa33a8ca033d2e8a83804b2"
+   },
+   {
+    "path": "inc/article-v3.php",
+    "sha256": "983944a2f2df28eb6eb15eaf1437c24a5e4fcec5b1ba553836fa2309d6f78dbb"
+   },
+   {
+    "path": "single-c2-article.php",
+    "sha256": "e74fbf365d008dceacfc55b6f3d387c9956ed9537ee80c445b226d8e652ecf1a"
+   }
+  ]
+ },
  "files": [
   {
    "path": "assets/css/design.css",
    "status": "added",
    "base_sha256": null,
-   "sha256": "94ad924d8acb67f29f7204568c7e9a0aec6e79d75e5f8958a4dca46eb9370d6f",
+   "sha256": "7d792fa030adf4dd0145bf4304a830d6b1cd06d00126e1ef2d5ca2442ecc1cda",
    "text": true
   },
   {
@@ -23,7 +40,7 @@
    "path": "assets/css/home.css",
    "status": "added",
    "base_sha256": null,
-   "sha256": "30d56648413ed78f49e3220ba6c00431bde31a8c21d62392275ca0e0121cfe78",
+   "sha256": "fda3f79bb0bbd48a28b1d15e64f8e517c63bef4fa56bc197f733ec6ce5612ab2",
    "text": true
   },
   {
@@ -104,10 +121,17 @@
    "text": true
   },
   {
+   "path": "inc/article.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "b30ad6f22a932bc41c4bbd42f56b3fd0bcee03fe0909f7fe65347df008990d7f",
+   "text": true
+  },
+  {
    "path": "inc/components.php",
    "status": "added",
    "base_sha256": null,
-   "sha256": "8d5802d330a0035fd2e1f9adb4684e8c532bea5a5f7526e568bf21879d32bd2b",
+   "sha256": "89620c04880a870f7a897a3e3244e20ca10d63168b2288329d6d4170b5fcea01",
    "text": true
   },
   {
@@ -128,7 +152,7 @@
    "path": "inc/redesign.php",
    "status": "added",
    "base_sha256": null,
-   "sha256": "96e841312da7b8917fd2d10a30e7ffd7e8a18dd1b1a4633e235386a7b2cabd8c",
+   "sha256": "3729248feb703dcfc7630c4b69f888b649d0171c5725bbee6ef1ba1f253c4fca",
    "text": true
   },
   {
@@ -156,7 +180,7 @@
    "path": "index.php",
    "status": "modified",
    "base_sha256": "8ee95c1fe642e3e021e78b0e503663b4e477f0edf353afb6ebdb122a118f0bfc",
-   "sha256": "4545ce13980041f91cd21e4ec90278faae392320d11834a1461a423d1686eed4",
+   "sha256": "276923d66a60bde402926710201922afd374d4269566d45452d6e2c459be74f7",
    "text": true
   },
   {
@@ -167,17 +191,45 @@
    "text": true
   },
   {
+   "path": "page-topics.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "8d11c58154ad80300321f434d539f02a812b9e8f4a080b61caa7e753cee4462e",
+   "text": true
+  },
+  {
+   "path": "single-post.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "57b034104fd114ef1b4c7b6d99bd08c0638bab4eccb9fc4bb9b5a52bbff1f770",
+   "text": true
+  },
+  {
    "path": "style.css",
    "status": "modified",
    "base_sha256": "1665b796b96528955050a8176477b6a18978045de5fa2e362dd8c69a7cde2bd5",
-   "sha256": "b9333f4f9d8178fe76a9c90892451a849745fbdd8a95c387eb2f50f11f5ef368",
+   "sha256": "91af419efc0486fc22197d52462a2968a94d0fe819c7fd1022723e4b3cfdc041",
+   "text": true
+  },
+  {
+   "path": "template-parts/components/bento.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "6874b9d1bc8b474926a500e8a160bb367598c5c5705b57e6cf3b2de18f3bbbfd",
    "text": true
   },
   {
    "path": "template-parts/components/card.php",
    "status": "added",
    "base_sha256": null,
-   "sha256": "668825d8d89e0e6ac24e8a6729b997a9f00b81fdf2f169a3d8940f1ea8b419dd",
+   "sha256": "b56c4dcfa3db81dfb02127e433105ebd3d7feaceface361eb8af8b846f5fa1bd",
+   "text": true
+  },
+  {
+   "path": "template-parts/components/feed.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "049b957d577c50e062e26bed854f5550c0a75bc2b2ff4b30bcbc7f17b1c2bf81",
    "text": true
   },
   {
@@ -192,13 +244,6 @@
    "status": "added",
    "base_sha256": null,
    "sha256": "8c0e39bdf9486a2fa13b3c453f04b73c0966a3a31cefff5c4da941f94d1a1f1d",
-   "text": true
-  },
-  {
-   "path": "template-parts/components/sidebar.php",
-   "status": "added",
-   "base_sha256": null,
-   "sha256": "6580b616d67c07e2c7ba84c93122a04e21a076c4fde68e0516b654fa6c2f7fc1",
    "text": true
   },
   {
@@ -219,7 +264,7 @@
    "path": "template-parts/content-singular.php",
    "status": "modified",
    "base_sha256": "fbc2254060a29e102bb3956bff2d11b345a0636be4e5e1b9fd9f327e177a4e58",
-   "sha256": "79d89dec4052a9dfc28ec913769e5fcc25649012013a97221cef6359738530c9",
+   "sha256": "70962791e6c26c4ee3f86afa8bf941439c7c442ed49db654e7709f463267f7f9",
    "text": true
   },
   {
@@ -247,7 +292,7 @@
    "path": "template-parts/home/briefing.php",
    "status": "added",
    "base_sha256": null,
-   "sha256": "18feb0d9a630f686ebea31ac568d7c36649c3a0bd0371887694b6531671406d5",
+   "sha256": "3bf25dd2443ba1c2fe9d4bffe02564d5b56e78048de7aba45404d5ba25baf261",
    "text": true
   },
   {

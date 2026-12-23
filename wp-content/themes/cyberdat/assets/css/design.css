@@ -1,4 +1,4 @@
-/* Redesign 1.1: shared look of the header, footer, cards, lists, panels and articles. Mobile first. */
+/* Redesign 1.1: shared look of the header, footer, cards, lists, grids and panels. Mobile first. */
 @font-face { font-family: "Inter"; src: url("../fonts/inter-latin-wght.woff2") format("woff2"); font-weight: 400 800; font-style: normal; font-display: swap; unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+2010-2026, U+2039-203A, U+20AC, U+2122, U+2212; }
 /* Arial in the proportions of Inter: text keeps its lines when the font arrives. No preload on purpose: on a slow phone
    it delayed the first paint by 0.15 s. */
@@ -146,24 +146,97 @@ body { font-size: 1rem; line-height: 1.6; }
 	.cd-list--row li + li { padding-inline-start: 1.5rem; border-inline-start: 1px solid var(--cd-line); }
 }
 
+/* News grid */
+.cd-bento { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.cd-card--feature .cd-card__title { font-size: clamp(1.3rem, 2.2vw, 1.6rem); line-height: 1.22; }
+.cd-bento .cd-card__title a { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+@media (min-width: 40rem) {
+	.cd-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.cd-bento :is(.cd-card--feature, .cd-card--wide) { grid-column: span 2; }
+}
+@media (min-width: 64rem) {
+	.cd-bento { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	.cd-bento .cd-card--feature { grid-row: span 2; }
+	.cd-bento--1 .cd-card--wide { grid-column: 1 / -1; }
+	/* The large card gives spare height to its cover (only a little, so that nothing of it is cut), then to its text. */
+	.cd-bento .cd-card--feature { container-type: inline-size; }
+	.cd-bento .cd-card--feature .cd-cover { flex: 1000 0 auto; max-height: 59cqw; }
+	.cd-bento .cd-card--feature .cd-card__body { flex: 1 0 auto; }
+}
+
+/* Stream below it. The last row is always full: two cards share it, a single one lies across. */
+.cd-feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.cd-bento + .cd-feed { margin-top: 1.1rem; }
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+	.cd-feed { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.cd-feed > :last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+	.cd-feed > :last-child:nth-child(odd) .cd-cover { flex: 0 0 50%; }
+}
+@media (min-width: 64rem) {
+	.cd-feed { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+	.cd-feed > * { grid-column: span 2; }
+	.cd-feed > :is(:nth-last-child(2):nth-child(3n + 1), :last-child:nth-child(3n + 2)) { grid-column: span 3; }
+	.cd-feed > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+	.cd-feed > :last-child:nth-child(3n + 1) .cd-cover { flex: 0 0 33%; }
+}
+
+/* Phone: one large story, the others as rows. */
+@media (max-width: 39.99rem) {
+	.cd-bento .cd-card__excerpt { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+	.cd-bento, .cd-feed { gap: 0; }
+	:is(.cd-bento .cd-card:not(:first-child), .cd-lead-row .cd-card, .cd-feed .cd-card) { flex-direction: row; align-items: center; border: 0; border-top: 1px solid var(--cd-line); border-radius: 0; background: none; box-shadow: none; }
+	.cd-bento .cd-card:nth-child(2), .cd-lead-row .cd-card { border-top: 0; }
+	:is(.cd-bento .cd-card:not(:first-child), .cd-lead-row .cd-card, .cd-feed .cd-card) .cd-cover { flex: 0 0 6.5rem; border-radius: .5rem; }
+	:is(.cd-bento .cd-card:not(:first-child), .cd-lead-row .cd-card, .cd-feed .cd-card) .cd-card__body { gap: .15rem; padding: .7rem 0 .7rem .85rem; }
+	:is(.cd-bento .cd-card:not(:first-child), .cd-lead-row .cd-card, .cd-feed .cd-card):is(.cd-card--no-cover) .cd-cover, :is(.cd-bento .cd-card:not(:first-child), .cd-lead-row .cd-card, .cd-feed .cd-card) :is(.cd-badges, .cd-card__excerpt) { display: none; }
+	:is(.cd-bento .cd-card:not(:first-child), .cd-lead-row .cd-card, .cd-feed .cd-card):is(.cd-card--no-cover) .cd-card__body { padding-inline-start: 0; }
+	:is(.cd-bento .cd-card:not(:first-child), .cd-lead-row .cd-card, .cd-feed .cd-card) .cd-card__title { font-size: .9375rem; font-weight: 600; }
+	:is(.cd-bento .cd-card:not(:first-child), .cd-lead-row .cd-card, .cd-feed .cd-card) .cd-card__title a { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+	.cd-bento + .cd-feed { margin-top: 0; }
+	.cd-bento + .cd-feed .cd-card:first-child, .cd-feed .cd-card + .cd-card { border-top: 1px solid var(--cd-line); }
+	.cd-feed .cd-card:first-child { border-top: 0; }
+	.cd-bento:not(.cd-bento--1) + .cd-feed .cd-card:first-child { border-top: 1px solid var(--cd-line); }
+}
+
+/* Topics: the list of topics as a row of links, whether an editor or the page wrote it */
+.cd-topics ul { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.cd-topics li { margin: 0; }
+.cd-topics li a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 1rem; border: 1px solid var(--cd-line); border-radius: 99px; color: var(--cd-text); font-size: .9375rem; text-decoration: none; }
+.cd-topics li a:hover { border-color: var(--cd-accent); color: var(--cd-accent); }
+
 /* Archives and search */
 .content-grid { gap: 1.1rem; }
 .section-heading h1 { font-size: clamp(1.9rem, 4vw, 2.75rem); margin-bottom: 0; }
 .nav-links .page-numbers { border-color: var(--cd-line); text-decoration: none; }
 
-/* Article */
-.cd-article-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
-.cd-article .entry-header { display: grid; gap: .9rem; margin-bottom: 1.5rem; }
-.cd-article h1 { margin: 0; font-size: clamp(1.9rem, 4.4vw, 3rem); line-height: 1.12; letter-spacing: -.03em; }
-.cd-article__dek { max-width: 46rem; margin: 0; color: var(--cd-muted); font-size: clamp(1.0625rem, 1.6vw, 1.25rem); }
-.cd-article > .cd-cover { margin-bottom: 1.75rem; border: 1px solid var(--cd-line); border-radius: var(--cd-radius); }
-.cd-article .entry-content { max-width: 46rem; font-size: 1.0625rem; line-height: 1.75; }
-.cd-article .entry-content :is(h2, h3) { margin-top: 1.8em; }
-.cd-article .entry-content h2 { font-size: clamp(1.4rem, 2.4vw, 1.75rem); }
-.cd-article .entry-content img { border-radius: .75rem; }
-.cd-sidebar { display: grid; align-content: start; gap: 1.1rem; }
-@media (min-width: 64rem) {
-	.cd-article-layout { grid-template-columns: minmax(0, 1fr) 18.5rem; gap: 3rem; }
+/* Article pages: article-v3.css is the approved layout of a C2 article and stays as it is, on the page frame it was
+   approved in. Here is only what an ordinary post needs to look the same: its text has no section wrappers. */
+.single-post { background: #071018; }
+.single-post .site-main { width: min(100% - 2 * clamp(1rem, 4vw, 2.5rem), 80rem); max-width: 1180px; padding-block: 3rem 4rem; }
+.single-post .site-header { background: #07111ff2; }
+.single-post .header-layout { max-width: none; }
+.cd-article { font-family: var(--cd-font); } /* Inter with its fitted fallback: the text keeps its lines while the font loads */
+.cd-article .cdca-article-main { display: block; }
+.cd-article .cdca-article-main > :first-child { margin-top: 0; }
+.cd-article .cdca-article-main > :last-child { margin-bottom: 0; }
+.cd-article .cdca-article-main p { white-space: normal; }
+.cd-article .cdca-article-main h2 { margin: 36px 0 16px; }
+.cd-article .cdca-article-main h3 { margin: 28px 0 10px; }
+.cd-article .cdca-article-main > :is(ul, ol, figure, blockquote, pre, table) { margin-block: 0 24px; }
+.cd-article .cdca-article-main img { border-radius: 12px; }
+.cd-article .cdca-article-main figcaption { margin-top: 8px; color: var(--cd-a-muted); font-size: 14px; }
+.cd-article .wp-block-table { overflow-x: auto; border: 1px solid var(--cd-a-line); border-radius: 12px; }
+.cd-article .wp-block-table :is(td, th) { border-width: 0 0 1px; border-color: var(--cd-a-line); }
+.cd-article .wp-block-table thead { border: 0; }
+.cd-article .cdca-article-main :is(pre, code) { font-size: .85em; }
+.cd-article .cd-list { padding: 0; }
+.cd-article .cd-list li { margin: 0; }
+.cd-article .cdca-article-grid > .cdca-article-about { align-self: start; }
+@media (min-width: 1000px) {
+	.cd-article .cdca-article-main { grid-column: 1; }
+	.cd-article .has-contents { grid-template-rows: auto 1fr; row-gap: 20px; }
+	.cd-article .has-contents .cdca-article-main { grid-row: 1 / span 2; }
+	.cd-article .cd-contents { grid-column: 2; grid-row: 1; }
 }
 
 /* Tool pages: the workspace frame follows the palette; the tools themselves are unchanged. */
@@ -176,9 +249,6 @@ body { font-size: 1rem; line-height: 1.6; }
 	.cd-la-callout--error:not([hidden]) ~ .cd-la-info { visibility: visible; }
 }
 @keyframes cd-show { to { visibility: visible; } }
-
-/* C2 articles bring their own layout (article-v3.css); only its palette follows the theme. */
-.c2-article-v3 .cdca-article { --cd-a-bg: transparent; --cd-a-panel: #0d2034; --cd-a-card: #142c46; --cd-a-line: #24405c; --cd-a-text: #f2f7ff; --cd-a-muted: #a6bdd5; --cd-a-accent: #00d9f5; }
 
 /* Footer */
 .site-footer { background: none; border-top-color: var(--cd-line); }

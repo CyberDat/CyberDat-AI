@@ -16,4 +16,8 @@ docker compose down -v                                  # removes everything
   the official snapshot in `preview/kev`, the NVD and advisory rows are synthetic and say so in their titles.
 * `mu-plugin.php` hands that projection to the theme and stands in for three plugin functions that staging has and this
   repository does not. `wp option update cd_local_state empty` switches to "no data", `stale` ages the KEV copy.
+* `fetch-c2.sh` (run it before `setup.sh`) copies the content plugin and its public synthetic examples of `d699415` into
+  `c2/` (not in git). `/c2-story/` and `/c2-group/` are then rendered by the plugin's own `cdca_article_render()` through
+  `single-c2-article.php`. The score 9.8 of the first one is taken from the text of its synthetic source.
+* `wp eval-file /preview/local/section.php N` shows exactly N stories in Learning and in the topic Basics, `all` restores.
 * `covers/` (not in git) may hold `*.jpeg` test covers; without them the posts show the empty cover.

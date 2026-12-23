@@ -53,12 +53,25 @@ $posts = array(
 	array( 'Test: how to check whether your installer is still exposed', 'guides', 'Web', 9, 'Short test summary.', '' ),
 	array( 'Test: the CVSS score in plain words', 'learning', 'Basics', 9, 'Short test summary.', '' ),
 );
+foreach ( array( 'Cloud', 'Email', 'Network', 'Web', 'Virtualization', 'Vulnerabilities', 'Cloud', 'Network' ) as $i => $name ) { // Older news: the section has a second page.
+	$posts[] = array( 'Test: older news story number ' . ( $i + 1 ) . ' about ' . strtolower( $name ), 'news', $name, $i % 5, 'Short test summary of an older story.', '' );
+}
 foreach ( $posts as $i => list( $title, $format, $cat, $image, $excerpt, $lead ) ) {
 	$date = gmdate( 'Y-m-d H:i:s', strtotime( '2026-11-08 05:00 UTC' ) - $i * 32400 );
 	$id   = wp_insert_post( array( 'post_title' => $title, 'post_content' => $body( $lead ), 'post_excerpt' => $excerpt, 'post_status' => 'publish', 'post_date' => $date, 'post_date_gmt' => $date, 'post_category' => array( $category( $cat ) ) ) );
 	wp_set_object_terms( $id, $format, 'editorial_format' );
 	$cover( $id, $image, 'Test cover image' );
 	if ( 0 === $i ) { update_post_meta( $id, cyberdat_featured_meta_key(), true ); }
+}
+if ( function_exists( 'cd_local_c2' ) ) { // Stored as the plugin stores an approved article (publication.php).
+	foreach ( array( 'story' => 'c2-story', 'group' => 'c2-group' ) as $name => $slug ) {
+		$data  = cd_local_c2( $name );
+		$title = cdca_story_title( $data['document'], $data['snapshot'] );
+		$date  = gmdate( 'Y-m-d H:i:s', strtotime( '2026-11-04 12:00 UTC' ) - ( 'group' === $name ? 3600 : 0 ) );
+		$id    = wp_insert_post( wp_slash( array( 'post_title' => $title, 'post_name' => $slug, 'post_excerpt' => $title, 'post_content' => cdca_article_render( $data['document'], $data['snapshot'], array( 'id' => 'local-' . $name ) ), 'post_status' => 'publish', 'post_date' => $date, 'post_date_gmt' => $date, 'post_category' => array( $category( 'Virtualization' ) ), 'meta_input' => array( '_cdca_c2_document_schema' => $data['document']['schema'], '_cd_local_c2' => $name ) ) ) );
+		wp_set_object_terms( $id, 'news', 'editorial_format' );
+		$cover( $id, 'story' === $name ? 2 : 3, 'Test cover image' );
+	}
 }
 $page = static function ( $title, $slug, $parent = 0, $template = '' ) {
 	return wp_insert_post( array( 'post_type' => 'page', 'post_title' => $title, 'post_name' => $slug, 'post_parent' => $parent, 'post_status' => 'publish', 'page_template' => $template, 'post_content' => $template ? '' : '<!-- wp:paragraph --><p>Test page.</p><!-- /wp:paragraph -->' ) );

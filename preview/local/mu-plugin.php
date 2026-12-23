@@ -34,3 +34,38 @@ function cyberdat_research_kev_view( $now = null ) {
 	return array( 'status' => 'stale' === $state ? 'Stale' : ( $cache ? 'Fresh' : 'Sync Error' ), 'cache' => $cache ?: null, 'metrics' => $cache ? cyberdat_kev_metrics( $cache['catalog'], $cache['fetched_at'] ) : null, 'reference' => $cache['fetched_at'] ?? time() );
 }
 function cyberdat_research_nvd_view( $id, $now = null ) { return null; }
+
+/**
+ * C2 articles as on staging: the renderer and the theme module come from the content plugin's own files (fetch-c2.sh);
+ * only the queue behind cdca_preview_article_data() is replaced, by the public synthetic examples of the contract.
+ */
+function cd_local_c2( $name ) {
+	$file = '/preview/local/c2/schemas/content-agent-c2/' . array( 'story' => 'v2.4/example.story.json', 'group' => 'v2.5/example.group.json' )[ $name ];
+	$data = is_file( $file ) ? json_decode( file_get_contents( $file ), true ) : null;
+	if ( ! $data ) { return null; }
+	$out = array( 'document' => $data['result']['document'], 'snapshot' => $data['input']['evidence_snapshot'] );
+	// The example leaves the score empty although its synthetic source S3 states it ("The score is 9.8."): shown in one article.
+	if ( 'story' === $name ) { $out['snapshot']['story_support']['facts']['cvss'] = '9.8'; }
+	return $out;
+}
+if ( is_dir( '/preview/local/c2/wp-content' ) ) {
+	$cd_c2 = '/preview/local/c2/wp-content/plugins/cyberdat-content/includes/';
+	foreach ( array( 'c2/error.php', 'c2/unicode.php', 'article-render.php' ) as $cd_file ) { require_once $cd_c2 . $cd_file; }
+	// The same line as in the plugin.
+	add_action( 'after_setup_theme', static function () { $module = get_theme_file_path( '/inc/article-v3.php' ); if ( is_file( $module ) ) { require_once $module; } } );
+	function cdca_preview_article_data( $id ) {
+		$name = get_post_meta( $id, '_cd_local_c2', true );
+		$data = $name ? cd_local_c2( $name ) : null;
+		return $data ? $data + array( 'id' => 'local-' . $name, 'hero' => array( 'url' => '/wp-admin/admin-ajax.php?action=cd_local_hero&post=' . (int) $id, 'alt' => 'AI-generated illustration' ) ) : null;
+	}
+	// The renderer accepts an HTTPS image or the private image endpoint; this is the local endpoint.
+	$cd_hero = static function () {
+		$file = get_attached_file( get_post_thumbnail_id( (int) ( $_GET['post'] ?? 0 ) ) );
+		if ( ! $file ) { status_header( 404 ); exit; }
+		header( 'Content-Type: image/jpeg' );
+		readfile( $file );
+		exit;
+	};
+	add_action( 'wp_ajax_nopriv_cd_local_hero', $cd_hero );
+	add_action( 'wp_ajax_cd_local_hero', $cd_hero );
+}

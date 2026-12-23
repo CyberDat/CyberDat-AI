@@ -8,6 +8,7 @@
 --source (default: this checkout) holds the new files. A live file that is neither the known original nor the new version
 stops everything: somebody changed it after 2026-11-24, and it has to be merged by hand first. functions.php is the one
 exception. The redesign needs a single line there, so a changed functions.php keeps its content and gets that line.
+The article template of the content plugin (manifest "module") is only looked at: it must be there, it is never written.
 """
 import argparse
 import hashlib
@@ -73,8 +74,20 @@ def write(path, data, like):
         raise
 
 
+def module_state(theme):
+    """{path: same | DIFFERS | MISSING} for the C2 article files, which this package reads and never writes."""
+    out = {}
+    for item in MANIFEST['module']['files']:
+        p = theme / item['path']
+        out[item['path']] = 'MISSING' if not p.is_file() else 'same' if digest(lf(p.read_bytes())) == item['sha256'] else 'DIFFERS'
+    return out
+
+
 def check(theme):
     got = states(theme)
+    module = module_state(theme)
+    for path, state in module.items():
+        print('article module, not touched: %-8s%s' % (state, path))
     for path, state in got.items():
         if state != 'original' and state != 'missing':
             print('%-10s %s' % (state, path))
@@ -82,7 +95,9 @@ def check(theme):
     print('%d files: %s' % (len(got), ', '.join('%d %s' % (list(got.values()).count(s), s) for s in sorted(set(got.values())))))
     if changed:
         print('STOP: merge these files by hand first; nothing was changed.')
-    return got, not changed
+    if 'MISSING' in module.values():
+        print('STOP: install the article module of the content plugin first; ordinary posts use its stylesheet.')
+    return got, not changed and 'MISSING' not in module.values()
 
 
 def apply(theme, source, backup):

@@ -1,6 +1,6 @@
 <?php
 /**
- * Story card. $args: story (WP_Post), heading (2|3), excerpt (words, 0 = none), layout:
+ * Story card. $args: story (WP_Post), heading (2|3), excerpt (words, 0 = none), eager (cover above the fold), layout:
  * '' small, 'feature' large (the first of a grid), 'wide' cover beside the text.
  */
 defined( 'ABSPATH' ) || exit;
@@ -12,7 +12,7 @@ $category = cyberdat_editorial_category( $story->ID );
 $classes  = 'cd-card' . ( $layout ? ' cd-card--' . $layout : '' ) . ( has_post_thumbnail( $story ) ? '' : ' cd-card--no-cover' );
 ?>
 <article class="<?php echo esc_attr( $classes ); ?>" data-post-id="<?php echo esc_attr( $story->ID ); ?>">
-	<?php cyberdat_cover( $story, $layout ? array( 'sizes' => '(min-width: 60rem) 600px, 92vw', 'size' => 'large' ) : array() ); ?>
+	<?php cyberdat_cover( $story, array( 'eager' => ! empty( $args['eager'] ) ) + ( $layout ? array( 'sizes' => '(min-width: 60rem) 600px, 92vw', 'size' => 'large' ) : array() ) ); ?>
 	<div class="cd-card__body">
 		<p class="cd-badges"><?php cyberdat_badge( cyberdat_editorial_format( $story->ID ) ); if ( cyberdat_story_kev( $story ) ) { cyberdat_badge( __( 'In CISA KEV', 'cyberdat' ), 'alert' ); } ?></p>
 		<<?php echo esc_html( $tag ); ?> class="cd-card__title"><a href="<?php echo esc_url( get_permalink( $story ) ); ?>"><?php echo esc_html( get_the_title( $story ) ); ?></a></<?php echo esc_html( $tag ); ?>>

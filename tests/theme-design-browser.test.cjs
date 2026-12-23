@@ -24,7 +24,9 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
     return page;
   };
   const story = await (await open('/news/')).locator('.cd-card__title a').first().getAttribute('href').then(h => h.replace(BASE, ''));
-  const pages = ['/', '/tools/', story, '/news/', '/?s=test', '/no-such-page/', '/tools/log-anonymizer/', '/threat-intelligence/'];
+  const pages = ['/', '/tools/', story, '/news/', '/?s=test', '/no-such-page/', '/tools/log-anonymizer/', '/threat-intelligence/', '/topics/', '/topics/ai-security/', '/news/page/2/'];
+  const c2 = (await (await open('/')).request.get(BASE + '/c2-story/')).status() === 200; // needs preview/local/fetch-c2.sh
+  if (c2) pages.splice(3, 0, '/c2-story/', '/c2-group/');
 
   if (STATE !== 'empty') {
     // The query never leaves the browser.
@@ -119,6 +121,41 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
   for (const href of await page.locator('.tools-card-link').evaluateAll(a => a.map(x => x.href))) { const r = await page.request.get(href); assert.equal(r.status(), 200, href); }
   check(true, 'every tool page answers 200');
 
+  // Articles: an ordinary post has the frame of the approved C2 article; a C2 article comes from the plugin's renderer.
+  const frame = p => p.evaluate(() => { const r = q => { const b = document.querySelector(q)?.getBoundingClientRect(); return b && [b.left, b.width].map(Math.round).join(); }; const h = getComputedStyle(document.querySelector('h1')), t = getComputedStyle(document.querySelector('.cdca-article-main p, .cdca-story-paragraph')); return { article: r('.cdca-article'), hero: r('.cdca-article-hero'), image: r('.cdca-article-hero img'), main: r('.cdca-article-main'), side: r('.cdca-article-sidebar'), h1: [h.fontSize, h.lineHeight, h.fontWeight, h.letterSpacing].join(), text: [t.fontSize, t.lineHeight, t.color].join(), page: getComputedStyle(document.body).backgroundColor }; });
+  page = await open(story);
+  check(await page.locator('.cd-contents a').count() > 1 && await page.locator('.cd-contents a').evaluateAll(a => a.every(x => document.getElementById(decodeURIComponent(x.hash.slice(1)))?.tagName === 'H2')), 'the contents lead to the headings of the article');
+  check(await page.locator('.cdca-article-sidebar .cd-list li').count() === 5 && await page.locator('.cdca-article-facts').count() === 0, 'latest stories instead of facts');
+  if (c2) {
+    for (const width of [390, 768, 1024, 1280, 1920]) {
+      const viewport = { width, height: 900 }, a = await open(story, { viewport }), b = await open('/c2-story/', { viewport });
+      for (const p of [a, b]) await p.evaluate(() => document.fonts.ready);
+      assert.deepEqual(await frame(a), await frame(b), 'frame at ' + width);
+      await a.context().close(); await b.context().close();
+    }
+    check(true, 'ordinary post and C2 article: same cover, columns, fonts and text from 390 to 1920 px');
+    page = await open('/c2-story/');
+    const facts = (await page.locator('.cdca-article-facts dt').allTextContents()).join();
+    check(facts === 'CVE,CWE,CVSS,Fixed in,Product' && await page.locator('.cdca-article-hero.has-image img').evaluate(i => i.complete && i.naturalWidth > 0), 'C2 article with cover and facts: ' + facts);
+    page = await open('/c2-group/');
+    check(await page.evaluate(() => document.body.classList.contains('c2-article-v3')) && (await page.locator('.cdca-article-facts dd').first().textContent()).split(' · ').length === 2, 'a group story (document/6) has the same page and names both CVEs');
+  }
+
+  // Sections: five stories as in The Briefing, then the stream; later pages only the stream; every row is full.
+  const section = p => p.evaluate(() => { const full = g => { const gap = parseFloat(getComputedStyle(g).columnGap) || 0, G = g.getBoundingClientRect(); return Math.abs([...g.children].reduce((n, x) => { const r = x.getBoundingClientRect(); return n + (r.width + gap) * (r.height + gap); }, 0) / ((G.width + gap) * (G.height + gap)) - 1) < .01; }; return { lead: document.querySelectorAll('.cd-bento > *').length, feed: document.querySelectorAll('.cd-feed > *').length, full: [...document.querySelectorAll('.cd-bento, .cd-feed')].every(full) }; });
+  for (const width of [390, 768, 1280]) {
+    const viewport = { width, height: 900 };
+    assert.deepEqual(await section(await open('/news/', { viewport })), { lead: 5, feed: 5, full: true }, 'news at ' + width);
+    const second = await section(await open('/news/page/2/', { viewport }));
+    assert.ok(second.lead === 0 && second.feed > 0 && second.full, 'second page at ' + width);
+    assert.deepEqual(await section(await open('/topics/', { viewport })), { lead: 5, feed: 9, full: true }, 'topics at ' + width);
+  }
+  page = await open('/news/');
+  const ids = p => p.locator('[data-post-id]').evaluateAll(a => a.map(x => x.dataset.postId));
+  const both = [...await ids(page), ...await ids(await open('/news/page/2/'))];
+  check(new Set(both).size === both.length && (await page.locator('h1').textContent()).trim() === 'News', 'sections: lead and stream, second page only the stream, no story twice');
+  check(!(await page.locator('.cd-card__excerpt').allTextContents()).some(t => /not reviewed|CISA KEVCyber/.test(t)), 'teasers show the text of a story, not its labels');
+
   // Font, current section, legal links.
   page = await open('/');
   await page.evaluate(() => document.fonts.ready);
@@ -166,14 +203,14 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
   }
   check(true, 'no horizontal scrolling and a one-line header from 320 to 1920 px on ' + pages.length + ' pages');
   if (process.env.AXE) {
-    for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) for (const url of pages.slice(0, 6)) {
-      const p = await open(url, { viewport, reducedMotion: 'reduce' });
+    for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) for (const url of pages) {
+      const p = await open(url, { viewport, reducedMotion: 'reduce', bypassCSP: true });
       await p.addScriptTag({ content: fs.readFileSync(process.env.AXE, 'utf8') });
       const found = await p.evaluate(() => axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }).then(r => r.violations.map(v => v.id + ': ' + v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', '))));
       assert.deepEqual(found, [], url + ' at ' + viewport.width);
       await p.context().close();
     }
-    check(true, 'axe WCAG 2.2 AA without findings on six pages, desktop and mobile');
+    check(true, 'axe WCAG 2.2 AA without findings on ' + pages.length + ' pages, desktop and mobile');
   }
 
   // Slow phone: 4x slower CPU, 1.6 Mbit/s, 150 ms.
