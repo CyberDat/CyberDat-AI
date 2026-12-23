@@ -27,6 +27,7 @@ try{
  ok('base-snapshot-unchanged',$db->get_var("SELECT input_json FROM {$prefix}c2_snapshots WHERE job_id=201")===$beforeSnapshots);
  ok('derived-hash-bound',CDCA_C2_JSON::hash($job->input)===$job->input_sha256);
  $replayVariant=$s->db->get_var("SELECT input_json FROM {$prefix}c2_variants WHERE job_id=201");ok('variant-stored-immutable',is_string($replayVariant)&&$replayVariant===CDCA_C2_JSON::canonical($job->input));
+ $probe=rejectInput($job,'9097d5d');$submit=(object)['schema'=>'cyberdat-content-validate-request/2.5','protocol'=>'2.5','request_id'=>$uuid(),'submission_id'=>$uuid(),'identity'=>$probe->identity,'result'=>unserialize(serialize($f->result))];$submit->result->input_sha256=$job->input_sha256;$checked=requestStory('validate',$submit);ok('enriched-full-document-validate',$checked['status']===200);
  $fail=rejectInput($job,'9097d5d');
  $vectors=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/v2.5/examples.worker-input.json'));
  foreach($vectors->cases as $v){$body=unserialize(serialize($fail));foreach($v->patch as $k=>$val){if($val===null){unset($body->failure->$k);}else{$body->failure->$k=$val;}}$valid=true;try{$schema->validate('fail.schema.json#/$defs/request',$body);}catch(CDCA_C2_Error $e){$valid=false;}ok('schema-'.$v->id,$valid===$v->valid);}

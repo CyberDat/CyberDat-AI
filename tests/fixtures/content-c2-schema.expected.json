@@ -282,6 +282,16 @@
           "Comment": ""
         },
         {
+          "Field": "input_profile",
+          "Type": "varchar(32)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": "",
+          "Extra": "",
+          "Comment": ""
+        },
+        {
           "Field": "started",
           "Type": "bigint(20)",
           "Collation": null,
@@ -659,6 +669,112 @@
           "Collation": "A",
           "Sub_part": null,
           "Null": "YES",
+          "Index_type": "BTREE"
+        }
+      ]
+    },
+    "variants": {
+      "columns": [
+        {
+          "Field": "job_id",
+          "Type": "bigint(20) unsigned",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "PRI",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "snapshot_revision",
+          "Type": "int(11)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "PRI",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "profile",
+          "Type": "varchar(32)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "PRI",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "base_hash",
+          "Type": "char(64)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "input_hash",
+          "Type": "char(64)",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "input_json",
+          "Type": "longtext",
+          "Collation": "utf8mb4_unicode_520_ci",
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        },
+        {
+          "Field": "created",
+          "Type": "bigint(20)",
+          "Collation": null,
+          "Null": "NO",
+          "Key": "",
+          "Default": null,
+          "Extra": "",
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Non_unique": "0",
+          "Key_name": "PRIMARY",
+          "Seq_in_index": "1",
+          "Column_name": "job_id",
+          "Collation": "A",
+          "Sub_part": null,
+          "Null": "",
+          "Index_type": "BTREE"
+        },
+        {
+          "Non_unique": "0",
+          "Key_name": "PRIMARY",
+          "Seq_in_index": "2",
+          "Column_name": "snapshot_revision",
+          "Collation": "A",
+          "Sub_part": null,
+          "Null": "",
+          "Index_type": "BTREE"
+        },
+        {
+          "Non_unique": "0",
+          "Key_name": "PRIMARY",
+          "Seq_in_index": "3",
+          "Column_name": "profile",
+          "Collation": "A",
+          "Sub_part": null,
+          "Null": "",
           "Index_type": "BTREE"
         }
       ]

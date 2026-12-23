@@ -88,7 +88,7 @@ try {
     $created = [];
     // Missing-table DESCRIBE errors are expected on a clean dbDelta invocation.
     foreach ($schemas as $ddl) { $created = array_merge($created, dbDelta($ddl)); }
-    checkMigration('clean-install-seven-tables', count($created) === 7);
+    checkMigration('clean-install-eight-tables', count($created) === 8);
     checkMigration('field-by-field-and-index-schema-equals-baseline', migrationSchema() === $expected['tables']);
     foreach ($expected['tables'] as $t => $definition) {
         $row = [];
