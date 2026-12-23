@@ -27,8 +27,10 @@ What the model writes, what code builds:
 Calls: plan -> draft -> verify on one model (fallback restart on the backup as in protocol 2.3), then at most two
 `repair` calls (role=repair) while the contract check still finds problems. Every call is in the provenance.
 If a field still fails after the repairs, code may only drop that field's failing sentences (explainer sentences that
-fail the explainer test, fact sentences without a close source sentence); nothing is rewritten or added, and every drop
-is listed in diagnostics.local_trims.
+fail the explainer test, fact sentences without a close source sentence), and every drop is listed in
+diagnostics.local_trims. Two findings are repaired locally at every assembly (owner 23.12, section 6): VERSION_OMITTED
+(the version limit in words from the versioned source sentence) and SOURCE_COPIED (word order and small words only);
+a repair is kept only when every check then passes for its field, and each is listed in diagnostics.local_fixes.
 The document is accepted only when the contract's own full-document check (story_reference.validate_document) and
 the provenance check pass.
 """
@@ -58,6 +60,7 @@ LENGTH_BOUNDS = (450, 900)             # story-policy word_count (release .4)
 TARGET_WORDS = 600                     # story-policy target_words 450-750: the middle
 MECHANISM_WORDS = 70                   # the mechanism explainer: short, only what the sources say
 MECHANISM_MAX = 150                    # ... longer when the sources hold few facts (StoryPlan.mechanism_words)
+RETELL_SHARE = 0.6                     # a retold fact paragraph has about this share of its source's words (sizing)
 FACT_FULL = 250                        # fact words of a well documented story (below it the mechanism grows)
 # few facts (two mechanism explainers): the story aims at LOW_FACT_TARGET words after verify and repair, so the draft
 # asks for LOW_FACT_DRAFT (verify/repair drop unsupported sentences: pilot 5 Xen lost 30-120 words there)
@@ -406,11 +409,12 @@ class StoryPlan:
             if sid not in self.numbers:
                 self.numbers[sid] = len(self.numbers) + 1
 
-    def fact_capacity(self):
-        """Words the fact paragraphs can carry: about their source text, at most 60 each (a paragraph code writes:
-        its own words)."""
+    def fact_capacity(self, share=1.0):
+        """Words the fact paragraphs can carry: about their source text (share of it), at most 60 each (a paragraph
+        code writes: its own words)."""
         return sum(len(re.findall(r'[^\W\d_]+', PLACEHOLDER.sub(' ', self.units[k]['fixed']))) if self.units[k].get('fixed') else
-                   min(60, len(re.findall(r'[^\W\d_]+', ' '.join(self.units[k]['focus'] or []) or self.units[k]['text'])))
+                   min(60, int(share * len(re.findall(r'[^\W\d_]+', ' '.join(self.units[k]['focus'] or [])
+                                                     or self.units[k]['text']))))
                    for k in self.order)
 
     def mechanism_words(self):
@@ -440,7 +444,9 @@ class StoryPlan:
         if self.few_facts():
             mech = self.explainer_ask('/how_attack_works/0/text') + self.explainer_ask('/how_attack_works/2/text')
             return int(max(0, LOW_FACT_DRAFT - 12 - 100 - mech - self.fact_capacity()) * 1.25 / max(1, n))
-        return int(max(0, TARGET_WORDS - 12 - 100 - self.mechanism_words() - self.fact_capacity()) * 1.25 / max(1, n))
+        # owner 23.12 (#237): the retold paragraphs have about RETELL_SHARE of their sources' words; sized on all of
+        # them, the background explainers stayed at their minimum and the story fell under 450 words after the trims
+        return int(max(0, TARGET_WORDS - 12 - 100 - self.mechanism_words() - self.fact_capacity(RETELL_SHARE)) * 1.25 / max(1, n))
 
     def explainer_ask(self, field):
         """Words the draft asks for in one explainer field."""
@@ -1311,8 +1317,13 @@ def release_names(plan, field, text):
     if not text or plan is None or not field.startswith('/what_to_do/'):
         return text
     names = '|'.join(re.escape(n) for n in sorted({plan.display, plan.product}, key=len, reverse=True))
-    pat = re.compile(r'(?:\b(?:the\s+)?(?:%s)\s+)?\b(HF|SP)[0-9]+[a-z]?\b' % names)
-    return pat.sub(lambda m: RELEASE_WORDS[m[1]], text)
+    # "The MiCollab HF1 hotfix" -> "The hotfix" (23.12: it read "the the hotfix hotfix")
+    pat = re.compile(r'(?:\b([Tt]he)\s+)?(?:\b(?:%s)\s+)?\b(HF|SP)[0-9]+[a-z]?\b(?:\s+(?:hotfix|service pack))?' % names)
+    def word(m):
+        start = (m[1] or '').startswith('T') or not re.search(r'\S', m.string[:m.start()]) or \
+            bool(re.search(r'[.!?]\s+$', m.string[:m.start()]))
+        return ('T' if start else 't') + RELEASE_WORDS[m[2]][1:]
+    return pat.sub(word, text)
 
 
 def name_typography(plan, field, text):
@@ -3010,7 +3021,7 @@ def split_sentences(text):
     return [x for x in re.split(r'(?<=[.!?])\s+', text.strip()) if x]
 
 
-def trim(plan, doc, field, kind, text, code=None):
+def _trim(plan, doc, field, kind, text, code=None):
     """Last local step after the repair calls: drop the model's own sentences that fail the contract check of this
     field (nothing is rewritten or added). Explainer: sentences that fail the explainer test; fact paragraph: sentences
     without a close source sentence, or sentences whose versions were only deleted (VERSION_OMITTED). Returns the
@@ -3064,7 +3075,333 @@ def trim(plan, doc, field, kind, text, code=None):
     return new if 1 <= len(keep) < len(sents) and cited(new) else None
 
 
-ATOM_CODES = ('UNSUPPORTED_FACT_FORMAT', 'UNKNOWN_NAME', 'NUMERIC_IN_PROSE', 'VERSION_IN_PROSE', 'FACT_NOT_IN_EVIDENCE')
+def trim(plan, doc, field, kind, text, code=None):
+    """_trim, and the type of a group paragraph is never cut (owner 23.12: the #236 insecure-default paragraph read
+    "A successful exploit could let the attacker execute code ..." once the sentence naming its type was dropped): when
+    the shorter text no longer names its unit's type, the type sentence built from the unit's source (type_leads) goes
+    in front; None (the finding stays) when no such sentence passes."""
+    new = _trim(plan, doc, field, kind, text, code)
+    if not new or kind != 'fact':
+        return new
+    info = unit_type(plan, field)
+    if info is None or not names_type(text, info[1]) or names_type(new, info[1]):
+        return new
+    for lead in type_leads(plan, doc, field):
+        return '%s %s' % (lead, new)
+    return None
+
+
+# 6. Local repairs (owner 23.12; offline on 0d147e6 #236 passed 2/3, #237 3/5). Most refused drafts failed on
+# VERSION_OMITTED (a headline or a fact sentence lost its version limit) or SOURCE_COPIED (nine words in a row from the
+# source, often shown only after the local trim dropped another sentence of the same paragraph). The contract allows two
+# repair calls and no model call after them (provenance REPAIR_LIMIT), so a unit cannot be asked a third time. The
+# worker repairs these two findings itself, from the evidence and the model's own sentence:
+#   - the version limit in words from the unit's versioned source sentence: "Older builds of <product> ...",
+#     "... in older builds of <product>", "In older builds, ..." (the noun the source uses: builds / versions / releases);
+#   - a copied run broken by word order and small words only: "the privileges of the web service" -> "the web
+#     service's privileges", "A, B, and C" -> "C, B, and A", "could allow an attacker to" -> "could let an attacker".
+# A candidate is kept only when the field loses this finding and no other finding appears (a code the check reports
+# after it in the same field may surface): every contract and worker check runs on the result, none is relaxed.
+LOCAL_FIXABLE = ('VERSION_OMITTED', 'SOURCE_COPIED', 'CITATION_UNSUPPORTED')
+SG_PL = {'has': 'have', 'is': 'are', 'was': 'were', 'allows': 'allow', 'lets': 'let', 'contains': 'contain',
+         'includes': 'include', 'exposes': 'expose', 'enables': 'enable', 'gives': 'give', 'suffers': 'suffer',
+         'could': 'could', 'can': 'can', 'may': 'may', 'might': 'might'}
+
+
+def _names_re(plan):
+    names = {plan.display, plan.product} | set(plan.c.policy.get('product_aliases', {}).get(plan.product, []))
+    return '|'.join(re.escape(n) for n in sorted((n for n in names if n), key=len, reverse=True))
+
+
+def scope_noun(plan, field):
+    """The noun of the unit's versioned source sentence ("ESG builds before 9.4.0.033" -> builds), else versions."""
+    slot = {f: u for f, _k, u in plan.slots()}.get(field)
+    text = plan.units[slot]['text'] if slot in plan.units else (plan.hook_sentence or '')
+    for s in re.split(r'(?<=[.!?])\s+|\n+', text or ''):
+        if VERSION_TOKEN.search(s):
+            m = re.search(r'\b(builds|versions|releases)\b', s, re.I)
+            if m:
+                return m[1].lower()
+    return 'versions'
+
+
+def _starts_with_name(plan, sent):
+    if re.match(r'(?:%s)(?!\w)' % _names_re(plan), sent):
+        return True
+    names = [n for n in list(plan.entities) + list(plan.terms) if n and n[:1].isupper()]
+    if any(sent.startswith(n) for n in names):
+        return True
+    w = re.match(r'[\w-]+', sent)
+    return bool(w and re.fullmatch(r'[A-Z0-9-]{2,}|[A-Z][a-z]*[A-Z][\w-]*', w[0]))
+
+
+def scope_candidates(plan, field, sent):
+    """The sentence with its version limit in words, most natural first."""
+    noun = scope_noun(plan, field)
+    names = _names_re(plan)
+    body = sent.strip()
+    out = []
+    m = re.match(r'^(?:The\s+)?(%s)\s+(%s)\b' % (names, '|'.join(SG_PL)), body)
+    if m:
+        out.append('Older %s of %s %s%s' % (noun, m[1], SG_PL[m[2]], body[m.end():]))
+    m = re.search(r'\b(in|of|on|affecting|affects)\s+(?:the\s+)?(%s)(?=\s*[,.;]|\s*\(\{\{|\s+(?:and|could|can|may|that|'
+                  r'which|allows?|lets?)\b)' % names, body)
+    if m:
+        out.append(body[:m.start()] + '%s older %s of %s' % (m[1], noun, m[2]) + body[m.end():])
+    first = body if _starts_with_name(plan, body) else body[:1].lower() + body[1:]
+    lead = 'In older %s, %s' % (noun, first)
+    m = re.match(r'(?s)^(.*?)(\s*\(\{\{[a-z_]+\}\}\))?([.!?])$', body)
+    tail = '%s in older %s%s%s' % (m[1], noun, m[2] or '', m[3]) if m and m[1] else None
+    # "This happens ..." / "It allows ..." read better with the limit at the end
+    out += [x for x in ((tail, lead) if re.match(r'(?:This|It|These|They|That)\b', body) else (lead, tail)) if x]
+    return [x for x in dict.fromkeys(x[:1].upper() + x[1:] for x in out) if x != body]
+
+
+SMALL_WORD = r'(?!(?:in|on|of|with|to|for|by|via|and|or|that|which|from|at|as|is|are|was|could|can|may)\b)'
+
+
+def _possessive(m):
+    owner = m[2]
+    return "the %s%s %s" % (owner, "'" if owner.endswith('s') else "'s", m[1])
+
+
+# word order and small words only (the nouns and verbs of the source stay, so the citation still holds)
+COPY_SWAPS = (
+    (re.compile(r'\b([a-z][a-z-]+), ([a-z][a-z-]+),? and ([a-z][a-z-]+)\b'), lambda m: '%s, %s, and %s' % (m[3], m[2], m[1])),
+    (re.compile(r'\bthe ((?:[a-z-]+ )?[a-z-]+) of the ((?:%s[a-z-]+ )?%s[a-z-]+)(?=[.,;:)]|\s+(?!and\b|or\b)|$)'
+                % ((SMALL_WORD,) * 2)), _possessive),
+    (re.compile(r'^A successful exploit(?: of (?:this|the) (?:vulnerability|flaw))? could (?:allow|let) (?:an?|the) '
+                r'attacker(?: to)?\b'), lambda m: 'If the exploit succeeds, the attacker could'),
+    (re.compile(r'\b(could|may|can|might) allow (an?|the) ((?:[\w-]+ ){0,3}?)(attackers?|adversar(?:y|ies)|users?) to\b'),
+     lambda m: '%s let %s %s%s' % (m[1], m[2], m[3], m[4])),
+    (re.compile(r'\ballows (an?|the) ((?:[\w-]+ ){0,3}?)(attackers?|adversar(?:y|ies)|users?) to\b'),
+     lambda m: 'lets %s %s%s' % (m[1], m[2], m[3])),
+    (re.compile(r'^([A-Z][a-z]+) requires ((?:the |an? )?[\w -]+?) to be\b'),
+     lambda m: 'For %s, %s must be' % (m[1].lower(), m[2])),
+    (re.compile(r'\b([a-z]+ed) and ([a-z]+ed)\b'), lambda m: '%s and %s' % (m[2], m[1])),
+    # a list of parallel phrases with the serial comma right after a modal verb, "attacker(s) to" or "allowing /
+    # including / such as": "the attacker to access A, modify B, and disrupt C" -> "... to disrupt C, modify B, and
+    # access A" (only there are the item boundaries certain)
+    (re.compile(r'\b(could|can|may|might|(?:attackers?|adversar(?:y|ies)|users?) to|allowing|including|such as) '
+                r'([\w-]+(?: [\w-]+){0,4}), ([\w-]+(?: [\w-]+){0,6}), and ([\w-]+(?: [\w-]+){0,4})(?=[,.;]|$)'),
+     lambda m: '%s %s, %s, and %s' % (m[1], m[4], m[3], m[2])),
+    (re.compile(r'\bvulnerabilit(y|ies)\b'), lambda m: 'flaw' if m[1] == 'y' else 'flaws'),
+    (re.compile(r'\bwith (?:potential )?impacts? (?:to|on) the\b'), lambda m: 'affecting the'),
+    (re.compile(r'\bvia\b'), lambda m: 'through'),
+    (re.compile(r'\bpotentially allowing\b'), lambda m: 'which could allow'),
+    (re.compile(r'\bdue to\b'), lambda m: 'because of'),
+    (re.compile(r'\bwithin\b'), lambda m: 'in'),
+    (re.compile(r'\bexecute\b'), lambda m: 'run'),
+    (re.compile(r'\binsufficient\b'), lambda m: 'poor'),
+)
+
+
+# a retelling that moved too far from its source (CITATION_UNSUPPORTED): the model's synonym back to the word of the
+# source, only when the unit's source text has that word ("run" -> "execute", "rights" -> "privileges")
+SOURCE_SWAPS = (
+    (r'\brun\b', 'execute'), (r'\bruns\b', 'executes'), (r'\brunning\b', 'executing'),
+    (r'\brights\b', 'privileges'), (r'\bchange\b', 'modify'), (r'\bchanges\b', 'modifies'),
+    (r'\bflaw\b', 'vulnerability'), (r'\bflaws\b', 'vulnerabilities'), (r'\bget\b', 'gain'), (r'\bgets\b', 'gains'),
+    (r'(?<![\w-])system commands\b', 'operating-system commands'), (r'(?<![\w-])system commands\b', 'operating system commands'),
+    (r'\bOS commands\b', 'operating system commands'), (r'\bimpacting\b', 'with impacts to'),
+    (r'\b(could|may|can|might) let (an?|the) ((?:[\w-]+ ){0,3}?)(attackers?) (?!to\b)', r'\1 allow \2 \3\4 to '),
+)
+
+
+def source_candidates(plan, field, sent):
+    """Variants of a sentence with the model's synonyms put back to the source's words (up to three swaps)."""
+    slot = {f: u for f, _k, u in plan.slots()}.get(field)
+    src = (plan.units[slot]['text'] if slot in plan.units else '').lower()
+    swaps = []
+    for rx, rep in SOURCE_SWAPS:
+        words = re.findall(r'[a-z][a-z-]+', re.sub(r'\\\d', ' ', rep.lower()))
+        if all(w in ('to', 'with', 'allow') or w in src for w in words):
+            swaps.append((re.compile(rx), rep))
+    seen, frontier, out = {sent}, [sent], []
+    for _depth in range(3):
+        nxt = []
+        for x in frontier:
+            for rx, rep in swaps:
+                t = rx.sub(rep, x)
+                if t not in seen:
+                    seen.add(t)
+                    nxt.append(t)
+        out += nxt
+        frontier = nxt
+    return out[:120]
+
+
+def uncited_sentences(plan, doc, field, text):
+    return [x for x in split_sentences(MARKER.sub('', text)) if not _cited(plan, doc, field, x)]
+
+
+def copy_candidates(sent, limit=160):
+    """Variants of a copied sentence, fewest changes first (up to three swaps)."""
+    seen, frontier, out = {sent}, [sent], []
+    for _depth in range(3):
+        nxt = []
+        for s in frontier:
+            for rx, fn in COPY_SWAPS:
+                t = rx.sub(fn, s, count=1)
+                if t not in seen:
+                    seen.add(t)
+                    nxt.append(t)
+        out += nxt
+        frontier = nxt
+        if len(out) >= limit:
+            break
+    return [x[:1].upper() + x[1:] for x in out[:limit]]
+
+
+def _cited(plan, doc, field, text):
+    for a in [a for a in doc['attributions'] if a['field'] == field]:
+        src = plan.by_id[a['source_id']]
+        fr = [f['text'] for f in src['fragments'] if f['id'] in a['fragment_ids']]
+        if plan.c.citation(text, fr, a['claim'], src['role'], plan.facts.get('cvss')) != 'PASS':
+            return False
+    return True
+
+
+def local_candidates(plan, doc, field, code, text):
+    """Whole-field texts for a VERSION_OMITTED / SOURCE_COPIED finding, each already passing that rule and the field's
+    contract citation; the caller checks the whole document."""
+    if field == '/hook' and code == 'VERSION_OMITTED':
+        # a long headline first loses its qualifiers ("unauthenticated remote attackers" -> "attackers") so that
+        # "Older builds of <product>" fits
+        short = re.sub(r'\s+', ' ', re.sub(r'\b(?:unauthenticated|authenticated|remote|local|arbitrary)\s+', '', text, flags=re.I))
+        for t in dict.fromkeys([text, short, short.replace('operating-system ', '').replace('operating system ', '')]):
+            x = scoped_hook(plan, t)
+            if x:
+                return [x]
+        return []
+    if field == '/cover_line' and code == 'VERSION_OMITTED':
+        cands = []
+        hook = MARKER.sub('', doc.get('hook') or '').strip()
+        m = re.match(r'^((?:Older|Unpatched|Earlier) (?:%s)) of (?:%s) (.+)$' % (SCOPE_NOUNS, _names_re(plan)), hook)
+        if m:
+            cands.append('%s %s' % (m[1], m[2]))
+        x = scoped_line(plan)
+        if x:
+            cands.append(x)
+        return [c for c in dict.fromkeys(cands) if _line_fits(plan, c) and not version_omitted(plan, field, c)]
+    if code == 'VERSION_OMITTED':
+        if not field.startswith(('/what_happened/', '/how_attack_works/')):
+            return []                               # what_to_do keeps the model's step (or its table placeholder)
+        bad = version_omitted(plan, field, text)
+        make = lambda s: scope_candidates(plan, field, s)          # noqa: E731
+        still = lambda t, s: s in version_omitted(plan, field, t)  # noqa: E731
+    elif code == 'CITATION_UNSUPPORTED':
+        if field in HEADLINE_FIELDS or field.startswith('/unknowns/'):
+            return []
+        bad = uncited_sentences(plan, doc, field, text)
+
+        def make(sent):                             # the source's word back, then its version limit in words
+            out = []
+            for x in source_candidates(plan, field, sent):
+                out += ([x] if not version_omitted(plan, field, x) else
+                        scope_candidates(plan, field, x) if field.startswith(('/what_happened/', '/how_attack_works/')) else [])
+            return out[:160]
+        still = lambda t, s: bool(copied_sentences(plan, field, s) or version_omitted(plan, field, s))  # noqa: E731
+    else:
+        bad = copied_sentences(plan, field, text)
+        make = copy_candidates
+        still = lambda t, s: s in copied_sentences(plan, field, t)  # noqa: E731
+    if not bad:
+        return []
+    alts = [text]                   # up to three whole texts; a sentence no candidate repairs stays (the trim drops it)
+    for sent in bad:
+        nxt = []
+        for base in alts:
+            for cand in make(sent):
+                t = base.replace(sent, cand, 1)
+                # the new sentence itself (another sentence of the paragraph may still fail: the trim drops it)
+                if t == base or still(t, cand) or not _cited(plan, doc, field, cand):
+                    continue
+                try:
+                    plan.c.atoms.text_check(_masked(cand, (), field, plan), scan_ledger(plan))
+                except plan.c.atoms.Rejected:
+                    continue
+                nxt.append(t)
+                if len(nxt) == 3:
+                    break
+            if len(nxt) == 3:
+                break
+        alts = nxt or alts
+    return [t for t in alts if t != text]
+
+
+def local_bad(plan, field, code, text, doc=None):
+    """How many sentences of a field still fail VERSION_OMITTED / SOURCE_COPIED."""
+    if field in HEADLINE_FIELDS:
+        return 1 if code == 'VERSION_OMITTED' and version_omitted(plan, field, text) else 0
+    body = MARKER.sub('', text)
+    if code == 'CITATION_UNSUPPORTED':
+        return len(uncited_sentences(plan, doc, field, body)) if doc else 0
+    return len(version_omitted(plan, field, body) if code == 'VERSION_OMITTED' else copied_sentences(plan, field, body))
+
+
+# codes check() reports after VERSION_OMITTED / SOURCE_COPIED in the same field: they may surface once it is repaired
+LATER_CODES = {'VERSION_OMITTED': {'UNKNOWN_RESTATES_FACT', 'DANGLING_REFERENCE', 'STYLE_VAGUE_ACTION', 'SOURCE_COPIED',
+                                   'STYLE_FILLER', 'STYLE_GUIDE_TITLE', 'STYLE_HEADLINE'},
+               'SOURCE_COPIED': {'STYLE_FILLER', 'STYLE_GUIDE_TITLE'}}
+# after the citation the check reports the atoms, the headline product and then everything after VERSION_OMITTED
+LATER_CODES['CITATION_UNSUPPORTED'] = {'UNSUPPORTED_FACT_FORMAT', 'UNKNOWN_NAME', 'NUMERIC_IN_PROSE', 'VERSION_IN_PROSE',
+                                       'FACT_NOT_IN_EVIDENCE', 'STYLE_HOOK_PRODUCT', 'VERSION_OMITTED'} | \
+    LATER_CODES['VERSION_OMITTED']
+
+
+def unit_type(plan, field):
+    """(label, CWE ids) of a group fact paragraph whose unit tells CVEs of one known type, else None."""
+    key = {f: u for f, _k, u in plan.slots()}.get(field)
+    if not getattr(plan, 'group', False) or key not in plan.units:
+        return None
+    u = plan.units[key]
+    lb = plan.unit_label(u)
+    if lb is None:
+        return None
+    return lb, set().union(*(plan.cve_cwe[x] for x in u['cves']))
+
+
+def names_type(text, cwes):
+    return any(vulntypes.fits(ids, cwes) for _l, _p, ids in vulntypes.phrases(MARKER.sub('', text or '')))
+
+
+def type_leads(plan, doc, field):
+    """Sentences naming a group paragraph's type in the words of its source sentence ("Older versions of MiCollab
+    have an insecure default configuration vulnerability."), each passing the field citation, the atoms, VERSION_OMITTED
+    and SOURCE_COPIED."""
+    info = unit_type(plan, field)
+    if info is None:
+        return []
+    key = {f: u for f, _k, u in plan.slots()}[field]
+    noun = scope_noun(plan, field)
+    out = []
+    for s in re.split(r'(?<=[.!?])\s+|\n+', plan.units[key]['text']):
+        for _l, ph, ids in vulntypes.phrases(s):
+            if not vulntypes.fits(ids, info[1]):
+                continue
+            m = re.search(re.escape(ph) + r'((?:\s+[a-z-]+){0,2}?)\s+(vulnerabilit(?:y|ies)|flaws?|weakness(?:es)?|issues?)\b',
+                          s, re.I)
+            for np in (['%s%s %s' % (ph, m[1], m[2])] if m else [ph, '%s flaw' % ph]):
+                np = np if re.match(r'[A-Z]{2}', np) else np[:1].lower() + np[1:]
+                art = 'an' if np[:1].lower() in 'aeiou' or re.match(r'(?i)sql\b', np) else 'a'
+                for name in dict.fromkeys([plan.display, plan.product]):
+                    if VERSION_TOKEN.search(plan.units[key]['text']):   # "older" only where the source limits versions
+                        out.append('Older %s of %s have %s %s.' % (noun, name, art, np))
+                    out.append('%s has %s %s.' % (name, art, np))
+    good = []
+    for x in dict.fromkeys(out):
+        if version_omitted(plan, field, x) or copied_sentences(plan, field, x) or not _cited(plan, doc, field, x):
+            continue
+        try:
+            plan.c.atoms.text_check(_masked(x, (), field, plan), scan_ledger(plan))
+        except plan.c.atoms.Rejected:
+            continue
+        good.append(x)
+    return good
+
+
+ATOM_CODES =('UNSUPPORTED_FACT_FORMAT', 'UNKNOWN_NAME', 'NUMERIC_IN_PROSE', 'VERSION_IN_PROSE', 'FACT_NOT_IN_EVIDENCE')
 TRIMMABLE = {'explainer': {'EXPLAINER_FACT', 'FACT_NOT_IN_EVIDENCE', 'UNKNOWN_NAME', 'NUMERIC_IN_PROSE', 'VERSION_IN_PROSE',
                            'STYLE_HYPOTHETICAL', 'UNSUPPORTED_FACT_FORMAT', 'UNSUPPORTED_TECHNICAL_DETAIL', 'STYLE_FILLER',
                            'STYLE_PRODUCT_NAME', 'STYLE_REPEATED_EXPLANATION'} | set(INTEGRITY),
@@ -3326,6 +3663,7 @@ class StoryPipeline:
             doc, findings, warnings = self.assemble(plan, state)
             diagnostics['after_local_trim'] = findings
         diagnostics['local_trims'] = trims
+        diagnostics['local_fixes'] = state.get('local_fixes', [])
         # advisory findings were sent to repair but never block (owner review: the guide title as the source writes it)
         diagnostics['advisory'] = [x for x in findings if x[1] in ADVISORY]
         diagnostics['advisory'] += [x for x in findings if x[1].startswith('STORY_LENGTH_RISK:')]
@@ -3486,6 +3824,37 @@ class StoryPipeline:
         return bool(sc['text']) and scenario_code(plan, sc['attack_type'], sc['consequence_ids'], sc['text']) == 'PASS'
 
     def assemble(self, plan, state):
+        """_assemble, then the local repairs of VERSION_OMITTED / SOURCE_COPIED (section 6): a candidate text is kept
+        only when its field loses the finding and no finding appears elsewhere; each kept repair is listed in
+        state['local_fixes'] (diagnostics.local_fixes)."""
+        doc, findings, warnings = self._assemble(plan, state)
+        for _round in range(6):
+            todo = [(f, c) for f, c in findings if c in LOCAL_FIXABLE and f in state['texts']
+                    and f not in (state.get('fixed') or {})]
+            changed = False
+            for field, code in todo:
+                old = state['texts'][field]
+                before = set(findings)
+                was = local_bad(plan, field, code, old, doc)
+                for cand in local_candidates(plan, doc, field, code, MARKER.sub('', old).strip()):
+                    state['texts'][field] = cand
+                    d2, f2, w2 = self._assemble(plan, state)
+                    new = {x for x in set(f2) - before if x[0] != '/'}
+                    # the finding gone, or fewer failing sentences (the local trim drops the ones left)
+                    gone = (field, code) not in f2 or local_bad(plan, field, code, state['texts'][field], d2) < was
+                    if gone and all(f == field and c in LATER_CODES[code] for f, c in new):
+                        doc, findings, warnings = d2, f2, w2
+                        state.setdefault('local_fixes', []).append({'field': field, 'rule': code})
+                        changed = True
+                        break
+                    state['texts'][field] = old
+                if changed:
+                    break
+            if not changed:
+                break
+        return doc, findings, warnings
+
+    def _assemble(self, plan, state):
         kinds = {f: k for f, k, _u in plan.slots()}
         state['fixed'] = plan.fixed_texts()
         state['texts'].update(state['fixed'])

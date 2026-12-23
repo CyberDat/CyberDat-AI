@@ -570,6 +570,26 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
   `PARAGRAPH_REPEATED` (half or more of a paragraph's sentences repeat an earlier paragraph, word for word or with
   80 % word overlap; a wholly repeated fact paragraph is removed), `SECTION_NO_ANTECEDENT` (the first sentence of the
   hook or of a section starts with "this / it / they ..." or "the flaw / issue ..." before any flaw was named).
+* Local repairs (owner 23.12; every story, 2.4 and 2.5). The contract allows two repair calls and no model call after
+  them (`REPAIR_LIMIT`), so a unit cannot be asked a third time; the worker repairs the two most frequent findings
+  itself at every assembly, from the evidence and the model's own sentence:
+  `VERSION_OMITTED` - the hook gets the scoped headline (`scoped_hook`: "Older builds of <product> ..."), the cover line
+  the scoped headline without the product or `scoped_line`, a what_happened / how_attack_works sentence "Older builds of
+  <product> ...", "... in older builds" or "In older builds, ..." (the noun of the unit's versioned source sentence;
+  what_to_do is left to the model); `SOURCE_COPIED` - the copied run broken by word order and small words only ("the
+  privileges of the web service" -> "the web service's privileges", "A, B, and C" -> "C, B, and A", "could allow an
+  attacker to" -> "could let an attacker", "due to" -> "because of", "execute" -> "run", a serial-comma list after a
+  modal / "attacker to" / "allowing" reversed); `CITATION_UNSUPPORTED` in a fact paragraph (the other side of the
+  copy rule) - the model's synonym back to the source's word, only where the unit's source has it ("run" -> "execute",
+  "rights" -> "privileges", "could let X" -> "could allow X to"), then the version limit if the sentence needs one; a
+  long headline drops "unauthenticated / remote / arbitrary" before "Older builds of" is put in front. A candidate must pass the rule
+  and the field's contract citation and atoms, and is kept only when the field loses the finding (or has fewer failing
+  sentences, which the trim then drops) and no other finding appears. Listed in `diagnostics.local_fixes`. No rule is
+  relaxed. The trim never drops the last sentence that names a group paragraph's vulnerability type: the type sentence
+  in the words of the unit's source ("MiCollab has an SQL injection vulnerability."; "Older versions of ..." only when
+  that source limits versions) goes in front, or the finding stays. Length: the background explainers are sized on
+  0.6 of the fact paragraphs' source words (`RETELL_SHARE`; a retelling has about that share), so a story with few
+  facts (#237) asks for longer explainers; the few-facts mode and the mechanism size are unchanged.
 * Telegram draft message: `CVE (n): <every covered CVE>`.
 * Source registry: 2.5 checks source origins against `c2-source-domains/4` (`identity/source-domains.json`, the
   official vendor bulletin registries mitel, barracuda, acronis, ping); 2.4 keeps `c2-source-domains/2` (fix 9097d5d
