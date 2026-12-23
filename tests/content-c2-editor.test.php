@@ -30,7 +30,7 @@ function capture(callable $f): string {ob_start();try{$f();return ob_get_content
 function dom(string $html): DOMXPath {$d=new DOMDocument();libxml_use_internal_errors(true);$d->loadHTML('<?xml encoding="UTF-8">'.$html);libxml_clear_errors();return new DOMXPath($d);}
 $checks=[];
 function editorCheck(string $id,bool $pass): void {global $checks;$checks[$id]=$pass;if(!$pass){throw new RuntimeException('FAIL '.$id);}}
-$db=new C2_Test_DB();$db->prefix='c2editor_';$GLOBALS['wpdb']=$db;$store=new CDCA_Store();$tables=['jobs','versions','events','agents','c2_workers','c2_keys','c2_control','c2_jobs','c2_snapshots','c2_attempts','c2_receipts'];
+$db=new C2_Test_DB();$db->prefix='c2editor_';$GLOBALS['wpdb']=$db;$store=new CDCA_Store();$tables=['jobs','versions','events','agents','c2_workers','c2_keys','c2_control','c2_jobs','c2_snapshots','c2_attempts','c2_receipts','c2_variants'];
 function state(): string {global $db,$store;return serialize(array_map(fn($t)=>$db->get_results('SELECT * FROM '.$store->p.$t.' ORDER BY 1'),['jobs','versions','events','c2_snapshots']));}
 try{
  foreach($tables as $t){$db->query('DROP TABLE IF EXISTS '.$store->p.$t);}

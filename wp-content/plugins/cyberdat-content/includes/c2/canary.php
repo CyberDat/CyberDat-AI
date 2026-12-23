@@ -3,7 +3,7 @@ declare(strict_types=1);
 defined('ABSPATH') || exit;
 /** The production validator and queue paths, using a reserved synthetic table namespace only. */
 final class CDCA_C2_Canary {
-    public const TABLES=['jobs','versions','events','agents','c2_workers','c2_keys','c2_control','c2_jobs','c2_snapshots','c2_attempts','c2_receipts'];
+    public const TABLES=['jobs','versions','events','agents','c2_workers','c2_keys','c2_control','c2_jobs','c2_snapshots','c2_attempts','c2_receipts','c2_variants'];
     public static function run($db,CDCA_C2_Config $config,?int $now=null): array {
         CDCA_C2_Error::need(PHP_SAPI==='cli'&&((defined('WP_CLI')&&WP_CLI)||(defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST)),'WORKER_FORBIDDEN');
         if(!defined('CDCA_C2_ISOLATED_TEST')){require_once __DIR__.'/image-health.php';CDCA_C2_Image_Health::check();}

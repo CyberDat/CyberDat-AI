@@ -13,7 +13,7 @@ $uuid=static function()use(&$uuidCounter){return '00000000-0000-4000-8000-'.str_
 $cfg=new CDCA_C2_Config(['enabled'=>true,'origin'=>'https://staging.cyberdat.eu','basic_user'=>'c2-fixture-basic','lease_secret'=>str_repeat('0',64),'models'=>array_map(fn($m)=>(array)$m,$cycle->claim_response->job->input->generation->allowed_models)]);
 $schema=new CDCA_C2_Schema();$facts=new CDCA_C2_Facts($schema->caps());$current=true;
 $s=new CDCA_C2_Store($cfg,$schema,$facts,$db,$prefix,static function()use(&$now){return $now;},static function($job)use(&$current){return $current;},$uuid);$api=new CDCA_C2_API($s);
-$tables=['jobs','versions','events','agents','c2_workers','c2_keys','c2_control','c2_jobs','c2_snapshots','c2_attempts','c2_receipts'];
+$tables=['jobs','versions','events','agents','c2_workers','c2_keys','c2_control','c2_jobs','c2_snapshots','c2_attempts','c2_receipts','c2_variants'];
 foreach($tables as $t){$db->query('DROP TABLE IF EXISTS '.$prefix.$t);}
 foreach(array_merge(CDCA_Store::schemas($prefix,$db->get_charset_collate()),CDCA_C2_Store::c2Schemas($prefix,$db->get_charset_collate())) as $ddl){if($db->query($ddl)===false){throw new RuntimeException('Test schema setup failed.');}}
 $db->insert($prefix.'c2_control',['id'=>1,'mode'=>'running','revision'=>1,'updated'=>$now]);

@@ -11,7 +11,7 @@ foreach(['article-context','article-policy','article-input','context31','article
 require __DIR__.'/lib/content-c2-article-fixture.php';
 $db=new C2_Test_DB();$prefix='c2article31freeze_';$now=strtotime('2026-12-07T17:00:00Z');$cycle=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/v2.3/example.brief-cycle.json'),true);
 $config=new CDCA_C2_Config(['enabled'=>true,'origin'=>'https://staging.cyberdat.eu','basic_user'=>'fixture','lease_secret'=>str_repeat('0',64),'models'=>$cycle['claim_response']['job']['input']['generation']['allowed_models']]);$schema=CDCA_C2_Schema::article31();$facts=new CDCA_C2_Facts($schema->caps());$runtime=new CDCA_C2_Store($config,$schema,$facts,$db,$prefix,fn()=>$now,fn($j)=>true);
-foreach(['jobs','versions','events','agents','c2_workers','c2_keys','c2_control','c2_jobs','c2_snapshots','c2_attempts','c2_receipts'] as $name){$db->query('DROP TABLE IF EXISTS '.$prefix.$name);}
+foreach(['jobs','versions','events','agents','c2_workers','c2_keys','c2_control','c2_jobs','c2_snapshots','c2_attempts','c2_receipts','c2_variants'] as $name){$db->query('DROP TABLE IF EXISTS '.$prefix.$name);}
 foreach(array_merge(CDCA_Store::schemas($prefix,$db->get_charset_collate()),CDCA_C2_Store::c2Schemas($prefix,$db->get_charset_collate())) as $ddl){if($db->query($ddl)===false){throw new RuntimeException('isolated DDL failed');}}
 $db->insert($prefix.'c2_control',['id'=>1,'mode'=>'paused','revision'=>1,'updated'=>$now]);$checks=[];$results=[];
 function bfCheck(string $id,bool $ok): void {global $checks;$checks[$id]=$ok;if(!$ok){throw new RuntimeException('FAIL '.$id);}}

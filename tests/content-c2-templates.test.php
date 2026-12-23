@@ -22,7 +22,7 @@ $config = new CDCA_C2_Config(['enabled' => true, 'origin' => 'https://staging.cy
 $now = strtotime('2026-11-28T15:00:00Z');
 $store = new CDCA_C2_Store($config, $schema, $facts, $db, $prefix, static fn() => $now, static fn() => true);
 $tables = ['jobs', 'versions', 'events', 'agents', 'c2_workers', 'c2_keys', 'c2_control',
-    'c2_jobs', 'c2_snapshots', 'c2_attempts', 'c2_receipts'];
+    'c2_jobs', 'c2_snapshots', 'c2_attempts', 'c2_receipts','c2_variants'];
 $checks = [];
 function templateCheck(string $name, bool $pass): void {
     global $checks;

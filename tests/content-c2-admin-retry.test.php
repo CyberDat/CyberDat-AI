@@ -24,7 +24,7 @@ $uuid=static function()use(&$counter){return '00000000-0000-4000-8000-'.str_pad(
 $cfg=new CDCA_C2_Config(['enabled'=>true,'origin'=>'https://staging.cyberdat.eu','basic_user'=>'c2-fixture-basic','lease_secret'=>str_repeat('0',64),'models'=>array_map(fn($m)=>(array)$m,$cycle->claim_response->job->input->generation->allowed_models)]);
 $schema=new CDCA_C2_Schema();$facts=new CDCA_C2_Facts($schema->caps());
 $s=new CDCA_C2_Store($cfg,$schema,$facts,$db,$prefix,static function()use(&$now){return $now;},static fn()=>true,$uuid);$api=new CDCA_C2_API($s);
-$tables=['jobs','versions','events','agents','c2_workers','c2_keys','c2_control','c2_jobs','c2_snapshots','c2_attempts','c2_receipts'];
+$tables=['jobs','versions','events','agents','c2_workers','c2_keys','c2_control','c2_jobs','c2_snapshots','c2_attempts','c2_receipts','c2_variants'];
 $checks=[];
 function ck(string $name,bool $pass): void {global $checks;$checks[$name]=$pass;if(!$pass){throw new RuntimeException('FAIL '.$name);}}
 function denied(string $name,callable $fn): void {global $s,$db,$tables; $before=state($tables);$failed=false;try{$fn();}catch(CDCA_Error|CDCA_C2_Error $e){$failed=true;}ck($name,$failed&&state($tables)===$before);}
