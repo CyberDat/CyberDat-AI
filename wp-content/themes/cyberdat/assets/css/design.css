@@ -66,8 +66,9 @@ body { font-size: 1rem; line-height: 1.6; }
 @media (prefers-reduced-motion: no-preference) {
 	.cd-logo__fx b { animation: cd-sweep 1.6s ease-in-out .4s 1 both; }
 	.cd-logo__fx i { animation-name: cd-node; animation-duration: 1.6s; animation-timing-function: ease-out; }
-	.site-brand:hover .cd-logo__fx b { animation-name: cd-sweep-again; animation-delay: 0s; }
-	.site-brand:hover .cd-logo__fx i { animation-name: cd-node-again; }
+	/* the first animation stays in the list: leaving the logo does not start it again */
+	.site-brand:hover .cd-logo__fx b { animation-name: cd-sweep, cd-sweep-again; animation-delay: .4s, 0s; }
+	.site-brand:hover .cd-logo__fx i { animation-name: cd-node, cd-node-again; }
 }
 @keyframes cd-sweep { 0% { opacity: 1; transform: translateX(-100%); } 99% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%); } }
 @keyframes cd-sweep-again { 0% { opacity: 1; transform: translateX(-100%); } 99% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%); } }

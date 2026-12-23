@@ -1,5 +1,5 @@
 {
- "package": "theme-redesign/2",
+ "package": "theme-redesign/3",
  "theme": "wp-content/themes/cyberdat",
  "base_commit": "e7810914ee46946cab3a1dc5c636c2b3ea1e0b1f",
  "base_branch": "snapshot/staging-theme-20261124",
@@ -9,7 +9,7 @@
    "path": "assets/css/design.css",
    "status": "added",
    "base_sha256": null,
-   "sha256": "45406cec4e1c69bdf60c986559756746c6668feed78f744c33d67503aa0f5bc8",
+   "sha256": "94ad924d8acb67f29f7204568c7e9a0aec6e79d75e5f8958a4dca46eb9370d6f",
    "text": true
   },
   {
@@ -30,7 +30,7 @@
    "path": "assets/css/tool-card.css",
    "status": "added",
    "base_sha256": null,
-   "sha256": "ff84cf0bb632799dfdc97f909bdbb1979a682726b0eca4724b322acacddd2756",
+   "sha256": "50ef1e838bba40cb6d48897b7d68328961005d7a331b4380e94dba4c282f4e67",
    "text": true
   },
   {
@@ -72,7 +72,7 @@
    "path": "assets/js/in-view.js",
    "status": "added",
    "base_sha256": null,
-   "sha256": "459babcdc17e6a16f3491c882f8410955c63c5f2d19314e1b996fdb4cb34ec08",
+   "sha256": "5ffb7aa686e4404d95524d8e37aa2303b73b058269d5ffa483d3f5ae891a08d3",
    "text": true
   },
   {
@@ -139,10 +139,17 @@
    "text": true
   },
   {
+   "path": "inc/tool-previews.json",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "18a9a23fc4cef3004f3392df14014e01f3444c01c7363cfccbb20928604be3dd",
+   "text": true
+  },
+  {
    "path": "inc/tool-previews.php",
    "status": "added",
    "base_sha256": null,
-   "sha256": "d103fbd59d8291cb6a251bc4e0aa9a11dc03f86ff62614c8bc1d2c5e800a02c7",
+   "sha256": "fefee90f03242b73468538efba3d8ebe65580e1d6214eb8ab8234c81ebb265b0",
    "text": true
   },
   {
@@ -163,7 +170,7 @@
    "path": "style.css",
    "status": "modified",
    "base_sha256": "1665b796b96528955050a8176477b6a18978045de5fa2e362dd8c69a7cde2bd5",
-   "sha256": "e9198c32552f0f669fc83c5a292b15bdc0e32a17904eb6f1d796f036b6e5e06b",
+   "sha256": "e154f7e6ff17201b91b2869e6f38a249b5c58698bd40a61b2caf41be770afce4",
    "text": true
   },
   {
@@ -198,7 +205,7 @@
    "path": "template-parts/components/tool-card.php",
    "status": "added",
    "base_sha256": null,
-   "sha256": "9cf457c3f8dd4a6361fa615d86fbed333f1c209ace960ed8cf0bbc67a7854046",
+   "sha256": "96ed7f197fa321dd1113067ff9f7257ef0e38d09de173420af39dfa0facf4acb",
    "text": true
   },
   {

@@ -20,7 +20,7 @@ const files = [...names, ...untracked].map(([status, file]) => {
   const data = fs.readFileSync(path.join(ROOT, file));
   return { path: file.slice(THEME.length + 1), status: status === 'A' ? 'added' : 'modified', base_sha256: status === 'A' ? null : sha(git('show', BASE + ':' + file)), sha256: sha(binary(file) ? data : lf(data)), text: !binary(file) };
 }).sort((a, b) => (a.path < b.path ? -1 : 1));
-const manifest = { package: 'theme-redesign/2', theme: THEME, base_commit: BASE, base_branch: 'snapshot/staging-theme-20261124', functions_line: "require_once __DIR__ . '/inc/redesign.php';", files };
+const manifest = { package: 'theme-redesign/3', theme: THEME, base_commit: BASE, base_branch: 'snapshot/staging-theme-20261124', functions_line: "require_once __DIR__ . '/inc/redesign.php';", files };
 const text = JSON.stringify(manifest, null, 1) + '\n';
 const out = path.join(__dirname, 'manifest.json');
 if (process.argv.includes('--check')) {

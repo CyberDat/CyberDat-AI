@@ -9,10 +9,12 @@
 .tools-roadmap-card:not(.is-available) .tools-status { background: #698bd01f; color: #c7daf4; }
 .tools-roadmap-card .tools-card-category { border: 1px solid #7896df30; background: #698bd01f; color: #c7daf4; }
 .tools-card-visual { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1.75; margin: 0; }
-/* The example stands right under the labels; equal height keeps the headings of a row on one line. */
-.tools-card-visual.tools-card-visual--term { aspect-ratio: auto; justify-content: flex-start; padding-top: .75rem; }
+/* The example stands right under the labels. Every window has the same height, whatever its text: five lines, six in a
+   narrow card. */
+.tools-card-visual.tools-card-visual--term { container-type: inline-size; aspect-ratio: auto; justify-content: flex-start; padding-top: .75rem; }
 .tools-card-visual.tools-card-visual--term figcaption { position: static; align-self: flex-start; margin: .4rem 1rem 0; }
-.tools-card-visual--term .tool-term { min-height: 7.6rem; }
+.tools-card-visual--term .tool-term { height: 8.75rem; }
+@container (max-width: 19.5rem) { .tools-card-visual--term .tool-term { height: 10rem; } }
 .tools-card-visual img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 260; object-fit: contain; }
 .tools-card-visual > svg { fill: none; stroke: var(--cd-accent); stroke-width: 1; }
 .tools-card-visual figcaption { position: absolute; inset: auto 1rem 0; color: var(--cd-muted); font: .6875rem/1.4 var(--cd-font); }
@@ -29,9 +31,10 @@
 .tools-card-arrow { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #258aa0; border-radius: .5rem; }
 .tools-card-release { margin: 0; padding: 0; border: 0; color: var(--cd-muted); font: .8125rem/1.5 var(--cd-font); }
 
-/* A short input and the engine's own output for it (inc/tool-previews.php). */
+/* A short input and the engine's own output for it (inc/tool-previews.json). */
 .tool-term { width: calc(100% - 2rem); padding: .7rem .85rem; border: 1px solid #00d9f559; border-radius: .6rem; background: #050e1ad9; color: #cfe7f2; font: .75rem/1.6 var(--cd-mono); }
 .tool-term p { margin: 0; overflow-wrap: anywhere; }
+.tool-term__in { white-space: pre-line; }
 .tool-term__dots { display: flex; gap: 4px; margin-bottom: .4rem; }
 .tool-term__dots i { width: 5px; height: 5px; border-radius: 50%; background: #00d9f599; }
 .tool-term mark { padding-inline: 2px; border-radius: 3px; background: #ff6b5a3d; color: #ffb3aa; }
@@ -42,14 +45,20 @@
 	.tools-roadmap-card.is-available:hover { border-color: var(--cd-accent); }
 	.tools-card-link:hover { color: var(--cd-accent); }
 }
-/* One reveal when the card is first seen, again on hover; opacity only. */
+/* Input, then the mark, then the result: once when the card is first seen, again on hover or focus. The first animation
+   stays in the list, so that leaving the card does not start it again. Opacity and colour only, nothing moves. */
 @media (prefers-reduced-motion: no-preference) {
-	.is-seen .tool-term mark { animation: tool-mark .5s ease-out .2s both; }
-	.is-seen :is(.tool-term__out, .tool-term__note) { animation: tool-reveal .5s ease-out .7s both; }
-	.is-seen:hover .tool-term mark { animation-name: tool-mark-again; }
-	.is-seen:hover :is(.tool-term__out, .tool-term__note) { animation-name: tool-reveal-again; }
+	.is-waiting .tool-term mark { background: transparent; color: inherit; }
+	.is-waiting :is(.tool-term__out, .tool-term__note) { opacity: 0; }
+	.is-seen .tool-term mark { animation: tool-mark .5s ease-out .3s both; }
+	.is-seen .tool-term__out { animation: tool-reveal .5s ease-out .9s both; }
+	.is-seen .tool-term__note { animation: tool-reveal .5s ease-out 1.2s both; }
+	.is-seen:is(:hover, :focus-within) .tool-term mark { animation: tool-mark .5s ease-out .3s both, tool-mark-again .5s ease-out .2s both; }
+	.is-seen:is(:hover, :focus-within) .tool-term__out { animation: tool-reveal .5s ease-out .9s both, tool-reveal-again .5s ease-out .7s both; }
+	.is-seen:is(:hover, :focus-within) .tool-term__note { animation: tool-reveal .5s ease-out 1.2s both, tool-reveal-again .5s ease-out 1s both; }
 }
 @keyframes tool-mark { from { background: transparent; color: inherit; } }
 @keyframes tool-mark-again { from { background: transparent; color: inherit; } }
 @keyframes tool-reveal { from { opacity: 0; } }
 @keyframes tool-reveal-again { from { opacity: 0; } }
+@media print { .is-waiting :is(.tool-term__out, .tool-term__note) { opacity: 1; } }

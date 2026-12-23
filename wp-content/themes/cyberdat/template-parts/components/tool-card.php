@@ -5,8 +5,9 @@ $tool = $args['tool'] ?? $tool ?? null;
 if ( ! is_array( $tool ) ) { return; }
 $url      = $tool['ready_url'] ?? '';
 $visual   = '/assets/images/tools-hub/' . basename( $tool['slug'] ) . '.svg';
-$preview  = $url && function_exists( 'cyberdat_tool_preview' ) ? cyberdat_tool_preview( $tool['slug'] ) : null;
-$question = function_exists( 'cyberdat_tool_question' ) ? cyberdat_tool_question( $tool['slug'] ) : '';
+$text     = function_exists( 'cyberdat_tool_preview' ) ? cyberdat_tool_preview( $tool['slug'] ) : null;
+$preview  = $url ? $text : null; // A planned tool has no output to show: it keeps its drawing.
+$question = $text['question'] ?? '';
 ?>
 <article class="cyberdat-tool-card tools-roadmap-card<?php echo $url ? ' is-available' : ''; ?>" data-tool-category="<?php echo esc_attr( $tool['category_slug'] ); ?>" data-tool-slug="<?php echo esc_attr( $tool['slug'] ); ?>"<?php echo $preview ? ' data-in-view' : ''; ?>>
 	<div class="tools-card-top"><span class="tools-status"><?php echo $url ? esc_html__( 'Available', 'cyberdat' ) : esc_html__( 'Coming soon', 'cyberdat' ); ?></span><span class="tools-card-category"><?php echo esc_html( $tool['category'] ); ?></span></div>

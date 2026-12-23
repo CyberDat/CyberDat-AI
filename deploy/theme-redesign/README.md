@@ -1,4 +1,4 @@
-# Theme redesign 1.1 — installation package
+# Theme redesign 1.2 — installation package
 
 For whoever installs it on staging (Codex, after the owner's approval). Prepared and tested locally only; nothing here
 was installed anywhere. Theme files only: no plugin, database, option, menu, URL or tool changes.
@@ -7,7 +7,7 @@ was installed anywhere. Theme files only: no plugin, database, option, menu, URL
 |---|---|
 | Branch | `feat/theme-redesign` |
 | Base | `snapshot/staging-theme-20261124` @ `e781091` (a month old) |
-| Files | `manifest.json`: 12 modified, 29 added, 0 removed, each with the SHA-256 of the original and of the new version |
+| Files | `manifest.json`: 12 modified, 30 added, 0 removed, each with the SHA-256 of the original and of the new version |
 
 ## Before the installation: compare with the live theme
 
@@ -63,6 +63,12 @@ state before the installation. A file edited after the installation stops the ro
   `ai-disclosure`. No texts come with this package.
 * Inter (variable, latin, 27 KB) is served from `assets/fonts/`; its README has the origin and the OFL licence.
 
+## Tool cards
+
+`inc/tool-previews.json` holds the question, the invented input and the engine's output for every tool. Change a text only
+together with `tests/tool-previews.test.cjs`, which runs the engines. A new tool needs an entry here and a case there; the
+window keeps one height for all cards (five lines, six in a narrow card).
+
 ## Components
 
 `inc/components.php` and `template-parts/components/`: badge, cover, card, list, section head, empty state, sidebar, logo,
@@ -78,6 +84,6 @@ One accent for all categories. Coral means one thing: the CVE a story names, or 
 
 ## Tests
 
-`tests/exposure-search.test.cjs`, `tests/tool-previews.test.cjs` (card previews equal the engines' output) and
+`tests/exposure-search.test.cjs`, `tests/tool-previews.test.cjs` (all 11 card previews equal the engines' output) and
 `node build-manifest.cjs --check` run without a browser; `tests/theme-design-browser.test.cjs` runs against
 `preview/local`.

@@ -66,6 +66,40 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
   // Hub: filters work and keep every link.
   let page = await open('/tools/');
   check(await page.locator('.tools-card-link').count() === 11, 'eleven tool links in the hub');
+  // Previews: one window per tool, all of one height, nothing cut off, played once, replayed on hover only.
+  const hub = await open('/tools/');
+  check(await hub.locator('.tool-term').count() === 11 && await hub.locator('.tools-card-visual img').count() === 0, 'eleven previews, no old drawing left');
+  const state = card => card.evaluate(c => ({ cls: c.className, out: getComputedStyle(c.querySelector('.tool-term__out')).opacity, running: c.getAnimations({ subtree: true }).filter(a => a.playState !== 'finished').length }));
+  const last = hub.locator('.tools-roadmap-card').last();
+  let s = await state(last);
+  check(s.cls.includes('is-waiting') && s.out === '0', 'a card out of sight waits');
+  await last.scrollIntoViewIfNeeded(); await hub.waitForTimeout(300);
+  s = await state(last);
+  check(s.cls.includes('is-seen') && s.running > 0, 'it plays when it comes into view');
+  await hub.waitForTimeout(2200);
+  s = await state(last);
+  check(s.out === '1' && s.running === 0, 'it ends with the finished result and does not repeat');
+  await last.hover(); await hub.waitForTimeout(250);
+  s = await state(last);
+  check(s.running > 0 && s.out === '0', 'hover plays it again');
+  await hub.waitForTimeout(2000); await hub.mouse.move(0, 0); await hub.waitForTimeout(250);
+  s = await state(last);
+  check(s.running === 0 && s.out === '1', 'leaving the card starts nothing');
+  for (const options of [{ reducedMotion: 'reduce' }, { javaScriptEnabled: false }]) {
+    const p = await open('/tools/', options);
+    assert.ok(await p.locator('.tool-term__out').evaluateAll(all => all.length === 11 && all.every(x => getComputedStyle(x).opacity === '1' && x.getAnimations().length === 0)));
+    await p.context().close();
+  }
+  check(true, 'reduced motion and no JavaScript show the finished results');
+  for (const width of [320, 360, 390, 640, 768, 1024, 1280, 1440]) {
+    const p = await open('/tools/', { viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+    const sizes = await p.locator('.tool-term').evaluateAll(all => all.map(x => [Math.round(x.getBoundingClientRect().height), x.scrollHeight <= x.clientHeight, x.parentElement.parentElement.dataset.toolSlug]));
+    assert.equal(new Set(sizes.map(x => x[0])).size, 1, width + ': ' + JSON.stringify(sizes));
+    assert.deepEqual(sizes.filter(x => !x[1]).map(x => x[2]), [], 'text cut off at ' + width);
+    await p.context().close();
+  }
+  check(true, 'all windows have one height and hold their text from 320 to 1440 px');
+
   await page.click('[data-tools-filter="ai-security"]');
   check(await page.locator('.tools-roadmap-card:visible').count() === 6 && (await page.locator('[data-tools-count]').innerText()).startsWith('6 / 11'), 'category filter');
   for (const href of await page.locator('.tools-card-link').evaluateAll(a => a.map(x => x.href))) { const r = await page.request.get(href); assert.equal(r.status(), 200, href); }

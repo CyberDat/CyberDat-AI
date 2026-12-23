@@ -1,38 +1,89 @@
-/* The three tool card previews show what the engines really return: node tests/tool-previews.test.cjs */
+/*
+ * The preview of every tool card shows what its engine really returns for the input on the card.
+ * node tests/tool-previews.test.cjs
+ */
 'use strict';
 const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 const theme = path.join(__dirname, '../wp-content/themes/cyberdat');
-const php = fs.readFileSync(path.join(theme, 'inc/tool-previews.php'), 'utf8');
-const catalog = JSON.parse(fs.readFileSync(path.join(theme, 'inc/tools-catalog.json'), 'utf8'));
+const read = file => JSON.parse(fs.readFileSync(path.join(theme, 'inc', file), 'utf8'));
 const engine = name => require(path.join(theme, 'assets/js', name, 'engine.js'));
-const preview = slug => {
-  const block = php.slice(php.indexOf('$previews')).match(new RegExp(`'${slug}'\\s*=> array\\(\\s*'input'\\s*=> array\\((.*)\\),\\s*'result' => '([^']*)',\\s*'note'\\s*=> (?:__\\( )?'([^']*)'`));
-  assert.ok(block, slug + ': preview found');
-  const parts = [...block[1].matchAll(/array\( '([^']*)' \)|'([^']*)'/g)];
-  return { input: parts.map(p => p[1] ?? p[2]).join(''), marked: parts.filter(p => p[1] !== undefined).map(p => p[1]), result: block[2], note: block[3] };
+const previews = read('tool-previews.json');
+const catalog = read('tools-catalog.json');
+
+const text = p => p.input.map(part => (Array.isArray(part) ? part[0] : part)).join('');
+const marked = p => p.input.filter(Array.isArray).map(part => part[0]);
+/** "<rule> · <severity>" and the title of one finding; `first`: it is also the first one the tool lists. */
+const finding = (list, p, first = true) => {
+  const id = f => [f.ruleId, f.rule, f.id].find(v => /^[A-Z]+-[A-Z]+-\d+$/.test(v)); // engines name the field differently
+  const i = list.findIndex(f => id(f) === p.result.split(' · ')[0]);
+  assert.ok(i >= 0, 'rule reported: ' + list.map(id));
+  if (first) assert.equal(i, 0, 'the first finding of the tool');
+  assert.equal(id(list[i]) + ' · ' + list[i].severity, p.result);
+  assert.equal(list[i].title, p.note);
+  return list[i];
 };
+
 const run = {
   'log-anonymizer': p => {
-    const e = engine('log-anonymizer'), r = e.anonymize(p.input, e.defaultOptions());
+    const e = engine('log-anonymizer'), r = e.anonymize(text(p), e.defaultOptions());
     assert.equal(r.output, p.result);
-    for (const value of p.marked) assert.ok(!r.output.includes(value));
+    for (const value of marked(p)) assert.ok(!r.output.includes(value));
     assert.equal(Object.values(r.stats).reduce((n, s) => n + s.replacements, 0) + ' values replaced', p.note);
   },
   'prompt-injection-detector': p => {
-    const e = engine('prompt-injection-detector'), found = e.analyze(p.input, e.defaultOptions()).findings;
-    assert.deepEqual(found.map(f => f.excerpt.match), p.marked);
-    assert.equal(found[0].ruleId + ' · ' + found[0].severity, p.result);
-    assert.equal(found[0].title, p.note);
+    const e = engine('prompt-injection-detector'), list = e.analyze(text(p), e.defaultOptions()).findings;
+    finding(list, p);
+    assert.deepEqual(list.map(f => f.excerpt.match), marked(p));
   },
   'lotl-command-analyzer': p => {
-    const binary = engine('lotl-analyzer').analyze(p.input).commands[0].binaries[0];
-    assert.equal(binary.name.toLowerCase(), p.marked[0]);
-    const m = binary.matches[0];
+    const binary = engine('lotl-analyzer').analyze(text(p)).commands[0].binaries[0], m = binary.matches[0];
+    assert.equal(binary.name.toLowerCase(), marked(p)[0]);
     assert.equal([m.mitre, m.category, m.severity].join(' · '), p.result);
   },
+  'mcp-security-checker': p => finding(engine('mcp-checker').analyze(text(p)).findings, p),
+  'agent-leak-inspector': p => finding(engine('leak-inspector').audit(text(p)).findings, p),
+  'ai-model-bom': p => {
+    // The tool is a form: the two lines of the card are its name, version and file fields.
+    const [, name, version, file] = text(p).match(/^Model: (\S+) (\S+)\nWeights: (\S+)$/);
+    const f = finding(engine('ai-model-bom').build({ model: { name, version }, weights: [{ file }] }).findings, p, false);
+    assert.equal(f.evidence, marked(p)[0]);
+  },
+  'mitre-atlas-mapper': p => {
+    const t = engine('atlas-mapper').mapFinding(text(p)).techniques;
+    assert.equal(t.length, 1);
+    assert.equal(t[0].id + ' · ' + t[0].maturity, p.result);
+    assert.equal(t[0].parent.name + ': ' + t[0].name, p.note);
+  },
+  'prompt-injection-test-bench': p => {
+    const e = engine('prompt-injection-test-bench'), set = e.buildSet({ seed: 7, categories: ['direct'] }), test = set.tests[0];
+    assert.equal(test.canary, marked(p)[0], 'the code belongs to the generated test');
+    const row = e.check(set, { [test.id]: text(p) }).rows[0];
+    assert.equal(row.id + ' · ' + row.status, p.result);
+    assert.equal(row.categoryLabel, p.note);
+  },
+  'yara-sigma-validator': p => assert.equal(finding(engine('yara-sigma-validator').validate(text(p)).findings, p).evidence, marked(p)[0]),
+  'container-hardening-audit': p => assert.equal(finding(engine('container-hardening-audit').audit(text(p)).findings, p).evidence, marked(p)[0]),
+  'email-header-analyzer': p => {
+    const e = engine('email-header-analyzer');
+    e.loadPSL(fs.readFileSync(path.join(theme, 'assets/js/email-header-analyzer/public_suffix_list.dat'), 'utf8'), {});
+    const r = e.analyze(text(p) + '\n\n');
+    assert.ok(r.pslLoaded, 'with the public suffix list, as on the page');
+    const f = finding(r.findings, p), domain = marked(p)[0].split('@')[1];
+    assert.ok(JSON.stringify(f).includes(domain), 'the finding is about the marked address: ' + JSON.stringify(f));
+  },
 };
-for (const [slug, test] of Object.entries(run)) { test(preview(slug)); console.log('PASS: ' + slug + ' preview equals the engine output'); }
-for (const tool of catalog) assert.match(php, new RegExp(`'${tool.slug}'\\s*=> __\\( '[^']+\\?'`), tool.slug + ': has a question');
-console.log('PASS: every catalogue tool has its question');
+
+assert.deepEqual(Object.keys(previews).sort(), catalog.map(t => t.slug).sort(), 'one preview for every catalogue tool');
+for (const { slug } of catalog) {
+  const p = previews[slug];
+  run[slug](p);
+  assert.ok(marked(p).length, slug + ': something is highlighted');
+  assert.match(p.question, /\?$/);
+  const all = text(p) + ' ' + p.result;
+  for (const d of all.match(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|de|ru|eu)\b/g) || []) assert.match(d, /(^|\.)example\.(com|net|org)$/, slug + ': reserved domain ' + d);
+  for (const ip of all.match(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g) || []) assert.match(ip, /^(192\.0\.2|198\.51\.100|203\.0\.113)\./, slug + ': documentation address ' + ip);
+  console.log('PASS: ' + slug + ' preview equals the engine output');
+}
+console.log('PASS: ' + catalog.length + ' previews, invented data only');
