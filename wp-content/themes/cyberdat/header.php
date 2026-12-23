@@ -22,6 +22,7 @@ defined( 'ABSPATH' ) || exit;
 		</button>
 		<nav id="site-navigation" class="site-navigation" aria-label="<?php esc_attr_e( 'Primary navigation', 'cyberdat' ); ?>">
 			<?php
+			ob_start();
 			wp_nav_menu(
 				array(
 					'theme_location' => 'primary', 'container' => false,
@@ -29,6 +30,7 @@ defined( 'ABSPATH' ) || exit;
 					'fallback_cb' => 'cyberdat_theme_primary_fallback',
 				)
 			);
+			echo cyberdat_mark_current( ob_get_clean() ); // Menu HTML from WordPress.
 			?>
 			<div class="header-search"><?php get_search_form(); ?></div>
 		</nav>

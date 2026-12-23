@@ -10,7 +10,7 @@ $question = function_exists( 'cyberdat_tool_question' ) ? cyberdat_tool_question
 ?>
 <article class="cyberdat-tool-card tools-roadmap-card<?php echo $url ? ' is-available' : ''; ?>" data-tool-category="<?php echo esc_attr( $tool['category_slug'] ); ?>" data-tool-slug="<?php echo esc_attr( $tool['slug'] ); ?>"<?php echo $preview ? ' data-in-view' : ''; ?>>
 	<div class="tools-card-top"><span class="tools-status"><?php echo $url ? esc_html__( 'Available', 'cyberdat' ) : esc_html__( 'Coming soon', 'cyberdat' ); ?></span><span class="tools-card-category"><?php echo esc_html( $tool['category'] ); ?></span></div>
-	<figure class="tools-card-visual">
+	<figure class="tools-card-visual<?php echo $preview ? ' tools-card-visual--term' : ''; ?>">
 		<?php if ( $preview ) : ?>
 			<div class="tool-term" aria-hidden="true"><span class="tool-term__dots"><i></i><i></i><i></i></span><p class="tool-term__in"><?php foreach ( $preview['input'] as $part ) { echo is_array( $part ) ? '<mark>' . esc_html( $part[0] ) . '</mark>' : esc_html( $part ); } ?></p><p class="tool-term__out"><?php echo esc_html( $preview['result'] ); ?></p><p class="tool-term__note"><?php echo esc_html( $preview['note'] ); ?></p></div>
 		<?php elseif ( is_file( get_theme_file_path( $visual ) ) ) : ?>

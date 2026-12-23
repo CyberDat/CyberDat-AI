@@ -71,6 +71,22 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
   for (const href of await page.locator('.tools-card-link').evaluateAll(a => a.map(x => x.href))) { const r = await page.request.get(href); assert.equal(r.status(), 200, href); }
   check(true, 'every tool page answers 200');
 
+  // Font, current section, legal links.
+  page = await open('/');
+  await page.evaluate(() => document.fonts.ready);
+  check(await page.evaluate(() => document.fonts.check('16px Inter') && [...document.fonts].some(f => f.family.replace(/"/g, '') === 'Inter' && f.status === 'loaded')), 'Inter is loaded');
+  check(await page.evaluate(base => performance.getEntriesByType('resource').filter(r => /font|woff/.test(r.name)).every(r => r.name.startsWith(base)), BASE), 'the font comes from the site itself');
+  const current = async url => (await open(url)).locator('.primary-menu [aria-current]').evaluateAll(a => a.map(x => x.textContent.trim() + ' ' + x.getAttribute('aria-current')));
+  for (const [url, expected] of [['/', 'Home page'], ['/news/', 'News page'], [story, 'News true'], ['/tools/', 'Tools page'], ['/tools/log-anonymizer/', 'Tools true'], ['/threat-intelligence/', 'Threat Intelligence page'], ['/topics/ai-security/', 'Topics true']]) assert.deepEqual(await current(url), [expected], url);
+  assert.deepEqual(await current('/?s=test'), []);
+  check(true, 'the menu marks the page or its section, and nothing on a search');
+  const legal = await page.locator('.footer-legal a').evaluateAll(a => a.map(x => [x.textContent, x.href]));
+  for (const [, href] of legal) assert.equal((await page.request.get(href)).status(), 200, href);
+  check(legal.map(l => l[0]).join() === (process.env.LEGAL || 'Impressum,Privacy,Editorial policy,AI disclosure'), 'footer links only to pages that exist');
+  const phone = await open('/', { viewport: { width: 390, height: 844 }, isMobile: true });
+  const height = await phone.evaluate(() => document.documentElement.scrollHeight);
+  check(height <= 4800 && await phone.locator('.cd-signal:visible').count() === 4 && await phone.locator('.cd-signal.is-exploited:visible').count() === 1, 'the phone page is short (' + height + ' px) and keeps four signals, a KEV one among them');
+
   // No JavaScript: everything readable.
   page = await open('/', { javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   check(await page.locator('.primary-menu a').first().isVisible() && await page.locator('.cd-bento .cd-card').count() === 5, 'without JavaScript the menu and the stories are there');

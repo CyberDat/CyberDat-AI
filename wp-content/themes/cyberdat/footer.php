@@ -11,6 +11,9 @@ defined( 'ABSPATH' ) || exit;
 				<?php wp_nav_menu( array( 'theme_location' => 'footer', 'container' => false, 'menu_class' => 'footer-menu', 'depth' => 1, 'fallback_cb' => false ) ); ?>
 			</nav>
 		<?php endif; ?>
+		<?php $legal = cyberdat_footer_pages(); if ( $legal ) : ?>
+			<nav class="footer-legal" aria-label="<?php esc_attr_e( 'Legal and policies', 'cyberdat' ); ?>"><ul class="footer-menu"><?php foreach ( $legal as $link ) : ?><li><a href="<?php echo esc_url( $link[1] ); ?>"><?php echo esc_html( $link[0] ); ?></a></li><?php endforeach; ?></ul></nav>
+		<?php endif; ?>
 		<p class="copyright">
 			<?php
 			printf(

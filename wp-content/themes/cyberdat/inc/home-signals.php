@@ -11,7 +11,7 @@ function cyberdat_home_projection() {
 /**
  * The newest signals, $per_kind of every kind, so that one busy source cannot push a KEV addition out. Of the many new
  * CVEs only those rated Critical or High, or listed in KEV.
- * Row: kind, label, title, url, time, exploited.
+ * Row: kind, label, title, url, time, exploited, first (the newest of its kind: a phone shows only these).
  */
 function cyberdat_home_signals( $per_kind = 2 ) {
 	$data  = cyberdat_home_projection();
@@ -45,6 +45,7 @@ function cyberdat_home_signals( $per_kind = 2 ) {
 	$used = array();
 	foreach ( $rows as $row ) {
 		$used[ $row['kind'] ] = ( $used[ $row['kind'] ] ?? 0 ) + 1;
+		$row['first'] = 1 === $used[ $row['kind'] ];
 		if ( $used[ $row['kind'] ] <= $per_kind ) { $out[] = $row; }
 	}
 	return $out;

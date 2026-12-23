@@ -1,4 +1,4 @@
-# Theme redesign 1.0 — installation package
+# Theme redesign 1.1 — installation package
 
 For whoever installs it on staging (Codex, after the owner's approval). Prepared and tested locally only; nothing here
 was installed anywhere. Theme files only: no plugin, database, option, menu, URL or tool changes.
@@ -7,7 +7,7 @@ was installed anywhere. Theme files only: no plugin, database, option, menu, URL
 |---|---|
 | Branch | `feat/theme-redesign` |
 | Base | `snapshot/staging-theme-20261124` @ `e781091` (a month old) |
-| Files | `manifest.json`: 10 modified, 25 added, 0 removed, each with the SHA-256 of the original and of the new version |
+| Files | `manifest.json`: 12 modified, 29 added, 0 removed, each with the SHA-256 of the original and of the new version |
 
 ## Before the installation: compare with the live theme
 
@@ -24,8 +24,10 @@ python3 theme_package.py check --theme /path/to/wp-content/themes/cyberdat
   `node build-manifest.cjs` with the live version as the new base, and start again. Never overwrite it.
 
 Files edited later in other branches and **not** touched here: `inc/assets.php`, everything of the Threat Map, the tools
-(`assets/js/<tool>/`, `inc/tool-*.php`, `template-parts/tools/`), `inc/article-v3.php`, `single-c2-article.php`,
-`template-parts/home/threat-pulse.php` (the analytics plugin renders it for the live refresh).
+(`assets/js/<tool>/`, `inc/tool-*.php`, `template-parts/tools/`), `inc/article-v3.php`, `single-c2-article.php`.
+
+`template-parts/home/threat-pulse.php` is changed in version 1.1 (figures first, explanations under Details). The analytics
+plugin renders the same file for its live refresh, so both stay equal; every `data-` attribute its script uses is kept.
 
 ## Install
 
@@ -56,6 +58,10 @@ state before the installation. A file edited after the installation stops the ro
   refresh of Threat Pulse and the real projection were not exercised with the new page.
 * `GET /wp-json/cyberdat/v1/exposure` answers only where the home preview is allowed (`REMOTE_USER` from Basic Auth).
 * C2 articles keep their own layout; only its palette variables follow the theme.
+* The footer links to Impressum, Privacy, Editorial policy and AI disclosure only when a published page has the slug
+  `impressum`, `privacy` / `privacy-policy` / `datenschutz` (or is the privacy page of the settings), `editorial-policy`,
+  `ai-disclosure`. No texts come with this package.
+* Inter (variable, latin, 27 KB) is served from `assets/fonts/`; its README has the origin and the OFL licence.
 
 ## Components
 

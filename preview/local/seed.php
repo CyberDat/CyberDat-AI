@@ -45,7 +45,10 @@ $posts = array(
 	array( 'Test: a story without a cover image', 'news', 'Email', 9, 'Short test summary.', '' ),
 	array( 'Test: a very long headline that needs several lines because real security headlines name the product, the flaw and the consequence at once', 'news', 'Network', 9, 'Short test summary.', '' ),
 	array( 'Test: coding agents can be steered by a single file', 'analysis', 'AI Security', 4, 'An invented test story for the AI Security block.', '' ),
-	array( 'Test: what changed for local models this month', 'news', 'AI Security', 9, 'Short test summary.', '' ),
+	array( 'Test: what changed for local models this month', 'analysis', 'AI Security', 9, 'Short test summary.', '' ),
+	array( 'Test: hidden text in a shared document reaches the assistant', 'analysis', 'AI Security', 9, 'Short test summary.', '' ),
+	array( 'Test: a model file that runs code when it is opened', 'analysis', 'AI Security', 9, 'Short test summary.', '' ),
+	array( 'Test: what an agent may do without asking', 'guides', 'AI Security', 9, 'Short test summary.', '' ),
 	array( 'Test: why edge devices became the favourite door', 'analysis', 'Network', 9, 'Short test summary.', '' ),
 	array( 'Test: how to check whether your installer is still exposed', 'guides', 'Web', 9, 'Short test summary.', '' ),
 	array( 'Test: the CVSS score in plain words', 'learning', 'Basics', 9, 'Short test summary.', '' ),
@@ -61,6 +64,7 @@ $page = static function ( $title, $slug, $parent = 0, $template = '' ) {
 	return wp_insert_post( array( 'post_type' => 'page', 'post_title' => $title, 'post_name' => $slug, 'post_parent' => $parent, 'post_status' => 'publish', 'page_template' => $template, 'post_content' => $template ? '' : '<!-- wp:paragraph --><p>Test page.</p><!-- /wp:paragraph -->' ) );
 };
 $page( 'Topics', 'topics' );
+foreach ( array( 'Impressum' => 'impressum', 'Privacy' => 'privacy', 'Editorial policy' => 'editorial-policy', 'AI disclosure' => 'ai-disclosure' ) as $title => $slug ) { $page( $title, $slug ); } // Empty test pages: the texts are the owner's.
 $page( 'Threat Intelligence', 'threat-intelligence', 0, 'page-templates/threat-intelligence.php' );
 $hub = $page( 'Cybersecurity Tools', 'tools', 0, 'page-templates/tools.php' );
 foreach ( cyberdat_planned_tools() as $tool ) {

@@ -1,33 +1,48 @@
-/* Threat Pulse inside the new home page: same markup, script and live refresh, new look. Source status, methodology,
-   daily tables and trends stay one click away in Threat Intelligence; the chart above it shows the daily counts. */
+/* Threat Pulse beside the fourteen-day chart: figures, severity and the latest signal; everything that explains them is
+   under Details. Same data attributes, script and live refresh as before. */
 body.home .site-main.container { width: min(100% - 2 * var(--cd-gutter), var(--cd-wide)); max-width: none; }
 .home .tp { margin: 0; padding: 1.125rem; border: 1px solid var(--cd-line); border-radius: var(--cd-radius); background: var(--cd-panel); box-shadow: var(--cd-shadow); }
-.home .tp-heading { margin-bottom: .75rem; }
+.home .tp-heading { align-items: center; gap: .5rem 1rem; margin-bottom: .9rem; }
 .home .tp h2 { font-size: clamp(1.375rem, 2.6vw, 1.75rem); }
-.home .tp .eyebrow { font: 600 .8125rem/1.5 var(--cd-font); letter-spacing: 0; text-transform: none; color: var(--cd-muted); }
-.home .tp-heading .eyebrow, .home .tp :is(.tp-spark, .tp-no-history, .tp-sync, .tp-card .tp-coverage, .tp-versions, .tp-grid ~ .tp-coverage + .tp-coverage) { display: none; }
-.home .tp-explore { font-size: .875rem; color: var(--cd-accent); }
-.home .tp-periods { margin: 0; }
-.home .tp-periods > span { font-size: .8125rem; color: var(--cd-muted); }
-.home .tp-periods button { border-color: var(--cd-line); border-radius: .5rem; background: none; color: var(--cd-text); font: 600 .8125rem var(--cd-font); }
+.home .tp-heading .eyebrow, .home .tp-periods > span { display: none; }
+.home .tp-explore { min-height: 32px; font-size: .875rem; color: var(--cd-accent); text-decoration: none; }
+.home .tp-explore:hover { text-decoration: underline; }
+.home .tp-periods { order: 3; margin: 0; }
+.home .tp-periods button { min-width: 44px; min-height: 36px; padding: .2rem .7rem; border-color: var(--cd-line); border-radius: .5rem; background: none; color: var(--cd-text); font: 600 .75rem var(--cd-mono); }
 .home .tp-periods button[aria-pressed="true"] { border-color: var(--cd-accent); background: var(--cd-accent); color: #03232c; }
-.home .tp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 60rem) { .home .tp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.home .tp-card { padding: .75rem; border-color: var(--cd-line); border-radius: .6rem; background: #07111f80; }
-.home .tp-card h3 { font-size: .875rem; color: var(--cd-text); }
-.home .tp-number { font: 700 1.75rem/1.2 var(--cd-font); font-variant-numeric: tabular-nums; }
+.home .tp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.home .tp-card { display: block; padding: .6rem .8rem; border-color: var(--cd-line); border-radius: .6rem; background: #07111f80; }
+.home .tp-card h3 { font-size: .8125rem; font-weight: 500; line-height: 1.4; color: var(--cd-muted); }
+.home .tp-number { display: block; margin: 0; font: 700 1.6rem/1.25 var(--cd-mono); letter-spacing: -.02em; }
 .home .tp-card .tp-number { color: var(--cd-text); }
 .home .tp-card[data-pulse-kpi="kev"] .tp-number { color: var(--cd-alert); }
-.home .tp :is(.tp-scope, .tp-coverage, .tp-cache, .tp-versions, .tp-signal details, .tp-signal-meta, .tp-breakdown-heading > span, .tp-legend button, .tp-tooltip) { font-size: .8125rem; line-height: 1.45; color: var(--cd-muted); }
-.home .tp-scope { min-height: 0; }
-.home .tp-bottom { display: block; border-top-color: var(--cd-line); }
-@media (min-width: 60rem) { .home .tp-bottom { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0 1.5rem; } }
+.home .tp-window { margin: .5rem 0 0; color: var(--cd-muted); font: .75rem/1.6 var(--cd-mono); }
+.home .tp-bottom { display: block; margin-top: .5rem; border-top: 1px solid var(--cd-line); }
+.home .tp-breakdown { padding: .6rem 0 0; }
 .home .tp-breakdown h3 { font-size: .9375rem; }
-.home .tp-severity-bar { height: 24px; }
-.home .tp-legend button { min-height: 32px; }
-.home .tp-tooltip { min-height: 1.2rem; }
-.home .tp-signal { display: flex; flex-flow: row wrap; align-content: start; margin-top: .5rem; padding: .5rem 0 0; border: 0; font-size: .9375rem; }
-.home .tp-signal > a { color: var(--cd-text); }
-.home .tp-signal details { flex-basis: 100%; }
+.home .tp :is(.tp-breakdown-heading > span, .tp-signal-meta, .tp-legend button, .tp-tooltip) { color: var(--cd-muted); font: .75rem/1.5 var(--cd-mono); }
+.home .tp-severity-bar { height: 24px; margin-top: .5rem; }
+.home .tp-severity-bar button { min-height: 24px; }
+.home .tp-legend { gap: 0 .9rem; }
+.home .tp-legend button { min-height: 28px; padding: 0; }
+.home .tp-tooltip:empty { display: none; }
+.home .tp-signal { display: block; margin-top: .5rem; padding: .5rem 0 0; border: 0; border-top: 1px solid var(--cd-line); font-size: .875rem; }
+.home .tp-signal .eyebrow { display: block; color: var(--cd-muted); font: .75rem/1.6 var(--cd-mono); letter-spacing: 0; }
+.home .tp-signal > a { color: var(--cd-text); text-decoration: none; }
+.home .tp-signal > a:hover { color: var(--cd-accent); text-decoration: underline; }
+.home .tp-signal-meta { display: block; }
+.home .tp-details { margin-top: .5rem; border-top: 1px solid var(--cd-line); color: var(--cd-muted); font-size: .8125rem; line-height: 1.5; }
+.home .tp-details summary { min-height: 24px; padding-block: .35rem; color: var(--cd-text); cursor: pointer; font-size: .8125rem; }
+.home .tp-details > summary { padding-block: .6rem 0; color: var(--cd-accent); }
+.home .tp-details h3 { margin: .75rem 0 .1rem; font-size: .875rem; }
+.home .tp-details :is(p, span, .tp-spark > span) { font-size: .8125rem; line-height: 1.5; color: var(--cd-muted); }
+.home .tp-details :is(p, .tp-scope) { min-height: 0; margin: .25rem 0; padding: 0; border: 0; }
 .home .tp :is(button, a, summary):focus-visible { outline-color: var(--cd-accent); }
-@media (pointer: coarse) { .home .tp-legend button { min-height: 44px; } }
+@media (pointer: coarse) { .home .tp-periods button { min-height: 44px; } .home .tp-legend button { min-height: 32px; } .home .tp-explore { min-height: 44px; } }
+@media (max-width: 39.99rem) {
+	.home .tp-number { font-size: 1.35rem; }
+	.home .tp { padding: 1rem; }
+	.home .tp h2 { font-size: 1.25rem; }
+	.home .tp :is(.tp-legend, .tp-explore, .tp-signal-meta, .tp-breakdown-heading > span) { display: none; }
+	.home .tp-card { padding: .45rem .7rem; }
+}

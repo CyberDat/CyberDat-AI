@@ -1,5 +1,5 @@
 <?php
-/** Fourteen days of catalogue activity beside the existing Threat Pulse, which keeps its own live refresh. */
+/** Fourteen days of catalogue activity beside Threat Pulse, which keeps its own live refresh. */
 defined( 'ABSPATH' ) || exit;
 $days = cyberdat_home_timeline();
 $max  = $days ? max( 1, ...array_values( array_column( $days, 'nvd' ) ) ) : 1;

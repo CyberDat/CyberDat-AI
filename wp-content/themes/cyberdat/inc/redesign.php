@@ -9,6 +9,7 @@ require_once __DIR__ . '/components.php';
 require_once __DIR__ . '/home-signals.php';
 require_once __DIR__ . '/exposure.php';
 require_once __DIR__ . '/tool-previews.php';
+require_once __DIR__ . '/site-links.php';
 
 function cyberdat_design_is_home() {
 	return is_front_page() && cyberdat_home_preview_allowed();

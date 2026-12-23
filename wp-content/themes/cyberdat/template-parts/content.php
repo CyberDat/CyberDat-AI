@@ -2,7 +2,7 @@
 /** Archive and search card: posts use the shared story card, other types a plain one. */
 defined( 'ABSPATH' ) || exit;
 if ( 'post' === get_post_type() ) {
-	cyberdat_component( 'card', array( 'story' => get_post(), 'heading' => 2, 'excerpt' => true ) );
+	cyberdat_component( 'card', array( 'story' => get_post(), 'heading' => 2, 'excerpt' => 28 ) );
 	return;
 }
 ?>
