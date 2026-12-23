@@ -54,7 +54,7 @@ def generate(job):
 
 class Release(unittest.TestCase):
     def test_pin_and_wire(self):
-        self.assertEqual(PIN['contract_commit'][:8], '98c2b28b')
+        self.assertEqual(PIN['contract_commit'][:8], '0f575e15')
         self.assertEqual(WIRE['2.5'], {'protocol': '2.5', 'facts_policy': 'c2-facts/14', 'document_revision': '6'})
         self.assertEqual(STORY_PROTOCOLS, ('2.4', '2.5'))
         self.assertEqual(GROUP_RELEASE_ID, 'c2-bulletin-identity-20261220.1')

@@ -16,10 +16,10 @@ import uuid
 from . import (CONTEXT_REVISION, ILLUSTRATIONS_POLICY, ILLUSTRATIONS_POLICY_V2, PROTOCOL, STORY_PROTOCOLS, WIRE,
                WORKER_VERSION, story_check, validate)
 from .transport import ApiError
-from . import checklevels, document4, rejects
+from . import build, checklevels, document4, rejects
 from .article import Pipeline, PipelineFailed
 from .storage import StorageError
-from .transport import SYSTEM_ERROR, ApiError, AuthFailure, TransportError
+from .transport import SYSTEM_ERROR, ApiError, AuthFailure, InputUnreadable, TransportError
 
 log = logging.getLogger('c2worker')
 MODELS = ['gemma4:31b', 'qwen3.8:27b']
@@ -28,6 +28,12 @@ DEFINITIVE_STALE = {'STALE_LEASE', 'INPUT_CHANGED', 'IDEMPOTENCY_CONFLICT'}
 # (part of checking). Pilot 7: a repair-stage fail was refused by the VPS as INVALID_SCHEMA.
 WIRE_STAGES = ('plan', 'draft', 'verify', 'submitting')
 STAGE_ON_WIRE = {'scenario': 'draft', 'repair': 'verify'}
+# protocol 2.5 (contract 0f575e1, WORKER-INPUT-UNREADABLE.md): the job input does not decode or fails the worker's own
+# schema / contract check before any model work. The VPS refunds the attempt and never gives this input to this build again.
+INPUT_UNREADABLE = 'WORKER_INPUT_UNREADABLE'
+CLAIM_EXTENSIONS = ['group_cve_facts']          # brief.per_cve_facts + brief.group_headline_facts (GROUP-CVE-FACTS.md)
+# refusals of a readable input: they keep their old codes
+READABLE_REFUSALS = ('KEV_CVE_MISMATCH', 'EVIDENCE_INSUFFICIENT')
 
 
 def wire_stage(stage):
@@ -125,6 +131,8 @@ class Worker:
         self.wake_state = None              # config wake_status: callable -> True/False/None (None: wake left out)
         self._levels = None
         self._contract = None
+        self.build = build.build_id()       # claim worker_version (2.5): the commit this process runs
+        self.unreadable = None              # why the last claimed input could not be read (a code, no text)
 
     @property
     def protocol(self):
@@ -263,7 +271,16 @@ class Worker:
             self._claim_request_id = rid()
         body = {'schema': 'cyberdat-content-claim-request/' + self.protocol, 'protocol': self.protocol, 'request_id': self._claim_request_id,
                 'claim_id': self.claim_id, 'capabilities': self.capabilities()}
-        r = self.transport.call('claim', body)
+        if self.protocol == '2.5':
+            body['worker_version'] = self.build
+            body['capabilities']['extensions'] = list(CLAIM_EXTENSIONS)
+        self.unreadable = None
+        try:
+            r = self.transport.call('claim', body)
+        except InputUnreadable as e:
+            r = e.value                     # the lease is ours: check_job() reports the input before any model work
+            self.unreadable = 'INVALID_SCHEMA'
+            self.event('claim_input_unreadable', job_id=r['job']['input']['job_id'], build=self.build)
         self.claim_id = None  # the logical claim is answered; the next poll uses a new claim_id
         self.observe_control(r['control'])
         return r['job']
@@ -278,7 +295,7 @@ class Worker:
         if pending is None:
             return None
         route, body = pending['route'], pending['body']
-        if route == 'fail' and body['failure']['stage'] not in WIRE_STAGES:
+        if route == 'fail' and body['failure']['stage'] not in WIRE_STAGES and body['failure']['code'] != INPUT_UNREADABLE:
             # saved by an older build: same request_id, the VPS refused it on the schema and stored nothing
             body = dict(body, failure=dict(body['failure'], stage=wire_stage(body['failure']['stage'])))
             self.store.put_pending(route, body)
@@ -319,8 +336,11 @@ class Worker:
         return ack
 
     def _fail_body(self, identity, code, stage, retryable):
+        failure = {'code': code, 'stage': wire_stage(stage), 'retryable': retryable}
+        if code == INPUT_UNREADABLE:        # the build of the claim, stage claim, never retryable (contract)
+            failure = {'code': code, 'stage': 'claim', 'retryable': False, 'worker_version': self.build}
         return {'schema': 'cyberdat-content-fail-request/' + self.protocol, 'protocol': self.protocol, 'request_id': rid(),
-                'identity': identity, 'failure_id': rid(), 'failure': {'code': code, 'stage': wire_stage(stage), 'retryable': retryable}}
+                'identity': identity, 'failure_id': rid(), 'failure': failure}
 
     # ---------------------------------------------------------------- job phases
     # run_job() chains these phases in one call; the step mode (stepapi.py) calls the same phases one HTTP step at a time.
@@ -340,8 +360,13 @@ class Worker:
         return identity, hb
 
     def check_job(self, job, identity):
-        """Job validation and local model digests. Returns a ('fail', body) outcome or None when the job is usable."""
+        """Job validation and local model digests. Returns a ('fail', body) outcome or None when the job is usable.
+        2.5: an input that does not pass the schema, the contract predicates or crashes the check is reported as
+        WORKER_INPUT_UNREADABLE (the VPS refunds the attempt); no model is called."""
+        self.last_invalid_code = None
         try:
+            if self.unreadable:
+                raise validate.Invalid(self.unreadable)
             if self.protocol == '2.5':
                 story_check.validate_job25(job, self.schemas, self.contract())
             elif self.protocol == '2.4':
@@ -351,8 +376,16 @@ class Worker:
         except validate.Invalid as e:
             self.event('job_invalid', code=e.code)
             self.last_invalid_code = e.code
+            if self.protocol == '2.5' and e.code not in READABLE_REFUSALS:
+                return ('fail', self._fail_body(identity, INPUT_UNREADABLE, 'claim', False))
             fail_code = validate.to_fail_code(e.code) if e.code == 'KEV_CVE_MISMATCH' else 'LOCAL_SCHEMA_FAILED'
             return ('fail', self._fail_body(identity, fail_code, 'plan', False))
+        except Exception as e:  # noqa: BLE001 - a check that crashes on the input could not read it
+            if self.protocol != '2.5':
+                raise
+            self.last_invalid_code = 'CHECK_CRASHED_' + type(e).__name__
+            self.event('job_invalid', code=self.last_invalid_code)
+            return ('fail', self._fail_body(identity, INPUT_UNREADABLE, 'claim', False))
         try:
             validate.check_local_digests(job, self.ollama.digests())
         except (validate.Invalid, Exception) as e:

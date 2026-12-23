@@ -71,6 +71,15 @@ class ApiError(Exception):
         self.field, self.claim, self.role = field, claim, role
 
 
+class InputUnreadable(TransportError):
+    """Protocol 2.5: a claim was answered with a lease, but its job input does not pass the pinned schema. The lease
+    envelope itself is valid (value: the whole answer), so the worker reports WORKER_INPUT_UNREADABLE for it."""
+
+    def __init__(self, value):
+        super().__init__('INPUT_UNREADABLE')
+        self.value = value
+
+
 class AuthFailure(ApiError):
     """401/403 credential problems: stop the worker, keep the spool, tell the operator."""
 
@@ -331,10 +340,25 @@ class Transport:
         if route == 'status' and not tuple_matches(value, policy, self.wire):
             raise ApiError(426, 'UNSUPPORTED_PROTOCOL')
         if not self.schemas.is_valid(route + '.schema.json#/$defs/response', value):
+            if route == 'claim' and self.wire['protocol'] == '2.5' and self._lease_readable(value, body):
+                raise InputUnreadable(value)
             raise TransportError('RESPONSE_SCHEMA')
         if value['request_id'] != body['request_id']:
             raise TransportError('RESPONSE_REQUEST_ID')
         return value
+
+    def _lease_readable(self, value, body):
+        """A claim answer that fails the schema only inside job.input: the envelope around it is valid (the same answer
+        without a job passes) and the job carries a valid lease, input hash and job id - the identity a fail needs."""
+        job = value.get('job') if isinstance(value, dict) else None
+        if not isinstance(job, dict) or not isinstance(job.get('input'), dict):
+            return False
+        jid = job['input'].get('job_id')
+        return (self.schemas.is_valid('claim.schema.json#/$defs/response', dict(value, job=None))
+                and value['request_id'] == body['request_id']
+                and self.schemas.is_valid('job.schema.json#/properties/lease', job.get('lease'))
+                and self.schemas.is_valid('common.schema.json#/$defs/sha256', job.get('input_sha256'))
+                and isinstance(jid, int) and not isinstance(jid, bool) and jid >= 1)
 
     def _error(self, status, headers, data):
         """Safe code from an application error body; an edge/non-JSON body gives HTTP_<status>. Body never logged."""

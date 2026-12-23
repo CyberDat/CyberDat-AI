@@ -22,7 +22,7 @@ FACTS_POLICY = 'c2-facts/12'
 FORMAT = 'news_story'
 CONTRACT_COMMIT = 'f1b5743d1a00a93106bd7d4865b721a897ee6634'
 VALIDATION_RELEASE = 'c2-story-validation-20261219.9'   # validation-rules.json; the snapshot format stays RELEASE
-# protocol 2.5 (contract 98c2b28, AUTO-IDENTITY.md): the same story profile for one bulletin group
+# protocol 2.5 (contract 0f575e1, AUTO-IDENTITY.md): the same story profile for one bulletin group
 GROUP_RELEASE = 'c2-bulletin-identity-20261220.1'
 GROUP_PROTOCOL = '2.5'
 GROUP_DOCUMENT_SCHEMA = 'cyberdat-content-document/6'

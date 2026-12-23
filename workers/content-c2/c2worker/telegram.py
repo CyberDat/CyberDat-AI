@@ -301,6 +301,16 @@ def claim_hold_message(job_id, code, reason, url):
         'Очередь: %s' % url])
 
 
+def input_unreadable_message(job_id, reason, disposition, build, url):
+    """2.5 WORKER_INPUT_UNREADABLE (contract 0f575e1): reported before any generation; the VPS refunded the attempt."""
+    return '\n'.join([
+        '⏸ Задание #%s не прочитано воркером (WORKER_INPUT_UNREADABLE: %s)' % (job_id, clean(reason or '—', 60)),
+        'Генерации не было, попытка возвращена. ' + (
+            'Это третий отказ за сутки: VPS держит задание (HOLD), нужна проверка владельца.' if disposition == 'hold' else
+            'Эта сборка воркера (%s) больше не получит этот вход; остальные задания берутся как обычно.' % clean(build or '—', 12)),
+        'Очередь: %s' % url])
+
+
 def self_check_message(protocol, code, detail, url):
     """serve start: the contract self-check failed (owner 21.12); claims are paused before any job is taken."""
     return '\n'.join([

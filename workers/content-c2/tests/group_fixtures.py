@@ -1,5 +1,5 @@
 """Protocol 2.5 offline inputs: synthetic bulletin groups built from the public contract example
-schemas/content-agent-c2/v2.5/example.group.json (contract 98c2b28; product Xen Orchestra, invented CVE numbers,
+schemas/content-agent-c2/v2.5/example.group.json (contract 0f575e1; product Xen Orchestra, invented CVE numbers,
 example.invalid sources). Nothing private: the vendor bulletin fragment E999 is rewritten to name the product with every
 member CVE (one product+CVE passage per member, as c2-bulletin-group/1 needs), the group and the brief list the same
 sorted CVEs, story_support is recomputed by the worker's own story_input on the legacy view (as the VPS freeze does)

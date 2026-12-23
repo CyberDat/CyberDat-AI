@@ -5,13 +5,13 @@ validate_job24: schema, size, hashes, revisions and context release, brief = sna
   package = INPUT_CHANGED), admission 'article' (otherwise the job is refused before any model call).
 validate_result24: result schema, hashes, size, credentials, the contract provenance rule (repairs <= 2, role = stage)
   and the contract full-document validator (story_reference.validate_document via story_contract.Contract).
-validate_job25 / validate_result25 (protocol 2.5, contract 98c2b28): the v2.5 envelope and the group predicates of
+validate_job25 / validate_result25 (protocol 2.5, contract 0f575e1): the v2.5 envelope and the group predicates of
   v2.5/group_reference.py (covered_cves = bulletin_group.cves, members, verified product+CVE pairs, no undeclared CVE in a
   fragment), then every inherited 2.4 check on the legacy view of the input (as the VPS CDCA_C2_Group::validate); the
   result is document 6 with covered_cves = brief.covered_cves, checked by group_reference.validate_document.
 The flags of local_checks are set only after this passed; the VPS repeats every check."""
 from . import CONTEXT_RELEASE_ID, CONTEXT_RELEASE_SHA256, CONTEXT_REVISION, CAPS_REVISION, WIRE
-from . import story_input
+from . import cvefacts, story_input
 from .jsonutil import jcs_bytes, sha256_jcs
 from .validate import DOCUMENT_LIMIT, JOB_LIMIT, Invalid, credentials_absent, need
 
@@ -48,6 +48,7 @@ def validate_job25(job, schemas, contract):
         contract.validate_group(inp)
     except ValueError as e:
         raise Invalid(str(e))
+    cvefacts.check(inp)
     return _story_input(contract.legacy(inp), contract)
 
 

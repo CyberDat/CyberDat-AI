@@ -1,8 +1,8 @@
 {
- "contract_commit": "98c2b28b824a1a3acdbcc6fa0d28bff069a22101",
- "contract_tree": "74366f26b94f8b8b7527634c158ccb465c506b07",
+ "contract_commit": "0f575e15e52400150f9b527c4958e1716ba22757",
+ "contract_tree": "dc521f42415000580b059e26428c8cbb051bcef6",
  "contract_branch": "feat/content-agent-c2-contract",
- "note": "sha256 (written as sha256:<hex>) of the LF blobs at the contract commit (paths relative to schemas/content-agent-c2); files are compared after CRLF->LF. Root files: immutable 2.1 contract; v2.2/ + contexts/: historical protocol 2.2 / document 3 / c2-context/1; v2.3/: protocol 2.3 / document 4 / c2-facts/7 / c2-context/2 / c2-illustrations/1 or the negotiated 2 MiB profile c2-illustrations/2 (contract release c2-v3.1@2026-12-12.4: + validate route, shared attribution-roles.json c2-attribution-roles/2, runtime-policy.json c2-runtime/1; the wire protocol 2.3); v2.4/: story release c2-story-20261215.6 - protocol 2.4 / document 5 / c2-facts/12 (identifier bindings, context how_to_check, optional scenario call; snapshot-wide entity locations, local evidence for identifiers and atoms; examples.worker-replay.json + story_parity.py; document validator c2-story-validation-20261219.9 = validation-rules.json: sentence-local exploitation trigger, vendor in-the-wild rendering, audited PHP/Python rule set; .8: optional factual document.cover_line, at most 60 code points, checked like the hook; .9: target cve may be null for a non-CVE topic, compatible with the server-only automatic assessment c2-auto-import/1) (story-policy, attack-consequences c2-consequences/2, scenario-policy c2-scenario/4, wake-policy c2-wake/1, derivation-policy c2-story-derivation/1 + derivation_reference.py, source-domains/2, story_reference.py oracle; the 2.4 wire protocol, chosen by config protocol). v2.5/ + identity/: bulletin identity release c2-bulletin-identity-20261220.1 (contract 98c2b28: protocol 2.5 / document 6 / c2-facts/14, covered_cves 1-8, bulletin_group c2-bulletin-group/1, group_reference.py delegating inherited document rules to v2.4/story_reference.py with the c2-vendor-build/1 version grammar; the 2.5 wire protocol, chosen by config protocol; 2.4 unchanged).",
+ "note": "sha256 (written as sha256:<hex>) of the LF blobs at the contract commit (paths relative to schemas/content-agent-c2); files are compared after CRLF->LF. Root files: immutable 2.1 contract; v2.2/ + contexts/: historical protocol 2.2 / document 3 / c2-context/1; v2.3/: protocol 2.3 / document 4 / c2-facts/7 / c2-context/2 / c2-illustrations/1 or the negotiated 2 MiB profile c2-illustrations/2 (contract release c2-v3.1@2026-12-12.4: + validate route, shared attribution-roles.json c2-attribution-roles/2, runtime-policy.json c2-runtime/1; the wire protocol 2.3); v2.4/: story release c2-story-20261215.6 - protocol 2.4 / document 5 / c2-facts/12 (identifier bindings, context how_to_check, optional scenario call; snapshot-wide entity locations, local evidence for identifiers and atoms; examples.worker-replay.json + story_parity.py; document validator c2-story-validation-20261219.9 = validation-rules.json: sentence-local exploitation trigger, vendor in-the-wild rendering, audited PHP/Python rule set; .8: optional factual document.cover_line, at most 60 code points, checked like the hook; .9: target cve may be null for a non-CVE topic, compatible with the server-only automatic assessment c2-auto-import/1) (story-policy, attack-consequences c2-consequences/2, scenario-policy c2-scenario/4, wake-policy c2-wake/1, derivation-policy c2-story-derivation/1 + derivation_reference.py, source-domains/2, story_reference.py oracle; the 2.4 wire protocol, chosen by config protocol). v2.5/ + identity/: bulletin identity release c2-bulletin-identity-20261220.1 (contract 98c2b28: protocol 2.5 / document 6 / c2-facts/14, covered_cves 1-8, bulletin_group c2-bulletin-group/1, group_reference.py delegating inherited document rules to v2.4/story_reference.py with the c2-vendor-build/1 version grammar; the 2.5 wire protocol, chosen by config protocol; 2.4 unchanged). Additive 2.5 extensions (contract 0f575e1): c2-worker-input-20261223.1 (claim worker_version, fail code WORKER_INPUT_UNREADABLE at stage claim, worker-input-policy.json, examples.worker-input.json) and c2-group-cve-facts/1 (claim capabilities.extensions group_cve_facts, brief.per_cve_facts + brief.group_headline_facts).",
  "context_release": {
   "id": "c2-context/2@2026-12-12.1",
   "sha256": "6498eb749ce4dd203831350c215984b52506cc99a00301c34fbe8d7046d5cd82"
@@ -165,8 +165,8 @@
   "v2.4/wake-policy.json": "sha256:3df2ad7d98986633e0f1c2dccdbf2da3e2630b4fbf8932fafda3d27a1b438fb1",
   "v2.5/admission.schema.json": "sha256:5921bb97c29902ac7ed70f9b994eeb3a74f098e25b8b9bc5489c7cca70cfc470",
   "v2.5/article-support.schema.json": "sha256:1a4438ced09a051776f4b653d66c74952ba9a762a923a0027995e6a7b5362c0f",
-  "v2.5/brief.schema.json": "sha256:3afd78c921aef57b758adb15bc0491222ca64c58887bd56afdf9315eb53c4206",
-  "v2.5/claim.schema.json": "sha256:d46e30db4069906eb0544ecf491a1eb4a0fe624809ee8081fc24dfd12deb17cd",
+  "v2.5/brief.schema.json": "sha256:4e64b63470149e4f71df81d34df33645e5154ba622a720f5de6e00600e9bd861",
+  "v2.5/claim.schema.json": "sha256:2521be6c91b93ad15c8b77486b5d374ffa24b85d5ce62ba416746d6bae981fe3",
   "v2.5/common.schema.json": "sha256:c25fe648bc7cc6fc975c0ff4cba078298fdba51173aae5993789b52403ecc260",
   "v2.5/complete.schema.json": "sha256:c6f4f2281aec51ef694cd1aa8a48d4926c24c78a5422304ba9ac7c1ba4ca8330",
   "v2.5/context.schema.json": "sha256:5a22d8bf897b18d42b1e527d3dbe16673d0a99e58871adce453c3d3b64359c16",
@@ -174,7 +174,8 @@
   "v2.5/error.schema.json": "sha256:4a094a71f48aab536648700af91cd4dcd2e51b7144b24a44976d51dc968d7420",
   "v2.5/evidence.schema.json": "sha256:5825f9b439758f59976851ed81100ba3779d21af69f66710ba0b17defad7b508",
   "v2.5/example.group.json": "sha256:5cd9083ed69e5262154b831d7053622169f42dc280e80c7e1244deb7b9c0887f",
-  "v2.5/fail.schema.json": "sha256:04b611f6b50f8ad02854c0c8bea54b5d6e26d2cae269a2c2acd6578a8ec82223",
+  "v2.5/examples.worker-input.json": "sha256:6936a22182fbd82045c32b07a1f799434515d5caa3c28d135d2e6c988f9b4b2e",
+  "v2.5/fail.schema.json": "sha256:3bfc8a3d29fbccf3e95d5de7c3f35caa518310d981a054b0cdbc8f52201743f8",
   "v2.5/group_reference.py": "sha256:ce134ad2103980a618db9a9a79db6445cdababa529be0780d78efe56700b385f",
   "v2.5/heartbeat.schema.json": "sha256:1f42d19827c94a5a2718228eafed77e99f621eb14689bbb5829d1388f3e18571",
   "v2.5/illustration-command.schema.json": "sha256:c8208672a7dc33bc39ff7c6e866840b24130663ff83b488e8ba88fa02e68af3f",
@@ -192,6 +193,7 @@
   "v2.5/story-support.schema.json": "sha256:caa53f7e072b39d24bcee6929932e5217a3bb4649dce75288a93ba9b68dd0cc0",
   "v2.5/topic.schema.json": "sha256:2b8b64794aa52d4eb93e263b5cecf83b96cfe64e0276862ea795aa5a25f333c3",
   "v2.5/validate.schema.json": "sha256:a00700af9d72715a7c11028c66cda1accaac9508e772feae405c13ebed2e0933",
+  "v2.5/worker-input-policy.json": "sha256:22fd46d3a99bb62f339468e119eeb89a20e1cdcc10249092b0829baa69136d30",
   "vendor-domains.json": "sha256:4496bfc47c4e93cf323872d0e9ab61032468674b53c950501d201577905fbbc3"
  }
 }

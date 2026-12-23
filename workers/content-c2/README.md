@@ -534,7 +534,7 @@ default until the owner switches.
 
 ## Protocol 2.5 / document 6 (bulletin groups, config `"protocol": "2.5"`)
 
-Contract `feat/content-agent-c2-contract` @ 98c2b28 (release `c2-bulletin-identity-20261220.1`, files `schemas/content-agent-c2/v2.5/`,
+Contract `feat/content-agent-c2-contract` @ 0f575e1 (release `c2-bulletin-identity-20261220.1`, files `schemas/content-agent-c2/v2.5/`,
 pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one article.
 
 * Wire: every body `.../2.5`, capabilities `protocols ["2.5"]`, `c2-facts/14`, document 6. One protocol per process:
@@ -542,8 +542,21 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
   Keep `"protocol": "2.4"` until the VPS serves 2.5; a 2.5 worker against a 2.4-only VPS is refused at `/status`.
 * Job check (`story_check.validate_job25`): v2.5 job schema, then the contract's group predicates
   (`group_reference.validate_group`: `UNSUPPORTED_PROTOCOL`, `TARGET_MISMATCH`, `SOURCE_ORIGIN_INVALID`), then the
-  2.4 story checks on the contract's legacy view. Anything else (for example a 2.4 job) is `INVALID_SCHEMA`, a
-  `LOCAL_SCHEMA_FAILED` fail, never a crash.
+  2.4 story checks on the contract's legacy view. Anything else (for example a 2.4 job) is `INVALID_SCHEMA`, never a
+  crash, and is reported as `WORKER_INPUT_UNREADABLE` (next section).
+* Claim (contract 0f575e1): `worker_version` = the build that runs (`c2worker/build.py`: the commit SHA; with
+  uncommitted worker or contract files `<sha>.d<hash>`; without git `src-<hash>`; computed once per process) and
+  `capabilities.extensions: ["group_cve_facts"]`. Only protocol 2.5 and only the claim carry them.
+* Per-CVE facts (`c2worker/cvefacts.py`, GROUP-CVE-FACTS.md): `brief.per_cve_facts` / `brief.group_headline_facts` are
+  used where the VPS has a value; `null` means it found none, and that one value is read from the evidence as before; a
+  job without the two fields works as before. `cwe` decides the vulnerability type of a CVE; `cvss` whether the frozen
+  score may be shown; `kev` which catalogue record the exploitation
+  paragraph retells (one of a CVE the VPS confirms as listed); one `fixed_version` for all CVEs changes the group prompt rule; the records must match
+  `covered_cves` in order (`TARGET_MISMATCH`). `version_scope` decides the version limit of the hook and the cover line:
+  a headline without it is `VERSION_OMITTED` whatever sentence it retells. The contract refuses every dotted version
+  in prose (`VERSION_IN_PROSE`), so the literal ("10.3 (10.3.0.18) and earlier") cannot be written there: an open scope
+  ("... and earlier", "before ...") reads "older versions of <product>", a closed branch ("9.4.x") "affected versions
+  of <product>" (never "older"). The literal rows appear in the version table the server renders.
 * Document: `covered_cves` is copied by code from `brief.covered_cves` (sorted, primary first). The local result check
   refuses a missing, extra, reordered or duplicated CVE (`TARGET_MISMATCH`) before the contract validator and the
   VPS presubmit run.
@@ -590,6 +603,20 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
   that source limits versions) goes in front, or the finding stays. Length: the background explainers are sized on
   0.6 of the fact paragraphs' source words (`RETELL_SHARE`; a retelling has about that share), so a story with few
   facts (#237) asks for longer explainers; the few-facts mode and the mechanism size are unchanged.
+* A sentence that points back ("They do this by ...", "This lets ...", "By stopping these threats ...") is never left
+  without the sentence before it (owner 23.12, live #237). When a trim drops that one, the pointing words are replaced
+  by what they stood for ("Attackers can ...", "The flaw lets ...") if the result passes the field's own checks,
+  otherwise both sentences go. `SECTION_NO_ANTECEDENT` is repaired the same way at every assembly. It also covers a what_happened that
+  opens on the exploitation of a flaw nobody told yet ("If the exploit succeeds, ..."): one sentence from the hook's
+  source sentence (who can do what in which versions) goes in front. When no sentence of that first paragraph survives,
+  an earlier version from the same run or that one sentence takes its place (`diagnostics.description_restored`).
+* `STORY_LENGTH` below the minimum after the trims (owner 23.12, live #237: asked to correct one sentence, the model
+  returned a fragment of the paragraph). The repair now asks for the complete paragraph, the draft names the words the
+  explainer check refuses, and "scans" / "the system shell" become "checks" / "the operating system" where no source
+  uses them. When the length is the only finding left, the worker takes back the model's own earlier versions of an
+  explainer from the same run (draft, verify, repair): first a longer version without its refused sentences, then a
+  removed background paragraph, then single sentences at the place they had. Every check runs on the result
+  (`diagnostics.length_restored`); the worker writes no text of its own.
 * `HEADLINE_NO_VERB` (owner 23.12: "Older builds of Email Security Gateway (ESG) remote command execution flaw"
   passed): the hook and the cover line need a verb - an auxiliary or modal, a headline verb, or a word that is also a
   noun ("bypass", "access", "control", "leak" ...) only finite ("bypasses") or bare between a plural subject and its
@@ -601,6 +628,18 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
 * Source registry: 2.5 checks source origins against `c2-source-domains/4` (`identity/source-domains.json`, the
   official vendor bulletin registries mitel, barracuda, acronis, ping); 2.4 keeps `c2-source-domains/2` (fix 9097d5d
   after live #236).
+
+## Input this worker cannot read (2.5: `WORKER_INPUT_UNREADABLE`)
+
+Contract 0f575e1 (WORKER-INPUT-UNREADABLE.md). A claimed 2.5 input that does not pass the pinned schema, the contract's
+input predicates or crashes the check is reported before any generation: `POST /fail` with code `WORKER_INPUT_UNREADABLE`,
+stage `claim`, `retryable: false` and the `worker_version` of the claim. The VPS refunds the attempt and never gives
+this input to this build again; the third refusal in a day puts the job on HOLD. The fail is spooled and resent
+unchanged like every other one; claims are not paused, other jobs go on; Telegram gets its own message. A claim answer
+whose input is outside the schema is still reported when its lease envelope (lease, input hash, job id) is valid;
+when it is not, nothing is invented and the claim ends as a transport error. `KEV_CVE_MISMATCH` and
+`EVIDENCE_INSUFFICIENT` are refusals of a readable input and keep their codes. The section below still holds for older
+protocols and for local models that cannot run.
 
 ## Claim-stage refusal = infrastructure fault (hold + claim pause)
 

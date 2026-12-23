@@ -32,7 +32,7 @@ from .storage import StorageError
 from .transport import SYSTEM_ERROR, ApiError, AuthFailure, TransportError
 from . import telegram
 from .illustrations import UploadFailed
-from .worker import MODELS, Heartbeat, Stop, Worker, _LeaseLost
+from .worker import INPUT_UNREADABLE, MODELS, Heartbeat, Stop, Worker, _LeaseLost
 
 log = logging.getLogger('c2worker.step')
 LIVE = ('claimed', 'generating', 'generated', 'checked', 'submitting')
@@ -475,7 +475,11 @@ class StepRunner:
         if job is None:
             return {'status': 'no_job', 'reason': self.w.control['mode'] if self.w.control['mode'] != 'running' else 'queue_empty',
                     'poll_after_seconds': self.w.control['poll_after_seconds']}
-        rec = {'job': job, 'state': 'claimed', 'claimed_at': int(self.w.clock()), 'facts': telegram.job_facts(job)}
+        try:
+            facts = telegram.job_facts(job)
+        except Exception:                                  # noqa: BLE001 - an input this worker cannot read (below)
+            facts = {'cve': [], 'vendor': [], 'product': []}
+        rec = {'job': job, 'state': 'claimed', 'claimed_at': int(self.w.clock()), 'facts': facts}
         self._save(rec)
         keep_job_copy(self.store, job, self.w.event)
         ident, self.hb = self.w.begin_job(job)
@@ -499,6 +503,10 @@ class StepRunner:
 
     def _claim_summary(self, rec):
         inp = rec['job']['input']
+        if rec.get('code') == INPUT_UNREADABLE:            # nothing is read from the input
+            return dict(self._base(rec), lease_expires_at=rec['job']['lease']['expires_at'],
+                        attempt_deadline=rec['job']['lease']['attempt_deadline'], models=[], sources=0, ledger_facts=0,
+                        precheck=INPUT_UNREADABLE, assessment=None)
         snap = inp['evidence_snapshot']
         return dict(self._base(rec), lease_expires_at=rec['job']['lease']['expires_at'],
                     attempt_deadline=rec['job']['lease']['attempt_deadline'],
@@ -882,6 +890,9 @@ class StepRunner:
             text = telegram.held_message(jid, ((rec.get('verify') or {}).get('precheck') or {}).get('reason'), self.queue_link)
         elif ack['route'] == 'system_error':
             text = telegram.system_error_message(jid, ack.get('server_code'), self.queue_link)
+        elif ack.get('code') == INPUT_UNREADABLE:
+            text = telegram.input_unreadable_message(jid, (rec.get('verify') or {}).get('reason'), ack.get('disposition'),
+                                                     self.w.build, self.queue_link)
         elif accepted:      # "draft ready" only after the VPS accepted the article and returned its version
             text = telegram.draft_message(jid, ack.get('version'), rec.get('title') or '—', rec.get('facts') or
                                           telegram.job_facts(rec['job']), gen.get('model'), gen.get('duration_ms'),
