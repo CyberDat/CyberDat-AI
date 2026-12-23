@@ -1,0 +1,254 @@
+{
+ "package": "theme-redesign/1",
+ "theme": "wp-content/themes/cyberdat",
+ "base_commit": "e7810914ee46946cab3a1dc5c636c2b3ea1e0b1f",
+ "base_branch": "snapshot/staging-theme-20261124",
+ "functions_line": "require_once __DIR__ . '/inc/redesign.php';",
+ "files": [
+  {
+   "path": "assets/css/design.css",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "57f9af3082e34eff1be09a5bb2294ac649a1744b3a61fc9263bd4ee10cd4ab6e",
+   "text": true
+  },
+  {
+   "path": "assets/css/home-pulse.css",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "9a91f3223b368bf598745c29cefa9eaba60c068c26e18fd67973025fcf82ff54",
+   "text": true
+  },
+  {
+   "path": "assets/css/home.css",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "eb89d49180e8a136b1a26ad3df9336efb1417efec531cfa3c5d3d15a8cddbce0",
+   "text": true
+  },
+  {
+   "path": "assets/css/tool-card.css",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "7a51cc3226b1ea1a434cccb969b2b5ed85bc52794d9f263c0333b6b1db524d51",
+   "text": true
+  },
+  {
+   "path": "assets/css/tools-hub.css",
+   "status": "modified",
+   "base_sha256": "fadda9a0a7ac80041d9afae2924b4f8ee091d54a4ccdb9b71c702e0e2004216e",
+   "sha256": "f05d1d330076ce5d80f72d650ad289d8cc5c9793ada21e94b0d4fc1305d13315",
+   "text": true
+  },
+  {
+   "path": "assets/js/exposure.js",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "4cde6896c0a61f399164347b8e84b2349d9469cfa7c43eb35a1402bcd378f09a",
+   "text": true
+  },
+  {
+   "path": "assets/js/in-view.js",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "459babcdc17e6a16f3491c882f8410955c63c5f2d19314e1b996fdb4cb34ec08",
+   "text": true
+  },
+  {
+   "path": "front-page.php",
+   "status": "modified",
+   "base_sha256": "84fec57a3dc1219dee24d7328ae52250a4540c49a71df1368d8c132657e91e84",
+   "sha256": "296c0c3b8002916ccd61d137892678b4f90e44601bf9cc6d6c966fd827b4d080",
+   "text": true
+  },
+  {
+   "path": "functions.php",
+   "status": "modified",
+   "base_sha256": "32b6ebda388a3529f481b7a1e4ab554b7e754943bbed1bff59df79b79667fae6",
+   "sha256": "edd3196635f53c9aec9be35eb37e3dcbb7c6ff29a42da45ab727431494be4288",
+   "text": true
+  },
+  {
+   "path": "header.php",
+   "status": "modified",
+   "base_sha256": "667d2768617f84e04fb6b31a4c4584dc80ace61466896e1dd63dc9704341e098",
+   "sha256": "6bde0d865677f2bd4016b068a6ceb2011e9d4342cb82ae0afe8c48f2dd9c6508",
+   "text": true
+  },
+  {
+   "path": "inc/components.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "2271bb92fc39052e9c1d64475e20dbb034eea347303a7d0c68c3eb7cbd156408",
+   "text": true
+  },
+  {
+   "path": "inc/exposure.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "0562d7499ef04372ce45f5864b731f7b0961352b8693f712828be671dcfba07f",
+   "text": true
+  },
+  {
+   "path": "inc/home-signals.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "ff7cbcc4fe96a04fe56076ad9d482feb1a85618f1cf2ce0eab99973c1d02e6ae",
+   "text": true
+  },
+  {
+   "path": "inc/redesign.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "4a31e9186469f8c5dd22f382d7c8edcb21c1a3f0e08d422268881d500d0cb11d",
+   "text": true
+  },
+  {
+   "path": "inc/tool-previews.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "d103fbd59d8291cb6a251bc4e0aa9a11dc03f86ff62614c8bc1d2c5e800a02c7",
+   "text": true
+  },
+  {
+   "path": "index.php",
+   "status": "modified",
+   "base_sha256": "8ee95c1fe642e3e021e78b0e503663b4e477f0edf353afb6ebdb122a118f0bfc",
+   "sha256": "4545ce13980041f91cd21e4ec90278faae392320d11834a1461a423d1686eed4",
+   "text": true
+  },
+  {
+   "path": "page-templates/tools.php",
+   "status": "modified",
+   "base_sha256": "f837d6024faaed185df1e03e10d5bed8d4a7a86e034c27fe5af199a86d140f56",
+   "sha256": "4e59b8129cab03e582cc490dc29769cec798903c366ab3cbd872e93eb008c95e",
+   "text": true
+  },
+  {
+   "path": "style.css",
+   "status": "modified",
+   "base_sha256": "1665b796b96528955050a8176477b6a18978045de5fa2e362dd8c69a7cde2bd5",
+   "sha256": "c0aeaf49d5b29c42cee8409869ffff7c9620b4ffdc3a8e1dd566be4be85b032a",
+   "text": true
+  },
+  {
+   "path": "template-parts/components/card.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "94d25201ad86a691df8d087f9f303a56c5220c24e0e3809c27191fd352ae31ba",
+   "text": true
+  },
+  {
+   "path": "template-parts/components/list.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "0bde49bdfcc91e07ad73e620b1c29f017b48cb3666df5f5ef072580b479f428f",
+   "text": true
+  },
+  {
+   "path": "template-parts/components/logo.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "8c0e39bdf9486a2fa13b3c453f04b73c0966a3a31cefff5c4da941f94d1a1f1d",
+   "text": true
+  },
+  {
+   "path": "template-parts/components/sidebar.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "6580b616d67c07e2c7ba84c93122a04e21a076c4fde68e0516b654fa6c2f7fc1",
+   "text": true
+  },
+  {
+   "path": "template-parts/components/tool-card.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "4513ef4258ec6f0631eb5039201595a44edefb1edfb7394bdc913905033549b1",
+   "text": true
+  },
+  {
+   "path": "template-parts/components/tools-hero.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "9a7dffc8bcaf8a8ded0e884eae8c55fd15474c0475084df32f70fddf6ff7cfdb",
+   "text": true
+  },
+  {
+   "path": "template-parts/content-singular.php",
+   "status": "modified",
+   "base_sha256": "fbc2254060a29e102bb3956bff2d11b345a0636be4e5e1b9fd9f327e177a4e58",
+   "sha256": "79d89dec4052a9dfc28ec913769e5fcc25649012013a97221cef6359738530c9",
+   "text": true
+  },
+  {
+   "path": "template-parts/content.php",
+   "status": "modified",
+   "base_sha256": "b68551ad236c66b69cf5b8171ebbddf0e647f3432b4f6ae6b1bd388a9c630bfa",
+   "sha256": "c75e6322255552e105b18fb36f7e1d624e308e9c2743cbb62ac03df6f9a3dc79",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/activity.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "f62ea3ea379c8e45b6ebb626737a58d4e67b04f44029c972727b123820ddf6d3",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/ai-security.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "72e2c2805b85c619320372dbf1be121ff4e9bef22b77f68940753fe1a1d9adb2",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/briefing.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "3cda58a715883b729ee8f77351667b0ac2fc4c2fc3ef355b1181590fbfb104a8",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/exposure.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "7569022352dc9dc5ec0d5ff1b9ab5469e8c86a6a214fae8528b67e0d0242b9b9",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/hero.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "0524aece3c4d3cf0a20c61a48e8e1c31b57bd1d63bb89cb125585dca2fd4e6d0",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/method.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "704264fd6279321c7c92db6d9c80bd909a9dbb4866e2b0e9ed923dc34b9c33e5",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/reading.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "52d8de5091ecb203c6eeea50bbe722e4d650081144164a6aeca6ccc82025f320",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/tools.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "5c13094e335e137747b7dca068224c2c8fe5508606bdcade662918fcbf31e3b3",
+   "text": true
+  },
+  {
+   "path": "theme.json",
+   "status": "modified",
+   "base_sha256": "038ef0d4979e9068d961d6c7f318f50fc0b0696d448fc4419e7b4432948eb956",
+   "sha256": "2c082bd8fcc97f8b32aa62d928d6d5afc5a229ba1a589f6ea436c19a27391461",
+   "text": true
+  }
+ ]
+}

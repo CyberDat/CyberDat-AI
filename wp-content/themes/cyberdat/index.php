@@ -25,12 +25,13 @@ get_header();
 <?php endif; ?>
 
 <?php if ( have_posts() ) : ?>
-	<div class="<?php echo is_singular() ? 'content-column' : 'content-grid'; ?>">
+	<div class="<?php echo is_singular( 'post' ) ? 'cd-article-layout' : ( is_singular() ? 'content-column' : 'content-grid' ); ?>">
 		<?php
 		while ( have_posts() ) {
 			the_post();
 			get_template_part( 'template-parts/content', is_singular() ? 'singular' : null );
 		}
+		if ( is_singular( 'post' ) ) { cyberdat_component( 'sidebar', array( 'exclude' => get_queried_object_id() ) ); }
 		?>
 	</div>
 	<?php

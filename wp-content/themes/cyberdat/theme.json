@@ -14,37 +14,37 @@
         {
           "slug": "background",
           "name": "Background",
-          "color": "#080D13"
+          "color": "#07111F"
         },
         {
           "slug": "surface",
           "name": "Surface",
-          "color": "#101923"
+          "color": "#0D2034"
         },
         {
           "slug": "raised",
           "name": "Raised surface",
-          "color": "#172331"
+          "color": "#142C46"
         },
         {
           "slug": "text",
           "name": "Text",
-          "color": "#EDF6FA"
+          "color": "#F2F7FF"
         },
         {
           "slug": "muted",
           "name": "Secondary text",
-          "color": "#A6B5C4"
+          "color": "#A6BDD5"
         },
         {
           "slug": "border",
           "name": "Border",
-          "color": "#293746"
+          "color": "#2B4B68"
         },
         {
           "slug": "accent",
-          "name": "Mint accent",
-          "color": "#70F3CB"
+          "name": "Cyan accent",
+          "color": "#00D9F5"
         },
         {
           "slug": "secondary",
@@ -59,7 +59,7 @@
         {
           "slug": "violet",
           "name": "Violet accent",
-          "color": "#B4A1F7"
+          "color": "#A47BFF"
         }
       ]
     },

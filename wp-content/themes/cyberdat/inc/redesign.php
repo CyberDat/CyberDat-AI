@@ -1,0 +1,43 @@
+<?php
+/**
+ * Redesign 1.0: styles, reusable components, home signals and the in-browser exposure index.
+ * The only hook into the older bootstrap is one require in functions.php; inc/assets.php is not changed.
+ */
+defined( 'ABSPATH' ) || exit;
+
+require_once __DIR__ . '/components.php';
+require_once __DIR__ . '/home-signals.php';
+require_once __DIR__ . '/exposure.php';
+require_once __DIR__ . '/tool-previews.php';
+
+function cyberdat_design_is_home() {
+	return is_front_page() && cyberdat_home_preview_allowed();
+}
+
+function cyberdat_design_style( $handle, $path, $deps = array() ) {
+	wp_enqueue_style( $handle, get_theme_file_uri( $path ), $deps, cyberdat_theme_asset_version( $path ) );
+}
+
+function cyberdat_design_script( $handle, $path ) {
+	wp_enqueue_script( $handle, get_theme_file_uri( $path ), array(), cyberdat_theme_asset_version( $path ), array( 'strategy' => 'defer', 'in_footer' => true ) );
+}
+
+function cyberdat_design_assets() {
+	cyberdat_design_style( 'cyberdat-design', '/assets/css/design.css', array( 'cyberdat-main' ) );
+	$home = cyberdat_design_is_home();
+	if ( $home ) {
+		// Same handle, new file: the Threat Pulse style depends on it and keeps its place in the order.
+		wp_deregister_style( 'cyberdat-home-prototype' );
+		cyberdat_design_style( 'cyberdat-home-prototype', '/assets/css/home.css', array( 'cyberdat-design' ) );
+		cyberdat_design_style( 'cyberdat-home-pulse', '/assets/css/home-pulse.css', array( 'cyberdat-threat-pulse' ) );
+		// The full dashboard and its map live on /threat-intelligence/ only.
+		wp_dequeue_style( 'cyberdat-threat-geo' );
+		wp_dequeue_style( 'cyberdat-threat-dashboard' );
+		cyberdat_design_script( 'cyberdat-exposure', '/assets/js/exposure.js' );
+	}
+	if ( $home || is_page_template( 'page-templates/tools.php' ) ) {
+		cyberdat_design_style( 'cyberdat-tool-card', '/assets/css/tool-card.css', array( 'cyberdat-design' ) );
+		cyberdat_design_script( 'cyberdat-in-view', '/assets/js/in-view.js' );
+	}
+}
+add_action( 'wp_enqueue_scripts', 'cyberdat_design_assets', 30 );

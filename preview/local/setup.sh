@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Runs inside the cli container.
+set -euo pipefail
+cd /var/www/html
+wp core is-installed 2>/dev/null || wp core install --url=http://127.0.0.1:8096 --title=CyberDat --admin_user=local --admin_password="$WORDPRESS_DB_PASSWORD" --admin_email=local@example.invalid --skip-email
+wp theme activate cyberdat
+wp option update blog_public 0
+wp rewrite structure '/%postname%/'
+wp option update category_base topics
+wp eval-file /preview/local/seed.php
+wp rewrite flush
+echo "Ready: http://127.0.0.1:8096/"

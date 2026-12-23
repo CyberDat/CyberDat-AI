@@ -1,0 +1,143 @@
+/*
+ * Browser acceptance of the redesign on the local stand (preview/local, 127.0.0.1:8096). Not part of the fast tests.
+ *   PLAYWRIGHT=<dir with playwright-core> AXE=<axe.min.js> CHROME=<chrome.exe> node tests/theme-design-browser.test.cjs
+ * State changes ("empty", "stale") go through `docker compose run cli wp option update cd_local_state ...`: pass the
+ * state the stand is in as STATE (default full).
+ */
+'use strict';
+const assert = require('assert/strict');
+const fs = require('fs');
+const { chromium } = require(process.env.PLAYWRIGHT);
+const BASE = 'http://127.0.0.1:8096';
+const STATE = process.env.STATE || 'full';
+let passed = 0;
+const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: ' + name); };
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME });
+  const open = async (url, options = {}) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options });
+    const page = await context.newPage();
+    page.problems = [];
+    page.on('pageerror', e => page.problems.push(e.message));
+    await page.goto(BASE + url);
+    return page;
+  };
+  const story = await (await open('/news/')).locator('.cd-card__title a').first().getAttribute('href').then(h => h.replace(BASE, ''));
+  const pages = ['/', '/tools/', story, '/news/', '/?s=test', '/no-such-page/', '/tools/log-anonymizer/', '/threat-intelligence/'];
+
+  if (STATE !== 'empty') {
+    // The query never leaves the browser.
+    let page = await open('/');
+    const requests = [];
+    page.on('request', r => requests.push(r.url() + ' ' + (r.postData() || '')));
+    const ask = async text => { await page.fill('#exposure-query', text); await page.press('#exposure-query', 'Enter'); await page.waitForFunction(() => { const r = document.querySelector('[data-exposure-results]'); return r.childElementCount && !r.hasAttribute('aria-busy'); }); await page.waitForTimeout(50); return page.locator('[data-exposure-results]').innerText(); };
+    let text = await ask('Exchange Server 2019');
+    check(/known exploited vulnerabilities match in CISA KEV 2026\.11\.06 \(1,769 entries/.test(text) && /Microsoft Exchange Server: CVE-/.test(text), 'a product finds its KEV entries');
+    check(text.includes('“2019” was not compared'), 'a version is openly reported as not compared');
+    check((await page.locator('.exposure-list .cd-badge--alert').count()) === 5 && text.includes('Showing the 5 most recent'), 'long results are cut and say so');
+    text = await ask('cve-2026-19868');
+    check(/1 known exploited vulnerability matches/.test(text) && text.includes('SonicWall'), 'a CVE id finds its entry');
+    text = await ask('Zzqx Frobnicator');
+    check(text.includes('No match') && text.includes('does not mean you are safe'), 'no match is not reported as safe');
+    text = await ask('11.4.9');
+    check(text.includes('a version alone is not enough'), 'a version alone asks for a product');
+    text = await ask('<img src=x onerror=alert(1)> exchange');
+    check(!(await page.locator('[data-exposure-results] img').count()), 'typed markup stays text');
+    const index = requests.filter(r => r.includes('/cyberdat/v1/exposure'));
+    check(index.length === 1 && !/exposure[^ ]*\?/.test(index[0]), 'one index download without parameters');
+    check(!requests.some(r => /exchange|frobnicator|19868|11\.4\.9/i.test(decodeURIComponent(r))), 'no request carries what was typed');
+    check(page.url() === BASE + '/' && !/exchange|frobnicator|19868|11\.4\.9/i.test(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]) + document.cookie)), 'nothing typed is put in the address or stored');
+    if (STATE === 'stale') { text = await ask('exchange'); check(text.includes('not updated recently'), 'an old catalogue copy is named as such'); }
+    check(!page.problems.length, 'home without script errors');
+    check(await page.locator('.cd-signal.is-exploited').count() === 2 && await page.locator('.cd-bars i').count() === 14, 'signals and fourteen days from the projection');
+  } else {
+    const page = await open('/');
+    const text = await page.locator('main').innerText();
+    check(text.includes('No daily data right now') && text.includes('Verified Research Agent data is unavailable') && text.includes('data is unavailable at the moment'), 'missing data is named in every block');
+    check(await page.locator('.cd-bars').count() === 0 && await page.locator('.tp-number').count() === 0, 'no invented chart or number');
+    await page.fill('#exposure-query', 'exchange'); await page.press('#exposure-query', 'Enter');
+    await page.waitForSelector('.exposure-summary');
+    check((await page.locator('.exposure-summary').innerText()).includes('cannot tell'), 'without a catalogue the check gives no verdict');
+    check(await page.locator('.cd-badge--alert').count() === 0, 'no exploited badge without the catalogue');
+    await browser.close(); console.log(passed + ' checks (empty)'); return;
+  }
+
+  // Hub: filters work and keep every link.
+  let page = await open('/tools/');
+  check(await page.locator('.tools-card-link').count() === 11, 'eleven tool links in the hub');
+  await page.click('[data-tools-filter="ai-security"]');
+  check(await page.locator('.tools-roadmap-card:visible').count() === 6 && (await page.locator('[data-tools-count]').innerText()).startsWith('6 / 11'), 'category filter');
+  for (const href of await page.locator('.tools-card-link').evaluateAll(a => a.map(x => x.href))) { const r = await page.request.get(href); assert.equal(r.status(), 200, href); }
+  check(true, 'every tool page answers 200');
+
+  // No JavaScript: everything readable.
+  page = await open('/', { javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  check(await page.locator('.primary-menu a').first().isVisible() && await page.locator('.cd-bento .cd-card').count() === 5, 'without JavaScript the menu and the stories are there');
+  check(!(await page.locator('[data-exposure-form]').isVisible()) && await page.locator('noscript').count() > 0, 'without JavaScript the check does not pretend to work');
+
+  // Mobile menu.
+  page = await open('/', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  check(!(await page.locator('.primary-menu').isVisible()), 'mobile menu starts closed');
+  await page.click('[data-menu-toggle]');
+  check(await page.locator('.primary-menu').isVisible() && await page.getAttribute('[data-menu-toggle]', 'aria-expanded') === 'true', 'mobile menu opens');
+  await page.keyboard.press('Escape');
+  check(!(await page.locator('.primary-menu').isVisible()), 'Escape closes it');
+
+  // Reduced motion.
+  page = await open('/', { reducedMotion: 'reduce' });
+  check(await page.evaluate(() => document.getAnimations().length) === 0, 'no animation with reduced motion');
+  page = await open('/');
+  check(await page.evaluate(() => document.getAnimations().every(a => a.effect.getTiming().iterations < Infinity)), 'no endless animation');
+
+  // Widths and accessibility.
+  for (const width of [320, 360, 640, 768, 960, 1024, 1100, 1280, 1920]) {
+    for (const url of pages) {
+      const p = await open(url, { viewport: { width, height: 800 } });
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), url + ' overflows at ' + width);
+      const header = await p.locator('.site-header').boundingBox();
+      assert.ok(header.height <= 84, url + ' header ' + header.height + ' at ' + width);
+      await p.context().close();
+    }
+  }
+  check(true, 'no horizontal scrolling and a one-line header from 320 to 1920 px on ' + pages.length + ' pages');
+  if (process.env.AXE) {
+    for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) for (const url of pages.slice(0, 6)) {
+      const p = await open(url, { viewport, reducedMotion: 'reduce' });
+      await p.addScriptTag({ content: fs.readFileSync(process.env.AXE, 'utf8') });
+      const found = await p.evaluate(() => axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }).then(r => r.violations.map(v => v.id + ': ' + v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', '))));
+      assert.deepEqual(found, [], url + ' at ' + viewport.width);
+      await p.context().close();
+    }
+    check(true, 'axe WCAG 2.2 AA without findings on six pages, desktop and mobile');
+  }
+
+  // Slow phone: 4x slower CPU, 1.6 Mbit/s, 150 ms.
+  for (const url of ['/', '/tools/', story]) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const p = await context.newPage();
+    const cdp = await context.newCDPSession(p);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 });
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await p.addInitScript(() => {
+      window.v = { lcp: 0, cls: 0, inp: 0 };
+      new PerformanceObserver(l => { for (const e of l.getEntries()) window.v.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
+      new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.v.cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
+      new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.interactionId) window.v.inp = Math.max(window.v.inp, e.duration); }).observe({ type: 'event', durationThreshold: 16, buffered: true });
+    });
+    await p.goto(BASE + url, { waitUntil: 'load' });
+    await p.waitForTimeout(1500);
+    const lcp = await p.evaluate(() => window.v.lcp);
+    await p.tap('[data-menu-toggle]'); await p.waitForTimeout(200); await p.tap('[data-menu-toggle]');
+    if (url === '/') { await p.tap('#exposure-query'); await p.waitForTimeout(3000); await p.fill('#exposure-query', 'microsoft windows'); await p.tap('.exposure-field button'); await p.waitForSelector('.exposure-list'); await p.tap('[data-pulse-period="30"]'); }
+    if (url === '/tools/') await p.tap('[data-tools-filter="ai-security"]');
+    await p.waitForTimeout(500);
+    const v = await p.evaluate(() => window.v);
+    console.log(`slow phone ${url.slice(0, 30)}: LCP ${Math.round(lcp)} ms, INP ${Math.round(v.inp)} ms, CLS ${v.cls.toFixed(3)}`);
+    check(lcp > 0 && lcp <= 2500 && v.inp <= 200 && v.cls <= 0.1, 'LCP, INP and CLS within the targets: ' + url.slice(0, 30));
+    await context.close();
+  }
+  await browser.close();
+  console.log(passed + ' checks (' + STATE + ')');
+})().catch(e => { console.error('FAIL: ' + e.message); process.exit(1); });

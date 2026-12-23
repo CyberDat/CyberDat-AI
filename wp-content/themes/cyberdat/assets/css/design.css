@@ -1,0 +1,162 @@
+/* Redesign 1.0: shared look of the header, footer, cards, lists, panels and articles. Mobile first. */
+:root {
+	--cd-line: #24405c;
+	--cd-panel: linear-gradient(145deg, #142c46ba, #091a2b 65%, #123047a8);
+	--cd-alert: #ff9a8d;
+	--cd-ok: #70f3cb;
+	--cd-shadow: inset 0 1px 0 #a6bdd514;
+	--cd-radius: 1.1rem;
+	--cd-wide: 74rem;
+	--cd-gutter: clamp(1rem, 4vw, 1.25rem);
+}
+html { scroll-padding-top: 5.5rem; }
+body { font-size: 1rem; line-height: 1.6; }
+
+/* Header */
+.site-header { position: sticky; top: 0; z-index: 50; background: #07111ff2; border-bottom: 1px solid var(--cd-line); }
+.admin-bar .site-header { top: var(--wp-admin--admin-bar--height, 0); }
+.header-layout { min-height: 64px; padding-block: .5rem; gap: .5rem 1.25rem; }
+.site-brand { line-height: 0; }
+.site-header .site-brand__logo { width: 132px; }
+.menu-toggle { border-color: var(--cd-line); color: var(--cd-text); }
+.site-header .primary-menu a { color: var(--cd-muted); font-size: 1rem; }
+.site-header .primary-menu :is(a:hover, .current-menu-item > a, [aria-current="page"]) { color: var(--cd-text); }
+.header-search .search-form { flex-wrap: nowrap; }
+.header-search .search-form :is(input, button) { font-size: .875rem; }
+.header-search .search-form input { border-color: var(--cd-line); background: var(--cd-surface); width: 100%; }
+/* Until navigation.js runs, small screens show the closed menu it is about to create (no layout shift). */
+@media (scripting: enabled) and (max-width: 63.99rem) {
+	.site-header .menu-toggle[hidden] { display: inline-block !important; }
+	.menu-toggle[hidden] ~ .site-navigation { display: none; }
+}
+@media (min-width: 64rem) {
+	.site-header .site-brand__logo { width: 144px; }
+	.site-header .site-navigation { margin-inline-start: auto; }
+	.site-header .primary-menu a { font-size: .875rem; }
+	.header-search { width: 15rem; }
+	.header-search .search-form input { width: 9rem; }
+}
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+	.site-header .site-navigation { flex-wrap: nowrap; }
+	.site-header .primary-menu { flex-wrap: nowrap; gap: .25rem .75rem; }
+	.site-header .primary-menu a { font-size: .8125rem; white-space: nowrap; }
+	.header-search { width: 11rem; }
+	.header-search .search-form button { padding-inline: .5rem; }
+}
+
+/* Logo: the artwork is unchanged; a sweep and six node pulses lie on top. Plays once on load and on hover. */
+.cd-logo { position: relative; display: inline-block; overflow: hidden; }
+.cd-logo__fx { position: absolute; inset: 0; pointer-events: none; }
+.cd-logo__fx b { position: absolute; inset: 0; opacity: 0; background: linear-gradient(105deg, transparent 38%, #ffffffb3 50%, transparent 62%); mix-blend-mode: overlay; }
+.cd-logo__fx i { position: absolute; width: 2.3%; aspect-ratio: 1; margin: -1.15% 0 0 -1.15%; border-radius: 50%; background: #bff8ff; box-shadow: 0 0 8px 2px #00d9f5e6; opacity: 0; }
+.cd-logo__fx i:nth-of-type(1) { left: 10.42%; top: 9.87%; }
+.cd-logo__fx i:nth-of-type(2) { left: 21.35%; top: 9.87%; animation-delay: .18s; }
+.cd-logo__fx i:nth-of-type(3) { left: 1.25%; top: 46.05%; animation-delay: .36s; }
+.cd-logo__fx i:nth-of-type(4) { left: 30.21%; top: 46.71%; animation-delay: .54s; }
+.cd-logo__fx i:nth-of-type(5) { left: 1.25%; top: 64.47%; animation-delay: .72s; }
+.cd-logo__fx i:nth-of-type(6) { left: 9.58%; top: 88.16%; animation-delay: .9s; }
+@media (prefers-reduced-motion: no-preference) {
+	.cd-logo__fx b { animation: cd-sweep 1.6s ease-in-out .4s 1 both; }
+	.cd-logo__fx i { animation-name: cd-node; animation-duration: 1.6s; animation-timing-function: ease-out; }
+	.site-brand:hover .cd-logo__fx b { animation-name: cd-sweep-again; animation-delay: 0s; }
+	.site-brand:hover .cd-logo__fx i { animation-name: cd-node-again; }
+}
+@keyframes cd-sweep { 0% { opacity: 1; transform: translateX(-100%); } 99% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%); } }
+@keyframes cd-sweep-again { 0% { opacity: 1; transform: translateX(-100%); } 99% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%); } }
+@keyframes cd-node { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: 1; transform: scale(1.3); } 100% { opacity: 0; transform: none; } }
+@keyframes cd-node-again { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: 1; transform: scale(1.3); } 100% { opacity: 0; transform: none; } }
+
+/* Small parts */
+.site-main { padding-block: 1.75rem 3rem; }
+.cd-badges { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; }
+.cd-badges:empty { display: none; }
+.cd-badge { display: inline-block; padding: .2rem .5rem; border-radius: .35rem; background: #00d9f51f; color: #8eeefb; font: 600 .75rem/1.4 var(--cd-font); }
+.cd-badge--alert { background: #ff6b5a26; color: var(--cd-alert); }
+.cd-meta { display: flex; flex-wrap: wrap; gap: .15rem .6rem; margin: 0; color: var(--cd-muted); font-size: .8125rem; line-height: 1.5; }
+.cd-meta > * + *::before { content: "·"; margin-inline-end: .6rem; }
+.cd-button { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 1rem; border: 1px solid var(--cd-accent); border-radius: .6rem; background: var(--cd-accent); color: #03232c; font-weight: 650; text-decoration: none; }
+.cd-button--quiet { border-color: var(--cd-line); background: none; color: var(--cd-text); }
+.cd-button--quiet:hover { border-color: var(--cd-accent); }
+.cd-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem 1rem; margin-bottom: 1rem; }
+.cd-section-head h2 { margin: 0; font-size: clamp(1.375rem, 2.6vw, 1.75rem); }
+.cd-section-head a, .cd-panel__more a { display: inline-block; padding-block: .6rem; font-size: .875rem; text-decoration: none; }
+:is(.cd-section-head, .cd-panel__more) a:hover { text-decoration: underline; }
+.cd-empty { padding: 1.25rem; border: 1px dashed var(--cd-line); border-radius: .75rem; color: var(--cd-muted); font-size: .9375rem; }
+.cd-empty p { margin: 0; }
+.cd-empty__title { color: var(--cd-text); font-weight: 600; }
+
+/* Panels, covers, cards */
+.cd-panel, .cd-card { min-width: 0; border: 1px solid var(--cd-line); border-radius: var(--cd-radius); background: var(--cd-panel); box-shadow: var(--cd-shadow); }
+.cd-panel { padding: 1.125rem; }
+.cd-panel > h2 { margin: 0 0 .5rem; font-size: 1.125rem; letter-spacing: -.01em; }
+.cd-panel__more { margin: 0; }
+.cd-cover { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--cd-surface); }
+.cd-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cd-cover--empty { background: radial-gradient(60% 90% at 80% 0, #00d9f524, transparent), repeating-linear-gradient(0deg, #00d9f50f 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, #00d9f50f 0 1px, transparent 1px 16px), var(--cd-surface); }
+.cd-card { position: relative; display: flex; flex-direction: column; overflow: hidden; }
+.cd-card__body { display: flex; flex: 1; flex-direction: column; gap: .6rem; padding: 1rem 1.1rem 1.1rem; }
+.cd-card__title { margin: 0; font-size: 1.125rem; line-height: 1.3; letter-spacing: -.015em; }
+.cd-card__title a { color: inherit; text-decoration: none; }
+.cd-card__title a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.cd-card__title a:focus-visible { outline: none; }
+.cd-card:focus-within { outline: 2px solid var(--cd-accent); outline-offset: 3px; }
+.cd-card__excerpt { margin: 0; color: var(--cd-muted); font-size: .9375rem; }
+.cd-card .cd-meta { margin-top: auto; }
+@media (hover: hover) {
+	.cd-card:hover { border-color: #00d9f599; }
+	.cd-card:hover .cd-card__title a { color: var(--cd-accent); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	.cd-card { transition: border-color .15s; }
+}
+
+/* Lists */
+.cd-list { margin: 0; padding: 0; list-style: none; }
+.cd-list li { display: grid; gap: .1rem; padding-block: .65rem; border-top: 1px solid var(--cd-line); line-height: 1.4; }
+.cd-list li:first-child { border-top: 0; }
+.cd-list a { color: var(--cd-text); font-size: .9375rem; text-decoration: none; }
+.cd-list a:hover { color: var(--cd-accent); text-decoration: underline; }
+
+/* Archives and search */
+.content-grid { gap: 1.1rem; }
+.section-heading h1 { font-size: clamp(1.9rem, 4vw, 2.75rem); margin-bottom: 0; }
+.nav-links .page-numbers { border-color: var(--cd-line); text-decoration: none; }
+
+/* Article */
+.cd-article-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+.cd-article .entry-header { display: grid; gap: .9rem; margin-bottom: 1.5rem; }
+.cd-article h1 { margin: 0; font-size: clamp(1.9rem, 4.4vw, 3rem); line-height: 1.12; letter-spacing: -.03em; }
+.cd-article__dek { max-width: 46rem; margin: 0; color: var(--cd-muted); font-size: clamp(1.0625rem, 1.6vw, 1.25rem); }
+.cd-article > .cd-cover { margin-bottom: 1.75rem; border: 1px solid var(--cd-line); border-radius: var(--cd-radius); }
+.cd-article .entry-content { max-width: 46rem; font-size: 1.0625rem; line-height: 1.75; }
+.cd-article .entry-content :is(h2, h3) { margin-top: 1.8em; }
+.cd-article .entry-content h2 { font-size: clamp(1.4rem, 2.4vw, 1.75rem); }
+.cd-article .entry-content img { border-radius: .75rem; }
+.cd-sidebar { display: grid; align-content: start; gap: 1.1rem; }
+@media (min-width: 64rem) {
+	.cd-article-layout { grid-template-columns: minmax(0, 1fr) 18.5rem; gap: 3rem; }
+}
+
+/* Tool pages: the workspace frame follows the palette; the tools themselves are unchanged. */
+.cyberdat-tool-workspace { background: #0a1828; border-color: var(--cd-line); border-radius: var(--cd-radius); }
+
+/* A tool shows its form when its script is ready. Until then its notes stay invisible instead of jumping down; if the
+   script never comes, or the browser lacks support, they appear anyway. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+	.cd-la-app[hidden] ~ .cd-la-info { visibility: hidden; animation: cd-show 0s 2.5s forwards; }
+	.cd-la-callout--error:not([hidden]) ~ .cd-la-info { visibility: visible; }
+}
+@keyframes cd-show { to { visibility: visible; } }
+
+/* C2 articles bring their own layout (article-v3.css); only its palette follows the theme. */
+.c2-article-v3 .cdca-article { --cd-a-bg: transparent; --cd-a-panel: #0d2034; --cd-a-card: #142c46; --cd-a-line: #24405c; --cd-a-text: #f2f7ff; --cd-a-muted: #a6bdd5; --cd-a-accent: #00d9f5; }
+
+/* Footer */
+.site-footer { background: none; border-top-color: var(--cd-line); }
+.footer-brand { font-size: 1.25rem; }
+.footer-tagline, .site-footer .copyright { font-size: .8125rem; }
+.footer-menu a { color: var(--cd-muted); font-size: .875rem; }
+
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

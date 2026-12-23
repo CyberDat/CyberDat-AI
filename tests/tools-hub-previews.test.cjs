@@ -10,11 +10,11 @@ const path = require('path');
 const THEME = path.join(__dirname, '../wp-content/themes/cyberdat');
 const DIR = path.join(THEME, 'assets/images/tools-hub');
 const catalog = JSON.parse(fs.readFileSync(path.join(THEME, 'inc/tools-catalog.json'), 'utf8'));
-const tpl = fs.readFileSync(path.join(THEME, 'page-templates/tools.php'), 'utf8');
+const tpl = fs.readFileSync(path.join(THEME, 'template-parts/components/tool-card.php'), 'utf8');
 let failed = 0;
 const check = (ok, msg) => { console.log((ok ? 'PASS: ' : 'FAIL: ') + msg); if (!ok) { failed++; } };
 
-// Template wiring (read only): slug-named file, empty alt, aria-hidden, explicit size.
+// Card component wiring (read only): slug-named file, empty alt, aria-hidden, explicit size.
 check(tpl.includes("'/assets/images/tools-hub/' . basename( $tool['slug'] ) . '.svg'"), 'template maps each catalogue slug to its preview file');
 check(/<img src="[^"]*" width="480" height="260" alt="" aria-hidden="true"/u.test(tpl), 'previews are rendered decorative: alt="", aria-hidden, 480x260');
 

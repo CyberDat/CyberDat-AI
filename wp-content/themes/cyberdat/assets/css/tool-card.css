@@ -1,0 +1,51 @@
+/* Tool card of the hub and the home page. */
+.tools-roadmap-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.tools-roadmap-card { position: relative; display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--cd-line); border-radius: var(--cd-radius); background: var(--cd-panel); box-shadow: var(--cd-shadow); }
+.tools-roadmap-card.is-available { border-color: #08778f; }
+.tools-roadmap-card[hidden] { display: none; }
+.tools-card-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .9rem 1rem 0; }
+.tools-status, .tools-roadmap-card .tools-card-category { margin: 0; padding: .2rem .55rem; border-radius: 99px; font: 500 .75rem/1.4 var(--cd-font); letter-spacing: 0; text-transform: none; }
+.tools-status { border: 0; background: #06473f99; color: #83f5dd; }
+.tools-roadmap-card:not(.is-available) .tools-status { background: #698bd01f; color: #c7daf4; }
+.tools-roadmap-card .tools-card-category { border: 1px solid #7896df30; background: #698bd01f; color: #c7daf4; }
+.tools-card-visual { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1.75; margin: 0; }
+.tools-card-visual img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 260; object-fit: contain; }
+.tools-card-visual > svg { fill: none; stroke: var(--cd-accent); stroke-width: 1; }
+.tools-card-visual figcaption { position: absolute; inset: auto 1rem 0; color: var(--cd-muted); font: .6875rem/1.4 var(--cd-font); }
+.tools-card-copy { display: flex; flex: 1; flex-direction: column; padding: 1.1rem 1rem 1rem; }
+.tools-roadmap-card h3 { margin: 0; font-size: 1.1875rem; line-height: 1.3; letter-spacing: -.015em; }
+.tools-card-link { color: var(--cd-text); text-decoration: none; }
+.tools-card-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.tools-card-link:focus-visible { outline: none; }
+.tools-roadmap-card:focus-within { outline: 2px solid var(--cd-accent); outline-offset: 3px; }
+.tools-card-question { margin: .5rem 0 0; color: #dbe9f7; font-size: .9375rem; font-weight: 500; line-height: 1.45; }
+.tools-roadmap-card .tools-card-description { flex: 1; margin: .5rem 0 1rem; color: var(--cd-muted); font-size: .875rem; line-height: 1.6; }
+.tools-card-footer { margin-top: auto; padding-top: .75rem; border-top: 1px solid var(--cd-line); }
+.tools-card-action { display: flex; align-items: center; justify-content: space-between; color: #b4effa; font-size: .875rem; font-weight: 600; }
+.tools-card-arrow { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #258aa0; border-radius: .5rem; }
+.tools-card-release { margin: 0; padding: 0; border: 0; color: var(--cd-muted); font: .8125rem/1.5 var(--cd-font); }
+
+/* A short input and the engine's own output for it (inc/tool-previews.php). */
+.tool-term { width: calc(100% - 2rem); padding: .7rem .85rem; border: 1px solid #00d9f559; border-radius: .6rem; background: #050e1ad9; color: #cfe7f2; font: .75rem/1.6 var(--cd-mono); }
+.tool-term p { margin: 0; overflow-wrap: anywhere; }
+.tool-term__dots { display: flex; gap: 4px; margin-bottom: .4rem; }
+.tool-term__dots i { width: 5px; height: 5px; border-radius: 50%; background: #00d9f599; }
+.tool-term mark { padding-inline: 2px; border-radius: 3px; background: #ff6b5a3d; color: #ffb3aa; }
+.tool-term .tool-term__out { margin-top: .4rem; color: var(--cd-accent); }
+.tool-term__out::before { content: "→ "; }
+.tool-term__note { color: var(--cd-muted); }
+@media (hover: hover) {
+	.tools-roadmap-card.is-available:hover { border-color: var(--cd-accent); }
+	.tools-card-link:hover { color: var(--cd-accent); }
+}
+/* One reveal when the card is first seen, again on hover; opacity only. */
+@media (prefers-reduced-motion: no-preference) {
+	.is-seen .tool-term mark { animation: tool-mark .5s ease-out .2s both; }
+	.is-seen :is(.tool-term__out, .tool-term__note) { animation: tool-reveal .5s ease-out .7s both; }
+	.is-seen:hover .tool-term mark { animation-name: tool-mark-again; }
+	.is-seen:hover :is(.tool-term__out, .tool-term__note) { animation-name: tool-reveal-again; }
+}
+@keyframes tool-mark { from { background: transparent; color: inherit; } }
+@keyframes tool-mark-again { from { background: transparent; color: inherit; } }
+@keyframes tool-reveal { from { opacity: 0; } }
+@keyframes tool-reveal-again { from { opacity: 0; } }

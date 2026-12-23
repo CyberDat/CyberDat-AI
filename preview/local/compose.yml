@@ -1,0 +1,47 @@
+name: cyberdat-theme-local
+services:
+  db:
+    image: mariadb:11.8.6
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${CD_LOCAL_PASSWORD:?set CD_LOCAL_PASSWORD}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 40
+  web: &wp
+    image: wordpress:php8.3-apache
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["127.0.0.1:8096:80"]
+    environment: &wp-env
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: ${CD_LOCAL_PASSWORD:?set CD_LOCAL_PASSWORD}
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_ENVIRONMENT_TYPE', 'local');
+        define('CYBERDAT_PLAYGROUND', true);
+        define('WP_HTTP_BLOCK_EXTERNAL', true);
+        define('DISABLE_WP_CRON', true);
+        define('AUTOMATIC_UPDATER_DISABLED', true);
+        define('DISALLOW_FILE_EDIT', true);
+        define('WP_HOME', 'http://127.0.0.1:8096');
+        define('WP_SITEURL', 'http://127.0.0.1:8096');
+    volumes:
+      - wp:/var/www/html
+      - ../../wp-content/themes/cyberdat:/var/www/html/wp-content/themes/cyberdat:ro
+      - ./mu-plugin.php:/var/www/html/wp-content/mu-plugins/cyberdat-local.php:ro
+      - ../:/preview:ro
+      - ../../wp-content/plugins:/plugins:ro
+  cli:
+    <<: *wp
+    image: wordpress:cli-php8.3
+    ports: []
+    user: "33:33"
+    profiles: [cli]
+    environment: *wp-env
+volumes:
+  wp:
