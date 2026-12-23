@@ -12,7 +12,16 @@ function cyberdat_component( $name, $args = array() ) {
 
 function cyberdat_badge( $label, $tone = '' ) {
 	if ( '' === (string) $label ) { return; }
-	printf( '<span class="cd-badge%s">%s</span>', 'alert' === $tone ? ' cd-badge--alert' : '', esc_html( $label ) );
+	printf( '<span class="cd-badge%s">%s</span>', in_array( $tone, array( 'alert', 'ai' ), true ) ? ' cd-badge--' . $tone : '', esc_html( $label ) );
+}
+
+/** What a card says about a story, array( badge, badge tone, second label ): format and category, or topic and type for AI News. */
+function cyberdat_story_labels( $story ) {
+	if ( 'ai_news' === $story->post_type && function_exists( 'cdan_item' ) ) {
+		$item = cdan_item( $story );
+		return array( $item['topic']->name ?? $item['label'], 'ai', $item['topic'] && $item['topic']->name !== $item['label'] ? $item['label'] : '' );
+	}
+	return array( cyberdat_editorial_format( $story->ID ), '', cyberdat_editorial_category( $story->ID ) );
 }
 
 /** Minutes at 220 words, counted in the stored text. */
@@ -72,6 +81,7 @@ function cyberdat_story_text( $story ) {
 
 /** The summary an editor wrote; when it is short or only repeats the title, the article's own opening text continues it. */
 function cyberdat_teaser( $story, $words ) {
+	if ( 'ai_news' === $story->post_type ) { return wp_trim_words( html_entity_decode( get_the_excerpt( $story ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ), max( 40, $words ) ); } // Its dek is a complete summary.
 	$body = cyberdat_story_text( $story );
 	$text = has_excerpt( $story ) ? trim( html_entity_decode( wp_strip_all_tags( strip_shortcodes( get_the_excerpt( $story ) ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) : '';
 	if ( $text === trim( html_entity_decode( get_the_title( $story ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) ) { $text = ''; }

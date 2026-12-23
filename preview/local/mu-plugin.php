@@ -69,3 +69,6 @@ if ( is_dir( '/preview/local/c2/wp-content' ) ) {
 	add_action( 'wp_ajax_nopriv_cd_local_hero', $cd_hero );
 	add_action( 'wp_ajax_cd_local_hero', $cd_hero );
 }
+
+/** ai-news-states.php turns the newsletter form on for a test; there is no mailing. */
+add_filter( 'cyberdat_ai_news_newsletter_url', static function ( $url ) { return (string) get_option( 'cd_local_newsletter', $url ); } );

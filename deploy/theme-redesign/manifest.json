@@ -1,5 +1,5 @@
 {
- "package": "theme-redesign/5",
+ "package": "theme-redesign/6",
  "theme": "wp-content/themes/cyberdat",
  "base_commit": "e7810914ee46946cab3a1dc5c636c2b3ea1e0b1f",
  "base_branch": "snapshot/staging-theme-20261124",
@@ -23,10 +23,24 @@
  },
  "files": [
   {
+   "path": "archive-ai_news.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "990dc526733f3e60f048f2d458239fe5668ef93066289ab5790c88e891731e26",
+   "text": true
+  },
+  {
+   "path": "assets/css/ai-news.css",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "44f27dbc0e682b5c2a0a0f684000fa94b0f9a1643cd6beb9b5f3af0866e0336d",
+   "text": true
+  },
+  {
    "path": "assets/css/design.css",
    "status": "added",
    "base_sha256": null,
-   "sha256": "7d792fa030adf4dd0145bf4304a830d6b1cd06d00126e1ef2d5ca2442ecc1cda",
+   "sha256": "a26c499dfab3e5f2d3a0389da09a03808924908d8c2f2d5e06ef9828c12135a5",
    "text": true
   },
   {
@@ -93,6 +107,13 @@
    "text": true
   },
   {
+   "path": "assets/js/share.js",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "076144a1fcb4fabea491416d546b756042f2b7640f17363dc183902b37691ada",
+   "text": true
+  },
+  {
    "path": "footer.php",
    "status": "modified",
    "base_sha256": "36433d07cb494a1a97859440472b2d3b99dfa2f933fe54b8dd8dc2badbfa19cb",
@@ -121,6 +142,13 @@
    "text": true
   },
   {
+   "path": "inc/ai-news.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "862d99eec22549a85e55ce7cb0d2fa34d110f25b2b268982499f69b41cc18af6",
+   "text": true
+  },
+  {
    "path": "inc/article.php",
    "status": "added",
    "base_sha256": null,
@@ -131,7 +159,7 @@
    "path": "inc/components.php",
    "status": "added",
    "base_sha256": null,
-   "sha256": "89620c04880a870f7a897a3e3244e20ca10d63168b2288329d6d4170b5fcea01",
+   "sha256": "b5990491cdd4f44b9fca11c890a5015aeecac4ae772e8eaa579030877c633255",
    "text": true
   },
   {
@@ -149,17 +177,24 @@
    "text": true
   },
   {
+   "path": "inc/navigation.php",
+   "status": "modified",
+   "base_sha256": "5c7dc32584591938c23b163eb8a26e551b9051f260ca80c19f37d75634e8a22c",
+   "sha256": "1908ceb01286a7aeef4a398e2b7c3df803c9a42433142c0239724b792dd1d182",
+   "text": true
+  },
+  {
    "path": "inc/redesign.php",
    "status": "added",
    "base_sha256": null,
-   "sha256": "3729248feb703dcfc7630c4b69f888b649d0171c5725bbee6ef1ba1f253c4fca",
+   "sha256": "dd3c0814bcba655420164a70747cc14a00a4b34f0a1effabe934be0dfdbc4dcb",
    "text": true
   },
   {
    "path": "inc/site-links.php",
    "status": "added",
    "base_sha256": null,
-   "sha256": "8a7c3c453f8505a50eacfd8a5df97b03c186849c7a58340c815afa0461496c49",
+   "sha256": "0e4eaa109bded9658d7ab0d096ca0b5daf2cbd08329deba31df2a230705e5e76",
    "text": true
   },
   {
@@ -198,6 +233,13 @@
    "text": true
   },
   {
+   "path": "single-ai_news.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "ec8fcb18841493533e42594eae3a849c1d8d877a030c639c560ec5a575149b33",
+   "text": true
+  },
+  {
    "path": "single-post.php",
    "status": "added",
    "base_sha256": null,
@@ -208,7 +250,56 @@
    "path": "style.css",
    "status": "modified",
    "base_sha256": "1665b796b96528955050a8176477b6a18978045de5fa2e362dd8c69a7cde2bd5",
-   "sha256": "91af419efc0486fc22197d52462a2968a94d0fe819c7fd1022723e4b3cfdc041",
+   "sha256": "7f62334985a19708f51fcf18e0ddf66f528f5a8bb5333d67e9d0724e81189e1e",
+   "text": true
+  },
+  {
+   "path": "taxonomy-ai_topic.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "dd6676d4bee467d6837965e38a760316ba25a82a45d98d98c4cbb02e4cc11d56",
+   "text": true
+  },
+  {
+   "path": "template-parts/ai-news/deep-dive.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "8bd0a42c2f27ed1ff5bd7b11850d2bf06abe3ca56beefc0d74d08bc7d843c69c",
+   "text": true
+  },
+  {
+   "path": "template-parts/ai-news/front.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "76831ff0f5b9cda84a3d2139d60b7fc1535797d9c5678a69530a7b0c16498d49",
+   "text": true
+  },
+  {
+   "path": "template-parts/ai-news/head.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "90d742124c2f4523a436ca4198723e1388c43b1095729c2aa086133a2ff7232f",
+   "text": true
+  },
+  {
+   "path": "template-parts/ai-news/newsletter.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "ed897d4627caff959efffa9296a329ac8f7738aacae4c990270f483a12d60f24",
+   "text": true
+  },
+  {
+   "path": "template-parts/ai-news/numbers.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "8a9f28db98d98d45a388e7a991e5568f37ddc0302778bc8a13eeced066ba6d62",
+   "text": true
+  },
+  {
+   "path": "template-parts/ai-news/radar.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "f063d9b07af0cc56557099df31beba489c10e9601cca383f5f8904e76ad97f52",
    "text": true
   },
   {
@@ -222,7 +313,7 @@
    "path": "template-parts/components/card.php",
    "status": "added",
    "base_sha256": null,
-   "sha256": "b56c4dcfa3db81dfb02127e433105ebd3d7feaceface361eb8af8b846f5fa1bd",
+   "sha256": "49a1ee5b8d6d129f7a5f8a6115bffc37d0c14d85c7e2a1c0098f8080e9d0491d",
    "text": true
   },
   {
@@ -271,7 +362,7 @@
    "path": "template-parts/content.php",
    "status": "modified",
    "base_sha256": "b68551ad236c66b69cf5b8171ebbddf0e647f3432b4f6ae6b1bd388a9c630bfa",
-   "sha256": "c952577aab5fb2a245696a6f676d83e8ed867c1dcb1248aad6c740f9e3972efc",
+   "sha256": "410c1fce6668b2f1244447122fc073a9f5e362e4ea13cb1b472ce922c6efe362",
    "text": true
   },
   {

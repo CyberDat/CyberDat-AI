@@ -23,6 +23,9 @@ function cyberdat_theme_primary_fallback() {
 		if ( $url && ! is_wp_error( $url ) ) {
 			cyberdat_theme_navigation_link( $url, $label );
 		}
+		if ( 'news' === $slug && function_exists( 'cyberdat_ai_news_url' ) && cyberdat_ai_news_url() ) {
+			echo '<li class="cyberdat-ai-news-menu-item"><a href="' . esc_url( cyberdat_ai_news_url() ) . '">' . esc_html__( 'AI News', 'cyberdat' ) . '</a></li>';
+		}
 	}
 	$hub = get_page_by_path( 'tools' );
 	if ( $hub && 'publish' === $hub->post_status ) { cyberdat_theme_navigation_link( get_permalink( $hub ), __( 'Tools', 'cyberdat' ) ); }

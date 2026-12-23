@@ -80,6 +80,7 @@ body { font-size: 1rem; line-height: 1.6; }
 .cd-badges { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; }
 .cd-badges:empty { display: none; }
 .cd-badge { display: inline-block; padding: .2rem .5rem; border-radius: .35rem; background: #00d9f51f; color: #8eeefb; font: 600 .75rem/1.4 var(--cd-mono); }
+.cd-badge--ai { background: #b49cff24; color: #cdbfff; }
 .cd-badge--alert { background: #ff6b5a26; color: var(--cd-alert); }
 .cd-meta { display: flex; flex-wrap: wrap; gap: .15rem .6rem; margin: 0; color: var(--cd-muted); font: .75rem/1.6 var(--cd-mono); }
 .cd-meta > * { white-space: nowrap; }

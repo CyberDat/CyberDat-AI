@@ -1,4 +1,4 @@
-# Theme redesign 1.4 — installation package
+# Theme redesign 1.5 — installation package
 
 For whoever installs it on staging (Codex, after the owner's approval). Prepared and tested locally only; nothing here
 was installed anywhere. Theme files only: no plugin, database, option, menu, URL or tool changes.
@@ -7,7 +7,7 @@ was installed anywhere. Theme files only: no plugin, database, option, menu, URL
 |---|---|
 | Branch | `feat/theme-redesign` |
 | Base | `snapshot/staging-theme-20261124` @ `e781091` (a month old) |
-| Files | `manifest.json`: 12 modified, 45 added, 0 removed, each with the SHA-256 of the original and of the new version |
+| Files | `manifest.json`: 13 modified, 57 added, 0 removed, each with the SHA-256 of the original and of the new version |
 
 ## Before the installation: compare with the live theme
 
@@ -77,6 +77,12 @@ state before the installation. A file edited after the installation stops the ro
   `impressum`, `privacy` / `privacy-policy` / `datenschutz` (or is the privacy page of the settings), `editorial-policy`,
   `ai-disclosure`. No texts come with this package.
 * Inter (variable, latin, 27 KB) is served from `assets/fonts/`; its README has the origin and the OFL licence.
+
+## AI News
+
+The pages of AI News are in this package (`archive-ai_news.php`, `taxonomy-ai_topic.php`, `single-ai_news.php`, `inc/ai-news.php`,
+`template-parts/ai-news/`). Their content comes from the plugin `cyberdat-ai-news`, see `../ai-news/README.md`. Without the
+plugin they are not used and the menu has no AI News item.
 
 ## Tool cards
 

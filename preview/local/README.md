@@ -20,4 +20,7 @@ docker compose down -v                                  # removes everything
   `c2/` (not in git). `/c2-story/` and `/c2-group/` are then rendered by the plugin's own `cdca_article_render()` through
   `single-c2-article.php`. The score 9.8 of the first one is taken from the text of its synthetic source.
 * `wp eval-file /preview/local/section.php N` shows exactly N stories in Learning and in the topic Basics, `all` restores.
+* AI News: `node preview/local/fetch-ai-news.cjs <prototype output directory>` copies the five prototype stories and covers into
+  `ai-news/` (not in git); `setup.sh` activates the plugin and publishes them. `wp eval-file /preview/local/ai-news-test.php`
+  checks the plugin, `ai-news-states.php full` adds synthetic stories for the blocks that need more data, `clean` removes them.
 * `covers/` (not in git) may hold `*.jpeg` test covers; without them the posts show the empty cover.

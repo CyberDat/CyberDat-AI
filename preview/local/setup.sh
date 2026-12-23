@@ -8,5 +8,7 @@ wp option update blog_public 0
 wp rewrite structure '/%postname%/'
 wp option update category_base topics
 wp eval-file /preview/local/seed.php
+wp plugin activate cyberdat-ai-news
+wp eval-file /preview/local/seed-ai-news.php
 wp rewrite flush
 echo "Ready: http://127.0.0.1:8096/"
