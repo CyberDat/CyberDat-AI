@@ -74,6 +74,15 @@
                   "c2-illustrations/2"
                 ]
               ]
+            },
+            "extensions": {
+              "type": "array",
+              "items": {
+                "const": "group_cve_facts"
+              },
+              "minItems": 1,
+              "maxItems": 1,
+              "uniqueItems": true
             }
           },
           "required": [
@@ -84,6 +93,12 @@
             "document_revisions",
             "illustrations_policies"
           ]
+        },
+        "worker_version": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{6,63}$"
         }
       },
       "required": [

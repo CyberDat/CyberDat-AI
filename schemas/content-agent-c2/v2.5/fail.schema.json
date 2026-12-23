@@ -42,7 +42,8 @@
                 "LOCAL_SCHEMA_FAILED",
                 "LOCAL_CREDENTIAL_CHECK_FAILED",
                 "CANCELLED",
-                "LOCAL_STORAGE_FULL"
+                "LOCAL_STORAGE_FULL",
+                "WORKER_INPUT_UNREADABLE"
               ]
             },
             "stage": {
@@ -50,17 +51,62 @@
                 "plan",
                 "draft",
                 "verify",
-                "submitting"
+                "submitting",
+                "claim"
               ]
             },
             "retryable": {
               "type": "boolean"
+            },
+            "worker_version": {
+              "$ref": "claim.schema.json#/$defs/request/properties/worker_version"
             }
           },
           "required": [
             "code",
             "stage",
             "retryable"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "code": {
+                    "const": "WORKER_INPUT_UNREADABLE"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "worker_version"
+                ],
+                "properties": {
+                  "stage": {
+                    "const": "claim"
+                  },
+                  "retryable": {
+                    "const": false
+                  }
+                }
+              },
+              "else": {
+                "not": {
+                  "required": [
+                    "worker_version"
+                  ]
+                },
+                "properties": {
+                  "stage": {
+                    "enum": [
+                      "plan",
+                      "draft",
+                      "verify",
+                      "submitting"
+                    ]
+                  }
+                }
+              }
+            }
           ]
         }
       },
@@ -96,13 +142,15 @@
         },
         "attempts_used": {
           "type": "integer",
-          "minimum": 1,
+          "minimum": 0,
           "maximum": 3
         },
         "disposition": {
           "enum": [
             "retry_scheduled",
-            "needs_human_review"
+            "needs_human_review",
+            "worker_incompatible",
+            "hold"
           ]
         },
         "next_attempt_at": {
@@ -129,6 +177,34 @@
         "disposition",
         "next_attempt_at",
         "idempotent"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "disposition": {
+                "enum": [
+                  "retry_scheduled",
+                  "needs_human_review"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "attempts_used": {
+                "minimum": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "next_attempt_at": {
+                "type": "null"
+              }
+            }
+          }
+        }
       ]
     }
   }

@@ -1,0 +1,9 @@
+{
+  "release": "c2-worker-input-20261223.1",
+  "protocol": "2.5",
+  "code": "WORKER_INPUT_UNREADABLE",
+  "daily_limit": 3,
+  "window_seconds": 86400,
+  "hold_code": "WORKER_INPUT_UNREADABLE_HOLD",
+  "version_max_length": 64
+}

@@ -187,3 +187,11 @@ document.format must equal brief.allowed_format; sections must equal brief.requi
 The existing byte/depth, lease180/heartbeat45/deadline900, three-attempt, pause/drain, token, model, privacy and approval rules remain unchanged. Additional fields must fit the old240,000-byte job and256,000-byte response budgets; no silent truncation or budget increase. Accepted source/audit material is not a raw model prompt/response; the existing ban on raw model uploads and rejected draft storage remains absolute. Future rendering only shows safe escaped text/validated links and grants no publication capability.
 
 The new synthetic examples.cycle.json and examples.explained-cycle.json each provide eight messages with recomputed hashes. The examples.fact-cases.json has290 semantic vectors:245 unchanged originals plus45 list-context cases. Separate scope/retrieval vectors exercise decision tables; they do not claim a deployed segmenter, network client or PHP/PC integration has passed. Current running protocol2.0, queue, credentials and batch-1 jobs remain untouched until separately authorized implementation/deployment.
+
+## Protocol 2.5 additive input compatibility — 23.12.2026
+
+[WORKER_INPUT_UNREADABLE](WORKER-INPUT-UNREADABLE.md) is the normative
+claim-stage worker rejection: refund one reserved attempt, persist per-build/input
+exclusion, N=3/rolling day followed by HOLD and a VPS alert. Existing failure
+codes and protocols retain their behavior. The version extension is optional
+for old claim requests but mandatory and claim-bound for this new rejection.

@@ -1,0 +1,62 @@
+{
+  "release": "c2-worker-input-20261223.1",
+  "cases": [
+    {
+      "id": "new-code",
+      "patch": {},
+      "valid": true
+    },
+    {
+      "id": "missing-version",
+      "patch": {
+        "worker_version": null
+      },
+      "valid": false
+    },
+    {
+      "id": "bad-version",
+      "patch": {
+        "worker_version": "bad value"
+      },
+      "valid": false
+    },
+    {
+      "id": "too-long-version",
+      "patch": {
+        "worker_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "valid": false
+    },
+    {
+      "id": "not-claim-stage",
+      "patch": {
+        "stage": "verify"
+      },
+      "valid": false
+    },
+    {
+      "id": "retryable-denied",
+      "patch": {
+        "retryable": true
+      },
+      "valid": false
+    },
+    {
+      "id": "legacy-failure-unchanged",
+      "patch": {
+        "code": "LOCAL_SCHEMA_FAILED",
+        "stage": "verify",
+        "worker_version": null
+      },
+      "valid": true
+    },
+    {
+      "id": "legacy-not-claim",
+      "patch": {
+        "code": "LOCAL_SCHEMA_FAILED",
+        "worker_version": null
+      },
+      "valid": false
+    }
+  ]
+}
