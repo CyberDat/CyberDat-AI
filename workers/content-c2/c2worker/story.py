@@ -4444,10 +4444,29 @@ class StoryPipeline:
         state['texts'][field] = now
         return self.assemble(plan, state)
 
+    def _name_the_product(self, plan, state, doc, findings, warnings, named):
+        """Live v2 (24.12): the trims took the sentence that says which product has the flaw, and what_happened opened on
+        "In older builds, the web service privileges are used ...". The sentence of the hook's source (flaw_leads) goes in
+        front, with the full name, when nothing else is found."""
+        field = '/what_happened/0/text'
+        text = MARKER.sub('', state['texts'].get(field) or '').strip()
+        if not text or plan.vendor_name.mentions(text, product_aliases(plan)) or any(f == field for f, _c in findings):
+            return doc, findings, warnings
+        before = state['texts'][field]
+        for lead in flaw_leads(plan, doc, field):
+            state['texts'][field] = '%s %s' % (lead, text)
+            got = self.assemble(plan, state)
+            if set(got[1]) <= set(findings):
+                named.append(field)
+                return got
+            state['texts'][field] = before
+        return self.assemble(plan, state)
+
     def _name_the_flaw(self, plan, state, doc, findings, warnings, diagnostics):
         """Live k2 #236: a later group paragraph whose first sentences were trimmed began with "Such an attack could ..." or
         "A successful exploit could ...". Its own type sentence (type_leads) goes in front when nothing else is found."""
         named = diagnostics['flaw_named'] = []
+        doc, findings, warnings = self._name_the_product(plan, state, doc, findings, warnings, named)
         for field, kind, text in prose_fields(doc, plan.c.sections):
             body = MARKER.sub('', text).strip()
             first = (split_sentences(body) or [''])[0]

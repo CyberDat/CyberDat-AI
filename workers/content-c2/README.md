@@ -640,7 +640,9 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
 
   A company name never goes out as an UNKNOWN_NAME warning (STORY-v4 excludes companies; the predicate alone would let
   "Barracuda" pass). The contract allows no vendor in an explainer (`EXPLAINER_FACT`), so what_it_is, which comes first,
-  says "the affected system" and the first fact paragraph names the product in full.
+  says "the affected system" and the first fact paragraph names the product in full. When the trims took that sentence,
+  one from the hook's source goes in front (`diagnostics.flaw_named`). The last fallback of a headline names the frozen
+  attack type where the source sentence speaks of it ("... allow remote command execution").
 
   What contract 0f575e1 refuses (Python and the VPS PHP d699415 agree) and Codex would have to change (the first
   arrives with the job and is used at once; the other two need a contract import):

@@ -233,6 +233,28 @@ class Mentions(unittest.TestCase):
                                                'in older builds.' % ESG})
         self.assertIn("in Barracuda Networks' %s appliance" % ESG, out[self.B])
 
+    def product_named(self, text, found=()):
+        plan = plan_of(**BARRACUDA)
+        self.assertEqual(plan.hook_unit, {f: u for f, _k, u in plan.slots()}[self.B])
+        pipe = S.StoryPipeline.__new__(S.StoryPipeline)
+        state, named = {'texts': {self.B: text}}, []
+
+        def assemble(plan, state):
+            state['texts'].update(S.vendor_mentions(plan, state['texts']))
+            return doc_of(plan), list(found), []
+        pipe.assemble = assemble
+        pipe._name_the_product(plan, state, doc_of(plan), list(found), [], named)
+        return state['texts'][self.B], named
+
+    def test_a_first_paragraph_without_the_product_gets_its_source_sentence(self):
+        text = 'In older builds, the rights of the console service are used.'
+        got, named = self.product_named(text)
+        self.assertEqual(named, [self.B])
+        self.assertTrue(got.endswith(' ' + text))
+        self.assertIn("Barracuda Networks' " + ESG, got[:-len(text)])
+        self.assertEqual(self.product_named('Older builds of %s let attackers in.' % ESG)[1], [])
+        self.assertEqual(self.product_named(text, [(self.B, 'SOURCE_COPIED')]), (text, []))
+
     def test_quoted_titles_stay(self):
         plan = plan_of(**MITEL)
         self.assertEqual([m[0] for m in plan.vendor_name.mentions('Read "MiCollab Security Update" for MiCollab')], ['MiCollab'])
