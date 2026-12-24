@@ -3529,12 +3529,32 @@ OPENING_BACK = re.compile(r'^(\W*(?:By|With|When|Once|After|Before|Because|If|In
                           r'(this|that|these|those|such)\s+(\w+)', re.I)
 
 
+# what a flaw of a frozen attack type allows, for a headline in the source's words; the words in the pattern must stand in
+# the hook's source sentence
+ATTACK_ALLOWS = {'rce': ((r'\bremote\b.*\bcommands?\b|\bcommands?\b.*\bremote\b', 'remote command execution'),
+                         (r'\bcommands?\b', 'command execution'), (r'\bremote\b.*\bcode\b', 'remote code execution'),
+                         (r'\bcode\b', 'code execution')),
+                 'privilege_escalation': ((r'\bprivileges?\b.*\bescalat|\bescalat\w*\b.*\bprivileges?\b', 'privilege escalation'),),
+                 'auth_bypass': ((r'\bauthentication\b.*\bbypass|\bbypass\w*\b.*\bauthentication\b', 'authentication bypass'),)}
+
+
+def attack_headlines(plan):
+    """Live v1 #237 (24.12): with the long full name both repairs wrote a headline over the length, and no other one passed.
+    "Older builds of <product> allow remote command execution": the frozen attack type, only where the hook's own source
+    sentence speaks of it."""
+    limited = plan.cve_facts.version_scope or VERSION_TOKEN.search(plan.hook_sentence or '')
+    lead = '%s %s of %s allow' % (scope_leads(plan)[0], scope_noun_of(plan), plan.display) if limited else '%s flaw allows' % plan.display
+    return ['%s %s' % (lead, what) for t in plan.attack_types for rx, what in ATTACK_ALLOWS.get(t, ())
+            if re.search(rx, plan.hook_sentence or '', re.I | re.S)]
+
+
 def source_headlines(plan, doc, earlier=()):
     """Headlines in the words of the hook's source sentence, each passing the citation and the version limit: the scoped
-    form of the headline or of an earlier one of this run, and the passing cover line with the product."""
+    form of the headline or of an earlier one of this run, the passing cover line with the product, the attack type."""
     rx = r'^((?:Older|Unpatched|Affected) (?:%s)) (.+)$' % SCOPE_NOUNS
     lines = [re.match(rx, MARKER.sub('', x or '').strip()) for x in (doc.get('cover_line'), scoped_line(plan))]
     cands = [scoped_hook(plan, MARKER.sub('', x)) for x in [doc.get('hook') or '', *earlier]] + ['%s of %s %s' % (m[1], plan.display, m[2]) for m in lines if m]
+    cands += attack_headlines(plan)
     return [x for x in dict.fromkeys(cands) if x and len(x) <= 100 and headline_has_verb(x)
             and not version_omitted(plan, '/hook', x) and _cited(plan, doc, '/hook', x)]
 

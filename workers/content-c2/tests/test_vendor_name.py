@@ -193,6 +193,15 @@ class Headline(unittest.TestCase):
         colon = [x.startswith('Barracuda Networks:') for x in got]
         self.assertEqual(colon, sorted(colon))
 
+    def test_a_headline_of_the_attack_type_needs_the_source_to_say_it(self):
+        plan = plan_of(**BARRACUDA)
+        plan.attack_types = ['rce']
+        plan.hook_sentence = '%s builds before 6.9.0.033 allow remote attackers to execute operating-system commands.' % ESG
+        self.assertEqual(S.attack_headlines(plan), ['Older builds of %s allow %s' % (ESG, x) for x in
+                                                    ('remote command execution', 'command execution')])
+        plan.hook_sentence = '%s builds before 6.9.0.033 allow attackers to take control.' % ESG
+        self.assertEqual(S.attack_headlines(plan), [])
+
     def test_named_already_or_no_vendor(self):
         for plan in (plan_of('Drupal', 'Drupal core'), plan_of('Microsoft', 'Microsoft Exchange Server'), plan_of(None, 'MiCollab')):
             self.assertFalse(S.headline_no_vendor(plan, 'Older builds of %s allow attackers in' % plan.display))
