@@ -21,7 +21,7 @@
         "link_only_html",
         "csaf_json"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Microsoft"
@@ -96,7 +96,7 @@
         "text",
         "csaf_json"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Cisco"
@@ -124,7 +124,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Fortinet"
@@ -709,7 +709,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Adobe"
@@ -730,7 +730,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Adobe"
@@ -751,7 +751,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Apache"
@@ -772,7 +772,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Oracle"
@@ -795,7 +795,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Synacor"
@@ -818,7 +818,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "N-able"
@@ -839,7 +839,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Check Point",
@@ -861,7 +861,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Langflow"
@@ -882,7 +882,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "BerriAI",
@@ -904,7 +904,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Zyxel"
@@ -925,7 +925,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "WordPress"
@@ -946,7 +946,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "WordPress"
@@ -967,7 +967,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "GitLab"
@@ -988,7 +988,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Arista"
@@ -1009,7 +1009,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Sangoma"
@@ -1030,7 +1030,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "PaperCut"
@@ -1051,7 +1051,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "SimpleHelp",
@@ -1073,7 +1073,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "SolarWinds"
@@ -1094,7 +1094,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Samsung"
@@ -1115,7 +1115,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Craft CMS",
@@ -1137,7 +1137,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Craft CMS",
@@ -1159,7 +1159,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Liferay"
@@ -1180,7 +1180,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "JetBrains"
@@ -1201,7 +1201,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "OSGeo"
@@ -1222,7 +1222,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "OSGeo"
@@ -1243,7 +1243,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "MikroTik"
@@ -1264,7 +1264,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "ConnectWise"
@@ -1285,7 +1285,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Dassault Systèmes",
@@ -1307,7 +1307,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Quantum"
@@ -1328,7 +1328,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Six Apart",
@@ -1350,7 +1350,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Veeam"
@@ -1371,7 +1371,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Meta Platforms",
@@ -1393,7 +1393,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "IBM"
@@ -1414,7 +1414,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Ahsay"
@@ -1435,7 +1435,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Grafana"
@@ -1456,7 +1456,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Vercel"
@@ -1477,7 +1477,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Argo Project",
@@ -1499,7 +1499,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "ADOdb",
@@ -1521,7 +1521,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Vite",
@@ -1543,7 +1543,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "TYPO3"
@@ -1565,7 +1565,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Synology"
@@ -1586,7 +1586,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Siemens"
@@ -1607,7 +1607,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Splunk"
@@ -1628,7 +1628,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Trend Micro",
@@ -1651,7 +1651,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Citrix"
@@ -1672,7 +1672,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Microsoft"
@@ -1694,7 +1694,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Red Hat",
@@ -1716,7 +1716,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Kludex"
@@ -1737,7 +1737,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Kestra"
@@ -1758,7 +1758,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Gitea"
@@ -1779,7 +1779,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Ray-Project"
@@ -1800,7 +1800,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Metabase"
@@ -1821,7 +1821,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "TanStack"
@@ -1842,7 +1842,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Marimo"
@@ -1863,7 +1863,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Laravel"
@@ -1884,7 +1884,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "n8n"
@@ -1905,7 +1905,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "GPUStack"
@@ -1926,7 +1926,7 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "SignalWire"
@@ -1947,11 +1947,28 @@
         "html",
         "text"
       ],
-      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "reviewed_by": "owner approval of SOURCE-DOMAINS-5.md, 2026-12-24",
       "redirect_policy": "same_exact_host_only",
       "vendor_names": [
         "Collabora"
       ]
+    },
+    {
+      "id": "cve-program",
+      "independence_group": "cve-program",
+      "role": "cve_record",
+      "hosts": [
+        "raw.githubusercontent.com"
+      ],
+      "path_prefixes": [
+        "/CVEProject/cvelistV5/main/cves/"
+      ],
+      "catalog_url": "https://github.com/CVEProject/cvelistV5",
+      "formats": [
+        "cve_json"
+      ],
+      "reviewed_by": "owner decision 2026-12-24, records of the CVE Program",
+      "redirect_policy": "same_exact_host_only"
     }
   ],
   "offline_roles": {

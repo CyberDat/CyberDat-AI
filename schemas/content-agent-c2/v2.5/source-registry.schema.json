@@ -31,7 +31,8 @@
             "enum": [
               "vendor_advisory",
               "cert_advisory",
-              "researcher"
+              "researcher",
+              "cve_record"
             ]
           },
           "hosts": {
@@ -65,7 +66,8 @@
                 "text",
                 "msrc_json",
                 "link_only_html",
-                "csaf_json"
+                "csaf_json",
+                "cve_json"
               ]
             },
             "minItems": 1

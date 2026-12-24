@@ -1,4 +1,4 @@
-"""Protocol 2.5 (contract release c2-bulletin-identity-20261224.1): one bulletin, several CVEs, one article.
+"""Protocol 2.5 (contract release c2-bulletin-identity-20261224.2): one bulletin, several CVEs, one article.
 
 Synthetic inputs only (tests/group_fixtures.py, built from the public contract example). Covers the owner's list:
 a 7-CVE group (Mitel-sized) keeps every CVE and none extra, different fixed versions stay paired with their
@@ -54,10 +54,10 @@ def generate(job, calls=None):
 
 class Release(unittest.TestCase):
     def test_pin_and_wire(self):
-        self.assertEqual(PIN['contract_commit'][:8], 'f93f9584')
+        self.assertEqual(PIN['contract_commit'][:8], 'a2ef77ae')
         self.assertEqual(WIRE['2.5'], {'protocol': '2.5', 'facts_policy': 'c2-facts/14', 'document_revision': '6'})
         self.assertEqual(STORY_PROTOCOLS, ('2.4', '2.5'))
-        self.assertEqual(GROUP_RELEASE_ID, 'c2-bulletin-identity-20261224.1')
+        self.assertEqual(GROUP_RELEASE_ID, 'c2-bulletin-identity-20261224.2')
         self.assertEqual(C25.document_schema, 'cyberdat-content-document/6')
         self.assertEqual(S25.revision, '2.5')            # pinned: every v2.5 file hash verified
 
@@ -140,7 +140,7 @@ class SourceRegistry(unittest.TestCase):
 
 
 class ImportCoverage(unittest.TestCase):
-    """Contract f93f958 (24.12): product families, registry /5 beside /4, an empty check list."""
+    """Contract a2ef77a (24.12): product families, registry /5 beside /4, an empty check list."""
 
     def job_code(self, job):
         return code(story_check.validate_job25, G.rehash(job, C25), S25, C25)
@@ -182,6 +182,52 @@ class ImportCoverage(unittest.TestCase):
         job['input']['evidence_snapshot']['article_support']['how_to_check_support'] = []
         self.assertEqual(self.job_code(job), 'PASS')
         generate(job)
+
+
+class StoryRules2(unittest.TestCase):
+    """c2-story-derivation/2 (24.12): the server freezes the passages, CISA KEV may carry the action, a vendor's own CVE
+    record is a vendor source. Jobs without the marker keep the old rules in the same process."""
+
+    def job(self, change=None):
+        job = G.group_job(1, C25)
+        s = job['input']['evidence_snapshot']
+        s['derivation_policy'] = 'c2-story-derivation/2'
+        kev = next(x for x in s['sources'] if x['role'] == 'cisa_kev')
+        kev['fragments'].append({**copy.deepcopy(kev['fragments'][0]), 'id': 'E11', 'locator': 'research.payload.cisa_original.requiredAction#cp=0:90',
+                                 'text': 'Apply mitigations in accordance with vendor instructions and install the documented update.'})
+        s['article_support']['attack_step_support'] = [{'id': 'AS1', 'source_id': 'S2', 'fragment_ids': ['E20'], 'text': 'x'}]
+        s['article_support']['action_support'] = [{'id': 'AC1', 'source_id': kev['id'], 'fragment_ids': ['E11'], 'text': 'x'}]
+        if change:
+            change(s, kev)
+        return G.rehash(job, C25)
+
+    def test_frozen_passages_replace_the_phrase_list(self):
+        job = self.job()
+        ss = job['input']['evidence_snapshot']['story_support']
+        self.assertEqual(ss['mechanism_origins'], [{'source_id': 'S2', 'fragment_ids': ['E20']}])
+        self.assertIn({'source_id': 'S1', 'fragment_ids': ['E11']}, ss['action_origins'])
+        self.assertEqual(code(story_check.validate_job25, job, S25, C25), 'PASS')
+        self.assertIn('cisa_kev', C25.claim_roles('fix'))
+        self.assertEqual(code(story_check.validate_job25, G.group_job(1, C25), S25, C25), 'PASS')      # an older job next
+        self.assertNotIn('cisa_kev', C25.claim_roles('fix'))
+
+    def test_only_the_required_action_of_kev_is_an_action(self):
+        with self.assertRaises(Exception):
+            self.job(lambda s, kev: s['article_support']['action_support'][0].update(fragment_ids=['E10']))
+
+    def test_one_sentence_means_undisclosed_details(self):
+        def one(s, kev):
+            f = next(x for x in next(q for q in s['sources'] if q['id'] == 'S2')['fragments'] if x['id'] == 'E999')
+            s['article_support']['attack_step_support'][0]['fragment_ids'] = [f['id']]
+        keys = lambda job: [u['fact_key'] for u in job['input']['evidence_snapshot']['story_support']['omissions']]   # noqa: E731
+        self.assertEqual(keys(self.job(one))[0], 'attack_details')
+        self.assertNotIn('attack_details', keys(self.job()))
+
+    def test_record_of_a_third_party_is_refused(self):
+        def record(s, kev):
+            src = next(x for x in s['sources'] if x['id'] == 'S2')
+            src['cna_record'] = {'cve': 'CVE-2026-12345', 'org_id': '8254265b-2729-46b6-b9e3-3dfca2d5bfca', 'short_name': 'mitre', 'date_updated': '2026-12-01'}
+        self.assertEqual(code(story_check.validate_job25, self.job(record), S25, C25), 'SOURCE_ORIGIN_INVALID')
 
 
 class Membership(unittest.TestCase):

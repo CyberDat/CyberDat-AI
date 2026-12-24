@@ -54,6 +54,7 @@ def validate_job25(job, schemas, contract):
 
 def _story_input(inp, contract):
     snap, brief = inp['evidence_snapshot'], inp['brief']
+    contract.use(snap)
     need(brief['target'] == snap['scope']['target'] and brief['topic'] == snap['topic'] and brief['cwes'] == snap['cwes']
          and brief['admission'] == snap['admission'], 'INPUT_CHANGED')
     need(brief['document_revision'] == WIRE24['document_revision'] and brief['context_revision'] == CONTEXT_REVISION, 'INVALID_SCHEMA')
@@ -100,6 +101,7 @@ def validate_result24(result, job, schemas, contract, secrets=()):
     need(schemas.is_valid('result.schema.json', result), 'INVALID_SCHEMA')
     inp = job['input']
     need(result['input_sha256'] == job['input_sha256'] and result['evidence_sha256'] == inp['evidence_sha256'], 'INPUT_CHANGED')
+    contract.use(inp['evidence_snapshot'])
     doc = result['document']
     need(len(jcs_bytes(doc)) <= DOCUMENT_LIMIT, 'RESULT_TOO_LARGE')
     need(credentials_absent(result, secrets), 'CREDENTIAL_LIKE_TEXT')

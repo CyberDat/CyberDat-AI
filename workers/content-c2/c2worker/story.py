@@ -130,7 +130,7 @@ def action_steps(plan, contract):
     steps, versions, seen = [], None, set()
     for o in plan.ss.get('action_origins') or []:
         src = plan.by_id.get(o['source_id'])
-        if src is None or src['role'] != 'vendor_advisory' or src['content_truncated'] is not False:
+        if src is None or src['role'] not in contract.claim_roles('fix') or src['content_truncated'] is not False:
             continue
         for fid in o['fragment_ids']:
             if (src['id'], fid) in seen:
@@ -191,7 +191,7 @@ def system_kind(text):
 
 # the omission topics a reader cares about, with the wording the derivation topic regex accepts
 OMISSION_PHRASES = {'affected_count': 'how many', 'actor': 'who is behind', 'attack_vector': 'attack route',
-                    'cvss': 'severity score', 'fixed_versions': 'fixed version'}
+                    'cvss': 'severity score', 'fixed_versions': 'fixed version', 'attack_details': 'technical details'}
 
 
 def same_score(a, b):
@@ -208,6 +208,7 @@ class StoryPlan:
         self.c = contract
         self.job = job
         inp = job['input']
+        contract.use(inp['evidence_snapshot'])
         self.brief = inp['brief']
         self.snap = inp['evidence_snapshot']
         # protocol 2.5: the CVEs of one vendor bulletin for one product (brief.covered_cves = bulletin_group.cves); the
@@ -310,7 +311,7 @@ class StoryPlan:
                 if src is None:
                     continue
                 body = frag_text(src, o['fragment_ids'])
-                if body in seen_text or not contract.dref.mechanism(src['role'], src['content_truncated'], body):
+                if body in seen_text or not contract.tells_mechanism(src, body):
                     continue
                 seen_text.add(body)
                 focus = [x for x in step_sentences(body) if mechanism_sentence(contract, x)]
@@ -527,7 +528,7 @@ class StoryPlan:
                 continue
             for fid in o['fragment_ids']:
                 body = frag_text(src, [fid])
-                if not contract.dref.mechanism(src['role'], src['content_truncated'], body):
+                if not contract.tells_mechanism(src, body):
                     continue
                 cves = self.unit_cves(src, [fid])
                 if not cves or not all(x in self.cve_cwe for x in cves):

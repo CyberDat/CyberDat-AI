@@ -534,7 +534,7 @@ default until the owner switches.
 
 ## Protocol 2.5 / document 6 (bulletin groups, config `"protocol": "2.5"`)
 
-Contract `fix/c2-import-coverage` @ f93f958 (release `c2-bulletin-identity-20261224.1`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
+Contract `fix/c2-import-coverage` @ a2ef77a (release `c2-bulletin-identity-20261224.2`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
 pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one article.
 
 * Wire: every body `.../2.5`, capabilities `protocols ["2.5"]`, `c2-facts/14`, document 6. One protocol per process:
@@ -660,6 +660,11 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
 * Product family (24.12): `bulletin_group.product_family {literal, members}` when one bulletin of one vendor covers several
   products ("iOS and iPadOS"). The target product is the joint name; the group predicate wants every member named in the
   bulletin fragment. The article treats the joint name as one product.
+* Story rules `c2-story-derivation/2` (24.12, `v2.5/story-rules.json`): a snapshot with `derivation_policy` freezes its
+  description and action passages in `article_support`; no phrase list decides. `Contract.use(snapshot)` switches the rules
+  per job, so older jobs keep `/1`. CISA KEV may carry the action (`fix`), `attack_details` is a new open question. A source
+  with `cna_record` is the vendor's own record of the CVE Program (`identity/cna-owners.json`); any other CNA is refused.
+  Only the reading of the input changed; prompts, repairs and style rules did not.
 * `how_to_check_support` may be empty: the article then gives no check instead of an invented one.
 * The month and year that close the title of another advisory ("... Release: September 2026") are dropped from a
   what_to_do step, because prose may not carry a digit (`release_names`).

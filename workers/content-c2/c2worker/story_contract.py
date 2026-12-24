@@ -23,7 +23,7 @@ FORMAT = 'news_story'
 CONTRACT_COMMIT = 'f1b5743d1a00a93106bd7d4865b721a897ee6634'
 VALIDATION_RELEASE = 'c2-story-validation-20261219.9'   # validation-rules.json; the snapshot format stays RELEASE
 # protocol 2.5 (contract 0f575e1, AUTO-IDENTITY.md): the same story profile for one bulletin group
-GROUP_RELEASE = 'c2-bulletin-identity-20261224.1'
+GROUP_RELEASE = 'c2-bulletin-identity-20261224.2'
 GROUP_PROTOCOL = '2.5'
 GROUP_DOCUMENT_SCHEMA = 'cyberdat-content-document/6'
 GROUP_FACTS_POLICY = 'c2-facts/14'
@@ -64,6 +64,8 @@ class Contract:
         self.dref = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.dref)
         self.release = RELEASE
+        self.rules = None                      # c2-story-derivation/2 of the current snapshot (use())
+        self._base = (self.policy, self.roles, self.derivation)
         self.validation_release = VALIDATION_RELEASE
         self._atoms = None
         self.gref = None
@@ -114,6 +116,24 @@ class Contract:
     def validate_group(self, inp):
         """2.5 only: 'PASS' or ValueError(UNSUPPORTED_PROTOCOL | TARGET_MISMATCH | SOURCE_ORIGIN_INVALID)."""
         return self.gref.validate_group(inp)
+
+    def use(self, snapshot):
+        """Take the story rules of this snapshot: c2-story-derivation/1, or /2 (v2.5/story-rules.json) when it carries
+        derivation_policy. One job at a time per process; every entry point calls it before it reads a rule."""
+        self.rules = self.gref.rules(snapshot) if self.group else None
+        self.policy, self.roles, self.derivation = self._base
+        self.ref.RULES = self.rules
+        if self.rules is not None:
+            free = self.rules['anchor_free_claims']
+            self.policy = dict(self.policy, placeholder_fields=self.rules['placeholder_fields'],
+                               claim_anchors={k: v for k, v in self.policy['claim_anchors'].items() if k not in free})
+            self.roles = self.rules['claims']
+            self.derivation = dict(self.derivation, omission_topics=self.rules['omission_topics'])
+        return self
+
+    def tells_mechanism(self, src, text):
+        """A frozen mechanism origin: under /2 the server chose it by its place in the source; under /1 by the phrase list."""
+        return self.rules is not None or self.dref.mechanism(src['role'], src['content_truncated'], text)
 
     def legacy(self, inp):
         """2.5 only: the input as the inherited 2.4 story checks see it (group_reference.legacy; VPS CDCA_C2_Group::legacy)."""

@@ -47,14 +47,14 @@ def cwes(s):
         if f['kind'] != 'cwe':
             continue
         for loc in f['locations']:
-            if roles.get(loc['source_id'], '') in ('cisa_kev', 'nvd'):
+            if roles.get(loc['source_id'], '') in (('cisa_kev', 'nvd', 'vendor_advisory') if 'derivation_policy' in s else ('cisa_kev', 'nvd')):
                 if f['canonical'] not in out:
                     out.append(f['canonical'])
                 break
     return out
 
 
-def reports(s, registry):
+def reports(s, registry, cna_owner=None):
     """Original reviewed reports, one per independence group (CDCA_C2_Input31::reports)."""
     entries = {e['id']: e for e in registry['entries']}
     reps, groups = [], []
@@ -63,6 +63,11 @@ def reports(s, registry):
         if not o or x['role'] == 'cyberdat_context':
             continue
         e = entries.get(o['registry_entry']) or registry.get('offline_roles', {}).get(o['registry_entry'])
+        if e is not None and e['role'] == 'cve_record' and x.get('cna_record') and cna_owner is not None:
+            # a record of the CVE Program speaks for the vendor that is its own CNA (identity/cna-owners.json)
+            owner = cna_owner(x['cna_record'], s['scope']['target']['vendor'])
+            need(owner is not None, 'SOURCE_ORIGIN_INVALID')
+            e = {'independence_group': owner['independence_group'], 'role': 'vendor_advisory'}
         need(e is not None and e['independence_group'] == o['independence_group'] and e['role'] == x['role'], 'SOURCE_ORIGIN_INVALID')
         if not o['reviewed'] or not o['original_reporting'] or o['derived_from_report_ids'] or x['content_truncated'] is not False:
             continue
@@ -83,7 +88,7 @@ def jhash(x):
     return hashlib.sha256(json.dumps(x, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
-def omissions(s, fct, policy):
+def omissions(s, fct, policy, rules=None, undisclosed=False):
     """CDCA_C2_Story_Derivation::omissions: reviewed omission ids whose topic names an empty fact field, then one
     deterministic record per remaining empty field."""
     srcs = [x for x in s['sources'] if x['role'] != 'cyberdat_context' and x['content_truncated'] is False]
@@ -97,8 +102,15 @@ def omissions(s, fct, policy):
                 break
     for key, topic in (('affected_count', 'number of affected deployments'), ('actor', 'attacker identity'),
                        ('attack_vector', 'attack vector'), ('fixed_versions', 'fixed versions'), ('cvss', 'CVSS score')):
+        if rules is not None and key == 'fixed_versions':
+            continue                                  # /2: unknown only when the server listed it (article_support.omissions)
         if _empty(fct.get(key)) and not any(u['fact_key'] == key for u in out) and ids:
             out.append({'id': 'OM%d' % (len(out) + 1), 'fact_key': key, 'topic': topic, 'sources_reviewed': ids, 'sources_sha256': h})
+    if rules is not None:
+        if ids and undisclosed:
+            out.append({'id': 'OM%d' % (len(out) + 1), 'fact_key': 'attack_details', 'topic': rules['attack_details']['topic'],
+                        'sources_reviewed': ids, 'sources_sha256': h})
+        out.sort(key=lambda u: rules['omission_order'].index(u['fact_key']))
     return out
 
 
@@ -157,6 +169,8 @@ def identifiers(s, contract):
 def support(s, contract, approved_terms=()):
     """story_support for the snapshot s (2.3/2.4 shape with article_support and source origins), as
     CDCA_C2_Story_Input::support of VPS 439f1da3 (release c2-story-20261215.6, derivation-policy c2-story-derivation/1)."""
+    contract.use(s)
+    v2 = contract.gref.R if contract.rules is not None else None
     dp = contract.derivation
     d = contract.dref
     cve = s['scope']['target']['cve']
@@ -199,11 +213,11 @@ def support(s, contract, approved_terms=()):
             for typ, pat in dp['impact_patterns'].items():
                 if src['role'] in ('nvd', 'vendor_advisory', 'cert_advisory', 'researcher') and re.search(pat, t, re.I):
                     types.append(typ)
-            mech = d.mechanism(src['role'], src['content_truncated'], t)
+            mech = v2 is None and d.mechanism(src['role'], src['content_truncated'], t)
             if mech:
                 flags['attack'] = flags['happened'] = True
                 mech_origins.append(origin)
-            if src['role'] == 'vendor_advisory' and re.search(dp['directive_pattern'], t, re.I):
+            if v2 is None and src['role'] == 'vendor_advisory' and re.search(dp['directive_pattern'], t, re.I):
                 flags['action'] = True
                 action_origins.append(origin)
             for key, pat in dp['fact_labels'].items():
@@ -211,11 +225,17 @@ def support(s, contract, approved_terms=()):
                 if m:
                     fct[key] = m[1].strip()
                     origins[key].append(origin)
-            for group, flag in (('paragraph_support', 'happened'), ('attack_step_support', 'attack'), ('action_support', 'action')):
+            for group, flag in (('paragraph_support', 'happened'), ('attack_step_support', 'attack'), ('action_support', 'action')) if v2 is None else ():
                 for u in s['article_support'][group]:
                     if (flag != 'attack' or mech) and u['source_id'] == src['id'] and fr['id'] in u['fragment_ids'] and \
                             contract.citation(t, [t], ROLE_CLAIM[flag], src['role']) == 'PASS':
                         flags[flag] = True
+    if v2 is not None:
+        try:
+            mech_origins, action_origins = contract.gref.mechanism_origins(s), contract.gref.action_origins(s)
+        except ValueError as e:
+            raise StoryInputError(str(e))
+        flags = {'happened': bool(mech_origins), 'attack': bool(mech_origins), 'action': bool(action_origins)}
     by_id = {x['id']: x for x in s['sources']}
     for row in s['article_support']['affected_rows']:
         src = by_id.get(row['source_id'])
@@ -249,7 +269,7 @@ def support(s, contract, approved_terms=()):
         k = next(iter(dates))
         fct['kev_date'], origins['kev_date'] = str(k), dates[k]
     for c in fct['cwe']:
-        hit = next(({'source_id': src['id'], 'fragment_ids': [fr['id']]} for src in s['sources'] if src['role'] in ('cisa_kev', 'nvd')
+        hit = next(({'source_id': src['id'], 'fragment_ids': [fr['id']]} for src in s['sources'] if src['role'] in (('cisa_kev', 'nvd') if v2 is None else ('cisa_kev', 'nvd', 'vendor_advisory'))
                     for fr in src['fragments'] if c in fr['text'].upper()), None)
         if hit:
             origins['cwe'].append(hit)
@@ -262,8 +282,8 @@ def support(s, contract, approved_terms=()):
     om_facts = dict(fct)
     if len(scores) > 1:
         om_facts['cvss'] = 'conflicting'
-    oms = omissions(s, om_facts, dp)
-    reps = reports(s, contract.registry)
+    oms = omissions(s, om_facts, dp, v2, v2 is not None and contract.gref.undisclosed(s, mech_origins))
+    reps = reports(s, contract.registry, contract.gref.cna_owner if contract.gref else None)
     groups = [x['origin']['independence_group'] for x in s['sources'] if x.get('origin') and x['origin']['report_id'] in reps]
     admission = contract.admission(groups, flags['happened'], flags['attack'], flags['action'])
     target = s['scope']['target']
