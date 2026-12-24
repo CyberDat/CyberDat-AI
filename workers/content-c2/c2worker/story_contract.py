@@ -23,7 +23,7 @@ FORMAT = 'news_story'
 CONTRACT_COMMIT = 'f1b5743d1a00a93106bd7d4865b721a897ee6634'
 VALIDATION_RELEASE = 'c2-story-validation-20261219.9'   # validation-rules.json; the snapshot format stays RELEASE
 # protocol 2.5 (contract 0f575e1, AUTO-IDENTITY.md): the same story profile for one bulletin group
-GROUP_RELEASE = 'c2-bulletin-identity-20261224.3'
+GROUP_RELEASE = 'c2-bulletin-identity-20261224.4'
 GROUP_PROTOCOL = '2.5'
 GROUP_DOCUMENT_SCHEMA = 'cyberdat-content-document/6'
 GROUP_FACTS_POLICY = 'c2-facts/14'
@@ -64,7 +64,7 @@ class Contract:
         self.dref = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.dref)
         self.release = RELEASE
-        self.rules = None                      # c2-story-derivation/2 of the current snapshot (use())
+        self.rules = None                      # c2-story-derivation/3 of the current snapshot (use())
         self._base = (self.policy, self.roles, self.derivation)
         self.validation_release = VALIDATION_RELEASE
         self._atoms = None
@@ -118,7 +118,7 @@ class Contract:
         return self.gref.validate_group(inp)
 
     def use(self, snapshot):
-        """Take the story rules of this snapshot: c2-story-derivation/1, or /2 (v2.5/story-rules.json) when it carries
+        """Take the story rules of this snapshot: c2-story-derivation/1, or /3 (v2.5/story-rules.json) when it carries
         derivation_policy. One job at a time per process; every entry point calls it before it reads a rule."""
         self.rules = self.gref.rules(snapshot) if self.group else None
         self.policy, self.roles, self.derivation = self._base
@@ -132,7 +132,7 @@ class Contract:
         return self
 
     def tells_mechanism(self, src, text):
-        """A frozen mechanism origin: under /2 the server chose it by its place in the source; under /1 by the phrase list."""
+        """A frozen mechanism origin: under /3 the server chose it by its place in the source; under /1 by the phrase list."""
         return self.rules is not None or self.dref.mechanism(src['role'], src['content_truncated'], text)
 
     def legacy(self, inp):
@@ -140,7 +140,7 @@ class Contract:
         return self.gref.legacy(inp)
 
     def provenance(self, prov, generation):
-        # c2-story-derivation/2: one more repair call after the two general ones, for the cover line alone
+        # c2-story-derivation/3: one more repair call after the two general ones, for the cover line alone
         return self.ref.provenance(prov, generation, self.rules['cover_repair'] if self.rules is not None else 0)
 
     @property

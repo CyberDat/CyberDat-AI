@@ -70,14 +70,15 @@ def citation(text,fragments,claim,role,cvss=None):
  if role not in roles.get(claim,[]):return 'ATTRIBUTION_ROLE'
  joined=norm(' '.join(fragments));t=norm(re.sub(r'\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}',' ',text))
  if re.search(r'\bcritical\b',t) and not (role=='nvd' and cvss is not None and float(cvss)>=9):return 'CITATION_UNSUPPORTED'
+ for name in rule('names_with_not',[]):joined=joined.replace(name,name[4:])
  anchors=[] if claim in rule('anchor_free_claims',[]) else P['claim_anchors'].get(claim,[])
  if anchors and not any(a in joined for a in anchors):return 'CITATION_UNSUPPORTED'
- stop=set(P['stop_words']);a=set(norm(x) for x in words(t) if norm(x) not in stop);b=set(norm(x) for x in words(joined))
+ same=rule('same_words',{});stop=set(P['stop_words']);bag=lambda z:{same.get(x,x) for x in map(norm,words(z)) if x not in stop};a=bag(t);b=bag(joined)
  if a and len(a&b)*2<len(a):return 'CITATION_UNSUPPORTED'
  for sentence in re.split(r'[.!?]\s*',t):
-  terms=set(norm(x) for x in words(sentence) if norm(x) not in stop)
+  terms=bag(sentence)
   if not terms:continue
-  matches=[z for z in re.split(r'[.!?]\s*',joined) if len(terms&set(words(z)))*2>=len(terms)]
+  matches=[z for z in re.split(r'[.!?]\s*',joined) if len(terms&bag(z))*2>=len(terms)]
   polarity=lambda z:bool(re.search(r'\b(?:not|never|no)\b',z))
   if not any(polarity(z)==polarity(sentence) for z in matches):return 'CITATION_UNSUPPORTED'
  return 'PASS'
@@ -167,8 +168,10 @@ def validate_document(result,input):
   if type(value) is not str or not 1<=len(value)<=V['cover_line']['max_length']:raise ValueError('INVALID_SCHEMA')
   if not re.sub(r'[ \t\r\n\v\f]+','',value) or re.search(r'[\r\n<>]|…|\.{3}',value):raise ValueError('FIELD_TEXT_INVALID')
   fields['/cover_line']={'kind':'fact','text':value}
+ if isinstance(doc['what_this_means'],list)==(RULES is None):raise ValueError('INVALID_SCHEMA')
+ if RULES is not None and [i for i,p in enumerate(doc['what_this_means']) if p['kind']=='scene']!=[0]:raise ValueError('SCENARIO_TEXT_UNSUPPORTED')
  for section in P['sections']:
-  if section=='what_this_means':fields['/'+section+'/text']=doc[section]
+  if section=='what_this_means' and RULES is None:fields['/'+section+'/text']=doc[section]
   else:
    for i,p in enumerate(doc[section]):fields[f'/{section}/{i}/text']=p
  fields['/cover/hook']={'kind':'explainer','text':doc['cover']['hook']}
@@ -199,11 +202,11 @@ def validate_document(result,input):
   need(not any(bad in norm(t) for bad in V['banned']),'STYLE_EMPTY_PHRASE')
   total+=0 if field=='/cover_line' or field.startswith('/cover/') else len(words(t))
   if RULES is not None:
-   # Profile rules: who says what, directive names, and the one fixed notice about a fix.
+   # Profile rules: who says what, directive names, and the sentences built from frozen facts.
    own=[a for a in doc['attributions'] if a['field']==field];code=RULES['text'](field,v['kind'],t,own,numbers,sources,snap);need(code in ('PASS','NOTICE'),code)
    if code=='NOTICE':need(not [b for b in doc['fact_bindings'] if b['field']==field],'UNBOUND_FACT');continue
-   if v['kind']=='fact':plain=RULES['mask'](plain,own,sources)
-  code=prose(plain,v['kind'],support['product'],terms,entities);need(code=='PASS',code)
+   plain=RULES['mask'](plain,own,sources,snap)
+  code=prose(plain,'scenario' if v['kind']=='scene' else v['kind'],support['product'],terms,entities);need(code=='PASS',code)
   safe_text(t,v['kind'])
   if v['kind']=='scenario':
    s=doc['what_this_means'];need(s['attack_type'] in support['attack_types'],'SCENARIO_CONSEQUENCE_DENIED');trace=result['provenance']['scenario']
@@ -217,6 +220,13 @@ def validate_document(result,input):
     exploited=confirmed_exploitation(list(sources.values()))
     code=scenario_text(s['attack_type'],s['consequence_ids'],t,exploited);need(code=='PASS',code)
    need(80<=len(words(t))<=150,'SCENARIO_LENGTH');continue
+  if v['kind']=='scene':
+   need(not re.search(r'\[|\]|\{\{|\b(?:CVE|CWE)-',t,re.I),'NUMERIC_IN_PROSE');masked=re.sub(r'(?<!\w)'+re.escape(support['product'])+r'(?!\w)',lambda m:' '*len(m[0]),plain,flags=re.I)
+   for w in warnings:
+    if w['field']==field:masked=re.sub(r'(?<!\w)'+re.escape(w['word'])+r'(?!\w)',lambda m:' '*len(m[0]),masked)
+   try:atoms.text_check(masked,[f for f in scan_ledger if f['kind']=='name'])
+   except atoms.Rejected as e:raise ValueError(e.code)
+   code=RULES['scene'](t,snap);need(code=='PASS',code);continue
   attrs=[a for a in doc['attributions'] if a['field']==field];masked=plain
   for w in warnings:
    if w['field']==field:masked=re.sub(r'(?<!\w)'+re.escape(w['word'])+r'(?!\w)',lambda m:' '*len(m[0]),masked)
@@ -290,7 +300,8 @@ def validate_document(result,input):
   mapping=atoms.comparison(atoms.list_comparison_source(masked))[1];expected=identifiers+[(mapping[a][0],mapping[b-1][1],fid) for a,b,_,fid in spans];actual=[(b['start'],b['end'],b['fact_id']) for b in bindings];need(sorted(actual)==sorted(expected),'UNBOUND_FACT')
  for a in doc['attributions']:need(fields.get(a['field'],{}).get('kind')=='fact','ATTRIBUTION_FIELD')
  for b in doc['fact_bindings']:need(fields.get(b['field'],{}).get('kind')=='fact','UNBOUND_FACT')
- if RULES is not None:need(RULES['fix_told'](doc,support,snap),'FIX_VERSIONS_MISSING')
+ if RULES is not None:
+  gap=RULES['told'](doc,snap);need(gap is None,gap)
  need(not support['facts']['fixed_versions'] or any('{{fixed_versions}}' in p['text'] or '{{affected_table}}' in p['text'] for p in doc['what_to_do']),'FIX_VERSIONS_MISSING')
  for hook in [doc['hook'],doc['cover']['hook']]:
   need(any(re.search(r'(?<!\w)'+re.escape(name)+r'(?!\w)',hook,re.I) for name in [support['product']]+P['product_aliases'].get(support['product'],[])),'STYLE_HEADLINE')
@@ -298,7 +309,9 @@ def validate_document(result,input):
  if 'cover_line' in doc:
   rendered=re.sub(r'\[[1-9][0-9]?\]','',doc['cover_line']);rendered=re.sub(r'\{\{([a-z_]+)\}\}',lambda m:' · '.join(support['facts'][m[1]]) if isinstance(support['facts'].get(m[1]),list) else (support['facts'].get(m[1]) or ''),rendered).strip()
   need(0<len(rendered)<=V['cover_line']['max_length'],'FIELD_TEXT_INVALID')
- need(P['word_count'][0]<=total<=P['word_count'][1],'STORY_LENGTH');return 'PASS'
+ low,high=P['word_count'] if RULES is None else RULES['document']['word_count']
+ if RULES is not None and RULES['document']['flag'] in doc.get('flags',[]):low,high=RULES['document']['short_minimum'],low-1
+ need(low<=total<=high,'STORY_LENGTH');return 'PASS'
 
 def provenance(p,g,cover_repairs=0):
  def need(ok,code='INVALID_PROVENANCE'):

@@ -286,10 +286,9 @@ def support(s, contract, approved_terms=()):
     if len(scores) > 1:
         om_facts['cvss'] = 'conflicting'
     oms = omissions(s, om_facts, dp, v2, v2 is not None and contract.gref.undisclosed(s, mech_origins))
-    fix_origins = []
-    if v2 is not None and not fct['fixed_versions']:
+    if v2 is not None:
         try:
-            fix_origins = contract.gref.fix_origins(s)  # "the vendor reports a fix", when no release number is reliable
+            contract.gref.step_support(s)              # every frozen step is a literal passage of the vendor
         except ValueError as e:
             raise StoryInputError(str(e))
     reps = reports(s, contract.registry, contract.gref.cna_owner if contract.gref else None)
@@ -299,8 +298,7 @@ def support(s, contract, approved_terms=()):
     return {'policy_release': contract.release, 'product': d.product(target.get('vendor') or '', target['product']),
             'attack_types': list(dict.fromkeys(types)), 'facts': fct, 'fact_origins': origins,
             'approved_terms': list(approved_terms), 'mechanism_origins': mech_origins, 'action_origins': action_origins,
-            'omissions': oms, 'entity_names': list(dict.fromkeys(entities)), 'admission': admission,
-            **({'fix_origins': fix_origins} if fix_origins else {})}
+            'omissions': oms, 'entity_names': list(dict.fromkeys(entities)), 'admission': admission}
 
 
 def cvss_from_vector(snapshot, story_support):

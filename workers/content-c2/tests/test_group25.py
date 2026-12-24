@@ -1,4 +1,4 @@
-"""Protocol 2.5 (contract release c2-bulletin-identity-20261224.3): one bulletin, several CVEs, one article.
+"""Protocol 2.5 (contract release c2-bulletin-identity-20261224.4): one bulletin, several CVEs, one article.
 
 Synthetic inputs only (tests/group_fixtures.py, built from the public contract example). Covers the owner's list:
 a 7-CVE group (Mitel-sized) keeps every CVE and none extra, different fixed versions stay paired with their
@@ -54,10 +54,10 @@ def generate(job, calls=None):
 
 class Release(unittest.TestCase):
     def test_pin_and_wire(self):
-        self.assertEqual(PIN['contract_commit'][:8], '35c59d94')
+        self.assertEqual(PIN['contract_commit'][:8], '64327327')
         self.assertEqual(WIRE['2.5'], {'protocol': '2.5', 'facts_policy': 'c2-facts/14', 'document_revision': '6'})
         self.assertEqual(STORY_PROTOCOLS, ('2.4', '2.5'))
-        self.assertEqual(GROUP_RELEASE_ID, 'c2-bulletin-identity-20261224.3')
+        self.assertEqual(GROUP_RELEASE_ID, 'c2-bulletin-identity-20261224.4')
         self.assertEqual(C25.document_schema, 'cyberdat-content-document/6')
         self.assertEqual(S25.revision, '2.5')            # pinned: every v2.5 file hash verified
 
@@ -140,7 +140,7 @@ class SourceRegistry(unittest.TestCase):
 
 
 class ImportCoverage(unittest.TestCase):
-    """Contract 35c59d9 (24.12): product families, registry /5 beside /4, an empty check list."""
+    """Contract 6432732 (24.12): product families, registry /5 beside /4, an empty check list."""
 
     def job_code(self, job):
         return code(story_check.validate_job25, G.rehash(job, C25), S25, C25)
@@ -184,14 +184,14 @@ class ImportCoverage(unittest.TestCase):
         generate(job)
 
 
-class StoryRules2(unittest.TestCase):
-    """c2-story-derivation/2 (24.12): the server freezes the passages, CISA KEV may carry the action, a vendor's own CVE
+class StoryRules3(unittest.TestCase):
+    """c2-story-derivation/3 (24.12): the server freezes the passages, CISA KEV may carry the action, a vendor's own CVE
     record is a vendor source. Jobs without the marker keep the old rules in the same process."""
 
     def job(self, change=None):
         job = G.group_job(1, C25)
         s = job['input']['evidence_snapshot']
-        s['derivation_policy'] = 'c2-story-derivation/2'
+        s['derivation_policy'] = 'c2-story-derivation/3'
         kev = next(x for x in s['sources'] if x['role'] == 'cisa_kev')
         kev['fragments'].append({**copy.deepcopy(kev['fragments'][0]), 'id': 'E11', 'locator': 'research.payload.cisa_original.requiredAction#cp=0:90',
                                  'text': 'Apply mitigations in accordance with vendor instructions and install the documented update.'})

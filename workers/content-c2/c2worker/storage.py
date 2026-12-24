@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 
 from . import vault
+from .repeats import Repeats
 
 RETENTION_SECONDS = 30 * 86400
 _ENTROPY_SPOOL = b'cyberdat-c2/spool/1'
@@ -232,6 +233,10 @@ class Store:
         return variants, manifest
 
     # settings of the last realistic covers (realistic.recent_settings): not offered again to the next articles
+    def told_sentences(self):
+        """The memory of sentences earlier articles used (hashes and CVE ids only, repeats.py)."""
+        return Repeats(self.root / 'told-sentences.jsonl')
+
     def scene_history(self):
         got = self._read(self.root / 'illustrations' / 'history.bin', _ENTROPY_JOURNAL)
         return list(got) if isinstance(got, list) else []

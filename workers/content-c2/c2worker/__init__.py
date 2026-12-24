@@ -32,9 +32,9 @@ WIRE = {'2.3': {'protocol': '2.3', 'facts_policy': 'c2-facts/7', 'document_revis
         '2.4': {'protocol': '2.4', 'facts_policy': 'c2-facts/12', 'document_revision': '5'},
         '2.5': {'protocol': '2.5', 'facts_policy': 'c2-facts/14', 'document_revision': '6'}}
 STORY_RELEASE_ID = 'c2-story-20261215.6'
-# protocol 2.5 / document 6 / c2-facts/14 (contract 35c59d9, release c2-bulletin-identity-20261224.3): the 2.4 story
+# protocol 2.5 / document 6 / c2-facts/14 (contract 6432732, release c2-bulletin-identity-20261224.4): the 2.4 story
 # profile plus one bulletin group (covered_cves 1-8, bulletin_group c2-bulletin-group/1); config protocol = "2.5"
-GROUP_RELEASE_ID = 'c2-bulletin-identity-20261224.3'
+GROUP_RELEASE_ID = 'c2-bulletin-identity-20261224.4'
 STORY_PROTOCOLS = ('2.4', '2.5')
 
 # historical protocol 2.2 / document 3 (immutable contract vectors only)

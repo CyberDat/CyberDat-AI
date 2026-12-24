@@ -72,7 +72,7 @@
  },
  "evidence_snapshot": {
   "schema": "cyberdat-content-evidence/2.5",
-  "snapshot_id": "00000000-0000-4000-8000-000000001029",
+  "snapshot_id": "00000000-0000-4000-8000-000000001041",
   "created_at": "2026-12-20T10:00:00Z",
   "sources": [
    {
@@ -193,7 +193,7 @@
     "authors": [],
     "published_at": null,
     "updated_at": null,
-    "content_sha256": "65c6db9da2b6288a14d73ca8db9896ab36a35ce6f78e137bc2c05920043d3eb6",
+    "content_sha256": "9a3c61148b38e171f8304639f5eb1f79833bc50b9cadca1d22d5151c39235882",
     "content_level": "summary",
     "content_truncated": false,
     "license_note": null,
@@ -207,33 +207,47 @@
      },
      {
       "id": "E14",
-      "text": "QuillStore reads a user name without checking it.\nAn attacker can open the store of another user.",
+      "text": "QuillStore 4.0.0 through 6.1.4 unpacks a request before it checks the account.\nAn attacker can open the store of another user.",
       "kind": "official_excerpt",
-      "locator": "CVE:/containers/cna/descriptions/0/value#cp=0:97",
+      "locator": "CVE:/containers/cna/descriptions/0/value#cp=0:126",
       "verification": "source_reported"
      },
      {
       "id": "E15",
-      "text": "QuillStore: affected 8.0 before 8.1.3; fixed in 8.1.3.",
+      "text": "Users are recommended to upgrade to QuillStore 6.1.6 or later, which rejects such requests.\nUsers who cannot upgrade right away should set \"enabledForExtensions\" to \"false\" in WEB-INF/web.xml, and restart QuillStore.\nDisabling the endpoint in the administration UI is not enough.",
       "kind": "official_excerpt",
-      "locator": "CVE:/containers/cna/affected#template=cna-affected/1#cp=0:54",
+      "locator": "CVE:/containers/cna/descriptions/0/value#cp=225:504",
       "verification": "source_reported"
      },
      {
       "id": "E16",
+      "text": "QuillStore: affected 4.0.0 through 6.1.5; fixed in 6.1.6.",
+      "kind": "official_excerpt",
+      "locator": "CVE:/containers/cna/affected#template=cna-affected/1#cp=0:57",
+      "verification": "source_reported"
+     },
+     {
+      "id": "E17",
       "text": "CWE-639",
       "kind": "official_excerpt",
       "locator": "CVE:/containers/cna/problemTypes#cp=0:7",
+      "verification": "source_reported"
+     },
+     {
+      "id": "E18",
+      "text": "The attack works over the network. It needs no account. It needs no action by a user.",
+      "kind": "official_excerpt",
+      "locator": "CVE:/containers/cna/metrics/0/cvssV3_1/vectorString#template=cna-cvss/1#cp=0:85",
       "verification": "source_reported"
      }
     ],
     "role": "vendor_advisory",
     "vendor_bulletin": {
      "advisory_id": "CVE-2026-70101.json",
-     "retrieved_at": "2026-12-24T10:58:11Z",
+     "retrieved_at": "2026-12-24T14:53:47Z",
      "final_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/70xxx/CVE-2026-70101.json",
-     "response_sha256": "65c6db9da2b6288a14d73ca8db9896ab36a35ce6f78e137bc2c05920043d3eb6",
-     "text_sha256": "17db3ae4a1c0f8267da1beddf10fa20080d7b4c6eaad4669274dcee23948e693",
+     "response_sha256": "9a3c61148b38e171f8304639f5eb1f79833bc50b9cadca1d22d5151c39235882",
+     "text_sha256": "f226a57ed5b5771e14515d0d5633c701db4a67161e6c56aac355d6c03176f710",
      "extractor_revision": "c2-vendor-text/1",
      "domain_policy_revision": "c2-source-domains/5",
      "detector": {
@@ -249,13 +263,13 @@
      "original_reporting": true,
      "registry_entry": "cve-program",
      "independence_group": "adobe",
-     "report_id": "body:11cb0477db94b360ff8289f49fddcec4573cf5fc4b5c607068943f8a9e6bd30f",
+     "report_id": "body:2cb522d9a3b08bfe73338a62de5b40809dafa8e0844506b9c3f09cf44381c21e",
      "derived_from_report_ids": []
     },
     "retrieval_provenance": {
      "final_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/70xxx/CVE-2026-70101.json",
-     "response_sha256": "65c6db9da2b6288a14d73ca8db9896ab36a35ce6f78e137bc2c05920043d3eb6",
-     "text_sha256": "17db3ae4a1c0f8267da1beddf10fa20080d7b4c6eaad4669274dcee23948e693",
+     "response_sha256": "9a3c61148b38e171f8304639f5eb1f79833bc50b9cadca1d22d5151c39235882",
+     "text_sha256": "f226a57ed5b5771e14515d0d5633c701db4a67161e6c56aac355d6c03176f710",
      "extractor_revision": "c2-vendor-text/1",
      "domain_policy_revision": "c2-source-domains/5",
      "detector": {
@@ -270,17 +284,24 @@
      "cve": "CVE-2026-70101",
      "org_id": "078d4453-3bcd-4900-85e6-15281da43538",
      "short_name": "fixture",
-     "date_updated": "2026-12-18T00:00:00Z"
+     "date_updated": "2026-12-18T00:00:00Z",
+     "same_vulnerability": {
+      "cve": "CVE-2026-82384",
+      "releases": [
+       "6.1.5"
+      ]
+     },
+     "date_published": "2026-11-17"
     },
     "transport_provenance": {
      "policy": "c2-retrieval/1",
      "original_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/70xxx/CVE-2026-70101.json",
      "final_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/70xxx/CVE-2026-70101.json",
      "redirects": [],
-     "wire_sha256": "65c6db9da2b6288a14d73ca8db9896ab36a35ce6f78e137bc2c05920043d3eb6",
-     "decoded_sha256": "65c6db9da2b6288a14d73ca8db9896ab36a35ce6f78e137bc2c05920043d3eb6",
-     "wire_bytes": 597,
-     "decoded_bytes": 597,
+     "wire_sha256": "9a3c61148b38e171f8304639f5eb1f79833bc50b9cadca1d22d5151c39235882",
+     "decoded_sha256": "9a3c61148b38e171f8304639f5eb1f79833bc50b9cadca1d22d5151c39235882",
+     "wire_bytes": 1156,
+     "decoded_bytes": 1156,
      "content_encoding": "identity",
      "media_type": "text/plain"
     }
@@ -334,6 +355,18 @@
      {
       "source_id": "S2",
       "pointer": "/sources/1/fragments/2/text",
+      "start": 36,
+      "end": 46
+     },
+     {
+      "source_id": "S2",
+      "pointer": "/sources/1/fragments/2/text",
+      "start": 205,
+      "end": 215
+     },
+     {
+      "source_id": "S2",
+      "pointer": "/sources/1/fragments/3/text",
       "start": 0,
       "end": 10
      }
@@ -419,16 +452,22 @@
    {
     "id": "F4",
     "kind": "version",
-    "canonical": "8.0",
+    "canonical": "4.0",
     "aliases": [
-     "8.0"
+     "4.0.0"
     ],
     "locations": [
      {
       "source_id": "S2",
-      "pointer": "/sources/1/fragments/2/text",
+      "pointer": "/sources/1/fragments/1/text",
+      "start": 11,
+      "end": 16
+     },
+     {
+      "source_id": "S2",
+      "pointer": "/sources/1/fragments/3/text",
       "start": 21,
-      "end": 24
+      "end": 26
      }
     ],
     "name_type": null
@@ -436,28 +475,62 @@
    {
     "id": "F5",
     "kind": "version",
-    "canonical": "8.1.3",
+    "canonical": "6.1.4",
     "aliases": [
-     "8.1.3"
+     "6.1.4"
     ],
     "locations": [
      {
       "source_id": "S2",
-      "pointer": "/sources/1/fragments/2/text",
-      "start": 32,
-      "end": 37
-     },
-     {
-      "source_id": "S2",
-      "pointer": "/sources/1/fragments/2/text",
-      "start": 48,
-      "end": 53
+      "pointer": "/sources/1/fragments/1/text",
+      "start": 25,
+      "end": 30
      }
     ],
     "name_type": null
    },
    {
     "id": "F6",
+    "kind": "version",
+    "canonical": "6.1.6",
+    "aliases": [
+     "6.1.6"
+    ],
+    "locations": [
+     {
+      "source_id": "S2",
+      "pointer": "/sources/1/fragments/2/text",
+      "start": 47,
+      "end": 52
+     },
+     {
+      "source_id": "S2",
+      "pointer": "/sources/1/fragments/3/text",
+      "start": 51,
+      "end": 56
+     }
+    ],
+    "name_type": null
+   },
+   {
+    "id": "F7",
+    "kind": "version",
+    "canonical": "6.1.5",
+    "aliases": [
+     "6.1.5"
+    ],
+    "locations": [
+     {
+      "source_id": "S2",
+      "pointer": "/sources/1/fragments/3/text",
+      "start": 35,
+      "end": 40
+     }
+    ],
+    "name_type": null
+   },
+   {
+    "id": "F8",
     "kind": "date",
     "canonical": "2026-12-18",
     "aliases": [
@@ -480,7 +553,7 @@
     "name_type": null
    },
    {
-    "id": "F7",
+    "id": "F9",
     "kind": "date",
     "canonical": "year:2026",
     "aliases": [
@@ -503,7 +576,7 @@
     "name_type": null
    },
    {
-    "id": "F8",
+    "id": "F10",
     "kind": "date",
     "canonical": "2027-01-02",
     "aliases": [
@@ -520,7 +593,7 @@
     "name_type": null
    },
    {
-    "id": "F9",
+    "id": "F11",
     "kind": "date",
     "canonical": "year:2027",
     "aliases": [
@@ -537,7 +610,7 @@
     "name_type": null
    },
    {
-    "id": "F10",
+    "id": "F12",
     "kind": "cve",
     "canonical": "CVE-2026-70101",
     "aliases": [
@@ -566,7 +639,7 @@
     "name_type": null
    },
    {
-    "id": "F11",
+    "id": "F13",
     "kind": "cwe",
     "canonical": "CWE-639",
     "aliases": [
@@ -575,7 +648,7 @@
     "locations": [
      {
       "source_id": "S2",
-      "pointer": "/sources/1/fragments/3/text",
+      "pointer": "/sources/1/fragments/4/text",
       "start": 0,
       "end": 7
      }
@@ -592,10 +665,10 @@
     "product": "QuillStore",
     "vendor": "Adobe"
    },
-   "audit_sha256": "f1ed7bb555002950f9f323bdb1d969acb4eb318de1f121132fb32e13296a87a4"
+   "audit_sha256": "ead4428d0b60454602c8a464d015f077c9ba84c771940e82d03fdea83f91682a"
   },
   "reference_links": [],
-  "derivation_policy": "c2-story-derivation/2",
+  "derivation_policy": "c2-story-derivation/3",
   "topic": {
    "kind": "cve",
    "primary_cve": "CVE-2026-70101",
@@ -630,10 +703,18 @@
    "attack_step_support": [
     {
      "id": "AS1",
-     "text": "QuillStore reads a user name without checking it.\nAn attacker can open the store of another user.",
+     "text": "QuillStore 4.0.0 through 6.1.4 unpacks a request before it checks the account.\nAn attacker can open the store of another user.",
      "source_id": "S2",
      "fragment_ids": [
       "E14"
+     ]
+    },
+    {
+     "id": "AS2",
+     "text": "Users are recommended to upgrade to QuillStore 6.1.6 or later, which rejects such requests.\nUsers who cannot upgrade right away should set \"enabledForExtensions\" to \"false\" in WEB-INF/web.xml, and restart QuillStore.\nDisabling the endpoint in the administration UI is not enough.",
+     "source_id": "S2",
+     "fragment_ids": [
+      "E15"
      ]
     }
    ],
@@ -641,11 +722,11 @@
     {
      "id": "VR1",
      "component": "QuillStore",
-     "vulnerable": "8.0 before 8.1.3",
-     "fixed": "8.1.3",
+     "vulnerable": "4.0.0 through 6.1.5",
+     "fixed": "6.1.6",
      "source_id": "S2",
      "fragment_ids": [
-      "E15"
+      "E16"
      ]
     }
    ],
@@ -674,6 +755,26 @@
       "S2"
      ]
     }
+   ],
+   "step_support": [
+    {
+     "id": "ST1",
+     "kind": "fix",
+     "text": "Users are recommended to upgrade to QuillStore 6.1.6 or later, which rejects such requests.",
+     "source_id": "S2",
+     "fragment_ids": [
+      "E15"
+     ]
+    },
+    {
+     "id": "ST2",
+     "kind": "workaround",
+     "text": "Users who cannot upgrade right away should set \"enabledForExtensions\" to \"false\" in WEB-INF/web.xml, and restart QuillStore.\nDisabling the endpoint in the administration UI is not enough.",
+     "source_id": "S2",
+     "fragment_ids": [
+      "E15"
+     ]
+    }
    ]
   },
   "context_revision": "c2-context/2",
@@ -695,15 +796,15 @@
     "affected_table": [
      {
       "component": "QuillStore",
-      "vulnerable": "8.0 before 8.1.3",
-      "fixed": "8.1.3"
+      "vulnerable": "4.0.0 through 6.1.5",
+      "fixed": "6.1.6"
      }
     ],
     "cwe": [
      "CWE-639"
     ],
     "fixed_versions": [
-     "8.1.3"
+     "6.1.6"
     ],
     "affected_count": null,
     "actor": null,
@@ -749,7 +850,7 @@
      {
       "source_id": "S2",
       "fragment_ids": [
-       "E15"
+       "E16"
       ]
      }
     ],
@@ -757,7 +858,7 @@
      {
       "source_id": "S2",
       "fragment_ids": [
-       "E16"
+       "E17"
       ]
      }
     ],
@@ -765,7 +866,7 @@
      {
       "source_id": "S2",
       "fragment_ids": [
-       "E15"
+       "E16"
       ]
      }
     ],
@@ -780,6 +881,12 @@
      "fragment_ids": [
       "E14"
      ]
+    },
+    {
+     "source_id": "S2",
+     "fragment_ids": [
+      "E15"
+     ]
     }
    ],
    "action_origins": [
@@ -792,7 +899,7 @@
     {
      "source_id": "S2",
      "fragment_ids": [
-      "E15"
+      "E16"
      ]
     }
    ],
@@ -805,7 +912,7 @@
       "S1",
       "S2"
      ],
-     "sources_sha256": "46e5c40aa97c16cbff78f8e0d00b04f72fcd8042ba34934b97eccfd90d7d55fc"
+     "sources_sha256": "579230015838121a371877abe5b7ea0974249af0017ad877d66cfc17219fa8af"
     },
     {
      "id": "OM2",
@@ -815,7 +922,7 @@
       "S1",
       "S2"
      ],
-     "sources_sha256": "46e5c40aa97c16cbff78f8e0d00b04f72fcd8042ba34934b97eccfd90d7d55fc"
+     "sources_sha256": "579230015838121a371877abe5b7ea0974249af0017ad877d66cfc17219fa8af"
     },
     {
      "id": "OM3",
@@ -825,7 +932,7 @@
       "S1",
       "S2"
      ],
-     "sources_sha256": "46e5c40aa97c16cbff78f8e0d00b04f72fcd8042ba34934b97eccfd90d7d55fc"
+     "sources_sha256": "579230015838121a371877abe5b7ea0974249af0017ad877d66cfc17219fa8af"
     },
     {
      "id": "OM4",
@@ -835,7 +942,7 @@
       "S1",
       "S2"
      ],
-     "sources_sha256": "46e5c40aa97c16cbff78f8e0d00b04f72fcd8042ba34934b97eccfd90d7d55fc"
+     "sources_sha256": "579230015838121a371877abe5b7ea0974249af0017ad877d66cfc17219fa8af"
     }
    ],
    "entity_names": [
@@ -858,7 +965,7 @@
    "policy": "c2-bulletin-group/1",
    "bulletin_group_sha256": "294553f99ac3540fefeb3036872956e9b3389809e3cfe28247b4fa6eb18fa4be",
    "bulletin_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/70xxx/CVE-2026-70101.json",
-   "bulletin_sha256": "65c6db9da2b6288a14d73ca8db9896ab36a35ce6f78e137bc2c05920043d3eb6",
+   "bulletin_sha256": "9a3c61148b38e171f8304639f5eb1f79833bc50b9cadca1d22d5151c39235882",
    "product_sha256": "d58aaac6e8658bc0b4cca6daf8c02cf5af85250deb16a3d04b6851e7f581c88d",
    "cves": [
     "CVE-2026-70101"
@@ -882,7 +989,7 @@
    ]
   }
  },
- "evidence_sha256": "8fee91b0e02749e09c48feb6410904863d66e3a7f93047cba7ae7c287e17a5f0",
+ "evidence_sha256": "33d077d55696da072f46b88ab2c748fa3041cf1177df9ad6ff947d4261def585",
  "generation": {
   "allowed_models": [
    {

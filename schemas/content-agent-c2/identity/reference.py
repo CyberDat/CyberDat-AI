@@ -112,6 +112,8 @@ def family(value,candidates,proofs):
  out['selection']={'policy':P['revision'],'selected_identity_sha256':k,'excluded_identity_sha256':[],'reason':P['family']['reason'],'vendor_confirmation_required':True,'excluded_candidates':[],'excluded_proofs':[],'family':{'literal':original,'members':members},'observed_candidates':sorted(candidates.values(),key=lambda x:x['identity_sha256']),'observed_proofs':sorted(proofs,key=lambda x:(x['record_id'],x['locator'],x['candidate_sha256']))}
  return out
 
+def own_cna(vendor):
+ return any(norm(vendor) in [norm(n) for n in o['vendor_names']] for o in json.loads((pathlib.Path(__file__).parent/'cna-owners.json').read_text(encoding='utf-8'))['owners'])
 def resolve(value):
  cve=value.get('cve');candidates={};proofs=[];aliases=[];per_authority={};error=None
  if not isinstance(cve,str) or not re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,}',cve):return result('IDENTITY_UNCERTAIN',[],[],[])
@@ -161,9 +163,12 @@ def resolve(value):
   # a joint KEV name ("iOS and iPadOS") is never narrowed to the one product the CPE happens to spell alike
   joint=family(value,candidates,proofs) if error is None and joint_name(value) else None
   if isinstance(joint,dict):return joint
-  if len(common)==1 and error is None and joint is None:
-   chosen=next(iter(common));excluded=sorted(k for k in candidates if k!=chosen)
-   selection={'policy':P['revision'],'selected_identity_sha256':chosen,'excluded_identity_sha256':excluded,'reason':'CVE_TARGET_SCOPE','vendor_confirmation_required':True,'excluded_candidates':sorted([candidates[k] for k in excluded],key=lambda x:x['identity_sha256']),'excluded_proofs':sorted([p for p in proofs if p['candidate_sha256']!=chosen],key=lambda x:(x['record_id'],x['locator'],x['candidate_sha256']))}
+  # KEV and CPE name different products. The catalog's one product is kept for now when its vendor assigns its own CVE
+  # numbers: the vendor's record decides, and it has to name that product (owner, 24.12.2026).
+  scoped=per_authority.get('cisa_kev',set()) if not common and joint is None else set();asked=len(scoped)==1 and own_cna(candidates[next(iter(scoped))]['vendor'])
+  if (len(common)==1 or asked) and error is None and joint is None:
+   chosen=next(iter(scoped if asked else common));excluded=sorted(k for k in candidates if k!=chosen)
+   selection={'policy':P['revision'],'selected_identity_sha256':chosen,'excluded_identity_sha256':excluded,'reason':'VENDOR_RECORD_SCOPE' if asked else 'CVE_TARGET_SCOPE','vendor_confirmation_required':True,'excluded_candidates':sorted([candidates[k] for k in excluded],key=lambda x:x['identity_sha256']),'excluded_proofs':sorted([p for p in proofs if p['candidate_sha256']!=chosen],key=lambda x:(x['record_id'],x['locator'],x['candidate_sha256']))}
    candidates={chosen:candidates[chosen]};proofs=[p for p in proofs if p['candidate_sha256']==chosen];aliases=[a for a in aliases if a['candidate_sha256']==chosen]
   elif error is None:
    joint=joint or family(value,candidates,proofs)

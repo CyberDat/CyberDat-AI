@@ -463,6 +463,9 @@ class Worker:
                 'identity': identity, 'submission_id': rid(), 'result': result}
         if not self.schemas.is_valid('complete.schema.json#/$defs/request', body):
             return ('fail', self._fail_body(identity, 'LOCAL_SCHEMA_FAILED', 'submitting', False))
+        said = diag.pop('told', None)                  # the next articles may not repeat these sentences (rules /3)
+        if said:
+            self.store.told_sentences().add(said, job['input']['brief'].get('covered_cves') or [])
         self.last_result = {'diagnostics': diag, 'provenance': prov}
         return ('complete', body)
 

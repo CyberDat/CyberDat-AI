@@ -12907,6 +12907,538 @@
       "expected": {
         "named": false
       }
+    },
+    {
+      "id": "vendor-record/own-cna-other-spelling",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Linux",
+            "products": [
+              "Kernel"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "16181d3c7952bad78bbb54b46e6c95a33966ac06928adba1c72e8a36ab1ab2bc",
+          "vendor": "Linux",
+          "product": "Kernel"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "16181d3c7952bad78bbb54b46e6c95a33966ac06928adba1c72e8a36ab1ab2bc",
+            "vendor": "Linux",
+            "product": "Kernel"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/products/0",
+            "candidate_sha256": "16181d3c7952bad78bbb54b46e6c95a33966ac06928adba1c72e8a36ab1ab2bc"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "Kernel",
+            "vendor": "Linux",
+            "candidate_sha256": "16181d3c7952bad78bbb54b46e6c95a33966ac06928adba1c72e8a36ab1ab2bc",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "16181d3c7952bad78bbb54b46e6c95a33966ac06928adba1c72e8a36ab1ab2bc"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ],
+        "selection": {
+          "policy": "c2-product-identity/3",
+          "selected_identity_sha256": "16181d3c7952bad78bbb54b46e6c95a33966ac06928adba1c72e8a36ab1ab2bc",
+          "excluded_identity_sha256": [
+            "a30ec289fc00f1f15c95911a013360df19a36f88657d5da183f77c23f77e6351"
+          ],
+          "reason": "VENDOR_RECORD_SCOPE",
+          "vendor_confirmation_required": true,
+          "excluded_candidates": [
+            {
+              "identity_sha256": "a30ec289fc00f1f15c95911a013360df19a36f88657d5da183f77c23f77e6351",
+              "vendor": "linux",
+              "product": "linux_kernel"
+            }
+          ],
+          "excluded_proofs": [
+            {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "a30ec289fc00f1f15c95911a013360df19a36f88657d5da183f77c23f77e6351",
+              "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "vendor-record/own-cna-part-of-the-product",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Cisco",
+            "products": [
+              "Secure Email Gateway"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:o:cisco:asyncos:*:*:*:*:*:*:*:*"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "908d3ccbac3da7d089e94a1d703b6a63bfe265850f2e142a327a7c6856f429f0",
+          "vendor": "Cisco",
+          "product": "Secure Email Gateway"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "908d3ccbac3da7d089e94a1d703b6a63bfe265850f2e142a327a7c6856f429f0",
+            "vendor": "Cisco",
+            "product": "Secure Email Gateway"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/products/0",
+            "candidate_sha256": "908d3ccbac3da7d089e94a1d703b6a63bfe265850f2e142a327a7c6856f429f0"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "Secure Email Gateway",
+            "vendor": "Cisco",
+            "candidate_sha256": "908d3ccbac3da7d089e94a1d703b6a63bfe265850f2e142a327a7c6856f429f0",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "908d3ccbac3da7d089e94a1d703b6a63bfe265850f2e142a327a7c6856f429f0"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ],
+        "selection": {
+          "policy": "c2-product-identity/3",
+          "selected_identity_sha256": "908d3ccbac3da7d089e94a1d703b6a63bfe265850f2e142a327a7c6856f429f0",
+          "excluded_identity_sha256": [
+            "5c5e1cd5cf0e89438d74c1cb3ef57215ffed6fef5ec091a074e68cb32c4c5d89"
+          ],
+          "reason": "VENDOR_RECORD_SCOPE",
+          "vendor_confirmation_required": true,
+          "excluded_candidates": [
+            {
+              "identity_sha256": "5c5e1cd5cf0e89438d74c1cb3ef57215ffed6fef5ec091a074e68cb32c4c5d89",
+              "vendor": "cisco",
+              "product": "asyncos"
+            }
+          ],
+          "excluded_proofs": [
+            {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "5c5e1cd5cf0e89438d74c1cb3ef57215ffed6fef5ec091a074e68cb32c4c5d89",
+              "criteria": "cpe:2.3:o:cisco:asyncos:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "vendor-record/no-own-cna",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Mitel",
+            "products": [
+              "MiCollab"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:mitel:micollab_client:*:*:*:*:*:*:*:*"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "card",
+        "code": "PRODUCT_IDENTITY_CONFLICT",
+        "target": null,
+        "candidates": [
+          {
+            "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "vendor": "Mitel",
+            "product": "MiCollab"
+          },
+          {
+            "identity_sha256": "714c58a82c09eae7dc514bd41f3587a75994df22ecb0d13803ca8fc8eff66f3a",
+            "vendor": "mitel",
+            "product": "micollab_client"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/products/0",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "authority": "nvd_cpe",
+            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+            "candidate_sha256": "714c58a82c09eae7dc514bd41f3587a75994df22ecb0d13803ca8fc8eff66f3a",
+            "criteria": "cpe:2.3:a:mitel:micollab_client:*:*:*:*:*:*:*:*",
+            "conditions": [
+              {
+                "path": "/configurations/0",
+                "operator": "OR"
+              },
+              {
+                "path": "/configurations/0/nodes/0",
+                "operator": "OR"
+              }
+            ]
+          }
+        ],
+        "aliases": [
+          {
+            "value": "MiCollab",
+            "vendor": "Mitel",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "micollab_client",
+            "vendor": "mitel",
+            "candidate_sha256": "714c58a82c09eae7dc514bd41f3587a75994df22ecb0d13803ca8fc8eff66f3a",
+            "proof": {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "714c58a82c09eae7dc514bd41f3587a75994df22ecb0d13803ca8fc8eff66f3a",
+              "criteria": "cpe:2.3:a:mitel:micollab_client:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vendor-record/two-kev-products",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Cisco",
+            "products": [
+              "Secure Email Gateway",
+              "Expressway"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:o:cisco:asyncos:*:*:*:*:*:*:*:*"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "card",
+        "code": "PRODUCT_IDENTITY_CONFLICT",
+        "target": null,
+        "candidates": [
+          {
+            "identity_sha256": "023f4c901f22dc5de0b045fd0fd6448b560016ba0fae81b97fad9010457ce4d6",
+            "vendor": "Cisco",
+            "product": "Expressway"
+          },
+          {
+            "identity_sha256": "5c5e1cd5cf0e89438d74c1cb3ef57215ffed6fef5ec091a074e68cb32c4c5d89",
+            "vendor": "cisco",
+            "product": "asyncos"
+          },
+          {
+            "identity_sha256": "908d3ccbac3da7d089e94a1d703b6a63bfe265850f2e142a327a7c6856f429f0",
+            "vendor": "Cisco",
+            "product": "Secure Email Gateway"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/products/0",
+            "candidate_sha256": "908d3ccbac3da7d089e94a1d703b6a63bfe265850f2e142a327a7c6856f429f0"
+          },
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/products/1",
+            "candidate_sha256": "023f4c901f22dc5de0b045fd0fd6448b560016ba0fae81b97fad9010457ce4d6"
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "authority": "nvd_cpe",
+            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+            "candidate_sha256": "5c5e1cd5cf0e89438d74c1cb3ef57215ffed6fef5ec091a074e68cb32c4c5d89",
+            "criteria": "cpe:2.3:o:cisco:asyncos:*:*:*:*:*:*:*:*",
+            "conditions": [
+              {
+                "path": "/configurations/0",
+                "operator": "OR"
+              },
+              {
+                "path": "/configurations/0/nodes/0",
+                "operator": "OR"
+              }
+            ]
+          }
+        ],
+        "aliases": [
+          {
+            "value": "Expressway",
+            "vendor": "Cisco",
+            "candidate_sha256": "023f4c901f22dc5de0b045fd0fd6448b560016ba0fae81b97fad9010457ce4d6",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/1",
+              "candidate_sha256": "023f4c901f22dc5de0b045fd0fd6448b560016ba0fae81b97fad9010457ce4d6"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "asyncos",
+            "vendor": "cisco",
+            "candidate_sha256": "5c5e1cd5cf0e89438d74c1cb3ef57215ffed6fef5ec091a074e68cb32c4c5d89",
+            "proof": {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "5c5e1cd5cf0e89438d74c1cb3ef57215ffed6fef5ec091a074e68cb32c4c5d89",
+              "criteria": "cpe:2.3:o:cisco:asyncos:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "Secure Email Gateway",
+            "vendor": "Cisco",
+            "candidate_sha256": "908d3ccbac3da7d089e94a1d703b6a63bfe265850f2e142a327a7c6856f429f0",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "908d3ccbac3da7d089e94a1d703b6a63bfe265850f2e142a327a7c6856f429f0"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
     }
   ]
 }

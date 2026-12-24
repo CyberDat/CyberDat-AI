@@ -1,23 +1,13 @@
-"""Story rules c2-story-derivation/2 in the worker: who says what, texts written from the frozen evidence by code, and
-checks for sentences that are complete, true to the source and free of leaked model text.
-
-Three kinds of things live here, none of them calls a model:
-  * code texts: the parts of a story that are the same fact every time (the CISA listing, CISA's required action, the
-    version table, the notice that the vendor reports a fix, the unknowns). The model used to rephrase them and changed
-    their meaning ("the fixed release guidance" for a CISA directive);
-  * sense(): findings about single sentences, each with the sentences it is about (repair is told, then trimmed);
-  * candidates(): complete sentences built from the CISA description for a headline, a cover line or the first paragraph
-    that still fails after the repairs. A candidate is used only when every check passes on it. Nothing is ever cut.
-CISA's catalog is a work of the US government (public domain), so its sentences may be repeated; a vendor's may not.
+"""Sentence checks of the story rules (v2.5/story-rules.json) in the worker: who says what, and sentences that are complete,
+true to the source and free of leaked model text. None of them calls a model:
+  * sense(): findings about single sentences, each with the sentences it is about (repair is told, then they are dropped);
+  * parts(), ways(), description_text(): the CISA description taken apart or repeated, for a headline or a first paragraph
+    that still fails after the repairs. CISA's catalog is a work of the US government (public domain); a vendor's text is not.
 """
-import hashlib
 import re
-
-from . import cwelib
 
 MARKER = re.compile(r'\[[1-9][0-9]?\]')
 PLACEHOLDER = re.compile(r'\{\{([a-z_]+)\}\}')
-LINE_ASK = 56                                          # the contract's 60 characters without the marker " [1]"
 
 
 def split(text):
@@ -45,84 +35,13 @@ def kev_descriptions(plan):
     return [(s, f) for s, f in out if f is not None and re.search(r'[a-z]{3}.*\s.*[a-z]{3}', f['text']) and len(f['text']) >= 40]
 
 
-ACTION_START = re.compile(r'^(?:apply|follow|discontinue|remove|disconnect|update|upgrade|install|disable|restrict|isolate|'
-                          r'review|check|perform|complete|implement|mitigate|patch|replace|use)\b', re.I)
-
-
-def action_text(text):
-    """CISA's required action in CISA's own sentences: the first one is introduced as what it is. A title in quotation
-    marks is written in lower case, and the agency, already named, is "its". The catalog's closing sentence about the duties
-    of stakeholders is left out. "... the product if ..." is turned round: the contract reads the word after "product" as
-    a name."""
-    t = re.sub(r'\u201c([^\u201d]{3,80})\u201d', lambda m: m[1].lower(), text or '')
-    t = re.sub(r'(?:, )?\bor discontinue use of the product if ([^.]+)', r' or, if \1, discontinue use of the product', t)
-    sents = [x for x in split(clean(t)) if not re.match(r'stakeholders\b', x, re.I)]
-    if not sents:
-        return None
-    if ACTION_START.match(sents[0]):
-        sents[0] = "CISA's required action is to " + sents[0][0].lower() + re.sub(r"\b(?:the )?CISA['\u2019]s\b", 'its', sents[0][1:])
-    return ' '.join(sents)
-
-
 LISTINGS = ('CISA added {{cve}} to its known exploited vulnerabilities catalog on {{kev_date}}.',
             'CISA added a flaw in %s to its known exploited vulnerabilities catalog on {{kev_date}}.',
             'CISA lists {{cve}} in its known exploited vulnerabilities catalog.',
             'CISA lists a flaw in %s in its known exploited vulnerabilities catalog.')
 
-UPDATES = ('Update your %s to a fixed version (see the table below).',
-           'Upgrade your %s to a fixed version (see the table below).',
-           'Install a fixed version of %s (see the table below).',
-           'If your %s is affected, update to a fixed version (see the table below).',
-           'The table below lists the affected and the fixed versions of %s.',
-           'This issue is fixed in newer versions of %s.', 'This vulnerability is fixed in newer versions of %s.',
-           'This issue is fixed in newer versions.', 'This vulnerability is fixed in newer versions.')
-
-# the table with its own lead when the advisory has no words an update step can cite
-TABLES = ('If your %s is affected, install a fixed version: {{affected_table}}',
-          'If your %s is affected, install the update: {{affected_table}}')
-TABLES_ANY = ('Affected and fixed versions of %s: {{affected_table}}', '{{affected_table}}')
-
-UNKNOWNS = {'affected_count': ('The sources do not say how many systems are affected.',),
-            'actor': ('The sources do not say who is behind the attacks.', 'The sources do not say who is behind it.'),
-            'attack_vector': ('The sources do not say which attack route is used.',
-                              'The sources do not say anything about the attack route.'),
-            'cvss': ('The sources do not say which severity score the flaw has.',),
-            'fixed_versions': ('The sources do not say which fixed version is needed.',),
-            'attack_details': ('The sources do not say more about the technical details of the attack.',)}
-
-
-# an omission the sources answer in their own words is no unknown (the server only knows that no typed fact was read)
-ANSWERED = {'attack_vector': r'\bremote(?:ly)?\b|\bover (?:a|the) network\b|\bnetwork access\b|\blocal(?:ly)? (?:access|attacker|user|authenticated)|\badjacent\b|\bphysical access\b|\bAV:[NALP]\b',
-            'cvss': r'\bCVSS\b[^.\n]{0,40}\b\d{1,2}\.\d\b', 'actor': r'\battributed to\b|\bthreat actor\b'}
-
-
-# neutral sentences of the scenario's everyday scene: no effect, no event of the news, only what a careful owner does
-SCENE_OPENING = 'Imagine you look after a %s that other people depend on every day.'
-# for a weakness without a mapped consequence: the contract wants one could-sentence and allows only this one
-SCENE_NEUTRAL = 'What the weakness means for your own system, and how far a stranger would get with it, could depend on the service configuration.'
-SCENES = (('Nothing looks unusual at the start, and nobody around you has noticed anything.',
-           'You go over the list of accounts and look for a name that you do not recognise.',
-           'You write down every odd entry together with its time, so that nothing is forgotten later.',
-           'Then you ask the people who look after the neighbouring systems whether they noticed something strange.',
-           'You compare what is installed with the information from the maker and plan the next maintenance window.',
-           'It is quiet work, and it is far easier now than after an incident.'),
-          ('The day begins like any other, and every light on the dashboard is green.',
-           'You go through the entries of the past weeks and mark everything that you cannot explain.',
-           'You ask a colleague to go over your notes, because a fresh pair of eyes often finds more.',
-           'Then you check which systems in your care rely on the same software and put them on a list.',
-           'You call the person who set up the system and ask what was added by hand at the time.',
-           'By the evening, the list is short, and you know what has to be done next.'),
-          ('For weeks, the system has done its work without a single complaint.',
-           'You check who logged in during the past days and at what time of day.',
-           'You note what is normal for this system, so that anything odd stands out from now on.',
-           'Then you look up which version is installed and who is allowed to maintain it.',
-           'You tell the people who depend on the system that a short interruption is coming.',
-           'A calm plan now saves everybody a long night later.'))
-
-
-def scene(seed):
-    """One of the everyday scenes, the same one for the same CVE."""
-    return SCENES[int(hashlib.sha256((seed or '').encode()).hexdigest(), 16) % len(SCENES)]
+# an open question the story names (group_reference required_unknowns)
+UNKNOWNS = {'fixed_versions': ('The sources do not say which fixed version is needed.',)}
 
 
 def text_ok(plan, field, unit, text, soft=False):
@@ -138,7 +57,7 @@ def text_ok(plan, field, unit, text, soft=False):
         return True
     if code != 'PASS' or any(p not in unit['placeholders'] for p in PLACEHOLDER.findall(text)):
         return False
-    plain = c.rules['mask'](text, attrs, plan.by_id)
+    plain = c.rules['mask'](text, attrs, plan.by_id, plan.snap)
     if c.prose(plain, kind, plan.product, plan.terms, plan.entities) != 'PASS':
         return False
     if not field.startswith('/unknowns/') and c.citation(
@@ -165,8 +84,7 @@ def text_ok(plan, field, unit, text, soft=False):
 # ------------------------------------------------------------------------------------------- findings about sentences
 CODES = ('TEXT_META', 'TEXT_BROKEN', 'CVE_AS_VERSION', 'EXPLOITATION_METHOD', 'FIX_DENIED', 'ACCESS_CONTRADICTED', 'CONDITION_DROPPED',
          'RELATION_NOT_IN_SOURCE',
-         'EFFECT_NOT_IN_SOURCE', 'SCENARIO_DAMAGE', 'SCENARIO_UNTOLD', 'SCOPE_NOT_IN_SOURCE', 'STATEMENT_SOURCE', 'NOT_IN_NOTES', 'BACKGROUND_OFF_TOPIC',
-         'DIRECTIVE_DISTORTED')
+         'EFFECT_NOT_IN_SOURCE', 'SCENARIO_DAMAGE', 'SCOPE_NOT_IN_SOURCE', 'STATEMENT_SOURCE', 'BACKGROUND_OFF_TOPIC', 'DIRECTIVE_DISTORTED')
 HINTS = {
     'TEXT_META': 'contains words about the writing task instead of the news: return only the text of the field.',
     'TEXT_BROKEN': 'a sentence has a hole in it (it stops after "could", or a version or a name is missing between two '
@@ -186,13 +104,8 @@ HINTS = {
                             'use the effect of the source sentence.',
     'SCENARIO_DAMAGE': 'tells damage or loss that no source names (customer lists, secrets, a breach): the scenario stays with '
                        'the situation and its one consequence sentence.',
-    'SCENARIO_UNTOLD': 'describes how the attack works or what the attacker does in a way no source describes: tell the attack only '
-                       'with the words of the key facts, or say no more than that a stranger gets in.',
     'SCOPE_NOT_IN_SOURCE': 'says "older" or "earlier" versions, but no source gives a range of versions: name the product '
                            'without it (or say "affected versions").',
-    'NOT_IN_NOTES': 'says something that its notes do not say, or says it about this product: retell only the notes, in your own '
-                    'words, about software in general (never name the product or "the affected system" here), and leave every other '
-                    'thought out.',
     'BACKGROUND_OFF_TOPIC': 'this paragraph only says what kind of software this is and what it does when everything works: '
                             'leave out the sentences about flaws, failures, attackers and dangers.',
     'STATEMENT_SOURCE': 'credits the wrong party. Only CISA lists the flaw as exploited and sets the deadline; the maker '
@@ -220,7 +133,7 @@ NO_LOGIN = re.compile(r'\bunauthenticated\b|\bwithout\s+(?:needing\s+|having\s+)
                       r'signing in|being logged in)\b|\bno\s+(?:account|login|password|credentials|authentication)\b|\bwith no\s+(?:account|login)\b|'
                       r'\b(?:anyone|anybody)\s+on\s+the\s+internet\b', re.I)
 NO_LOGIN_SOURCE = re.compile(r'\bun-?authenticated\b|\bpre-?auth|\bunauthori[sz]ed (?:attacker|user|actor|remote)|\bwithout\s+(?:\w+\s+){0,3}?(?:authenticat|credential|login|logging|'
-                             r'privilege|permission|editor)|\bno\s+(?:authentication|privileges|credentials|login|user)|\bPR:N\b|\bmissing authentication|'
+                             r'privilege|permission|editor)|\bno\s+(?:account|authentication|privileges|credentials|login|user)|\bPR:N\b|\bmissing authentication|'
                              r'\banonymous|\bnot require\b|\bbypass\w*\s+(?:\w+\s+){0,3}?(?:authenticat|login)|\ballows?\s+(?:remote\s+)?attackers?\b', re.I)
 # what the attack needs: a headline "Remote attackers can execute commands" is wrong when only an administrator can
 NEEDS = re.compile(r'\b(?:authenticated|authori[sz]ed|low-privileged|highly privileged|administrative privileges|admin access|valid credentials|'
@@ -253,8 +166,6 @@ EFFECTS = (
 OLDER = re.compile(r'\b(?:older|earlier|outdated|previous|old)\s+(?:[\w.-]+\s+){0,3}?(?:versions?|releases?|builds?|editions?|installations?|firmware)\b', re.I)
 RANGE = re.compile(r'\b(?:before|prior to|earlier than|older than|lower than|through|thru|up to|until|below|to)\s+(?:and including\s+)?(?:[A-Za-z]+\s+){0,3}v?\d|<=?\s*v?\d|'
                    r'\b\d[\w.() -]{0,24}(?:and|or)\s+(?:all\s+)?(?:earlier|older|prior|below|lower|previous)\b|\b(?:earlier|older|previous|prior)\s+(?:versions?|releases?|builds?)\b', re.I)
-OFF_TOPIC = re.compile(r'\b(?:attack\w*|flaws?|vulnerab\w*|weakness\w*|hack\w*|malicious\w*|exploit\w*|fails?|failure|failed|outsiders?|intruders?|dangerous|danger|risks?|'
-                       r'risky|untrusted|trick\w*|steal\w*|breach\w*|compromis\w*|unauthori[sz]ed|bypass\w*)\b', re.I)
 SMALL = {'that', 'this', 'with', 'from', 'when', 'then', 'they', 'them', 'their', 'there', 'these', 'those', 'have', 'does', 'into', 'such', 'than', 'what', 'which',
          'will', 'would', 'could', 'might', 'your', 'also', 'only', 'very', 'even', 'more', 'most', 'some', 'like', 'just', 'because', 'while', 'where', 'without', 'being',
          'been', 'were', 'about', 'after', 'before', 'other', 'another', 'each', 'every', 'many', 'much', 'happens', 'means', 'called', 'usually', 'often', 'instead', 'simply'}
@@ -264,41 +175,12 @@ def stems(text):
     return {w[:5] for w in re.findall(r'[a-z]+', PLACEHOLDER.sub(' ', text.lower())) if len(w) > 3 and w not in SMALL}
 
 
-def noted(sent, notes):
-    """The sentence retells the notes: most of its words are theirs, and many of them stand close together there."""
-    mine = stems(sent)
-    if len(mine) < 3:
-        return True
-    near = [stems(' '.join(notes[i:i + 3])) for i in range(len(notes))]
-    return len(mine & set().union(*near)) >= 0.6 * len(mine) and max(len(mine & x) for x in near) >= 0.45 * len(mine)
-
-
-DAMAGE = re.compile(r'\byour (?:loyal )?(?:users?|visitors?|readers?)\b|\b(?:customers?|clients?|patients?|secrets?|private (?:data|messages?|files?|documents?|records?)|personal data|bank\w*|money|payroll|'
+DAMAGE = re.compile(r'\bmove (?:through|across)\b|\bspreads? (?:to|through|across)\b|\byour (?:loyal )?(?:users?|visitors?|readers?)\b|\b(?:customers?|clients?|patients?|secrets?|private (?:data|messages?|files?|documents?|records?)|personal data|bank\w*|money|payroll|'
                     r'salar(?:y|ies)|trade|breach\w*|stolen|steals?|theft|leaks?|leaked|phantom|ghost|in the hands of|takes? over|taken over|in charge of|'
                     r'full control|heart of your|crown jewels|back ?doors?|malware|ransom\w*|wip(?:e|es|ed)|destroy\w*|crash\w*)\b', re.I)
 
 
-# what a scenario may say about the stranger without a source: that somebody gets in, and what an owner notices
-SCENE_WORDS = stems('stranger attacker intruder somebody someone person people outsider hacker finds found find gap hole weakness flaw vulnerability software '
-                    'system server service cloud website site network platform browser machine program instance application manage look after rely relies slip slips '
-                    'past guard guards gate gates door front defense defenses defences fence wall walls security unlocked open hidden quietly quiet silently unnoticed '
-                    'without needing need needs password account credentials login logging permission invitation nobody hands them enough gets inside into getting '
-                    'walks right through leaves leave check checks notice notices spot odd strange unusual unknown entries logs already exploiting official records confirm '
-                    'attackers imagine here simply makes make place point pretend anyone knows know hits step moment start starts long path track traces attack attacks')
 ACTS = re.compile(r'\b(?:strangers?|attackers?|intruders?|outsiders?|hackers?|guests?|someone|somebody|flaw|weakness|gap|hole|trap|payloads?|packets?|scripts?|requests?)\b', re.I)
-
-
-def twisted(sent, source_stems, source_sentences):
-    """A scenario sentence full of the sources' own terms that no single source sentence says ("the browser might be hit if
-    an image renderer is set up")."""
-    mine = stems(sent) - SCENE_WORDS
-    return len(mine & source_stems) >= 3 and not re.search(r'\bcould\b', sent) and \
-        max((len(mine & x) for x in source_sentences), default=0) < 0.6 * len(mine)
-
-
-def untold(sent, source_stems):
-    """Words of a scenario sentence about the attack that are neither everyday scene nor said by a source."""
-    return sorted(stems(sent) - SCENE_WORDS - source_stems) if ACTS.search(sent) and not re.search(r'\bcould\b', sent) else []
 
 
 def sense(plan, field, kind, text):
@@ -306,14 +188,12 @@ def sense(plan, field, kind, text):
     sents = split(MARKER.sub('', text or ''))
     body = ' '.join(f['text'] for s in plan.snap['sources'] if s['role'] != 'cyberdat_context' for f in s['fragments'])
     # what the scenario tells is the first flaw of the story, not another one of the same bulletin
-    lead = ' '.join(plan.units[k]['text'] for k in ('K1', 'M1', plan.hook_unit) if k in plan.units)
+    lead = ' '.join(plan.units[k]['text'] for k in ('K1', 'M1', 'C_conditions', plan.hook_unit) if k in plan.units)
     left = plan.c.rules is not None and plan.c.gref.fix_withdrawn([f['text'] for s in plan.snap['sources'] if s['role'] == 'vendor_advisory' for f in s['fragments']])
     sources = plan.sense_sources = getattr(plan, 'sense_sources', None) or {
         'login': bool(NO_LOGIN_SOURCE.search(body)), 'effects': [bool(y.search(body)) for _x, y in EFFECTS],
         'no_fix': bool(NO_FIX.search(body)), 'body': body, 'stems': stems(body), 'told': [stems(x) for x in split(re.sub(r'\s+', ' ', body))], 'range': not left and bool(RANGE.search(' '.join(f['text'] for s in plan.snap['sources']
                                           if s['role'] in ('vendor_advisory', 'nvd', 'cert_advisory') for f in s['fragments']))) or bool(plan.facts.get('affected_table'))}
-    notes = plan.notes() if plan.v2 else {}
-    library = {x for pair in cwelib.texts(plan.facts.get('cwe') or []) for t in pair for x in split(t)} if plan.v2 else ()
     background = kind == 'explainer' and field.startswith('/what_it_is/')
     found = {}
     for before, s in zip([''] + sents, sents):
@@ -323,7 +203,7 @@ def sense(plan, field, kind, text):
         elif HOLE.search(plain):
             found.setdefault('TEXT_BROKEN', []).append(s)
         elif field in ('/hook', '/cover_line') and re.search(
-                r'(?<!\w)(?:%s)\s+(?:[a-z-]+\s+){0,2}attackers?\b' % '|'.join(re.escape(n) for n in plan.vendor_name.names()), s):
+                r'(?<!\w)(?:%s)\s+(?:(?!lets?\b|allows?\b|flaws?\b|bugs?\b|gives?\b|hands?\b|can\b|helps?\b|could\b)[a-z-]+\s+){0,2}attackers?\b' % '|'.join(re.escape(n) for n in plan.vendor_name.names()), s):
             found.setdefault('TEXT_BROKEN', []).append(s)      # "Mitel's MiCollab unauthenticated attacker could ..."
         elif CVE_VERSION.search(s):
             found.setdefault('CVE_AS_VERSION', []).append(s)
@@ -331,25 +211,18 @@ def sense(plan, field, kind, text):
             found.setdefault('EXPLOITATION_METHOD', []).append(s)
         elif NO_FIX.search(s) and not sources['no_fix'] and not field.startswith('/unknowns/') and not background:
             found.setdefault('FIX_DENIED', []).append(s)
-        elif NO_LOGIN.search(s) and not background and not (NO_LOGIN_SOURCE.search(lead) if kind == 'scenario' and plan.v2 else sources['login']):
+        elif NO_LOGIN.search(s) and not background and not (NO_LOGIN_SOURCE.search(lead) if kind == 'scenario' and plan.ruled and plan.group else sources['login']):
             found.setdefault('ACCESS_CONTRADICTED', []).append(s)
-        elif kind != 'scenario' and not background and any(x.search(s) and not ok for (x, _y), ok in zip(EFFECTS, sources['effects'])):
+        elif not background and (kind != 'scenario' or ACTS.search(s)) and any(x.search(s) and not ok for (x, _y), ok in zip(EFFECTS, sources['effects'])):
             found.setdefault('EFFECT_NOT_IN_SOURCE', []).append(s)
-        elif plan.v2 and kind == 'scenario' and DAMAGE.search(s) and not re.search(r'\bcould\b', s):
+        elif plan.ruled and kind == 'scenario' and ACTS.search(s) and any(m[0].lower() not in body.lower() for m in DAMAGE.finditer(s)):
             found.setdefault('SCENARIO_DAMAGE', []).append(s)
-        elif plan.v2 and kind == 'scenario' and (len(untold(s, sources['stems'])) >= 2 or twisted(s, sources['stems'], sources['told'])):
-            found.setdefault('SCENARIO_UNTOLD', []).append(s)
         elif OLDER.search(s) and not sources['range'] and kind != 'scenario':
             found.setdefault('SCOPE_NOT_IN_SOURCE', []).append(s)
-        elif field in notes and s not in library and (plan.vendor_name.mentions(s) or re.search(r'\b(?:the|this) affected (?:system|software|product)\b|\bin this case\b', s, re.I)
-                                 or not noted(s, notes[field])):
-            found.setdefault('NOT_IN_NOTES', []).append(s)
-        elif plan.v2 and field == '/what_it_is/0/text' and field not in notes and s not in library and OFF_TOPIC.search(s):
-            found.setdefault('BACKGROUND_OFF_TOPIC', []).append(s)
         elif plan.c.rules is not None and plan.c.gref.statement_mismatch(s, plan.snap['scope']['target']['vendor'], plan.actors()):
             found.setdefault('STATEMENT_SOURCE', []).append(s)
     # judged on the whole field: one sentence of a paragraph may name what the attack needs for all of them
-    unit = plan.units.get({f: u for f, _k, u in plan.slots()}.get(field)) if plan.v2 and kind == 'fact' else None
+    unit = plan.units.get({f: u for f, _k, u in plan.slots()}.get(field)) if plan.ruled and kind == 'fact' else None
     if unit and unit['claim'] in ('vulnerability_description', 'attack_mechanism') and not found:
         source = plan.hook_sentence if field in ('/hook', '/cover_line') else ' '.join(unit['focus'] or [unit['text']])
         open_too = NO_LOGIN_SOURCE.search(source or '')
@@ -407,8 +280,6 @@ FLAW = re.compile(r'\bcontains?\s+((?:an?\s+)?(?!following)(?:[^.,;](?!\b(?:invo
 CAN = re.compile(r'\b(?:could|may|might)?\s*(?:potentially\s+)?(?:allows?|enables?|lets?)\s+((?:an?|any|the)\s+(?:[\w-]+,?\s+){0,5}?(?:attackers?|adversary|adversaries|user|client|request)|'
                  r'(?:[\w-]+\s+){0,3}attackers)\b([^.;]{0,90}?)\s+to\s+([^.;]+)', re.I)
 CONDITION = re.compile(r'\b(?:credentials?|privileges?|roles?|access|accounts?|certificates?|cookies?|compromised|rights|knowledge)\b', re.I)
-CONDITIONS = re.compile(r'\b(?:low-privileged|privileged|authenticated|authorized|local|adjacent|with|who)\b', re.I)
-LEADS_TO = re.compile(r'\b(?:could|may|might)\s+allow\s+for\s+([^.;]+)', re.I)
 DOES = re.compile(r'(?:^|[,;]\s+|\bwhere\s+|\bin which\s+)((?:an?|any|the)\s+(?:[\w-]+,?\s+){0,5}?attacker|(?:[\w-]+\s+){0,3}attackers)\s+(?:could|may|might|can)\s+([^.;]+)', re.I)
 CUT = re.compile(r'\s+(?:via|(?<!ed )by|when|through|using|if|as|on|where|during|because|resulting|enabling|leading|potentially)\b|,', re.I)
 VERB = (r'(?:obtain|send|execute|access|impersonate|perform|modify|gain|bypass|escalate|cause|run|write|read|upload|create|disclose|take|'
@@ -449,56 +320,6 @@ def plural(who):
 
 def verbs(name):
     return ('contain', 'have') if ' and ' in name else ('contains', 'has')
-
-
-def headline_candidates(plan, sentences):
-    """Headlines in the words of the CISA description, the most telling first, each a complete phrase."""
-    full, out, flaws = plan.vendor_name.full, [], []
-    for s in sentences:
-        flaw, who, what = parts(s)
-        if who and what:
-            for w in dict.fromkeys(x for x in (who, re.sub(r'\b(?:unauthenticated|remote|unauthorized|low-privileged|highly privileged|authenticated)\s+', '', who))
-                                   if x):
-                w = re.sub(r'\ban (?=[^aeiou]|user\b)', 'a ', re.sub(r'\ba (?=[aeiou])(?!user\b)', 'an ', w))
-                if CONDITIONS.search(who) and w != who:
-                    continue                               # a condition of the attack is never dropped
-                out += ['%s flaw could allow %s to %s' % (full, w, x) for x in ways(what)]
-        result = LEADS_TO.search(clean(s))
-        if result and not (who and what):
-            out += ['%s flaw could allow %s' % (full, x) for x in ways('for ' + result[1])]
-        if flaw:
-            flaws += ['%s %s %s' % (full, v, flaw) for v in verbs(full)]
-        if out:
-            break                                          # a later sentence often holds only under a condition
-    out.sort(key=lambda x: (len(x) > 90, -len(x)))
-    return [x for x in out + flaws if len(x) <= 100]
-
-
-def line_candidates(plan, sentences):
-    """Cover lines of at most 60 characters with the marker, the most telling first, each a complete phrase."""
-    out, flaws = [], []
-    names = list(dict.fromkeys(n for n in (plan.vendor_name.full, plan.display, plan.product) if n))
-    for s in sentences:
-        flaw, who, what = parts(s)
-        many = plural(who)
-        if who and what:
-            conditions = CONDITIONS.search(who)
-            people = [many, None if conditions else 'attackers'] if many else [who]
-            for x in ways(what):
-                for w in filter(None, people):
-                    out += ['%s flaw could let %s %s' % (n, w, x) for n in names]
-                    out += ['Flaw could let %s %s' % (w, x), 'Flaw could allow %s to %s' % (w, x)]
-        if flaw:
-            flaws += ['%s %s %s' % (n, v, flaw) for n in names for v in verbs(n)]
-            short = re.sub(r'\s+(?:vulnerability|weakness)$', ' flaw', flaw)
-            flaws += ['%s %s %s' % (n, v, short) for n in names for v in verbs(n)]
-            flaws += ['The software contains %s' % x for x in (flaw, short)]
-        if out:
-            break
-    flaws += ['%s %s a%s vulnerability' % (n, verbs(n)[0], x) for x in (' security', '') for n in names]
-    fits = [x for x in dict.fromkeys(out) if len(x) <= LINE_ASK]
-    fits.sort(key=lambda x: (not any(n in x for n in names), -len(x)))
-    return fits + [x for x in dict.fromkeys(flaws) if len(x) <= LINE_ASK]
 
 
 def description_text(plan, sentences):
