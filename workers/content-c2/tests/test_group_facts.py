@@ -158,7 +158,7 @@ class HeadlineScope(unittest.TestCase):
 
     def test_the_prompt_names_the_limit(self):
         plan = self.plan()
-        self.assertEqual(S.limit_view(plan, '/hook')['version_limit'], 'start with "Older versions of Xen Orchestra"')
+        self.assertEqual(S.limit_view(plan, '/hook')['version_limit'], 'start with "Older versions of Vates\' Xen Orchestra"')
         self.assertIn('start with', S.draft_messages(plan, {'intents': []})[1]['content'])
 
     def test_affected_is_no_verb(self):

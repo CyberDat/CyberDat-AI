@@ -8,6 +8,7 @@ import sys
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import helpers as h
 import story_fixtures as F
@@ -1143,7 +1144,9 @@ class Release6(unittest.TestCase):
     def test_the_replay_still_produces_the_released_document(self):
         # release .8 adds only document.cover_line with its own attribution and bindings: the rest is the released
         # document byte for byte, and the whole document passes the .8 contract validator
-        _pipe, _ol, (doc, prov, diag) = run()
+        # (the vendor rule of 24.12 changes the names; it has its own test below)
+        with mock.patch.object(sv.vendorname.VendorName, 'choose', lambda *_a: None):
+            _pipe, _ol, (doc, prov, diag) = run()
         self.assertEqual(doc['cover_line'], 'Exposed console can give attackers control of hosts [1]')
         legacy = copy.deepcopy(doc)
         del legacy['cover_line']
@@ -1151,6 +1154,15 @@ class Release6(unittest.TestCase):
         legacy['fact_bindings'] = [x for x in legacy['fact_bindings'] if x['field'] != '/cover_line']
         self.assertEqual(legacy, self.W['document'])
         self.assertEqual(diag['warnings_out'] or [], self.W['warnings'])
+        self.assertEqual(self.verdict(dict(self.base, document=doc, provenance=prov)), 'PASS')
+
+    def test_the_vendor_is_named_once_in_the_headline_and_once_in_the_text(self):
+        _pipe, _ol, (doc, prov, diag) = run()
+        self.assertEqual(doc['hook'], "Vates' " + self.W['document']['hook'])
+        self.assertEqual(diag['vendor_name'], {'wanted': 'Vates Xen Orchestra', 'used': "Vates' Xen Orchestra", 'in_explainer': False})
+        told = ' '.join(t for f, _k, t in sv.prose_fields(doc, C.sections) if f not in sv.HEADLINE_FIELDS)
+        self.assertEqual(told.count("Vates' Xen Orchestra"), 1)
+        self.assertLess(told.index("Vates' Xen Orchestra"), told.replace("Vates' Xen Orchestra", '#' * 20).index('Xen Orchestra'))
         self.assertEqual(self.verdict(dict(self.base, document=doc, provenance=prov)), 'PASS')
 
     def test_location_parity_as_story_parity(self):

@@ -626,6 +626,30 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
   like VERSION_OMITTED from the headline's own words ("<subject> <thing> flaw" -> "<subject> has a <thing> flaw" /
   "<subject> allows <thing>"), else the scoped headline / cover line of the hook sentence; otherwise the repair call
   gets the hint and an example.
+* The vendor (owner 24.12: #237 is about Barracuda, its headline said only "Email Security Gateway (ESG)";
+  `vendorname.py`). The full name is `scope.target.vendor` + the product ("Mitel MiCollab"); it is not doubled when the
+  product names its vendor ("Drupal core", "Microsoft Exchange Server"), and a job without a vendor has none. A short vendor
+  ("Barracuda" for "Barracuda Networks") is used only where a frozen source writes it in front of the product. The
+  headline and the first mention in the text carry the full name, later mentions the product alone.
+  `HEADLINE_NO_VENDOR` and `VENDOR_FIRST_MENTION` block; both are repaired locally at every assembly. A headline over
+  100 characters loses qualifiers ("unauthenticated", "remote", "arbitrary", a trailing "through ..."), never the vendor.
+  Which form is written is the contract's decision (its name check is run on each, `diagnostics.vendor_name`):
+  1. "<vendor> <product>" - allowed when the ledger holds the whole name ("Mitel MiCollab");
+  2. "Barracuda Networks' Email Security Gateway (ESG)" - the two frozen names kept apart, when it does not;
+  3. no form when the ledger lacks the vendor too: nothing is demanded and `vendor_name.used` is null.
+
+  A company name never goes out as an UNKNOWN_NAME warning (STORY-v4 excludes companies; the predicate alone would let
+  "Barracuda" pass). The contract allows no vendor in an explainer (`EXPLAINER_FACT`), so what_it_is, which comes first,
+  says "the affected system" and the first fact paragraph names the product in full.
+
+  What contract 0f575e1 refuses (Python and the VPS PHP d699415 agree) and Codex would have to change (the first
+  arrives with the job and is used at once; the other two need a contract import):
+  - "Barracuda Email Security Gateway (ESG)": `UNKNOWN_NAME`. The ledger freezes the literal "<vendor> <product>" only for
+    the complete vendor string; it should also freeze "<leading words of the vendor> <product>" where an official source
+    of the job writes exactly that (KEV and the vendor bulletin do), as a product name with its locations;
+  - the headline without "(ESG)": `STYLE_HEADLINE` wants the complete product. AUTO-IDENTITY already treats a trailing
+    acronym made of the product's initials as the same product; the headline rule should accept that form;
+  - "Mitel MiCollab" in what_it_is: `EXPLAINER_FACT`. The frozen full product name should be masked like the product.
 * Telegram draft message: `CVE (n): <every covered CVE>`.
 * Source registry: 2.5 checks source origins against `c2-source-domains/4` (`identity/source-domains.json`, the
   official vendor bulletin registries mitel, barracuda, acronis, ping); 2.4 keeps `c2-source-domains/2` (fix 9097d5d

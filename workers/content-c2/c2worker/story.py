@@ -47,7 +47,7 @@ from .article import PipelineFailed, utc_now
 from .ollama import CallFailed
 from .story_contract import DOCUMENT_SCHEMA, FORMAT
 from .story_input import cvss_from_vector
-from . import cvefacts, vulntypes
+from . import cvefacts, vendorname, vulntypes
 from .validate import BACKUP, FALLBACK_FOR, PRIMARY
 
 REVISION = 'c2-prompts/3'           # result.schema const (release .4 keeps it)
@@ -242,6 +242,10 @@ class StoryPlan:
                              re.search(r'(?<!\w)' + re.escape(e) + r'\s+' + re.escape(self.product) + r'(?!\w)', joined, re.I)),
                             self.product)
         self.system = system_kind(joined)
+        # owner 24.12 (#237): the full name "<vendor> <product>", in the form the contract's name check accepts
+        self.vendor_name = vendorname.VendorName(((self.snap.get('scope') or {}).get('target') or {}).get('vendor'),
+                                                 self.product, self.display, joined)
+        self.vendor_name.choose(lambda t: name_check(self, t), lambda t: explainer_ok(self, t))
         self.units = {}
         order = []
 
@@ -1017,6 +1021,8 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
             out.append((field, 'VERSION_OMITTED'))
         elif field in HEADLINE_FIELDS and not headline_has_verb(text):
             out.append((field, 'HEADLINE_NO_VERB'))
+        elif field == '/hook' and headline_no_vendor(plan, text):
+            out.append((field, 'HEADLINE_NO_VENDOR'))
         elif field.startswith('/unknowns/') and unknown_restates_fact(plan, text):
             out.append((field, 'UNKNOWN_RESTATES_FACT'))
         elif dangling_references(text):
@@ -1032,6 +1038,9 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
         if quote_field is None and re.search(r'"[^"]{1,160}"', text):
             quote_field = field
     out += integrity_findings(plan, doc, out)
+    first = vendor_first_mention(plan, doc)
+    if first and first[0] not in {f for f, _c in out}:
+        out.append((first[0], 'VENDOR_FIRST_MENTION'))
     if plan.facts.get('fixed_versions') and not any('{{fixed_versions}}' in p['text'] or '{{affected_table}}' in p['text']
                                                     for p in doc['what_to_do']):
         first = next((f for f, _k, u in plan.slots() if u and 'fixed_versions' in plan.units[u]['placeholders']), None)
@@ -1238,6 +1247,7 @@ def hook_with_product(plan, text):
 
 
 HEADLINE_FIELDS = ('/hook', '/cover_line')
+HEADLINE_MAX = 100                     # characters without the source marker (the contract: 110 with it)
 
 
 def scope_leads(plan):
@@ -1272,7 +1282,7 @@ def scoped_hook(plan, text):
     fr = [f['text'] for f in src['fragments'] if f['id'] in u['fragment_ids']]
     body = MARKER.sub('', text).strip()
     noun = scope_noun_of(plan)
-    names = sorted({plan.display, plan.product}, key=len, reverse=True)
+    names = sorted({plan.display, plan.product, plan.vendor_name.full}, key=len, reverse=True)
     m = re.search(r'(?<!\w)(%s)(?!\w)' % '|'.join(re.escape(n) for n in names), body, re.I)
     if not m:
         return None
@@ -1477,7 +1487,7 @@ def scope_after_product(plan, field, text):
         return text
     marks = ' '.join(MARKER.findall(text))
     body = MARKER.sub('', text).strip()
-    names = sorted({plan.display, plan.product} | set(plan.c.policy.get('product_aliases', {}).get(plan.product, [])),
+    names = sorted({plan.display, plan.product, plan.vendor_name.full} | set(plan.c.policy.get('product_aliases', {}).get(plan.product, [])),
                    key=len, reverse=True)
     lead_re = re.compile(r'^([A-Z][a-z]+)\s+(%s)\s+(%s)\b(.*)$' % ('|'.join(re.escape(n) for n in names), SCOPE_NOUNS),
                          re.S | re.I)
@@ -1614,6 +1624,164 @@ def verb_candidates(plan, field, text):
             continue
         good.append(c)
     return good
+
+
+def name_check(plan, text):
+    """The contract's own prose and name rules on a fact sentence."""
+    c = plan.c
+    if c.prose(text, 'fact', plan.product, plan.terms, plan.entities) != 'PASS':
+        return False
+    try:
+        c.atoms.text_check(text, scan_ledger(plan))
+    except c.atoms.Rejected:
+        return False
+    return True
+
+
+def product_aliases(plan):
+    return list(plan.c.policy.get('product_aliases', {}).get(plan.product, []))
+
+
+# 8. The vendor (owner 24.12): the headline and the first mention in the text carry the full name, later mentions the
+# product alone. HEADLINE_NO_VENDOR and VENDOR_FIRST_MENTION block; both are repaired locally (vendor_headlines,
+# vendor_mentions). Neither applies without a vendor, when the product names it already, or when the contract knows no
+# form of the vendor's name (diagnostics.vendor_name says so).
+def headline_no_vendor(plan, text):
+    v = plan.vendor_name
+    return v.required and not v.names_vendor(MARKER.sub('', text or ''))
+
+
+def vendor_headlines(plan, doc, text):
+    """The headline with the full name, at most 100 characters: brackets and qualifiers go first, never the vendor. Each
+    passes the name check, the citation and the version limit."""
+    v = plan.vendor_name
+    if not v.required:
+        return []
+    body = MARKER.sub('', text or '').strip()
+    out, last = [], []
+    for base in dict.fromkeys([body] + source_headlines(plan, doc)):
+        for t in vendorname.shorter(base):
+            for i, x in enumerate(v.headlines(t, SCOPE_NOUNS, product_aliases(plan))):
+                # the acronym in brackets goes only where the contract still sees the product in the headline;
+                # "<vendor>: ..." reads as the vendor's own statement, so it comes after every other form
+                (last if i else out).extend([x] + [y for y in [x.replace(v.display, v.base)] if y != x and hook_names_product(plan, y)])
+    return [x for x in dict.fromkeys(out + last) if len(x) <= HEADLINE_MAX and not headline_no_vendor(plan, x)
+            and hook_names_product(plan, x) and name_check(plan, x)
+            and not version_omitted(plan, '/hook', x) and _cited(plan, doc, '/hook', x)]
+
+
+def vendor_hook(plan, text):
+    """A headline that writes the vendor in a form the contract does not know ("Barracuda <product>") gets the one it
+    knows; without qualifiers when that is over the length."""
+    v = plan.vendor_name
+    marks = ' '.join(MARKER.findall(text or ''))
+    body = MARKER.sub('', text or '').strip()
+    found = v.mentions(body, product_aliases(plan)) if v.required else []
+    if not found or found[0][0] == v.full or not v.names_vendor(found[0][0]):
+        return text
+    fits = [x for x in (v.headlines(t, SCOPE_NOUNS, product_aliases(plan))[0] for t in vendorname.shorter(body))
+            if len(x) <= HEADLINE_MAX]
+    return (fits[0] + ' ' + marks).strip() if fits else text
+
+
+def explainer_without_name(plan, text):
+    """An explainer in front of the first full name: the contract allows no vendor in an explainer, so the product is
+    called "the affected system" there (the headline named it, the first fact paragraph names it in full)."""
+    names = '|'.join(re.escape(n) for n in plan.vendor_name.names(product_aliases(plan)))
+    rx = re.compile(r"(?<!\w)(?:(?:the|an?|your)\s+)?(?:%s)(?!\w)(?:\s+(platform|system|software|suite|solution|application|"
+                    r"appliances?|servers?|devices?|installations?|deployments?|instances?|users?|administrators?)\b)?" % names, re.I)
+    told = [bool(re.search(r'\baffected system\b', text, re.I))]
+
+    def sub(m):
+        many = (m[1] or '').lower()
+        if many.endswith('s'):
+            out = ('affected ' if not many.startswith(('user', 'admin')) else '') + many
+        else:
+            out = 'the system' if told[0] else 'the affected system'
+            told[0] = True
+        start = not m.string[:m.start()].strip() or re.search(r'[.!?]\s+$', m.string[:m.start()])
+        return out[:1].upper() + out[1:] if start else out
+    return rx.sub(sub, text)
+
+
+def vendor_mentions(plan, texts):
+    """{field: text} with the full name at the first mention after the headline and the product alone after it. A change
+    that would cost a field its citation or its name check is not made (the finding stays for the repair)."""
+    v = plan.vendor_name
+    out = dict(texts)
+    if not v.required:
+        return out
+    aliases = product_aliases(plan)
+    fixed = plan.fixed_texts()
+    named = False
+
+    def good(field, kind, old, new):
+        if kind == 'explainer':
+            return explainer_ok(plan, new) or not explainer_ok(plan, old)
+        unit = plan.units[{f: u for f, _k, u in plan.slots()}[field]]
+        src = plan.by_id[unit['source_id']]
+        fr = [x['text'] for x in src['fragments'] if x['id'] in unit['fragment_ids']]
+        cite = lambda t: field.startswith('/unknowns/') or plan.c.citation(                         # noqa: E731
+            t, fr, unit['claim'], src['role'], plan.facts.get('cvss')) == 'PASS'
+
+        def names(t):
+            try:
+                plan.c.atoms.text_check(_masked(MARKER.sub('', t), (), field, plan), scan_ledger(plan))
+            except plan.c.atoms.Rejected:
+                return False
+            return True
+        return (names(new) or not names(old)) and (cite(new) or not cite(old))
+
+    for field, kind, _u in plan.slots():
+        if field in HEADLINE_FIELDS or kind == 'scenario' or field in fixed or not out.get(field):
+            continue
+        text = out[field]
+        if kind == 'fact':
+            new = v.frozen_vendor(text)
+            if new != text and good(field, kind, text, new):
+                text = out[field] = new
+        found = v.mentions(text, aliases)
+        if not found:
+            continue
+        if kind == 'explainer' and not named and not v.explained:
+            new = explainer_without_name(plan, text)
+            if good(field, kind, text, new):
+                out[field] = new
+            continue
+        for m in reversed(found):
+            first = not named and m is found[0]
+            if first and m[0] == v.full:
+                continue
+            if first and not v.names_vendor(m[0]) and v.names_vendor(sentence_at(text, m.start())):
+                continue                                # "<vendor> says older builds of <product> ..."
+            if not first and not v.names_vendor(m[0]):
+                continue
+            new = v.put(text, m) if first else text[:m.start()] + v.display + text[m.end():]
+            if good(field, kind, text, new):
+                text = new
+        out[field] = text
+        named = True
+    return out
+
+
+def sentence_at(text, pos):
+    return next((s for s, (a, b) in sentence_spans(text) if a <= pos < b), text)
+
+
+def vendor_first_mention(plan, doc):
+    """(field, sentence) of the first mention of the product after the headline when it lacks the vendor, else None."""
+    v = plan.vendor_name
+    if not v.required:
+        return None
+    for field, kind, text in prose_fields(doc, plan.c.sections):
+        if field in HEADLINE_FIELDS or kind == 'scenario':
+            continue
+        body = MARKER.sub('', text)
+        found = v.mentions(body, product_aliases(plan))
+        if found:
+            sent = sentence_at(body, found[0].start())
+            return None if v.names_vendor(sent) else (field, sent)
+    return None
 
 
 def hook_names_product(plan, text):
@@ -2219,7 +2387,8 @@ EDITORIAL = {'UNSUPPORTED_TECHNICAL_DETAIL', 'STYLE_FILLER', 'STYLE_PRODUCT_NAME
              'SOURCE_COPIED', 'DANGLING_REFERENCE', 'UNKNOWN_RESTATES_FACT', 'SCENARIO_PATCH_SENTENCE',
              'SCENARIO_MELODRAMA', 'SCENARIO_BARE_EXPLOITED', 'STYLE_HOOK_PRODUCT', 'VERSION_OMITTED',
              'SCENARIO_STOCK_OPENING', 'STYLE_REPEATED_EXPLANATION', 'STYLE_VAGUE_ACTION', 'EXPLOITATION_WORDING',
-             'TEXT_TRUNCATED', 'VULN_TYPE_MISMATCH', 'VULN_TYPE_MERGED', 'PARAGRAPH_REPEATED', 'SECTION_NO_ANTECEDENT'}
+             'TEXT_TRUNCATED', 'VULN_TYPE_MISMATCH', 'VULN_TYPE_MERGED', 'PARAGRAPH_REPEATED', 'SECTION_NO_ANTECEDENT',
+             'VENDOR_FIRST_MENTION'}
 INTEGRITY = ('TEXT_TRUNCATED', 'VULN_TYPE_MISMATCH', 'VULN_TYPE_MERGED', 'PARAGRAPH_REPEATED', 'SECTION_NO_ANTECEDENT')
 
 
@@ -2262,6 +2431,9 @@ def editorial_sentences(plan, field, kind, text, code):
         return repeated_paragraph(doc, field, plan.c.sections)
     if code == 'SECTION_NO_ANTECEDENT' and doc:
         return no_antecedent(doc, field, plan.c.sections)
+    if code == 'VENDOR_FIRST_MENTION' and doc:
+        first = vendor_first_mention(plan, doc)
+        return [first[1]] if first and first[0] == field else []
     return []
 
 
@@ -2283,6 +2455,8 @@ def eligible_warnings(plan, doc, findings):
             w = m[0]
             if not w[:1].isupper() or re.search(r'(?:^|[.!?]\s+)$', body[:m.start()]):
                 continue                               # sentence-initial capitals are not names
+            if w in plan.vendor_name.vendor.split():
+                continue                               # a company is never a "new term" (STORY-v4): it stays blocking
             level = 'known' if unicodedata.normalize('NFC', w).casefold() in terms else 'warn'
             cand = {'field': field, 'word': w, 'rule': 'UNKNOWN_NAME', 'level': level}
             if cand not in out and c.warning(cand, field, texts[field], plan.terms, plan.entities) == 'PASS':
@@ -2350,7 +2524,7 @@ def limit_view(plan, field):
     if not plan.cve_facts.version_scope:
         return {}
     words = '%s %s' % (scope_leads(plan)[0], scope_noun_of(plan))
-    return {'version_limit': 'start with "%s"' % (words + (' of %s' % plan.display if field == '/hook' else ''))}
+    return {'version_limit': 'start with "%s"' % (words + (' of %s' % plan.vendor_name.full if field == '/hook' else ''))}
 
 
 def version_free(sentence):
@@ -2377,11 +2551,11 @@ RULES = [
     'over length: every sentence must add a concrete detail. No filler sentences (nothing like "security is '
     'important", "this makes management efficient", "it is vital to", "in today\'s world", "this highlights the '
     'importance").',
-    'The HOOK is the headline: short, the product plus the core of the news, at most 80 characters, e.g. '
+    'The HOOK is the headline: short, the product plus the core of the news, at most {hook_ask} characters, e.g. '
     '"Xen Orchestra authentication bypass gives admin privilege" (from "An adversary can bypass authentication and '
     'perform actions with Admin privilege") or "Drupal sites can be taken over through an exposed installer". Half '
     'of its words come from its unit\'s source sentence (keep the key nouns), but never copy that sentence: no '
-    'sentence opening like "An adversary can" or "In certain cases". It names "{display}". Never a generic line like '
+    'sentence opening like "An adversary can" or "In certain cases". It names "{full}". Never a generic line like '
     '"This vulnerability is being exploited in the wild".',
     'FACT paragraphs never use the CVE id as the place of the flaw: write "in {display} ({{{{cve}}}})", never "in '
     '{{{{cve}}}}".',
@@ -2454,6 +2628,10 @@ GROUP_RULE = ('ONE BULLETIN, SEVERAL VULNERABILITIES: this story covers every vu
               '(the contract refuses a count in a headline).')
 
 
+VENDOR_RULE = ('FULL NAME: readers must know whose product this is. The hook, and the first fact paragraph that names the '
+               'product, write its full name exactly as "{full}"; every later mention is only "{display}". {explainers}')
+
+
 def _rules(plan):
     names = [e for e in plan.entities if e.lower() != plan.product.lower()]
     group_rule = GROUP_RULE
@@ -2466,17 +2644,31 @@ def _rules(plan):
         product_rule = ('none: readers know this product as "%s", a name explainers may not use, and "%s" alone means '
                         'nothing to them, so describe it in plain words (e.g. "the content management system", "the '
                         'base package every site runs")' % (plan.display, plan.product))
-    rules = RULES + ([group_rule] if len(getattr(plan, 'covered', ())) > 1 else [])
+    vendor = plan.vendor_name
+    if vendor.required and not vendor.explained:
+        product_rule = ('none in what_it_is (say "the affected system" or describe it in plain words); in how_attack_works '
+                        + product_rule)
+    rules = RULES + ([VENDOR_RULE] if plan.vendor_name.required else []) + ([group_rule] if len(getattr(plan, 'covered', ())) > 1 else [])
     return '\n'.join('%d. %s' % (i + 1, r.format(product=plan.product, numwords=NUMBER_WORDS, display=plan.display,
-                                                  product_rule=product_rule,
+                                                  product_rule=product_rule, full=vendor.full, hook_ask=hook_ask(plan),
+                                                  explainers='The what_it_is explainers come before it and may not name '
+                                                  'the product or its maker: they say "the affected system".'
+                                                  if not vendor.explained else '',
                                                   entities=', '.join('"%s"' % e for e in names) or 'none'))
                       for i, r in enumerate(rules))
 
 
+def hook_ask(plan):
+    """Characters the headline is asked for: 80, more when the full name alone takes most of them."""
+    return max(80, min(HEADLINE_MAX - 2, len(plan.vendor_name.full) + 45)) if plan.vendor_name.required else 80
+
+
 def _budget(plan):
     per = plan.explainer_ask('/what_it_is/0/text')
-    return {'hook': 'a headline of at most 80 characters (6-12 words): the product and the core of the news in your own '
-                    'order, never the source sentence copied, no placeholder',
+    return {'hook': 'a headline of at most %d characters (6-14 words): %s and the core of the news in your own order, '
+                    'never the source sentence copied, no placeholder' % (hook_ask(plan), 'the full product name "%s"' %
+                                                                          plan.vendor_name.full if plan.vendor_name.required
+                                                                          else 'the product'),
             'cover_line': 'a cover line of at most %d characters including spaces (count them; 5-9 words): the core of '
                           'the news in plain words, in the form of this made-up example about another product: "%s" '
                           '(never copy it); the product name is optional; one line, a complete phrase, never cut off, '
@@ -2699,6 +2891,12 @@ HINTS = {
                         'command execution flaw"): write it as a short sentence with a verb from its source sentence (e.g. '
                         '"Older builds of the gateway allow remote command execution", "Older builds let attackers run '
                         'commands").',
+    'HEADLINE_NO_VENDOR': 'the headline names the product without its maker: write the full product name of the FULL NAME '
+                          'rule. When the line gets too long, drop qualifiers ("unauthenticated", "remote"), never the '
+                          'maker.',
+    'VENDOR_FIRST_MENTION': 'this is the first time the text names the product, and its maker is missing: write the full '
+                            'product name of the FULL NAME rule in a fact paragraph; in a what_it_is explainer say "the '
+                            'affected system" instead.',
     'VERSION_OMITTED': 'a sentence retells a source sentence with version numbers but the numbers were just deleted, so '
                        'it reads as if every version were affected. In the hook, the cover line and every paragraph '
                        'whose unit allows no version placeholder: keep the limit in words - add "older builds", '
@@ -2804,6 +3002,9 @@ def details(plan, doc, field, code):
     if code == 'HEADLINE_NO_VERB':
         sug = verb_candidates(plan, field, text)
         return 'no verb in "%s"%s' % (MARKER.sub('', text).strip(), '; for example exactly: "%s"' % sug[0] if sug else '')
+    if code == 'HEADLINE_NO_VENDOR':
+        sug = vendor_headlines(plan, doc, text)
+        return 'write "%s"%s' % (plan.vendor_name.full, '; for example exactly: "%s"' % sug[0] if sug else '')
     if code == 'UNSUPPORTED_TECHNICAL_DETAIL':
         return ' | '.join('"%s" (no source names: %s)' % (s, ', '.join(w))
                           for s, w in technical_details(plan, text))
@@ -3360,7 +3561,7 @@ def flaw_leads(plan, doc, field):
         for verb in ('let %s %s', 'allow %s to %s') if limited else ('lets %s %s', 'allows %s to %s'):
             out += ['%s %s.' % (subject, verb % (who, x)) for x in dict.fromkeys((what, short))]
     hook = MARKER.sub('', doc.get('hook') or '').strip().rstrip('.')
-    if hook and headline_has_verb(hook):
+    if hook and headline_has_verb(hook) and not (plan.vendor_name.needed and hook.startswith(plan.vendor_name.vendor + ':')):
         out.append(hook + '.')
     good = []
     for x in dict.fromkeys(out):
@@ -3441,14 +3642,15 @@ def trim(plan, doc, field, kind, text, code=None):
 #     service's privileges", "A, B, and C" -> "C, B, and A", "could allow an attacker to" -> "could let an attacker".
 # A candidate is kept only when the field loses this finding and no other finding appears (a code the check reports
 # after it in the same field may surface): every contract and worker check runs on the result, none is relaxed.
-LOCAL_FIXABLE = ('VERSION_OMITTED', 'SOURCE_COPIED', 'CITATION_UNSUPPORTED', 'HEADLINE_NO_VERB', 'SECTION_NO_ANTECEDENT')
+LOCAL_FIXABLE = ('VERSION_OMITTED', 'SOURCE_COPIED', 'CITATION_UNSUPPORTED', 'HEADLINE_NO_VERB', 'HEADLINE_NO_VENDOR',
+                 'SECTION_NO_ANTECEDENT')
 SG_PL = {'has': 'have', 'is': 'are', 'was': 'were', 'allows': 'allow', 'lets': 'let', 'contains': 'contain',
          'includes': 'include', 'exposes': 'expose', 'enables': 'enable', 'gives': 'give', 'suffers': 'suffer',
          'could': 'could', 'can': 'can', 'may': 'may', 'might': 'might'}
 
 
 def _names_re(plan):
-    names = {plan.display, plan.product} | set(plan.c.policy.get('product_aliases', {}).get(plan.product, []))
+    names = {plan.display, plan.product, plan.vendor_name.full} | set(plan.c.policy.get('product_aliases', {}).get(plan.product, []))
     return '|'.join(re.escape(n) for n in sorted((n for n in names if n), key=len, reverse=True))
 
 
@@ -3640,6 +3842,8 @@ def local_candidates(plan, doc, field, code, text):
         return [c for c in dict.fromkeys(cands) if _line_fits(plan, c) and not version_omitted(plan, field, c)]
     if code == 'HEADLINE_NO_VERB':
         return verb_candidates(plan, field, text) if field in HEADLINE_FIELDS else []
+    if code == 'HEADLINE_NO_VENDOR':
+        return [x for x in vendor_headlines(plan, doc, text) if headline_has_verb(x)]
     if code == 'SECTION_NO_ANTECEDENT':
         # the first sentence of the section names what it points to; its unit's source says what that is
         kind = {f: k for f, k, _u in plan.slots()}.get(field)
@@ -3710,6 +3914,8 @@ def local_bad(plan, field, code, text, doc=None):
     if field in HEADLINE_FIELDS:
         if code == 'HEADLINE_NO_VERB':
             return 0 if headline_has_verb(text) else 1
+        if code == 'HEADLINE_NO_VENDOR':
+            return 1 if headline_no_vendor(plan, text) else 0
         return 1 if code == 'VERSION_OMITTED' and version_omitted(plan, field, text) else 0
     body = MARKER.sub('', text)
     if code == 'SECTION_NO_ANTECEDENT':
@@ -3720,11 +3926,12 @@ def local_bad(plan, field, code, text, doc=None):
 
 
 # codes check() reports after VERSION_OMITTED / SOURCE_COPIED in the same field: they may surface once it is repaired
-LATER_CODES = {'VERSION_OMITTED': {'HEADLINE_NO_VERB', 'UNKNOWN_RESTATES_FACT', 'DANGLING_REFERENCE', 'STYLE_VAGUE_ACTION', 'SOURCE_COPIED',
+LATER_CODES = {'VERSION_OMITTED': {'HEADLINE_NO_VERB', 'HEADLINE_NO_VENDOR', 'UNKNOWN_RESTATES_FACT', 'DANGLING_REFERENCE', 'STYLE_VAGUE_ACTION', 'SOURCE_COPIED',
                                    'STYLE_FILLER', 'STYLE_GUIDE_TITLE', 'STYLE_HEADLINE'},
                'SOURCE_COPIED': {'STYLE_FILLER', 'STYLE_GUIDE_TITLE'}}
 LATER_CODES['SECTION_NO_ANTECEDENT'] = set()
-LATER_CODES['HEADLINE_NO_VERB'] = {'DANGLING_REFERENCE', 'STYLE_FILLER', 'STYLE_HEADLINE'}
+LATER_CODES['HEADLINE_NO_VENDOR'] = {'DANGLING_REFERENCE', 'STYLE_FILLER'}
+LATER_CODES['HEADLINE_NO_VERB'] = {'HEADLINE_NO_VENDOR', 'DANGLING_REFERENCE', 'STYLE_FILLER', 'STYLE_HEADLINE'}
 # after the citation the check reports the atoms, the headline product and then everything after VERSION_OMITTED
 LATER_CODES['CITATION_UNSUPPORTED'] = {'UNSUPPORTED_FACT_FORMAT', 'UNKNOWN_NAME', 'NUMERIC_IN_PROSE', 'VERSION_IN_PROSE',
                                        'FACT_NOT_IN_EVIDENCE', 'STYLE_HOOK_PRODUCT', 'VERSION_OMITTED'} | \
@@ -3785,7 +3992,7 @@ def type_leads(plan, doc, field):
 ATOM_CODES =('UNSUPPORTED_FACT_FORMAT', 'UNKNOWN_NAME', 'NUMERIC_IN_PROSE', 'VERSION_IN_PROSE', 'FACT_NOT_IN_EVIDENCE')
 TRIMMABLE = {'explainer': {'EXPLAINER_FACT', 'FACT_NOT_IN_EVIDENCE', 'UNKNOWN_NAME', 'NUMERIC_IN_PROSE', 'VERSION_IN_PROSE',
                            'STYLE_HYPOTHETICAL', 'UNSUPPORTED_FACT_FORMAT', 'UNSUPPORTED_TECHNICAL_DETAIL', 'STYLE_FILLER',
-                           'STYLE_PRODUCT_NAME', 'STYLE_REPEATED_EXPLANATION'} | set(INTEGRITY),
+                           'STYLE_PRODUCT_NAME', 'STYLE_REPEATED_EXPLANATION', 'VENDOR_FIRST_MENTION'} | set(INTEGRITY),
              'fact': {'CITATION_UNSUPPORTED', 'VERSION_OMITTED', 'TABLE_OUTSIDE_ACTIONS', 'DANGLING_REFERENCE', 'STYLE_FILLER',
                       'SOURCE_COPIED', 'EXPLOITATION_WORDING'} | set(ATOM_CODES) | set(INTEGRITY),
              'scenario': {'SCENARIO_PATCH_SENTENCE', 'SCENARIO_MELODRAMA', 'SCENARIO_BARE_EXPLOITED', 'SCENARIO_STOCK_OPENING',
@@ -4079,6 +4286,9 @@ class StoryPipeline:
         doc, findings, warnings = self._name_the_flaw(plan, state, doc, findings, warnings, diagnostics)
         doc, findings, warnings = self._length_fallback(plan, state, doc, findings, warnings, diagnostics)
         diagnostics['local_trims'] = trims
+        v = plan.vendor_name
+        if v.needed:                    # used None: the contract's name check knows no form of this vendor
+            diagnostics['vendor_name'] = {'wanted': v.wanted, 'used': v.form, 'in_explainer': v.explained}
         diagnostics['local_fixes'] = state.get('local_fixes', [])
         # advisory findings were sent to repair but never block (owner review: the guide title as the source writes it)
         diagnostics['advisory'] = [x for x in findings if x[1] in ADVISORY]
@@ -4396,7 +4606,7 @@ class StoryPipeline:
         state['fixed'] = plan.fixed_texts()
         state['texts'].update(state['fixed'])
         if state['texts'].get('/hook'):
-            state['texts']['/hook'] = scope_after_product(plan, '/hook', hook_with_product(plan, state['texts']['/hook']))
+            state['texts']['/hook'] = vendor_hook(plan, scope_after_product(plan, '/hook', hook_with_product(plan, state['texts']['/hook'])))
         if state['texts'].get('/cover_line'):
             state['texts']['/cover_line'] = scope_after_product(plan, '/cover_line', state['texts']['/cover_line'])
         for f, t in list(state['texts'].items()):
@@ -4410,6 +4620,7 @@ class StoryPipeline:
                 if cap != t2 and (explainer_ok(plan, cap) or not explainer_ok(plan, t2)):
                     t2 = cap
             state['texts'][f] = t2
+        state['texts'].update(vendor_mentions(plan, state['texts']))
         scen = self.scenario(plan, state)
         doc = build_document(plan, state['texts'], scen, self.cover(plan, state))
         path = state.get('scenario_path', 'model')
