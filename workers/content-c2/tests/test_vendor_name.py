@@ -202,6 +202,13 @@ class Headline(unittest.TestCase):
         plan.hook_sentence = '%s builds before 6.9.0.033 allow attackers to take control.' % ESG
         self.assertEqual(S.attack_headlines(plan), [])
 
+    def test_allow_needs_somebody_who_acts(self):
+        for bad in ('could allow execute arbitrary commands', 'let run commands', 'allows gain access'):
+            self.assertFalse(S.headline_has_verb('Older versions of Mitel MiCollab ' + bad), bad)
+        for good in ('could allow an attacker to execute commands', 'allow remote command execution', 'let attackers run commands',
+                     'allow access to hosts', 'allow executing arbitrary commands'):
+            self.assertTrue(S.headline_has_verb('Older versions of Mitel MiCollab ' + good), good)
+
     def test_named_already_or_no_vendor(self):
         for plan in (plan_of('Drupal', 'Drupal core'), plan_of('Microsoft', 'Microsoft Exchange Server'), plan_of(None, 'MiCollab')):
             self.assertFalse(S.headline_no_vendor(plan, 'Older builds of %s allow attackers in' % plan.display))

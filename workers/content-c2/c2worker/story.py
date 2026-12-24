@@ -1568,8 +1568,16 @@ AUX_WORDS = r'is|are|was|were|be|been|has|have|had|can|could|may|might|will|woul
 _VERB_WORD = re.compile(r'(?<![\w-])(%s)(es|s|ed|d)?(?![\w-])' % HEADLINE_VERBS, re.I)
 
 
+# live v3 #236 (24.12): the last repair wrote "... could allow execute arbitrary commands" - nobody executes. Only words
+# that are no nouns ("allow access", "allow control" are fine)
+ALLOW_BARE = re.compile(r'\b(?:allow|let|enable|permit)s?\s+(?:execute|run|gain|take|steal|modify|install|obtain|perform|conduct|'
+                        r'escalate|hijack|inject|bypass|disable|overwrite)\s+\w', re.I)
+
+
 def headline_has_verb(text):
     body = MARKER.sub('', text or '')
+    if ALLOW_BARE.search(body):
+        return False
     body = re.sub(r'\b(?:affected|unpatched|unfixed)\s+(?=(?:%s)\b)' % SCOPE_NOUNS, '', body, flags=re.I)   # an adjective
     if re.search(r'(?<![\w-])(?:%s)(?![\w-])' % AUX_WORDS, body, re.I):
         return True
@@ -2887,7 +2895,8 @@ HINTS = {
     'UNSUPPORTED_FACT_FORMAT': 'contains a word with mixed capitals or symbols: use plain words.',
     'STYLE_HOOK_PRODUCT': 'the hook must name the product and say what can happen (e.g. "Drupal sites can be taken over '
                           'through an exposed installer"), using words of its source sentences.',
-    'HEADLINE_NO_VERB': 'the headline / cover line is a list of nouns without a verb ("older builds of the gateway remote '
+    'HEADLINE_NO_VERB': 'the headline / cover line is no sentence: say who does what ("allow an attacker to execute commands", '
+                        'never "allow execute commands"), and never a list of nouns without a verb ("older builds of the gateway remote '
                         'command execution flaw"): write it as a short sentence with a verb from its source sentence (e.g. '
                         '"Older builds of the gateway allow remote command execution", "Older builds let attackers run '
                         'commands").',
