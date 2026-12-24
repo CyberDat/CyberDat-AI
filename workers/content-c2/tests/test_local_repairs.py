@@ -204,6 +204,16 @@ class ReleaseNames(unittest.TestCase):
         self.assertEqual(S.release_names(plan, f, 'The Xen Orchestra HF1 hotfix adds hardening. HF2 follows; install HF2.'),
                          'The hotfix adds hardening. The hotfix follows; install the hotfix.')
 
+    def test_month_and_year_of_another_advisory_go(self):
+        plan = S.StoryPlan(G.versioned_hook_job(1, C25), C25)
+        f = '/what_to_do/1/text'
+        self.assertEqual(S.release_names(plan, f, 'Install the updates listed in the advisory Quill Hardening Release: September 2026. [2]'),
+                         'Install the updates listed in the advisory Quill Hardening Release. [2]')
+        same = 'Move to the new branch, because support ends in December 2026.'
+        self.assertEqual(S.release_names(plan, f, same), same)            # a date is not dropped from a sentence
+        title = 'It is listed in Quill Hardening Release: September 2026.'
+        self.assertEqual(S.release_names(plan, '/what_happened/0/text', title), title)
+
 
 if __name__ == '__main__':
     unittest.main()

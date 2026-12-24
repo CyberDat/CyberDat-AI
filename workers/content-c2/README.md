@@ -534,7 +534,7 @@ default until the owner switches.
 
 ## Protocol 2.5 / document 6 (bulletin groups, config `"protocol": "2.5"`)
 
-Contract `feat/content-agent-c2-contract` @ 0f575e1 (release `c2-bulletin-identity-20261220.1`, files `schemas/content-agent-c2/v2.5/`,
+Contract `fix/c2-import-coverage` @ f93f958 (release `c2-bulletin-identity-20261224.1`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
 pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one article.
 
 * Wire: every body `.../2.5`, capabilities `protocols ["2.5"]`, `c2-facts/14`, document 6. One protocol per process:
@@ -654,9 +654,15 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
     acronym made of the product's initials as the same product; the headline rule should accept that form;
   - "Mitel MiCollab" in what_it_is: `EXPLAINER_FACT`. The frozen full product name should be masked like the product.
 * Telegram draft message: `CVE (n): <every covered CVE>`.
-* Source registry: 2.5 checks source origins against `c2-source-domains/4` (`identity/source-domains.json`, the
-  official vendor bulletin registries mitel, barracuda, acronis, ping); 2.4 keeps `c2-source-domains/2` (fix 9097d5d
-  after live #236).
+* Source registry: 2.5 checks source origins against `c2-source-domains/5` (`identity/source-domains.json`, 78 official
+  vendor bulletin entries). Jobs frozen under `/4` stay readable: every id and role of `/4` is still in `/5`. 2.4 keeps
+  `c2-source-domains/2` (fix 9097d5d after live #236).
+* Product family (24.12): `bulletin_group.product_family {literal, members}` when one bulletin of one vendor covers several
+  products ("iOS and iPadOS"). The target product is the joint name; the group predicate wants every member named in the
+  bulletin fragment. The article treats the joint name as one product.
+* `how_to_check_support` may be empty: the article then gives no check instead of an invented one.
+* The month and year that close the title of another advisory ("... Release: September 2026") are dropped from a
+  what_to_do step, because prose may not carry a digit (`release_names`).
 
 ## Input this worker cannot read (2.5: `WORKER_INPUT_UNREADABLE`)
 
@@ -689,7 +695,7 @@ stage (scenario and repair records were never deleted before).
 **Contract self-check at serve start** (owner 21.12, `c2worker/selfcheck.py`). After the first /status (whose version
 tuple — protocol, facts policy, document / context / caps revision, context release — transport already checks and serve
 now prints), serve checks offline, before any claim: the pinned contract loads; the source policy the job schema pins
-(`domain_policy_revision`, 2.5: `c2-source-domains/4`) equals the registry the worker checks origins against; the story
+(`domain_policy_revision`, 2.5: `/4` and `/5`) are the registry the worker checks origins against or an older one it still reads; the story
 release the job schema pins equals the worker's; the contract example job passes the worker's own claim check and the
 example result passes the document check. The 20.12 bug (2.5 worker on the 2.4 registry) fails it as `SOURCE_POLICY`;
 the contract example alone did not catch it. Failure: `claim-pause.json` with reason `SELF_CHECK:<code>`, Telegram

@@ -32,12 +32,14 @@ def schemas_root():
 
 
 def pinned_consts(node, key, out=None):
-    """Every {"<key>": {"const": X}} value in a JSON schema tree."""
+    """Every {"<key>": {"const": X}} or {"<key>": {"enum": [X, ...]}} value in a JSON schema tree."""
     out = set() if out is None else out
     if isinstance(node, dict):
         v = node.get(key)
         if isinstance(v, dict) and 'const' in v:
             out.add(v['const'])
+        elif isinstance(v, dict) and 'enum' in v:
+            out.update(v['enum'])
         for x in node.values():
             pinned_consts(x, key, out)
     elif isinstance(node, list):
@@ -84,7 +86,8 @@ def run(protocol, schemas, contract_factory, root=None):
     except (OSError, ValueError):
         return False, 'CONTRACT_FILES', ['contract self-check: %s schemas unreadable' % sub]
     have_src = (c.registry or {}).get('policy')
-    if want_src != {have_src}:
+    # 2.5 may still carry jobs frozen under an older registry: the worker has to know every revision the schema allows
+    if have_src not in want_src or not want_src <= {have_src, *getattr(c, 'older_source_policies', ())}:
         return False, 'SOURCE_POLICY', ['contract self-check: jobs carry source policy %s, worker checks %s' % (
             ','.join(sorted(want_src)) or '-', have_src)]
     if want_rel != {c.release}:

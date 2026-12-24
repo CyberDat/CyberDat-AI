@@ -1,5 +1,5 @@
 {
-  "revision": "c2-product-identity/2",
+  "revision": "c2-product-identity/3",
   "registry": "c2-product-aliases/1",
   "owner_decision": "2026-12-20",
   "authorities": [
@@ -22,7 +22,8 @@
     "SOURCE_APPLICABILITY_INVALID",
     "SOURCE_REJECTED",
     "BULLETIN_SCOPE_UNVERIFIED",
-    "GROUP_TOO_LARGE"
+    "GROUP_TOO_LARGE",
+    "PRODUCT_NAME_TOO_LONG"
   ],
   "pid_infrastructure_codes": [
     "PID_NODE_UNAVAILABLE",
@@ -48,5 +49,13 @@
     "cvss_label": "CVSS "
   },
   "authoritative_display_alias": "parenthesized acronym must equal product-word initials; no fuzzy matching",
-  "scope_selection": "unique intersection of KEV and vulnerable CPE product sets; vendor confirmation required when excluding other products"
+  "scope_selection": "unique intersection of KEV and vulnerable CPE product sets; vendor confirmation required when excluding other products",
+  "family": {
+    "reason": "SAME_VENDOR_FAMILY",
+    "name_max": 40,
+    "members_max": 6,
+    "placeholder_pattern": "^(?:multiple|various|several|all)\\b",
+    "split_pattern": "\\s*,\\s*(?:and\\s+|&\\s+)?|\\s+(?:and|&)\\s+|\\s*/\\s*",
+    "rule": "one KEV vendor; every CPE vendor equals it or an owner-reviewed spelling of the same registry entry; the official bulletin of the CVE names the literal KEV product or every member; a name over name_max is contracted only through its verified parenthesized acronyms"
+  }
 }

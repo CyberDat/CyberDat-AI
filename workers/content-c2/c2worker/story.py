@@ -1374,14 +1374,18 @@ def _placeholder_last(text):
 
 
 RELEASE_WORDS = {'HF': 'the hotfix', 'SP': 'the service pack'}
+EDITION_RE = re.compile(r'\s*[:(–-]\s*(?:January|February|March|April|May|June|July|August|September|October|November|'
+                        r'December)\s+(?:19|20)[0-9]{2}\b\)?')
 
 
 def release_names(plan, field, text):
     """Real #236 (21.12): the model kept "MiCollab HF1" in what_to_do through both repairs (NUMERIC_IN_PROSE; the
     versions are in the {{fixed_versions}} table). A hotfix / service pack name with its digits becomes "the hotfix" /
-    "the service pack" (the product in front of it goes too); what_to_do only."""
+    "the service pack" (the product in front of it goes too); what_to_do only. The month and year that close the title of
+    another advisory ("... Hardening Release: September 2026", Cisco CSAF 24.12) go too: prose may not carry a digit."""
     if not text or plan is None or not field.startswith('/what_to_do/'):
         return text
+    text = EDITION_RE.sub('', text)
     names = '|'.join(re.escape(n) for n in sorted({plan.display, plan.product}, key=len, reverse=True))
     # "The MiCollab HF1 hotfix" -> "The hotfix" (23.12: it read "the the hotfix hotfix")
     pat = re.compile(r'(?:\b([Tt]he)\s+)?(?:\b(?:%s)\s+)?\b(HF|SP)[0-9]+[a-z]?\b(?:\s+(?:hotfix|service pack))?' % names)

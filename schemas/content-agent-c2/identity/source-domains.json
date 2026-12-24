@@ -1,6 +1,6 @@
 {
-  "policy": "c2-source-domains/4",
-  "approved_on": "2026-12-20",
+  "policy": "c2-source-domains/5",
+  "approved_on": "2026-12-24",
   "entries": [
     {
       "id": "msrc",
@@ -18,10 +18,20 @@
       "catalog_url": "https://msrc.microsoft.com/update-guide",
       "formats": [
         "msrc_json",
-        "link_only_html"
+        "link_only_html",
+        "csaf_json"
       ],
-      "reviewed_by": "owner policy 2026-12-12",
-      "redirect_policy": "same_exact_host_only"
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Microsoft"
+      ],
+      "official_json": [
+        {
+          "from": "^https://msrc\\.microsoft\\.com/update-guide/(?:[a-z]{2}-[A-Z]{2}/)?(?:vulnerability|advisory)/CVE-([0-9]{4})-([0-9]{4,})$",
+          "to": "https://api.msrc.microsoft.com/csaf/advisories/{1}/msrc_cve-{1}-{2}.json"
+        }
+      ]
     },
     {
       "id": "drupal",
@@ -42,7 +52,10 @@
         "text"
       ],
       "reviewed_by": "owner restricted redirect decision 2026-12-20",
-      "redirect_policy": "same_exact_host_or_verified_drupal_security_redirect"
+      "redirect_policy": "same_exact_host_or_verified_drupal_security_redirect",
+      "vendor_names": [
+        "Drupal"
+      ]
     },
     {
       "id": "vates",
@@ -60,43 +73,62 @@
         "text"
       ],
       "reviewed_by": "owner policy 2026-12-12",
-      "redirect_policy": "same_exact_host_only"
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Vates"
+      ]
     },
     {
       "id": "cisco",
       "independence_group": "cisco",
       "role": "vendor_advisory",
       "hosts": [
-        "sec.cloudapps.cisco.com"
+        "sec.cloudapps.cisco.com",
+        "www.cisco.com"
       ],
       "path_prefixes": [
-        "/security/center/"
+        "/security/center/",
+        "/.well-known/csaf/"
       ],
       "catalog_url": "https://sec.cloudapps.cisco.com/security/center/publicationListing.x",
       "formats": [
         "html",
-        "text"
+        "text",
+        "csaf_json"
       ],
-      "reviewed_by": "owner policy 2026-12-12",
-      "redirect_policy": "same_exact_host_only"
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Cisco"
+      ],
+      "official_json": [
+        {
+          "from": "^https://sec\\.cloudapps\\.cisco\\.com/security/center/content/CiscoSecurityAdvisory/(cisco-sa-[A-Za-z0-9-]+)$",
+          "to": "https://www.cisco.com/.well-known/csaf/{cve_year}/{1}.json"
+        }
+      ]
     },
     {
       "id": "fortinet",
       "independence_group": "fortinet",
       "role": "vendor_advisory",
       "hosts": [
-        "www.fortiguard.com"
+        "www.fortiguard.com",
+        "fortiguard.fortinet.com"
       ],
       "path_prefixes": [
-        "/psirt"
+        "/psirt/FG-IR-"
       ],
       "catalog_url": "https://www.fortiguard.com/psirt",
       "formats": [
         "html",
         "text"
       ],
-      "reviewed_by": "owner policy 2026-12-12",
-      "redirect_policy": "same_exact_host_only"
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Fortinet"
+      ]
     },
     {
       "id": "pan",
@@ -114,7 +146,11 @@
         "text"
       ],
       "reviewed_by": "owner policy 2026-12-12",
-      "redirect_policy": "same_exact_host_only"
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Palo Alto Networks",
+        "paloaltonetworks"
+      ]
     },
     {
       "id": "ivanti",
@@ -132,7 +168,10 @@
         "text"
       ],
       "reviewed_by": "owner policy 2026-12-12",
-      "redirect_policy": "same_exact_host_only"
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Ivanti"
+      ]
     },
     {
       "id": "broadcom",
@@ -152,7 +191,11 @@
         "text"
       ],
       "reviewed_by": "owner policy 2026-12-12",
-      "redirect_policy": "same_exact_host_only"
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Broadcom",
+        "VMware"
+      ]
     },
     {
       "id": "citrix",
@@ -171,7 +214,10 @@
         "text"
       ],
       "reviewed_by": "owner policy 2026-12-12",
-      "redirect_policy": "same_exact_host_only"
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Citrix"
+      ]
     },
     {
       "id": "apple",
@@ -189,7 +235,10 @@
         "text"
       ],
       "reviewed_by": "owner policy 2026-12-12",
-      "redirect_policy": "same_exact_host_only"
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Apple"
+      ]
     },
     {
       "id": "google-chrome",
@@ -207,7 +256,10 @@
         "text"
       ],
       "reviewed_by": "owner policy 2026-12-12",
-      "redirect_policy": "same_exact_host_only"
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Google"
+      ]
     },
     {
       "id": "google-android",
@@ -225,7 +277,11 @@
         "text"
       ],
       "reviewed_by": "owner policy 2026-12-12",
-      "redirect_policy": "same_exact_host_only"
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Google",
+        "Android"
+      ]
     },
     {
       "id": "google-cloud",
@@ -243,7 +299,10 @@
         "text"
       ],
       "reviewed_by": "owner policy 2026-12-12",
-      "redirect_policy": "same_exact_host_only"
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Google"
+      ]
     },
     {
       "id": "mozilla",
@@ -261,7 +320,10 @@
         "text"
       ],
       "reviewed_by": "owner policy 2026-12-12",
-      "redirect_policy": "same_exact_host_only"
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Mozilla"
+      ]
     },
     {
       "id": "atlassian",
@@ -281,7 +343,10 @@
         "text"
       ],
       "reviewed_by": "owner policy 2026-12-12",
-      "redirect_policy": "same_exact_host_only"
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Atlassian"
+      ]
     },
     {
       "id": "cisa",
@@ -559,7 +624,10 @@
         "text"
       ],
       "reviewed_by": "owner identity/source plan 2026-12-19",
-      "redirect_policy": "same_exact_host_only"
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Mitel"
+      ]
     },
     {
       "id": "barracuda",
@@ -577,7 +645,11 @@
         "text"
       ],
       "reviewed_by": "owner identity/source plan 2026-12-19",
-      "redirect_policy": "same_exact_host_only"
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Barracuda Networks",
+        "barracuda"
+      ]
     },
     {
       "id": "ping",
@@ -595,7 +667,11 @@
         "text"
       ],
       "reviewed_by": "owner identity/source plan 2026-12-19",
-      "redirect_policy": "same_exact_host_only"
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Ping Identity",
+        "pingidentity"
+      ]
     },
     {
       "id": "acronis",
@@ -613,7 +689,1269 @@
         "text"
       ],
       "reviewed_by": "owner identity/source plan 2026-12-19",
-      "redirect_policy": "same_exact_host_only"
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Acronis"
+      ]
+    },
+    {
+      "id": "adobe",
+      "independence_group": "adobe",
+      "role": "vendor_advisory",
+      "hosts": [
+        "helpx.adobe.com"
+      ],
+      "path_prefixes": [
+        "/security/products/"
+      ],
+      "catalog_url": "https://helpx.adobe.com/security/security-bulletin.html",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Adobe"
+      ]
+    },
+    {
+      "id": "adobe-trust",
+      "independence_group": "adobe",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.adobe.com"
+      ],
+      "path_prefixes": [
+        "/trust/security/products/"
+      ],
+      "catalog_url": "https://www.adobe.com/trust/security/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Adobe"
+      ]
+    },
+    {
+      "id": "apache-httpd",
+      "independence_group": "apache",
+      "role": "vendor_advisory",
+      "hosts": [
+        "httpd.apache.org"
+      ],
+      "path_prefixes": [
+        "/security/vulnerabilities_"
+      ],
+      "catalog_url": "https://httpd.apache.org/security_report.html",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Apache"
+      ]
+    },
+    {
+      "id": "oracle",
+      "independence_group": "oracle",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.oracle.com"
+      ],
+      "path_prefixes": [
+        "/security-alerts/"
+      ],
+      "catalog_url": "https://www.oracle.com/security-alerts/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Oracle"
+      ]
+    },
+    {
+      "id": "zimbra",
+      "independence_group": "synacor",
+      "role": "vendor_advisory",
+      "hosts": [
+        "wiki.zimbra.com"
+      ],
+      "path_prefixes": [
+        "/wiki/Zimbra_Security_Advisories",
+        "/wiki/Zimbra_Releases/",
+        "/wiki/Security_Center"
+      ],
+      "catalog_url": "https://wiki.zimbra.com/wiki/Security_Center",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Synacor"
+      ]
+    },
+    {
+      "id": "n-able",
+      "independence_group": "n-able",
+      "role": "vendor_advisory",
+      "hosts": [
+        "status.n-able.com"
+      ],
+      "path_prefixes": [
+        "/2025/",
+        "/2026/",
+        "/2027/"
+      ],
+      "catalog_url": "https://status.n-able.com/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "N-able"
+      ]
+    },
+    {
+      "id": "checkpoint-psirt",
+      "independence_group": "check-point",
+      "role": "vendor_advisory",
+      "hosts": [
+        "blog.checkpoint.com"
+      ],
+      "path_prefixes": [
+        "/security/"
+      ],
+      "catalog_url": "https://blog.checkpoint.com/security/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Check Point",
+        "checkpoint"
+      ]
+    },
+    {
+      "id": "langflow",
+      "independence_group": "langflow",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/langflow-ai/langflow/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/langflow-ai/langflow/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Langflow"
+      ]
+    },
+    {
+      "id": "litellm",
+      "independence_group": "berriai",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/BerriAI/litellm/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/BerriAI/litellm/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "BerriAI",
+        "litellm"
+      ]
+    },
+    {
+      "id": "zyxel",
+      "independence_group": "zyxel",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.zyxel.com"
+      ],
+      "path_prefixes": [
+        "/global/en/support/security-advisories/"
+      ],
+      "catalog_url": "https://www.zyxel.com/global/en/support/security-advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Zyxel"
+      ]
+    },
+    {
+      "id": "wordpress",
+      "independence_group": "wordpress",
+      "role": "vendor_advisory",
+      "hosts": [
+        "wordpress.org"
+      ],
+      "path_prefixes": [
+        "/news/"
+      ],
+      "catalog_url": "https://wordpress.org/news/category/security/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "WordPress"
+      ]
+    },
+    {
+      "id": "wordpress-github",
+      "independence_group": "wordpress",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/WordPress/wordpress-develop/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/WordPress/wordpress-develop/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "WordPress"
+      ]
+    },
+    {
+      "id": "gitlab",
+      "independence_group": "gitlab",
+      "role": "vendor_advisory",
+      "hosts": [
+        "docs.gitlab.com"
+      ],
+      "path_prefixes": [
+        "/releases/patches/"
+      ],
+      "catalog_url": "https://docs.gitlab.com/releases/patches/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "GitLab"
+      ]
+    },
+    {
+      "id": "arista",
+      "independence_group": "arista",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.arista.com"
+      ],
+      "path_prefixes": [
+        "/en/support/advisories-notices/security-advisory/"
+      ],
+      "catalog_url": "https://www.arista.com/en/support/advisories-notices",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Arista"
+      ]
+    },
+    {
+      "id": "freepbx",
+      "independence_group": "sangoma",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/FreePBX/security-reporting/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/FreePBX/security-reporting/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Sangoma"
+      ]
+    },
+    {
+      "id": "papercut",
+      "independence_group": "papercut",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.papercut.com"
+      ],
+      "path_prefixes": [
+        "/kb/Main/"
+      ],
+      "catalog_url": "https://www.papercut.com/kb/Main/SecurityBulletins/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "PaperCut"
+      ]
+    },
+    {
+      "id": "simplehelp",
+      "independence_group": "simplehelp",
+      "role": "vendor_advisory",
+      "hosts": [
+        "simple-help.com"
+      ],
+      "path_prefixes": [
+        "/security/"
+      ],
+      "catalog_url": "https://simple-help.com/security",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "SimpleHelp",
+        "simple-help"
+      ]
+    },
+    {
+      "id": "solarwinds",
+      "independence_group": "solarwinds",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.solarwinds.com"
+      ],
+      "path_prefixes": [
+        "/trust-center/security-advisories/"
+      ],
+      "catalog_url": "https://www.solarwinds.com/trust-center/security-advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "SolarWinds"
+      ]
+    },
+    {
+      "id": "samsung-tv",
+      "independence_group": "samsung",
+      "role": "vendor_advisory",
+      "hosts": [
+        "security.samsungtv.com"
+      ],
+      "path_prefixes": [
+        "/securityUpdates"
+      ],
+      "catalog_url": "https://security.samsungtv.com/securityUpdates",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Samsung"
+      ]
+    },
+    {
+      "id": "craftcms",
+      "independence_group": "craft cms",
+      "role": "vendor_advisory",
+      "hosts": [
+        "craftcms.com"
+      ],
+      "path_prefixes": [
+        "/knowledge-base/craft-cms-cve-"
+      ],
+      "catalog_url": "https://craftcms.com/knowledge-base",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Craft CMS",
+        "craftcms"
+      ]
+    },
+    {
+      "id": "craftcms-github",
+      "independence_group": "craft cms",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/craftcms/cms/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/craftcms/cms/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Craft CMS",
+        "craftcms"
+      ]
+    },
+    {
+      "id": "liferay",
+      "independence_group": "liferay",
+      "role": "vendor_advisory",
+      "hosts": [
+        "liferay.dev"
+      ],
+      "path_prefixes": [
+        "/portal/security/known-vulnerabilities/"
+      ],
+      "catalog_url": "https://liferay.dev/portal/security/known-vulnerabilities",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Liferay"
+      ]
+    },
+    {
+      "id": "jetbrains-teamcity",
+      "independence_group": "jetbrains",
+      "role": "vendor_advisory",
+      "hosts": [
+        "blog.jetbrains.com"
+      ],
+      "path_prefixes": [
+        "/teamcity/"
+      ],
+      "catalog_url": "https://blog.jetbrains.com/teamcity/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "JetBrains"
+      ]
+    },
+    {
+      "id": "geoserver",
+      "independence_group": "osgeo",
+      "role": "vendor_advisory",
+      "hosts": [
+        "geoserver.org"
+      ],
+      "path_prefixes": [
+        "/vulnerability/"
+      ],
+      "catalog_url": "https://geoserver.org/vulnerability/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "OSGeo"
+      ]
+    },
+    {
+      "id": "geoserver-github",
+      "independence_group": "osgeo",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/geoserver/geoserver/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/geoserver/geoserver/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "OSGeo"
+      ]
+    },
+    {
+      "id": "mikrotik",
+      "independence_group": "mikrotik",
+      "role": "vendor_advisory",
+      "hosts": [
+        "mikrotik.com"
+      ],
+      "path_prefixes": [
+        "/supportsec/"
+      ],
+      "catalog_url": "https://mikrotik.com/supportsec",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "MikroTik"
+      ]
+    },
+    {
+      "id": "connectwise",
+      "independence_group": "connectwise",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.connectwise.com"
+      ],
+      "path_prefixes": [
+        "/company/trust/security-bulletins/"
+      ],
+      "catalog_url": "https://www.connectwise.com/company/trust/security-bulletins",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "ConnectWise"
+      ]
+    },
+    {
+      "id": "dassault",
+      "independence_group": "dassault systèmes",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.3ds.com"
+      ],
+      "path_prefixes": [
+        "/trust-center/security/security-advisories/"
+      ],
+      "catalog_url": "https://www.3ds.com/trust-center/security/security-advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Dassault Systèmes",
+        "3ds"
+      ]
+    },
+    {
+      "id": "quantum",
+      "independence_group": "quantum",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.quantum.com"
+      ],
+      "path_prefixes": [
+        "/en/service-support/downloads-and-firmware/catdv"
+      ],
+      "catalog_url": "https://www.quantum.com/en/service-support/downloads-and-firmware/catdv",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Quantum"
+      ]
+    },
+    {
+      "id": "sixapart",
+      "independence_group": "six apart",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.sixapart.jp"
+      ],
+      "path_prefixes": [
+        "/movabletype/news/"
+      ],
+      "catalog_url": "https://www.sixapart.jp/movabletype/news/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Six Apart",
+        "sixapart"
+      ]
+    },
+    {
+      "id": "veeam",
+      "independence_group": "veeam",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.veeam.com"
+      ],
+      "path_prefixes": [
+        "/kb"
+      ],
+      "catalog_url": "https://www.veeam.com/knowledge-base.html",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Veeam"
+      ]
+    },
+    {
+      "id": "whatsapp",
+      "independence_group": "meta platforms",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.whatsapp.com"
+      ],
+      "path_prefixes": [
+        "/security/advisories/"
+      ],
+      "catalog_url": "https://www.whatsapp.com/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Meta Platforms",
+        "whatsapp"
+      ]
+    },
+    {
+      "id": "ibm",
+      "independence_group": "ibm",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.ibm.com"
+      ],
+      "path_prefixes": [
+        "/support/pages/node/"
+      ],
+      "catalog_url": "https://www.ibm.com/support/pages/bulletin/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "IBM"
+      ]
+    },
+    {
+      "id": "ahsay",
+      "independence_group": "ahsay",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.ahsay.com"
+      ],
+      "path_prefixes": [
+        "/en/company/announcements/"
+      ],
+      "catalog_url": "https://www.ahsay.com/en/company/announcements",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Ahsay"
+      ]
+    },
+    {
+      "id": "grafana",
+      "independence_group": "grafana",
+      "role": "vendor_advisory",
+      "hosts": [
+        "grafana.com"
+      ],
+      "path_prefixes": [
+        "/security/security-advisories/"
+      ],
+      "catalog_url": "https://grafana.com/security/security-advisories/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Grafana"
+      ]
+    },
+    {
+      "id": "vercel-nextjs",
+      "independence_group": "vercel",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/vercel/next.js/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/vercel/next.js/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Vercel"
+      ]
+    },
+    {
+      "id": "argo-cd",
+      "independence_group": "argo project",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/argoproj/argo-cd/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/argoproj/argo-cd/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Argo Project",
+        "argoproj"
+      ]
+    },
+    {
+      "id": "adodb",
+      "independence_group": "adodb",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/ADOdb/ADOdb/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/ADOdb/ADOdb/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "ADOdb",
+        "adodb_project"
+      ]
+    },
+    {
+      "id": "vite",
+      "independence_group": "vite",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/vitejs/vite/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/vitejs/vite/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Vite",
+        "vitejs"
+      ]
+    },
+    {
+      "id": "typo3",
+      "independence_group": "typo3",
+      "role": "vendor_advisory",
+      "hosts": [
+        "news.typo3.com"
+      ],
+      "path_prefixes": [
+        "/security/advisory/"
+      ],
+      "catalog_url": "https://news.typo3.com/security",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "TYPO3"
+      ]
+    },
+    {
+      "id": "synology",
+      "independence_group": "synology",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.synology.com"
+      ],
+      "path_prefixes": [
+        "/zh-tw/security/advisory/",
+        "/en-global/security/advisory/"
+      ],
+      "catalog_url": "https://www.synology.com/en-global/security/advisory",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Synology"
+      ]
+    },
+    {
+      "id": "siemens",
+      "independence_group": "siemens",
+      "role": "vendor_advisory",
+      "hosts": [
+        "productcert.siemens.com"
+      ],
+      "path_prefixes": [
+        "/productcert/html/ssa-"
+      ],
+      "catalog_url": "https://www.siemens.com/cert/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Siemens"
+      ]
+    },
+    {
+      "id": "splunk",
+      "independence_group": "splunk",
+      "role": "vendor_advisory",
+      "hosts": [
+        "advisory.splunk.com"
+      ],
+      "path_prefixes": [
+        "/advisories/SVD-"
+      ],
+      "catalog_url": "https://advisory.splunk.com/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Splunk"
+      ]
+    },
+    {
+      "id": "trendmicro",
+      "independence_group": "trend micro",
+      "role": "vendor_advisory",
+      "hosts": [
+        "success.trendmicro.com"
+      ],
+      "path_prefixes": [
+        "/en-US/solution/KA-"
+      ],
+      "catalog_url": "https://success.trendmicro.com/en-US/solution/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Trend Micro",
+        "trendmicro"
+      ]
+    },
+    {
+      "id": "netscaler",
+      "independence_group": "citrix",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.netscaler.com"
+      ],
+      "path_prefixes": [
+        "/blog/news/",
+        "/blogs/20"
+      ],
+      "catalog_url": "https://www.netscaler.com/blog/news/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Citrix"
+      ]
+    },
+    {
+      "id": "ms-msrc-blog",
+      "independence_group": "microsoft",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.microsoft.com"
+      ],
+      "path_prefixes": [
+        "/en-us/msrc/blog/"
+      ],
+      "catalog_url": "https://www.microsoft.com/en-us/msrc/blog",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Microsoft"
+      ]
+    },
+    {
+      "id": "redhat",
+      "independence_group": "red hat",
+      "role": "vendor_advisory",
+      "hosts": [
+        "access.redhat.com"
+      ],
+      "path_prefixes": [
+        "/security/cve/",
+        "/errata/RHSA-"
+      ],
+      "catalog_url": "https://access.redhat.com/security/security-updates/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Red Hat",
+        "redhat"
+      ]
+    },
+    {
+      "id": "starlette",
+      "independence_group": "kludex",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/Kludex/starlette/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/Kludex/starlette/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Kludex"
+      ]
+    },
+    {
+      "id": "kestra",
+      "independence_group": "kestra",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/kestra-io/kestra/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/kestra-io/kestra/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Kestra"
+      ]
+    },
+    {
+      "id": "gitea",
+      "independence_group": "gitea",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/go-gitea/gitea/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/go-gitea/gitea/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Gitea"
+      ]
+    },
+    {
+      "id": "ray",
+      "independence_group": "ray-project",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/ray-project/ray/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/ray-project/ray/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Ray-Project"
+      ]
+    },
+    {
+      "id": "metabase",
+      "independence_group": "metabase",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/metabase/metabase/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/metabase/metabase/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Metabase"
+      ]
+    },
+    {
+      "id": "tanstack-router",
+      "independence_group": "tanstack",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/TanStack/router/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/TanStack/router/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "TanStack"
+      ]
+    },
+    {
+      "id": "marimo",
+      "independence_group": "marimo",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/marimo-team/marimo/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/marimo-team/marimo/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Marimo"
+      ]
+    },
+    {
+      "id": "livewire",
+      "independence_group": "laravel",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/livewire/livewire/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/livewire/livewire/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Laravel"
+      ]
+    },
+    {
+      "id": "n8n",
+      "independence_group": "n8n",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/n8n-io/n8n/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/n8n-io/n8n/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "n8n"
+      ]
+    },
+    {
+      "id": "gpustack",
+      "independence_group": "gpustack",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/gpustack/gpustack/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/gpustack/gpustack/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "GPUStack"
+      ]
+    },
+    {
+      "id": "freeswitch",
+      "independence_group": "signalwire",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/signalwire/freeswitch/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/signalwire/freeswitch/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "SignalWire"
+      ]
+    },
+    {
+      "id": "collabora",
+      "independence_group": "collabora",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/CollaboraOnline/online/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/CollaboraOnline/online/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "pending owner approval, SOURCE-DOMAINS-5.md 2026-12-24",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Collabora"
+      ]
     }
   ],
   "offline_roles": {

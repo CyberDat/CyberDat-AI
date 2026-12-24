@@ -146,3 +146,42 @@ def mixed_types_job(contract=None):
     job['input']['evidence_sha256'] = sha256_jcs(s)
     job['input_sha256'] = sha256_jcs(job['input'])
     return job
+
+
+# contract f93f958 (24.12): several products of one vendor in one bulletin. The joint name has the length of the example's
+# product name, so every ledger offset holds.
+FAMILY = ('Quos and Qups', ['Quos', 'Qups'])
+
+
+def rehash(job, contract=None):
+    """Recompute what the VPS freeze derives from the evidence: story_support, admission and both hashes."""
+    c = contract or Contract(group=True)
+    s = job['input']['evidence_snapshot']
+    s['story_support'] = story_input.support(c.legacy(job['input'])['evidence_snapshot'], c, s['story_support'].get('approved_terms') or ())
+    s['admission'] = copy.deepcopy(s['story_support']['admission'])
+    job['input']['brief']['admission'] = copy.deepcopy(s['admission'])
+    job['input']['evidence_sha256'] = sha256_jcs(s)
+    job['input_sha256'] = sha256_jcs(job['input'])
+    return job
+
+
+def family_job(contract=None, literal=FAMILY[0], members=FAMILY[1], bulletin=None, n=2):
+    """A group job about a product family; `bulletin`: how the vendor bulletin names the products (default: the literal)."""
+    c = contract or Contract(group=True)
+    job = group_job(n, c)
+    lease = job['lease']
+    job = json.loads(json.dumps(job).replace('Xen Orchestra', literal).replace('xen orchestra', literal.lower()))
+    job['lease'] = lease
+    s = job['input']['evidence_snapshot']
+    t, g = s['scope']['target'], s['bulletin_group']
+    pk = c.gref.key(t['vendor'], t['product'])
+    g['product_sha256'] = pk
+    g['bulletin_group_sha256'] = c.gref.hashlib.sha256((g['bulletin_url'] + '\0' + pk).encode()).hexdigest()
+    for pair in g['verified_pairs']:
+        pair['product_sha256'] = pk
+    g['product_family'] = {'literal': literal, 'members': list(members)}
+    if bulletin is not None:
+        for f in next(x for x in s['sources'] if x['id'] == 'S2')['fragments']:
+            if f['id'] == 'E999':
+                f['text'] = f['text'].replace(literal, bulletin)
+    return rehash(job, c)

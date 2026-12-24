@@ -56,6 +56,62 @@ def display_product(value):
  initials=''.join(w[0] for w in words if w.casefold() not in ['of','the','and'])
  return m[1] if initials.casefold()==m[2].replace('-','').casefold() else value
 
+def acronym(name):
+ """(without the acronym, contracted): 'Secure Firewall Adaptive Security Appliance (ASA) Software' -> '... Appliance Software', 'Secure Firewall ASA Software'. The acronym must equal the initials of the words right in front of it."""
+ m=re.fullmatch(r'(.+?) \(([A-Z][A-Za-z0-9-]{1,9})\)(.*)',name)
+ if not m:return name,name
+ words=m[1].split(' ');letters=m[2].replace('-','');n=len(letters)
+ if n>len(words) or ''.join(w[:1] for w in words[-n:]).casefold()!=letters.casefold():return name,name
+ return m[1]+m[3],' '.join(words[:-n]+[m[2]])+m[3]
+
+def family_members(original):
+ return [p for p in re.split(P['family']['split_pattern'],original.strip()) if p.strip()]
+
+def family_name(members):
+ """The shortest honest joint name: contracted members, their common first and last words written once."""
+ rows=[acronym(m)[1].split(' ') for m in members];head=[];tail=[]
+ while all(len(r)>1 for r in rows) and len({r[0] for r in rows})==1:head.append(rows[0][0]);rows=[r[1:] for r in rows]
+ while all(len(r)>1 for r in rows) and len({r[-1] for r in rows})==1:tail.insert(0,rows[0][-1]);rows=[r[:-1] for r in rows]
+ names=[' '.join(r) for r in rows];joint=names[0] if len(names)==1 else ', '.join(names[:-1])+' and '+names[-1]
+ return ' '.join(head+[joint]+tail)
+
+def boundary_literal(text,name):
+ word=lambda c:c=='_' or unicodedata.category(c)[0] in 'LMN'
+ return any((m.start()==0 or not word(text[m.start()-1])) and (m.end()==len(text) or not word(text[m.end()])) for m in re.finditer(re.escape(name),text,re.I))
+
+def names_product(value):return {'named':named(value['text'],value['product'],value.get('family'))}
+
+def named(text,target,family=None):
+ """The text names the target: its literal name, or for a family the literal KEV product or every member in one of its own forms."""
+ if boundary_literal(text,target):return True
+ if not family:return False
+ return boundary_literal(text,family['literal']) or all(any(boundary_literal(text,f) for f in dict.fromkeys([m,*acronym(m)])) for m in family['members'])
+
+def joint_name(value):
+ return any(r.get('cve')==value.get('cve') and r.get('authority')=='cisa_kev' and isinstance(r.get('original_product'),str) and len(family_members(r['original_product']))>1 for r in value.get('records',[]))
+
+def family(value,candidates,proofs):
+ """One vendor, several product names (KEV 'iOS and iPadOS', 'Portal and DXP'; KEV 'CatDV' against CPE 'catdv_server'). Provisional: the vendor bulletin of this CVE has to name every product before admission. None: not a family, the old refusal stands."""
+ kev=[r for r in value.get('records',[]) if r.get('cve')==value.get('cve') and r.get('authority')=='cisa_kev' and r.get('verified') is True and r.get('active') is True and isinstance(r.get('original_product'),str) and isinstance(r.get('vendor'),str)]
+ if len({(norm(r['vendor']),norm(r['original_product'])) for r in kev})!=1:return None
+ r=kev[0];vendor=r['vendor'];original=' '.join(r['original_product'].split())
+ if re.search(P['family']['placeholder_pattern'],original,re.I):return None
+ same={norm(vendor)}
+ for names in value.get('vendor_names',[]):
+  if norm(vendor) in [norm(n) for n in names]:same|={norm(n) for n in names}
+ if any(norm(c['vendor']) not in same for c in candidates.values()):return None
+ members=family_members(original)
+ if not 1<=len(members)<=P['family']['members_max']:return None
+ # one name of the KEV record is that product; a joint name over the limit is contracted, never cut
+ product=display_product(original) if len(members)==1 else original
+ if len(product)>P['family']['name_max'] and len(members)>1:product=family_name(members)
+ if len(product)>P['family']['name_max']:return 'PRODUCT_NAME_TOO_LONG'
+ k=key(vendor,product);own=[p for p in proofs if p['record_id']==r['record_id'] and p['authority']=='cisa_kev']
+ proof=dict(own[0],candidate_sha256=k)
+ out=result('IDENTITY_CONFIRMED',[{'identity_sha256':k,'vendor':vendor,'product':product}],[proof],[{'value':original,'vendor':vendor,'candidate_sha256':k,'proof':proof,'approval':'automatic_authoritative'}])
+ out['selection']={'policy':P['revision'],'selected_identity_sha256':k,'excluded_identity_sha256':[],'reason':P['family']['reason'],'vendor_confirmation_required':True,'excluded_candidates':[],'excluded_proofs':[],'family':{'literal':original,'members':members},'observed_candidates':sorted(candidates.values(),key=lambda x:x['identity_sha256']),'observed_proofs':sorted(proofs,key=lambda x:(x['record_id'],x['locator'],x['candidate_sha256']))}
+ return out
+
 def resolve(value):
  cve=value.get('cve');candidates={};proofs=[];aliases=[];per_authority={};error=None
  if not isinstance(cve,str) or not re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,}',cve):return result('IDENTITY_UNCERTAIN',[],[],[])
@@ -96,17 +152,29 @@ def resolve(value):
    if r['authority']=='cisa_kev' and display_product(row['product'])!=row['product']:
     aliases.append({'value':display_product(row['product']),'vendor':row['vendor'],'candidate_sha256':k,'proof':proof,'approval':'automatic_authoritative'})
   if keys:per_authority.setdefault(r['authority'],set()).update(keys)
+ # 'Multiple Products' is a placeholder of the catalog, not a product an article could name
+ if error is None and any(r.get('cve')==cve and r.get('authority')=='cisa_kev' and r.get('active') is True and isinstance(r.get('original_product'),str) and re.search(P['family']['placeholder_pattern'],r['original_product'].strip(),re.I) for r in value.get('records',[])):error='MULTIPLE_PRODUCTS'
  sets=list(per_authority.values())
  selection=None
  if len(sets)>1 and any(x!=sets[0] for x in sets[1:]):
   common=set.intersection(*sets)
-  if len(common)==1 and error is None:
+  # a joint KEV name ("iOS and iPadOS") is never narrowed to the one product the CPE happens to spell alike
+  joint=family(value,candidates,proofs) if error is None and joint_name(value) else None
+  if isinstance(joint,dict):return joint
+  if len(common)==1 and error is None and joint is None:
    chosen=next(iter(common));excluded=sorted(k for k in candidates if k!=chosen)
    selection={'policy':P['revision'],'selected_identity_sha256':chosen,'excluded_identity_sha256':excluded,'reason':'CVE_TARGET_SCOPE','vendor_confirmation_required':True,'excluded_candidates':sorted([candidates[k] for k in excluded],key=lambda x:x['identity_sha256']),'excluded_proofs':sorted([p for p in proofs if p['candidate_sha256']!=chosen],key=lambda x:(x['record_id'],x['locator'],x['candidate_sha256']))}
    candidates={chosen:candidates[chosen]};proofs=[p for p in proofs if p['candidate_sha256']==chosen];aliases=[a for a in aliases if a['candidate_sha256']==chosen]
-  else:error=error or ('MULTIPLE_PRODUCTS' if len(common)>1 else 'PRODUCT_IDENTITY_CONFLICT')
+  elif error is None:
+   joint=joint or family(value,candidates,proofs)
+   if isinstance(joint,dict):return joint
+   error=joint or ('MULTIPLE_PRODUCTS' if len(common)>1 else 'PRODUCT_IDENTITY_CONFLICT')
  if error:return result(error,list(candidates.values()),proofs,aliases)
  if len(candidates)==0:return result('IDENTITY_UNCERTAIN',[],proofs,aliases)
+ if len(candidates)>1:
+  joint=family(value,candidates,proofs)
+  if isinstance(joint,dict):return joint
+  if joint:return result(joint,list(candidates.values()),proofs,aliases)
  if len(candidates)>1:return result('MULTIPLE_PRODUCTS',list(candidates.values()),proofs,aliases)
  out=result('IDENTITY_CONFIRMED',list(candidates.values()),proofs,aliases)
  if selection:out['selection']=selection

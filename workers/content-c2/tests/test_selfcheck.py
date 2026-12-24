@@ -32,8 +32,19 @@ class Run(unittest.TestCase):
         ok, code, lines = selfcheck.run('2.5', S25, registry_24_in_25)
         self.assertFalse(ok)
         self.assertEqual(code, 'SOURCE_POLICY')
-        self.assertIn('c2-source-domains/4', lines[-1])
+        self.assertIn('c2-source-domains/5', lines[-1])
         self.assertIn('c2-source-domains/2', lines[-1])
+
+    def test_registry_revision_the_worker_does_not_know_is_caught(self):
+        """The 2.5 schema allows /4 and /5 (jobs frozen before 24.12): a worker that reads only one of them must not claim."""
+        c = Contract(group=True)
+        c.older_source_policies = ()
+        ok, code, lines = selfcheck.run('2.5', S25, lambda: c)
+        self.assertEqual((ok, code), (False, 'SOURCE_POLICY'))
+        self.assertIn('c2-source-domains/4,c2-source-domains/5', lines[-1])
+        c = Contract(group=True)
+        c.registry = dict(c.registry, policy='c2-source-domains/4')      # the worker before this release
+        self.assertEqual(selfcheck.run('2.5', S25, lambda: c)[:2], (False, 'SOURCE_POLICY'))
 
     def test_story_release_mismatch_is_caught(self):
         c = Contract(group=True)

@@ -40,7 +40,7 @@ def automatic(snap):
 class Pin(unittest.TestCase):
     def test_contract_release_9(self):
         pin = json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())
-        self.assertEqual(pin['contract_commit'][:8], '0f575e15')
+        self.assertEqual(pin['contract_commit'][:8], 'f93f9584')
         self.assertEqual(VALIDATION_RELEASE, 'c2-story-validation-20261219.9')
         rules = json.loads((CONTRACT / 'v2.4' / 'validation-rules.json').read_text(encoding='utf-8'))
         self.assertEqual(rules['release'], VALIDATION_RELEASE)

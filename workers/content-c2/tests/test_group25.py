@@ -1,4 +1,4 @@
-"""Protocol 2.5 (contract release c2-bulletin-identity-20261220.1): one bulletin, several CVEs, one article.
+"""Protocol 2.5 (contract release c2-bulletin-identity-20261224.1): one bulletin, several CVEs, one article.
 
 Synthetic inputs only (tests/group_fixtures.py, built from the public contract example). Covers the owner's list:
 a 7-CVE group (Mitel-sized) keeps every CVE and none extra, different fixed versions stay paired with their
@@ -47,17 +47,17 @@ def prose(doc):
     return json.dumps({k: v for k, v in doc.items() if k != 'covered_cves'}, ensure_ascii=False)
 
 
-def generate(job):
-    pipe = StoryPipeline(TS.ReplayOllama(), TS.Journal(), C25, 'x/test', 'fake')
+def generate(job, calls=None):
+    pipe = StoryPipeline(TS.ReplayOllama(calls), TS.Journal(), C25, 'x/test', 'fake')
     return pipe.run(copy.deepcopy(job), time.monotonic() + 600, lambda p: None, threading.Event())
 
 
 class Release(unittest.TestCase):
     def test_pin_and_wire(self):
-        self.assertEqual(PIN['contract_commit'][:8], '0f575e15')
+        self.assertEqual(PIN['contract_commit'][:8], 'f93f9584')
         self.assertEqual(WIRE['2.5'], {'protocol': '2.5', 'facts_policy': 'c2-facts/14', 'document_revision': '6'})
         self.assertEqual(STORY_PROTOCOLS, ('2.4', '2.5'))
-        self.assertEqual(GROUP_RELEASE_ID, 'c2-bulletin-identity-20261220.1')
+        self.assertEqual(GROUP_RELEASE_ID, 'c2-bulletin-identity-20261224.1')
         self.assertEqual(C25.document_schema, 'cyberdat-content-document/6')
         self.assertEqual(S25.revision, '2.5')            # pinned: every v2.5 file hash verified
 
@@ -118,7 +118,7 @@ class SevenCveGroup(unittest.TestCase):
 
 
 class SourceRegistry(unittest.TestCase):
-    """20.12 #236 (Mitel): 2.5 checks source origins against c2-source-domains/4 (identity/source-domains.json), which
+    """20.12 #236 (Mitel): 2.5 checks source origins against the 2.5 registry (now c2-source-domains/5, identity/source-domains.json), which
     adds the official vendor bulletin registries; the 2.4 registry (c2-source-domains/2) lacks them and refused the
     real job with SOURCE_ORIGIN_INVALID at claim."""
 
@@ -129,14 +129,59 @@ class SourceRegistry(unittest.TestCase):
         vendor['origin']['independence_group'] = next(e for e in C25.registry['entries'] if e['id'] == entry)['independence_group']
         return s
 
-    def test_25_uses_source_domains_4(self):
+    def test_25_uses_its_own_registry(self):
         from c2worker import story_input
-        self.assertEqual(C25.registry['policy'], 'c2-source-domains/4')
+        self.assertEqual(C25.registry['policy'], 'c2-source-domains/5')
         self.assertEqual(TS.C.registry['policy'], 'c2-source-domains/2')
-        for entry in ('mitel', 'barracuda', 'acronis', 'ping'):
+        for entry in ('mitel', 'barracuda', 'acronis', 'ping', 'vercel-nextjs', 'liferay'):
             story_input.reports(self.snapshot_with(entry), C25.registry)          # no SOURCE_ORIGIN_INVALID
             with self.assertRaises(Exception):
                 story_input.reports(self.snapshot_with(entry), TS.C.registry)   # the d4a49a9 defect
+
+
+class ImportCoverage(unittest.TestCase):
+    """Contract f93f958 (24.12): product families, registry /5 beside /4, an empty check list."""
+
+    def job_code(self, job):
+        return code(story_check.validate_job25, G.rehash(job, C25), S25, C25)
+
+    def test_family_job_passes_and_generates(self):
+        for bulletin in (None, 'Qups 8 and Quos 8'):
+            job = G.family_job(C25, bulletin=bulletin)
+            self.assertEqual(self.job_code(job), 'PASS')
+            self.assertEqual(job['input']['evidence_snapshot']['scope']['target']['product'], 'Quos and Qups')
+        job = G.family_job(C25)
+        calls = json.loads(json.dumps(TS.REPLAY['calls']).replace('Xen Orchestra', 'Quos and Qups'))
+        doc, prov, _ = generate(job, calls)
+        self.assertEqual(doc_code(story_check.result25(job, doc, prov, ()), job), 'PASS')
+        self.assertIn('Quos and Qups', doc['hook'])
+
+    def test_family_must_be_proven_by_the_bulletin(self):
+        self.assertEqual(self.job_code(G.family_job(C25, bulletin='Quos 8')), 'SOURCE_ORIGIN_INVALID')
+        for members in (['Quos', 'Qutv'], ['Qups', 'Quos'], ['Quos']):
+            self.assertEqual(self.job_code(G.family_job(C25, members=members)), 'TARGET_MISMATCH', members)
+        for bad in (None, {}, {'literal': 'Quos and Qups'}, {'literal': 'Quos and Qups', 'members': [], 'x': 1}):
+            job = G.family_job(C25)
+            job['input']['evidence_snapshot']['bulletin_group']['product_family'] = bad
+            self.assertNotEqual(self.job_code(job), 'PASS', bad)
+
+    def test_both_registry_revisions_are_read(self):
+        for policy, want in (('c2-source-domains/4', True), ('c2-source-domains/5', True), ('c2-source-domains/3', False)):
+            job = G.group_job(2, C25)
+            hit = 0
+            for src in job['input']['evidence_snapshot']['sources']:
+                if src.get('vendor_bulletin'):
+                    src['vendor_bulletin']['domain_policy_revision'] = policy
+                    hit += 1
+            self.assertGreater(hit, 0)
+            self.assertEqual(self.job_code(job) == 'PASS', want, policy)
+
+    def test_empty_check_list_is_allowed(self):
+        """The vendor often gives no way to check; the article then says nothing instead of inventing one."""
+        job = G.group_job(2, C25)
+        job['input']['evidence_snapshot']['article_support']['how_to_check_support'] = []
+        self.assertEqual(self.job_code(job), 'PASS')
+        generate(job)
 
 
 class Membership(unittest.TestCase):

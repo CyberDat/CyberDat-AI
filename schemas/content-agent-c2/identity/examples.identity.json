@@ -1,5 +1,5 @@
 {
-  "policy": "c2-product-identity/2",
+  "policy": "c2-product-identity/3",
   "cases": [
     {
       "id": "kev-target-independent-of-primary-feed",
@@ -23,7 +23,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -110,7 +110,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -216,7 +216,7 @@
         "primary_source": "kev"
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -280,7 +280,7 @@
         "primary_source": "nvd"
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -344,7 +344,7 @@
         "primary_source": "news"
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -408,7 +408,7 @@
         "primary_source": "untrusted"
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -471,7 +471,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -534,7 +534,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -597,7 +597,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -628,7 +628,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -659,7 +659,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -690,7 +690,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -721,7 +721,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -752,7 +752,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -783,7 +783,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -814,7 +814,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -845,7 +845,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -876,7 +876,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -907,7 +907,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -938,7 +938,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -969,7 +969,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -1000,7 +1000,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -1031,7 +1031,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -1062,7 +1062,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -1093,7 +1093,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -1124,7 +1124,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1187,7 +1187,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1250,7 +1250,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1313,7 +1313,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1376,7 +1376,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1440,7 +1440,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "MULTIPLE_PRODUCTS",
         "target": null,
@@ -1548,7 +1548,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "PRODUCT_IDENTITY_CONFLICT",
         "target": null,
@@ -1679,7 +1679,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "SOURCE_REJECTED",
         "target": null,
@@ -1748,7 +1748,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1822,7 +1822,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1918,7 +1918,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -1960,7 +1960,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2002,7 +2002,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2044,7 +2044,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2086,7 +2086,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2132,7 +2132,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2232,7 +2232,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2332,7 +2332,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2375,7 +2375,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2418,7 +2418,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2461,7 +2461,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2504,7 +2504,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2532,7 +2532,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -2562,7 +2562,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2592,7 +2592,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2620,7 +2620,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2652,7 +2652,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2688,7 +2688,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2719,7 +2719,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2782,7 +2782,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2845,7 +2845,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2908,7 +2908,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2971,7 +2971,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3034,7 +3034,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3110,7 +3110,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3173,7 +3173,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3236,7 +3236,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3299,7 +3299,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3371,7 +3371,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3443,7 +3443,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -6721,7 +6721,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -6758,7 +6758,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -8970,7 +8970,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -9052,7 +9052,7 @@
           }
         ],
         "selection": {
-          "policy": "c2-product-identity/2",
+          "policy": "c2-product-identity/3",
           "selected_identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
           "excluded_identity_sha256": [
             "a356c98b315375469afd76555f3152da10499655d2600ba6aa97e6872fd76517"
@@ -9428,7 +9428,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "card",
         "code": "PRODUCT_IDENTITY_CONFLICT",
         "target": null,
@@ -9534,7 +9534,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -9610,7 +9610,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -9686,7 +9686,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -9749,7 +9749,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -10280,7 +10280,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -10417,7 +10417,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -10549,7 +10549,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/2",
+        "policy": "c2-product-identity/3",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -10632,6 +10632,2280 @@
             "approval": "automatic_authoritative"
           }
         ]
+      }
+    },
+    {
+      "id": "family/joint-kev-name",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "QuillCorp",
+            "products": [
+              "quillOS",
+              "quillPadOS"
+            ],
+            "original_product": "quillOS and quillPadOS",
+            "product_locators": [
+              "/payload/cisa_original/product",
+              "/payload/cisa_original/product"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "4b7301be6b81e34690ede6bca7931f2a417e579a20f87ddbd0c208a60a983206",
+          "vendor": "QuillCorp",
+          "product": "quillOS and quillPadOS"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "4b7301be6b81e34690ede6bca7931f2a417e579a20f87ddbd0c208a60a983206",
+            "vendor": "QuillCorp",
+            "product": "quillOS and quillPadOS"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "4b7301be6b81e34690ede6bca7931f2a417e579a20f87ddbd0c208a60a983206"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "quillOS and quillPadOS",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "4b7301be6b81e34690ede6bca7931f2a417e579a20f87ddbd0c208a60a983206",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "4b7301be6b81e34690ede6bca7931f2a417e579a20f87ddbd0c208a60a983206"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ],
+        "selection": {
+          "policy": "c2-product-identity/3",
+          "selected_identity_sha256": "4b7301be6b81e34690ede6bca7931f2a417e579a20f87ddbd0c208a60a983206",
+          "excluded_identity_sha256": [],
+          "reason": "SAME_VENDOR_FAMILY",
+          "vendor_confirmation_required": true,
+          "excluded_candidates": [],
+          "excluded_proofs": [],
+          "family": {
+            "literal": "quillOS and quillPadOS",
+            "members": [
+              "quillOS",
+              "quillPadOS"
+            ]
+          },
+          "observed_candidates": [
+            {
+              "identity_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
+              "vendor": "QuillCorp",
+              "product": "quillOS"
+            },
+            {
+              "identity_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b",
+              "vendor": "QuillCorp",
+              "product": "quillPadOS"
+            }
+          ],
+          "observed_proofs": [
+            {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c"
+            },
+            {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "family/joint-kev-name-with-own-cpe",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "QuillCorp",
+            "products": [
+              "quillOS",
+              "quillPadOS"
+            ],
+            "original_product": "quillOS and quillPadOS",
+            "product_locators": [
+              "/payload/cisa_original/product",
+              "/payload/cisa_original/product"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "negate": false,
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:quillcorp:quill_os:*:*:*:*:*:*:*:*"
+                      },
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:quillcorp:quillpados:*:*:*:*:*:*:*:*"
+                      },
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:quillcorp:quill_tv:*:*:*:*:*:*:*:*"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "4b7301be6b81e34690ede6bca7931f2a417e579a20f87ddbd0c208a60a983206",
+          "vendor": "QuillCorp",
+          "product": "quillOS and quillPadOS"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "4b7301be6b81e34690ede6bca7931f2a417e579a20f87ddbd0c208a60a983206",
+            "vendor": "QuillCorp",
+            "product": "quillOS and quillPadOS"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "4b7301be6b81e34690ede6bca7931f2a417e579a20f87ddbd0c208a60a983206"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "quillOS and quillPadOS",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "4b7301be6b81e34690ede6bca7931f2a417e579a20f87ddbd0c208a60a983206",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "4b7301be6b81e34690ede6bca7931f2a417e579a20f87ddbd0c208a60a983206"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ],
+        "selection": {
+          "policy": "c2-product-identity/3",
+          "selected_identity_sha256": "4b7301be6b81e34690ede6bca7931f2a417e579a20f87ddbd0c208a60a983206",
+          "excluded_identity_sha256": [],
+          "reason": "SAME_VENDOR_FAMILY",
+          "vendor_confirmation_required": true,
+          "excluded_candidates": [],
+          "excluded_proofs": [],
+          "family": {
+            "literal": "quillOS and quillPadOS",
+            "members": [
+              "quillOS",
+              "quillPadOS"
+            ]
+          },
+          "observed_candidates": [
+            {
+              "identity_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
+              "vendor": "QuillCorp",
+              "product": "quillOS"
+            },
+            {
+              "identity_sha256": "a8bf05696c66c1d5d6fd6ad285772ef6bdc18f7be86726fd76fd6854f827d2c9",
+              "vendor": "quillcorp",
+              "product": "quill_tv"
+            },
+            {
+              "identity_sha256": "c955ee253751224659ad48c24cea248042731ff5e3205ffb5c0eff5095716afe",
+              "vendor": "quillcorp",
+              "product": "quill_os"
+            },
+            {
+              "identity_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b",
+              "vendor": "QuillCorp",
+              "product": "quillPadOS"
+            }
+          ],
+          "observed_proofs": [
+            {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c"
+            },
+            {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b"
+            },
+            {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "c955ee253751224659ad48c24cea248042731ff5e3205ffb5c0eff5095716afe",
+              "criteria": "cpe:2.3:a:quillcorp:quill_os:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            },
+            {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/1/criteria",
+              "candidate_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b",
+              "criteria": "cpe:2.3:a:quillcorp:quillpados:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            },
+            {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/2/criteria",
+              "candidate_sha256": "a8bf05696c66c1d5d6fd6ad285772ef6bdc18f7be86726fd76fd6854f827d2c9",
+              "criteria": "cpe:2.3:a:quillcorp:quill_tv:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "family/foreign-vendor-in-cpe-is-refused",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "QuillCorp",
+            "products": [
+              "quillOS",
+              "quillPadOS"
+            ],
+            "original_product": "quillOS and quillPadOS",
+            "product_locators": [
+              "/payload/cisa_original/product",
+              "/payload/cisa_original/product"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "negate": false,
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:quillcorp:quill_os:*:*:*:*:*:*:*:*"
+                      },
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:othercorp:othertool:*:*:*:*:*:*:*:*"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "card",
+        "code": "PRODUCT_IDENTITY_CONFLICT",
+        "target": null,
+        "candidates": [
+          {
+            "identity_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
+            "vendor": "QuillCorp",
+            "product": "quillOS"
+          },
+          {
+            "identity_sha256": "9c0f7e2f392b0f4a6855be3b22f8d227107538f4b0c9fc762ec707f78e96cabe",
+            "vendor": "othercorp",
+            "product": "othertool"
+          },
+          {
+            "identity_sha256": "c955ee253751224659ad48c24cea248042731ff5e3205ffb5c0eff5095716afe",
+            "vendor": "quillcorp",
+            "product": "quill_os"
+          },
+          {
+            "identity_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b",
+            "vendor": "QuillCorp",
+            "product": "quillPadOS"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c"
+          },
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b"
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "authority": "nvd_cpe",
+            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+            "candidate_sha256": "c955ee253751224659ad48c24cea248042731ff5e3205ffb5c0eff5095716afe",
+            "criteria": "cpe:2.3:a:quillcorp:quill_os:*:*:*:*:*:*:*:*",
+            "conditions": [
+              {
+                "path": "/configurations/0",
+                "operator": "OR"
+              },
+              {
+                "path": "/configurations/0/nodes/0",
+                "operator": "OR"
+              }
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "authority": "nvd_cpe",
+            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/1/criteria",
+            "candidate_sha256": "9c0f7e2f392b0f4a6855be3b22f8d227107538f4b0c9fc762ec707f78e96cabe",
+            "criteria": "cpe:2.3:a:othercorp:othertool:*:*:*:*:*:*:*:*",
+            "conditions": [
+              {
+                "path": "/configurations/0",
+                "operator": "OR"
+              },
+              {
+                "path": "/configurations/0/nodes/0",
+                "operator": "OR"
+              }
+            ]
+          }
+        ],
+        "aliases": [
+          {
+            "value": "quillOS",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "othertool",
+            "vendor": "othercorp",
+            "candidate_sha256": "9c0f7e2f392b0f4a6855be3b22f8d227107538f4b0c9fc762ec707f78e96cabe",
+            "proof": {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/1/criteria",
+              "candidate_sha256": "9c0f7e2f392b0f4a6855be3b22f8d227107538f4b0c9fc762ec707f78e96cabe",
+              "criteria": "cpe:2.3:a:othercorp:othertool:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "quill_os",
+            "vendor": "quillcorp",
+            "candidate_sha256": "c955ee253751224659ad48c24cea248042731ff5e3205ffb5c0eff5095716afe",
+            "proof": {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "c955ee253751224659ad48c24cea248042731ff5e3205ffb5c0eff5095716afe",
+              "criteria": "cpe:2.3:a:quillcorp:quill_os:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "quillPadOS",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
+    },
+    {
+      "id": "family/one-kev-name-other-cpe-spelling",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "QuillCorp",
+            "products": [
+              "Service Console"
+            ],
+            "original_product": "Service Console",
+            "product_locators": [
+              "/payload/cisa_original/product"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "negate": false,
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:quillcorp:quillcorp_service_console:*:*:*:*:*:*:*:*"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "9fd70911f9a0e315074fd72510f4d9fe3f0e887799089fa2bf18b7fb77e55880",
+          "vendor": "QuillCorp",
+          "product": "Service Console"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "9fd70911f9a0e315074fd72510f4d9fe3f0e887799089fa2bf18b7fb77e55880",
+            "vendor": "QuillCorp",
+            "product": "Service Console"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "9fd70911f9a0e315074fd72510f4d9fe3f0e887799089fa2bf18b7fb77e55880"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "Service Console",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "9fd70911f9a0e315074fd72510f4d9fe3f0e887799089fa2bf18b7fb77e55880",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "9fd70911f9a0e315074fd72510f4d9fe3f0e887799089fa2bf18b7fb77e55880"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ],
+        "selection": {
+          "policy": "c2-product-identity/3",
+          "selected_identity_sha256": "9fd70911f9a0e315074fd72510f4d9fe3f0e887799089fa2bf18b7fb77e55880",
+          "excluded_identity_sha256": [],
+          "reason": "SAME_VENDOR_FAMILY",
+          "vendor_confirmation_required": true,
+          "excluded_candidates": [],
+          "excluded_proofs": [],
+          "family": {
+            "literal": "Service Console",
+            "members": [
+              "Service Console"
+            ]
+          },
+          "observed_candidates": [
+            {
+              "identity_sha256": "661fa06d8eba308c842c7940609926044ffd3e3433104ebda290e409b7db59b7",
+              "vendor": "quillcorp",
+              "product": "quillcorp_service_console"
+            },
+            {
+              "identity_sha256": "9fd70911f9a0e315074fd72510f4d9fe3f0e887799089fa2bf18b7fb77e55880",
+              "vendor": "QuillCorp",
+              "product": "Service Console"
+            }
+          ],
+          "observed_proofs": [
+            {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "9fd70911f9a0e315074fd72510f4d9fe3f0e887799089fa2bf18b7fb77e55880"
+            },
+            {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "661fa06d8eba308c842c7940609926044ffd3e3433104ebda290e409b7db59b7",
+              "criteria": "cpe:2.3:a:quillcorp:quillcorp_service_console:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "family/vendor-spelling-needs-review",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Quill Project",
+            "products": [
+              "QuillCD"
+            ],
+            "original_product": "QuillCD",
+            "product_locators": [
+              "/payload/cisa_original/product"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "negate": false,
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:quillproj:quill_cd:*:*:*:*:*:*:*:*"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "card",
+        "code": "PRODUCT_IDENTITY_CONFLICT",
+        "target": null,
+        "candidates": [
+          {
+            "identity_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
+            "vendor": "quillproj",
+            "product": "quill_cd"
+          },
+          {
+            "identity_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f",
+            "vendor": "Quill Project",
+            "product": "QuillCD"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f"
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "authority": "nvd_cpe",
+            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+            "candidate_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
+            "criteria": "cpe:2.3:a:quillproj:quill_cd:*:*:*:*:*:*:*:*",
+            "conditions": [
+              {
+                "path": "/configurations/0",
+                "operator": "OR"
+              },
+              {
+                "path": "/configurations/0/nodes/0",
+                "operator": "OR"
+              }
+            ]
+          }
+        ],
+        "aliases": [
+          {
+            "value": "quill_cd",
+            "vendor": "quillproj",
+            "candidate_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
+            "proof": {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
+              "criteria": "cpe:2.3:a:quillproj:quill_cd:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "QuillCD",
+            "vendor": "Quill Project",
+            "candidate_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
+    },
+    {
+      "id": "family/reviewed-vendor-spelling",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "Quill Project",
+            "products": [
+              "QuillCD"
+            ],
+            "original_product": "QuillCD",
+            "product_locators": [
+              "/payload/cisa_original/product"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "negate": false,
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:quillproj:quill_cd:*:*:*:*:*:*:*:*"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "vendor_names": [
+          [
+            "Quill Project",
+            "quillproj"
+          ]
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f",
+          "vendor": "Quill Project",
+          "product": "QuillCD"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f",
+            "vendor": "Quill Project",
+            "product": "QuillCD"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "QuillCD",
+            "vendor": "Quill Project",
+            "candidate_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ],
+        "selection": {
+          "policy": "c2-product-identity/3",
+          "selected_identity_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f",
+          "excluded_identity_sha256": [],
+          "reason": "SAME_VENDOR_FAMILY",
+          "vendor_confirmation_required": true,
+          "excluded_candidates": [],
+          "excluded_proofs": [],
+          "family": {
+            "literal": "QuillCD",
+            "members": [
+              "QuillCD"
+            ]
+          },
+          "observed_candidates": [
+            {
+              "identity_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
+              "vendor": "quillproj",
+              "product": "quill_cd"
+            },
+            {
+              "identity_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f",
+              "vendor": "Quill Project",
+              "product": "QuillCD"
+            }
+          ],
+          "observed_proofs": [
+            {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f"
+            },
+            {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
+              "criteria": "cpe:2.3:a:quillproj:quill_cd:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "family/reviewed-spelling-of-another-vendor-does-not-help",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "QuillCorp",
+            "products": [
+              "QuillCD"
+            ],
+            "original_product": "QuillCD",
+            "product_locators": [
+              "/payload/cisa_original/product"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "negate": false,
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:quillproj:quill_cd:*:*:*:*:*:*:*:*"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "vendor_names": [
+          [
+            "Quill Project",
+            "quillproj"
+          ]
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "card",
+        "code": "PRODUCT_IDENTITY_CONFLICT",
+        "target": null,
+        "candidates": [
+          {
+            "identity_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
+            "vendor": "quillproj",
+            "product": "quill_cd"
+          },
+          {
+            "identity_sha256": "ee123fa46bd12ef551389c54aeb209ea839d57041e34b9e34ccc891d1076a7a3",
+            "vendor": "QuillCorp",
+            "product": "QuillCD"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "ee123fa46bd12ef551389c54aeb209ea839d57041e34b9e34ccc891d1076a7a3"
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "authority": "nvd_cpe",
+            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+            "candidate_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
+            "criteria": "cpe:2.3:a:quillproj:quill_cd:*:*:*:*:*:*:*:*",
+            "conditions": [
+              {
+                "path": "/configurations/0",
+                "operator": "OR"
+              },
+              {
+                "path": "/configurations/0/nodes/0",
+                "operator": "OR"
+              }
+            ]
+          }
+        ],
+        "aliases": [
+          {
+            "value": "quill_cd",
+            "vendor": "quillproj",
+            "candidate_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
+            "proof": {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
+              "criteria": "cpe:2.3:a:quillproj:quill_cd:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "QuillCD",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "ee123fa46bd12ef551389c54aeb209ea839d57041e34b9e34ccc891d1076a7a3",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "ee123fa46bd12ef551389c54aeb209ea839d57041e34b9e34ccc891d1076a7a3"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
+    },
+    {
+      "id": "family/placeholder-is-no-product",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "QuillCorp",
+            "products": [
+              "Multiple Products"
+            ],
+            "original_product": "Multiple Products",
+            "product_locators": [
+              "/payload/cisa_original/product"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "negate": false,
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:quillcorp:quill_os:*:*:*:*:*:*:*:*"
+                      },
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:quillcorp:quill_tv:*:*:*:*:*:*:*:*"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "card",
+        "code": "MULTIPLE_PRODUCTS",
+        "target": null,
+        "candidates": [
+          {
+            "identity_sha256": "a8bf05696c66c1d5d6fd6ad285772ef6bdc18f7be86726fd76fd6854f827d2c9",
+            "vendor": "quillcorp",
+            "product": "quill_tv"
+          },
+          {
+            "identity_sha256": "b0f7bc17abf12fcffa0833d9560fdc55dd2e7278214447d32b37ba9d547ae51e",
+            "vendor": "QuillCorp",
+            "product": "Multiple Products"
+          },
+          {
+            "identity_sha256": "c955ee253751224659ad48c24cea248042731ff5e3205ffb5c0eff5095716afe",
+            "vendor": "quillcorp",
+            "product": "quill_os"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "b0f7bc17abf12fcffa0833d9560fdc55dd2e7278214447d32b37ba9d547ae51e"
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "authority": "nvd_cpe",
+            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+            "candidate_sha256": "c955ee253751224659ad48c24cea248042731ff5e3205ffb5c0eff5095716afe",
+            "criteria": "cpe:2.3:a:quillcorp:quill_os:*:*:*:*:*:*:*:*",
+            "conditions": [
+              {
+                "path": "/configurations/0",
+                "operator": "OR"
+              },
+              {
+                "path": "/configurations/0/nodes/0",
+                "operator": "OR"
+              }
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "authority": "nvd_cpe",
+            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/1/criteria",
+            "candidate_sha256": "a8bf05696c66c1d5d6fd6ad285772ef6bdc18f7be86726fd76fd6854f827d2c9",
+            "criteria": "cpe:2.3:a:quillcorp:quill_tv:*:*:*:*:*:*:*:*",
+            "conditions": [
+              {
+                "path": "/configurations/0",
+                "operator": "OR"
+              },
+              {
+                "path": "/configurations/0/nodes/0",
+                "operator": "OR"
+              }
+            ]
+          }
+        ],
+        "aliases": [
+          {
+            "value": "quill_tv",
+            "vendor": "quillcorp",
+            "candidate_sha256": "a8bf05696c66c1d5d6fd6ad285772ef6bdc18f7be86726fd76fd6854f827d2c9",
+            "proof": {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/1/criteria",
+              "candidate_sha256": "a8bf05696c66c1d5d6fd6ad285772ef6bdc18f7be86726fd76fd6854f827d2c9",
+              "criteria": "cpe:2.3:a:quillcorp:quill_tv:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "Multiple Products",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "b0f7bc17abf12fcffa0833d9560fdc55dd2e7278214447d32b37ba9d547ae51e",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "b0f7bc17abf12fcffa0833d9560fdc55dd2e7278214447d32b37ba9d547ae51e"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "quill_os",
+            "vendor": "quillcorp",
+            "candidate_sha256": "c955ee253751224659ad48c24cea248042731ff5e3205ffb5c0eff5095716afe",
+            "proof": {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "c955ee253751224659ad48c24cea248042731ff5e3205ffb5c0eff5095716afe",
+              "criteria": "cpe:2.3:a:quillcorp:quill_os:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
+    },
+    {
+      "id": "family/three-members",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "QuillCorp",
+            "products": [
+              "quillOS",
+              "quillPadOS",
+              "quillmacOS"
+            ],
+            "original_product": "quillOS, quillPadOS, and quillmacOS",
+            "product_locators": [
+              "/payload/cisa_original/product",
+              "/payload/cisa_original/product",
+              "/payload/cisa_original/product"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "dafb17008af4c2d9cf09aff4f0ca3e920e3ac918e8995f0f926786218ff079a7",
+          "vendor": "QuillCorp",
+          "product": "quillOS, quillPadOS, and quillmacOS"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "dafb17008af4c2d9cf09aff4f0ca3e920e3ac918e8995f0f926786218ff079a7",
+            "vendor": "QuillCorp",
+            "product": "quillOS, quillPadOS, and quillmacOS"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "dafb17008af4c2d9cf09aff4f0ca3e920e3ac918e8995f0f926786218ff079a7"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "quillOS, quillPadOS, and quillmacOS",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "dafb17008af4c2d9cf09aff4f0ca3e920e3ac918e8995f0f926786218ff079a7",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "dafb17008af4c2d9cf09aff4f0ca3e920e3ac918e8995f0f926786218ff079a7"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ],
+        "selection": {
+          "policy": "c2-product-identity/3",
+          "selected_identity_sha256": "dafb17008af4c2d9cf09aff4f0ca3e920e3ac918e8995f0f926786218ff079a7",
+          "excluded_identity_sha256": [],
+          "reason": "SAME_VENDOR_FAMILY",
+          "vendor_confirmation_required": true,
+          "excluded_candidates": [],
+          "excluded_proofs": [],
+          "family": {
+            "literal": "quillOS, quillPadOS, and quillmacOS",
+            "members": [
+              "quillOS",
+              "quillPadOS",
+              "quillmacOS"
+            ]
+          },
+          "observed_candidates": [
+            {
+              "identity_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
+              "vendor": "QuillCorp",
+              "product": "quillOS"
+            },
+            {
+              "identity_sha256": "995bcfddf90a82fbd3915f1500600943092dc4837e7f8b4aa73a33130b0269c4",
+              "vendor": "QuillCorp",
+              "product": "quillmacOS"
+            },
+            {
+              "identity_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b",
+              "vendor": "QuillCorp",
+              "product": "quillPadOS"
+            }
+          ],
+          "observed_proofs": [
+            {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c"
+            },
+            {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "995bcfddf90a82fbd3915f1500600943092dc4837e7f8b4aa73a33130b0269c4"
+            },
+            {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "family/single-product-with-and",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "QuillCorp",
+            "products": [
+              "Backup",
+              "Replication"
+            ],
+            "original_product": "Backup and Replication",
+            "product_locators": [
+              "/payload/cisa_original/product",
+              "/payload/cisa_original/product"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "2946d8966cb42ada0918eec4544b856d97d87a2918e7e7cf95a1c6eb2a410f25",
+          "vendor": "QuillCorp",
+          "product": "Backup and Replication"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "2946d8966cb42ada0918eec4544b856d97d87a2918e7e7cf95a1c6eb2a410f25",
+            "vendor": "QuillCorp",
+            "product": "Backup and Replication"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "2946d8966cb42ada0918eec4544b856d97d87a2918e7e7cf95a1c6eb2a410f25"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "Backup and Replication",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "2946d8966cb42ada0918eec4544b856d97d87a2918e7e7cf95a1c6eb2a410f25",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "2946d8966cb42ada0918eec4544b856d97d87a2918e7e7cf95a1c6eb2a410f25"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ],
+        "selection": {
+          "policy": "c2-product-identity/3",
+          "selected_identity_sha256": "2946d8966cb42ada0918eec4544b856d97d87a2918e7e7cf95a1c6eb2a410f25",
+          "excluded_identity_sha256": [],
+          "reason": "SAME_VENDOR_FAMILY",
+          "vendor_confirmation_required": true,
+          "excluded_candidates": [],
+          "excluded_proofs": [],
+          "family": {
+            "literal": "Backup and Replication",
+            "members": [
+              "Backup",
+              "Replication"
+            ]
+          },
+          "observed_candidates": [
+            {
+              "identity_sha256": "726d8d568a6e897473f2c16e2098cfc04e53ed4144a2d4198b674c6bdfa9af4e",
+              "vendor": "QuillCorp",
+              "product": "Backup"
+            },
+            {
+              "identity_sha256": "89a61cd442c2c192abd31ba699f7eeb0974d17a965fc1434dba807f75a62ef48",
+              "vendor": "QuillCorp",
+              "product": "Replication"
+            }
+          ],
+          "observed_proofs": [
+            {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "726d8d568a6e897473f2c16e2098cfc04e53ed4144a2d4198b674c6bdfa9af4e"
+            },
+            {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "89a61cd442c2c192abd31ba699f7eeb0974d17a965fc1434dba807f75a62ef48"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "family/long-name-contracted-by-verified-acronyms",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "QuillCorp",
+            "products": [
+              "Quill Firewall Adaptive Shield Appliance (ASA) Software",
+              "Quill Firewall Threat Guard (FTG) Software"
+            ],
+            "original_product": "Quill Firewall Adaptive Shield Appliance (ASA) Software and Quill Firewall Threat Guard (FTG) Software",
+            "product_locators": [
+              "/payload/cisa_original/product",
+              "/payload/cisa_original/product"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "1cc3fb47bcc9e001d95ccdbbfe07c530db9475d4bd3c30a6dcab60f82f35d0f9",
+          "vendor": "QuillCorp",
+          "product": "Quill Firewall ASA and FTG Software"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "1cc3fb47bcc9e001d95ccdbbfe07c530db9475d4bd3c30a6dcab60f82f35d0f9",
+            "vendor": "QuillCorp",
+            "product": "Quill Firewall ASA and FTG Software"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "1cc3fb47bcc9e001d95ccdbbfe07c530db9475d4bd3c30a6dcab60f82f35d0f9"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "Quill Firewall Adaptive Shield Appliance (ASA) Software and Quill Firewall Threat Guard (FTG) Software",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "1cc3fb47bcc9e001d95ccdbbfe07c530db9475d4bd3c30a6dcab60f82f35d0f9",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "1cc3fb47bcc9e001d95ccdbbfe07c530db9475d4bd3c30a6dcab60f82f35d0f9"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ],
+        "selection": {
+          "policy": "c2-product-identity/3",
+          "selected_identity_sha256": "1cc3fb47bcc9e001d95ccdbbfe07c530db9475d4bd3c30a6dcab60f82f35d0f9",
+          "excluded_identity_sha256": [],
+          "reason": "SAME_VENDOR_FAMILY",
+          "vendor_confirmation_required": true,
+          "excluded_candidates": [],
+          "excluded_proofs": [],
+          "family": {
+            "literal": "Quill Firewall Adaptive Shield Appliance (ASA) Software and Quill Firewall Threat Guard (FTG) Software",
+            "members": [
+              "Quill Firewall Adaptive Shield Appliance (ASA) Software",
+              "Quill Firewall Threat Guard (FTG) Software"
+            ]
+          },
+          "observed_candidates": [
+            {
+              "identity_sha256": "95c2185a96f72dbd912399e9a210c944e62b6a74435e810a2e90d6347e19f48e",
+              "vendor": "QuillCorp",
+              "product": "Quill Firewall Threat Guard (FTG) Software"
+            },
+            {
+              "identity_sha256": "aa6f8b3d4ebdfd1c047caf6d3a5ef3a7cf6b88c4adbaa208f3f34c0e97e4f41c",
+              "vendor": "QuillCorp",
+              "product": "Quill Firewall Adaptive Shield Appliance (ASA) Software"
+            }
+          ],
+          "observed_proofs": [
+            {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "95c2185a96f72dbd912399e9a210c944e62b6a74435e810a2e90d6347e19f48e"
+            },
+            {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "aa6f8b3d4ebdfd1c047caf6d3a5ef3a7cf6b88c4adbaa208f3f34c0e97e4f41c"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "family/long-name-unverified-acronym-refused",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "QuillCorp",
+            "products": [
+              "Quill Firewall Adaptive Shield Appliance (XYZ) Software",
+              "Quill Firewall Threat Guard (FTG) Software"
+            ],
+            "original_product": "Quill Firewall Adaptive Shield Appliance (XYZ) Software and Quill Firewall Threat Guard (FTG) Software",
+            "product_locators": [
+              "/payload/cisa_original/product",
+              "/payload/cisa_original/product"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "card",
+        "code": "PRODUCT_NAME_TOO_LONG",
+        "target": null,
+        "candidates": [
+          {
+            "identity_sha256": "5e71384234ea0699b4e4e14594a1b95f114bab8887fc28efb0f48e354546e7b3",
+            "vendor": "QuillCorp",
+            "product": "Quill Firewall Adaptive Shield Appliance (XYZ) Software"
+          },
+          {
+            "identity_sha256": "95c2185a96f72dbd912399e9a210c944e62b6a74435e810a2e90d6347e19f48e",
+            "vendor": "QuillCorp",
+            "product": "Quill Firewall Threat Guard (FTG) Software"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "5e71384234ea0699b4e4e14594a1b95f114bab8887fc28efb0f48e354546e7b3"
+          },
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "95c2185a96f72dbd912399e9a210c944e62b6a74435e810a2e90d6347e19f48e"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "Quill Firewall Adaptive Shield Appliance (XYZ) Software",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "5e71384234ea0699b4e4e14594a1b95f114bab8887fc28efb0f48e354546e7b3",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "5e71384234ea0699b4e4e14594a1b95f114bab8887fc28efb0f48e354546e7b3"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "Quill Firewall Threat Guard (FTG) Software",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "95c2185a96f72dbd912399e9a210c944e62b6a74435e810a2e90d6347e19f48e",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "95c2185a96f72dbd912399e9a210c944e62b6a74435e810a2e90d6347e19f48e"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
+    },
+    {
+      "id": "family/placeholder-alone-is-no-product",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "QuillCorp",
+            "products": [
+              "Multiple Firewalls"
+            ],
+            "original_product": "Multiple Firewalls",
+            "product_locators": [
+              "/payload/cisa_original/product"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "card",
+        "code": "MULTIPLE_PRODUCTS",
+        "target": null,
+        "candidates": [
+          {
+            "identity_sha256": "fc0ee2d391c849d1e77c4c6170db5511ad8ba8440ea99089e5f3111940f880ff",
+            "vendor": "QuillCorp",
+            "product": "Multiple Firewalls"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "fc0ee2d391c849d1e77c4c6170db5511ad8ba8440ea99089e5f3111940f880ff"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "Multiple Firewalls",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "fc0ee2d391c849d1e77c4c6170db5511ad8ba8440ea99089e5f3111940f880ff",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "fc0ee2d391c849d1e77c4c6170db5511ad8ba8440ea99089e5f3111940f880ff"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
+    },
+    {
+      "id": "family/two-kev-products-of-one-cve",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "QuillCorp",
+            "products": [
+              "quillOS",
+              "quillPadOS"
+            ],
+            "original_product": "quillOS and quillPadOS",
+            "product_locators": [
+              "/payload/cisa_original/product",
+              "/payload/cisa_original/product"
+            ]
+          },
+          {
+            "record_id": 3,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "QuillCorp",
+            "products": [
+              "quillmacOS"
+            ],
+            "original_product": "quillmacOS",
+            "product_locators": [
+              "/payload/cisa_original/product"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "card",
+        "code": "MULTIPLE_PRODUCTS",
+        "target": null,
+        "candidates": [
+          {
+            "identity_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
+            "vendor": "QuillCorp",
+            "product": "quillOS"
+          },
+          {
+            "identity_sha256": "995bcfddf90a82fbd3915f1500600943092dc4837e7f8b4aa73a33130b0269c4",
+            "vendor": "QuillCorp",
+            "product": "quillmacOS"
+          },
+          {
+            "identity_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b",
+            "vendor": "QuillCorp",
+            "product": "quillPadOS"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c"
+          },
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b"
+          },
+          {
+            "record_id": 3,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "995bcfddf90a82fbd3915f1500600943092dc4837e7f8b4aa73a33130b0269c4"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "quillOS",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "quillmacOS",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "995bcfddf90a82fbd3915f1500600943092dc4837e7f8b4aa73a33130b0269c4",
+            "proof": {
+              "record_id": 3,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "995bcfddf90a82fbd3915f1500600943092dc4837e7f8b4aa73a33130b0269c4"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "quillPadOS",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
+    },
+    {
+      "id": "family/exact-single-common-product-keeps-the-old-rule",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "QuillCorp",
+            "products": [
+              "quillOS"
+            ],
+            "original_product": "quillOS",
+            "product_locators": [
+              "/payload/cisa_original/product"
+            ]
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "locator": "/payload/nvd_applicability",
+            "authority": "nvd_cpe",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "configurations": [
+              {
+                "nodes": [
+                  {
+                    "operator": "OR",
+                    "negate": false,
+                    "cpeMatch": [
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:quillcorp:quillos:*:*:*:*:*:*:*:*"
+                      },
+                      {
+                        "vulnerable": true,
+                        "criteria": "cpe:2.3:a:othercorp:othertool:*:*:*:*:*:*:*:*"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
+          "vendor": "QuillCorp",
+          "product": "quillOS"
+        },
+        "candidates": [
+          {
+            "identity_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
+            "vendor": "QuillCorp",
+            "product": "quillOS"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c"
+          },
+          {
+            "record_id": 2,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "authority": "nvd_cpe",
+            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+            "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
+            "criteria": "cpe:2.3:a:quillcorp:quillos:*:*:*:*:*:*:*:*",
+            "conditions": [
+              {
+                "path": "/configurations/0",
+                "operator": "OR"
+              },
+              {
+                "path": "/configurations/0/nodes/0",
+                "operator": "OR"
+              }
+            ]
+          }
+        ],
+        "aliases": [
+          {
+            "value": "quillOS",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "quillos",
+            "vendor": "quillcorp",
+            "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
+            "proof": {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
+              "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
+              "criteria": "cpe:2.3:a:quillcorp:quillos:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            },
+            "approval": "automatic_authoritative"
+          }
+        ],
+        "selection": {
+          "policy": "c2-product-identity/3",
+          "selected_identity_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
+          "excluded_identity_sha256": [
+            "9c0f7e2f392b0f4a6855be3b22f8d227107538f4b0c9fc762ec707f78e96cabe"
+          ],
+          "reason": "CVE_TARGET_SCOPE",
+          "vendor_confirmation_required": true,
+          "excluded_candidates": [
+            {
+              "identity_sha256": "9c0f7e2f392b0f4a6855be3b22f8d227107538f4b0c9fc762ec707f78e96cabe",
+              "vendor": "othercorp",
+              "product": "othertool"
+            }
+          ],
+          "excluded_proofs": [
+            {
+              "record_id": 2,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "authority": "nvd_cpe",
+              "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/1/criteria",
+              "candidate_sha256": "9c0f7e2f392b0f4a6855be3b22f8d227107538f4b0c9fc762ec707f78e96cabe",
+              "criteria": "cpe:2.3:a:othercorp:othertool:*:*:*:*:*:*:*:*",
+              "conditions": [
+                {
+                  "path": "/configurations/0",
+                  "operator": "OR"
+                },
+                {
+                  "path": "/configurations/0/nodes/0",
+                  "operator": "OR"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "family/no-original-field-keeps-the-old-refusal",
+      "action": "resolve",
+      "input": {
+        "cve": "CVE-2026-10001",
+        "records": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "locator": "/payload/cisa_original",
+            "authority": "cisa_kev",
+            "verified": true,
+            "active": true,
+            "cve": "CVE-2026-10001",
+            "vendor": "QuillCorp",
+            "products": [
+              "quillOS",
+              "quillPadOS"
+            ],
+            "product_locators": [
+              "/payload/cisa_original/product",
+              "/payload/cisa_original/product"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "policy": "c2-product-identity/3",
+        "decision": "card",
+        "code": "MULTIPLE_PRODUCTS",
+        "target": null,
+        "candidates": [
+          {
+            "identity_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
+            "vendor": "QuillCorp",
+            "product": "quillOS"
+          },
+          {
+            "identity_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b",
+            "vendor": "QuillCorp",
+            "product": "quillPadOS"
+          }
+        ],
+        "proofs": [
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c"
+          },
+          {
+            "record_id": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "authority": "cisa_kev",
+            "locator": "/payload/cisa_original/product",
+            "candidate_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b"
+          }
+        ],
+        "aliases": [
+          {
+            "value": "quillOS",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c"
+            },
+            "approval": "automatic_authoritative"
+          },
+          {
+            "value": "quillPadOS",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b",
+            "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "ed5dedec268785b1d8b86cfc29f4344b3fd574d6b3d12fb5920ef7c8be39fa6b"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ]
+      }
+    },
+    {
+      "id": "names/target-name",
+      "action": "names_product",
+      "input": {
+        "text": "A flaw in quillOS 2.",
+        "product": "quillOS"
+      },
+      "expected": {
+        "named": true
+      }
+    },
+    {
+      "id": "names/both-members",
+      "action": "names_product",
+      "input": {
+        "text": "quillOS 27.3 and quillPadOS 27.3",
+        "product": "quillOS and quillPadOS",
+        "family": {
+          "literal": "quillOS and quillPadOS",
+          "members": [
+            "quillOS",
+            "quillPadOS"
+          ]
+        }
+      },
+      "expected": {
+        "named": true
+      }
+    },
+    {
+      "id": "names/one-member-missing",
+      "action": "names_product",
+      "input": {
+        "text": "quillOS 27.3 and quillOSx",
+        "product": "quillOS and quillPadOS",
+        "family": {
+          "literal": "quillOS and quillPadOS",
+          "members": [
+            "quillOS",
+            "quillPadOS"
+          ]
+        }
+      },
+      "expected": {
+        "named": false
+      }
+    },
+    {
+      "id": "names/own-short-forms",
+      "action": "names_product",
+      "input": {
+        "text": "Quill Firewall ASA Software or Quill FTG Software",
+        "product": "x y",
+        "family": {
+          "literal": "Quill Firewall Adaptive Shield Appliance (ASA) Software and Quill Firewall Threat Guard (FTG) Software",
+          "members": [
+            "Quill Firewall Adaptive Shield Appliance (ASA) Software",
+            "Quill Firewall Threat Guard (FTG) Software"
+          ]
+        }
+      },
+      "expected": {
+        "named": true
+      }
+    },
+    {
+      "id": "names/inside-a-word",
+      "action": "names_product",
+      "input": {
+        "text": "quillOSX",
+        "product": "quillOS"
+      },
+      "expected": {
+        "named": false
       }
     }
   ]

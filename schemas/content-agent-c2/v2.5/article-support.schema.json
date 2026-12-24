@@ -189,7 +189,7 @@
           "fragment_ids"
         ]
       },
-      "minItems": 1,
+      "minItems": 0,
       "maxItems": 8
     },
     "action_support": {

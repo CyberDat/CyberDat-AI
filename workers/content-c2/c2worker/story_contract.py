@@ -23,12 +23,13 @@ FORMAT = 'news_story'
 CONTRACT_COMMIT = 'f1b5743d1a00a93106bd7d4865b721a897ee6634'
 VALIDATION_RELEASE = 'c2-story-validation-20261219.9'   # validation-rules.json; the snapshot format stays RELEASE
 # protocol 2.5 (contract 0f575e1, AUTO-IDENTITY.md): the same story profile for one bulletin group
-GROUP_RELEASE = 'c2-bulletin-identity-20261220.1'
+GROUP_RELEASE = 'c2-bulletin-identity-20261224.1'
 GROUP_PROTOCOL = '2.5'
 GROUP_DOCUMENT_SCHEMA = 'cyberdat-content-document/6'
 GROUP_FACTS_POLICY = 'c2-facts/14'
 GROUP_POLICY = 'c2-bulletin-group/1'
-GROUP_SOURCE_POLICY = 'c2-source-domains/4'
+GROUP_SOURCE_POLICY = 'c2-source-domains/5'
+GROUP_SOURCE_POLICIES_READ = ('c2-source-domains/4',)   # jobs frozen before the import coverage release stay readable
 
 
 def contract_dir():
@@ -48,6 +49,7 @@ class Contract:
         self.consequences = read('attack-consequences.json')
         self.roles = read('attribution-roles.json')['claims']
         self.registry = read('source-domains.json')
+        self.older_source_policies = ()
         self.versions = read('versions.json')
         if self.policy['release'] != RELEASE or self.versions['release'] != RELEASE or self.versions['protocol'] != PROTOCOL:
             raise RuntimeError('story contract files are not release %s' % RELEASE)
@@ -73,13 +75,14 @@ class Contract:
             spec = importlib.util.spec_from_file_location('c2_group_reference', gdir / 'group_reference.py')
             self.gref = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(self.gref)
-            # 2.5 source policy c2-source-domains/4 (identity/source-domains.json, AUTO-IDENTITY.md): the VPS checks
+            # 2.5 source policy c2-source-domains/5 (identity/source-domains.json, AUTO-IDENTITY.md): the VPS checks
             # source origins against it (Story::data('source-domains')); it adds the official vendor bulletin
-            # registries (mitel, barracuda, acronis, ping). 2.4 keeps c2-source-domains/2.
+            # registries; every id and role of /4 is still in /5. 2.4 keeps c2-source-domains/2.
             reg = json.loads((self.dir.parent / 'identity' / 'source-domains.json').read_text(encoding='utf-8'))
             if reg['policy'] != GROUP_SOURCE_POLICY:
                 raise RuntimeError('group source registry is not %s' % GROUP_SOURCE_POLICY)
             self.registry = reg
+            self.older_source_policies = GROUP_SOURCE_POLICIES_READ
         self.document_schema = GROUP_DOCUMENT_SCHEMA if self.group else DOCUMENT_SCHEMA
 
     # --- reference predicates (unchanged contract code)

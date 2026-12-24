@@ -1,11 +1,15 @@
 {
-  "release": "c2-bulletin-identity-20261220.1",
+  "release": "c2-bulletin-identity-20261224.1",
   "protocol": "2.5",
   "document": "6",
   "facts": "c2-facts/14",
   "inherits": "2.4",
-  "identity": "c2-product-identity/1",
+  "identity": "c2-product-identity/3",
   "group": "c2-bulletin-group/1",
-  "scope": "one official bulletin and exactly one verified common product",
-  "no_worker_downgrade": true
+  "scope": "one official bulletin and exactly one verified product, or one product family of one vendor named in full by that bulletin",
+  "no_worker_downgrade": true,
+  "sources": [
+    "c2-source-domains/4",
+    "c2-source-domains/5"
+  ]
 }
