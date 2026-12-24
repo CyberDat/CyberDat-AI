@@ -64,3 +64,21 @@ Both extractors send the complete cleaned bulletin container to PID **before** s
 ## Retrieval amendment, 20 December
 
 The owner-approved `c2-retrieval/1` rules in ENRICHMENT-v2.1.md and the identity policy files are normative: official verified Drupal-to-classic security redirect, private streaming single-member gzip, 5,000,000 decoded bytes, 100:1 ratio, unchanged wire/request/robots/PID bounds. Both original/final URLs and wire/decoded hashes are frozen in optional `transport_provenance` for 2.5. The final verified URL becomes the bulletin group key; the original reference remains auditable. This amendment does not fetch private snapshots into Git or enable publication. Worker2.5 must accept the new optional source provenance and `c2-source-domains/4`; old workers continue to use their separately negotiated snapshots.
+
+## Import coverage amendment, 24 December 2026 — release c2-bulletin-identity-20261224.1
+
+Prepared for owner approval, not installed. Revisions: identity `c2-product-identity/3`, registry `c2-source-domains/5`, generic extractor `c2-bulletin-text/1`. Snapshots frozen under `/2` and `/4` stay valid and are not recomputed; the 2.5 schemas accept both registry revisions.
+
+**One vendor, several products.** A KEV product field that names several products of one vendor (`iOS and iPadOS`, `Portal and DXP`) is a family. Members come from the literal KEV field (`policy.json.family.split_pattern`), at most six. The joint name is the target product; a name over 40 characters is contracted from its members and never cut. The family is provisional: admission requires that the fetched official bulletin of this CVE names every member. The group then carries the optional `bulletin_group.product_family {literal, members}`, checked by `group_reference.py` and PHP `Group`. Two vendors, a placeholder (`Multiple Products`) or a missing member keep the refusal. `vendor_names` lists the spellings of one vendor in KEV and CPE; it never joins two vendors.
+
+**Generic bulletin text.** Used only for registered vendor URLs without a host-bound extractor. It keeps passages bound to the target CVE and product, literal affected-version rows and useful sections, and records a reason for every exclusion. A versioned line that stands next to another CVE is not attributed. The version box of a repository advisory (Package, Affected versions, Patched versions) gives literal rows when both columns have the same number of lines and each fixed release has the major version of the range beside it; at most ten rows, otherwise none. The complete cleaned text still goes to PID first. A raw page that contains a credential-shaped string is not stored (`original_body_omitted`).
+
+**Official JSON.** `official_json` maps an approved bulletin URL to the CSAF file of the same vendor (`api.msrc.microsoft.com`, `www.cisco.com/.well-known/csaf/`). The mapped address passes the same robots, HTTPS, host, path and size rules.
+
+**Related records.** A related record without a confirmed original report is written to the audit as unverified. It is not evidence and it no longer refuses a story that has enough sources. The two-organization requirement is unchanged. Of several bulletins of the vendor, the first verified one binds the group.
+
+**Versions.** `V1.20` and `7.0.x` in an official passage are typed as versions; CVSS numbers, percentages and sizes are not. A passage with a number that cannot be typed is excluded with a reason.
+
+**Codes.** A record about several CVEs without one bulletin subject gets `MULTI_CVE_DIGEST` once per content hash and is not read again. Lower-case Research codes are shown in upper case (`EVIDENCE_SIZE`); `AUTO_IMPORT_FAILED` is left for errors without a safe code. A refusal known before the evidence is read is stored under the item hash and is not repeated within 24 hours.
+
+`article_support.how_to_check_support` may be empty in 2.5: the bulletin often gives no check, and nothing is invented for it. A passage is a check only when it tells the reader to check, review, verify, confirm or determine something. The worker must accept registry `/5`, `product_family` and an empty check list before the VPS creates such jobs.

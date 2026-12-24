@@ -28,6 +28,21 @@ for key,value in [('policy','unknown'),('original_url','https://classic.drupal.o
 for key in list(prov):
  for mode in ['null','missing']:
   y=copy.deepcopy(x);p=y['input']['evidence_snapshot']['sources'][1]['transport_provenance'];p.pop(key) if mode=='missing' else p.update({key:None});add('transport/'+key+'/'+mode,y)
+# A family of one vendor: the joint name, a member list, and a bulletin that names every member. The rest of the package stays the same; the joint name has the length of the old one, so the fact offsets hold.
+def family(literal,members,name=None,bulletin=None):
+ x=json.loads(json.dumps(base).replace('Xen Orchestra',name or literal).replace('xen orchestra',(name or literal).lower()));g=x['input']['evidence_snapshot']['bulletin_group'];g['product_family']={'literal':literal,'members':members}
+ t=x['input']['evidence_snapshot']['scope']['target'];pk=m.key(t['vendor'],t['product']);g['product_sha256']=pk;g['bulletin_group_sha256']=m.hashlib.sha256((g['bulletin_url']+'\0'+pk).encode()).hexdigest()
+ for pair in g['verified_pairs']:pair['product_sha256']=pk
+ if bulletin is not None:
+  for f in x['input']['evidence_snapshot']['sources'][1]['fragments']:
+   f['text']=f['text'].replace(name or literal,bulletin)
+ return x
+full=['Quos','Qups']
+add('family/joint-name',family('Quos and Qups',full))
+for label,args in {'members-apart':('Quos and Qups',full,None,'Qups 8 and Quos 8'),'one-member-only':('Quos and Qups',full,None,'Quos 8'),'other-member':('Quos and Qups',['Quos','Qutv']),'member-order':('Quos and Qups',full[::-1]),'other-target':('Quos and Qups',full,'Qutv'),'comma-list':('Quos, Qups, and Qutv',full+['Qutv']),'slash':('Quos/Qups',full),'placeholder':('Multiple Products',['Multiple Products']),'single':('Quos',['Quos']),'version-in-name':('Quos 8 and Qups 8',['Quos 8','Qups 8']),'acronym':('Quill Adaptive Platform (QAP) and Quill Threat Defense (QTD)',['Quill Adaptive Platform (QAP)','Quill Threat Defense (QTD)'],'Quill QAP and QTD')}.items():add('family/'+label,family(*args))
+for value in [None,{},{'literal':'Quos and Qups'},{'literal':'Quos and Qups','members':full,'extra':1}]:
+ x=family('Quos and Qups',full);x['input']['evidence_snapshot']['bulletin_group']['product_family']=value;add('family/shape/'+str(value),x)
+x=family('Quos and Qups',full);x['input']['evidence_snapshot']['bulletin_group'].pop('product_family');add('family/none-but-joint-target',x)
 errors=[];results=[]
 for label,x in cases:
  if not validators['snapshot.schema.json'].is_valid(x['input']['evidence_snapshot']) or not validators['brief.schema.json'].is_valid(x['input']['brief']):verdict='INVALID_SCHEMA'
@@ -40,3 +55,4 @@ for (label,_),expect,got in zip(cases,results,actual):
  if expect!=got:errors.append({'id':label,'python':expect,'php':got})
 print(json.dumps({'status':'FAIL' if errors else 'PASS','group_document_matrix':len(cases),'mismatches':errors[:20]}));assert not errors
 assert results[0]=='PASS',results[0]
+named=dict(zip([l for l,_ in cases],results));assert named['family/joint-name']==named['family/members-apart']=='PASS' and named['family/one-member-only']!='PASS' and named['family/other-member']!='PASS',{k:v for k,v in named.items() if k.startswith('family/')}

@@ -1,6 +1,6 @@
 {
-  "release": "c2-bulletin-identity-20261220.1",
-  "contract_commit": "0f575e15e52400150f9b527c4958e1716ba22757",
+  "release": "c2-bulletin-identity-20261224.1",
+  "contract_commit": "pending-owner-review",
   "files": [
     {
       "path": "alerts.json",
@@ -8,7 +8,7 @@
     },
     {
       "path": "policy.json",
-      "sha256": "9acada3da5223535007631d325b0a2e7797a9a2c297f0a7a698ec81f97796b85"
+      "sha256": "29418ee246efc76ec275dbbc89c3ea0f68c348eb421b6f66e88f27158ac13500"
     },
     {
       "path": "retrieval-policy.json",
@@ -16,7 +16,7 @@
     },
     {
       "path": "source-domains.json",
-      "sha256": "7fc486d396184db76335c4ef6b1717dd330844bb2eb156f158f1d4e3e0b07e69"
+      "sha256": "a1b644804b05dfc8d46d70d2c13c6d57dfded0859b13496a539e17bdf770f1d1"
     }
   ]
 }

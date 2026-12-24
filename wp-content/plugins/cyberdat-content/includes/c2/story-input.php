@@ -132,6 +132,8 @@ final class CDCA_C2_Story_Input {
   $b=$input->brief;
   $b->policy->illustration_enabled=true;
   $b->schema='cyberdat-content-worker-brief/2.4';$b->context_revision='c2-context/2';$b->context_release_id=$s->context_release_id;$b->context_release_sha256=$s->context_release_sha256;$b->cwes=$s->cwes;$b->topic=$s->topic;$b->admission=$s->admission;$b->document_revision='5';$b->allowed_format='news_story';$b->required_sections=CDCA_C2_Story::data('story-policy')['sections'];$b->editorial_guidance=['Tell a clear story using the supplied facts.','Keep general explanation separate from factual claims.','Use placeholders for numerical facts and source markers for factual paragraphs.','Write the scenario in your own words, with only mapped consequences. Use the template only after all permitted scenario repairs fail, and report the path.','Do not browse or execute anything.'];
-  $input->generation->max_calls=8;$input->evidence_sha256=CDCA_C2_JSON::hash($s);$schema->validate('snapshot.schema.json',$s);self::validate($input);return $input;
+  $input->generation->max_calls=8;$input->evidence_sha256=CDCA_C2_JSON::hash($s);
+  // A 2.5 group is checked against its own complete schema right after this step (CDCA_C2_Group::buildScoped).
+  if(!isset($legacy['c2_group'])){$schema->validate('snapshot.schema.json',$s);}self::validate($input);return $input;
  }
 }

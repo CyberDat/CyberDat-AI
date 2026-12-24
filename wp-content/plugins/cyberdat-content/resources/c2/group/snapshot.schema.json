@@ -231,7 +231,10 @@
                         "maxLength": 80
                       },
                       "domain_policy_revision": {
-                        "const": "c2-source-domains/4"
+                        "enum": [
+                          "c2-source-domains/4",
+                          "c2-source-domains/5"
+                        ]
                       },
                       "detector": {
                         "$ref": "evidence.schema.json#/$defs/detector"
@@ -861,6 +864,32 @@
           },
           "minItems": 1,
           "maxItems": 8
+        },
+        "product_family": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "literal": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "minItems": 1,
+              "maxItems": 6,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "literal",
+            "members"
+          ]
         }
       },
       "required": [

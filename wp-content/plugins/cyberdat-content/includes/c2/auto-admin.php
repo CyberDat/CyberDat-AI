@@ -22,6 +22,6 @@ function cdca_auto_page(?CDCA_C2_Auto_Import $runtime=null): void {
  cdca_identity_panel($auto->s);echo '</div>';
 }
 function cdca_auto_hooks(): void {cdca_identity_hooks();
- add_action('admin_menu',static function(){if(cdca_stage()){add_submenu_page('cyberdat-research','C2 auto-import','C2 auto-import','manage_options','cyberdat-c2-auto-import','cdca_auto_page');}});
+ add_action('admin_menu',static function(){if(cdca_stage()){add_submenu_page('cyberdat-research','C2 auto-import','C2 auto-import','manage_options','cyberdat-c2-auto-import','cdca_auto_page');}},21);
  add_action('admin_post_cdca_auto_settings',static function(){try{cdca_need(cdca_stage()&&current_user_can('manage_options')&&wp_verify_nonce($_POST['_wpnonce']??'','cdca_auto_settings'),'content_forbidden');$v=wp_unslash($_POST);cdca_auto_runtime()->configure(($v['enabled']??'')==='1',(int)($v['daily_limit']??0),$v['summary_time']??'',(int)($v['revision']??0),'user:'.get_current_user_id());wp_safe_redirect(admin_url('admin.php?page=cyberdat-c2-auto-import'));exit;}catch(Throwable $e){wp_die('Auto-import settings refused.','C2 auto-import',['response'=>409]);}});
 }

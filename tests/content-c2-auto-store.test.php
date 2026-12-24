@@ -72,5 +72,6 @@ try{
  $other=new C2_Test_DB();$importLock='c2_import_'.substr(hash('sha256',$s->p),0,32);$other->get_var($other->prepare('SELECT GET_LOCK(%s,0)',$importLock));$writesBefore=$db->writes;$busy=false;try{$auto->summary();}catch(CDCA_C2_Auto_Busy $e){$busy=$e->getMessage()==='AUTO_IMPORT_BUSY';}finally{$other->get_var($other->prepare('SELECT RELEASE_LOCK(%s)',$importLock));}ok('summary-overlap-is-benign-busy',$busy);ok('busy-cycle-does-not-write-jobs-or-audit',$writesBefore===$db->writes);$db->breakOn='GET_LOCK';$realFailure=false;try{$auto->summary();}catch(CDCA_C2_Auto_Error $e){$realFailure=$e->getMessage()==='CAPACITY_UNAVAILABLE';}ok('sql-lock-failure-still-alerts',$realFailure);
  require __DIR__.'/lib/content-c2-identity-native.php';
  require __DIR__.'/lib/content-c2-live-admission-native.php';
+ require __DIR__.'/lib/content-c2-import-coverage-native.php';
  echo json_encode(['status'=>'PASS','checks'=>count($checks),'names'=>$checks]),"\n";
 }finally{foreach(['items','discovery','cves'] as $name){$db->query('DROP TABLE IF EXISTS '.$research.$name);}foreach(array_reverse($tables) as $t){$db->query('DROP TABLE IF EXISTS '.$prefix.$t);}foreach(glob($root.'/{*,.*}',GLOB_BRACE) as $file){if(is_file($file)){unlink($file);}}rmdir($root);}

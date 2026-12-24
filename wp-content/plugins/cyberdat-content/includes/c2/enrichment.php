@@ -5,6 +5,7 @@ require_once __DIR__.'/scope.php';
 require_once __DIR__.'/vendor.php';
 require_once __DIR__.'/vendor-http.php';
 require_once __DIR__.'/source-text.php';
+require_once __DIR__.'/bulletin-text.php';
 
 /** Server-sealed, job/source-bound artifact; never a worker upload or public route. */
 final class CDCA_C2_Enrichment {
@@ -21,13 +22,13 @@ final class CDCA_C2_Enrichment {
     }
     private static function html(string $body,array $target,string $url=''): array {
         $specific=CDCA_C2_Source_Text::extract($body,$target,$url);if($specific!==null){self::clean($specific['text']);return $specific;}
-        $previous=libxml_use_internal_errors(true);
-        try{$dom=new DOMDocument();$dom->loadHTML('<?xml encoding="UTF-8">'.$body,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING);$xp=new DOMXPath($dom);$article=$xp->query('//article')->item(0)??$xp->query('//main')->item(0);CDCA_C2_Error::need($article!==null,'EVIDENCE_INSUFFICIENT');
-            foreach(iterator_to_array($xp->query('.//script|.//style|.//nav|.//aside|.//footer|.//form|.//noscript',$article)) as $node){$node->parentNode->removeChild($node);}
-            $parts=[];foreach($xp->query('.//h1|.//h2|.//h3|.//h4|.//p|.//li',$article) as $node){$text=trim($node->textContent);if($text!==''){$parts[]=['text'=>$text,'locator'=>'HTML:'.$node->getNodePath()];}}
-            $text=self::clean(implode("\n",array_column($parts,'text')));CDCA_C2_Error::need(($target['cve']===null?!CDCA_C2_Scope::cves($text):in_array($target['cve'],CDCA_C2_Scope::cves($text),true))&&str_contains($text,$target['product'])&&mb_strlen($text)>=100,'EVIDENCE_INSUFFICIENT');
-            return ['text'=>$text,'parts'=>$parts,'title'=>mb_substr($parts[0]['text']??$target['product'],0,500)];
-        }finally{libxml_clear_errors();libxml_use_internal_errors($previous);}
+        // Only addresses of the reviewed registry; the caller's own admission is checked again here.
+        CDCA_C2_Error::need(self::registered($url),'EVIDENCE_INSUFFICIENT');
+        // Any other approved page: CVE-bound selection from the whole cleaned container (c2-bulletin-text/1).
+        $generic=CDCA_C2_Bulletin_Text::html($body,$target);self::clean($generic['text'],256000);return $generic;
+    }
+    private static function registered(string $url): bool {
+        require_once __DIR__.'/story.php';require_once __DIR__.'/editorial-data.php';try{CDCA_C2_Story_HTTP::matchEntry($url,array_column(CDCA_C2_Story::data('source-domains')['entries'],'id'));return true;}catch(CDCA_C2_Error $e){return false;}
     }
     private static function msrcText(array $doc,array $target): array {
         $data=CDCA_C2_Vendor::msrc($doc,$target['cve'],$target['product']);CDCA_C2_Error::need(!isset($data['error']),'EVIDENCE_INSUFFICIENT');
@@ -37,17 +38,29 @@ final class CDCA_C2_Enrichment {
         if($data['affected']){$parts[]=['text'=>$target['product'],'locator'=>$data['format'].':affected_versions:'.$target['cve'].':ProductTree'];}
         CDCA_C2_Error::need((bool)$parts,'EVIDENCE_INSUFFICIENT');return ['text'=>$full,'parts'=>$parts,'title'=>mb_substr(self::plain($data['description'][0]??$target['product']),0,500),'parsed'=>$data];
     }
+    /** Vendor CSAF 2.0 at an address the registry lists for it. */
+    public static function csafUrl(string $url): bool {
+        $p=parse_url($url);return ($p['scheme']??'')==='https'&&(($p['host']??'')==='api.msrc.microsoft.com'&&preg_match('~^/csaf/advisories/[0-9]{4}/msrc_cve-[0-9]{4}-[0-9]{4,}\.json$~D',$p['path']??'')===1||($p['host']??'')==='www.cisco.com'&&preg_match('~^/\.well-known/csaf/[0-9]{4}/cisco-sa-[a-z0-9-]+\.json$~D',$p['path']??'')===1);
+    }
     public static function bulletin(array $response,array $target,string $advisory): array {
-        CDCA_C2_Error::need(!isset($response['error']),'EVIDENCE_INSUFFICIENT');$body=$response['body'];self::clean($body,CDCA_C2_HTTP_Codec::policy()['decoded_limit_bytes']);
+        CDCA_C2_Error::need(!isset($response['error']),'EVIDENCE_INSUFFICIENT');$body=$response['body'];$keep=true;
+        CDCA_C2_Error::need(mb_check_encoding($body,'UTF-8')&&mb_strlen($body)<=CDCA_C2_HTTP_Codec::policy()['decoded_limit_bytes'],'EVIDENCE_INSUFFICIENT');
+        // Page scripts of vendor sites carry credential-shaped configuration. Such a raw page is never stored; its hash stays
+        // in the provenance, and the text taken from it passes the unchanged credential check below.
+        try{self::clean($body,CDCA_C2_HTTP_Codec::policy()['decoded_limit_bytes']);}catch(CDCA_C2_Error $e){$keep=false;}
         $type=strtolower(trim(explode(';',$response['headers']['content-type']??'')[0]));$host=parse_url($response['url'],PHP_URL_HOST);
-        if($host==='api.msrc.microsoft.com'){
+        if($host==='api.msrc.microsoft.com'&&!self::csafUrl($response['url'])){
             CDCA_C2_Error::need(in_array($type,['application/json','text/json'],true),'EVIDENCE_INSUFFICIENT');$extracted=self::msrcText(CDCA_C2_Source_JSON::decode($body),$target);
-        }else{CDCA_C2_Error::need($type==='text/html'&&!preg_match('/captcha|access denied|verify you are human/i',$body),'EVIDENCE_INSUFFICIENT');$extracted=self::html($body,$target,$response['url']);}
+        }elseif(self::csafUrl($response['url'])){
+            CDCA_C2_Error::need(in_array($type,['application/json','text/json'],true),'EVIDENCE_INSUFFICIENT');$extracted=CDCA_C2_Bulletin_Text::csaf(CDCA_C2_Source_JSON::decode($body),$target);self::clean($extracted['text'],256000);
+        }else{CDCA_C2_Error::need($type==='text/html','EVIDENCE_INSUFFICIENT');$extracted=self::html($body,$target,$response['url']);
+            // A block page is judged by what a reader sees: vendor scripts and newsletter forms name captcha services too.
+            CDCA_C2_Error::need(!preg_match('/captcha|access denied|verify you are human/i',$extracted['title']."\n".$extracted['text']),'EVIDENCE_INSUFFICIENT');}
         $detector=CDCA_C2_Vendor::pid($extracted['text']);$now=$response['cached_at']??gmdate('Y-m-d\TH:i:s\Z');$parts=$extracted['parts'];
         foreach($parts as &$part){$part['text']=self::clean($part['text'],12000);}unset($part);CDCA_C2_Error::need(count($parts)<=30,'EVIDENCE_INSUFFICIENT');
         // Re-run PID on exactly the selected candidate assembly and metadata.
         CDCA_C2_Vendor::pid($extracted['title']."\n".implode("\n",array_column($parts,'text')));
-        return ['url'=>$response['url'],'title'=>$extracted['title'],'publisher'=>$target['vendor']??$host,'parts'=>$parts,'original_body'=>$body,'transport_provenance'=>$response['transport_provenance']??null,'wire_body_base64'=>$response['wire_body_base64']??null,'extracted_text'=>$extracted['text'],'extraction'=>$extracted['extraction']??null,'vendor_bulletin'=>['advisory_id'=>$advisory,'retrieved_at'=>$now,'final_url'=>$response['url'],'response_sha256'=>$response['transport_provenance']['wire_sha256']??hash('sha256',$body),'text_sha256'=>hash('sha256',$extracted['text']),'extractor_revision'=>'c2-vendor-text/1','domain_policy_revision'=>'c2-vendor-domains/2','detector'=>$detector]];
+        return ['url'=>$response['url'],'title'=>$extracted['title'],'publisher'=>$target['vendor']??$host,'parts'=>$parts,'original_body'=>$keep?$body:'','original_body_omitted'=>$keep?null:'CREDENTIAL_SHAPED_PAGE_SCRIPT','transport_provenance'=>$response['transport_provenance']??null,'wire_body_base64'=>$keep?($response['wire_body_base64']??null):null,'extracted_text'=>$extracted['text'],'extraction'=>$extracted['extraction']??null,'vendor_bulletin'=>['advisory_id'=>$advisory,'retrieved_at'=>$now,'final_url'=>$response['url'],'response_sha256'=>$response['transport_provenance']['wire_sha256']??hash('sha256',$body),'text_sha256'=>hash('sha256',$extracted['text']),'extractor_revision'=>'c2-vendor-text/1','domain_policy_revision'=>'c2-vendor-domains/2','detector'=>$detector]];
     }
     /** Already collected official RSS only; no new fetch or claim of a complete CVRF. */
     private static function storedMsrc(array $legacy,array $target): ?array {

@@ -18,7 +18,7 @@ class CDCA_C2_Vendor_HTTP {
     public static function url(string $url,array $allowed): array {
         CDCA_C2_Error::need(strlen($url)<=2048&&!preg_match('/[\x00-\x20\\\\]/',$url),'EVIDENCE_INSUFFICIENT');$p=parse_url($url);
         CDCA_C2_Error::need($p&&($p['scheme']??'')==='https'&&!isset($p['user'])&&!isset($p['pass'])&&!isset($p['query'])&&!isset($p['fragment'])&&($p['port']??443)===443&&in_array($p['host']??'',$allowed,true),'EVIDENCE_INSUFFICIENT');
-        if($p['host']==='api.msrc.microsoft.com'){CDCA_C2_Error::need(($p['path']??'')==='/robots.txt'||preg_match('~^/cvrf/v3\.0/(?:updates/CVE-[0-9]{4}-[0-9]{4,}|cvrf/[0-9]{4}-(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$~D',$p['path']??''),'EVIDENCE_INSUFFICIENT');}
+        if($p['host']==='api.msrc.microsoft.com'){CDCA_C2_Error::need(($p['path']??'')==='/robots.txt'||preg_match('~^/csaf/advisories/[0-9]{4}/msrc_cve-[0-9]{4}-[0-9]{4,}\.json$~D',$p['path']??'')||preg_match('~^/cvrf/v3\.0/(?:updates/CVE-[0-9]{4}-[0-9]{4,}|cvrf/[0-9]{4}-(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$~D',$p['path']??''),'EVIDENCE_INSUFFICIENT');}
         return $p;
     }
     protected function resolve(string $host): array {

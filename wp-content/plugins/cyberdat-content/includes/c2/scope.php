@@ -60,7 +60,10 @@ final class CDCA_C2_Scope {
         $audit=['policy'=>'c2-evidence-scope/1','target'=>$target,'original_sha256'=>hash('sha256',cdca_json($legacy)),'selected'=>[],'excluded'=>[]];
         $sources=[];$fragments=[];$annotations=[];$links=[];$identityText='';
         foreach($legacy['evidence']['sources'] as $oldIndex=>$source){
-            $oldSid=$source['id'];$newSid='S'.(count($sources)+1);$sourceFragments=[];$oldFragments=array_values(array_filter($legacy['evidence']['fragments']??[],static fn($f)=>$f['source_id']===$oldSid));
+            $oldSid=$source['id'];
+            // A related record without a verified origin supports nothing: it stays in the audit, not in the evidence.
+            if(isset($plan['unverified_sources'][$oldSid])){$audit['excluded'][]=['reason'=>$plan['unverified_sources'][$oldSid],'source_id'=>$oldSid];continue;}
+            $newSid='S'.(count($sources)+1);$sourceFragments=[];$oldFragments=array_values(array_filter($legacy['evidence']['fragments']??[],static fn($f)=>$f['source_id']===$oldSid));
             // Metadata can become authority only through an explicitly reviewed fragment.
             $fields=['/sources/'.$oldIndex.'/title'=>$source['title']];
             foreach($oldFragments as $j=>$f){$fields['/sources/'.$oldIndex.'/fragments/'.$j.'/text']=$f['text'];}
@@ -101,7 +104,7 @@ final class CDCA_C2_Scope {
             foreach(['kev_notes'=>$source['notes_links']??[],'nvd_references'=>($source['source']??'')==='nvd'?($source['references']??[]):[]] as $origin=>$urls){foreach(array_values(array_unique($urls)) as $url){if(cdca_public_url($url)!==null){$links[]=['id'=>'R'.(count($links)+1),'source_id'=>$newSid,'origin'=>$origin,'url'=>$url,'retrieval'=>'link_only','bulletin_source_id'=>null];}}}
         }
         $identityLiteral=static fn($name)=>(($plan['assessment_mode']??'manual')==='automatic')?preg_match('~(?<![\p{L}\p{M}\p{N}_])'.preg_quote($name,'~').'(?![\p{L}\p{M}\p{N}_])~iu',$identityText)===1:self::literal($identityText,$name);
-        self::need($sources&&count($fragments)<=200&&count($links)<=100&&$identityLiteral($target['product']));
+        self::need($sources&&count($fragments)<=200&&count($links)<=100&&($identityLiteral($target['product'])||(isset($plan['product_family'])&&CDCA_C2_Identity_Policy::namesProduct($identityText,$target['product'],$plan['product_family']))));
         if($target['vendor']!==null){self::need($identityLiteral($target['vendor']));}
         CDCA_C2_Vendor::pid(implode('\n',array_merge(array_column($sources,'title'),array_column($sources,'publisher'),array_column($fragments,'text'))));
         $prepared=$legacy;$prepared['evidence']['sources']=$sources;$prepared['evidence']['fragments']=$fragments;$prepared['evidence']['cves']=$target['cve']===null?[]:$allowed;

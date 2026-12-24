@@ -28,6 +28,14 @@ class CDCA_C2_Story_HTTP extends CDCA_C2_Vendor_HTTP {
   CDCA_C2_Error::need(!preg_match('~%2[ef]|%5c|\\\\|(?:^|/)\.\.(?:/|$)~i',$p['path']??'/'),'SOURCE_URL_DENIED');$matched=[];if($p['host']==='classic.drupal.org'){CDCA_C2_Error::need(preg_match('~'.CDCA_C2_HTTP_Codec::policy()['drupal_redirect']['path_pattern'].'~D',$p['path']??'')===1,'SOURCE_PATH_DENIED');}
   foreach($entries as $e){if(!in_array($e['id'],$ids,true)||!in_array($p['host'],$e['hosts'],true)){continue;}foreach($e['path_prefixes'] as $prefix){if(str_starts_with($p['path']??'/',$prefix)){$matched[]=$e;break;}}}CDCA_C2_Error::need(count($matched)===1,'SOURCE_PATH_DENIED');return $matched[0];
  }
+ /** The vendor's own machine-readable copy of the same advisory, where the approved entry lists one; otherwise the address itself. */
+ public static function official(string $url,?string $cve): string {
+  foreach(CDCA_C2_Story::data('source-domains')['entries'] as $e){foreach($e['official_json']??[] as $rule){if(preg_match('~'.$rule['from'].'~D',$url,$m)!==1){continue;}
+   $to=strtr($rule['to'],['{1}'=>strtolower($m[1]??''),'{2}'=>strtolower($m[2]??''),'{cve_year}'=>$cve!==null?substr($cve,4,4):'']);if(str_contains($to,'{')||str_contains(substr($to,8),'//')){continue;}return $to;}}return $url;
+ }
+ /** KEV / NVD spellings of the vendors of one registry entry, reviewed by the owner with the registry. */
+ public static function vendorNames(): array {return array_values(array_filter(array_map(static fn($e)=>$e['role']==='vendor_advisory'?($e['vendor_names']??[]):[],CDCA_C2_Story::data('source-domains')['entries'])));}
+ public static function vendorMatches(array $entry,string $vendor): bool {$v=CDCA_C2_Identity_Policy::norm($vendor);return $v===CDCA_C2_Identity_Policy::norm($entry['independence_group'])||in_array($v,array_map([CDCA_C2_Identity_Policy::class,'norm'],$entry['vendor_names']??[]),true);}
  public static function entry(string $url): array {return self::matchEntry($url,CDCA_C2_Editorial_Data::read()['source_ids']);}
  protected function policy(string $url): void {if(parse_url($url,PHP_URL_PATH)!=='/robots.txt'){self::entry($url);}parent::policy($url);}
  public function fetch(string $url): array {self::entry($url);return parent::fetch($url);}

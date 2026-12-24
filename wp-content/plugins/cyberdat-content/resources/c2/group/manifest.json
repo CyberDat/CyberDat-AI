@@ -1,6 +1,6 @@
 {
-  "release": "c2-bulletin-identity-20261220.1",
-  "contract_commit": "0f575e15e52400150f9b527c4958e1716ba22757",
+  "release": "c2-bulletin-identity-20261224.1",
+  "contract_commit": "pending-owner-review",
   "files": [
     {
       "path": "admission.schema.json",
@@ -8,7 +8,7 @@
     },
     {
       "path": "article-support.schema.json",
-      "sha256": "1a4438ced09a051776f4b653d66c74952ba9a762a923a0027995e6a7b5362c0f"
+      "sha256": "6ad41ab61006869d43d517fd5912476c11439b9e72b2153eb6322cb9525398b2"
     },
     {
       "path": "brief.schema.json",
@@ -40,7 +40,7 @@
     },
     {
       "path": "evidence.schema.json",
-      "sha256": "5825f9b439758f59976851ed81100ba3779d21af69f66710ba0b17defad7b508"
+      "sha256": "cc4ce9ac931b21e3375a48da252876eeb17bfc092a2df44123e03958e0f42873"
     },
     {
       "path": "fail.schema.json",
@@ -80,7 +80,7 @@
     },
     {
       "path": "profile.json",
-      "sha256": "67fe1febebad9aa9d250ea387cab2a30e1d60b0f684fd76cfc3b3b68f108c6c0"
+      "sha256": "6159fa127c79a64a38b5bbf57bac429fe0af53b2f5acee5d9fb1ef81a92b4164"
     },
     {
       "path": "result.schema.json",
@@ -88,11 +88,11 @@
     },
     {
       "path": "snapshot.schema.json",
-      "sha256": "cd780ac0bc33fd659c77a91486fb45072339bcfe6f4f9f509142ad56a55f6003"
+      "sha256": "a69359c4132ae216fc918f304ef2677885d68be7151f6ff230da115849b5aad4"
     },
     {
       "path": "source-registry.schema.json",
-      "sha256": "aa85bdd3f5706c09c5a80e41325fcf6bacaf654dfbad3c51806579f76c120855"
+      "sha256": "f854d49ea423c6b9c713259dbbf95962c04b4dfc0a4aa220f9c14af043c190a2"
     },
     {
       "path": "status.schema.json",

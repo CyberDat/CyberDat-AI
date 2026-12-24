@@ -107,7 +107,10 @@
           "const": "c2-vendor-text/1"
         },
         "domain_policy_revision": {
-          "const": "c2-source-domains/4"
+          "enum": [
+            "c2-source-domains/4",
+            "c2-source-domains/5"
+          ]
         },
         "detector": {
           "type": "object",

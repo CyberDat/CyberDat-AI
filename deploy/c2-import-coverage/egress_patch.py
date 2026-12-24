@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Let the staging network gate pass the vendor bulletins of source-domains/5. No network, no database.
+
+  egress_patch.py check  --file GATE.php                 say whether the known clause is there, change nothing
+  egress_patch.py write  --file GATE.php --out NEW.php   write the patched copy beside it; the original is not touched
+  egress_patch.py clause                                 print the clause for a manual merge
+
+The must-use plugin that blocks outgoing requests on staging has its own list of hosts (see ops/content-c2/
+staging_egress_patch.py). A bulletin address that is only in the registry is still blocked there. This patch adds, for the
+same three WP-CLI commands and the same tagged HTTPS GET, the exact host and path prefixes of the vendor_advisory entries.
+Everything else in the file stays byte for byte. A file without the known clause is refused.
+"""
+import argparse
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+spec = importlib.util.spec_from_file_location('gate', ROOT / 'ops/content-c2/staging_egress_patch.py')
+GATE = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(GATE)
+
+
+def addresses():
+    out = {}
+    for e in json.loads((ROOT / 'schemas/content-agent-c2/identity/source-domains.json').read_text(encoding='utf-8'))['entries']:
+        if e['role'] == 'vendor_advisory':
+            for host in e['hosts']:
+                out.setdefault(host, []).extend(p for p in e['path_prefixes'] if p not in out.get(host, []))
+    return dict(sorted(out.items()))
+
+
+def clause():
+    rows = ''.join("\n                '%s' => [%s]," % (h, ', '.join("'%s'" % p for p in ps)) for h, ps in addresses().items())
+    assert '\\' not in rows
+    known = GATE.NEW_HOSTS
+    assert known.startswith('&& ')
+    return """&& !str_contains($path, '%') && !str_contains($path, '\\\\')
+        && !preg_match('~/(?:\\.|\\.\\.)(?:/|$)~', $path)
+        && ((""" + known[3:] + """) || (bool) array_filter([ // c2-source-domains/5, vendor bulletins only""" + rows + """
+            ][$host] ?? [], static fn($prefix) => $path === '/robots.txt' || str_starts_with($path, $prefix)))"""
+
+
+def patch(content):
+    if 'c2-source-domains/5' in content:
+        raise ValueError('ALREADY_PATCHED')
+    if content.count(GATE.NEW_HOSTS) != 1:
+        raise ValueError('STAGING_SAFETY_BASE_DRIFT')
+    return content.replace(GATE.NEW_HOSTS, clause(), 1)
+
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument('command', choices=('check', 'write', 'clause'))
+    a.add_argument('--file', type=Path)
+    a.add_argument('--out', type=Path)
+    o = a.parse_args()
+    if o.command == 'clause':
+        print(clause())
+        return 0
+    if not o.file or (o.command == 'write' and not o.out):
+        a.error('--file is required, and --out for write')
+    try:
+        new = patch(o.file.read_bytes().decode('utf-8'))
+    except ValueError as error:
+        print('STOP: %s' % error)
+        return 1
+    if o.command == 'write':
+        if o.out.exists():
+            print('STOP: %s exists already' % o.out)
+            return 1
+        o.out.write_bytes(new.encode('utf-8'))
+    print('The known clause is there.' if o.command == 'check' else 'Written: %s' % o.out)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
