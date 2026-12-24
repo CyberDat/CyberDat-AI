@@ -17,7 +17,7 @@ No database migration, no new option, no change of the theme, Research or system
 
 The order matters. A 2.5 job that is frozen by the new code can only be read by the new worker.
 
-1. **Worker first.** Branch `fix/c2-import-coverage-worker`. It reads both the old and the new jobs. Restart `serve` outside the
+1. **Worker first.** Branch `fix/c2-draft-accuracy-worker`. It reads both the old and the new jobs. Restart `serve` outside the
    windows 06:30, 12:30 and 18:30.
 2. Pause the auto-import in the admin page and wait until no import run is active.
 3. **Plugin.** Take the files from an export with unchanged line ends:

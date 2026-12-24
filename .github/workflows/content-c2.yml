@@ -1,7 +1,7 @@
 name: Content C2 isolated acceptance
 on:
   push:
-    branches: [feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import, feat/content-agent-c2-identity-flow, fix/c2-import-coverage]
+    branches: [feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import, feat/content-agent-c2-identity-flow, fix/c2-import-coverage, fix/c2-draft-accuracy]
   workflow_dispatch:
 permissions:
   contents: read
@@ -54,6 +54,7 @@ jobs:
           python tests/content-c2-retrieval.test.py
           php tests/content-c2-retrieval-http.test.php
           python tests/content-c2-group-differential.py
+          python tests/content-c2-statement-rules.test.py
           php tests/content-c2-nvd-applicability.test.php
           php tests/research.test.php
           php tests/content-c2-evidence-cache.test.php

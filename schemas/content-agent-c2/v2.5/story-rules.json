@@ -10,6 +10,9 @@
     ],
     "cwe_identity": [
       "vendor_advisory"
+    ],
+    "vulnerability_description": [
+      "cisa_kev"
     ]
   },
   "placeholder_roles_added": {
@@ -46,5 +49,88 @@
   "required_unknowns": [
     "attack_details",
     "fixed_versions"
-  ]
+  ],
+  "kev_description_locator": "cisa_original.shortDescription",
+  "fix_statement": {
+    "rule": "A vendor passage that says a fix exists. Without a reliable release number the story states exactly this and links the official source.",
+    "pattern": "\\b(?:is|are|was|were|been|has|have)\\s+(?:\\w+\\s+){0,2}?(?:fixed|resolved|addressed|patched|corrected|remediated)\\b|\\b(?:fixed|patched|corrected|updated)\\s+(?:software|firmware|versions?|releases?|builds?)\\b|\\b(?:released|provided|deployed|issued|published)\\b[^.\\n]{0,80}\\b(?:updates?|patch(?:es)?|fix(?:es)?|hotfix(?:es)?|releases?|versions?)\\b|\\b(?:upgrade|update)\\b[^.\\n]{0,60}\\bto\\b|\\b(?:fixed|resolved|patched|corrected)\\s+(?:in|on)\\b",
+    "denied": "\\b(?:no|not|never|without|unfixed|cannot|planned|pending|will be|does not|do not)\\b",
+    "withdrawn": "\\bunsupported when assigned\\b|\\bdo(?:es)? not (?:expect|plan|intend) to\\b[^.\\n]{0,80}\\b(?:release|fix|patch|update)|\\bwill not be (?:fixed|patched)\\b|\\bno (?:fix|patch|update) (?:is|will be) (?:planned|provided|released)\\b",
+    "text": "{vendor} reports a fix. Check the official source for details and instructions."
+  },
+  "fixed_releases": {
+    "rule": "Releases an official vendor text names as fixed. A table row whose affected range holds one of them contradicts the vendor and no table is frozen.",
+    "lead": "\\b(?:fixed|patched|resolved|addressed|corrected|remediated)\\s+(?:in|versions?|releases?)\\b",
+    "list": "^(?:(?:[\\s:,;>=]|and\\b|or\\b|versions?\\b|releases?\\b)*[vV]?[0-9]+(?:\\.[0-9]+){2,5}(?:\\+[A-Za-z0-9.-]+)?(?![\\w.]*[0-9])(?!\\s*(?:HF|SP|hotfix|update|patch|fix|build|\\()))+"
+  },
+  "directives": {
+    "pattern": "\\b(?:BOD|ED) [0-9]{2}-[0-9]{2}(?: [A-Z][A-Za-z]+(?:(?: (?:on|of|and|for|the|to|in|with|from))* [A-Z][A-Za-z]+)*)?",
+    "number": "^(?:BOD|ED) [0-9]{2}-[0-9]{2}",
+    "nouns": "guidance|directives?|requirements?|orders?|mandates?",
+    "neutral": [
+      "official",
+      "federal",
+      "applicable",
+      "this",
+      "that",
+      "these",
+      "such",
+      "same",
+      "agency",
+      "binding",
+      "operational",
+      "government"
+    ],
+    "stop": [
+      "a",
+      "an",
+      "the",
+      "with",
+      "to",
+      "of",
+      "for",
+      "and",
+      "or",
+      "by",
+      "in",
+      "on",
+      "per",
+      "under",
+      "from",
+      "as",
+      "follow",
+      "following",
+      "meet",
+      "meeting",
+      "is",
+      "are",
+      "all",
+      "any",
+      "its",
+      "their",
+      "your",
+      "his",
+      "her"
+    ]
+  },
+  "statements": {
+    "vendor": "(?:(?:software |product )?(?:developers?|vendors?|makers?|manufacturers?|suppliers?|maintainers?)|the company)",
+    "cisa": "(?:CISA|the (?:US |U\\.S\\. )?(?:cybersecurity |government )?agency)",
+    "gap": "(?:\\s+(?!CISA\\b)[\\w'’-]+){0,5}?\\s+",
+    "name_gap": "\\s+(?:(?:has|have|had|also|itself|already|\\w+ly)\\s+){0,2}",
+    "say": "(?:confirm(?:s|ed|ing)?|reports?|reported|says?|said|warn(?:s|ed)?|acknowledge[sd]?|stat(?:es|ed)|disclose[sd]?|observ(?:es|ed)|detect(?:s|ed)|admit(?:s|ted)?|verif(?:ies|ied)|(?:is|are|became|was|were) aware)",
+    "exploitation": "(?:exploit(?:ed|ing|ation|s)?|in the wild|under attack|attack(?:s|ed|ers)?)",
+    "hypothetical": "\\b(?:could|may|might|can|would|to|if)\\s+(?:\\w+\\s+){0,2}?(?:be\\s+)?(?:exploit|attack)",
+    "observed": "\\b(?:already|actively|active exploitation|in the wild|has been|have been|being|are|is) ?(?:being )?(?:exploit|using|abus|attack|in the wild)|in the wild|active exploitation",
+    "fix_verb": "(?:releas(?:es|ed)|issu(?:es|ed)|publish(?:es|ed)|provid(?:es|ed)|ship(?:s|ped)|deploy(?:s|ed)|deliver(?:s|ed)|fix(?:es|ed)|patch(?:es|ed)|address(?:es|ed)|resolv(?:es|ed)|correct(?:s|ed))",
+    "fix_object": "(?:fix(?:es)?|patch(?:es)?|hotfix(?:es)?|updates?|versions?|releases?|flaws?|vulnerabilit(?:y|ies)|issues?|bugs?|weakness(?:es)?)",
+    "deadline_verb": "(?:set|sets|gave|gives?|requires?|required|imposes?|imposed|orders?|ordered|mandates?|mandated)",
+    "deadline": "(?:deadlines?|due dates?|until|no later than|by (?:the|\\{\\{))",
+    "vendor_exploitation": "\\bexploit(?:ed|ation)\\b|\\bin the wild\\b|\\baware of\\b[^.\\n]{0,80}\\battacks?\\b|\\bobserved\\b[^.\\n]{0,80}\\battacks?\\b",
+    "vendor_exploitation_denied": "\\b(?:not|no|never|unaware|could|may|might|can|successful)\\b"
+  },
+  "cover_repair": {
+    "scope": "/cover_line",
+    "calls": 1
+  }
 }

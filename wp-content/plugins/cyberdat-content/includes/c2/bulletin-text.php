@@ -90,7 +90,8 @@ final class CDCA_C2_Bulletin_Text {
    }else{$rest=$bs;$with=array_values(array_filter($rest,static fn($b)=>$b['cves']));$drop($with,'FOREIGN_CVE');$rest=array_values(array_filter($rest,static fn($b)=>!$b['cves']));}
    // A line of a multi-CVE page without any CVE counts only when it names the product and says what to do; next to
    // other CVEs it may not carry a version either: that release could fix one of them.
-   foreach($rest as $b){if((!$foreign||!preg_match('~[0-9]\.[0-9]~',$b['text']))&&self::names($b['text'],$target)&&mb_strlen($b['text'])>=40&&preg_match(self::GENERAL,$b['text'])){$runs[]=['rank'=>1,'blocks'=>[$b],'own'=>false];}else{$drop([$b],'AMBIGUOUS_SCOPE');}}
+   // A call to update without any release speaks for the whole bulletin.
+   foreach($rest as $b){if(!preg_match('~[0-9]\.[0-9]~',$b['text'])&&mb_strlen($b['text'])>=40&&preg_match('~\brecommends?\b[^.]*\b(?:users|customers|administrators|installation|everyone)\b[^.]*\b(?:updat|upgrad|install|appl)~iu',$b['text'])){$runs[]=['rank'=>1,'blocks'=>[$b],'own'=>true];continue;}if((!$foreign||!preg_match('~[0-9]\.[0-9]~',$b['text']))&&self::names($b['text'],$target)&&mb_strlen($b['text'])>=40&&preg_match(self::GENERAL,$b['text'])){$runs[]=['rank'=>1,'blocks'=>[$b],'own'=>false];}else{$drop([$b],'AMBIGUOUS_SCOPE');}}
   }
   $parts=[];$used=0;
   // The identity line: a passage that names the product and one that names every CVE, joined literally with both locators.

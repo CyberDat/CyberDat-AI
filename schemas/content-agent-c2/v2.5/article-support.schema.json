@@ -317,6 +317,27 @@
       },
       "minItems": 0,
       "maxItems": 10
+    },
+    "fix_statement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "$ref": "common.schema.json#/$defs/source_id"
+        },
+        "fragment_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/fragment_id"
+          },
+          "minItems": 1,
+          "maxItems": 30
+        }
+      },
+      "required": [
+        "source_id",
+        "fragment_ids"
+      ]
     }
   },
   "required": [

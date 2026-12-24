@@ -105,14 +105,16 @@ final class CDCA_C2_Auto_Plan {
   $unverified=[];
   foreach($legacy['evidence']['sources'] as $i=>$source){
    $proof=self::proof($source,$target,$allowed);if($proof['proof_verified']&&isset($source['story_registry_entry'])&&$proof['role']!=='vendor_advisory'){$legacy['evidence']['sources'][$i]['publisher']=$proof['organization'];$proof['publisher_origin']='owner_registry:'.$proof['registry_entry'];}$proofs[$source['id']]=$proof;
-   if(!$proof['proof_verified']||(!$proof['scope_certain']&&!isset($source['vendor_bulletin'])&&!isset($source['story_retrieval']))){$omitted[]=['source_id'=>$source['id'],'reason'=>$proof['scope_certain']?'ORIGIN_UNCERTAIN':'AMBIGUOUS_SCOPE'];if(!$proof['proof_verified']){$unverified[$source['id']]='ORIGIN_UNCERTAIN';}continue;}
+   // A KEV record belongs to its own cveID. "This vulnerability can be chained with CVE-..." costs that sentence, not the date, the deadline and the action.
+   $record=$proof['proof']==='official_kev';
+   if(!$proof['proof_verified']||(!$proof['scope_certain']&&!$record&&!isset($source['vendor_bulletin'])&&!isset($source['story_retrieval']))){$omitted[]=['source_id'=>$source['id'],'reason'=>$proof['scope_certain']?'ORIGIN_UNCERTAIN':'AMBIGUOUS_SCOPE'];if(!$proof['proof_verified']){$unverified[$source['id']]='ORIGIN_UNCERTAIN';}continue;}
    $foreignInSource=array_diff(CDCA_C2_Scope::cves($source['extracted_text']??$proof['text']),$allowed);
    $fs=array_values(array_filter($legacy['evidence']['fragments'],static fn($f)=>$f['source_id']===$source['id']));
    foreach($fs as $j=>$f){
     if($f['evidence_type']==='cve_metadata'){continue;}
     $pointer='/sources/'.$i.'/fragments/'.$j.'/text';$start=0;foreach($source['extraction']['version_atoms']??[] as $atom){if($atom['locator']===$f['locator']){$annotations[]=['source_id'=>$source['id'],'pointer'=>$pointer,'start'=>$atom['start'],'end'=>$atom['end'],'kind'=>'version'];}}
-    foreach(explode("\n",$f['text']) as $text){$len=mb_strlen($text);$end=$start+$len;$foreign=array_diff(CDCA_C2_Scope::cves($text),$allowed);$owned=in_array($f['locator'],$source['extraction']['target_locators']??[],true);$ambiguous=$foreignInSource&&!$owned&&!CDCA_C2_Scope::cves($text)&&!CDCA_C2_Identity_Policy::namesProduct($text,$target['product'],$family);foreach($legacy['c2_excluded_products']??[] as $foreignProduct){if(preg_match('~(?<![\p{L}\p{M}\p{N}_])'.preg_quote($foreignProduct,'~').'(?![\p{L}\p{M}\p{N}_])~iu',$text)){$ambiguous=true;}}
-     if(trim($text)===''||$len>12000||$foreign||$ambiguous){$omitted[]=['source_id'=>$source['id'],'pointer'=>$pointer,'start'=>$start,'end'=>$end,'reason'=>$foreign?'FOREIGN_CVE':'AMBIGUOUS_SCOPE'];$start=$end+1;continue;}
+    foreach($record&&array_diff(CDCA_C2_Scope::cves($f['text']),$allowed)&&!str_contains($f['text'],"\n")?preg_split('/(?<=[.!?]) (?=\S)/u',$f['text']):explode("\n",$f['text']) as $text){$len=mb_strlen($text);$end=$start+$len;$foreign=array_diff(CDCA_C2_Scope::cves($text),$allowed);$owned=$record||in_array($f['locator'],$source['extraction']['target_locators']??[],true);$ambiguous=$foreignInSource&&!$owned&&!CDCA_C2_Scope::cves($text)&&!CDCA_C2_Identity_Policy::namesProduct($text,$target['product'],$family);foreach($legacy['c2_excluded_products']??[] as $foreignProduct){if(preg_match('~(?<![\p{L}\p{M}\p{N}_])'.preg_quote($foreignProduct,'~').'(?![\p{L}\p{M}\p{N}_])~iu',$text)){$ambiguous=true;}}
+     if(trim($text)===''||$len>12000||$foreign||$ambiguous||CDCA_C2_CNA::debug($text)){$omitted[]=['source_id'=>$source['id'],'pointer'=>$pointer,'start'=>$start,'end'=>$end,'reason'=>$foreign?'FOREIGN_CVE':(CDCA_C2_CNA::debug($text)?'DEBUG_OUTPUT':'AMBIGUOUS_SCOPE')];$start=$end+1;continue;}
      // Pack only byte-contiguous accepted lines of the same original field.
      // Excluded/blank lines break the run; no source text or scope decision is added.
      $last=array_key_last($units);if($last!==null&&$units[$last]['source_id']===$source['id']&&$units[$last]['pointer']===$pointer&&$units[$last]['end']+1===$start&&$end-$units[$last]['start']<=12000){$units[$last]['end']=$end;}else{$units[]=['source_id'=>$source['id'],'pointer'=>$pointer,'start'=>$start,'end'=>$end,'reviewed_cves'=>$target['cve']===null?[]:$allowed,'reviewed_products'=>[$target['product']]];}
@@ -147,13 +149,22 @@ final class CDCA_C2_Auto_Plan {
    }
   }
   // One table from one kind of source; a table over the contract limit is left out whole.
-  foreach($rows['bulletin']??$rows['record']??[] as $row){$support['affected_rows'][]=['id'=>'VR'.(count($support['affected_rows'])+1)]+$row;}if(count($support['affected_rows'])>10){$support['affected_rows']=[];}
+  foreach($rows['bulletin']??$rows['record']??[] as $row){$support['affected_rows'][]=['id'=>'VR'.(count($support['affected_rows'])+1)]+$row;}
+  // Over the contract limit, or an affected range that holds a release the same vendor names as fixed (only the frozen
+  // passages count: a page about many CVEs names other fixes, too): no table at all.
+  if(count($support['affected_rows'])>10||CDCA_C2_Story_Rules::rowsContradict($support['affected_rows'],CDCA_C2_Story_Rules::vendorTexts($s))){$support['affected_rows']=[];}
   if($v2){[$about,$actions,$background]=self::passages($s,$extractions,$allowed);
    foreach($about as [$src,$f]){$support['attack_step_support'][]=['id'=>'AS'.(count($support['attack_step_support'])+1),'text'=>mb_substr($f->text,0,4000),'source_id'=>$src->id,'fragment_ids'=>[$f->id]];}
    foreach($actions as [$src,$f]){$support['action_support'][]=['id'=>'AC'.(count($support['action_support'])+1),'text'=>mb_substr($f->text,0,4000),'source_id'=>$src->id,'fragment_ids'=>[$f->id]];}
+   // NVD usually repeats the vendor's own description: told twice, it only gets worse.
+   $background=array_filter($background,static fn($p)=>!array_filter($about,static fn($q)=>self::overlap($q[1]->text,$p[1]->text)>=0.6));
    foreach(array_merge(array_slice($about,0,1),$background) as [$src,$f]){$support['paragraph_support'][]=['source_id'=>$src->id,'fragment_ids'=>[$f->id]];}
    // Said to be unknown only when no official text, selected or not, speaks of a fix next to a number.
    if(!$support['affected_rows']&&$vendorText&&!preg_match('~'.CDCA_C2_Story_Rules::data()['fixed_versions']['undecided_pattern'].'~iu',preg_replace('/\s+/u',' ',implode(' ',$vendorText)))){$support['omissions'][]=['id'=>'U2','topic'=>'fixed versions','sources_reviewed'=>array_map(static fn($source)=>$source->id,$s->sources)];}
+   // A fix without a reliable release number: the passage that says so is frozen, and the story repeats just that.
+   $typed=(bool)array_filter($support['affected_rows'],static fn($r)=>preg_match('/(?<![\w.])[0-9]+(?:\.[0-9]+)+(?![\w.])/u',$r['fixed']));
+   if(!$typed&&!CDCA_C2_Story_Rules::fixWithdrawn(CDCA_C2_Story_Rules::vendorTexts($s))){$says=null;foreach($s->sources as $src){if($src->role!=='vendor_advisory'||$src->content_truncated!==false){continue;}foreach($src->fragments as $f){if($f->kind!=='cve_metadata'&&CDCA_C2_Story_Rules::fixStatement($f->text)!==null&&($says===null||(isset($says[0]->cna_record)&&!isset($src->cna_record)))){$says=[$src,$f];}}}
+    if($says!==null){$support['fix_statement']=['source_id'=>$says[0]->id,'fragment_ids'=>[$says[1]->id]];$support['omissions']=array_values(array_filter($support['omissions'],static fn($u)=>$u['id']!=='U2'));}}
    $hasMechanism=$hasHappened=(bool)$about;$hasAction=(bool)$actions;}
   if($support['affected_rows']){$hasAction=true;} // as story_support counts it: a literal fixed release is the action
   $s->topic=CDCA_C2_JSON::object($topic??['kind'=>'cve','primary_cve'=>$target['cve'],'product'=>CDCA_C2_Story_Derivation::product($target['vendor'],$target['product']),'vendor_id'=>mb_strtolower($target['vendor']),'subject_key'=>$target['cve']]);

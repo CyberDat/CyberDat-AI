@@ -41,6 +41,14 @@ $r=$get($record([['version'=>'1.0','lessThan'=>'1.4.2','status'=>'affected'],['v
 check('angle-brackets-are-text',str_contains($get($record([],$say('A request with a <detail> element that holds an <exceptionName> starts the named class in QuillSuite.')))['parts'][1]['text'],'a <detail> element that holds an <exceptionName> starts'));
 check('only-not-affected-releases-listed',$none([['version'=>'9.3.2','status'=>'unaffected']],[],['defaultStatus'=>'affected']));
 
+// Linux, CVE-2026-52910: a crash report in the description is no text for a reader. The commit ids name the fix, not a release.
+$splat="In the QuillSuite kernel, the following vulnerability has been resolved: free the filter after a grace period.\n\nThe report shows a use after free of the filter.\n\nBUG: KASAN: vmalloc-out-of-bounds in reuse_select+0x3a4/0x5e0 net/core/reuse.c:591\nRead of size 4 at addr ffffc9000051e004 by task slowme/10208\nCPU: 6 UID: 1000 PID: 10208 Comm: slowme Not tainted\nCall Trace:\n <TASK>\n dump_stack_lvl+0x76/0xa0 lib/dump_stack.c:122\n </TASK>\nRIP: 0010:0x7f1c2ab4\n\nFree the filter only when no reader is left.";
+$r=$get($record([],$say($splat)));$all=json_encode($r);check('no-debug-output',!array_filter(['KASAN','ffffc900','Call Trace','<TASK>','RIP','dump_stack','PID'],static fn($x)=>str_contains($all,$x))&&str_contains($all,'Free the filter only when no reader is left.')&&str_contains($all,'The report shows a use after free of the filter.'));
+foreach(['BUG: KASAN: slab-use-after-free in x+0x10/0x20','Read of size 8 at addr ffff8880','CPU: 1 PID: 77 Comm: x',' <TASK>','RAX: 0000000000000000 RBX: 0000000000000001'] as $i=>$line){check('debug-line-'.$i,CDCA_C2_CNA::debug($line));}
+foreach(['A bug in the kernel lets a local user read memory.','The attacker needs a CPU with this feature.','Call the vendor for help.','Code: see the advisory for the changed function.'] as $i=>$line){check('plain-line-'.$i,!CDCA_C2_CNA::debug($line));}
+// N-able, CVE-2026-134624: a build number that is a date.
+check('date-build',$rows($get($record([['version'=>'0','lessThan'=>'20261121.1943','status'=>'affected']])))===[['before 20261121.1943','20261121.1943']]);
+
 // Rule set /2: sentences, disclosure and the marker.
 check('sentences',count(CDCA_C2_Story_Rules::sentences("One flaw allows access to it.\nNote: older releases are not evaluated. Yes. A second full sentence here!"))===2);
 $snap=(object)['derivation_policy'=>'c2-story-derivation/9'];check('unknown-rules-refused',code(static fn()=>CDCA_C2_Story_Rules::applies($snap))==='UNSUPPORTED_PROTOCOL');check('no-marker-no-new-rules',!CDCA_C2_Story_Rules::applies(new stdClass())&&!CDCA_C2_Story_Rules::active()&&!in_array('cisa_kev',CDCA_C2_Story_Rules::claims()['fix'],true));

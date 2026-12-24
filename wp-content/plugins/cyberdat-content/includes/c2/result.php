@@ -11,7 +11,7 @@ final class CDCA_C2_Result {
         $schema->validate('result.schema.json',$r);
         CDCA_C2_Error::need(hash_equals($inputHash,$r->input_sha256)&&hash_equals($input->evidence_sha256,$r->evidence_sha256)&&hash_equals(CDCA_C2_JSON::hash($input->evidence_snapshot),$input->evidence_sha256),'INPUT_CHANGED');
         CDCA_C2_Error::need($input->brief->gate->generation_allowed===true&&$input->brief->gate->scope_approved===true,'EVIDENCE_INSUFFICIENT');
-        if(in_array($schema->protocol(),['2.4','2.5'],true)){self::storyProvenance($r->provenance,$input->generation,$now);}else{self::provenance($r->provenance,$input->generation,$now);}
+        if(in_array($schema->protocol(),['2.4','2.5'],true)){self::storyProvenance($r->provenance,$input->generation,$now,CDCA_C2_Story_Rules::applies($input->evidence_snapshot)?CDCA_C2_Story_Rules::coverRepairs():0);}else{self::provenance($r->provenance,$input->generation,$now);}
         $doc=$r->document;
         if(in_array($schema->protocol(),['2.4','2.5'],true)){
             CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($doc))<=CDCA_C2_Limits::get('document_bytes'),'RESULT_TOO_LARGE');
@@ -71,8 +71,9 @@ final class CDCA_C2_Result {
         }
         return CDCA_C2_JSON::object(['policy'=>'c2-facts/5','schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
     }
-    private static function storyProvenance(stdClass $p,stdClass $g,int $now): void {
-        $repairs=array_values(array_filter($p->calls,static fn($c)=>$c->stage==='repair'));
+    private static function storyProvenance(stdClass $p,stdClass $g,int $now,int $coverRepairs=0): void {
+        $cover=array_values(array_filter($p->calls,static fn($c)=>isset($c->scope)));$end=$p->calls[array_key_last($p->calls)]??null;CDCA_C2_Error::need(count($cover)<=$coverRepairs&&!array_filter($cover,static fn($c)=>$c->stage!=='repair'||$c!==$end),'REPAIR_LIMIT');
+        $repairs=array_values(array_filter($p->calls,static fn($c)=>$c->stage==='repair'&&!isset($c->scope)));
         CDCA_C2_Error::need(count($repairs)<=CDCA_C2_Story::data('story-policy')['repair_calls'],'REPAIR_LIMIT');
         CDCA_C2_Error::need($p->scenario->path==='model'||(count($repairs)===2&&count($p->scenario->repair_failures)===2),'INVALID_PROVENANCE');
         $scenarioModels=[];
@@ -92,7 +93,7 @@ final class CDCA_C2_Result {
                 $scenarioModels[$c->model]=true;
                 continue;
             }
-            if($c->stage==='repair'){$seenRepair=true;CDCA_C2_Error::need(($p->scenario->path==='template_fallback'||$i<count($p->calls)-1||$c->outcome==='ok')&&$c->model===$p->model&&$c->model_digest===$p->model_digest&&CDCA_C2_JSON::canonical($c->parameters)===CDCA_C2_JSON::canonical($g->parameters),'INVALID_PROVENANCE');}
+            if($c->stage==='repair'){$seenRepair=true;CDCA_C2_Error::need(($p->scenario->path==='template_fallback'||isset($c->scope)||$i<count($p->calls)-1||$c->outcome==='ok')&&$c->model===$p->model&&$c->model_digest===$p->model_digest&&CDCA_C2_JSON::canonical($c->parameters)===CDCA_C2_JSON::canonical($g->parameters),'INVALID_PROVENANCE');}
             else{CDCA_C2_Error::need(!$seenRepair,'INVALID_PROVENANCE');$call=clone $c;$call->index=count($base->calls)+1;$base->calls[]=$call;}
         }
         CDCA_C2_Error::need($duration<=$p->duration_ms+1000,'INVALID_PROVENANCE');

@@ -133,6 +133,12 @@ final class CDCA_C2_Story {
       }
      }
     }
+    if(CDCA_C2_Story_Rules::active()){
+     // Profile rules: who says what, directive names, and the one fixed notice about a fix.
+     $own=array_values(array_filter($doc->attributions,static fn($a)=>$a->field===$field));$code=CDCA_C2_Story_Rules::text($field,$v['kind'],$text,$own,$numbers,$sources,$snap);CDCA_C2_Error::need(in_array($code,['PASS','NOTICE'],true),$code);
+     if($code==='NOTICE'){CDCA_C2_Error::need(!array_filter($doc->fact_bindings,static fn($b)=>$b->field===$field),'UNBOUND_FACT');continue;}
+     if($v['kind']==='fact'){$plain=CDCA_C2_Story_Rules::maskDirectives($plain,$own,$sources);}
+    }
     $code=self::prose($plain,$v['kind'],$support->product,$terms,$entities);CDCA_C2_Error::need($code==='PASS',$code);
     // Only cited guide delimiters may survive to the fact scanner.
     CDCA_C2_Unicode::assertText($v['kind']==='fact'?str_replace(['"','“','”'],' ',$text):$text);
@@ -199,6 +205,7 @@ final class CDCA_C2_Story {
   }
   foreach($doc->attributions as $a){CDCA_C2_Error::need(isset($fields[$a->field])&&$fields[$a->field]['kind']==='fact','ATTRIBUTION_FIELD');}
   foreach($doc->fact_bindings as $b){CDCA_C2_Error::need(isset($fields[$b->field])&&$fields[$b->field]['kind']==='fact','UNBOUND_FACT');}
+  if(CDCA_C2_Story_Rules::active()&&!CDCA_C2_Story_Rules::fixTold($doc,$snap)){throw new CDCA_C2_Error('FIX_VERSIONS_MISSING','/what_to_do');}
   if($support->facts->fixed_versions&&!array_filter($doc->what_to_do,static fn($p)=>str_contains($p->text,'{{fixed_versions}}')||str_contains($p->text,'{{affected_table}}'))){throw new CDCA_C2_Error('FIX_VERSIONS_MISSING','/what_to_do');}
   $names=array_merge([$support->product],$policy['product_aliases'][$support->product]??[]);
   foreach(['/hook'=>$doc->hook,'/cover/hook'=>$doc->cover->hook] as $path=>$hook){

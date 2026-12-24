@@ -69,6 +69,25 @@ x=v2(kev_action('E11'));x['input']['evidence_snapshot'].pop('derivation_policy')
 add('v2/mechanism-outside-the-frozen-passages',v2(lambda x,s,ss,d:ss.update(mechanism_origins=[{'source_id':'S2','fragment_ids':['E20']}])))
 for k in ['attack_details','fixed_versions','actor']:add('v2/unsaid-'+k,v2(unsaid(k)))
 add('v2/said-attack_details',v2(said))
+# A fix without a release number: one fixed sentence, bound to the passage that says so. Nobody but CISA confirms exploitation here.
+def notice(text='{vendor} reports a fix. Check the official source for details and instructions.',source='S2',fragment='E22',claim='fix',more=''):
+ def f(x,s,ss,d):
+  ss['fix_origins']=[{'source_id':'S2','fragment_ids':['E22']}]
+  if text is None:return
+  n=next((q for q in d['sources'] if q['source_id']==source),None)
+  if n is None:n={'number':max(q['number'] for q in d['sources'])+1,'source_id':source,'fragment_ids':[]};d['sources'].append(n)
+  if fragment not in n['fragment_ids']:n['fragment_ids'].append(fragment)
+  d['what_to_do'].insert(0,{'kind':'fact','text':text.replace('{vendor}',s['scope']['target']['vendor'])+more+' [%d]'%n['number']})
+  for table in ('attributions','fact_bindings'):
+   for a in d[table]:
+    if a['field'].startswith('/what_to_do/'):a['field']='/what_to_do/%d/text'%(int(a['field'].split('/')[2])+1)
+  d['attributions'].insert(0,{'field':'/what_to_do/0/text','claim':claim,'source_id':source,'fragment_ids':[fragment],'marker':n['number'],'support_id':None})
+ return f
+def scene(text):
+ def f(x,s,ss,d):d['what_this_means']['text']=d['what_this_means']['text']+' '+text
+ return f
+add('v2/notice',v2(notice()));add('v2/notice-missing',v2(notice(None)));add('v2/notice-other-source',v2(notice(source='S5',fragment='E198')));add('v2/notice-other-claim',v2(notice(claim='workaround')));add('v2/notice-other-words',v2(notice('{vendor} reports a fix. The version is not known.')));add('v2/notice-and-more',v2(notice(more=' Install it today.')))
+add('v2/developers-confirmed',v2(scene('The developers have confirmed that attackers are already exploiting this weakness.')));add('v1/developers-confirmed',(lambda x:(x['input']['evidence_snapshot'].pop('derivation_policy'),x)[1])(v2(scene('The developers have confirmed that attackers are already exploiting this weakness.'))));add('v2/records-confirm',v2(scene('Official records confirm that attackers are already exploiting this weakness.')))
 for value in ['c2-story-derivation/1','c2-story-derivation/3',None]:
  x=v2();x['input']['evidence_snapshot']['derivation_policy']=value;add('v2/marker/'+str(value),x)
 for k,v in {'plain':(None,None),'foreign-cve':('cve','CVE-2026-99999'),'second-cve':('cve','CVE-2026-12346'),'third-party':('org_id','8254265b-2729-46b6-b9e3-3dfca2d5bfca'),'shape':('org_id','adobe')}.items():add('record/'+k,v2(record(*v)))
@@ -85,4 +104,4 @@ for (label,_),expect,got in zip(cases,results,actual):
 print(json.dumps({'status':'FAIL' if errors else 'PASS','group_document_matrix':len(cases),'mismatches':errors[:20]}));assert not errors
 assert results[0]=='PASS',results[0]
 named=dict(zip([l for l,_ in cases],results));assert named['family/joint-name']==named['family/members-apart']=='PASS' and named['family/one-member-only']!='PASS' and named['family/other-member']!='PASS',{k:v for k,v in named.items() if k.startswith('family/')}
-assert named['v2/plain']==named['v2/kev-action']==named['v2/said-attack_details']==named['v2/unsaid-actor']=='PASS' and named['v2/kev-action-from-another-field']!='PASS' and named['v1/kev-action-stays-denied']=='ATTRIBUTION_ROLE' and named['v2/unsaid-attack_details']==named['v2/unsaid-fixed_versions']=='SUPPORT_UNKNOWN' and named['v2/mechanism-outside-the-frozen-passages']=='CITATION_UNSUPPORTED' and named['record/plain']=='SOURCE_ORIGIN_INVALID',{k:v for k,v in named.items() if k[:3] in ('v2/','v1/','rec')}
+assert named['v2/plain']==named['v2/kev-action']==named['v2/said-attack_details']==named['v2/unsaid-actor']=='PASS' and named['v2/notice']==named['v2/records-confirm']=='PASS' and named['v2/notice-missing']=='FIX_VERSIONS_MISSING' and named['v2/notice-other-source']==named['v2/notice-other-claim']==named['v2/developers-confirmed']=='ATTRIBUTION_ROLE' and named['v2/notice-other-words']!='PASS' and named['v2/notice-and-more']!='PASS' and named['v2/kev-action-from-another-field']!='PASS' and named['v1/kev-action-stays-denied']=='ATTRIBUTION_ROLE' and named['v2/unsaid-attack_details']==named['v2/unsaid-fixed_versions']=='SUPPORT_UNKNOWN' and named['v2/mechanism-outside-the-frozen-passages']=='CITATION_UNSUPPORTED' and named['record/plain']=='SOURCE_ORIGIN_INVALID',{k:v for k,v in named.items() if k[:3] in ('v2/','v1/','rec')}

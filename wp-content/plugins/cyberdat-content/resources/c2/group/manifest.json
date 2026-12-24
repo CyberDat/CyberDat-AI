@@ -1,5 +1,5 @@
 {
-  "release": "c2-bulletin-identity-20261224.2",
+  "release": "c2-bulletin-identity-20261224.3",
   "contract_commit": "pending-owner-review",
   "files": [
     {
@@ -8,7 +8,7 @@
     },
     {
       "path": "article-support.schema.json",
-      "sha256": "6ad41ab61006869d43d517fd5912476c11439b9e72b2153eb6322cb9525398b2"
+      "sha256": "fe3fe0c1fb6c4c16daf222ad60acd47e7cf78a5bb70b66731c12dc028f88a759"
     },
     {
       "path": "brief.schema.json",
@@ -80,11 +80,11 @@
     },
     {
       "path": "profile.json",
-      "sha256": "2aec8772d41ffc0c1a964987c928b3acb622b6c878e6672b4b5d78d44a00d2c3"
+      "sha256": "c52a5430a8f87357efee86b61914ba281531cbc3be61b2883b2877d323f4a017"
     },
     {
       "path": "result.schema.json",
-      "sha256": "2b53435c51c12bb9387a6d597c35fbebe018f191979e4bf002081ed810b3bd84"
+      "sha256": "d0352fb6e79e030b506fec269265c8d89e6864dc253e27d4089329a96d741868"
     },
     {
       "path": "snapshot.schema.json",
@@ -100,11 +100,11 @@
     },
     {
       "path": "story-rules.json",
-      "sha256": "38db536f13e05b7cf8783887d1a48a2ae995508321ac8e71e8f0e68dd1cd1394"
+      "sha256": "4e1d6479227dc33bbcb81fc5d78fdf0468d6637a0d4df70f3161e2e57b6c5d94"
     },
     {
       "path": "story-support.schema.json",
-      "sha256": "941423294309f6e9f0560a18f88fec5810a391d7ab84589dbe8e90a44358c460"
+      "sha256": "faece5d39da97ec585f98b33fe7b1f02b7eac0294c06f08a13ab8c4514ce5b05"
     },
     {
       "path": "topic.schema.json",

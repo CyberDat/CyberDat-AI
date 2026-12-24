@@ -89,7 +89,7 @@ final class CDCA_C2_Facts {
     }
     public static function version(string $raw): string {
         self::need((bool)preg_match('/^[vV]?([0-9]+(?:\.[0-9]+){1,5})([-+][A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?$/D',self::norm($raw),$m));$parts=explode('.',$m[1]);
-        $grammar=self::$vendorBuildGrammar?CDCA_C2_Limits::policy()['protocols']['2.5']['version_grammar']:null;foreach($parts as $i=>$p){$padded=$grammar!==null&&count($parts)>=$grammar['minimum_components']&&$i===count($parts)-1;self::need(strlen($p)<=6&&($p==='0'||$p[0]!=='0'||$padded)&&(int)$p<=999999);}
+        $grammar=self::$vendorBuildGrammar?CDCA_C2_Limits::policy()['protocols']['2.5']['version_grammar']:null;foreach($parts as $i=>$p){$padded=$grammar!==null&&count($parts)>=$grammar['minimum_components']&&$i===count($parts)-1;$stamp=$grammar!==null&&preg_match('/'.$grammar['date_component'].'/D',$p)===1;self::need((strlen($p)<=6||$stamp)&&($p==='0'||$p[0]!=='0'||$padded)&&((int)$p<=999999||$stamp));}
         while(count($parts)>2&&end($parts)==='0'){array_pop($parts);}return implode('.',$parts).($m[2]??'');
     }
     public static function cve(string $s): string {self::need((bool)preg_match('/^cve-[0-9]{4}-[0-9]{4,}$/D',self::fold($s)));return strtoupper($s);}

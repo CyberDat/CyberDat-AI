@@ -65,7 +65,7 @@ Both extractors send the complete cleaned bulletin container to PID **before** s
 
 The owner-approved `c2-retrieval/1` rules in ENRICHMENT-v2.1.md and the identity policy files are normative: official verified Drupal-to-classic security redirect, private streaming single-member gzip, 5,000,000 decoded bytes, 100:1 ratio, unchanged wire/request/robots/PID bounds. Both original/final URLs and wire/decoded hashes are frozen in optional `transport_provenance` for 2.5. The final verified URL becomes the bulletin group key; the original reference remains auditable. This amendment does not fetch private snapshots into Git or enable publication. Worker2.5 must accept the new optional source provenance and `c2-source-domains/4`; old workers continue to use their separately negotiated snapshots.
 
-## Import coverage amendment, 24 December 2026 — release c2-bulletin-identity-20261224.2
+## Import coverage amendment, 24 December 2026 — release c2-bulletin-identity-20261224.2 (current: .3)
 
 Registry approved by the owner on 24 December, not installed. Revisions: identity `c2-product-identity/3`, registry `c2-source-domains/5`, generic extractor `c2-bulletin-text/1`. Snapshots frozen under `/2` and `/4` stay valid and are not recomputed; the 2.5 schemas accept both registry revisions.
 
@@ -94,3 +94,21 @@ Owner decision of 24 December 2026. Normative files: `identity/cna-owners.json` 
 **Rules /2.** A 2.5 snapshot with `derivation_policy` freezes its description passages in `article_support.attack_step_support` and its action passages in `article_support.action_support`, chosen by their place in the source: record field, bulletin section heading, KEV `requiredAction`. `mechanism_pattern` and `directive_pattern` are not used. `fix` may cite CISA KEV, but only its required action; `attack_mechanism` must cite a frozen description passage. A passage that is not in a Latin script proves nothing, because every sentence is checked against it word by word.
 
 **Open questions.** One description sentence means the vendor gives no technical details: omission `attack_details`. `fixed_versions` is an omission only when no official text names a fix next to a number. Both must be told in `unknowns`, otherwise `SUPPORT_UNKNOWN`. Snapshots without the marker keep `c2-story-derivation/1`.
+
+## Who says what, and what a fix is, 24 December 2026 — release c2-bulletin-identity-20261224.3
+
+Owner task of 24 December 2026, not installed. All rules live in `v2.5/story-rules.json` and apply to snapshots with `derivation_policy: c2-story-derivation/2`; `group_reference.py` and PHP `CDCA_C2_Story_Rules` implement them independently, `tests/content-c2-statement-rules.test.py` compares both on the texts that went wrong. Selection and admission of stories are unchanged.
+
+**Statements.** A sentence that credits a party must match the evidence of that party (`statements`). Exploitation: CISA when a KEV record is in the snapshot, the vendor only when its own text says so. A fix: the vendor only. A deadline: CISA only when the KEV record carries `dueDate`. "The developers have confirmed that attackers are already exploiting this weakness" for a flaw that only CISA lists is `ATTRIBUTION_ROLE`, in every field including the scenario.
+
+**Directives.** A digit is allowed in prose in one more place: the name of a directive (`BOD 26-04 Prioritizing Security Updates Based on Risk`) written exactly as the cited CISA text writes it. The general ban stays. Words that qualify the guidance or say what it is about must stand in the cited text: "the fixed release guidance" and "CISA guidance on the fixed release" are `ATTRIBUTION_ROLE`.
+
+**A fix without a release number.** `article_support.fix_statement` freezes the vendor passage that says a fix exists, `story_support.fix_origins` repeats it. The story then carries exactly one sentence, `{vendor} reports a fix. Check the official source for details and instructions.`, bound to that passage; without it `FIX_VERSIONS_MISSING`. The omission `fixed_versions` is not frozen in that case. No notice is frozen when the vendor marks the product unsupported or plans no release (`withdrawn`).
+
+**Version tables.** A fixed release may not lie inside the affected range of its own branch, in its own row, in another row of the component, or as a release the vendor's frozen text names as fixed (`fixed_releases`). Such a table is not frozen; a frozen one is refused with `AFFECTED_ROW_NOT_LITERAL`.
+
+**KEV record.** `vulnerability_description` may cite CISA KEV, but only `shortDescription`. A KEV entry that names another CVE ("can be chained with CVE-...") loses that sentence and keeps its other fields. `version_grammar` is `c2-vendor-build/2`: a component may be an eight-digit date (`20261121.1943`).
+
+**Cover line.** After the two general repair calls one more may rewrite the cover line alone: a last call with `scope: /cover_line`. Any other third repair is `REPAIR_LIMIT`.
+
+**Evidence text.** Crash reports, register dumps and stack traces in a vendor text are excluded with `DEBUG_OUTPUT`. A commit id is not a release: the record line reads "fixed in the source code, listed by commit". A Drupal advisory carries its identity in two fields; the literal line `<project> <CVE>` names both locators, and a bulletin that proves no pair is replaced by the vendor's own record that does.

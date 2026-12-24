@@ -215,6 +215,9 @@
                   "scenario",
                   "repair"
                 ]
+              },
+              "scope": {
+                "const": "/cover_line"
               }
             },
             "required": [

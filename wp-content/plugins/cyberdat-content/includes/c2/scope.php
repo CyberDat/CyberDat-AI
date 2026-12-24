@@ -71,7 +71,8 @@ final class CDCA_C2_Scope {
                 if(($unit['source_id']??null)!==$oldSid){continue;}
                 $pointer=$unit['pointer']??'';CDCA_C2_Error::need(isset($fields[$pointer])&&is_int($unit['start']??null)&&is_int($unit['end']??null),'INVALID_SCHEMA');
                 $original=$fields[$pointer];$a=$unit['start'];$b=$unit['end'];CDCA_C2_Error::need($a>=0&&$b>$a&&$b<=mb_strlen($original),'INVALID_SCHEMA');
-                $text=mb_substr($original,$a,$b-$a);self::need(($a===0||mb_substr($original,$a-1,1)==="\n")&&($b===mb_strlen($original)||mb_substr($original,$b,1)==="\n"));$u=['id'=>'U'.$n,'text'=>$text,'start'=>$a,'end'=>$b,'reviewed_cves'=>$unit['reviewed_cves']??[],'reviewed_products'=>$unit['reviewed_products']??[],'annotations'=>[]];
+                $text=mb_substr($original,$a,$b-$a);// Whole lines; in a KEV entry whole sentences, because one that names another CVE is left out alone.
+                $sentence=($source['source']??'')==='kev';self::need(($a===0||mb_substr($original,$a-1,1)==="\n"||($sentence&&preg_match('/^[.!?] $/D',mb_substr($original,$a-2,2))===1))&&($b===mb_strlen($original)||mb_substr($original,$b,1)==="\n"||($sentence&&preg_match('/^[.!?] $/D',mb_substr($original,$b-1,2))===1)));$u=['id'=>'U'.$n,'text'=>$text,'start'=>$a,'end'=>$b,'reviewed_cves'=>$unit['reviewed_cves']??[],'reviewed_products'=>$unit['reviewed_products']??[],'annotations'=>[]];
                 $decision=self::select(['target'=>$target['cve'],'group_cves'=>$allowed,'product'=>$target['product'],'original'=>$original,'units'=>[$u],'structured'=>[]]);
                 if(!$decision['accepted']){$audit['excluded']=array_merge($audit['excluded'],$decision['excluded']);continue;}
                 self::need(mb_strlen($text)<=12000);$j=count($sourceFragments);$newPointer='/sources/'.count($sources).'/fragments/'.$j.'/text';
