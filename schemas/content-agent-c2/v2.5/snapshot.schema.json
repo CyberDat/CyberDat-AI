@@ -256,6 +256,36 @@
               },
               "transport_provenance": {
                 "$ref": "evidence.schema.json#/$defs/transport_provenance"
+              },
+              "cna_record": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "cve": {
+                    "type": "string",
+                    "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$"
+                  },
+                  "org_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                  },
+                  "short_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "date_updated": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 40
+                  }
+                },
+                "required": [
+                  "cve",
+                  "org_id",
+                  "short_name",
+                  "date_updated"
+                ]
               }
             },
             "required": [
@@ -505,6 +535,36 @@
               },
               "transport_provenance": {
                 "$ref": "evidence.schema.json#/$defs/transport_provenance"
+              },
+              "cna_record": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "cve": {
+                    "type": "string",
+                    "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$"
+                  },
+                  "org_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                  },
+                  "short_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "date_updated": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 40
+                  }
+                },
+                "required": [
+                  "cve",
+                  "org_id",
+                  "short_name",
+                  "date_updated"
+                ]
               }
             },
             "required": [
@@ -902,6 +962,9 @@
         "members",
         "verified_pairs"
       ]
+    },
+    "derivation_policy": {
+      "const": "c2-story-derivation/2"
     }
   },
   "required": [

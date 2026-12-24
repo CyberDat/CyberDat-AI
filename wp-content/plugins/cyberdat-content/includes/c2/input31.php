@@ -6,13 +6,15 @@ require_once __DIR__.'/article-input.php';require_once __DIR__.'/context31.php';
 final class CDCA_C2_Input31 {
     public static function cwes(stdClass $s): array {
         $roles=[];foreach($s->sources as $src){$roles[$src->id]=$src->role;}$out=[];
-        foreach($s->fact_ledger as $f){if($f->kind!=='cwe'){continue;}foreach($f->locations as $l){if(in_array($roles[$l->source_id]??'', ['cisa_kev','nvd'],true)){if(!in_array($f->canonical,$out,true)){$out[]=$f->canonical;}break;}}}return $out;
+        foreach($s->fact_ledger as $f){if($f->kind!=='cwe'){continue;}foreach($f->locations as $l){if(in_array($roles[$l->source_id]??'',isset($s->derivation_policy)?['cisa_kev','nvd','vendor_advisory']:['cisa_kev','nvd'],true)){if(!in_array($f->canonical,$out,true)){$out[]=$f->canonical;}break;}}}return $out;
     }
     public static function sourceRole(string $source,string $legacyRole): string {return in_array($source,['cisa-advisories','cert-eu'],true)?'cert_advisory':$legacyRole;}
     /** Same source-origin/independence rule as the unmodified contract reference. */
     public static function reports(stdClass $snapshot,?array $registry=null): array {
         $registry??=json_decode(file_get_contents(dirname(__DIR__,2).'/resources/c2/v31/source-domains.json'),true,32,JSON_THROW_ON_ERROR);$entries=array_column($registry['entries'],null,'id');$reports=[];$groups=[];
         foreach($snapshot->sources as $s){$o=$s->origin??null;if(!$o||$s->role==='cyberdat_context'){continue;}$entry=$entries[$o->registry_entry]??$registry['offline_roles'][$o->registry_entry]??null;
+            // A record of the CVE Program speaks for the vendor that is its own CNA, and for nobody else.
+            if(($entry['role']??'')==='cve_record'&&isset($s->cna_record)&&isset($snapshot->scope->target->vendor)){require_once __DIR__.'/cna.php';$owner=CDCA_C2_CNA::owner($s->cna_record->org_id,$snapshot->scope->target->vendor);CDCA_C2_Error::need($owner!==null,'SOURCE_ORIGIN_INVALID');$entry=['independence_group'=>$owner['independence_group'],'role'=>'vendor_advisory'];}
             CDCA_C2_Error::need($entry!==null&&$entry['independence_group']===$o->independence_group&&$entry['role']===$s->role,'SOURCE_ORIGIN_INVALID');
             if(!$o->reviewed||!$o->original_reporting||$o->derived_from_report_ids||$s->content_truncated!==false){continue;}
             if(in_array($o->independence_group,$groups,true)||in_array($o->report_id,$reports,true)){continue;}$groups[]=$o->independence_group;$reports[]=$o->report_id;

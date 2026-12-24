@@ -1,5 +1,5 @@
 {
-  "release": "c2-bulletin-identity-20261224.1",
+  "release": "c2-bulletin-identity-20261224.2",
   "protocol": "2.5",
   "document": "6",
   "facts": "c2-facts/14",
@@ -11,5 +11,10 @@
   "sources": [
     "c2-source-domains/4",
     "c2-source-domains/5"
-  ]
+  ],
+  "derivation": [
+    "c2-story-derivation/1",
+    "c2-story-derivation/2"
+  ],
+  "cna_records": "c2-cna-records/1"
 }

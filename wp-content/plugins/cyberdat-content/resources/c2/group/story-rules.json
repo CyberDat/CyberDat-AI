@@ -1,0 +1,50 @@
+{
+  "policy": "c2-story-derivation/2",
+  "approved_on": "2026-12-24",
+  "applies_to": "2.5 snapshots that carry derivation_policy; every other snapshot keeps c2-story-derivation/1",
+  "mechanism": "The description passages the server froze in article_support.attack_step_support. No phrase list decides whether a story has one.",
+  "action": "The CISA KEV required action and the vendor passages the server froze in article_support.action_support, plus the literal fixed release of a vendor row.",
+  "claims_added": {
+    "fix": [
+      "cisa_kev"
+    ],
+    "cwe_identity": [
+      "vendor_advisory"
+    ]
+  },
+  "placeholder_roles_added": {
+    "cwe": [
+      "vendor_advisory"
+    ]
+  },
+  "anchor_free_claims": [
+    "attack_mechanism",
+    "vulnerability_description",
+    "fix"
+  ],
+  "kev_action_locator": "cisa_original.requiredAction",
+  "description_min_length": 40,
+  "omission_order": [
+    "attack_details",
+    "fixed_versions",
+    "affected_count",
+    "actor",
+    "attack_vector",
+    "cvss"
+  ],
+  "omission_topics_added": {
+    "attack_details": "technical details|details of the attack"
+  },
+  "attack_details": {
+    "topic": "technical details of the attack",
+    "undisclosed_max_sentences": 1
+  },
+  "fixed_versions": {
+    "undecided_pattern": "\\b(?:not affected|fix(?:ed|es)?|hotfix|resolved|patch(?:ed|es)?|addressed|remediated|solution|upgraded?|update[sd]?)\\b.{0,200}[0-9]",
+    "rule": "Unknown only when the server listed it in article_support.omissions: no official text, selected or not, names a fix next to a number."
+  },
+  "required_unknowns": [
+    "attack_details",
+    "fixed_versions"
+  ]
+}

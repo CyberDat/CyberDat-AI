@@ -6,6 +6,7 @@ require_once __DIR__.'/vendor.php';
 require_once __DIR__.'/vendor-http.php';
 require_once __DIR__.'/source-text.php';
 require_once __DIR__.'/bulletin-text.php';
+require_once __DIR__.'/cna.php';
 
 /** Server-sealed, job/source-bound artifact; never a worker upload or public route. */
 final class CDCA_C2_Enrichment {
@@ -53,6 +54,9 @@ final class CDCA_C2_Enrichment {
             CDCA_C2_Error::need(in_array($type,['application/json','text/json'],true),'EVIDENCE_INSUFFICIENT');$extracted=self::msrcText(CDCA_C2_Source_JSON::decode($body),$target);
         }elseif(self::csafUrl($response['url'])){
             CDCA_C2_Error::need(in_array($type,['application/json','text/json'],true),'EVIDENCE_INSUFFICIENT');$extracted=CDCA_C2_Bulletin_Text::csaf(CDCA_C2_Source_JSON::decode($body),$target);self::clean($extracted['text'],256000);
+        }elseif(($record=CDCA_C2_CNA::cve($response['url']))!==null){
+            // The raw record also names finders in its credits: only its hash is kept, and only the used fields go on.
+            CDCA_C2_Error::need(in_array($type,['text/plain','application/json'],true),'EVIDENCE_INSUFFICIENT');$extracted=CDCA_C2_CNA::extract(CDCA_C2_Source_JSON::decode($body),$record,$target);self::clean($extracted['text'],256000);$keep=false;
         }else{CDCA_C2_Error::need($type==='text/html','EVIDENCE_INSUFFICIENT');$extracted=self::html($body,$target,$response['url']);
             // A block page is judged by what a reader sees: vendor scripts and newsletter forms name captcha services too.
             CDCA_C2_Error::need(!preg_match('/captcha|access denied|verify you are human/i',$extracted['title']."\n".$extracted['text']),'EVIDENCE_INSUFFICIENT');}
@@ -60,7 +64,7 @@ final class CDCA_C2_Enrichment {
         foreach($parts as &$part){$part['text']=self::clean($part['text'],12000);}unset($part);CDCA_C2_Error::need(count($parts)<=30,'EVIDENCE_INSUFFICIENT');
         // Re-run PID on exactly the selected candidate assembly and metadata.
         CDCA_C2_Vendor::pid($extracted['title']."\n".implode("\n",array_column($parts,'text')));
-        return ['url'=>$response['url'],'title'=>$extracted['title'],'publisher'=>$target['vendor']??$host,'parts'=>$parts,'original_body'=>$keep?$body:'','original_body_omitted'=>$keep?null:'CREDENTIAL_SHAPED_PAGE_SCRIPT','transport_provenance'=>$response['transport_provenance']??null,'wire_body_base64'=>$keep?($response['wire_body_base64']??null):null,'extracted_text'=>$extracted['text'],'extraction'=>$extracted['extraction']??null,'vendor_bulletin'=>['advisory_id'=>$advisory,'retrieved_at'=>$now,'final_url'=>$response['url'],'response_sha256'=>$response['transport_provenance']['wire_sha256']??hash('sha256',$body),'text_sha256'=>hash('sha256',$extracted['text']),'extractor_revision'=>'c2-vendor-text/1','domain_policy_revision'=>'c2-vendor-domains/2','detector'=>$detector]];
+        return (isset($extracted['cna_record'])?['cna_record'=>$extracted['cna_record']]:[])+['url'=>$response['url'],'title'=>$extracted['title'],'publisher'=>$target['vendor']??$host,'parts'=>$parts,'original_body'=>$keep?$body:'','original_body_omitted'=>$keep?null:(isset($extracted['cna_record'])?'CVE_RECORD_FIELDS_ONLY':'CREDENTIAL_SHAPED_PAGE_SCRIPT'),'transport_provenance'=>$response['transport_provenance']??null,'wire_body_base64'=>$keep?($response['wire_body_base64']??null):null,'extracted_text'=>$extracted['text'],'extraction'=>$extracted['extraction']??null,'vendor_bulletin'=>['advisory_id'=>$advisory,'retrieved_at'=>$now,'final_url'=>$response['url'],'response_sha256'=>$response['transport_provenance']['wire_sha256']??hash('sha256',$body),'text_sha256'=>hash('sha256',$extracted['text']),'extractor_revision'=>'c2-vendor-text/1','domain_policy_revision'=>'c2-vendor-domains/2','detector'=>$detector]];
     }
     /** Already collected official RSS only; no new fetch or claim of a complete CVRF. */
     private static function storedMsrc(array $legacy,array $target): ?array {
@@ -80,6 +84,7 @@ final class CDCA_C2_Enrichment {
     public static function error(Throwable $e): array {
         $code=$e->getMessage();$known=array_merge(CDCA_C2_HTTP_Codec::policy()['codes'],['EVIDENCE_INSUFFICIENT','CAPACITY_UNAVAILABLE','INPUT_CHANGED','WORKER_FORBIDDEN','INVALID_SCHEMA','HTTP_ERROR','REQUEST_TIMEOUT','RESPONSE_TOO_LARGE','ROBOTS_DENIED','ROBOTS_UNREACHABLE','ROBOTS_INVALID_CRAWL_DELAY','ROBOTS_CRAWL_DELAY_EXCEEDS_BUDGET','ENRICHMENT_BUDGET_EXCEEDED']);
         if($e instanceof CDCA_C2_Error&&in_array($code,$known,true)){$safe=$code;}
+        elseif($e instanceof CDCA_C2_Error&&$code==='SOURCE_ORIGIN_INVALID'){$safe='CNA_NOT_VENDOR';}
         elseif($e instanceof CDCA_Error){$safe=match($code){'robots_crawl_delay'=>'ROBOTS_CRAWL_DELAY_EXCEEDS_BUDGET','robots_size'=>'ROBOTS_UNREACHABLE','enrichment_dns'=>'ROBOTS_UNREACHABLE',default=>'ENRICHMENT_SOURCE_ERROR'};}
         else{$safe='ENRICHMENT_INTERNAL_ERROR';}
         return ['reason'=>$safe,'retry_after'=>in_array($safe,['ROBOTS_UNREACHABLE','HTTP_ERROR','REQUEST_TIMEOUT','ENRICHMENT_INTERNAL_ERROR'],true)?300:0];
@@ -120,7 +125,7 @@ final class CDCA_C2_Enrichment {
             if(($source['kind']??'')==='stored_msrc_rss'){
                 $matched=false;foreach($legacy['evidence']['sources'] as &$existing){if(($existing['research_item_id']??0)===$source['research_item_id']){CDCA_C2_Error::need(hash_equals(hash('sha256',cdca_json($existing)),$source['source_sha256']),'INPUT_CHANGED');$existing['enrichment_audit']=$source['audit'];$matched=true;break;}}unset($existing);CDCA_C2_Error::need($matched,'INPUT_CHANGED');continue;
             }
-            $id='S'.(count($legacy['evidence']['sources'])+1);$source['id']=$id;$source['source']=isset($source['story_registry_entry'])&&($source['story_role']??'')!=='vendor_advisory'?'story':'vendor';$source['cves']=$p['target']['cve']===null?[]:[$p['target']['cve']];$source['published']=null;$source['source_updated']=null;$source['authors']=[];$source['content_hash']=$source['vendor_bulletin']['response_sha256']??$source['story_retrieval']['response_sha256'];$source['content']=['level'=>'summary','content_truncated'=>false];$source['research_item_id']=0;
+            $id='S'.(count($legacy['evidence']['sources'])+1);$source['id']=$id;$source['source']=isset($source['story_registry_entry'])&&!in_array($source['story_role']??'',['vendor_advisory','cve_record'],true)?'story':'vendor';$source['cves']=isset($source['cna_record'])?[$source['cna_record']['cve']]:($p['target']['cve']===null?[]:[$p['target']['cve']]);$source['published']=null;$source['source_updated']=null;$source['authors']=[];$source['content_hash']=$source['vendor_bulletin']['response_sha256']??$source['story_retrieval']['response_sha256'];$source['content']=['level'=>'summary','content_truncated'=>false];$source['research_item_id']=0;
             $legacy['evidence']['sources'][]=$source;foreach($source['parts'] as $part){$legacy['evidence']['fragments'][]=['source_id'=>$id,'text'=>$part['text'],'locator'=>$part['locator'],'evidence_type'=>'official_excerpt','verification_status'=>'unverified'];}
         }
         if(isset($legacy['c2_group'])){foreach($p['sources'] as $source){$transport=$source['transport_provenance']??null;if(is_array($transport)&&$transport['original_url']===$legacy['c2_group']['bulletin_url']){CDCA_C2_Error::need(CDCA_C2_HTTP_Codec::provenance($transport),'SOURCE_ORIGIN_INVALID');$legacy['c2_group']['bulletin_url']=$transport['final_url'];$legacy['c2_group']['bulletin_group_sha256']=hash('sha256',$transport['final_url']."\0".$legacy['c2_group']['product_sha256']);}}}

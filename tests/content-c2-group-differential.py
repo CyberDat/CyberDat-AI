@@ -43,6 +43,35 @@ for label,args in {'members-apart':('Quos and Qups',full,None,'Qups 8 and Quos 8
 for value in [None,{},{'literal':'Quos and Qups'},{'literal':'Quos and Qups','members':full,'extra':1}]:
  x=family('Quos and Qups',full);x['input']['evidence_snapshot']['bulletin_group']['product_family']=value;add('family/shape/'+str(value),x)
 x=family('Quos and Qups',full);x['input']['evidence_snapshot']['bulletin_group'].pop('product_family');add('family/none-but-joint-target',x)
+# Story rules c2-story-derivation/2: the passages are frozen by the server, CISA KEV may carry the action, open questions are told.
+def v2(change=None):
+ x=copy.deepcopy(base);s=x['input']['evidence_snapshot'];s['derivation_policy']='c2-story-derivation/2';ss=s['story_support'];s['article_support']['action_support'].append({'id':'AC9','source_id':'S1','fragment_ids':['E10'],'text':'Apply mitigations.'})
+ kev=next(q for q in s['sources'] if q['role']=='cisa_kev');kev['fragments'].append({'id':'E11','kind':'official_excerpt','locator':'research.payload.cisa_original.requiredAction#cp=0:80','text':'Apply mitigations in accordance with vendor instructions and install the documented update.','verification':'source_reported'});s['article_support']['action_support'][-1]['fragment_ids']=['E11']
+ ss['mechanism_origins']=[{'source_id':'S5','fragment_ids':['E198']}];ss['action_origins']=[{'source_id':'S2','fragment_ids':['E22']},{'source_id':'S1','fragment_ids':['E11']}]
+ if change:change(x,s,ss,x['result']['document'])
+ return x
+def kev_action(fragment):
+ def f(x,s,ss,d):
+  d['sources'].append({'number':4,'source_id':'S1','fragment_ids':[fragment]});d['what_to_do'].append({'kind':'fact','text':'Apply mitigations in accordance with vendor instructions. [4]'});d['attributions'].append({'field':'/what_to_do/%d/text'%(len(d['what_to_do'])-1),'claim':'fix','source_id':'S1','fragment_ids':[fragment],'marker':4,'support_id':None})
+ return f
+def unsaid(key):
+ def f(x,s,ss,d):ss['omissions'].insert(0,dict(ss['omissions'][0],id='OM9',fact_key=key,topic='x'))
+ return f
+def said(x,s,ss,d):
+ unsaid('attack_details')(x,s,ss,d);d['unknowns'][0]['text']=d['unknowns'][0]['text'].replace('how many deployments are affected','technical details of the attack',1);next(a for a in d['attributions'] if a['field']=='/unknowns/0/text')['support_id']='OM9'
+def record(field=None,value=None):
+ def f(x,s,ss,d):
+  g=s['bulletin_group'];src=next(q for q in s['sources'] if q['id']=='S5');cve=g['cves'][0];src['role']='vendor_advisory';src['url']=m.cna_url(cve);src['vendor_bulletin']=dict(copy.deepcopy(next(q for q in s['sources'] if q['id']=='S2')['vendor_bulletin']),final_url=src['url']);src['origin'].update(registry_entry='cve-program',independence_group='adobe');src['cna_record']={'cve':cve,'org_id':next(o['org_id'] for o in m.CNA['owners'] if 'Adobe' in o['vendor_names']),'short_name':'adobe','date_updated':'2026-12-01T00:00:00Z'}
+  if field:src['cna_record'][field]=value
+ return f
+add('v2/plain',v2());add('v2/kev-action',v2(kev_action('E11')));add('v2/kev-action-from-another-field',v2(kev_action('E10')))
+x=v2(kev_action('E11'));x['input']['evidence_snapshot'].pop('derivation_policy');add('v1/kev-action-stays-denied',x)
+add('v2/mechanism-outside-the-frozen-passages',v2(lambda x,s,ss,d:ss.update(mechanism_origins=[{'source_id':'S2','fragment_ids':['E20']}])))
+for k in ['attack_details','fixed_versions','actor']:add('v2/unsaid-'+k,v2(unsaid(k)))
+add('v2/said-attack_details',v2(said))
+for value in ['c2-story-derivation/1','c2-story-derivation/3',None]:
+ x=v2();x['input']['evidence_snapshot']['derivation_policy']=value;add('v2/marker/'+str(value),x)
+for k,v in {'plain':(None,None),'foreign-cve':('cve','CVE-2026-99999'),'second-cve':('cve','CVE-2026-12346'),'third-party':('org_id','8254265b-2729-46b6-b9e3-3dfca2d5bfca'),'shape':('org_id','adobe')}.items():add('record/'+k,v2(record(*v)))
 errors=[];results=[]
 for label,x in cases:
  if not validators['snapshot.schema.json'].is_valid(x['input']['evidence_snapshot']) or not validators['brief.schema.json'].is_valid(x['input']['brief']):verdict='INVALID_SCHEMA'
@@ -56,3 +85,4 @@ for (label,_),expect,got in zip(cases,results,actual):
 print(json.dumps({'status':'FAIL' if errors else 'PASS','group_document_matrix':len(cases),'mismatches':errors[:20]}));assert not errors
 assert results[0]=='PASS',results[0]
 named=dict(zip([l for l,_ in cases],results));assert named['family/joint-name']==named['family/members-apart']=='PASS' and named['family/one-member-only']!='PASS' and named['family/other-member']!='PASS',{k:v for k,v in named.items() if k.startswith('family/')}
+assert named['v2/plain']==named['v2/kev-action']==named['v2/said-attack_details']==named['v2/unsaid-actor']=='PASS' and named['v2/kev-action-from-another-field']!='PASS' and named['v1/kev-action-stays-denied']=='ATTRIBUTION_ROLE' and named['v2/unsaid-attack_details']==named['v2/unsaid-fixed_versions']=='SUPPORT_UNKNOWN' and named['v2/mechanism-outside-the-frozen-passages']=='CITATION_UNSUPPORTED' and named['record/plain']=='SOURCE_ORIGIN_INVALID',{k:v for k,v in named.items() if k[:3] in ('v2/','v1/','rec')}

@@ -32,7 +32,7 @@ final class CDCA_C2_Bulletin_Text {
   if($box->nodeName!=='div'){return null;}$columns=[];foreach($box->childNodes as $column){if(!$column instanceof DOMElement){continue;}$head=null;$lines=[];foreach($column->childNodes as $c){if(!$c instanceof DOMElement){continue;}if($head===null){if($c->nodeName!=='h2'){return null;}$head=mb_strtolower(self::flat($c->textContent));}elseif(($t=self::flat($c->textContent))!==''){$lines[]=[$t,$c->getNodePath()];}}if($head===null){return null;}$columns[$head]=$lines;}
   if(array_keys($columns)!==['package','affected versions','patched versions']||count($columns['package'])!==1){return null;}[,$affected,$fixed]=array_values($columns);if(!$affected||count($affected)!==count($fixed)){return null;}
   $major=static fn(string $t)=>preg_match_all('~(?<![\w.])v?([0-9]+)(?:\.[0-9]+)+~u',$t,$m)?$m[1]:[];$out=[];
-  foreach($affected as $i=>[$range,$path]){$release=$fixed[$i][0];$a=$major($range);if(!$a||str_contains($release,'<')||!in_array(end($a),$major($release),true)){return null;}$out[]=['component'=>$columns['package'][0][0],'vulnerable'=>$range,'fixed'=>$release,'locator'=>'HTML:'.$path,'line'=>$columns['package'][0][0].' '.$range.' '.$release];}
+  foreach($affected as $i=>[$range,$path]){$release=$fixed[$i][0];$a=$major($range);if(!$a||str_contains($release,'<')||preg_match('~[0-9][-+][0-9A-Za-z]~',$release)||!in_array(end($a),$major($release),true)){return null;}$out[]=['component'=>$columns['package'][0][0],'vulnerable'=>$range,'fixed'=>$release,'locator'=>'HTML:'.$path,'line'=>$columns['package'][0][0].' '.$range.' '.$release];}
   return $out;
  }
  /** Leaf text blocks in document order; a table row is one block; inline text around nested blocks is kept once. */

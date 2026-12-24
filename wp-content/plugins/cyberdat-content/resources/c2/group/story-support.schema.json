@@ -389,7 +389,8 @@
               "actor",
               "attack_vector",
               "fixed_versions",
-              "cvss"
+              "cvss",
+              "attack_details"
             ]
           },
           "topic": {

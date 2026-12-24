@@ -49,8 +49,8 @@ final class CDCA_C2_Identity_Runtime {
   $attached=CDCA_C2_Enrichment::attach($legacy,$artifact,$job,$config);
   $attached['c2_identity']=self::bulletinAliases($legacy['c2_identity']??[],$artifact['payload']['sources'],$research);
   // KEV may list several bulletins of the vendor for one CVE; the first one that was read and verified binds the group.
-  if(isset($attached['c2_group'])&&count($attached['c2_group']['cves'])===1){$read=array_values(array_filter($attached['evidence']['sources'],static function($s)use($artifact){if(!isset($s['vendor_bulletin'])||($s['vendor_bulletin']['detector']['decision']??'')!=='clear'){return false;}try{return CDCA_C2_Story_HTTP::vendorMatches(CDCA_C2_Story_HTTP::entry($s['url']),(string)$artifact['payload']['target']['vendor']);}catch(Throwable $e){return false;}}));
-   if($read&&!in_array($attached['c2_group']['bulletin_url'],array_column($read,'url'),true)){$attached['c2_group']['bulletin_url']=$read[0]['url'];$attached['c2_group']['bulletin_group_sha256']=hash('sha256',$read[0]['url']."\0".$attached['c2_group']['product_sha256']);}}
+  if(isset($attached['c2_group'])){$one=count($attached['c2_group']['cves'])===1;$read=array_values(array_filter($attached['evidence']['sources'],static function($s)use($artifact,$one){if(!isset($s['vendor_bulletin'])||($s['vendor_bulletin']['detector']['decision']??'')!=='clear'){return false;}if(isset($s['cna_record'])){return true;}try{return $one&&CDCA_C2_Story_HTTP::vendorMatches(CDCA_C2_Story_HTTP::entry($s['url']),(string)$artifact['payload']['target']['vendor']);}catch(Throwable $e){return false;}}));
+   if($read&&!in_array($attached['c2_group']['bulletin_url'],$one?array_column($read,'url'):array_column($attached['evidence']['sources'],'url'),true)){$attached['c2_group']['bulletin_url']=$read[0]['url'];$attached['c2_group']['bulletin_group_sha256']=hash('sha256',$read[0]['url']."\0".$attached['c2_group']['product_sha256']);}}
   return $attached;
  }
  public static function bulletinAliases(array $identities,array $sources,int $research):array {
@@ -63,6 +63,8 @@ final class CDCA_C2_Identity_Runtime {
   foreach($rows as $row){$r=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);$references=$r['references']??[];if($row['source']==='kev'){$references=array_merge($references,cdca_notes_links($r['cisa_original']['notes']??''));}foreach($references as $url){if(cdca_public_url($url)===null){continue;}try{$entry=CDCA_C2_Story_HTTP::entry($url);if($entry['role']==='vendor_advisory'){$urls[CDCA_C2_Story_HTTP::official($url,$cve)]=$entry['id'];}}catch(Throwable $e){}}}
   return $urls;
  }
+ /** The address that stands for the vendor's own CVE record when no approved bulletin is listed. */
+ public static function recordUrl(string $cve,string $vendor):?string {require_once __DIR__.'/cna.php';if(!CDCA_C2_CNA::known($vendor)){return null;}try{$url=CDCA_C2_CNA::url($cve);CDCA_C2_Story_HTTP::entry($url);return $url;}catch(Throwable $e){return null;}}
 }
 /** Automatic, provenance-backed aliases and explicit disputed decisions; no worker write interface. */
 final class CDCA_C2_Identity_Registry {

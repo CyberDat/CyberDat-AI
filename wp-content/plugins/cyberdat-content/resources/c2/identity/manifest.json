@@ -1,10 +1,14 @@
 {
-  "release": "c2-bulletin-identity-20261224.1",
+  "release": "c2-bulletin-identity-20261224.2",
   "contract_commit": "pending-owner-review",
   "files": [
     {
       "path": "alerts.json",
       "sha256": "4d973092bafabed46a420d5e61b29be97c848c6650ce58aae5ce69c7f2f1a4fc"
+    },
+    {
+      "path": "cna-owners.json",
+      "sha256": "aa972c43e207abbe02bb812055daadb87adc1c788cda206747dabeec0275cfe0"
     },
     {
       "path": "policy.json",
@@ -16,7 +20,7 @@
     },
     {
       "path": "source-domains.json",
-      "sha256": "a1b644804b05dfc8d46d70d2c13c6d57dfded0859b13496a539e17bdf770f1d1"
+      "sha256": "e61291b6b038dcd25bf4e845c8249c4b3f166719fe1d460bb8e6d9e665f534e5"
     }
   ]
 }

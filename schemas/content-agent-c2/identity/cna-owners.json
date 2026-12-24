@@ -1,0 +1,1269 @@
+{
+  "policy": "c2-cna-records/1",
+  "approved_on": "2026-12-24",
+  "record": {
+    "host": "raw.githubusercontent.com",
+    "path_pattern": "^/CVEProject/cvelistV5/main/cves/([0-9]{4})/([0-9]+)xxx/(CVE-\\1-\\2[0-9]{3})\\.json$",
+    "container": "containers.cna"
+  },
+  "rule": "A record counts as a statement of the vendor only when the orgId of its CNA container belongs to the vendor of the KEV record. The match is by orgId; short names are written differently in the CNA list and in the records. Every other CNA (MITRE, VulnCheck, GitHub, CERTs, bug bounty platforms) is a third party.",
+  "owners": [
+    {
+      "org_id": "73dc0fef-1c66-4a72-9d2d-0a0f4012c175",
+      "short_names": [
+        "Acronis"
+      ],
+      "organization": "Acronis International GmbH",
+      "vendor_names": [
+        "Acronis"
+      ],
+      "independence_group": "acronis",
+      "verified": {
+        "cna_list": "CNA-2021-0053",
+        "nvd_source": "Acronis International GmbH",
+        "sample": "CVE-2026-152070"
+      }
+    },
+    {
+      "org_id": "078d4453-3bcd-4900-85e6-15281da43538",
+      "short_names": [
+        "adobe"
+      ],
+      "organization": "Adobe Systems Incorporated",
+      "vendor_names": [
+        "Adobe"
+      ],
+      "independence_group": "adobe",
+      "verified": {
+        "cna_list": "CNA-2009-0001",
+        "nvd_source": "Adobe Systems Incorporated",
+        "sample": "CVE-2025-54249"
+      }
+    },
+    {
+      "org_id": "7e9044f1-7f56-4c38-8864-c0c7302263d6",
+      "short_names": [
+        "AMI"
+      ],
+      "organization": "AMI",
+      "vendor_names": [
+        "AMI"
+      ],
+      "independence_group": "ami",
+      "verified": {
+        "cna_list": "CNA-2023-0031",
+        "nvd_source": "AMI",
+        "sample": "CVE-2024-54085"
+      }
+    },
+    {
+      "org_id": "baff130e-b8d5-4e15-b3d3-c3cf5d5545c6",
+      "short_names": [
+        "google_android"
+      ],
+      "organization": "Android (associated with Google Inc. or Open Handset Alliance)",
+      "vendor_names": [
+        "Google",
+        "Android"
+      ],
+      "independence_group": "google",
+      "verified": {
+        "cna_list": "CNA-2011-0002",
+        "nvd_source": "Android (associated with Google Inc. or Open Handset Alliance)",
+        "sample": "CVE-2025-48595"
+      }
+    },
+    {
+      "org_id": "f0158376-9dc2-43b6-827c-5f631a4d8d09",
+      "short_names": [
+        "apache"
+      ],
+      "organization": "Apache Software Foundation",
+      "vendor_names": [
+        "Apache"
+      ],
+      "independence_group": "apache",
+      "verified": {
+        "cna_list": "CNA-2016-0004",
+        "nvd_source": "Apache Software Foundation",
+        "sample": "CVE-2024-38474"
+      }
+    },
+    {
+      "org_id": "286789f9-fbc2-4510-9f9a-43facdede74c",
+      "short_names": [
+        "apple"
+      ],
+      "organization": "Apple Inc.",
+      "vendor_names": [
+        "Apple",
+        "Claris"
+      ],
+      "independence_group": "apple",
+      "verified": {
+        "cna_list": "CNA-2009-0002",
+        "nvd_source": "Apple Inc.",
+        "sample": "CVE-2026-145459"
+      },
+      "note": "Claris is an Apple company (claris.com, 2026-12-24)"
+    },
+    {
+      "org_id": "c8b34d1a-69ae-45c3-88fe-f3b3d44f39b7",
+      "short_names": [
+        "Arista"
+      ],
+      "organization": "Arista Networks, Inc.",
+      "vendor_names": [
+        "Arista"
+      ],
+      "independence_group": "arista",
+      "verified": {
+        "cna_list": "CNA-2021-0008",
+        "nvd_source": "Arista Networks, Inc.",
+        "sample": "CVE-2026-114625"
+      }
+    },
+    {
+      "org_id": "54bf65a7-a193-42d2-b1ba-8e150d3c35e1",
+      "short_names": [
+        "ASUS"
+      ],
+      "organization": "ASUSTeK Computer Incorporation",
+      "vendor_names": [
+        "ASUS"
+      ],
+      "independence_group": "asus",
+      "verified": {
+        "cna_list": "CNA-2024-0064",
+        "nvd_source": "ASUS",
+        "sample": "CVE-2025-59374"
+      }
+    },
+    {
+      "org_id": "f08a6ab8-ed46-4c22-8884-d911ccfe3c66",
+      "short_names": [
+        "atlassian"
+      ],
+      "organization": "Atlassian",
+      "vendor_names": [
+        "Atlassian"
+      ],
+      "independence_group": "atlassian",
+      "verified": {
+        "cna_list": "CNA-2017-0015",
+        "nvd_source": "Atlassian",
+        "sample": "CVE-2026-21589"
+      }
+    },
+    {
+      "org_id": "13061848-ea10-403d-bd75-c83a022c2891",
+      "short_names": [
+        "BT"
+      ],
+      "organization": "BeyondTrust Inc.",
+      "vendor_names": [
+        "BeyondTrust"
+      ],
+      "independence_group": "beyondtrust",
+      "verified": {
+        "cna_list": "CNA-2024-0015",
+        "nvd_source": "BeyondTrust",
+        "sample": "CVE-2026-102764"
+      }
+    },
+    {
+      "org_id": "e291eae9-7c0a-46ac-ba7d-5251811f8b7f",
+      "short_names": [
+        "ca"
+      ],
+      "organization": "Broadcom",
+      "vendor_names": [
+        "Broadcom",
+        "VMware"
+      ],
+      "independence_group": "broadcom",
+      "verified": {
+        "cna_list": "CNA-2017-0013",
+        "nvd_source": "CA Technologies - A Broadcom Company",
+        "sample": null
+      }
+    },
+    {
+      "org_id": "897c38be-0345-43cd-b6cf-fe179e0c4f45",
+      "short_names": [
+        "checkpoint"
+      ],
+      "organization": "Check Point Software Ltd.",
+      "vendor_names": [
+        "Check Point",
+        "checkpoint"
+      ],
+      "independence_group": "check-point",
+      "verified": {
+        "cna_list": "CNA-2016-0008",
+        "nvd_source": "Check Point Software Technologies Ltd.",
+        "sample": "CVE-2026-93616"
+      }
+    },
+    {
+      "org_id": "ebfee0ef-53dd-4cf3-9e2a-08a5bd7a7e28",
+      "short_names": [
+        "Chrome"
+      ],
+      "organization": "Chrome",
+      "vendor_names": [
+        "Google",
+        "Android"
+      ],
+      "independence_group": "google",
+      "verified": {
+        "cna_list": "CNA-2011-0003",
+        "nvd_source": "Chrome",
+        "sample": "CVE-2024-3157"
+      }
+    },
+    {
+      "org_id": "d1c1063e-7a18-46af-9102-31f8928bc633",
+      "short_names": [
+        "cisco"
+      ],
+      "organization": "Cisco Systems, Inc.",
+      "vendor_names": [
+        "Cisco"
+      ],
+      "independence_group": "cisco",
+      "verified": {
+        "cna_list": "CNA-2007-0001",
+        "nvd_source": "Cisco Systems, Inc.",
+        "sample": "CVE-2026-131524"
+      }
+    },
+    {
+      "org_id": "e437aed5-38e0-4fa3-a98b-cb73e7acaec6",
+      "short_names": [
+        "Citrix"
+      ],
+      "organization": "Citrix Systems, Inc.",
+      "vendor_names": [
+        "Citrix"
+      ],
+      "independence_group": "citrix",
+      "verified": {
+        "cna_list": "CNA-2022-0003",
+        "nvd_source": "Citrix Systems, Inc.",
+        "sample": null
+      }
+    },
+    {
+      "org_id": "050066fd-a2f9-4f32-ab5d-4c53f48bc333",
+      "short_names": [
+        "Commvault"
+      ],
+      "organization": "Commvault Systems Inc.",
+      "vendor_names": [
+        "Commvault"
+      ],
+      "independence_group": "commvault",
+      "verified": {
+        "cna_list": "CNA-2025-0044",
+        "nvd_source": "Commvault",
+        "sample": null
+      }
+    },
+    {
+      "org_id": "7d616e1a-3288-43b1-a0dd-0a65d3e70a49",
+      "short_names": [
+        "ConnectWise"
+      ],
+      "organization": "ConnectWise LLC",
+      "vendor_names": [
+        "ConnectWise"
+      ],
+      "independence_group": "connectwise",
+      "verified": {
+        "cna_list": "CNA-2024-0036",
+        "nvd_source": "ConnectWise",
+        "sample": "CVE-2026-84869"
+      }
+    },
+    {
+      "org_id": "d7ff35af-cf88-454c-bab9-af60602f10f8",
+      "short_names": [
+        "Danfoss"
+      ],
+      "organization": "Danfoss",
+      "vendor_names": [
+        "Danfoss"
+      ],
+      "independence_group": "danfoss",
+      "verified": {
+        "cna_list": "CNA-2025-0010",
+        "nvd_source": "Danfoss",
+        "sample": "CVE-2025-41450"
+      }
+    },
+    {
+      "org_id": "f5a594e6-46a7-4e60-8a08-0a786e70e433",
+      "short_names": [
+        "3DS",
+        "Dassault_Systemes"
+      ],
+      "organization": "Dassault Systèmes",
+      "vendor_names": [
+        "Dassault Systèmes",
+        "3ds"
+      ],
+      "independence_group": "dassault systèmes",
+      "verified": {
+        "cna_list": "CNA-2022-0023",
+        "nvd_source": "Dassault Systèmes",
+        "sample": "CVE-2025-6204"
+      }
+    },
+    {
+      "org_id": "c550e75a-17ff-4988-97f0-544cde3820fe",
+      "short_names": [
+        "dell"
+      ],
+      "organization": "Dell",
+      "vendor_names": [
+        "Dell"
+      ],
+      "independence_group": "dell",
+      "verified": {
+        "cna_list": "CNA-2011-0004",
+        "nvd_source": "Dell",
+        "sample": "CVE-2026-22769"
+      }
+    },
+    {
+      "org_id": "2c85b837-eb8b-40ed-9d74-228c62987387",
+      "short_names": [
+        "drupal"
+      ],
+      "organization": "Drupal.org",
+      "vendor_names": [
+        "Drupal"
+      ],
+      "independence_group": "drupal",
+      "verified": {
+        "cna_list": "CNA-2017-0002",
+        "nvd_source": "Drupal.org",
+        "sample": "CVE-2026-154269"
+      }
+    },
+    {
+      "org_id": "9dacffd4-cb11-413f-8451-fbbfd4ddc0ab",
+      "short_names": [
+        "F5",
+        "f5"
+      ],
+      "organization": "F5, Inc.",
+      "vendor_names": [
+        "F5"
+      ],
+      "independence_group": "f5",
+      "verified": {
+        "cna_list": "CNA-2016-0009",
+        "nvd_source": "F5 Networks",
+        "sample": "CVE-2026-41225"
+      }
+    },
+    {
+      "org_id": "6abe59d8-c742-4dff-8ce8-9b0ca1073da8",
+      "short_names": [
+        "fortinet"
+      ],
+      "organization": "Fortinet, Inc.",
+      "vendor_names": [
+        "Fortinet"
+      ],
+      "independence_group": "fortinet",
+      "verified": {
+        "cna_list": "CNA-2016-0010",
+        "nvd_source": "Fortinet, Inc.",
+        "sample": "CVE-2026-142383"
+      }
+    },
+    {
+      "org_id": "df4dee71-de3a-4139-9588-11b62fe6c0ff",
+      "short_names": [
+        "Fortra"
+      ],
+      "organization": "Fortra, LLC",
+      "vendor_names": [
+        "Fortra"
+      ],
+      "independence_group": "fortra",
+      "verified": {
+        "cna_list": "CNA-2023-0082",
+        "nvd_source": "Fortra",
+        "sample": "CVE-2025-10035"
+      }
+    },
+    {
+      "org_id": "0df08a0e-a200-4957-9bb0-084f562506f9",
+      "short_names": [
+        "GV"
+      ],
+      "organization": "GeoVision Inc.",
+      "vendor_names": [
+        "GeoVision"
+      ],
+      "independence_group": "geovision",
+      "verified": {
+        "cna_list": "CNA-2025-0043",
+        "nvd_source": "GV",
+        "sample": null
+      }
+    },
+    {
+      "org_id": "88ee5874-cf24-4952-aea0-31affedb7ff2",
+      "short_names": [
+        "Gitea"
+      ],
+      "organization": "Gitea Limited",
+      "vendor_names": [
+        "Gitea"
+      ],
+      "independence_group": "gitea",
+      "verified": {
+        "cna_list": "CNA-2023-0039",
+        "nvd_source": "Gitea Limited",
+        "sample": null
+      }
+    },
+    {
+      "org_id": "ceab7361-8a18-47b1-92ba-4d7d25f6715a",
+      "short_names": [
+        "GitLab"
+      ],
+      "organization": "GitLab Inc.",
+      "vendor_names": [
+        "GitLab"
+      ],
+      "independence_group": "gitlab",
+      "verified": {
+        "cna_list": "CNA-2020-0018",
+        "nvd_source": "GitLab Inc.",
+        "sample": "CVE-2026-97229"
+      }
+    },
+    {
+      "org_id": "14ed7db2-1595-443d-9d34-6215bf890778",
+      "short_names": [
+        "Google"
+      ],
+      "organization": "Google LLC",
+      "vendor_names": [
+        "Google",
+        "Android"
+      ],
+      "independence_group": "google",
+      "verified": {
+        "cna_list": "CNA-2020-0005",
+        "nvd_source": "Google Inc.",
+        "sample": "CVE-2026-111497"
+      }
+    },
+    {
+      "org_id": "57da9224-a3e2-4646-9d0e-c4dc2e05e7da",
+      "short_names": [
+        "GRAFANA"
+      ],
+      "organization": "Grafana Labs",
+      "vendor_names": [
+        "Grafana",
+        "Grafana Labs"
+      ],
+      "independence_group": "grafana",
+      "verified": {
+        "cna_list": "CNA-2022-0048",
+        "nvd_source": "Grafana Labs",
+        "sample": "CVE-2025-4123"
+      }
+    },
+    {
+      "org_id": "da451dce-859b-4e51-8b87-9c8b60d19b32",
+      "short_names": [
+        "hikvision"
+      ],
+      "organization": "Hangzhou Hikvision Digital Technology Co., Ltd.",
+      "vendor_names": [
+        "Hikvision"
+      ],
+      "independence_group": "hikvision",
+      "verified": {
+        "cna_list": "CNA-2018-0002",
+        "nvd_source": "Hangzhou Hikvision Digital Technology Co., Ltd.",
+        "sample": "CVE-2021-36260"
+      }
+    },
+    {
+      "org_id": "eb103674-0d28-4225-80f8-39fb86215de0",
+      "short_names": [
+        "hpe"
+      ],
+      "organization": "Hewlett Packard Enterprise (HPE)",
+      "vendor_names": [
+        "Hewlett Packard Enterprise (HPE)"
+      ],
+      "independence_group": "hewlett-packard-enterprise-hpe",
+      "verified": {
+        "cna_list": "CNA-2016-0003",
+        "nvd_source": "Hewlett Packard Enterprise (HPE)",
+        "sample": "CVE-2025-37164"
+      }
+    },
+    {
+      "org_id": "dce6e192-ff49-4263-9134-f0beccb9bc13",
+      "short_names": [
+        "HITVAN",
+        "Hitachi_Vantara"
+      ],
+      "organization": "Hitachi Vantara",
+      "vendor_names": [
+        "Hitachi Vantara"
+      ],
+      "independence_group": "hitachi-vantara",
+      "verified": {
+        "cna_list": "CNA-2022-0017",
+        "nvd_source": "Hitachi Vantara",
+        "sample": "CVE-2022-43769"
+      }
+    },
+    {
+      "org_id": "9a959283-ebb5-44b6-b705-dcc2bbced522",
+      "short_names": [
+        "ibm"
+      ],
+      "organization": "IBM Corporation",
+      "vendor_names": [
+        "IBM"
+      ],
+      "independence_group": "ibm",
+      "verified": {
+        "cna_list": "CNA-2011-0007",
+        "nvd_source": "IBM Corporation",
+        "sample": "CVE-2026-123218"
+      }
+    },
+    {
+      "org_id": "404fd4d2-a609-4245-b543-2c944a302a22",
+      "short_names": [
+        "isc"
+      ],
+      "organization": "Internet Systems Consortium (ISC)",
+      "vendor_names": [
+        "ISC"
+      ],
+      "independence_group": "isc",
+      "verified": {
+        "cna_list": "CNA-2016-0020",
+        "nvd_source": "Internet Systems Consortium (ISC)",
+        "sample": null
+      }
+    },
+    {
+      "org_id": "3c1d8aa1-5a33-4ea4-8992-aadd6440af75",
+      "short_names": [
+        "ivanti"
+      ],
+      "organization": "Ivanti",
+      "vendor_names": [
+        "Ivanti"
+      ],
+      "independence_group": "ivanti",
+      "verified": {
+        "cna_list": "CNA-2024-0050",
+        "nvd_source": "ivanti",
+        "sample": "CVE-2026-118527"
+      }
+    },
+    {
+      "org_id": "39769cd5-e6e2-4dc8-927e-97b3aa056f5b",
+      "short_names": [
+        "jenkins"
+      ],
+      "organization": "Jenkins Project",
+      "vendor_names": [
+        "Jenkins"
+      ],
+      "independence_group": "jenkins",
+      "verified": {
+        "cna_list": "CNA-2018-0015",
+        "nvd_source": "Jenkins Project",
+        "sample": "CVE-2024-23897"
+      }
+    },
+    {
+      "org_id": "547ada31-17d8-4964-bc5f-1b8238ba8014",
+      "short_names": [
+        "JetBrains"
+      ],
+      "organization": "JetBrains s.r.o.",
+      "vendor_names": [
+        "JetBrains"
+      ],
+      "independence_group": "jetbrains",
+      "verified": {
+        "cna_list": "CNA-2022-0004",
+        "nvd_source": "JetBrains s.r.o.",
+        "sample": "CVE-2026-136858"
+      }
+    },
+    {
+      "org_id": "48a46f29-ae42-4e1d-90dd-c1676c1e5e6d",
+      "short_names": [
+        "JFROG",
+        "JFrog"
+      ],
+      "organization": "JFrog",
+      "vendor_names": [
+        "JFrog"
+      ],
+      "independence_group": "jfrog",
+      "verified": {
+        "cna_list": "CNA-2021-0039",
+        "nvd_source": "JFrog",
+        "sample": "CVE-2026-42016"
+      }
+    },
+    {
+      "org_id": "8cbe9d5a-a066-4c94-8978-4b15efeae968",
+      "short_names": [
+        "juniper"
+      ],
+      "organization": "Juniper Networks, Inc.",
+      "vendor_names": [
+        "Juniper"
+      ],
+      "independence_group": "juniper",
+      "verified": {
+        "cna_list": "CNA-2016-0001",
+        "nvd_source": "Juniper Networks, Inc.",
+        "sample": "CVE-2025-21590"
+      }
+    },
+    {
+      "org_id": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+      "short_names": [
+        "Linux"
+      ],
+      "organization": "kernel.org",
+      "vendor_names": [
+        "Linux"
+      ],
+      "independence_group": "linux",
+      "verified": {
+        "cna_list": "CNA-2024-0016",
+        "nvd_source": "kernel.org",
+        "sample": "CVE-2026-46300"
+      }
+    },
+    {
+      "org_id": "8b54e794-c6f0-462e-9faa-c1001a673ac3",
+      "short_names": [
+        "Liferay"
+      ],
+      "organization": "Liferay, Inc.",
+      "vendor_names": [
+        "Liferay"
+      ],
+      "independence_group": "liferay",
+      "verified": {
+        "cna_list": "CNA-2023-0016",
+        "nvd_source": "Liferay Inc.",
+        "sample": "CVE-2025-4576"
+      }
+    },
+    {
+      "org_id": "eccac365-170e-4c20-87c5-f728f36b31f8",
+      "short_names": [
+        "Kludex"
+      ],
+      "organization": "Marcelo Trylesinski",
+      "vendor_names": [
+        "Kludex"
+      ],
+      "independence_group": "kludex",
+      "verified": {
+        "cna_list": "CNA-2026-0084",
+        "nvd_source": "Kludex",
+        "sample": null
+      }
+    },
+    {
+      "org_id": "4fc57720-52fe-4431-a0fb-3d2c8747b827",
+      "short_names": [
+        "Meta"
+      ],
+      "organization": "Meta Platforms, Inc.",
+      "vendor_names": [
+        "Meta Platforms",
+        "whatsapp",
+        "Meta"
+      ],
+      "independence_group": "meta platforms",
+      "verified": {
+        "cna_list": "CNA-2018-0001",
+        "nvd_source": "Facebook, Inc.",
+        "sample": "CVE-2026-23871"
+      }
+    },
+    {
+      "org_id": "f38d906d-7342-40ea-92c1-6c4a2c6478c8",
+      "short_names": [
+        "microsoft"
+      ],
+      "organization": "Microsoft Corporation",
+      "vendor_names": [
+        "Microsoft"
+      ],
+      "independence_group": "microsoft",
+      "verified": {
+        "cna_list": "CNA-2005-0005",
+        "nvd_source": "Microsoft Corporation",
+        "sample": "CVE-2026-145705"
+      }
+    },
+    {
+      "org_id": "a39b4221-9bd0-4244-95fc-f3e2e07f1deb",
+      "short_names": [
+        "mongodb"
+      ],
+      "organization": "MongoDB, Inc.",
+      "vendor_names": [
+        "MongoDB"
+      ],
+      "independence_group": "mongodb",
+      "verified": {
+        "cna_list": "CNA-2018-0013",
+        "nvd_source": "MongoDB, Inc.",
+        "sample": "CVE-2025-14847"
+      }
+    },
+    {
+      "org_id": "f16b083a-5664-49f3-a51e-8d479e5ed7fe",
+      "short_names": [
+        "mozilla"
+      ],
+      "organization": "Mozilla Corporation",
+      "vendor_names": [
+        "Mozilla"
+      ],
+      "independence_group": "mozilla",
+      "verified": {
+        "cna_list": "CNA-2012-0002",
+        "nvd_source": "Mozilla Corporation",
+        "sample": "CVE-2024-9680"
+      }
+    },
+    {
+      "org_id": "a5532a13-c4dd-4202-bef1-e0b8f2f8d12b",
+      "short_names": [
+        "N-able"
+      ],
+      "organization": "N-able",
+      "vendor_names": [
+        "N-able"
+      ],
+      "independence_group": "n-able",
+      "verified": {
+        "cna_list": "CNA-2024-0030",
+        "nvd_source": "N-able",
+        "sample": "CVE-2026-86218"
+      }
+    },
+    {
+      "org_id": "50a63c94-1ea7-4568-8c11-eb79e7c5a2b5",
+      "short_names": [
+        "NetScaler"
+      ],
+      "organization": "NetScaler",
+      "vendor_names": [
+        "Citrix"
+      ],
+      "independence_group": "citrix",
+      "verified": {
+        "cna_list": "CNA-2025-0061",
+        "nvd_source": "NetScaler",
+        "sample": "CVE-2026-88779"
+      },
+      "note": "Citrix assigns NetScaler records under a CNA of its own; NVD lists its contact at cloud.com (Citrix)"
+    },
+    {
+      "org_id": "de5a6978-88fe-4c27-a7df-d0d5b52d5b52",
+      "short_names": [
+        "Omnissa"
+      ],
+      "organization": "Omnissa, LLC",
+      "vendor_names": [
+        "Omnissa"
+      ],
+      "independence_group": "omnissa",
+      "verified": {
+        "cna_list": "CNA-2024-0078",
+        "nvd_source": "Omnissa",
+        "sample": null
+      }
+    },
+    {
+      "org_id": "43595867-4340-4103-b7a2-9a5208d29a85",
+      "short_names": [
+        "oracle"
+      ],
+      "organization": "Oracle",
+      "vendor_names": [
+        "Oracle"
+      ],
+      "independence_group": "oracle",
+      "verified": {
+        "cna_list": "CNA-2008-0001",
+        "nvd_source": "Oracle",
+        "sample": "CVE-2026-21962"
+      }
+    },
+    {
+      "org_id": "d6c1279f-00f6-4ef7-9217-f89ffe703ec0",
+      "short_names": [
+        "palo_alto"
+      ],
+      "organization": "Palo Alto Networks, Inc.",
+      "vendor_names": [
+        "Palo Alto Networks",
+        "paloaltonetworks"
+      ],
+      "independence_group": "palo-alto-networks",
+      "verified": {
+        "cna_list": "CNA-2018-0005",
+        "nvd_source": "Palo Alto Networks, Inc.",
+        "sample": "CVE-2026-0342"
+      }
+    },
+    {
+      "org_id": "eb41dac7-0af8-4f84-9f6d-0272772514f4",
+      "short_names": [
+        "PaperCut"
+      ],
+      "organization": "PaperCut Software Pty Ltd",
+      "vendor_names": [
+        "PaperCut"
+      ],
+      "independence_group": "papercut",
+      "verified": {
+        "cna_list": "CNA-2023-0066",
+        "nvd_source": "PaperCut",
+        "sample": "CVE-2026-82078"
+      }
+    },
+    {
+      "org_id": "ca2a266c-be2f-4d4b-92d0-47b76b1a9c4e",
+      "short_names": [
+        "Perforce"
+      ],
+      "organization": "Perforce",
+      "vendor_names": [
+        "Perforce"
+      ],
+      "independence_group": "perforce",
+      "verified": {
+        "cna_list": "CNA-2016-0023",
+        "nvd_source": "Perforce",
+        "sample": null
+      }
+    },
+    {
+      "org_id": "dd77f84a-d19a-4638-8c3d-a322d820ed2b",
+      "short_names": [
+        "php"
+      ],
+      "organization": "PHP Group",
+      "vendor_names": [
+        "PHP Group",
+        "PHP"
+      ],
+      "independence_group": "php-group",
+      "verified": {
+        "cna_list": "CNA-2018-0014",
+        "nvd_source": "PHP Group",
+        "sample": "CVE-2026-109618"
+      }
+    },
+    {
+      "org_id": "5998a2e9-ae88-42cd-b6e0-7564fd979f9e",
+      "short_names": [
+        "Ping Identity",
+        "PingIdentity"
+      ],
+      "organization": "Ping Identity Corporation",
+      "vendor_names": [
+        "Ping Identity",
+        "pingidentity"
+      ],
+      "independence_group": "ping identity",
+      "verified": {
+        "cna_list": "CNA-2021-0042",
+        "nvd_source": "Ping Identity Corporation",
+        "sample": "CVE-2026-133146"
+      }
+    },
+    {
+      "org_id": "f9fea0b6-671e-4eea-8fde-31911902ae05",
+      "short_names": [
+        "ProgressSoftware"
+      ],
+      "organization": "Progress Software Corporation",
+      "vendor_names": [
+        "Progress"
+      ],
+      "independence_group": "progress",
+      "verified": {
+        "cna_list": "CNA-2023-0045",
+        "nvd_source": "Progress Software Corporation",
+        "sample": "CVE-2026-8037"
+      }
+    },
+    {
+      "org_id": "0b655efc-079c-4cb9-9e8d-164871239f4e",
+      "short_names": [
+        "PTC"
+      ],
+      "organization": "PTC Inc.",
+      "vendor_names": [
+        "PTC"
+      ],
+      "independence_group": "ptc",
+      "verified": {
+        "cna_list": "CNA-2025-0003",
+        "nvd_source": "PTC",
+        "sample": "CVE-2026-12569"
+      }
+    },
+    {
+      "org_id": "2cfc7d3e-20d3-47ac-8db7-1b7285aff15f",
+      "short_names": [
+        "qualcomm"
+      ],
+      "organization": "Qualcomm, Inc.",
+      "vendor_names": [
+        "Qualcomm"
+      ],
+      "independence_group": "qualcomm",
+      "verified": {
+        "cna_list": "CNA-2017-0007",
+        "nvd_source": "Qualcomm, Inc.",
+        "sample": "CVE-2026-21385"
+      }
+    },
+    {
+      "org_id": "53f830b8-0a3f-465b-8143-3b8a9948e749",
+      "short_names": [
+        "redhat"
+      ],
+      "organization": "Red Hat, Inc.",
+      "vendor_names": [
+        "Red Hat",
+        "redhat"
+      ],
+      "independence_group": "red hat",
+      "verified": {
+        "cna_list": "CNA-2005-0006",
+        "nvd_source": "Red Hat, Inc.",
+        "sample": "CVE-2015-3246"
+      }
+    },
+    {
+      "org_id": "b73dd486-f505-4403-b634-40b078b177f0",
+      "short_names": [
+        "Rockwell"
+      ],
+      "organization": "Rockwell Automation",
+      "vendor_names": [
+        "Rockwell"
+      ],
+      "independence_group": "rockwell",
+      "verified": {
+        "cna_list": "CNA-2022-0028",
+        "nvd_source": "Rockwell Automation",
+        "sample": null
+      }
+    },
+    {
+      "org_id": "3af57064-a867-422c-b2ad-40307b65c458",
+      "short_names": [
+        "Samsung Mobile",
+        "SamsungMobile",
+        "Samsung_Mobile"
+      ],
+      "organization": "Samsung Mobile",
+      "vendor_names": [
+        "Samsung"
+      ],
+      "independence_group": "samsung",
+      "verified": {
+        "cna_list": "CNA-2021-0001",
+        "nvd_source": "Samsung Mobile",
+        "sample": "CVE-2025-21042"
+      }
+    },
+    {
+      "org_id": "ca193ba2-0cff-4e34-b04e-1ea07103c6fe",
+      "short_names": [
+        "samsung.tv_appliance"
+      ],
+      "organization": "Samsung TV & Appliance",
+      "vendor_names": [
+        "Samsung"
+      ],
+      "independence_group": "samsung",
+      "verified": {
+        "cna_list": "CNA-2023-0034",
+        "nvd_source": "Samsung TV & Appliance",
+        "sample": "CVE-2024-7399"
+      }
+    },
+    {
+      "org_id": "e4686d1a-f260-4930-ac4c-2f5c992778dd",
+      "short_names": [
+        "sap"
+      ],
+      "organization": "SAP SE",
+      "vendor_names": [
+        "SAP"
+      ],
+      "independence_group": "sap",
+      "verified": {
+        "cna_list": "CNA-2017-0038",
+        "nvd_source": "SAP SE",
+        "sample": "CVE-2026-120017"
+      }
+    },
+    {
+      "org_id": "303448ea-6ef3-4077-ad29-5c9bf253c375",
+      "short_names": [
+        "SN"
+      ],
+      "organization": "ServiceNow",
+      "vendor_names": [
+        "ServiceNow"
+      ],
+      "independence_group": "servicenow",
+      "verified": {
+        "cna_list": "CNA-2023-0012",
+        "nvd_source": "ServiceNow",
+        "sample": "CVE-2026-138442"
+      }
+    },
+    {
+      "org_id": "cec7a2ec-15b4-4faf-bd53-b40f371f3a77",
+      "short_names": [
+        "siemens"
+      ],
+      "organization": "Siemens",
+      "vendor_names": [
+        "Siemens"
+      ],
+      "independence_group": "siemens",
+      "verified": {
+        "cna_list": "CNA-2017-0006",
+        "nvd_source": "Siemens AG",
+        "sample": "CVE-2026-110936"
+      }
+    },
+    {
+      "org_id": "49f11609-934d-4621-84e6-e02e032104d6",
+      "short_names": [
+        "SolarWinds"
+      ],
+      "organization": "SolarWinds",
+      "vendor_names": [
+        "SolarWinds"
+      ],
+      "independence_group": "solarwinds",
+      "verified": {
+        "cna_list": "CNA-2021-0027",
+        "nvd_source": "SolarWinds",
+        "sample": "CVE-2026-28318"
+      }
+    },
+    {
+      "org_id": "44b2ff79-1416-4492-88bb-ed0da00c7315",
+      "short_names": [
+        "sonicwall"
+      ],
+      "organization": "SonicWall, Inc.",
+      "vendor_names": [
+        "SonicWall"
+      ],
+      "independence_group": "sonicwall",
+      "verified": {
+        "cna_list": "CNA-2018-0004",
+        "nvd_source": "SonicWALL, Inc.",
+        "sample": "CVE-2026-83548"
+      }
+    },
+    {
+      "org_id": "526a354d-e866-4174-ae7d-bac848e5c4c5",
+      "short_names": [
+        "Sophos"
+      ],
+      "organization": "Sophos Limited",
+      "vendor_names": [
+        "Sophos"
+      ],
+      "independence_group": "sophos",
+      "verified": {
+        "cna_list": "CNA-2021-0003",
+        "nvd_source": "Sophos Limited",
+        "sample": "CVE-2023-1671"
+      }
+    },
+    {
+      "org_id": "db201096-a0cc-46c7-9a55-61d9e221bf01",
+      "short_names": [
+        "synology"
+      ],
+      "organization": "Synology Inc.",
+      "vendor_names": [
+        "Synology"
+      ],
+      "independence_group": "synology",
+      "verified": {
+        "cna_list": "CNA-2017-0012",
+        "nvd_source": "Synology Inc.",
+        "sample": "CVE-2024-10441"
+      }
+    },
+    {
+      "org_id": "f23511db-6c3e-4e32-a477-6aa17d310630",
+      "short_names": [
+        "TPLink"
+      ],
+      "organization": "TP-Link Systems Inc.",
+      "vendor_names": [
+        "TP-Link"
+      ],
+      "independence_group": "tp-link",
+      "verified": {
+        "cna_list": "CNA-2025-0017",
+        "nvd_source": "TPLink",
+        "sample": "CVE-2025-9377"
+      }
+    },
+    {
+      "org_id": "7f7bd7df-cffe-4fdb-ab6d-859363b89272",
+      "short_names": [
+        "trendmicro"
+      ],
+      "organization": "Trend Micro, Inc.",
+      "vendor_names": [
+        "Trend Micro",
+        "trendmicro"
+      ],
+      "independence_group": "trend micro",
+      "verified": {
+        "cna_list": "CNA-2017-0017",
+        "nvd_source": "Trend Micro, Inc.",
+        "sample": "CVE-2026-34926"
+      }
+    },
+    {
+      "org_id": "f4fb688c-4412-4426-b4b8-421ecf27b14a",
+      "short_names": [
+        "TYPO3"
+      ],
+      "organization": "TYPO3 Association",
+      "vendor_names": [
+        "TYPO3"
+      ],
+      "independence_group": "typo3",
+      "verified": {
+        "cna_list": "CNA-2025-0034",
+        "nvd_source": "TYPO3",
+        "sample": "CVE-2026-125160"
+      }
+    },
+    {
+      "org_id": "fe490ce8-0395-4072-90d8-2707e1bdf984",
+      "short_names": [
+        "Ubiquiti"
+      ],
+      "organization": "Ubiquiti, Inc.",
+      "vendor_names": [
+        "Ubiquiti"
+      ],
+      "independence_group": "ubiquiti",
+      "verified": {
+        "cna_list": "CNA-2026-0057",
+        "nvd_source": "Ubiquiti",
+        "sample": null
+      }
+    },
+    {
+      "org_id": "dcf2e128-44bd-42ed-91e8-88f912c1401d",
+      "short_names": [
+        "vmware"
+      ],
+      "organization": "VMware by Broadcom",
+      "vendor_names": [
+        "Broadcom",
+        "VMware"
+      ],
+      "independence_group": "broadcom",
+      "verified": {
+        "cna_list": "CNA-2016-0025",
+        "nvd_source": "VMware",
+        "sample": "CVE-2026-123903"
+      }
+    },
+    {
+      "org_id": "5d1c2695-1a31-4499-88ae-e847036fd7e3",
+      "short_names": [
+        "WatchGuard"
+      ],
+      "organization": "WatchGuard Technologies, Inc.",
+      "vendor_names": [
+        "WatchGuard"
+      ],
+      "independence_group": "watchguard",
+      "verified": {
+        "cna_list": "CNA-2023-0013",
+        "nvd_source": "WatchGuard Technologies, Inc.",
+        "sample": "CVE-2025-14733"
+      }
+    },
+    {
+      "org_id": "1f61831b-2240-4c56-a7ad-1df654a69a89",
+      "short_names": [
+        "XWiki"
+      ],
+      "organization": "XWiki SAS",
+      "vendor_names": [
+        "XWiki"
+      ],
+      "independence_group": "xwiki",
+      "verified": {
+        "cna_list": "CNA-2026-0093",
+        "nvd_source": "XWiki",
+        "sample": null
+      }
+    },
+    {
+      "org_id": "96e50032-ad0d-4058-a115-4d2c13821f9f",
+      "short_names": [
+        "Zyxel"
+      ],
+      "organization": "Zyxel Corporation",
+      "vendor_names": [
+        "Zyxel"
+      ],
+      "independence_group": "zyxel",
+      "verified": {
+        "cna_list": "CNA-2021-0023",
+        "nvd_source": "Zyxel Corporation",
+        "sample": "CVE-2022-0342"
+      }
+    }
+  ]
+}

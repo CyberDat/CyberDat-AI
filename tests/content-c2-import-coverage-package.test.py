@@ -36,10 +36,10 @@ with tempfile.TemporaryDirectory() as tmp:
  for bad in [fixed,gate.replace('trust.barracuda.com','other.example',1),gate+gate]:
   try:G.patch(bad);ok(False,'unknown gate accepted')
   except ValueError:ok(True,'')
- yes=[('www.fortiguard.com','/psirt/FG-IR-26-280'),('www.fortiguard.com','/robots.txt'),('github.com','/vercel/next.js/security/advisories/GHSA-aaaa-bbbb-cccc'),('www.cisco.com','/.well-known/csaf/2026/x.json'),('www.mitel.com','/support/security-advisories/x'),('docs.vates.tech','/x')]
- no=[('github.com','/vercel/next.js/issues/1'),('github.com','/attacker/repo/security/advisories/GHSA-1'),('www.cisco.com','/other'),('evil.example','/psirt/FG-IR-1'),('www.fortiguard.com','/psirt/FG-IR-1/../../x'),('www.fortiguard.com','/psirt/FG-IR-%2e'),('www.mitel.com','/other'),('support.sap.com','/robots.txt'),('fortiguard.com','/robots.txt')]
+ yes=[('www.fortiguard.com','/psirt/FG-IR-26-280'),('www.fortiguard.com','/robots.txt'),('github.com','/vercel/next.js/security/advisories/GHSA-aaaa-bbbb-cccc'),('www.cisco.com','/.well-known/csaf/2026/x.json'),('www.mitel.com','/support/security-advisories/x'),('docs.vates.tech','/x'),('raw.githubusercontent.com','/CVEProject/cvelistV5/main/cves/2026/142xxx/CVE-2026-142383.json')]
+ no=[('github.com','/vercel/next.js/issues/1'),('github.com','/attacker/repo/security/advisories/GHSA-1'),('www.cisco.com','/other'),('evil.example','/psirt/FG-IR-1'),('www.fortiguard.com','/psirt/FG-IR-1/../../x'),('www.fortiguard.com','/psirt/FG-IR-%2e'),('www.mitel.com','/other'),('support.sap.com','/robots.txt'),('fortiguard.com','/robots.txt'),('raw.githubusercontent.com','/attacker/repo/main/x.json')]
  for name,php in [('old',gate),('new',fixed)]:(T/(name+'.php')).write_text(php,encoding='utf-8',newline='')
  def ask(name):return json.loads(subprocess.run(['php','-r','require $argv[1];echo json_encode(array_map(static fn($x)=>gate($x[0],$x[1]),json_decode($argv[2],true)));',str(T/(name+'.php')),json.dumps(yes+no)],capture_output=True,text=True,check=True).stdout)
- was,now=ask('old'),ask('new');ok(now==[True]*len(yes)+[False]*len(no),'gate decisions '+str(now));ok(was[0] is False and was[4] is True,'the installed gate blocks FortiGuard')
+ was,now=ask('old'),ask('new');ok(now==[True]*len(yes)+[False]*len(no),'gate decisions '+str(now));ok(was[0] is False and was[4] is True and was[6] is False,'the installed gate blocks FortiGuard')
  ok(all(b or not a for a,b in zip(was,now)),'nothing that was open is closed')
 print(json.dumps({'status':'PASS','package_checks':n}))

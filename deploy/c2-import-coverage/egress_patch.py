@@ -7,7 +7,7 @@
 
 The must-use plugin that blocks outgoing requests on staging has its own list of hosts (see ops/content-c2/
 staging_egress_patch.py). A bulletin address that is only in the registry is still blocked there. This patch adds, for the
-same three WP-CLI commands and the same tagged HTTPS GET, the exact host and path prefixes of the vendor_advisory entries.
+same three WP-CLI commands and the same tagged HTTPS GET, the exact host and path prefixes of the vendor bulletins and of the CVE Program records.
 Everything else in the file stays byte for byte. A file without the known clause is refused.
 """
 import argparse
@@ -26,7 +26,7 @@ spec.loader.exec_module(GATE)
 def addresses():
     out = {}
     for e in json.loads((ROOT / 'schemas/content-agent-c2/identity/source-domains.json').read_text(encoding='utf-8'))['entries']:
-        if e['role'] == 'vendor_advisory':
+        if e['role'] in ('vendor_advisory', 'cve_record'):
             for host in e['hosts']:
                 out.setdefault(host, []).extend(p for p in e['path_prefixes'] if p not in out.get(host, []))
     return dict(sorted(out.items()))
@@ -39,7 +39,7 @@ def clause():
     assert known.startswith('&& ')
     return """&& !str_contains($path, '%') && !str_contains($path, '\\\\')
         && !preg_match('~/(?:\\.|\\.\\.)(?:/|$)~', $path)
-        && ((""" + known[3:] + """) || (bool) array_filter([ // c2-source-domains/5, vendor bulletins only""" + rows + """
+        && ((""" + known[3:] + """) || (bool) array_filter([ // c2-source-domains/5, vendor bulletins and CVE records only""" + rows + """
             ][$host] ?? [], static fn($prefix) => $path === '/robots.txt' || str_starts_with($path, $prefix)))"""
 
 

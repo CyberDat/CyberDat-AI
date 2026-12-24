@@ -7,12 +7,14 @@ final class CDCA_C2_Identity_Batch {
  private array $index=[];private array $uncertain=[];
  public function __construct(array $rows){
   foreach($rows as $row){$raw=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);$cves=array_values(array_unique($raw['cve_ids']??[]));if(count($cves)!==1){continue;}$cve=$cves[0];$r=CDCA_C2_Identity_Runtime::resolve($cve);if($r['decision']!=='resolved'){foreach(CDCA_C2_Identity_Runtime::bulletinUrls($cve) as $url=>$source){$this->uncertain[$url][]=$r;}continue;}
-   foreach(CDCA_C2_Identity_Runtime::bulletinUrls($cve) as $url=>$source){$key=hash('sha256',$url."\0".$r['target']['identity_sha256']);$this->index[$key]['url']=$url;$this->index[$key]['members'][$cve][]=['research_id'=>(int)$row['id'],'cve'=>$cve,'identity'=>$r];}
+   foreach(self::addresses($cve,$r['target']['vendor']) as $url=>$source){$key=hash('sha256',$url."\0".$r['target']['identity_sha256']);$this->index[$key]['url']=$url;$this->index[$key]['members'][$cve][]=['research_id'=>(int)$row['id'],'cve'=>$cve,'identity'=>$r];}
   }
  }
+ /** Approved bulletins of the CVE; without one, the vendor's own CVE record. */
+ private static function addresses(string $cve,string $vendor):array {$urls=CDCA_C2_Identity_Runtime::bulletinUrls($cve);if(!$urls&&($record=CDCA_C2_Identity_Runtime::recordUrl($cve,$vendor))!==null){$urls=[$record=>'cve-program'];}return $urls;}
  public function plan(array $e,array $raw):array {
   $target=CDCA_C2_Identity_Runtime::target($e,$raw);$identity=$target['cve']!==null?CDCA_C2_Identity_Runtime::resolve($target['cve']):null;$out=['evidence'=>$e,'raw'=>$raw,'target'=>$target,'identities'=>$identity?[$identity]:[],'group'=>null,'absorbed'=>[],'excluded_products'=>[]];if($target['cve']===null){return $out;}$key=CDCA_C2_Identity_Policy::key($target['vendor'],$target['product']);$groups=[];
-  foreach(CDCA_C2_Identity_Runtime::bulletinUrls($target['cve']) as $url=>$source){$k=hash('sha256',$url."\0".$key);if(isset($this->index[$k])&&count($this->index[$k]['members'])>=1){$groups[$k]=$this->index[$k];}}
+  foreach(self::addresses($target['cve'],$target['vendor']) as $url=>$source){$k=hash('sha256',$url."\0".$key);if(isset($this->index[$k])&&count($this->index[$k]['members'])>=1){$groups[$k]=$this->index[$k];}}
   // Several bulletins of the vendor name this CVE: the one shared by most fresh KEV records, else the first one listed.
   if(count($groups)>1){$best=array_key_first($groups);foreach($groups as $k=>$candidate){if(count($candidate['members'])>count($groups[$best]['members'])){$best=$k;}}$groups=[$best=>$groups[$best]];}if(!$groups){
    // A round-up that also names other CVEs is no source of this story: neither its links nor its metadata are used.

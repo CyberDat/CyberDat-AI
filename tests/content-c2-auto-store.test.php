@@ -73,5 +73,6 @@ try{
  require __DIR__.'/lib/content-c2-identity-native.php';
  require __DIR__.'/lib/content-c2-live-admission-native.php';
  require __DIR__.'/lib/content-c2-import-coverage-native.php';
+ require __DIR__.'/lib/content-c2-cna-native.php';
  echo json_encode(['status'=>'PASS','checks'=>count($checks),'names'=>$checks]),"\n";
 }finally{foreach(['items','discovery','cves'] as $name){$db->query('DROP TABLE IF EXISTS '.$research.$name);}foreach(array_reverse($tables) as $t){$db->query('DROP TABLE IF EXISTS '.$prefix.$t);}foreach(glob($root.'/{*,.*}',GLOB_BRACE) as $file){if(is_file($file)){unlink($file);}}rmdir($root);}

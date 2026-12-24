@@ -59,6 +59,7 @@ jobs:
           php tests/content-c2-evidence-cache.test.php
           php tests/content-c2-identity-urls.test.php
           php tests/content-c2-bulletin-text.test.php
+          php tests/content-c2-cna.test.php
           python tests/content-c2-source-registry.test.py
           python tests/content-c2-import-coverage-package.test.py
           python deploy/c2-import-coverage/build_manifest.py --check

@@ -3,6 +3,9 @@ import json,pathlib,re,unicodedata
 ROOT=pathlib.Path(__file__).resolve().parent
 P=json.loads((ROOT/'story-policy.json').read_text());C=json.loads((ROOT/'attack-consequences.json').read_text())
 V=json.loads((ROOT/'validation-rules.json').read_text())
+# Rules of a later profile (v2.5/story-rules.json), set by group_reference for one call. None: this release, unchanged.
+RULES=None
+def rule(name,default):return default if RULES is None else RULES[name]
 def norm(t):return unicodedata.normalize('NFC',t).translate(str.maketrans('ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'))
 def scenario(kind,ids):
  if kind not in C['types'] or (not ids and kind!='unclassified') or len(ids)!=len(set(ids)) or any(x not in C['types'][kind] for x in ids):raise ValueError('SCENARIO_CONSEQUENCE_DENIED')
@@ -63,11 +66,11 @@ def confirmed_exploitation(sources):
      if re.search(r'\b(?:actively exploited|active exploitation|exploited in the wild)\b',sentence,re.I) and not re.search(r'\b(?:not|no|never|unconfirmed|unknown)\b',sentence,re.I):return True
  return False
 def citation(text,fragments,claim,role,cvss=None):
- roles=json.loads((ROOT/'attribution-roles.json').read_text())['claims']
+ roles=rule('claims',json.loads((ROOT/'attribution-roles.json').read_text())['claims'])
  if role not in roles.get(claim,[]):return 'ATTRIBUTION_ROLE'
  joined=norm(' '.join(fragments));t=norm(re.sub(r'\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}',' ',text))
  if re.search(r'\bcritical\b',t) and not (role=='nvd' and cvss is not None and float(cvss)>=9):return 'CITATION_UNSUPPORTED'
- anchors=P['claim_anchors'].get(claim,[])
+ anchors=[] if claim in rule('anchor_free_claims',[]) else P['claim_anchors'].get(claim,[])
  if anchors and not any(a in joined for a in anchors):return 'CITATION_UNSUPPORTED'
  stop=set(P['stop_words']);a=set(norm(x) for x in words(t) if norm(x) not in stop);b=set(norm(x) for x in words(joined))
  if a and len(a&b)*2<len(a):return 'CITATION_UNSUPPORTED'
@@ -218,7 +221,7 @@ def validate_document(result,input):
    except atoms.Rejected as e:raise ValueError(e.code)
    need(not spans,'EXPLAINER_FACT');continue
   for slot in re.findall(r'\{\{([a-z_]+)\}\}',t):
-   need(support['facts'].get(slot) not in [None,[], ''],'FACT_NOT_IN_EVIDENCE');proofs=[any(a['source_id']==o['source_id'] and not set(o['fragment_ids'])-set(a['fragment_ids']) and sources[o['source_id']]['role'] in P['placeholder_fields'][slot] and a['claim'] in P['placeholder_claims'][slot] for a in attrs) for o in support['fact_origins'][slot]];need(bool(proofs) and (all(proofs) if isinstance(support['facts'][slot],list) else any(proofs)),'UNBOUND_FACT')
+   need(support['facts'].get(slot) not in [None,[], ''],'FACT_NOT_IN_EVIDENCE');proofs=[any(a['source_id']==o['source_id'] and not set(o['fragment_ids'])-set(a['fragment_ids']) and sources[o['source_id']]['role'] in rule('placeholder_fields',P['placeholder_fields'])[slot] and a['claim'] in P['placeholder_claims'][slot] for a in attrs) for o in support['fact_origins'][slot]];need(bool(proofs) and (all(proofs) if isinstance(support['facts'][slot],list) else any(proofs)),'UNBOUND_FACT')
   markers=[int(n) for n in re.findall(r'\[([1-9][0-9]?)\]',t)];need(markers and attrs,'ATTRIBUTION_MISSING')
   for n in markers:need(n in numbers and any(a['marker']==n for a in attrs),'CITATION_UNBOUND')
   code=field_evidence(t,attrs,markers,sources);need(code=='PASS',code)
@@ -227,7 +230,7 @@ def validate_document(result,input):
   if field.startswith('/unknowns/'):
    need(re.search(r'^(?:the )?sources do not say\b',t,re.I),'STYLE_UNKNOWN_WORLD_ASSERTION')
    for a in attrs:
-    need(a['claim']=='source_limit','ATTRIBUTION_ROLE');need(any(u['id']==a['support_id'] and a['source_id'] in u['sources_reviewed'] and not support['facts'].get(u['fact_key']) and re.search(json.loads((ROOT/'derivation-policy.json').read_text())['omission_topics'][u['fact_key']],t,re.I) for u in support['omissions']),'SUPPORT_UNKNOWN')
+    need(a['claim']=='source_limit','ATTRIBUTION_ROLE');need(any(u['id']==a['support_id'] and a['source_id'] in u['sources_reviewed'] and not support['facts'].get(u['fact_key']) and re.search(rule('omission_topics',json.loads((ROOT/'derivation-policy.json').read_text())['omission_topics'])[u['fact_key']],t,re.I) for u in support['omissions']),'SUPPORT_UNKNOWN')
   if field.startswith('/how_attack_works/'):need(any(a['claim']=='attack_mechanism' for a in attrs),'ATTRIBUTION_MISSING')
   for a in attrs:
    src=sources.get(a['source_id']);selected=numbers.get(a['marker']);need(src and selected and selected['source_id']==a['source_id'] and not set(a['fragment_ids'])-set(selected['fragment_ids']),'CITATION_UNKNOWN');fragments=[f['text'] for f in src['fragments'] if f['id'] in a['fragment_ids']]
@@ -239,7 +242,8 @@ def validate_document(result,input):
     check=re.sub(r'\[\d+\]','',t).strip(' .\n\t')
     need(check and any(norm(check) in norm(f) for f in fragments),'CITATION_UNSUPPORTED')
    if field.startswith('/unknowns/'):continue
-   if a['claim']=='attack_mechanism':need(__import__('derivation_reference').mechanism(src['role'],src['content_truncated'],' '.join(fragments)),'CITATION_UNSUPPORTED')
+   if RULES is not None:need(RULES['bound'](support,a,src),'CITATION_UNSUPPORTED')
+   elif a['claim']=='attack_mechanism':need(__import__('derivation_reference').mechanism(src['role'],src['content_truncated'],' '.join(fragments)),'CITATION_UNSUPPORTED')
    code=citation(t,fragments,a['claim'],src['role'],support['facts']['cvss']);need(code=='PASS',code)
   masked=re.sub(r'\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}',lambda m:' '*len(m[0]),masked)
   safe_text(masked,'masked')
