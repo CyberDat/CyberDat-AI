@@ -23,7 +23,7 @@ FORMAT = 'news_story'
 CONTRACT_COMMIT = 'f1b5743d1a00a93106bd7d4865b721a897ee6634'
 VALIDATION_RELEASE = 'c2-story-validation-20261219.9'   # validation-rules.json; the snapshot format stays RELEASE
 # protocol 2.5 (contract 0f575e1, AUTO-IDENTITY.md): the same story profile for one bulletin group
-GROUP_RELEASE = 'c2-bulletin-identity-20261224.2'
+GROUP_RELEASE = 'c2-bulletin-identity-20261224.3'
 GROUP_PROTOCOL = '2.5'
 GROUP_DOCUMENT_SCHEMA = 'cyberdat-content-document/6'
 GROUP_FACTS_POLICY = 'c2-facts/14'
@@ -140,7 +140,8 @@ class Contract:
         return self.gref.legacy(inp)
 
     def provenance(self, prov, generation):
-        return self.ref.provenance(prov, generation)
+        # c2-story-derivation/2: one more repair call after the two general ones, for the cover line alone
+        return self.ref.provenance(prov, generation, self.rules['cover_repair'] if self.rules is not None else 0)
 
     @property
     def atoms(self):

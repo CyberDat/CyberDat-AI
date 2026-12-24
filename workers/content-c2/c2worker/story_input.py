@@ -114,7 +114,7 @@ def omissions(s, fct, policy, rules=None, undisclosed=False):
     return out
 
 
-IDENTIFIER_HOSTS = {'drupal': ('www.drupal.org', 'drupal.org'), 'vates': ('docs.vates.tech',)}
+IDENTIFIER_HOSTS = {'drupal': ('www.drupal.org', 'drupal.org', 'classic.drupal.org'), 'vates': ('docs.vates.tech',)}
 XEN_PAIR = re.compile(r'^before (\d+(?:\.\d+)+) \(stable\) and (\d+(?:\.\d+)+) \(latest\)$')
 
 
@@ -236,6 +236,9 @@ def support(s, contract, approved_terms=()):
         except ValueError as e:
             raise StoryInputError(str(e))
         flags = {'happened': bool(mech_origins), 'attack': bool(mech_origins), 'action': bool(action_origins)}
+        # a fixed release inside the affected range of its own branch: the row contradicts itself
+        need(not contract.gref.rows_contradict(s['article_support']['affected_rows'], [
+            f['text'] for x in s['sources'] if x['role'] == 'vendor_advisory' and x['content_truncated'] is False for f in x['fragments']]), 'AFFECTED_ROW_NOT_LITERAL')
     by_id = {x['id']: x for x in s['sources']}
     for row in s['article_support']['affected_rows']:
         src = by_id.get(row['source_id'])
@@ -283,6 +286,12 @@ def support(s, contract, approved_terms=()):
     if len(scores) > 1:
         om_facts['cvss'] = 'conflicting'
     oms = omissions(s, om_facts, dp, v2, v2 is not None and contract.gref.undisclosed(s, mech_origins))
+    fix_origins = []
+    if v2 is not None and not fct['fixed_versions']:
+        try:
+            fix_origins = contract.gref.fix_origins(s)  # "the vendor reports a fix", when no release number is reliable
+        except ValueError as e:
+            raise StoryInputError(str(e))
     reps = reports(s, contract.registry, contract.gref.cna_owner if contract.gref else None)
     groups = [x['origin']['independence_group'] for x in s['sources'] if x.get('origin') and x['origin']['report_id'] in reps]
     admission = contract.admission(groups, flags['happened'], flags['attack'], flags['action'])
@@ -290,7 +299,8 @@ def support(s, contract, approved_terms=()):
     return {'policy_release': contract.release, 'product': d.product(target.get('vendor') or '', target['product']),
             'attack_types': list(dict.fromkeys(types)), 'facts': fct, 'fact_origins': origins,
             'approved_terms': list(approved_terms), 'mechanism_origins': mech_origins, 'action_origins': action_origins,
-            'omissions': oms, 'entity_names': list(dict.fromkeys(entities)), 'admission': admission}
+            'omissions': oms, 'entity_names': list(dict.fromkeys(entities)), 'admission': admission,
+            **({'fix_origins': fix_origins} if fix_origins else {})}
 
 
 def cvss_from_vector(snapshot, story_support):

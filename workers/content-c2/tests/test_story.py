@@ -94,7 +94,7 @@ class ContractImport(unittest.TestCase):
         self.assertEqual(C.versions['release'], 'c2-story-20261215.6')
         self.assertEqual((C.versions['protocol'], C.versions['document'], C.versions['facts_policy']), ('2.4', '5', 'c2-facts/12'))
         self.assertEqual(S24.revision, '2.4')                   # pinned: Schemas() verifies every v2.4 file hash
-        self.assertEqual(json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())['contract_commit'][:8], 'a2ef77ae')
+        self.assertEqual(json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())['contract_commit'][:8], '35c59d94')
         self.assertEqual(C.validation_release, 'c2-story-validation-20261219.9')   # release .9 validator (nullable target cve), same snapshot format
 
     def test_example_cycle_is_a_valid_job(self):
@@ -634,13 +634,14 @@ class ReleaseV3(unittest.TestCase):
         self.assertFalse(sv.unknown_supported(self.d, [dict(ok[0], support_id='NOPE')], 'how many'))
         self.assertIn('not apparent in the user interface', unknown_restates_fact(self.d, DRUPAL_V3['unknown']))
 
-    def test_cover_hook_is_cut_at_whole_phrases(self):
+    def test_cover_hook_is_a_whole_phrase_and_never_cut(self):
         self.assertEqual(sv.cover_line('Xen Orchestra compromise can lead to a a'), 'Xen Orchestra compromise')
-        self.assertEqual(sv.cover_line('Drupal core sites can be taken over through an exposed installer'),
-                         'Drupal core sites can be taken over')
+        # owner 24.12: a line over the length is not cut, the caller takes a complete shorter one
+        self.assertEqual(sv.cover_line('Drupal core sites can be taken over through an exposed installer'), '')
         self.assertEqual(sv.cover_line('Drupal core sites can be taken over via�'), 'Drupal core sites can be taken over')
         self.assertEqual(sv.cover_line('the the installer'), 'the installer')
-        for t in ('Xen Orchestra compromise can lead to a a', 'An installer left open to the whole web can let in an'):
+        self.assertEqual(sv.cover_line('An installer left open to the whole web can let in an'), '')
+        for t in ('Xen Orchestra compromise can lead to a a', 'An open installer can let in an'):
             out = sv.cover_line(t)
             self.assertLessEqual(len(out), 40)
             self.assertNotRegex(out, sv.DANGLING_END)

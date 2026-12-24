@@ -534,7 +534,7 @@ default until the owner switches.
 
 ## Protocol 2.5 / document 6 (bulletin groups, config `"protocol": "2.5"`)
 
-Contract `fix/c2-import-coverage` @ a2ef77a (release `c2-bulletin-identity-20261224.2`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
+Contract `fix/c2-draft-accuracy` @ 35c59d9 (release `c2-bulletin-identity-20261224.3`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
 pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one article.
 
 * Wire: every body `.../2.5`, capabilities `protocols ["2.5"]`, `c2-facts/14`, document 6. One protocol per process:
@@ -664,10 +664,35 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
   description and action passages in `article_support`; no phrase list decides. `Contract.use(snapshot)` switches the rules
   per job, so older jobs keep `/1`. CISA KEV may carry the action (`fix`), `attack_details` is a new open question. A source
   with `cna_record` is the vendor's own record of the CVE Program (`identity/cna-owners.json`); any other CNA is refused.
-  Only the reading of the input changed; prompts, repairs and style rules did not.
 * `how_to_check_support` may be empty: the article then gives no check instead of an invented one.
 * The month and year that close the title of another advisory ("... Release: September 2026") are dropped from a
   what_to_do step, because prose may not carry a digit (`release_names`).
+
+### Facts and form under `c2-story-derivation/2` (owner task of 24.12)
+
+`storyrules.py` and `cwelib.py`. Jobs without `derivation_policy` are written as before; only the sentence checks marked (*)
+apply to them, too.
+
+* Outline: the CISA description opens what_happened (complete sentences that name the product), the vendor's description is
+  told once in how_attack_works. Code writes what is the same fact in every story: the CISA listing, CISA's required action
+  with the exact name of the directive, the update step and the table, the notice about a fix without a release number, the
+  unknowns. An omission that a source answers in its own words ("a remote attacker") is not told as unknown.
+* The model writes the headline, the cover line, both descriptions, the vendor's own steps, one paragraph about the kind of
+  software and the scenario. The weakness class and why it works are retold from `cwelib.py`, a text checked by hand; a
+  sentence that leaves these notes is `NOT_IN_NOTES`.
+* Sentence checks, each one repaired by the model first, then trimmed: `STATEMENT_SOURCE`, `DIRECTIVE_DISTORTED`,
+  `CVE_AS_VERSION`(*) ("fixed in X {{cve}}"), `FIX_DENIED`(*), `EXPLOITATION_METHOD`(*) (how the seen attacks work),
+  `ACCESS_CONTRADICTED`(*), `EFFECT_NOT_IN_SOURCE`(*), `SCOPE_NOT_IN_SOURCE`(*) ("older builds" without a range),
+  `TEXT_BROKEN`(*), `TEXT_META`(*), `SCENARIO_DAMAGE`, `SCENARIO_UNTOLD`, `BACKGROUND_OFF_TOPIC`.
+* Full stop: code adds it only when the call ended with `done_reason: stop` and the phrase is finished (it has a verb, does
+  not hang on a small word, brackets are closed, its last words end a phrase in the source). Otherwise `TEXT_TRUNCATED`.
+* Cover line over 60 characters: after the two general repairs one call with `scope: /cover_line`. Nothing is cut; a cover
+  hook of the plan over 40 characters is dropped for "<product> <attack type>".
+* After the repairs (`diagnostics.code_fallback`, `notes_used`, `scenario_mended`, `background_added`): a field that still
+  fails gets a complete sentence from the CISA description (public domain, named as CISA's) or its background text; a
+  paragraph the story can do without is left out; the scenario keeps its good sentences and gets neutral ones. A change stays
+  only when its field passes every check and nothing else is found.
+* A product name with a digit ("SMA1000") cannot pass the contract's ban on digits; such a job still fails.
 
 ## Input this worker cannot read (2.5: `WORKER_INPUT_UNREADABLE`)
 

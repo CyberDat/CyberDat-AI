@@ -198,6 +198,11 @@ def validate_document(result,input):
   if field in ('/hook','/cover_line'):need('{{affected_table}}' not in t,'FIELD_TEXT_INVALID')
   need(not any(bad in norm(t) for bad in V['banned']),'STYLE_EMPTY_PHRASE')
   total+=0 if field=='/cover_line' or field.startswith('/cover/') else len(words(t))
+  if RULES is not None:
+   # Profile rules: who says what, directive names, and the one fixed notice about a fix.
+   own=[a for a in doc['attributions'] if a['field']==field];code=RULES['text'](field,v['kind'],t,own,numbers,sources,snap);need(code in ('PASS','NOTICE'),code)
+   if code=='NOTICE':need(not [b for b in doc['fact_bindings'] if b['field']==field],'UNBOUND_FACT');continue
+   if v['kind']=='fact':plain=RULES['mask'](plain,own,sources)
   code=prose(plain,v['kind'],support['product'],terms,entities);need(code=='PASS',code)
   safe_text(t,v['kind'])
   if v['kind']=='scenario':
@@ -285,6 +290,7 @@ def validate_document(result,input):
   mapping=atoms.comparison(atoms.list_comparison_source(masked))[1];expected=identifiers+[(mapping[a][0],mapping[b-1][1],fid) for a,b,_,fid in spans];actual=[(b['start'],b['end'],b['fact_id']) for b in bindings];need(sorted(actual)==sorted(expected),'UNBOUND_FACT')
  for a in doc['attributions']:need(fields.get(a['field'],{}).get('kind')=='fact','ATTRIBUTION_FIELD')
  for b in doc['fact_bindings']:need(fields.get(b['field'],{}).get('kind')=='fact','UNBOUND_FACT')
+ if RULES is not None:need(RULES['fix_told'](doc,support,snap),'FIX_VERSIONS_MISSING')
  need(not support['facts']['fixed_versions'] or any('{{fixed_versions}}' in p['text'] or '{{affected_table}}' in p['text'] for p in doc['what_to_do']),'FIX_VERSIONS_MISSING')
  for hook in [doc['hook'],doc['cover']['hook']]:
   need(any(re.search(r'(?<!\w)'+re.escape(name)+r'(?!\w)',hook,re.I) for name in [support['product']]+P['product_aliases'].get(support['product'],[])),'STYLE_HEADLINE')
@@ -294,10 +300,10 @@ def validate_document(result,input):
   need(0<len(rendered)<=V['cover_line']['max_length'],'FIELD_TEXT_INVALID')
  need(P['word_count'][0]<=total<=P['word_count'][1],'STORY_LENGTH');return 'PASS'
 
-def provenance(p,g):
+def provenance(p,g,cover_repairs=0):
  def need(ok,code='INVALID_PROVENANCE'):
   if not ok:raise ValueError(code)
- calls=p['calls'];repairs=[c for c in calls if c['stage']=='repair'];need(len(repairs)<=2,'REPAIR_LIMIT');need(p['scenario']['path']=='model' or (len(repairs)==2 and len(p['scenario']['repair_failures'])==2));base=[];seen=False;models={m['name']:m for m in g['allowed_models']};duration=0;ti=0;to=0;known=True
+ calls=p['calls'];cover=[c for c in calls if c.get('scope')=='/cover_line'];need(len(cover)<=cover_repairs and all(c['stage']=='repair' and c is calls[-1] for c in cover),'REPAIR_LIMIT');repairs=[c for c in calls if c['stage']=='repair' and c not in cover];need(len(repairs)<=2,'REPAIR_LIMIT');need(p['scenario']['path']=='model' or (len(repairs)==2 and len(p['scenario']['repair_failures'])==2));base=[];seen=False;models={m['name']:m for m in g['allowed_models']};duration=0;ti=0;to=0;known=True
  for i,c in enumerate(calls):
   need(c['index']==i+1 and c['role']==c['stage']);need(c['model'] in models and c['model_digest']==models[c['model']]['digest'] and c['parameters']==(dict(g['parameters'],temperature=c['parameters']['temperature']) if c['stage']=='scenario' and 0<=c['parameters']['temperature']<=0.7 else g['parameters']));duration+=c['duration_ms']
   if c['tokens']['input'] is None:known=False
@@ -306,7 +312,7 @@ def provenance(p,g):
    need(0<i<len(calls)-1 and not seen and calls[i-1]['stage']=='draft' and calls[i+1]['stage']=='verify' and c['model']==calls[i-1]['model']==calls[i+1]['model'] and c['outcome']=='ok')
    continue
   if c['stage']=='repair':
-   seen=True;need(c['model']==p['model'] and c['model_digest']==p['model_digest'] and (p['scenario']['path']=='template_fallback' or i<len(calls)-1 or c['outcome']=='ok'))
+   seen=True;need(c['model']==p['model'] and c['model_digest']==p['model_digest'] and (p['scenario']['path']=='template_fallback' or c in cover or i<len(calls)-1 or c['outcome']=='ok'))
   else:need(not seen);base.append(c)
  need(p['parameters']==g['parameters'] and len(calls)<=g['max_calls'])
  if any(c['stage']=='scenario' and c['model']!=p['model'] for c in calls):

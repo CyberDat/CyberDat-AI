@@ -114,7 +114,8 @@ def date(s):
 GROUP_VERSION_GRAMMAR=False
 def version(s):
  m=re.fullmatch(r'[vV]?([0-9]+(?:\.[0-9]+){1,5})([-+][A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?',norm(s));need(m is not None)
- parts=m[1].split('.');need(all(len(p)<=6 and (p=='0' or not p.startswith('0') or (GROUP_VERSION_GRAMMAR and len(parts)>=json.loads((S/'runtime-policy.json').read_text())['protocols']['2.5']['version_grammar']['minimum_components'] and i==len(parts)-1)) and int(p)<=999999 for i,p in enumerate(parts)))
+ stamp=re.compile(json.loads((S/'runtime-policy.json').read_text())['protocols']['2.5']['version_grammar']['date_component']) if GROUP_VERSION_GRAMMAR else None
+ parts=m[1].split('.');need(all((len(p)<=6 or (stamp is not None and stamp.match(p) is not None)) and (p=='0' or not p.startswith('0') or (GROUP_VERSION_GRAMMAR and len(parts)>=json.loads((S/'runtime-policy.json').read_text())['protocols']['2.5']['version_grammar']['minimum_components'] and i==len(parts)-1)) and (int(p)<=999999 or (stamp is not None and stamp.match(p) is not None)) for i,p in enumerate(parts)))
  while len(parts)>2 and parts[-1]=='0':parts.pop()
  return '.'.join(parts)+(m[2] or '')
 def cve(s):need(re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,}',s,re.I) is not None);return s.upper()
