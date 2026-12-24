@@ -37,6 +37,8 @@ $say=static fn(string $s)=>['descriptions'=>[['lang'=>'en','value'=>$s]]];check(
 check('an-affected-range-in-the-text-is-no-fix',$none($last,$say('An access issue in QuillSuite 1.0 through 1.4.2 lets an attacker open the administration interface.')));check('a-prerelease-is-not-the-release',$none($last,$say('QuillSuite has an access issue. Users should upgrade to version 1.4.2-M1.'))&&$none([['version'=>'1.0','lessThan'=>'1.4.2-rc1','status'=>'affected']]));
 check('the-table-is-complete-or-absent',$none([['version'=>'1.0','lessThan'=>'1.4.2','status'=>'affected'],['version'=>'2.0','lessThanOrEqual'=>'2.3.0','status'=>'affected']]));
 $many=array_map(static fn($i)=>['version'=>"$i.0",'lessThan'=>"$i.1.2",'status'=>'affected'],range(1,11));$r=$get($record($many));check('a-long-table-stays-text',$r['extraction']['affected_rows']===[]&&str_contains($r['text'],'fixed in 11.1.2'));
+$r=$get($record([['version'=>'1.0','lessThan'=>'1.4.2','status'=>'affected'],['version'=>'2.0','lessThan'=>'https://example.com/releases','status'=>'affected']]));check('an-address-is-no-release',$r['extraction']['affected_rows']===[]&&!str_contains($r['text'],'https://'));
+check('angle-brackets-are-text',str_contains($get($record([],$say('A request with a <detail> element that holds an <exceptionName> starts the named class in QuillSuite.')))['parts'][1]['text'],'a <detail> element that holds an <exceptionName> starts'));
 check('only-not-affected-releases-listed',$none([['version'=>'9.3.2','status'=>'unaffected']],[],['defaultStatus'=>'affected']));
 
 // Rule set /2: sentences, disclosure and the marker.

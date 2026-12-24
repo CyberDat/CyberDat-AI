@@ -1,8 +1,10 @@
-# Реестр source-domains/5: список на утверждение владельцем
+# Реестр source-domains/5: официальные адреса бюллетеней
 
-Дата проверки: 24.12.2026. Статус: **не утверждён, не установлен**. Файл реестра: `schemas/content-agent-c2/identity/source-domains.json`.
+Дата проверки: 24.12.2026. Статус: **утверждён владельцем 24.12.2026 целиком, не установлен**. Файл реестра: `schemas/content-agent-c2/identity/source-domains.json`.
 
-Решение за владельцем: какие адреса разрешить. После установки новые адреса выключены, их включают в меню «Story sources».
+После установки новые адреса выключены, их включают в меню «Story sources».
+
+Отдельная строка реестра `cve-program` (`raw.githubusercontent.com` `/CVEProject/cvelistV5/main/cves/`) это записи CVE Program. Чьим заявлением считается запись, решает [таблица CNA](CNA-RECORDS.md).
 
 ## Коротко
 
@@ -112,7 +114,7 @@
 | `ping` | Ping Identity | 1 | `support.pingidentity.com` `/s/article/` | [CVE-2026-133146](https://support.pingidentity.com/s/article/SECADV202609-Privilege-Escalation-through-Self-Service-Registration-in-PingAM-and-ForgeOps-Platform-deployments) | страница собирается JavaScript, текста нет |
 | `acronis` | Acronis | 4 | `security-advisory.acronis.com` `/advisories/` | [CVE-2026-87887](https://security-advisory.acronis.com/advisories/SEC-12645) | страница собирается JavaScript, текста нет |
 
-Изменения в старых записях, их тоже нужно утвердить:
+Изменения в старых записях:
 
 - `msrc`: страница MSRC собирается JavaScript, поэтому вместо неё читается официальный CSAF с `api.msrc.microsoft.com`.
 - `cisco`: robots страницы бюллетеня уводит на вход, поэтому читается официальный CSAF с `www.cisco.com/.well-known/csaf/`.

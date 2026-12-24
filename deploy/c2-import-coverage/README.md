@@ -1,11 +1,12 @@
 # C2 import coverage: installation package
 
-For Codex, after the owner has approved the address list in [SOURCE-DOMAINS-5.md](../../docs/content-agent-c2/SOURCE-DOMAINS-5.md).
+For Codex. The owner approved the address list in [SOURCE-DOMAINS-5.md](../../docs/content-agent-c2/SOURCE-DOMAINS-5.md) on
+24 December 2026; the installation itself still needs the owner's word.
 Prepared and tested locally only; nothing here was installed anywhere. Base release: `d699415`.
 
 | File | Purpose |
 |---|---|
-| `package.py` | check, install and roll back the 26 changed files of the plugin `cyberdat-content` |
+| `package.py` | check, install and roll back the 34 changed files of the plugin `cyberdat-content` |
 | `manifest.json` | SHA-256 of every plugin file before and after |
 | `egress_patch.py` | write a patched copy of the staging network gate |
 | `build_manifest.py` | rebuilds `manifest.json` (developer tool, `--check` in CI) |
@@ -43,9 +44,11 @@ The order matters. A 2.5 job that is frozen by the new code can only be read by 
    Back up the current gate, then replace it. `STAGING_SAFETY_BASE_DRIFT` means the server has another version of the clause:
    merge the output of `egress_patch.py clause` by hand and have it reviewed. The gate still applies to the same three
    WP-CLI commands and tagged HTTPS GETs only. The addresses of CERTs and researchers are not added.
-5. **Sources.** The owner enables the approved entries in "Story sources". New entries are off until then.
-6. Check with `wp cyberdat-content c2 auto assess --research=<id>` on CVE-2025-29927 (GitHub, HTML) and CVE-2026-131524
-   (Cisco, CSAF). Both should end with `FULL_FREEZE_PASS`. The command creates no job.
+   The patch also opens `raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/` for the records of the CVE Program.
+5. **Sources.** The owner enables the approved entries in "Story sources", among them `cve-program`. New entries are off until
+   then; without `cve-program` no vendor record is read.
+6. Check with `wp cyberdat-content c2 auto assess --research=<id>` on CVE-2025-29927 (GitHub, HTML), CVE-2026-131524
+   (Cisco, CSAF) and CVE-2026-138442 (ServiceNow, CVE record). All three should end with `FULL_FREEZE_PASS`. The command creates no job.
 7. Open "C2 auto-import", "PC wake windows" and "Story sources". Resume the auto-import.
 
 The first passes read the waiting KEV records again, because the identity and registry revisions changed. That is at most two
@@ -58,6 +61,6 @@ python3 package.py rollback --plugins /path/to/wp-content/plugins --backup /path
 ```
 
 Pause the auto-import first and put the old gate back. Then look for unfinished 2.5 jobs whose snapshot names
-`c2-source-domains/5`: the old plugin cannot read them. Finish them before the rollback, or leave them closed and let the owner
+`c2-source-domains/5` or `derivation_policy`: the old plugin cannot read them. Finish them before the rollback, or leave them closed and let the owner
 decide. Jobs and versions are never deleted. The new worker also works with the old plugin and needs no rollback. Entries
 enabled in "Story sources" that the old registry does not know are ignored.
