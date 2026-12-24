@@ -85,7 +85,7 @@ Registry approved by the owner on 24 December, not installed. Revisions: identit
 
 ## Vendor CVE records and story admission, 24 December 2026
 
-Owner decision of 24 December 2026. Normative files: `identity/cna-owners.json` (`c2-cna-records/1`), `v2.5/story-rules.json` (`c2-story-derivation/2`), `v2.5/group_reference.py`.
+Owner decision of 24 December 2026. Normative files: `identity/cna-owners.json` (`c2-cna-records/1`), `v2.5/story-rules.json` (now `c2-story-derivation/3`, see the last section), `v2.5/group_reference.py`.
 
 **Records.** The registry entry `cve-program` admits one address per CVE: `raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/<year>/<Nxxx>/<CVE>.json`. Only a `PUBLISHED` record and only its container `cna` are read. The record becomes a `vendor_advisory` source when the container's `orgId` belongs to the KEV vendor in `cna-owners.json`; its independence group is the vendor's, so a bulletin and a record of one vendor count once. Any other CNA gives `CNA_NOT_VENDOR` and no source. The snapshot carries `cna_record {cve, org_id, short_name, date_updated}`; `group_reference.py` and PHP `Group` check owner, address and group again. Such a record proves its own CVE; a family of several products must still be named in it. Without an approved bulletin the record is the group's `bulletin_url`. Credits and contacts are not taken, and the raw record is not stored.
 
@@ -97,13 +97,13 @@ Owner decision of 24 December 2026. Normative files: `identity/cna-owners.json` 
 
 ## Who says what, and what a fix is, 24 December 2026 — release c2-bulletin-identity-20261224.3
 
-Owner task of 24 December 2026, not installed. All rules live in `v2.5/story-rules.json` and apply to snapshots with `derivation_policy: c2-story-derivation/2`; `group_reference.py` and PHP `CDCA_C2_Story_Rules` implement them independently, `tests/content-c2-statement-rules.test.py` compares both on the texts that went wrong. Selection and admission of stories are unchanged.
+Owner task of 24 December 2026, not installed. All rules live in `v2.5/story-rules.json` and apply to snapshots with `derivation_policy` (`c2-story-derivation/3` since release .4); `group_reference.py` and PHP `CDCA_C2_Story_Rules` implement them independently, `tests/content-c2-statement-rules.test.py` compares both on the texts that went wrong. Selection and admission of stories are unchanged.
 
 **Statements.** A sentence that credits a party must match the evidence of that party (`statements`). Exploitation: CISA when a KEV record is in the snapshot, the vendor only when its own text says so. A fix: the vendor only. A deadline: CISA only when the KEV record carries `dueDate`. "The developers have confirmed that attackers are already exploiting this weakness" for a flaw that only CISA lists is `ATTRIBUTION_ROLE`, in every field including the scenario.
 
 **Directives.** A digit is allowed in prose in one more place: the name of a directive (`BOD 26-04 Prioritizing Security Updates Based on Risk`) written exactly as the cited CISA text writes it. The general ban stays. Words that qualify the guidance or say what it is about must stand in the cited text: "the fixed release guidance" and "CISA guidance on the fixed release" are `ATTRIBUTION_ROLE`.
 
-**A fix without a release number.** `article_support.fix_statement` freezes the vendor passage that says a fix exists, `story_support.fix_origins` repeats it. The story then carries exactly one sentence, `{vendor} reports a fix. Check the official source for details and instructions.`, bound to that passage; without it `FIX_VERSIONS_MISSING`. The omission `fixed_versions` is not frozen in that case. No notice is frozen when the vendor marks the product unsupported or plans no release (`withdrawn`).
+**A fix without a release number.** Replaced in release .4 by the quoted step `fix` of the next section. Until then: `article_support.fix_statement` froze the vendor passage that says a fix exists, `story_support.fix_origins` repeats it. The story then carries exactly one sentence, `{vendor} reports a fix. Check the official source for details and instructions.`, bound to that passage; without it `FIX_VERSIONS_MISSING`. The omission `fixed_versions` is not frozen in that case. No notice is frozen when the vendor marks the product unsupported or plans no release (`withdrawn`).
 
 **Version tables.** A fixed release may not lie inside the affected range of its own branch, in its own row, in another row of the component, or as a release the vendor's frozen text names as fixed (`fixed_releases`). Such a table is not frozen; a frozen one is refused with `AFFECTED_ROW_NOT_LITERAL`.
 
@@ -112,3 +112,23 @@ Owner task of 24 December 2026, not installed. All rules live in `v2.5/story-rul
 **Cover line.** After the two general repair calls one more may rewrite the cover line alone: a last call with `scope: /cover_line`. Any other third repair is `REPAIR_LIMIT`.
 
 **Evidence text.** Crash reports, register dumps and stack traces in a vendor text are excluded with `DEBUG_OUTPUT`. A commit id is not a release: the record line reads "fixed in the source code, listed by commit". A Drupal advisory carries its identity in two fields; the literal line `<project> <CVE>` names both locators, and a bulletin that proves no pair is replaced by the vendor's own record that does.
+
+## A useful and living story, 24 December 2026 — release c2-bulletin-identity-20261224.4
+
+Owner task of 24 December 2026, not installed. `c2-story-derivation/3` replaces /2, which was never installed. Everything below applies only to snapshots with `derivation_policy`; other jobs keep `/1`. PHP `CDCA_C2_Story_Rules` and `group_reference.py` implement it independently; `tests/content-c2-group-differential.py` compares whole documents and every sentence.
+
+**Sentences built from facts (`code_lines`, `lines`).** The server and the worker build the same sentences from frozen facts: the fixed release with the table, a second CVE number of the same flaw, every step of the vendor, what the attack needs, the day of the vendor's record against the day of the CISA listing, ransomware use, the CISA deadline. In a story they stand word for word in one of the listed wordings, with exactly one attribution (`NOTICE`); then no other check of that field applies. Every one of them is required, otherwise `FIX_VERSIONS_MISSING` or `ACTION_STEP_MISSING`. Approved product context (`check_version`, `check_exposure`, `after_patching`) may be told on top. The quotation of the CISA directive is gone; what remains is one sentence with the deadline.
+
+**Steps (`article_support.step_support`).** The server freezes what the vendor tells the reader to do, literally: `affected`, `record`, `fix`, `builds`, `workaround`, `no_workaround`, `advice`, `check`. All workarounds are kept whole, with settings, paths and commands; a long one is split between lines, never cut. Left out are links, sentences about policies and licences, questions, and console listings after "Example:" (a page can lose the placeholders in them). The text must stand in the cited fragment of a complete vendor source (`FACT_NOT_IN_EVIDENCE`). For the reader link targets disappear and "as described in the ... section of this advisory" becomes `[…]`.
+
+**The vendor's record.** When the description says "upgrade to 6.1.6 or later", that release beats the bound "before 6.1.5". A sentence that gives the flaw a second CVE number stays out of the evidence text, but the number and its releases are kept in `cna_record.same_vulnerability`, the range is extended to them, and the story says it. `cna_record.date_published` is the day of the record. The CVSS vector is written out in three plain sentences (template `cna-cvss/1`).
+
+**Document.** `what_this_means` is a list: first one `scene`, then cited facts. `how_attack_works` and `unknowns` may be empty. The scene starts with "Imagine", has three to six sentences and 80 to 150 words, names the product and holds at least four words that the official texts use about this flaw and that are not general attack vocabulary; otherwise `SCENE_GENERIC`. A sentence about the attacker, the flaw or a version must be carried by an official sentence. A find ("you notice a strange account") or a past event is `SCENARIO_TEXT_UNSUPPORTED`. The headline names somebody and what he can do; the name of a weakness class is `STYLE_HEADLINE`, also in the cover line.
+
+**Length.** 450 to 900 words. A story with fewer checked facts is not filled up: it carries `flags: ["SHORT_ON_FACTS"]` (200 to 449 words), is accepted as a draft and shown to the editor with a note. The flag on a longer story, or a short story without it, is `STORY_LENGTH`.
+
+**Words that count as the same.** The citation rule still wants half of the content words of a sentence in one source sentence with the same denial. A plural, a verb form and a short list of everyday words (flaw, let, run, admin) now count as the word of the source (`same_words`). The "not" inside the weakness name "not failing securely" is no denial.
+
+**Names with digits.** The exact name of the vendor or product may carry digits when an official source of the snapshot writes it ("SMA1000 Appliances", "F5"). Every other digit stays forbidden.
+
+**Product when KEV and CPE disagree.** The KEV product is kept for now when the KEV vendor assigns its own CVE numbers (selection reason `VENDOR_RECORD_SCOPE`). The vendor's own record must then name that product; a bulletin does not replace it. Otherwise the record stays a card with `PRODUCT_IDENTITY_CONFLICT`.

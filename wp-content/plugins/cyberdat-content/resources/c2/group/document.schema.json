@@ -208,7 +208,7 @@
     },
     "how_attack_works": {
       "type": "array",
-      "minItems": 1,
+      "minItems": 0,
       "maxItems": 12,
       "items": {
         "type": "object",
@@ -233,52 +233,82 @@
       }
     },
     "what_this_means": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "kind": {
-          "const": "scenario"
-        },
-        "attack_type": {
-          "enum": [
-            "site_takeover",
-            "auth_bypass",
-            "rce",
-            "data_exposure",
-            "privilege_escalation",
-            "dos",
-            "unclassified",
-            "client_script_execution"
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "scenario"
+            },
+            "attack_type": {
+              "enum": [
+                "site_takeover",
+                "auth_bypass",
+                "rce",
+                "data_exposure",
+                "privilege_escalation",
+                "dos",
+                "unclassified",
+                "client_script_execution"
+              ]
+            },
+            "consequence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "minItems": 0,
+              "maxItems": 3,
+              "uniqueItems": true
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 3000
+            }
+          },
+          "required": [
+            "kind",
+            "attack_type",
+            "consequence_ids",
+            "text"
           ]
         },
-        "consequence_ids": {
+        {
           "type": "array",
+          "minItems": 1,
+          "maxItems": 7,
           "items": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          },
-          "minItems": 0,
-          "maxItems": 3,
-          "uniqueItems": true
-        },
-        "text": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 3000
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "fact",
+                  "scene"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 6000
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ]
+          }
         }
-      },
-      "required": [
-        "kind",
-        "attack_type",
-        "consequence_ids",
-        "text"
       ]
     },
     "what_to_do": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 12,
+      "maxItems": 16,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -300,7 +330,7 @@
     },
     "unknowns": {
       "type": "array",
-      "minItems": 1,
+      "minItems": 0,
       "maxItems": 12,
       "items": {
         "type": "object",
@@ -335,6 +365,16 @@
       "minItems": 1,
       "maxItems": 8,
       "uniqueItems": true
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "SHORT_ON_FACTS"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 1
     }
   },
   "required": [

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 defined('ABSPATH')||exit;
-require_once __DIR__.'/identity-policy.php';
+require_once __DIR__.'/identity-policy.php';require_once __DIR__.'/story-rules.php';
 /**
  * Records of the CVE Program, container of the assigning CNA only (c2-cna-records/1). A record is a statement of the vendor
  * only when the CNA is the vendor itself, matched by its orgId. Pure: no HTTP. Every passage is a literal field value; the
@@ -38,8 +38,22 @@ final class CDCA_C2_CNA {
    if(preg_match('~[0-9]\s*(?:through|thru|to|until|-|–)\s*[vV]?[0-9]+\.|\b(?:before|prior to|earlier than|up to|through|until|below)\s+(?:version\s+)?[vV]?[0-9]|[0-9]\s+(?:and|or)\s+(?:earlier|prior|below|older|lower)\b~iu',$sentence)){continue;}
    foreach($mine as $v){if($best===null||version_compare($v,$best,'<')){$best=$v;}}}return $best;
  }
+ /** The later release the vendor tells users to install: "before 6.1.5" is affected, but "upgrade to 6.1.6 or later". Null when the vendor also names the bound itself as fixed. */
+ private static function recommended(string $less,string $text):?string {
+  if(!self::release($less)){return null;}$says=array_filter(preg_split('~(?<=[.!?])\s+(?=[\p{Lu}])|\n~u',$text),static fn($x)=>preg_match('~\b(?:upgrade|update|install|recommended|fixed in|fixes)\b~iu',$x)===1&&!str_contains($x,'CVE-'));
+  foreach($says as $x){if(preg_match('~(?<![\w.])'.preg_quote($less,'~').'(?![\w]|\.[0-9])~u',$x)&&!preg_match('~\b(?:before|prior to|earlier than|through|below)\s+(?:version\s+)?[vV]?'.preg_quote($less,'~').'~iu',$x)){return null;}}return self::later($less,implode("\n",$says));
+ }
+ /** A second CVE number the vendor gives the same flaw, and the releases listed under it (story-rules.json same_vulnerability). */
+ private static function same(string $text,string $cve):?array {
+  if(preg_match('~'.CDCA_C2_Story_Rules::data()['same_vulnerability']['pattern'].'~iu',$text,$m)!==1||strtoupper($m[1])===$cve){return null;}preg_match_all('~(?<![\w.])[0-9]+(?:\.[0-9]+)+(?![\w+-]|\.[0-9])~u',$m[2],$v);$v=array_slice(array_values(array_unique($v[0])),0,6);return $v?['cve'=>strtoupper($m[1]),'releases'=>$v]:null;
+ }
+ /** What the attack needs, from the first CVSS vector of the record (template cna-cvss/1): [text, path] or null. */
+ private static function conditions(array $metrics):?array {
+  $c=CDCA_C2_Story_Rules::data()['conditions']['source'];foreach($metrics as $i=>$m){foreach(['cvssV4_0','cvssV3_1','cvssV3_0'] as $k){$v=is_array($m)?($m[$k]['vectorString']??null):null;if(!is_string($v)||!preg_match('~/AV:([NALP])/~',$v,$a)||!preg_match('~/PR:([NLH])/~',$v,$p)||!preg_match('~/UI:([NRPA])(?:/|$)~',$v,$u)){continue;}
+   return [implode(' ',[$c['AV'][$a[1]],$c['PR'][$p[1]],$c['UI'][$u[1]==='N'?'N':'R']]),"/containers/cna/metrics/$i/$k/vectorString"];}}return null;
+ }
  /** [component, affected range, fixed release or null] of every affected entry, in record order. */
- private static function ranges(array $affected,string $solutions,string $description):array {
+ private static function ranges(array $affected,string $solutions,string $description,array $also):array {
   $out=[];foreach($affected as $i=>$a){if(!is_array($a)){continue;}$component=self::flat((string)($a['product']??''));if($component===''||mb_strlen($component)>200){continue;}$default=$a['defaultStatus']??'unknown';$free=[];
    foreach($a['versions']??[] as $v){if(($v['status']??'')==='unaffected'&&is_string($v['version']??null)){$free[]=$v['version'];}foreach($v['changes']??[] as $c){if(($c['status']??'')==='unaffected'){$free[]=(string)($c['at']??'');}}}
    $n=0;foreach($a['versions']??[] as $j=>$v){if(($v['status']??'')!=='affected'){continue;}$from=self::flat((string)($v['version']??''));$less=self::flat((string)($v['lessThan']??''));$last=self::flat((string)($v['lessThanOrEqual']??''));$fixed=null;
@@ -49,7 +63,7 @@ final class CDCA_C2_CNA {
     // A commit id names a change, not a release a reader can install.
     if(($v['versionType']??'')==='git'||preg_match('~^[0-9a-f]{40}$~D',$less.$last)){$out["$component\0git"]=['component'=>$component,'vulnerable'=>null,'fixed'=>null,'path'=>"/containers/cna/affected/$i",'commits'=>($out["$component\0git"]['commits']??0)+($less!==''?1:0)];continue;}
     $start=in_array(mb_strtolower($from),self::NONE,true)?'':$from;
-    if($less!==''&&!str_contains($less,'*')){$range=($start!==''&&$start!==$less?$start.' ':'').'before '.$less;if($default!=='affected'||in_array($less,$free,true)){$fixed=$less;}}
+    if($less!==''&&!str_contains($less,'*')){$range=($start!==''&&$start!==$less?$start.' ':'').'before '.$less;if($default!=='affected'||in_array($less,$free,true)){$fixed=self::recommended($less,$solutions."\n".$description)??$less;}if(in_array($less,$also,true)){$range=($start!==''?$start.' ':'').'through '.$less;if($fixed===$less){$fixed=null;}}}
     elseif($last!==''&&!str_contains($last,'*')){$range=($start!==''?$start.' ':'').'through '.$last;$fixed=self::later($last,$solutions)??($default==='unaffected'?self::later($last,$description):null);}
     elseif($start!==''&&$less===''&&$last===''){$range=$start;}else{continue;}
     $key="$component\0$range";if(!isset($out[$key])){$out[$key]=['component'=>$component,'vulnerable'=>$range,'fixed'=>$fixed,'path'=>"/containers/cna/affected/$i/versions/$j"];$n++;}
@@ -68,14 +82,15 @@ final class CDCA_C2_CNA {
   foreach($descriptions as $path=>$value){$clean=self::withoutDebug(self::plain($value));if($clean!==str_replace("\r",'',self::plain($value))){$excluded[]=$cut('DEBUG_OUTPUT',$path);}$text=self::lines($clean);if($text===''||mb_strlen($text)>6000){$excluded[]=$cut('SELECTION_LIMIT',$path);continue;}$parts[]=['text'=>$text,'locator'=>'CVE:'.$path];$about[]='CVE:'.$path;break;}
   self::need((bool)$about);
   foreach($solutions+$workarounds as $path=>$value){$text=implode("\n",array_filter(array_map([self::class,'flat'],explode("\n",self::plain($value))),static fn($l)=>$l!==''));if(mb_strlen($text)<20){continue;}if(mb_strlen($text)>4000||count($actions)>=3){$excluded[]=$cut('SELECTION_LIMIT',$path);continue;}$parts[]=['text'=>$text,'locator'=>'CVE:'.$path];$actions[]='CVE:'.$path;}
-  $ranges=self::ranges($c['affected']??[],implode("\n",array_map([self::class,'plain'],$solutions)),self::lines(implode("\n\n",array_map([self::class,'plain'],$descriptions))));$rows=[];$lines=[];
+  $prose=self::lines(implode("\n\n",array_map([self::class,'plain'],$descriptions)));$same=self::same($prose,$cve);$ranges=self::ranges($c['affected']??[],implode("\n",array_map([self::class,'plain'],$solutions)),$prose,$same['releases']??[]);$rows=[];$lines=[];
   foreach($ranges as $r){if($r['vulnerable']===null&&$r['fixed']===null){if(($r['commits']??0)>0){$lines[]="{$r['component']}: fixed in the source code, listed by commit.";}continue;}$line=$r['vulnerable']===null?"{$r['component']}: releases listed as not affected: {$r['fixed']}.":"{$r['component']}: affected {$r['vulnerable']}".($r['fixed']!==null?"; fixed in {$r['fixed']}.":'.');if(mb_strlen($line)>600){continue;}$lines[]=$line;if($r['vulnerable']!==null&&$r['fixed']!==null&&(self::release($r['fixed'])||!preg_match('~[0-9]\.[0-9]~',$r['fixed']))){$rows[]=['component'=>$r['component'],'vulnerable'=>$r['vulnerable'],'fixed'=>$r['fixed'],'line'=>$line,'locator'=>'CVE:'.$r['path']];}}
   // A table is complete or absent. Long lists stay evidence without a table; very long ones are only named in the audit.
   if(count($rows)>self::MAX_ROWS||count($rows)!==count($ranges)){$rows=[];}if($lines&&count($lines)<=self::MAX_LINES){$parts[]=['text'=>implode("\n",$lines),'locator'=>'CVE:/containers/cna/affected#template=cna-affected/1'];}elseif($lines){$excluded[]=$cut('SELECTION_LIMIT','/containers/cna/affected');$rows=[];}
   $cwes=[];foreach($c['problemTypes']??[] as $t){foreach($t['descriptions']??[] as $d){if(preg_match('/^CWE-[1-9][0-9]{0,4}$/D',(string)($d['cweId']??''))){$cwes[$d['cweId']]=true;}}}if($cwes){$parts[]=['text'=>implode("\n",array_keys($cwes)),'locator'=>'CVE:/containers/cna/problemTypes'];}
+  $needs=self::conditions($c['metrics']??[]);if($needs!==null){$parts[]=['text'=>$needs[0],'locator'=>'CVE:'.$needs[1].'#template=cna-cvss/1'];}
   $title=self::flat(self::plain($c['title']??''));if($title===''){$title=$subject[0].' '.$cve;}
   return ['text'=>$title."\n".implode("\n",array_column($parts,'text')),'parts'=>$parts,'title'=>mb_substr($title,0,500),
    'extraction'=>['policy'=>self::POLICY,'source'=>'cve-record-cna','container'=>'CVE:/containers/cna','selection_applied'=>true,'covered_cves'=>[$cve],'target_locators'=>array_column($parts,'locator'),'description_locators'=>$about,'action_locators'=>$actions,'names'=>array_values(array_unique(array_slice($names,0,12))),'excluded'=>$excluded,'affected_rows'=>$rows],
-   'cna_record'=>['cve'=>$cve,'org_id'=>$owner['org_id'],'short_name'=>mb_substr((string)($p['shortName']??$owner['short_names'][0]),0,80),'date_updated'=>mb_substr((string)($p['dateUpdated']??$doc['cveMetadata']['dateUpdated']??$doc['cveMetadata']['datePublished']??''),0,40)]];
+   'cna_record'=>['cve'=>$cve,'org_id'=>$owner['org_id'],'short_name'=>mb_substr((string)($p['shortName']??$owner['short_names'][0]),0,80),'date_updated'=>mb_substr((string)($p['dateUpdated']??$doc['cveMetadata']['dateUpdated']??$doc['cveMetadata']['datePublished']??''),0,40)]+($same!==null?['same_vulnerability'=>$same]:[])+(preg_match('~^[0-9]{4}-[0-9]{2}-[0-9]{2}(?=T)~',(string)($doc['cveMetadata']['datePublished']??''),$day)===1?['date_published'=>$day[0]]:[])];
  }
 }

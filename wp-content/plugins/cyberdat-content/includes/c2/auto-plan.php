@@ -78,7 +78,7 @@ final class CDCA_C2_Auto_Plan {
     if(!in_array($src->role,CDCA_C2_Story::data('derivation-policy')['mechanism_roles'],true)){continue;}
     if(($x['policy']??'')===CDCA_C2_CNA::POLICY){if($long&&$starts($f->locator,$x['description_locators'])){$record[]=[$src,$f];}elseif($starts($f->locator,$x['action_locators'])){$actions[]=[$src,$f];}continue;}
     $head=self::heading($f->text);if($src->role==='vendor_advisory'&&preg_match(self::ACTION,$head)){if(!preg_match('~\bno (?:known |available )?workarounds?\b~iu',$f->text)){$actions[]=[$src,$f];}continue;}
-    if(!$long||str_contains($f->locator,'#subject=')){continue;}if(preg_match(self::ABOUT,$head)){$sections[]=[$src,$f];}elseif(array_filter(CDCA_C2_Story_Rules::sentences($f->text),static fn($t)=>count(CDCA_C2_Story::words($t))>=8)){$loose[]=[$src,$f];}
+    if(!$long||str_contains($f->locator,'#subject=')){continue;}if(preg_match(self::ABOUT,$head)||preg_match('~\b(?:how could an attacker|what (?:type of information|kind of security feature|privileges?) (?:could|would))\b~iu',$f->text)){$sections[]=[$src,$f];}elseif(array_filter(CDCA_C2_Story_Rules::sentences($f->text),static fn($t)=>count(CDCA_C2_Story::words($t))>=8)){$loose[]=[$src,$f];}
    }
   }
   usort($loose,static fn($a,$b)=>mb_strlen($b[1]->text)<=>mb_strlen($a[1]->text));$max=max(3,count($cves));$about=array_slice($record,0,$max);
@@ -87,12 +87,82 @@ final class CDCA_C2_Auto_Plan {
   foreach($sections as $p){if(count($about)>=$max){break;}if(!array_filter($about,static fn($q)=>$q[0]->id!==$p[0]->id&&self::overlap($q[1]->text,$p[1]->text)>=0.6)){$about[]=$p;}}
   return [$about,array_slice(array_merge($kev,$actions),0,6),array_slice($background,0,1)];
  }
+ private const WORK_HEAD='~^(?:(?:known |possible |temporary |interim )?(?:workarounds?|mitigations?)(?: and (?:workarounds?|mitigations?))?|if you (?:cannot|can\'t|are unable to) (?:upgrade|update|patch)[^.]*):?$~iu';
+ private const FIX_HEAD='~^(?:fix(?:ed)? versions?(?:\(s\))?|fixed releases?|patch(?:es|ed versions?)?|solutions?|resolutions?|remediations?|security updates?)\s*:?$~iu';
+ private const AFFECTED_HEAD='~^affected (?:versions?(?:\(s\))?|products?|releases?)\s*:?$~iu';
+ private const WORK='~\bworkarounds?\b|\b(?:cannot|can\'?t|unable to|not able to|infeasible|impossible|not possible)\b[^.]{0,60}\b(?:upgrad|updat|patch|install)|\b(?:upgrad|updat|patch)\w*[^.]{0,60}\b(?:is infeasible|is not possible|cannot be)|\bare mitigated\b|\bmitigat(?:e|es|ed|ion) (?:this|the|by|can|is)\b|\buntil (?:an?|the|you can) (?:upgrade|update|patch|fix)\b|\bin addition to (?:upgrading|updating|patching)\b~iu';
+ private const NO_WORK='~\b(?:no|not any)\s+(?:known\s+|available\s+|complete\s+|other\s+)?(?:workarounds?|mitigations?)\b|\b(?:workarounds?|mitigations?)\b[^.]{0,20}\b(?:not available|none)\b~iu';
+ private const EXTRA='~\b(?:restart|reboot|rotate|revoke|reset|re-?image|rebuild|reinstall|invalidate|terminate all|change (?:all )?(?:the )?(?:passwords?|credentials?|keys?)|run update\.php|must run to|recommended actions|will now fail)\b~iu';
+ private const TRACE='~\bindicators? of compromise\b|\bsigns? of (?:compromise|exploitation)\b|\binvestigate\b[^.]{0,80}\b(?:unexpected|suspicious|unusual|activity|logs?)\b~iu';
+ private const ASIDE='~\bconsiders any workarounds\b|\bvulnerability policy\b|\b(?:for|find) (?:more|additional|further) (?:information|details|guidance)\b|\bfor information (?:about|on)\b|\bsection of this\b|\bsoftware checker\b|\bno action is required\b|\bsee the\b|\bplease see\b|\blicens(?:e|ing)\b|\bfield notice\b|\bterms of\b|\bservice contract|\bregression test|\bunit tests?\b|\bcommit\b|\bevaluate the operational\b|\bshould be aware\b|\bcustomer action\b|\bbelow workaround\b|\bconsult the\b|\bfor instructions\b|\b(?:left|right) column\b|\bas indicated in this section\b|\bpriority ratings?\b|\bapplicability (?:to|and)\b|\bduring standard operations\b~iu';
+ private const REST='~^(?:additional (?:documentation|information)|acknowledg\w+|notes?|references?|response matrix|known attack vectors|change log|impact|credits?|version(?: affected)?(?: solution)?)\b[^.]{0,40}$~iu';
+ private const LOOK='~\b(?:logs?|accounts?|commands?|cli|files?|run|sites?|unexpected|unauthori[sz]ed|suspicious|whether|if (?:your|you|the)|which|version|settings?|configured)\b~iu';
+ private const SUSPECT='~\b(?:exploitation|compromise) is suspected\b|\bif (?:you|your [\w ]{1,40}|the [\w ]{1,40}) (?:suspects?|(?:is|are|was|were|has been|have been) (?:already )?compromised)\b~iu';
+ private const AFFECTED='~^(?:this|the|these) (?:vulnerabilit(?:y|ies)|issues?|flaws?) (?:only )?affects?\b|^only [^.]{3,120}\b(?:are|is) affected\b~iu';
+ private const GOES_ON='~^(?:disabling|alternatively|this (?:workaround|mitigation|will|setting)|then\b|finally\b|or\b|also\b|after (?:that|this)|if (?:the|this|you)|note that)~iu';
+ /**
+  * What the vendor tells the reader to do, in the vendor's own words and never shortened: the fix (when no version table says
+  * it), every workaround, further steps after the update, and how to look for the attack. Settings and commands stay exact.
+  */
+ private static function steps(stdClass $s,array $extractions,bool $table,bool $torn):array {
+  $found=[];$withdrawn=CDCA_C2_Story_Rules::fixWithdrawn(CDCA_C2_Story_Rules::vendorTexts($s));
+  foreach($s->sources as $i=>$src){if($src->role!=='vendor_advisory'||$src->content_truncated!==false){continue;}
+   foreach($src->fragments as $f){if($f->kind==='cve_metadata'||str_contains($f->locator,'#subject=')||str_contains($f->locator,'#template=')||preg_match_all('/\p{Latin}/u',$f->text)*2<preg_match_all('/\p{L}/u',$f->text)){continue;}
+    $section=str_contains($f->locator,'/workarounds/')?'workaround':(str_contains($f->locator,'/solutions/')?'fix':null);$run=null;$open=false;$sample=false;$head=null;$offset=0;$lines=explode("\n",$f->text);
+    $close=static function()use(&$run,&$found,$src,$f){if($run!==null){$found[]=['kind'=>$run['kind'],'text'=>trim(substr($f->text,$run['from'],$run['to']-$run['from'])),'source_id'=>$src->id,'fragment_ids'=>[$f->id]];$run=null;}};
+    foreach($lines as $n=>$line){$at=$offset;$offset+=strlen($line)+1;$bare=trim($line);if($bare===''){continue;}
+     if(preg_match(self::WORK_HEAD,$bare)){$close();$section='workaround';$open=false;if(preg_match('~^if ~iu',$bare)){$run=['kind'=>'workaround','from'=>$at,'to'=>$at+strlen($line)];$open=true;}continue;}
+     if($section==='workaround'&&preg_match('~^none\.?$~iu',$bare)){$close();$found[]=['kind'=>'no_workaround','text'=>$bare,'source_id'=>$src->id,'fragment_ids'=>[$f->id]];$section=null;continue;}
+     if(preg_match(self::REST,$bare)&&($section==='workaround'||$open)){$close();$section=null;$open=false;continue;}
+     // A listing of a console session is an example, and the page may have lost its placeholders: the sentences around it say what to do.
+     if($section==='workaround'&&preg_match('~^(?:for )?examples?:?$~iu',$bare)){$close();$sample=true;continue;}if($sample){if(!preg_match('~[.!?]$~u',$bare)&&!(preg_match('~^\p{Lu}~u',$bare)&&count(CDCA_C2_Story::words($bare))>=8)){continue;}$sample=false;}
+     if(preg_match(self::AFFECTED_HEAD,$bare)){$close();$section='affected';$open=false;continue;}
+     if(preg_match(self::FIX_HEAD,$bare)){$close();$section='fix';$open=false;$head=$at;continue;}
+     if(isset($lines[$n+1])&&mb_strlen($bare)<=80&&!preg_match('~[.!?:;,)]$|[0-9]~u',$bare)&&count(CDCA_C2_Story::words($bare))<=8&&!$open&&!($section==='affected'&&$run!==null)){$close();if(preg_match('~^\p{Lu}~u',$bare)){$section=null;}continue;}
+     if(preg_match('~'.CDCA_C2_Story_Rules::data()['steps']['build'].'~u',$bare)){if($run!==null&&$run['kind']==='builds'){$run['to']=$at+strlen($line);}else{$close();$run=['kind'=>'builds','from'=>$at,'to'=>$at+strlen($line)];}continue;}
+     preg_match_all('~\S.*?(?:[.!?](?=\s|$)(?!\s+\p{Ll})|$)~u',$line,$m,PREG_OFFSET_CAPTURE);
+     foreach($m[0] as [$x,$p]){if($x===''){continue;}$from=$at+$p;$to=$from+strlen($x);if(preg_match('~^(?:Yes|No),\s+~u',$x,$k)){$from+=strlen($k[0]);$x=substr($x,strlen($k[0]));}$plain=CDCA_C2_Story_Rules::stepText($x);
+      if($open&&preg_match('~^note:~iu',$plain)){$close();$open=false;}
+      if(preg_match(self::NO_WORK,$plain)){$kind='no_workaround';}
+      elseif(preg_match(self::ASIDE,$plain)||str_contains($plain,'://')||str_ends_with($plain,'?')){$kind=null;}
+      elseif($section==='workaround'||(preg_match(self::WORK,$plain)&&preg_match('~[.!:]$~u',$plain))){$kind='workaround';}
+      elseif($section==='affected'){$kind='affected';}
+      elseif(preg_match(self::SUSPECT,$plain)){$kind='advice';}
+      elseif(preg_match(self::AFFECTED,$plain)&&!preg_match('~\bfollowing (?:table|list)\b|\bknown to be affected\b~iu',$plain)){$kind='affected';}
+      elseif(preg_match(self::TRACE,$plain)){$kind='check';}
+      elseif($run!==null&&($open||(in_array($run['kind'],['workaround','advice','check'],true)&&preg_match(self::GOES_ON,$plain)))){$kind=$run['kind'];}
+      elseif((count(CDCA_C2_Story::words($plain))>=6||preg_match('~\w\.[a-z]{2,4}\b~u',$plain))&&preg_match(self::EXTRA,$plain)&&preg_match('~\b(?:must|should|need to|have to|recommend|required|will now)\b|^(?:for [^,]+, )?(?:please )?(?:restart|reboot|rotate|revoke|reset|run|rebuild|reinstall|change|upgrade|update)\b~iu',$plain)){$kind=$section==='fix'&&!$table&&CDCA_C2_Story_Rules::fixStatement($plain)!==null?'fix':'advice';}
+      elseif((CDCA_C2_Story_Rules::fixStatement($plain)!==null&&!str_ends_with($plain,':')&&!preg_match('~\bnotification:|\b(?:allows?|could|may)\b[^.]*\b(?:attackers?|users?)\b~iu',$plain))||($section==='fix'&&preg_match('~[0-9]~',$plain))){$kind='fix';}
+      elseif(self::saysHowToCheck($plain)&&preg_match(self::LOOK,$plain)){$kind='check';}
+      else{$kind=null;}
+      // A line that starts in the middle of a sentence belongs to something the page or the scope filter cut off.
+      if($kind!==null&&$run===null&&!preg_match('~^["“(>=]*[\p{Lu}0-9]~u',$x)&&!isset($k[0])){$kind=null;}
+      $open=in_array($kind,['affected','check','workaround','advice'],true)&&(str_ends_with($plain,':')||($open&&mb_strlen($bare)<=400));
+      if($kind===null){$close();$head=null;continue;}if($run!==null&&$run['kind']===$kind&&$kind!=='no_workaround'){$run['to']=$to;}else{$close();$run=['kind'=>$kind,'from'=>$kind==='fix'&&$head!==null?$head:$from,'to'=>$to];}$head=null;
+     }}$close();}}
+  $kinds=static fn(string $k)=>array_values(array_filter($found,static fn($u)=>$u['kind']===$k));$limit=CDCA_C2_Story_Rules::data()['steps']['max_length'];$out=[];
+  // Next to a version table only a sentence that says what the update changes is worth telling ("which disables ... and rejects ...").
+  $fixes=$withdrawn?[]:($table?array_filter($kinds('fix'),static fn($u)=>preg_match('~\bwhich (?!fix|resolv|address|is|are|was|were|has|have|this|includ|contain)\w+s\b~iu',$u['text'])===1):$kinds('fix'));usort($fixes,static fn($a,$b)=>self::fixRank($b['text'])<=>self::fixRank($a['text']));$work=$kinds('workaround');
+  $affected=array_filter($kinds('affected'),static fn($u)=>mb_strlen($u['text'])<=900&&!str_ends_with($u['text'],':')&&(!$table||preg_match('~\b(?:if|when|regardless|only|configur\w+|enabled)\b~iu',$u['text'])));
+  // No table and no sentence about who is affected: the short version lines of the vendor's record, unless they contradict the vendor's own text.
+  $record=[];if(!$table&&!$torn&&!$affected){foreach($s->sources as $src){if(!isset($src->cna_record)||$src->content_truncated!==false){continue;}foreach($src->fragments as $f){if(str_contains($f->locator,'#template=cna-affected/1')&&mb_strlen($f->text)<=700&&substr_count($f->text,"\n")<8&&!str_contains($f->text,'listed by commit')){$record[]=['kind'=>'record','text'=>$f->text,'source_id'=>$src->id,'fragment_ids'=>[$f->id]];}}}}
+  foreach([[$affected,1],[$record,1],[$fixes,1],[$table?[]:$kinds('builds'),1],[$work,4],[$work?[]:$kinds('no_workaround'),1],[$kinds('advice'),2],[$kinds('check'),2]] as [$units,$max]){$n=0;
+   foreach($units as $u){foreach(self::pieces($u['text'],$limit) as $text){if($n>=$max||($u['kind']!=='builds'&&(($u['kind']!=='no_workaround'&&count(CDCA_C2_Story::words($text))<3)||!CDCA_C2_Story_Rules::stepAllowed($text)))||array_filter($out,static fn($o)=>$o['kind']===$u['kind']&&self::overlap($o['text'],$text)>=0.6)){continue;}$out[]=['id'=>'ST'.(count($out)+1),'kind'=>$u['kind'],'text'=>$text,'source_id'=>$u['source_id'],'fragment_ids'=>$u['fragment_ids']];$n++;}}}
+  return $out;
+ }
+ /** A sentence with a release and an instruction says more than "has released software updates". */
+ private static function fixRank(string $text):int {return (preg_match('~[0-9]~',$text)?2:0)+(preg_match('~\b(?:upgrade|update|install|apply)\b~iu',$text)?1:0)-(mb_strlen($text)>600?1:0);}
+ /** A long step in parts of whole lines or sentences; nothing is cut out. */
+ private static function pieces(string $text,int $limit):array {
+  if(mb_strlen($text)<=$limit){return [$text];}$out=[];$from=0;$last=0;preg_match_all('~\n|(?<=[.!?])\s~u',$text,$m,PREG_OFFSET_CAPTURE);$ends=array_column($m[0],1);$ends[]=strlen($text);
+  foreach($ends as $end){if(mb_strlen(substr($text,$from,$end-$from))>$limit&&$last>$from){$out[]=trim(substr($text,$from,$last-$from));$from=$last;}$last=$end;}$out[]=trim(substr($text,$from));return array_values(array_filter($out,static fn($x)=>$x!==''&&mb_strlen($x)<=$limit));
+ }
  public static function prepare(array $legacy,array $target,array $job,CDCA_C2_Config $config,CDCA_C2_Facts $facts,string $uuid,int $now,?array $topic=null): array {
   $run=static fn()=>self::prepareScoped($legacy,$target,$job,$config,$facts,$uuid,$now,$topic);return isset($legacy['c2_group'])?CDCA_C2_Facts::groupScope($run):$run();
  }
  private static function prepareScoped(array $legacy,array $target,array $job,CDCA_C2_Config $config,CDCA_C2_Facts $facts,string $uuid,int $now,?array $topic=null):array {
   $family=null;foreach($legacy['c2_identity']??[] as $identity){$family??=$identity['selection']['family']??null;}$forms=CDCA_C2_Identity_Policy::productForms($target['product'],$family);
-  foreach($legacy['c2_identity']??[] as $identity){if(($identity['selection']['vendor_confirmation_required']??false)!==true){continue;}$confirmed=false;foreach($legacy['evidence']['sources'] as $source){if(!isset($source['vendor_bulletin'])||($source['vendor_bulletin']['detector']['decision']??'')!=='clear'){continue;}foreach($legacy['evidence']['fragments'] as $f){if($f['source_id']===$source['id']&&in_array($identity['cve']??$target['cve'],CDCA_C2_Scope::cves($f['text']),true)&&(CDCA_C2_Identity_Policy::namesProduct($f['text'],$target['product'],$family)||(isset($source['cna_record'])&&count($family['members']??[])<2))){$confirmed=true;break 2;}}}CDCA_C2_Auto_Error::need($confirmed,'BULLETIN_SCOPE_UNVERIFIED');}
+  foreach($legacy['c2_identity']??[] as $identity){if(($identity['selection']['vendor_confirmation_required']??false)!==true){continue;}$asked=$identity['selection']['reason']==='VENDOR_RECORD_SCOPE';$confirmed=false;foreach($legacy['evidence']['sources'] as $source){if(!isset($source['vendor_bulletin'])||($source['vendor_bulletin']['detector']['decision']??'')!=='clear'||($asked&&!isset($source['cna_record']))){continue;}foreach($legacy['evidence']['fragments'] as $f){if($f['source_id']===$source['id']&&($asked?$source['cna_record']['cve']===($identity['cve']??$target['cve']):in_array($identity['cve']??$target['cve'],CDCA_C2_Scope::cves($f['text']),true))&&(CDCA_C2_Identity_Policy::namesProduct($f['text'],$target['product'],$family)||(!$asked&&isset($source['cna_record'])&&count($family['members']??[])<2))){$confirmed=true;break 2;}}}CDCA_C2_Auto_Error::need($confirmed,$asked?'PRODUCT_IDENTITY_CONFLICT':'BULLETIN_SCOPE_UNVERIFIED');}
   $proofs=[];$units=[];$annotations=[];$omitted=[];$allowed=$legacy['c2_group']['cves']??($target['cve']===null?[]:[$target['cve']]);
   foreach($legacy['evidence']['sources'] as &$received){
    if(!isset($received['vendor_bulletin'])&&!isset($received['story_retrieval'])){continue;}
@@ -152,7 +222,7 @@ final class CDCA_C2_Auto_Plan {
   foreach($rows['bulletin']??$rows['record']??[] as $row){$support['affected_rows'][]=['id'=>'VR'.(count($support['affected_rows'])+1)]+$row;}
   // Over the contract limit, or an affected range that holds a release the same vendor names as fixed (only the frozen
   // passages count: a page about many CVEs names other fixes, too): no table at all.
-  if(count($support['affected_rows'])>10||CDCA_C2_Story_Rules::rowsContradict($support['affected_rows'],CDCA_C2_Story_Rules::vendorTexts($s))){$support['affected_rows']=[];}
+  $torn=CDCA_C2_Story_Rules::rowsContradict($support['affected_rows'],CDCA_C2_Story_Rules::vendorTexts($s));if(count($support['affected_rows'])>10||$torn){$support['affected_rows']=[];}
   if($v2){[$about,$actions,$background]=self::passages($s,$extractions,$allowed);
    foreach($about as [$src,$f]){$support['attack_step_support'][]=['id'=>'AS'.(count($support['attack_step_support'])+1),'text'=>mb_substr($f->text,0,4000),'source_id'=>$src->id,'fragment_ids'=>[$f->id]];}
    foreach($actions as [$src,$f]){$support['action_support'][]=['id'=>'AC'.(count($support['action_support'])+1),'text'=>mb_substr($f->text,0,4000),'source_id'=>$src->id,'fragment_ids'=>[$f->id]];}
@@ -161,10 +231,8 @@ final class CDCA_C2_Auto_Plan {
    foreach(array_merge(array_slice($about,0,1),$background) as [$src,$f]){$support['paragraph_support'][]=['source_id'=>$src->id,'fragment_ids'=>[$f->id]];}
    // Said to be unknown only when no official text, selected or not, speaks of a fix next to a number.
    if(!$support['affected_rows']&&$vendorText&&!preg_match('~'.CDCA_C2_Story_Rules::data()['fixed_versions']['undecided_pattern'].'~iu',preg_replace('/\s+/u',' ',implode(' ',$vendorText)))){$support['omissions'][]=['id'=>'U2','topic'=>'fixed versions','sources_reviewed'=>array_map(static fn($source)=>$source->id,$s->sources)];}
-   // A fix without a reliable release number: the passage that says so is frozen, and the story repeats just that.
-   $typed=(bool)array_filter($support['affected_rows'],static fn($r)=>preg_match('/(?<![\w.])[0-9]+(?:\.[0-9]+)+(?![\w.])/u',$r['fixed']));
-   if(!$typed&&!CDCA_C2_Story_Rules::fixWithdrawn(CDCA_C2_Story_Rules::vendorTexts($s))){$says=null;foreach($s->sources as $src){if($src->role!=='vendor_advisory'||$src->content_truncated!==false){continue;}foreach($src->fragments as $f){if($f->kind!=='cve_metadata'&&CDCA_C2_Story_Rules::fixStatement($f->text)!==null&&($says===null||(isset($says[0]->cna_record)&&!isset($src->cna_record)))){$says=[$src,$f];}}}
-    if($says!==null){$support['fix_statement']=['source_id'=>$says[0]->id,'fragment_ids'=>[$says[1]->id]];$support['omissions']=array_values(array_filter($support['omissions'],static fn($u)=>$u['id']!=='U2'));}}
+   $support['step_support']=self::steps($s,$extractions,(bool)$support['affected_rows'],$torn);
+   if(array_filter($support['step_support'],static fn($u)=>in_array($u['kind'],['fix','builds'],true))){$support['omissions']=array_values(array_filter($support['omissions'],static fn($u)=>$u['id']!=='U2'));}
    $hasMechanism=$hasHappened=(bool)$about;$hasAction=(bool)$actions;}
   if($support['affected_rows']){$hasAction=true;} // as story_support counts it: a literal fixed release is the action
   $s->topic=CDCA_C2_JSON::object($topic??['kind'=>'cve','primary_cve'=>$target['cve'],'product'=>CDCA_C2_Story_Derivation::product($target['vendor'],$target['product']),'vendor_id'=>mb_strtolower($target['vendor']),'subject_key'=>$target['cve']]);

@@ -1,5 +1,5 @@
 {
-  "release": "c2-bulletin-identity-20261224.3",
+  "release": "c2-bulletin-identity-20261224.4",
   "contract_commit": "pending-owner-review",
   "files": [
     {
@@ -8,7 +8,7 @@
     },
     {
       "path": "article-support.schema.json",
-      "sha256": "fe3fe0c1fb6c4c16daf222ad60acd47e7cf78a5bb70b66731c12dc028f88a759"
+      "sha256": "39c07f6890485b1f3ab935a66a4fcc6dc63b0c7e3663361a28d22e13ccc94fe4"
     },
     {
       "path": "brief.schema.json",
@@ -32,11 +32,11 @@
     },
     {
       "path": "document.schema.json",
-      "sha256": "9725f5bf94fe972e32edf4dfe3596417e57dc7e8c099c948af05861aa264260a"
+      "sha256": "51ecf84e8b447a1c5482bd8fe31e4148481dd5c0160be0c2a757c3a0c9fd586c"
     },
     {
       "path": "error.schema.json",
-      "sha256": "4a094a71f48aab536648700af91cd4dcd2e51b7144b24a44976d51dc968d7420"
+      "sha256": "60dc6eaa279ec6c13dae389c5bc7a5dc3953c8382b889c667e766cb08bd1b8c3"
     },
     {
       "path": "evidence.schema.json",
@@ -80,7 +80,7 @@
     },
     {
       "path": "profile.json",
-      "sha256": "c52a5430a8f87357efee86b61914ba281531cbc3be61b2883b2877d323f4a017"
+      "sha256": "62ee490aad52ab661a4775a97d31e5c2658db919e3602873f8072cbffb08b68b"
     },
     {
       "path": "result.schema.json",
@@ -88,7 +88,7 @@
     },
     {
       "path": "snapshot.schema.json",
-      "sha256": "565b6156ce5e7f5aedd51c14967db4ff50693ce28528b005853cae0a20de2f07"
+      "sha256": "3a9955c7b0f2776d969521b24f467a9b279ee5562a85e7d98be081236ff2ace0"
     },
     {
       "path": "source-registry.schema.json",
@@ -100,11 +100,11 @@
     },
     {
       "path": "story-rules.json",
-      "sha256": "4e1d6479227dc33bbcb81fc5d78fdf0468d6637a0d4df70f3161e2e57b6c5d94"
+      "sha256": "934e306daf39a5e774f51e1748cdfd477e961acf592b238ae0ebd6c8ad50d0d5"
     },
     {
       "path": "story-support.schema.json",
-      "sha256": "faece5d39da97ec585f98b33fe7b1f02b7eac0294c06f08a13ab8c4514ce5b05"
+      "sha256": "941423294309f6e9f0560a18f88fec5810a391d7ab84589dbe8e90a44358c460"
     },
     {
       "path": "topic.schema.json",

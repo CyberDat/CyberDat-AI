@@ -43,54 +43,100 @@ for label,args in {'members-apart':('Quos and Qups',full,None,'Qups 8 and Quos 8
 for value in [None,{},{'literal':'Quos and Qups'},{'literal':'Quos and Qups','members':full,'extra':1}]:
  x=family('Quos and Qups',full);x['input']['evidence_snapshot']['bulletin_group']['product_family']=value;add('family/shape/'+str(value),x)
 x=family('Quos and Qups',full);x['input']['evidence_snapshot']['bulletin_group'].pop('product_family');add('family/none-but-joint-target',x)
-# Story rules c2-story-derivation/2: the passages are frozen by the server, CISA KEV may carry the action, open questions are told.
-def v2(change=None):
- x=copy.deepcopy(base);s=x['input']['evidence_snapshot'];s['derivation_policy']='c2-story-derivation/2';ss=s['story_support'];s['article_support']['action_support'].append({'id':'AC9','source_id':'S1','fragment_ids':['E10'],'text':'Apply mitigations.'})
- kev=next(q for q in s['sources'] if q['role']=='cisa_kev');kev['fragments'].append({'id':'E11','kind':'official_excerpt','locator':'research.payload.cisa_original.requiredAction#cp=0:80','text':'Apply mitigations in accordance with vendor instructions and install the documented update.','verification':'source_reported'});s['article_support']['action_support'][-1]['fragment_ids']=['E11']
+# Story rules c2-story-derivation/3: the passages are frozen by the server, code writes the sentences the facts give, one scene, no filler.
+SCENE=('Imagine you look after the virtual machines of a school, and Xen Orchestra is the console you open every morning. You left the management service reachable from home, because the login page looked like a good wall. '
+ 'The affected service normally checks who is making a request before it allows protected actions. But an attacker could bypass authentication and gain access to the service. Then he could reach functions that should have remained restricted, '
+ 'and that is the same console you use to start and stop every machine of the school.')
+def frag(id,locator,text,kind='official_excerpt'):return {'id':id,'kind':kind,'locator':locator,'text':text,'verification':'source_reported'}
+def v3(change=None,flag=False):
+ x=copy.deepcopy(base);s=x['input']['evidence_snapshot'];d=x['result']['document'];s['derivation_policy']='c2-story-derivation/3';ss=s['story_support'];kev=next(q for q in s['sources'] if q['role']=='cisa_kev');vendor=next(q for q in s['sources'] if q['id']=='S2')
+ K='research.payload.cisa_original.';kev['fragments']+=[frag('E11',K+'requiredAction#cp=0:80','Apply mitigations in accordance with vendor instructions and install the documented update.'),frag('E12',K+'dueDate#cp=0:10','2026-12-09'),frag('E13',K+'cveID#cp=0:15','CVE-2026-12345'),frag('E14',K+'knownRansomwareCampaignUse#cp=0:5','Known')]
+ work='Set "remoteConsole" to "false" in /etc/xo/config.toml and restart the server.';look='Check the audit log for logins from unknown addresses.';vendor['fragments']+=[frag('E23','synthetic/workaround',work),frag('E24','synthetic/check',look+' See the notes ["#n"].')]
+ unit=lambda i,k,t,f:{'id':'ST%d'%i,'kind':k,'text':t,'source_id':'S2','fragment_ids':[f]}
+ s['article_support'].update(action_support=[{'id':'AC9','source_id':'S1','fragment_ids':['E11'],'text':'Apply mitigations.'}],step_support=[unit(1,'workaround',work,'E23'),unit(2,'check',look,'E24')])
  ss['mechanism_origins']=[{'source_id':'S5','fragment_ids':['E198']}];ss['action_origins']=[{'source_id':'S2','fragment_ids':['E22']},{'source_id':'S1','fragment_ids':['E11']}]
- if change:change(x,s,ss,x['result']['document'])
+ # the document: code sentences in the order of the contract, the scene, short paragraphs
+ numbers={n['source_id']:n for n in d['sources']};d['hook']='Xen Orchestra flaw lets an attacker gain access to the service [1]';d['attributions']=[a for a in d['attributions'] if not a['field'].startswith('/what_to_do/')]
+ d['what_this_means']=[{'kind':'scene','text':SCENE}];d['what_to_do']=[]
+ for line in m.code_lines(s):
+  if line['key'].startswith('context_'):continue
+  n=numbers.get(line['source_id'])
+  if n is None:n=numbers[line['source_id']]={'number':len(numbers)+1,'source_id':line['source_id'],'fragment_ids':[]};d['sources'].append(n)
+  n['fragment_ids']+=[f for f in line['fragment_ids'] if f not in n['fragment_ids']];rows=d[line['section']];rows.append({'kind':'fact','text':line['options'][0]+' [%d]'%n['number']})
+  d['attributions'].append({'field':'/%s/%d/text'%(line['section'],len(rows)-1),'claim':line['claim'],'source_id':line['source_id'],'fragment_ids':list(line['fragment_ids']),'marker':n['number'],'support_id':None})
+ if flag:
+  d['flags']=['SHORT_ON_FACTS'];d['what_happened'].pop(1);d['what_it_is'].pop(1);d['unknowns'][0]['text']='The sources do not say how many deployments are affected. [1]';d['attributions']=[a for a in d['attributions'] if a['field']!='/what_happened/1/text']
+  for a in d['attributions']:
+   if a['field']=='/what_happened/2/text':a['field']='/what_happened/1/text'
+ if change:change(x,s,ss,d)
  return x
-def kev_action(fragment):
+def at(d,start):return next(i for i,p in enumerate(d['what_to_do']) if p['text'].startswith(start))
+def reword(start,old,new):
  def f(x,s,ss,d):
-  d['sources'].append({'number':4,'source_id':'S1','fragment_ids':[fragment]});d['what_to_do'].append({'kind':'fact','text':'Apply mitigations in accordance with vendor instructions. [4]'});d['attributions'].append({'field':'/what_to_do/%d/text'%(len(d['what_to_do'])-1),'claim':'fix','source_id':'S1','fragment_ids':[fragment],'marker':4,'support_id':None})
+  i=at(d,start);assert old in d['what_to_do'][i]['text'],d['what_to_do'][i];d['what_to_do'][i]['text']=d['what_to_do'][i]['text'].replace(old,new)
  return f
-def unsaid(key):
- def f(x,s,ss,d):ss['omissions'].insert(0,dict(ss['omissions'][0],id='OM9',fact_key=key,topic='x'))
- return f
-def said(x,s,ss,d):
- unsaid('attack_details')(x,s,ss,d);d['unknowns'][0]['text']=d['unknowns'][0]['text'].replace('how many deployments are affected','technical details of the attack',1);next(a for a in d['attributions'] if a['field']=='/unknowns/0/text')['support_id']='OM9'
-def record(field=None,value=None):
+def without(start):
  def f(x,s,ss,d):
-  g=s['bulletin_group'];src=next(q for q in s['sources'] if q['id']=='S5');cve=g['cves'][0];src['role']='vendor_advisory';src['url']=m.cna_url(cve);src['vendor_bulletin']=dict(copy.deepcopy(next(q for q in s['sources'] if q['id']=='S2')['vendor_bulletin']),final_url=src['url']);src['origin'].update(registry_entry='cve-program',independence_group='adobe');src['cna_record']={'cve':cve,'org_id':next(o['org_id'] for o in m.CNA['owners'] if 'Adobe' in o['vendor_names']),'short_name':'adobe','date_updated':'2026-12-01T00:00:00Z'}
-  if field:src['cna_record'][field]=value
+  i=at(d,start);d['what_to_do'].pop(i);d['attributions']=[a for a in d['attributions'] if a['field']!='/what_to_do/%d/text'%i]
+  for a in d['attributions']:
+   k=a['field'].split('/')
+   if k[1]=='what_to_do' and int(k[2])>i:a['field']='/what_to_do/%d/text'%(int(k[2])-1)
  return f
-add('v2/plain',v2());add('v2/kev-action',v2(kev_action('E11')));add('v2/kev-action-from-another-field',v2(kev_action('E10')))
-x=v2(kev_action('E11'));x['input']['evidence_snapshot'].pop('derivation_policy');add('v1/kev-action-stays-denied',x)
-add('v2/mechanism-outside-the-frozen-passages',v2(lambda x,s,ss,d:ss.update(mechanism_origins=[{'source_id':'S2','fragment_ids':['E20']}])))
-for k in ['attack_details','fixed_versions','actor']:add('v2/unsaid-'+k,v2(unsaid(k)))
-add('v2/said-attack_details',v2(said))
-# A fix without a release number: one fixed sentence, bound to the passage that says so. Nobody but CISA confirms exploitation here.
-def notice(text='{vendor} reports a fix. Check the official source for details and instructions.',source='S2',fragment='E22',claim='fix',more=''):
+def setto(path,value):
  def f(x,s,ss,d):
-  ss['fix_origins']=[{'source_id':'S2','fragment_ids':['E22']}]
-  if text is None:return
-  n=next((q for q in d['sources'] if q['source_id']==source),None)
-  if n is None:n={'number':max(q['number'] for q in d['sources'])+1,'source_id':source,'fragment_ids':[]};d['sources'].append(n)
-  if fragment not in n['fragment_ids']:n['fragment_ids'].append(fragment)
-  d['what_to_do'].insert(0,{'kind':'fact','text':text.replace('{vendor}',s['scope']['target']['vendor'])+more+' [%d]'%n['number']})
-  for table in ('attributions','fact_bindings'):
-   for a in d[table]:
-    if a['field'].startswith('/what_to_do/'):a['field']='/what_to_do/%d/text'%(int(a['field'].split('/')[2])+1)
-  d['attributions'].insert(0,{'field':'/what_to_do/0/text','claim':claim,'source_id':source,'fragment_ids':[fragment],'marker':n['number'],'support_id':None})
+  t=d
+  for k in path[:-1]:t=t[k]
+  t[path[-1]]=value(t[path[-1]]) if callable(value) else value
  return f
-def scene(text):
- def f(x,s,ss,d):d['what_this_means']['text']=d['what_this_means']['text']+' '+text
+def support(field,value):
+ def f(x,s,ss,d):s['article_support']['step_support'][0][field]=value
  return f
-add('v2/notice',v2(notice()));add('v2/notice-missing',v2(notice(None)));add('v2/notice-other-source',v2(notice(source='S5',fragment='E198')));add('v2/notice-other-claim',v2(notice(claim='workaround')));add('v2/notice-other-words',v2(notice('{vendor} reports a fix. The version is not known.')));add('v2/notice-and-more',v2(notice(more=' Install it today.')))
-add('v2/developers-confirmed',v2(scene('The developers have confirmed that attackers are already exploiting this weakness.')));add('v1/developers-confirmed',(lambda x:(x['input']['evidence_snapshot'].pop('derivation_policy'),x)[1])(v2(scene('The developers have confirmed that attackers are already exploiting this weakness.'))));add('v2/records-confirm',v2(scene('Official records confirm that attackers are already exploiting this weakness.')))
-for value in ['c2-story-derivation/1','c2-story-derivation/3',None]:
- x=v2();x['input']['evidence_snapshot']['derivation_policy']=value;add('v2/marker/'+str(value),x)
-for k,v in {'plain':(None,None),'foreign-cve':('cve','CVE-2026-99999'),'second-cve':('cve','CVE-2026-12346'),'third-party':('org_id','8254265b-2729-46b6-b9e3-3dfca2d5bfca'),'shape':('org_id','adobe')}.items():add('record/'+k,v2(record(*v)))
+def scene(old,new):return setto(['what_this_means',0,'text'],lambda t:t.replace(old,new))
+WORK,LOOK,CISA='If you cannot update yet','To check your own system','US federal agencies'
+add('v3/plain',v3());add('v3/short-with-flag',v3(flag=True));add('v3/short-without-flag',v3(lambda x,s,ss,d:d.pop('flags'),True));add('v3/flag-on-a-full-story',v3(setto(['flags'],['SHORT_ON_FACTS'])) if False else v3(lambda x,s,ss,d:d.update(flags=['SHORT_ON_FACTS'])))
+add('v3/workaround-missing',v3(without(WORK)));add('v3/check-missing',v3(without(LOOK)));add('v3/deadline-missing',v3(without(CISA)));add('v3/fix-missing',v3(without('Update Vates')))
+add('v3/setting-changed',v3(reword(WORK,'"false"','"true"')));add('v3/deadline-changed',v3(reword(CISA,'9 December','10 December')));add('v3/other-wording',v3(reword(WORK,'If you cannot update yet, Vates gives this workaround:',"Vates's workaround:")));add('v3/something-added',v3(reword(CISA,' [',' Hurry. [')))
+def claim(x,s,ss,d):next(a for a in d['attributions'] if a['field']=='/what_to_do/%d/text'%at(d,WORK))['claim']='fix'
+def other_fragment(x,s,ss,d):next(a for a in d['attributions'] if a['field']=='/what_to_do/%d/text'%at(d,WORK))['fragment_ids']=['E22']
+add('v3/other-claim',v3(claim));add('v3/other-fragment',v3(other_fragment));add('v3/step-not-in-the-source',v3(support('text','Set "remoteConsole" to "maybe".')));add('v3/step-of-another-source',v3(support('source_id','S5')));add('v3/step-kind',v3(support('kind','rumour')))
+add('v3/scenario-object',v3(setto(['what_this_means'],base['result']['document']['what_this_means'])));add('v2-document-without-rules',(lambda x:(x['input']['evidence_snapshot'].pop('derivation_policy'),x)[1])(v3()))
+add('v3/no-scene',v3(lambda x,s,ss,d:d['what_this_means'].pop(0) if len(d['what_this_means'])>1 else d.update(what_this_means=[{'kind':'fact','text':d['what_happened'][0]['text']}])))
+add('v3/two-scenes',v3(lambda x,s,ss,d:d['what_this_means'].append({'kind':'scene','text':SCENE})))
+for label,old,new in [('other-product','Xen Orchestra is the console','the mail program is the console'),('no-opening','Imagine you','Suppose you'),('found-something','because the login page looked like a good wall','and then you noticed a strange account'),('invented-claim','But an attacker could bypass authentication and gain access to the service.','An attacker encrypts every backup tape in the basement.'),('digits','every morning','at 9 every morning'),('foreign-name','of a school,','of Contoso,'),('marker','every morning.','every morning [1].')]:add('v3/scene-'+label,v3(scene(old,new)))
+add('v3/scene-too-short',v3(setto(['what_this_means',0,'text'],SCENE.split(' But an')[0])))
+general='Imagine you come to work and open the program you use every day. Xen Orchestra is what the whole team needs, and nobody thinks about it much. It simply works, and that is all you ever wanted from it. Something is wrong with it now, and that is bad news for your data and your people. You want to know what to do now, and you want to know it before your colleagues ask you the same question in the kitchen while the coffee is still running.'
+add('v3/scene-for-any-product',v3(setto(['what_this_means',0,'text'],general)))
+for label,text in {'class-name':'Xen Orchestra contains an improper authentication vulnerability that lets attackers in [1]','nobody-in-it':'Xen Orchestra service access without authentication [1]','plain':'Xen Orchestra lets an attacker bypass authentication and gain access [1]'}.items():add('v3/hook-'+label,v3(setto(['hook'],text)))
+add('v3/kev-action-from-another-field',v3(lambda x,s,ss,d:(d['what_to_do'].append({'kind':'fact','text':'Apply mitigations in accordance with vendor instructions. [%d]'%next(n['number'] for n in d['sources'] if n['source_id']=='S1')}),d['attributions'].append({'field':'/what_to_do/%d/text'%(len(d['what_to_do'])-1),'claim':'fix','source_id':'S1','fragment_ids':['E12'],'marker':next(n['number'] for n in d['sources'] if n['source_id']=='S1'),'support_id':None}))))
+add('v3/mechanism-outside-the-frozen-passages',v3(lambda x,s,ss,d:ss.update(mechanism_origins=[{'source_id':'S2','fragment_ids':['E20']}])))
+add('v3/developers-confirmed',v3(setto(['what_it_is',0,'text'],lambda t:t+' The developers have confirmed that attackers are already exploiting this weakness.')))
+for k in ['fixed_versions','actor']:add('v3/unsaid-'+k,v3((lambda key:lambda x,s,ss,d:ss['omissions'].insert(0,dict(ss['omissions'][0],id='OM9',fact_key=key,topic='x')))(k)))
+def record(**more):
+ def f(x,s,ss,d):
+  g=s['bulletin_group'];src=next(q for q in s['sources'] if q['id']=='S5');cve=g['cves'][0];src['role']='vendor_advisory';src['url']=m.cna_url(cve);src['vendor_bulletin']=dict(copy.deepcopy(next(q for q in s['sources'] if q['id']=='S2')['vendor_bulletin']),final_url=src['url']);src['origin'].update(registry_entry='cve-program',independence_group='adobe');src['cna_record']=dict({'cve':cve,'org_id':next(o['org_id'] for o in m.CNA['owners'] if 'Adobe' in o['vendor_names']),'short_name':'adobe','date_updated':'2026-12-01T00:00:00Z'},**more)
+ return f
+for value in ['c2-story-derivation/1','c2-story-derivation/2',None]:
+ x=v3();x['input']['evidence_snapshot']['derivation_policy']=value;add('v3/marker/'+str(value),x)
+for k,v in {'plain':{},'foreign-cve':{'cve':'CVE-2026-99999'},'second-cve':{'cve':'CVE-2026-12346'},'third-party':{'org_id':'8254265b-2729-46b6-b9e3-3dfca2d5bfca'},'shape':{'org_id':'adobe'}}.items():add('record/'+k,v3(record(**v)))
+# The sentences themselves, word for word, over every kind of frozen fact.
+C=m.R['conditions']['source'];lines=[]
+def sentences(label,**change):
+ x=v3();s=x['input']['evidence_snapshot'];record(date_published=change.get('published','2026-11-30'),**({'same_vulnerability':change['same']} if 'same' in change else {}))(x,s,s['story_support'],x['result']['document']);src=next(q for q in s['sources'] if q['id']=='S5')
+ src['fragments']+=[frag('E300','CVE:/containers/cna/affected#template=cna-affected/1#cp=0:9','Xen Orchestra: affected before 6.9.2.'),frag('E301','CVE:/containers/cna/metrics/0/cvssV3_1/vectorString#template=cna-cvss/1#cp=0:9',' '.join([C['AV'][change.get('AV','N')],C['PR'][change.get('PR','N')],C['UI'][change.get('UI','N')]]))]
+ kev=s['sources'][0];kev['fragments'].append(frag('E15','research.payload.cisa_original.dateAdded#cp=0:10',change.get('listed','2026-12-03')))
+ if 'due' in change:next(f for f in kev['fragments'] if f['id']=='E12')['text']=change['due']
+ t=s['scope']['target'];t.update(change.get('target',{}));s['story_support']['product']=change.get('product',s['story_support']['product'])
+ for r,f in zip(s['article_support']['affected_rows'],change.get('fixed',[])):r['fixed']=f
+ s['article_support']['affected_rows']=s['article_support']['affected_rows'][:change.get('rows',9)]
+ for i,(k,v) in enumerate(change.get('steps',[])):s['article_support']['step_support'].append({'id':'ST%d'%(i+3),'kind':k,'text':v,'source_id':'S2','fragment_ids':['E22']})
+ lines.append((label,s))
+sentences('all');sentences('one-release',rows=1);sentences('list',rows=1,fixed=['2.11.3, 2.10.12, 2.9.17']);sentences('no-number',rows=1,fixed=['Migrate to a fixed release']);sentences('past',due='2026-12-01');sentences('no-date',due='soon');sentences('second-number',same={'cve':'CVE-2026-82384','releases':['6.1.5','6.1.6']})
+for av in 'NALP':
+ for ui in 'NR':
+  for pr in 'NLH':sentences('needs-'+av+pr+ui,AV=av,PR=pr,UI=ui)
+for label,day,listed in [('same-day','2026-12-03','2026-12-03'),('after','2026-12-05','2026-12-03'),('one-day','2026-12-02','2026-12-03'),('months','2025-05-22','2026-12-01'),('years','2023-10-10','2026-12-01'),('future','2027-01-01','2026-12-03')]:sentences('days-'+label,published=day,listed=listed)
+sentences('vendor-in-product',target={'vendor':'Argo Project','product':'Argo CD'},product='Argo CD');sentences('digits',target={'vendor':'F5','product':'BIG-IP'},product='BIG-IP')
+sentences('steps',steps=[('affected','Xen Orchestra 6.9 and earlier, if the console is public.'),('fix','Upgrade to 6.10.1, as described in the Fixed Software ["#fs"] section of this advisory.'),('fix','Vates has released software updates that address this vulnerability.'),('no_workaround','None.'),('record','Xen Orchestra: affected before 6.9.2.'),('advice','Renew all keys.\n\n  Restart   the host.'),('builds','10.0.17763.9623:Security Update:https://support.microsoft.com/help/5134640\n16.0.14334.21048:Security Update:https://docs.microsoft.com/en-us/x\nnothing')])
 errors=[];results=[]
 for label,x in cases:
  if not validators['snapshot.schema.json'].is_valid(x['input']['evidence_snapshot']) or not validators['brief.schema.json'].is_valid(x['input']['brief']):verdict='INVALID_SCHEMA'
@@ -104,4 +150,17 @@ for (label,_),expect,got in zip(cases,results,actual):
 print(json.dumps({'status':'FAIL' if errors else 'PASS','group_document_matrix':len(cases),'mismatches':errors[:20]}));assert not errors
 assert results[0]=='PASS',results[0]
 named=dict(zip([l for l,_ in cases],results));assert named['family/joint-name']==named['family/members-apart']=='PASS' and named['family/one-member-only']!='PASS' and named['family/other-member']!='PASS',{k:v for k,v in named.items() if k.startswith('family/')}
-assert named['v2/plain']==named['v2/kev-action']==named['v2/said-attack_details']==named['v2/unsaid-actor']=='PASS' and named['v2/notice']==named['v2/records-confirm']=='PASS' and named['v2/notice-missing']=='FIX_VERSIONS_MISSING' and named['v2/notice-other-source']==named['v2/notice-other-claim']==named['v2/developers-confirmed']=='ATTRIBUTION_ROLE' and named['v2/notice-other-words']!='PASS' and named['v2/notice-and-more']!='PASS' and named['v2/kev-action-from-another-field']!='PASS' and named['v1/kev-action-stays-denied']=='ATTRIBUTION_ROLE' and named['v2/unsaid-attack_details']==named['v2/unsaid-fixed_versions']=='SUPPORT_UNKNOWN' and named['v2/mechanism-outside-the-frozen-passages']=='CITATION_UNSUPPORTED' and named['record/plain']=='SOURCE_ORIGIN_INVALID',{k:v for k,v in named.items() if k[:3] in ('v2/','v1/','rec')}
+want={'PASS':['v3/plain','v3/short-with-flag','v3/other-wording','v3/hook-plain','v3/unsaid-actor'],'ACTION_STEP_MISSING':['v3/workaround-missing','v3/check-missing','v3/deadline-missing'],'FIX_VERSIONS_MISSING':['v3/fix-missing'],'STORY_LENGTH':['v3/short-without-flag','v3/flag-on-a-full-story'],'ATTRIBUTION_ROLE':['v3/other-claim','v3/other-fragment','v3/developers-confirmed'],
+ 'FACT_NOT_IN_EVIDENCE':['v3/step-not-in-the-source'],'SCENE_GENERIC':['v3/scene-other-product','v3/scene-for-any-product'],'SCENARIO_TEXT_UNSUPPORTED':['v3/scene-no-opening','v3/scene-found-something','v3/scene-invented-claim','v3/two-scenes','v3/no-scene'],'SCENARIO_LENGTH':['v3/scene-too-short'],'STYLE_HEADLINE':['v3/hook-class-name','v3/hook-nobody-in-it'],
+ 'INVALID_SCHEMA':['v3/marker/c2-story-derivation/2','v3/step-kind','v3/scenario-object','v2-document-without-rules'],'SUPPORT_UNKNOWN':['v3/unsaid-fixed_versions'],'CITATION_UNSUPPORTED':['v3/mechanism-outside-the-frozen-passages'],'SOURCE_ORIGIN_INVALID':['record/plain']}
+wrong={k:(named[k],v) for v,ks in want.items() for k in ks if named[k]!=v};assert not wrong,wrong
+assert all(named[k]!='PASS' for k in ['v3/setting-changed','v3/deadline-changed','v3/something-added','v3/step-of-another-source','v3/scene-digits','v3/scene-foreign-name','v3/scene-marker','v3/kev-action-from-another-field'])
+p=subprocess.run(['php',str(R/'tests/content-c2-group-bridge.php')],input=''.join(json.dumps({'kind':'lines','snapshot':s})+'\n' for _,s in lines),text=True,capture_output=True,check=True)
+bad=[{'id':l,'python':m.code_lines(s),'php':g} for (l,s),g in zip(lines,map(json.loads,p.stdout.splitlines()),strict=True) if g!=m.code_lines(s)];print(json.dumps({'status':'FAIL' if bad else 'PASS','sentences':len(lines),'mismatches':bad[:2]},ensure_ascii=False));assert not bad
+said={l:{x['key']:x['options'][0] for x in m.code_lines(s)} for l,s in lines};A=said['all']
+assert A['chronology']=='Vates published CVE-2026-12345 on 30 November 2026, three days before CISA put it on its list of exploited flaws.' and A['conditions']=='An attacker reaches Vates Xen Orchestra over the network and needs neither an account nor help from a user.',A
+assert A['fix']=='Update Vates Xen Orchestra to the fixed release of your branch: 6.9.2 or 6.10.1.\n{{affected_table}}' and A['ST1']=='If you cannot update yet, Vates gives this workaround: “Set "remoteConsole" to "false" in /etc/xo/config.toml and restart the server.”' and A['cisa']=='US federal agencies have until 9 December 2026 to fix CVE-2026-12345.' and A['ransomware'].startswith('Ransomware groups use CVE-2026-12345'),A
+assert said['past']['cisa']=='US federal agencies had until 1 December 2026 to fix CVE-2026-12345.' and 'cisa' not in said['no-date'] and said['second-number']['also']=='Release 6.1.5 and 6.1.6 is vulnerable as well: Vates lists it under CVE-2026-82384, a second number for the same flaw.' and said['no-number']['fix'].startswith('Update Vates Xen Orchestra to the fixed release listed for your branch.'),said['past']
+assert 'about 18 months before' in said['days-months']['chronology'] and 'more than three years before' in said['days-years']['chronology'] and 'one day before' in said['days-one-day']['chronology'] and 'chronology' not in said['days-future'] and 'two days after' in said['days-after']['chronology']
+S=said['steps'];assert S['ST4']=='Vates on the fix: “Upgrade to 6.10.1 […].”' and S['ST7']=='Affected versions in the CVE record of Vates:\nXen Orchestra: affected before 6.9.2.' and S['ST5']=='Vates has released updates for CVE-2026-12345 and CVE-2026-12346 and names the fixed releases in its advisory.' and S['ST8']=='Vates also says: “Renew all keys.\nRestart the host.”' and S['ST9']=='Vates names these fixed builds: 10.0.17763.9623 (KB5134640), 16.0.14334.21048.',S
+assert said['vendor-in-product']['conditions'].startswith('An attacker reaches Argo CD over'),said['vendor-in-product']

@@ -124,7 +124,9 @@
             "DATABASE_UNAVAILABLE",
             "SYSTEM_ERROR",
             "INTERNAL_ERROR",
-            "FIX_VERSIONS_MISSING"
+            "FIX_VERSIONS_MISSING",
+            "ACTION_STEP_MISSING",
+            "SCENE_GENERIC"
           ]
         },
         "message": {

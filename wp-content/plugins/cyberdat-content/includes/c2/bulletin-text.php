@@ -111,6 +111,13 @@ final class CDCA_C2_Bulletin_Text {
   return array_map(static fn($p)=>['text'=>$p['text'],'locator'=>$p['locator'].(count($p['blocks'])>1?';blocks='.count($p['blocks']):'')],$out);
  }
  /** Literal rows of a table with an affected and a solution column whose component names the target product. */
+ /** A version table a CSAF note holds as one line: "<software> Release First Fixed Release 7.2 7.2.12 7.4 7.4.8". Read whole or not at all. */
+ private static function flatRows(array $parts):array {
+  $out=[];$seen=[];$n='[A-Z]?[0-9]+(?:\.[0-9]+)*(?:\([0-9]+\))?';$pair='((?:Earlier than )?'.$n.'(?: and (?:earlier|later))?) (Migrate to a fixed release|Not (?:vulnerable|affected)|'.$n.'(?: (?:Patch|SU|ES|HF)[ ]?[0-9]+)?)\.?(?: |$)';
+  foreach($parts as $part){foreach(explode("\n",$part['text']) as $line){$line=self::flat($line);if(isset($seen[$line])||!preg_match('~^(.{3,160}?) Releases? First Fixed Releases? (.+)$~u',$line,$m)){continue;}$seen[$line]=true;if(!preg_match('~^(?:'.$pair.')+$~u',$m[2])||!str_contains($part['text'],$line)){return [];}
+   preg_match_all('~'.$pair.'~u',$m[2],$rows,PREG_SET_ORDER);foreach($rows as $r){if(!str_starts_with($r[2],'Not ')){$out[]=['component'=>$m[1],'vulnerable'=>$r[1],'fixed'=>$r[2],'locator'=>$part['locator'],'line'=>$line];}}}}
+  return count($out)>10?[]:$out;
+ }
  private static function rows(DOMXPath $xp,DOMNode $root,array $target,array $parts):array {
   $out=[];$selected=implode("\n",array_column($parts,'text'));
   foreach($xp->query('.//table',$root) as $table){$rows=$xp->query('.//tr',$table);$head=$rows->item(0);if(!$head){continue;}$names=[];foreach($xp->query('./th|./td',$head) as $c){$names[]=mb_strtolower(self::flat($c->textContent));}
@@ -134,6 +141,6 @@ final class CDCA_C2_Bulletin_Text {
    $add($cve.' '.$plain($v['title']??$title),$p.'/title','h3');foreach($v['notes']??[] as $j=>$n){$label=$plain($n['title']??'');$text=$plain($n['text']??'');if(($n['category']??'')==='legal_disclaimer'||preg_match('~^(?:assigning cna|affected product comprehensiveness|customer action required)$~iu',$label)){continue;}$add($label!==''?$label.' '.$text:$text,"$p/notes/$j/text",'p');}
    $seen=[];foreach($v['remediations']??[] as $j=>$r){$text=$plain($r['details']??'');if(!in_array($r['category']??'',['vendor_fix','workaround','mitigation'],true)||$text===''||isset($seen[$text])||count($seen)>=6){continue;}$seen[$text]=true;$add($text,"$p/remediations/$j/details",'p');}}
   self::need(count($found)===count($allowed));$text=$title."\n".implode("\n",array_column($rows,'text'));self::need(mb_strlen($text)>=100&&self::names($text,$target));
-  $out=self::select(array_merge([['text'=>$title,'locator'=>'CSAF:/document/title','tag'=>'h1']],$rows),$target,$allowed,$title,'CSAF:/document');$out['extraction']['source']='official-csaf';return ['text'=>$text]+$out;
+  $out=self::select(array_merge([['text'=>$title,'locator'=>'CSAF:/document/title','tag'=>'h1']],$rows),$target,$allowed,$title,'CSAF:/document');$out['extraction']['source']='official-csaf';$out['extraction']['affected_rows']=self::flatRows($out['parts']);return ['text'=>$text]+$out;
  }
 }

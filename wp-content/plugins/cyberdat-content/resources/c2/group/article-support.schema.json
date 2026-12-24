@@ -318,26 +318,56 @@
       "minItems": 0,
       "maxItems": 10
     },
-    "fix_statement": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "source_id": {
-          "$ref": "common.schema.json#/$defs/source_id"
-        },
-        "fragment_ids": {
-          "type": "array",
-          "items": {
-            "$ref": "common.schema.json#/$defs/fragment_id"
+    "step_support": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
           },
-          "minItems": 1,
-          "maxItems": 30
-        }
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "source_id": {
+            "$ref": "common.schema.json#/$defs/source_id"
+          },
+          "fragment_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/fragment_id"
+            },
+            "minItems": 1,
+            "maxItems": 30
+          },
+          "kind": {
+            "enum": [
+              "affected",
+              "record",
+              "fix",
+              "builds",
+              "workaround",
+              "no_workaround",
+              "check",
+              "advice"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "source_id",
+          "fragment_ids"
+        ]
       },
-      "required": [
-        "source_id",
-        "fragment_ids"
-      ]
+      "minItems": 0,
+      "maxItems": 12
     }
   },
   "required": [
