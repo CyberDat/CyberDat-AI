@@ -67,7 +67,8 @@ final class CDCA_C2_Story {
   $p=self::data('story-policy');$joined=self::norm(implode(' ',$fragments));$t=self::norm(CDCA_C2_Story_Rules::withoutGloss(preg_replace('/\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}/',' ',$text)));
   $joined=CDCA_C2_Story_Rules::withoutNames($joined);if(preg_match('/\bcritical\b/u',$t)&&!($role==='nvd'&&$cvss!==null&&(float)$cvss>=9)){return 'CITATION_UNSUPPORTED';}
   $anchors=CDCA_C2_Story_Rules::anchors($claim,$p['claim_anchors'][$claim]??[]);if($anchors&&!array_filter($anchors,static fn($a)=>str_contains($joined,$a))){return 'CITATION_UNSUPPORTED';}
-  $same=CDCA_C2_Story_Rules::sameWords();$bag=static fn(string $z)=>array_values(array_unique(array_map(static fn($x)=>$same[$x]??$x,array_filter(array_map([self::class,'norm'],self::words($z)),static fn($x)=>!in_array($x,$p['stop_words'],true)))));$a=$bag($t);$b=$bag($joined);
+  $t=CDCA_C2_Story_Rules::withoutAccess($t,$joined);$plain=CDCA_C2_Story_Rules::grammar();$stop=array_merge($p['stop_words'],$plain??[]);$own=static fn(string $x)=>$plain===null?$x:preg_replace("/['’]s$/u",'',$x);
+  $same=CDCA_C2_Story_Rules::sameWords();$bag=static fn(string $z)=>array_values(array_unique(array_map(static fn($x)=>$same[$x]??$x,array_filter(array_map(static fn($x)=>$own(self::norm($x)),self::words($z)),static fn($x)=>!in_array($x,$stop,true)))));$a=$bag($t);$b=$bag($joined);
   if($a&&count(array_intersect($a,$b))*2<count($a)){return 'CITATION_UNSUPPORTED';}
   foreach(preg_split('/[.!?]\s*/u',$t) as $sentence){$terms=$bag($sentence);if(!$terms){continue;}$ok=false;foreach(CDCA_C2_Story_Rules::clauses(preg_split('/[.!?]\s*/u',$joined)) as $part){if(count(array_intersect($terms,$bag($part)))*2>=count($terms)&&(bool)preg_match('/\b(?:not|never|no)\b/u',$part)===(bool)preg_match('/\b(?:not|never|no)\b/u',$sentence)){$ok=true;break;}}if(!$ok){return 'CITATION_UNSUPPORTED';}}return 'PASS';
  }
@@ -216,6 +217,7 @@ final class CDCA_C2_Story {
   if($support->facts->fixed_versions&&!array_filter($doc->what_to_do,static fn($p)=>str_contains($p->text,'{{fixed_versions}}')||str_contains($p->text,'{{affected_table}}'))){throw new CDCA_C2_Error('FIX_VERSIONS_MISSING','/what_to_do');}
   $names=array_merge([$support->product],$policy['product_aliases'][$support->product]??[]);
   foreach(['/hook'=>$doc->hook,'/cover/hook'=>$doc->cover->hook] as $path=>$hook){
+   if($path==='/cover/hook'&&CDCA_C2_Story_Rules::active()){$names[]=CDCA_C2_Story_Rules::coverName($support->product);}
    if(!array_filter($names,static fn($name)=>preg_match('~(?<!\w)'.preg_quote($name,'~').'(?!\w)~iu',$hook))){throw new CDCA_C2_Error('STYLE_HEADLINE',$path);}
   }
   $title=self::plainTitle($doc->hook,(array)$support->facts);CDCA_C2_Error::need(mb_strlen($title,'UTF-8')>0&&mb_strlen($title,'UTF-8')<=110,'STYLE_HEADLINE');

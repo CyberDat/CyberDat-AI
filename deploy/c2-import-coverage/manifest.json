@@ -1,5 +1,5 @@
 {
- "package": "c2-drafts-20261225.6",
+ "package": "c2-drafts-20261225.7",
  "base": "d699415cb8fe1a3db64cc2a0d358d55172130e8b",
  "plugin": "wp-content/plugins/cyberdat-content",
  "files": [
@@ -21,7 +21,7 @@
   {
    "path": "includes/c2/auto-plan.php",
    "before": "af6ce118d05a6fd1e3016504792023bafb493012e6c95d2a2d712429e94b942b",
-   "after": "26dd5debc6665aed17ee7d5eb4caa3c328a52386c4139eb5db1882c92822033f"
+   "after": "974b0ef9ab8feffb8061ea9a5e129c5af4148a7acd2ecb652974310b0140481c"
   },
   {
    "path": "includes/c2/auto-trace.php",
@@ -111,12 +111,12 @@
   {
    "path": "includes/c2/story-rules.php",
    "before": null,
-   "after": "090315e6f6d618942800ffaf9bf5b4861bec17803962e345d469ad73226a07ea"
+   "after": "6cb3d01535dcdb3cf616ed86d5740ddca63edbde0848b1e114c95fb80d4bd09c"
   },
   {
    "path": "includes/c2/story.php",
    "before": "e57bf369e7daa78a0f1e6550ad519e161eb5ce1450aae4f8f77c4b54d97d9366",
-   "after": "564810785920873aa5db5154ee90ded40ab9c0350ed291c619f4ce713065e420"
+   "after": "c391dcf2a6971f8887757ec74d6803fddb36fdbc65578da7241ac2f45d47d33a"
   },
   {
    "path": "includes/c2/vendor-http.php",
@@ -161,12 +161,12 @@
   {
    "path": "resources/c2/group/manifest.json",
    "before": "248ce34e96da349632aaf787f676d55bd6dc6de0c6d1a48802d04b88a1b14918",
-   "after": "367991dd1849a4efbf716b8b94282d2e63dc5036525399c9d5609f35442482af"
+   "after": "91f6b18392f01f298168ca0e9f164022fb8dcb2a52317a0e7350414e5aa72662"
   },
   {
    "path": "resources/c2/group/profile.json",
    "before": "67fe1febebad9aa9d250ea387cab2a30e1d60b0f684fd76cfc3b3b68f108c6c0",
-   "after": "90436d40faa3bf22c389de262e6511b61b98c6bfa85046cade7d2012566c65b5"
+   "after": "910dfe0d09d80e008cbef08367cda5f63169146731c490839dd456d24f26b135"
   },
   {
    "path": "resources/c2/group/result.schema.json",
@@ -176,7 +176,7 @@
   {
    "path": "resources/c2/group/snapshot.schema.json",
    "before": "cd780ac0bc33fd659c77a91486fb45072339bcfe6f4f9f509142ad56a55f6003",
-   "after": "dfef126997fed0b1417f4fe35380101ef88fce8c329d7307fcefe9678cdadb03"
+   "after": "d419b6f58071d7052044b5472b3675623dfa7a68ec29253095c6dfe8a6ef2cb0"
   },
   {
    "path": "resources/c2/group/source-registry.schema.json",
@@ -186,7 +186,7 @@
   {
    "path": "resources/c2/group/story-rules.json",
    "before": null,
-   "after": "809f32fc1c3ff68a7eb151c63084890b3b98cdfbae613ccb3d75c47c31aafce8"
+   "after": "a4ffd776181508f2b69bbfcb3de0165a09d33c693f4a939379c0f55ccc72b254"
   },
   {
    "path": "resources/c2/group/story-support.schema.json",
@@ -201,7 +201,7 @@
   {
    "path": "resources/c2/identity/manifest.json",
    "before": "14248e5d5dc6813f6f8075bc9b094baa208897def183d044f2f45a69a9e47068",
-   "after": "74e855dc4e6988c2ddb83245960603f563e898328f5ad20d8cabd50744bbed5e"
+   "after": "91c734396e820d5cc11edb65fa7c019a77b28e5cc6fce66509b8bc8c2e7f8571"
   },
   {
    "path": "resources/c2/identity/policy.json",

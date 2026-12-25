@@ -73,7 +73,8 @@ def citation(text,fragments,claim,role,cvss=None):
  for name in rule('names_with_not',[]):joined=joined.replace(name,name[4:])
  anchors=[] if claim in rule('anchor_free_claims',[]) else P['claim_anchors'].get(claim,[])
  if anchors and not any(a in joined for a in anchors):return 'CITATION_UNSUPPORTED'
- same=rule('same_words',{});stop=set(P['stop_words']);bag=lambda z:{same.get(x,x) for x in map(norm,words(z)) if x not in stop};a=bag(t);b=bag(joined)
+ t=rule('without_access',lambda x,_j:x)(t,joined);plain=rule('grammar',None);own=(lambda x:x) if plain is None else (lambda x:re.sub(r"['’]s$",'',x))
+ same=rule('same_words',{});stop=set(P['stop_words'])|set(plain or []);bag=lambda z:{same.get(x,x) for x in map(own,map(norm,words(z))) if x not in stop};a=bag(t);b=bag(joined)
  if a and len(a&b)*2<len(a):return 'CITATION_UNSUPPORTED'
  for sentence in re.split(r'[.!?]\s*',t):
   terms=bag(sentence)
@@ -306,7 +307,8 @@ def validate_document(result,input):
   gap=RULES['told'](doc,snap);need(gap is None,gap)
  need(not support['facts']['fixed_versions'] or any('{{fixed_versions}}' in p['text'] or '{{affected_table}}' in p['text'] for p in doc['what_to_do']),'FIX_VERSIONS_MISSING')
  for hook in [doc['hook'],doc['cover']['hook']]:
-  need(any(re.search(r'(?<!\w)'+re.escape(name)+r'(?!\w)',hook,re.I) for name in [support['product']]+P['product_aliases'].get(support['product'],[])),'STYLE_HEADLINE')
+  short=[rule('cover_name',lambda z:z)(support['product'])] if hook is doc['cover']['hook'] else []
+  need(any(re.search(r'(?<!\w)'+re.escape(name)+r'(?!\w)',hook,re.I) for name in [support['product']]+short+P['product_aliases'].get(support['product'],[])),'STYLE_HEADLINE')
  title=re.sub(r'\[[1-9][0-9]?\]','',doc['hook']);title=re.sub(r'\{\{([a-z_]+)\}\}',lambda m:' · '.join(support['facts'][m[1]]) if isinstance(support['facts'].get(m[1]),list) else (support['facts'].get(m[1]) or ''),title).strip();need(0<len(title)<=110,'STYLE_HEADLINE')
  if 'cover_line' in doc:
   rendered=re.sub(r'\[[1-9][0-9]?\]','',doc['cover_line']);rendered=re.sub(r'\{\{([a-z_]+)\}\}',lambda m:' · '.join(support['facts'][m[1]]) if isinstance(support['facts'].get(m[1]),list) else (support['facts'].get(m[1]) or ''),rendered).strip()

@@ -55,7 +55,7 @@ def rules(snapshot):
  need(snapshot['derivation_policy']==R['policy'],'UNSUPPORTED_PROTOCOL')
  add=lambda table,more:{k:v+[x for x in more.get(k,[]) if x not in v] for k,v in table.items()}
  return {'claims':add(json.loads((STORY.ROOT/'attribution-roles.json').read_text())['claims'],R['claims_added']),'placeholder_fields':add(STORY.P['placeholder_fields'],R['placeholder_roles_added']),
-  'anchor_free_claims':R['anchor_free_claims'],'omission_topics':dict(json.loads((STORY.ROOT/'derivation-policy.json').read_text())['omission_topics'],**R['omission_topics_added']),'bound':bound,'text':text_rules,'mask':mask,'document':R['document'],'same_words':R['same_words']['map'],'names_with_not':R['same_words']['names_with_not'],'clause':R['same_words']['clause'],'gloss':without_gloss,'told':told,'scene':scene,'explained':explained,'cover_repair':R['cover_repair']['calls'],'repairs':R['repairs']['calls']}
+  'anchor_free_claims':R['anchor_free_claims'],'omission_topics':dict(json.loads((STORY.ROOT/'derivation-policy.json').read_text())['omission_topics'],**R['omission_topics_added']),'bound':bound,'text':text_rules,'mask':mask,'document':R['document'],'same_words':R['same_words']['map'],'names_with_not':R['same_words']['names_with_not'],'clause':R['same_words']['clause'],'grammar':R['same_words']['grammar'],'without_access':without_access,'gloss':without_gloss,'told':told,'scene':scene,'explained':explained,'cover_repair':R['cover_repair']['calls'],'repairs':R['repairs']['calls'],'cover_name':cover_name}
 def bound(support,a,src):
  """attack_mechanism cites a frozen description passage, a fix from CISA KEV its required action; a placeholder may add its own fragment."""
  inside=lambda origins:bool(set(a['fragment_ids'])&{f for o in origins if o['source_id']==src['id'] for f in o['fragment_ids']})
@@ -233,6 +233,9 @@ def code_lines(snap):
   local=k['AV']=='L' and k['UI']=='R';way=fill([C['local_user'] if local else C['line']['AV'][k['AV']]])[0]
   line('conditions','what_this_means','vulnerability_description',src['id'],[f['id']],fill(L['conditions'],AV=way,needs=C['local_needs'][k['PR']] if local else C['alone'][k['PR']] if open_text else C['needs'][k['PR']+k['UI']]));break
  for src in snap['sources']:
+  f=next((f for f in src['fragments'] if R['kev_description_locator'] in f['locator']),None) if src['role']=='cisa_kev' and (not many or kev(src)==many[0][0]) else None;says=[' '.join(x.split()).replace('"','') for x in _parts(f['text']) if re.search(R['setting_name'],x)] if f else []
+  if says and not any(says[0] in u['text'] for u in art.get('step_support') or []):line('setting','what_this_means','vulnerability_description',src['id'],[f['id']],fill(L['setting'],text=says[0]));break
+ for src in snap['sources']:
   f=next((f for f in src['fragments'] for x in R['spread']['locators'] if x in f['locator'] and spread(f)),None) if src['role']=='cisa_kev' else None
   if f:line('spread','what_this_means','vulnerability_description',src['id'],[f['id']],fill(L['shared' if 'notes' in f['locator'] else 'spread'],text=spread(f)));break
  rows=art['affected_rows'];steps=art.get('step_support') or []
@@ -303,6 +306,11 @@ def code_lines(snap):
   f=next((f for f in src['fragments'] if R['kev_description_locator'] in f['locator']),None) if src['role']=='cisa_kev' else None;says=[' '.join(x.split()).replace('"','') for x in _parts(f['text']) if re.search(R['eol_note']['pattern'],x,re.I)] if f else []
   if says:line('eol_note','what_to_do','fix',src['id'],[f['id']],fill(L['eol_note'],text=' '.join(says)));break
  return out
+def cover_name(product):
+ """The product as the cover can hold it: the whole name, or its first words when it is too long."""
+ most=R['cover_name']['max']
+ if len(product)<=most:return product
+ words=product.split(' ');n=next((n for n in range(len(words)-1,0,-1) if len(' '.join(words[:n]))<=most and not re.search(r'(?:^| )(?:and|or|of|the|for)$',' '.join(words[:n]),re.I)),1);return ' '.join(words[:n])
 def other_product(snap,parts):
  """The product the table of releases is about, when it is another one than the KEV entry names ("Google Chrome" for a flaw in "Chromium V8"), or None."""
  t=snap['scope']['target'];own={w for x in [t['product'],snap['story_support']['product']] for w in norm(x).split()}|set(norm(t['vendor']).split())
@@ -363,6 +371,9 @@ def lost_step(s):
 def without_gloss(text):
  """The text without the asides that explain a word ("a buffer (a reserved piece of memory)"); one that speaks of the attacker, the flaw or an effect stays."""
  return re.sub(R['same_words']['gloss'],lambda m:m[0] if re.search(R['same_words']['gloss_claim'],m[0],re.I) else ' ',text)
+def without_access(text,joined):
+ """"... without a password" is no claim of its own when an official text says that the attacker needs no account."""
+ N=R['scene']['negation'];return re.sub(N['access'],' ',text,flags=re.I) if re.search(N['open'],joined,re.I) else text
 def words_of(text,ignore=()):
  same=R['same_words']['map'];stop=set(STORY.P['stop_words'])|set(ignore);return {same.get(w,w) for w in map(STORY.norm,STORY.words(text)) if w not in stop and same.get(w,w) not in stop}
 def hedge_dropped(text,passages,names,least=2):
@@ -414,6 +425,11 @@ def text_rules(field,kind,text,attrs,numbers,sources,snap):
  if field=='/hook' and not (re.search(H['actor'],text,re.I) and re.search(H['can'],text,re.I)):return 'STYLE_HEADLINE'
  if statement_mismatch(text,snap['scope']['target']['vendor'],statement_actors(snap)):return 'ATTRIBUTION_ROLE'
  return 'ATTRIBUTION_ROLE' if kind=='fact' and directive_distorted(text,attrs,sources) else 'PASS'
+def one_of(snap):
+ """"Portal and DXP", "NG/MF": two products under one name, and a workplace runs one of them: "Liferay DXP", "DXP"."""
+ t=snap['scope']['target'];parts=[x.strip() for x in re.split(r' and |/',snap['story_support']['product'])]
+ if parts[0].endswith(' core') and len(parts)==1:return [parts[0][:-5]]      # "Drupal core" is Drupal to everybody who runs it
+ return [] if len(parts)<2 else [y for x in parts for y in ([x] if len(x)>2 else [])+[t['vendor']+' '+x] if y]
 def scene(text,snap):
  """PASS or why this is no scene of this flaw. Names and digits are checked by the document rules."""
  V=R['scene'];parts=[x for x in re.split(r'(?<=[.!?])\s+',text.strip()) if x]
@@ -421,25 +437,25 @@ def scene(text,snap):
  if not V['sentences'][0]<=len(parts)<=V['sentences'][1] or not V['words'][0]<=len(STORY.words(text))<=V['words'][1]:return 'SCENARIO_LENGTH'
  if re.search(V['denied'],text,re.I):return 'SCENARIO_TEXT_UNSUPPORTED'
  names=[snap['story_support']['product']];rows=snap['article_support']['affected_rows'];own=other_product(snap,list(dict.fromkeys(r['component'] for r in rows)));names+=[rows[0]['component']] if own else []
- if not any(re.search(r'(?<!\w)'+re.escape(n)+r'(?!\w)',text,re.I) for n in names):return 'SCENE_GENERIC'
+ if not any(re.search(r'(?<!\w)'+re.escape(n)+r'(?!\w)',text,re.I) for n in names) and not any(re.search(r'(?<!\w)'+re.escape(n)+r'(?!\w)',text) for n in one_of(snap)):return 'SCENE_GENERIC'
  return explained(text,snap,'SCENARIO_TEXT_UNSUPPORTED',True)
 def explained(text,snap,code='EXPLAINER_FACT',scene=False):
  """PASS when every sentence about the attacker or the flaw stands in an official source; for the scene and for the explanation of the attack.
  The workplace a scene has introduced before ("your clinic") is no claim: its words are left out of the comparison."""
  V=R['scene'];N=V['negation'];same=R['same_words']['map'];parts=[x for x in re.split(r'(?<=[.!?])\s+',text.strip()) if x];sayings=[]
- stop=set(STORY.P['stop_words'])|set(V['everyday']);bag=lambda t:{same.get(w,w) for w in map(STORY.norm,STORY.words(t)) if w not in stop and not re.search(r"n['’]t$",w)}
+ stop=set(STORY.P['stop_words'])|set(V['everyday'])|set(R['same_words']['grammar']);bag=lambda t:{same.get(w,w) for w in (re.sub(r"['’]s$",'',STORY.norm(z)) for z in STORY.words(t)) if w not in stop and not re.search(r"n['’]t$",w)}
  for src in snap['sources']:
   if src['role']!='cyberdat_context' and src['content_truncated'] is False:
    for f in src['fragments']:
-    if f['kind']!='cve_metadata' and (src['role']!='cisa_kev' or R['kev_description_locator'] in f['locator']):sayings+=[(bag(x),bool(re.search(N['strict'],x,re.I)),bool(re.search(N['soft'],x,re.I)),bool(re.search(N['open'],x,re.I))) for x in re.split(r'(?<=[.!?])\s+|\n',re.sub(r'(?<=[a-z])-(?=[a-z])',' ',f['text'])) if x.strip()]
+    if f['kind']!='cve_metadata' and (src['role']!='cisa_kev' or R['kev_description_locator'] in f['locator']):sayings+=[(bag(x),bool(re.search(N['strict'],re.sub(N['access'],' ',x,flags=re.I),re.I)),bool(re.search(N['soft'],x,re.I)),bool(re.search(N['open'],x,re.I))) for y in re.split(r'(?<=[.!?])\s+|\n',re.sub(r'(?<=[a-z])-(?=[a-z])',' ',f['text'])) for x in dict.fromkeys([y]+re.split(R['same_words']['clause'],y)) if x.strip()]
  W=R['conditions'];sayings+=[(bag('attacker '+W['line']['AV'][k].replace('{name}','system')),False,False,False) for k,v in W['source']['AV'].items() if any(v in f['text'] for src in snap['sources'] if src['content_truncated'] is False for f in src['fragments'] if W['locator'] in f['locator'])]
- known=set().union(*(s[0] for s in sayings)) if sayings else set();free=any(s[3] for s in sayings);t=snap['scope']['target'];names=bag(t['vendor']+' '+t['product']+' '+snap['story_support']['product'])
+ known=set().union(*(s[0] for s in sayings)) if sayings else set();free=any(s[3] for s in sayings);t=snap['scope']['target'];names=bag(t['vendor']+' '+t['product']+' '+snap['story_support']['product'])|{'system','software'}      # "the system", "this tool": the product by another word
  place=set();about=False
  for x in (re.sub(V['purpose'],' ',without_gloss(y),flags=re.I) if scene else without_gloss(y) for y in parts):
   about=about or bool(re.search(V['somebody'],x,re.I))
   if not re.search(V['claim'],x,re.I) or scene and not about:place|=(bag(x)-known) if scene else set();continue
-  if hedge_dropped(x,[f['text'] for src in snap['sources'] if src['role']!='cyberdat_context' and src['content_truncated'] is False for f in src['fragments'] if f['kind']!='cve_metadata' and (src['role']!='cisa_kev' or R['kev_description_locator'] in f['locator'])],t['vendor']+' '+t['product']+' '+snap['story_support']['product']):return 'HEDGE_DROPPED'
   if free:x=re.sub(N['access'],' ',x,flags=re.I)
+  if hedge_dropped(x,[f['text'] for src in snap['sources'] if src['role']!='cyberdat_context' and src['content_truncated'] is False for f in src['fragments'] if f['kind']!='cve_metadata' and (src['role']!='cisa_kev' or R['kev_description_locator'] in f['locator'])],t['vendor']+' '+t['product']+' '+snap['story_support']['product']):return 'HEDGE_DROPPED'
   mine=bag(x)-names-place;no=bool(re.search(N['strict'],x,re.I))
   # an effect hung on at the end (", potentially compromising the files of your team") needs a source of its own
   if any(z and len(z&known)*2<len(z) for z in (bag(y)-names-place for y in re.split(V['tail'],x,flags=re.I)[1:])):return code
