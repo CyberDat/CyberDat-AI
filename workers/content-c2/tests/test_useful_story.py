@@ -1,4 +1,4 @@
-"""Owner tasks of 24. and 25.12: useful and living drafts under c2-story-derivation/5, the whole story from one prompt.
+"""Owner tasks of 24. and 25.12: useful and living drafts under c2-story-derivation/6, the whole story from one prompt.
 
 The vendor's fix and every workaround reach the reader with their exact settings, a scene is told that fits only this flaw,
 no sentence is repeated from another article, nothing is written to reach a length. The snapshot is synthetic (made by the
@@ -234,12 +234,168 @@ class OnePrompt(unittest.TestCase):
     def test_earlier_workplaces_are_named(self):
         with tempfile.TemporaryDirectory() as d:
             store = Repeats(pathlib.Path(d) / 'told.jsonl')
-            store.add(['open:Imagine you run a lighthouse with X.'], ['CVE-2020-1111'])
-            self.assertEqual(Repeats(store.path).openings(['CVE-2020-1']), ['Imagine you run a lighthouse with X.'])
-            self.assertEqual(store.openings(['CVE-2020-1111']), [])
+            store.add(['place:a small lighthouse'], ['CVE-2020-1111'])
+            self.assertEqual(Repeats(store.path).places(['CVE-2020-1']), ['a small lighthouse'])
+            self.assertEqual(store.places(['CVE-2020-1111']), [])
             fake = Fake()
             run(fake=fake, repeats=store)
         self.assertIn('lighthouse', fake.asked[1][1])
+
+
+class Places(unittest.TestCase):
+    def test_one_kind_of_place_has_many_names(self):
+        for a, b in (('a small independent bookstore', 'an online bookshop'), ('a private medical practice', 'a veterinary clinic'), ('an architectural firm', 'a boutique architecture studio')):
+            self.assertTrue(usefulstory.place_kind(a) & usefulstory.place_kind(b), (a, b))
+        self.assertFalse(usefulstory.place_kind('a small independent bookstore') & usefulstory.place_kind('a small independent print shop'))
+        self.assertEqual(usefulstory.place_of('Imagine you run a small independent bookstore with an online catalog.'), 'a small independent bookstore')
+        self.assertEqual(usefulstory.place_of('Imagine you are the network engineer at a regional hospital, and X lets staff in.'), 'network engineer, a regional hospital')
+
+    def test_the_second_article_needs_another_place(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = Repeats(pathlib.Path(d) / 'told.jsonl')
+            store.add(['place:a rural school'], ['CVE-2020-1111'])
+            fake = Fake({'scene': SCENE.replace('you keep the documents of a school in Adobe QuillStore, and every class', 'you work at a school, and Adobe QuillStore keeps its documents: every class')})
+            run(fake=fake, repeats=store)
+        self.assertTrue(any('ALREADY_USED): choose another' in x for _k, x in fake.asked))
+
+    def test_the_job_is_not_the_place(self):
+        self.assertEqual(usefulstory.place_of('Imagine you manage the network for a large shipping port.'), 'a large shipping port')
+        self.assertEqual(usefulstory.place_of('Imagine you manage a shared research server for a university physics department running the X.'), 'a university physics department')
+        self.assertFalse(usefulstory.place_kind('the IT operations for a large airport') & usefulstory.place_kind('the network for a regional museum'))
+
+    def test_the_person_counts_as_well(self):
+        self.assertEqual(usefulstory.place_of('Imagine you are a receptionist at a busy dental clinic using X to see who comes.'), 'receptionist, a busy dental clinic')
+        self.assertTrue(usefulstory.place_kind('receptionist, a busy dental clinic') & usefulstory.place_kind('receptionist, a large hotel'))
+        self.assertFalse(usefulstory.place_kind('office manager, a law firm') & usefulstory.place_kind('store manager, a bakery'))
+        with tempfile.TemporaryDirectory() as d:
+            store = Repeats(pathlib.Path(d) / 'told.jsonl')
+            for i, place in enumerate(('a small lighthouse', 'guide, a regional museum')):
+                store.add(['place:' + place], ['CVE-2020-111%d' % i])
+            store.add(['first:The software should ask'], ['CVE-2020-1110'])
+            fake = Fake({})
+            run(fake=fake, repeats=store)
+        self.assertTrue(any('how_attack_works began with "The software should ask ..."' in x for _k, x in fake.asked))
+        self.assertTrue(any('ALREADY_USED: lighthouse; guide, museum' in x for _k, x in fake.asked))      # without "small" and "regional": the model took them over
+
+    def test_a_refused_draft_used_its_place(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = Repeats(pathlib.Path(d) / 'told.jsonl')
+            doc, _p, _d = run(fake=Fake({'scene': 'Imagine you run a lighthouse.'}), repeats=store)
+            self.assertIsNone(doc)
+            self.assertEqual(Repeats(store.path).places([]), ['a lighthouse'])
+
+
+class PlainWords(unittest.TestCase):
+    def test_everyday_words_are_the_words_of_the_source(self):
+        p = plan()
+        self.assertEqual(usefulstory.not_in_facts(p, 'An attacker could simply open the store of somebody else.'), [])
+        self.assertEqual(usefulstory.not_in_facts(p, "An attacker could open the store and ruin the school's payroll."), ['ruin', 'school', 'payroll'])
+
+    def test_the_model_hears_what_is_new(self):
+        fake = Fake({'how_attack_works': 'The endpoint should ask who somebody is. Instead, an attacker could ruin the payroll of every school.'})
+        run(fake=fake)
+        self.assertTrue(any('FACTS say nothing of "ruin", "payroll"' in x for _k, x in fake.asked), [x[-900:] for _k, x in fake.asked if 'MISTAKES' in x][:1])
+
+
+class ReadersErrors(unittest.TestCase):
+    def test_a_foothold_and_more_rights_need_a_source(self):
+        p = plan()
+        for s, bad in (('An attacker could open the store and keep a foothold there.', True), ('An attacker could compromise the server that way.', True), ('An attacker could gain more power over the store.', True), ('An attacker could overwrite a system file.', True), ('An attacker could open the store of another user.', False)):
+            self.assertEqual('EFFECT_NOT_IN_SOURCE' in {c for c, _x in usefulstory.storyrules.sense(p, '/how_attack_works/0/text', 'explainer', s)}, bad, s)
+
+    def test_code_that_lies_there_already_is_not_his_own(self):
+        p = plan()
+        self.assertFalse(usefulstory.wider(p, 'He could run his own code.'))
+        p.told_facts = ['An attacker could execute Java bytecode residing on the application classpath.']
+        self.assertTrue(usefulstory.wider(p, 'He could run his own code.'))
+        self.assertFalse(usefulstory.wider(p, 'He could start code that already lies on the server.'))
+
+
+class NoCrumbs(unittest.TestCase):
+    def test_a_sentence_is_cut_only_at_a_comma_or_a_reason(self):
+        fake = Fake()
+        p, r = plan(), None
+        pipe = story.StoryPipeline(fake, Journal(None), C, 'cyberdat-c2-worker/test', 'fake', soft_unknown_names=True)
+        r = usefulstory.Run(pipe, job(), 10 ** 9, lambda _p: None, None)
+        r.plan, r.texts, r.ended, r.history, r.planned = p, {f: '' for f, _k, _u in p.slots()}, {}, {}, {}
+        p.doubts = {}
+        r.assemble()
+        field, start = r.scene_field(), 'Imagine you keep the documents of a school in Adobe QuillStore.'
+        self.assertIsNone(r.clause(field, start, 'You would have to consider that every store of the school now lies in an environment where strangers sell the payroll.'))
+        self.assertEqual(r.clause(field, start, 'An attacker could open the store of another user of the school, which ruins the payroll of the town.'), 'An attacker could open the store of another user of the school.')
+
+    def test_called_leaves_no_comma_behind(self):
+        doc, _p, _d = run(fake=Fake({'how_attack_works': 'The endpoint should ask who somebody is before it opens a store. That question is called a login. Instead, an attacker without an account could open the store of another user.'}))
+        self.assertNotIn('is, a', doc['how_attack_works'][0]['text'] if doc else 'is, a')
+
+
+class NoFalseAlarm(unittest.TestCase):
+    def test_the_account_an_attacker_needs_is_no_damage(self):
+        p = plan()
+        codes = lambda s: {c for c, _x in usefulstory.storyrules.sense(p, '/what_this_means/0/text', 'scenario', s)}      # noqa: E731
+        self.assertNotIn('SCENARIO_DAMAGE', codes('An attacker could open the store without needing a user account or help from your staff.'))
+        self.assertIn('SCENARIO_DAMAGE', codes('An attacker could read the customer records of the school.'))
+
+    def test_everything_in_one_place_is_no_claim(self):
+        p = plan()
+        p.doubts = {}
+        doc = {'what_it_is': [], 'what_happened': [], 'how_attack_works': [], 'what_to_do': [], 'unknowns': [], 'hook': 'x', 'cover_line': 'x'}
+        for tail, bad in (('This tool keeps everything in one place. An attacker could open a store.', False), ('An attacker could open a store. This gives him everything.', True)):
+            doc['what_this_means'] = [{'kind': 'scene', 'text': 'Imagine you keep the documents of a school in Adobe QuillStore. ' + tail}]
+            self.assertEqual('EXAGGERATED' in {c for _f, c, _s in usefulstory.own_findings(p, doc, None)}, bad, tail)
+
+
+class NoHole(unittest.TestCase):
+    def test_as_it_should_is_a_whole_sentence(self):
+        p = plan()
+        broken = lambda s: 'TEXT_BROKEN' in {c for c, _x in usefulstory.storyrules.sense(p, '/what_this_means/0/text', 'scenario', s)}      # noqa: E731
+        self.assertFalse(broken('You could no longer trust that the software behaves as it should.'))
+        self.assertTrue(broken('An attacker on the network could.'))
+
+
+class NewsWithASubject(unittest.TestCase):
+    def test_this_has_something_to_point_to(self):
+        doc, _p, _d = run(fake=Fake({'what_happened': 'An attacker without an account could use this to open the store of another user.'}))
+        self.assertIsNotNone(doc)
+        self.assertTrue(doc['what_happened'][0]['text'].startswith('There is a flaw in Adobe QuillStore. An attacker without an account could use this'), doc['what_happened'][0]['text'])
+
+
+class NoDate(unittest.TestCase):
+    def test_today_is_no_date_of_the_source(self):
+        doc, _p, _d = run(fake=Fake({'scene': SCENE.replace('Teachers open it each morning', 'Today, teachers open it as they do each morning')}))
+        self.assertIsNotNone(doc)
+        self.assertIn('. Teachers open it as they do each morning', doc['what_this_means'][0]['text'])
+
+
+class OnlyWhatIsWrong(unittest.TestCase):
+    def test_a_part_nobody_objected_to_stays(self):
+        fake = Fake({'scene': SCENE + ' Suddenly the teachers cannot open a store.'}, versions=[{'scene': SCENE, 'what_it_is': 'Adobe QuillStore is something else now, and people use it to keep documents.'}])
+        doc, _p, _d = run(fake=fake)
+        self.assertIsNotNone(doc)
+        self.assertNotIn('something else now', doc['what_it_is'][0]['text'])
+        self.assertNotIn('Suddenly', doc['what_this_means'][0]['text'])
+
+
+class NotStrongerThanTheSource(unittest.TestCase):
+    def test_a_consequence_is_never_certain(self):
+        p = plan()
+        p.doubts = {}
+        doc = {'what_it_is': [], 'what_happened': [], 'how_attack_works': [], 'what_to_do': [], 'unknowns': [], 'hook': 'x', 'cover_line': 'x'}
+        for tail, bad in ((' Suddenly the teachers cannot open a store.', True), (' The teachers would be unable to open a store.', False)):
+            doc['what_this_means'] = [{'kind': 'scene', 'text': SCENE + tail}]
+            self.assertEqual('SCENE_CERTAIN' in {c for _f, c, _s in usefulstory.own_findings(p, doc, None)}, bad, tail)
+
+    def test_code_in_a_sandbox_stays_there(self):
+        p = plan()
+        p.told_facts = ['A flaw could allow an attacker to execute arbitrary code inside the sandbox.']
+        self.assertTrue(usefulstory.wider(p, 'Attackers could run their own code on your computer'))
+        self.assertFalse(usefulstory.wider(p, "Attackers could run code inside the browser's sandbox"))
+        p.told_facts = ['A flaw could allow an attacker to execute arbitrary code.']
+        self.assertFalse(usefulstory.wider(p, 'Attackers could run their own code on your computer'))
+
+    def test_what_he_gains_is_not_what_he_needs(self):
+        self.assertFalse(storyrules.needs_told('An attacker could gain SYSTEM privileges'))
+        self.assertTrue(storyrules.needs_told('An attacker with an account could gain SYSTEM privileges'))
 
 
 class Length(unittest.TestCase):

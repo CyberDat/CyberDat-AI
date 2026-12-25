@@ -10,11 +10,11 @@ Write these parts as one continuous story:
 - how_attack_works: what the software should do, what it does
   instead, what the attacker gains
 - scene: 80 to 150 words, starts with "Imagine you" and names the
-  product. "You" is the person who would really run this product, at a
-  small workplace with a face of its own. Show one job the product does
-  there, how the flaw would touch that job, and what the effect named
-  in FACTS would do to it, in your words, not in theirs. The attacker
-  does and gets nothing that FACTS do not name.
+  product. "You" is the person who would really run this product, at
+  the kind of place where this product is really used. Show one job
+  the product does there, how the flaw would touch that job, and what
+  the effect named in FACTS would do to it, in your words, not in
+  theirs. The attacker does and gets nothing that FACTS do not name.
 
 Five rules:
 1. Everything about the flaw comes from FACTS. If FACTS say "could", you
@@ -38,10 +38,10 @@ setting."
 everything: guest Wi-Fi, bookings, the card terminal. It also has a
 built-in speed test service, btest. You may have used it once, or never.
 A stranger who can reach that service could crash the router without a
-password. From the front desk it looks like an ordinary outage: the
-Wi-Fi drops, the booking page stops loading, guests wait while the
-terminal looks for a connection. You restart the router and blame the
-provider."
+password. If they did, it would look like an ordinary outage from the
+front desk: the Wi-Fi would drop, the booking page would stop loading,
+guests would wait at the terminal. You would probably restart the
+router and blame the provider."
 
 PRODUCT: {product}
 FACTS: {facts}

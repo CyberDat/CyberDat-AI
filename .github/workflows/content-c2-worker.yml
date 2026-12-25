@@ -1,7 +1,7 @@
 name: Content C2 worker (PC side)
 on:
   push:
-    branches: [feat/content-agent-c2-worker, fix/c2-import-coverage-worker, fix/c2-draft-accuracy-worker, fix/c2-draft-useful-worker, fix/c2-draft-final-worker, fix/c2-one-prompt-worker]
+    branches: [feat/content-agent-c2-worker, fix/c2-import-coverage-worker, fix/c2-draft-accuracy-worker, fix/c2-draft-useful-worker, fix/c2-draft-final-worker, fix/c2-one-prompt-worker, fix/c2-one-prompt-2-worker]
   workflow_dispatch:
 permissions:
   contents: read

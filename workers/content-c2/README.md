@@ -534,7 +534,7 @@ default until the owner switches.
 
 ## Protocol 2.5 / document 6 (bulletin groups, config `"protocol": "2.5"`)
 
-Contract `fix/c2-one-prompt` @ 83d97ac (release `c2-bulletin-identity-20261225.6`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
+Contract `fix/c2-one-prompt-2` @ acbf63b (release `c2-bulletin-identity-20261225.7`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
 pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one article.
 
 * Wire: every body `.../2.5`, capabilities `protocols ["2.5"]`, `c2-facts/14`, document 6. One protocol per process:
@@ -660,7 +660,7 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
 * Product family (24.12): `bulletin_group.product_family {literal, members}` when one bulletin of one vendor covers several
   products ("iOS and iPadOS"). The target product is the joint name; the group predicate wants every member named in the
   bulletin fragment. The article treats the joint name as one product.
-* Story rules `c2-story-derivation/5` (24.12, `v2.5/story-rules.json`): a snapshot with `derivation_policy` freezes its
+* Story rules `c2-story-derivation/6` (24.12, `v2.5/story-rules.json`): a snapshot with `derivation_policy` freezes its
   description and action passages in `article_support`; no phrase list decides. `Contract.use(snapshot)` switches the rules
   per job, so older jobs keep `/1`. CISA KEV may carry the action (`fix`), `attack_details` is a new open question. A source
   with `cna_record` is the vendor's own record of the CVE Program (`identity/cna-owners.json`); any other CNA is refused.
@@ -668,14 +668,15 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
 * The month and year that close the title of another advisory ("... Release: September 2026") are dropped from a
   what_to_do step, because prose may not carry a digit (`release_names`).
 
-### One prompt, one story under `c2-story-derivation/5` (owner task of 25.12)
+### One prompt, one story under `c2-story-derivation/6` (owner task of 25.12)
 
 `story_prompt.txt` (the prompt), `usefulstory.py` (outline, facts, run), `storyrules.py` (sentence checks), `repeats.py` (earlier
 articles). Jobs without `derivation_policy` keep the old pipeline in `story.py`.
 
 * The model writes the whole story in one call: `headline`, `what_it_is`, `what_happened`, `how_attack_works`, `scene`. The prompt
-  is the file; the code only puts in the product, `FACTS`, `MUST_SAY` and the first sentences of the last eight scenes
-  (`ALREADY_USED`). At most 450 words without the data (a test counts them).
+  is the file; the code only puts in the product, `FACTS`, `MUST_SAY` and `ALREADY_USED`: the people and workplaces of the last
+  twenty drafts, accepted or not, without "small" or "regional" (the model copied them), and how the last five explanations began.
+  The parts are written in the order in which the prompt names them. At most 450 words without the data (a test counts them).
 * `FACTS` are sentences of the official texts about this flaw, word for word (`fact_lines`): no sentences about the fix, nothing with
   names of functions, nothing written for the authors of the code. `MUST_SAY` are those with a condition of the attack
   (`must_say`): a setting, a role, a part of the product, a user who takes part, a default protection.
@@ -684,17 +685,21 @@ articles). Jobs without `derivation_policy` keep the old pipeline in `story.py`.
   exploited flaws the model tells the lead flaw, the others stand there in the words of CISA.
 * Calls: `plan` (only the words on the picture and spare headlines), `draft` (the story), `verify` (a verdict for every sentence
   against the numbered facts, `JUDGE`; it writes nothing). When something is wrong, `repair` sends the same prompt again with the
-  last version and the mistakes, and a second `repair` looks at the result: two rounds at most (contract `repairs.calls` 4).
+  last version and the mistakes, and a second `repair` looks at the result: two rounds at most (contract `repairs.calls` 4). A part
+  nobody objected to stays as it was. A sentence the word comparison refuses comes back with the words FACTS do not have
+  (`not_in_facts`), never with the line of the bulletin beside it: that was an invitation to copy it.
 * Then only local steps: the other versions of this run, a paragraph or a scene without its wrong sentences, the beginning of a
   sentence whose end says too much, the words of CISA for `what_happened`. More than 900 words: the story gives way, never a step of
   the vendor. No scene of 80 words that passes: the job fails.
 * Fact checks: `DOUBTED` (the second look), `LEFT_OUT`, `CLAIM_UNSUPPORTED`, `HEDGE_DROPPED`, `CONDITION_DROPPED`, `ACCESS_CONTRADICTED`,
   `EXAGGERATED`, `SCENE_GUESS` ("nobody notices", "you would find a file"), `SCENE_SAFE_CLAIM`, `SCENE_PRECONDITION`, `NUMBER_WORD`, and
-  the contract's own. The contract now also compares every sentence of the explanation about the attacker with the official texts.
-  Not about facts but kept: `SAID_TWICE`, `SENTENCE_REPEATED`, `SOURCE_COPIED`, advice in the wrong place, names from the code.
+  `SCENE_CERTAIN` (a consequence told as if it had happened), `LIMIT_DROPPED` (code that runs only in a sandbox, or that lies on the
+  server already), a foothold, a compromise, more rights or a crash without a source, and the contract's own. The contract also compares every sentence of the explanation about the attacker with the official texts.
+  Its table of everyday words (`same_words`) lets plain words stand for the terms of a bulletin. Not about facts but kept:
+  `BULLETIN_WORDS` (asked for, never a reason to refuse), `SCENE_SAME_PLACE`, `SAID_TWICE`, `SENTENCE_REPEATED`, `SOURCE_COPIED`, advice in the wrong place, names from the code.
 * Fewer than 450 words: `flags: ["SHORT_ON_FACTS"]`, no filling. Below 200 words the job fails.
-* Repeats: `%LOCALAPPDATA%\CyberDat\content-c2\told-sentences.jsonl` holds hashes of the sentences of accepted results, the first
-  sentence of each scene without the product's name, and the CVEs. A sentence of an article about another CVE is an error.
+* Repeats: `%LOCALAPPDATA%\CyberDat\content-c2\told-sentences.jsonl` holds hashes of the sentences of accepted results, the
+  person, the workplace and the first words of the explanation of every draft, and the CVEs. A sentence of an article about another CVE is an error.
 
 ## Input this worker cannot read (2.5: `WORKER_INPUT_UNREADABLE`)
 

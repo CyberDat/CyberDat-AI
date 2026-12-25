@@ -117,7 +117,7 @@ HINTS = {
 META = re.compile(r"\(\s*(?:wait|note to self|actually|hmm)\b|\blet me (?:re|check|write|fix|see)|\b(?:i|we) (?:should|need to|must|will) "
                   r"(?:only |now |also )?(?:return|write|output|include|rewrite|use)\b|\bas an ai\b|\brequested fields?\b|"
                   r"\bsource[_ ]sentences?\b|\bword count\b|\bthe prompt\b|\bas requested\b|\bfull sentences\b|\bplaceholders?\b|\bjson\b", re.I)
-HOLE = re.compile(r"\b(?:could|may|might|would|should|must|the|a|an|and|or)\s*[.!?]$|\w\s+[;,](?=\s|$)|:\s*[;,.](?=\s|$)|\(\s*[;,]?\s*\)|\(\s*[.;,]|"
+HOLE = re.compile(r"(?<!\bas it )(?<!\bas he )(?<!\bas they )(?<!\bas you )(?<!\bthan it )(?<!\bthan they )\b(?:could|may|might|would|should|must|the|a|an|and|or)\s*[.!?]$|\w\s+[;,](?=\s|$)|:\s*[;,.](?=\s|$)|\(\s*[;,]?\s*\)|\(\s*[.;,]|"
                   r",\s*[,;.](?=\s|$)|\b(?:versions?|releases?|builds?)\s+(?:before|prior to|through|up to)\s*(?:[;,.)]|and\b)|"
                   r"\bfrom\s+(?:through|to|before)\b|\b(?:attackers?|users?|persons?|clients?) to\s+(?:with(?:out)?|via|by|through|in)\b", re.I)
 CVE_VERSION = re.compile(r'\b(?:fixed|addressed|patched|resolved|corrected|remediated|available|released?|updated?|upgraded?|install(?:ed)?|'
@@ -143,6 +143,13 @@ NEEDS_TOLD = re.compile(r'\b(?:authenticated|authenticat\w+|authori[sz]ed|admin\
 WHEN = re.compile(r'\bunder (?:certain|specific|some|the right|particular) (?:\w+ )?(?:conditions?|configurations?|circumstances)\b|\bin (?:certain|specific|some) (?:configurations?|setups?|situations|cases)\b', re.I)
 PEOPLE = re.compile(r'\b(?:attackers?|outsiders?|strangers?|hackers?|criminals?|anyone|someone|intruders?|actors?)\b', re.I)
 # links between two facts that only the source may make
+GAINED = re.compile(r'\b(?:gain|get|obtain|elevat|escalat|rais|giv|tak)\w*\b[^.]{0,40}?\b(?:privileges?|rights|access|admin\w*)\b|\b(?:SYSTEM|root|higher|elevated|administrat\w+) (?:privileges?|rights)\b', re.I)      # what he gets is not what he needs
+
+
+def needs_told(text):
+    return bool(NEEDS_TOLD.search(GAINED.sub(' ', text or '')))
+
+
 LINKS = {'condition': (re.compile(r'\b(?:if|when|unless|provided|as long as|only|where|in case)\b', re.I),
                        re.compile(r'\b(?:if|when|unless|provided|as long as|only|where|while|in case|under|with|who|that|by|via|using|upon|during|after|once|successful\w*|certain|'
                                   r'specific|depend\w*|requires?|without|on|holding|knowledge|possession)\b', re.I)),
@@ -159,8 +166,17 @@ EFFECTS = (
                 r'\broot (?:control|takeover)', re.I)),
     (re.compile(r'\b(?:steal\w*|stolen|exfiltrat\w*|theft)\b', re.I),
      re.compile(r'\bsteal|\btheft|\bexfiltrat|\bdisclos|\bleak|\bexpos|\bobtain', re.I)),
-    (re.compile(r'\b(?:crash\w*|outages?|denial of service|shut(?:s|ting)? down)\b', re.I),
-     re.compile(r'\bcrash|\bdenial|\bDoS\b|\bunavailab|\breload|\bmemory|\bout[- ]of[- ]bounds|\bavailability|\boverflow|\brace\b', re.I)),
+    (re.compile(r'\b(?:crash\w*|outages?|denial of service|shut(?:s|ting)? down|freezes?|frozen|goes? offline|knock\w* [^.]{0,20}offline)\b', re.I),
+     # the row above and the two below: errors the blind readers of 25.12 found although every word of the sentence but one was known
+     re.compile(r'\bcrash|\bdenial|\bDoS\b|\bunavailab|\breload|\breboot|\brestart|\bavailability|\bstops? (?:working|responding)|\bunresponsive|\b(?:kernel|system) panic', re.I)),
+    (re.compile(r'\bfoothold\b|\bcompromis(?:e|es|ed|ing)\b[^.]{0,30}\b(?:systems?|servers?|devices?|networks?|machines?|computers?|appliances?)\b|\b(?:systems?|servers?|devices?|networks?|machines?|computers?|appliances?)\b[^.]{0,20}\bcompromised\b', re.I),
+     re.compile(r'\bcompromis|\btake\s?-?over|\bfoothold|\bfull control', re.I)),
+    (re.compile(r'\b(?:more|higher|extra|greater) (?:power|rights|privileges|permissions)\b|\badministrator.?s? (?:rights|permissions?|privileges)\b', re.I),
+     re.compile(r'\bprivileg|\bescalat|\belevat|\broot\b|\bSYSTEM\b|\badministrat(?:or|ive).{0,3} (?:rights|privileg|permission|access)|\bextended rights', re.I)),
+    (re.compile(r'\b(?:system|core|password|configuration|critical) files?\b', re.I),
+     re.compile(r'\b(?:system|core|password|configuration|critical|arbitrary|any|sensitive) files?\b|\bfiles? on the (?:\w+ )?(?:system|file ?system|server|device|appliance)\b', re.I)),
+    (re.compile(r'\b(?:bypass(?:es|ing)?|get(?:s|ting)? (?:around|past)|escape[sd]?|escaping)\b[^.]{0,60}\b(?:restrictions?|limits?|permissions?|controls?|sandbox|accounts?)\b', re.I),
+     re.compile(r'\bbypass|\brestrict|\bescalat|\belevat|\bunauthori[sz]ed|\btraversal|\bescape|\bprivileg', re.I)),
 )
 
 
@@ -219,7 +235,7 @@ def sense(plan, field, kind, text):
             found.setdefault('ACCESS_CONTRADICTED', []).append(s)
         elif not background and (kind != 'scenario' or ACTS.search(s)) and any(x.search(re.sub(r'\byou (?:take|took|have taken) over\b', '', s)) and not ok for (x, _y), ok in zip(EFFECTS, sources['effects'])):
             found.setdefault('EFFECT_NOT_IN_SOURCE', []).append(s)
-        elif plan.ruled and kind == 'scenario' and ACTS.search(s) and re.search(r'\b(?:could|can|may|might|steals?|reads?|gets?|takes?|copies|sells?)\b', s) and any(m[0].lower() not in body.lower() and not any(re.match(a, m[0], re.I) and re.search(b, body, re.I) for a, b in (('crash', r'denial[- ]of[- ]service'), ('leak', r'disclos'))) for m in DAMAGE.finditer(s)):
+        elif plan.ruled and kind == 'scenario' and ACTS.search(s) and re.search(r'\b(?:could|can|may|might|steals?|reads?|gets?|takes?|copies|sells?)\b', s) and any(m[0].lower() not in body.lower() and not any(re.match(a, m[0], re.I) and re.search(b, body, re.I) for a, b in (('crash', r'denial[- ]of[- ]service'), ('leak', r'disclos'))) for m in DAMAGE.finditer(re.sub(r'\b(?:without|no|with|needs?|needing|have|has|having|basic|ordinary|standard|low-level|an?) (?:\w+ ){0,3}user accounts?\b', ' ', s, flags=re.I))):      # the account an attacker needs or does not need is no loss
             found.setdefault('SCENARIO_DAMAGE', []).append(s)
         elif OLDER.search(s) and not sources['range'] and kind != 'scenario':
             found.setdefault('SCOPE_NOT_IN_SOURCE', []).append(s)
@@ -230,7 +246,7 @@ def sense(plan, field, kind, text):
     if unit and unit['claim'] in ('vulnerability_description', 'attack_mechanism') and not found:
         source = plan.hook_sentence if field in ('/hook', '/cover_line') else ' '.join(unit['focus'] or [unit['text']])
         open_too = NO_LOGIN_SOURCE.search(source or '')
-        if NEEDS.search(source or '') and not open_too and PEOPLE.search(text) and not NEEDS_TOLD.search(MARKER.sub('', text)):
+        if NEEDS.search(source or '') and not open_too and PEOPLE.search(text) and not needs_told(MARKER.sub('', text)):
             found['CONDITION_DROPPED'] = [s for s in sents if PEOPLE.search(s)]
         elif WHEN.search(source or '') and field not in ('/hook', '/cover_line') and PEOPLE.search(text) and not WHEN.search(text):
             found['CONDITION_DROPPED'] = [s for s in sents if PEOPLE.search(s)]

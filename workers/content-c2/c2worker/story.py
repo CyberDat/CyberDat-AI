@@ -225,7 +225,7 @@ class StoryPlan:
         self.types_known = bool(scope) and all(x in self.cve_cwe for x in scope)
         self.group_cwes = set().union(*(self.cve_cwe[x] for x in scope)) if self.types_known else set()
         self.sensible = True
-        self.ruled = contract.rules is not None        # c2-story-derivation/5 (usefulstory.Plan)
+        self.ruled = contract.rules is not None        # c2-story-derivation/6 (usefulstory.Plan)
         self.ss = self.snap['story_support']
         self.art = self.snap['article_support']
         self.by_id = {s['id']: s for s in self.snap['sources']}
@@ -690,7 +690,7 @@ def build_document(plan, texts, scenario, cover):
     cover_text = None
     for field, kind, key in plan.slots():
         if kind == 'scenario':
-            if scenario is None:                       # c2-story-derivation/5: the scene opens what_this_means
+            if scenario is None:                       # c2-story-derivation/6: the scene opens what_this_means
                 sections['what_this_means'].append({'kind': 'scene', 'text': (texts.get(field) or '').strip()})
             continue
         text = (texts.get(field) or '').strip()
@@ -1129,7 +1129,7 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
 
 
 def scene_code(plan, doc, field, text, warnings=(), rule='scene'):
-    """c2-story-derivation/5: the contract's checks of the scene that opens what_this_means and (rule 'explained') of the
+    """c2-story-derivation/6: the contract's checks of the scene that opens what_this_means and (rule 'explained') of the
     explanation of the attack, in its order."""
     c = plan.c
     plain = mask_directives(plan, doc, field, text)
@@ -4744,6 +4744,8 @@ class StoryPipeline:
         p = state['plan'].get('cover') or {}
         ok = lambda s: bool(s) and explainer_ok(plan, s)   # noqa: E731
         # a name with a dot or a digit ("Next.js") keeps them: it is the contract's product name, not markup
+        short = plan.c.rules['cover_name'](plan.product) if plan.ruled else plan.product      # rules /6: a name longer than the line stands there with its first words
+        there = lambda x: hook_names_product(plan, x) or short != plan.product and re.search(r'(?<!\w)' + re.escape(short) + r'(?!\w)', x, re.I) is not None      # noqa: E731
         named = lambda x: plan.product.join(cover_line(y) if len(y.split()) > 1 else y.strip() for y in x.split(plan.product))  # noqa: E731
         hook = cover_line(p.get('hook'))
         if plan.ruled:                                  # "Argo CD servers can be taken over": no source says so
@@ -4751,10 +4753,10 @@ class StoryPipeline:
             true = lambda x: not storyrules.stems(x) - storyrules.stems(' '.join(told)) and not storyrules.sense(plan, '/cover_line', 'fact', x + '.')    # noqa: E731
             p = dict(p, scene_lines=[x for x in p.get('scene_lines') or [] if isinstance(x, str) and true(x)])
             hook = hook if hook and true(hook) else ''
-        if not (ok(hook) and hook_names_product(plan, hook)):
+        if not (ok(hook) and there(hook)):
             options = [f('%s %s' % (plan.product, w)) for t in plan.attack_types for w in [ATTACK_LABELS.get(t, '')] if w for f in (cover_line, named)]
-            options += [cover_line(plan.product + ' flaw'), plan.product + ' flaw', cover_line(plan.product), plan.product]
-            hook = next((re.sub(r'\s+', ' ', x) for x in options if len(x) <= COVER_MAX and ok(x) and hook_names_product(plan, x)), None) or \
+            options += [cover_line(plan.product + ' flaw'), plan.product + ' flaw', cover_line(plan.product), plan.product, short + ' flaw', short]
+            hook = next((re.sub(r'\s+', ' ', x) for x in options if len(x) <= COVER_MAX and ok(x) and there(x)), None) or \
                 'a security update'
         lines = [x for x in (cover_line(y) for y in (p.get('scene_lines') or [])) if ok(x)][:3] or [hook]
         hint = 'exploited' if any(u['claim'] == 'exploitation' for u in plan.units.values()) else (

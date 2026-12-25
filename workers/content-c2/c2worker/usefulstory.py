@@ -1,4 +1,4 @@
-"""The story of c2-story-derivation/5 (owner 25.12: one prompt, one story).
+"""The story of c2-story-derivation/6 (owner 25.12: one prompt, one story).
 
 Who writes what:
   * the model: the whole story in one call with one prompt (story_prompt.txt) - the headline, the news, what the product is,
@@ -23,6 +23,7 @@ MAX_REPAIRS = 4                                          # twice at most: the st
 STAGES = ('plan', 'draft', 'verify')
 PROMPT = (Path(__file__).parent / 'story_prompt.txt').read_text(encoding='utf-8').replace('\r\n', '\n').strip()
 PARTS = ('headline', 'what_it_is', 'what_happened', 'how_attack_works', 'scene')
+ORDER = tuple(sorted(PARTS, key=lambda p: PROMPT.find('- %s:' % p)))      # the model writes the parts in the order in which the prompt names them
 ROOM = {'headline': 130, 'what_happened': 900, 'what_it_is': 700, 'how_attack_works': 1300, 'scene': 1200}      # characters; a model that loses itself is stopped there
 SKIP = re.compile(r'^\W*(?:note\b|users? (?:are|is|should|who)\b|customers? (?:are|should|who)\b|if (?:exploitation|you)\b|yes\b|no\b|reported by\b|discovered by\b|'
                   r'this (?:issue|vulnerability|flaw)s? (?:only )?affects\b|(?:for|see) (?:more|additional|further)\b)|'
@@ -32,23 +33,8 @@ SKIP = re.compile(r'^\W*(?:note\b|users? (?:are|is|should|who)\b|customers? (?:a
 EFFECT = re.compile(r'\bsuccessful(?:ly)?\b[^.]{0,20}\bexploit|\b(?:could|can|may|might) (?:allow|enable|let|lead|result|cause|gain|view|read|access|expose|obtain|execute|run)\b|'
                     r'\ballow(?:s|ing)\b|\b(?:leads?|leading) to\b|\bresult(?:s|ing) in\b|\bimpact:', re.I)
 LOOSE = re.compile(r'\b(?:cloud|worldwide|global(?:ly)?|millions?|thousands?|countless|catastroph\w*|devastat\w*|disaster\w*|critical infrastructure|entire|completely|total(?:ly)?|'
-                   r'everything|any(?:thing| data)|all (?:data|systems|users|files)|full control|complete control|massive|huge|major|severe(?:ly)?|dangerous|serious(?:ly)?)\b', re.I)
+                   r'everything|anywhere|any(?:thing| data)|all (?:data|systems|users|files)|full control|complete control|massive|huge|major|severe(?:ly)?|dangerous|serious(?:ly)?)\b', re.I)
 ACRONYMS = {'VPN', 'SSL', 'HTTP', 'HTTPS', 'URL', 'DNS', 'XML', 'XML-RPC', 'API', 'SAML', 'LDAP', 'SQL', 'SOAP', 'SSH', 'TLS', 'LTSC', 'OWA', 'REST', 'CGI', 'CLI', 'WAF', 'GPO', 'GUI', 'XSS', 'SSRF', 'JNDI'}
-
-
-def variants(plan):
-    """Longer or partial names of the same product in the vendor's record ("SAP NetWeaver Enterprise Portal", "Liferay DXP"): a scene says the name of the article instead."""
-    vendor, out = plan.snap['scope']['target']['vendor'], set()
-    for s in plan.snap['sources']:
-        for f in s['fragments']:
-            if '#template=cna-affected/1' in f['locator']:
-                out |= {m[1].split(' (')[0].strip() for m in re.finditer(r'^([^:\n]{3,90}): affected', f['text'], re.M)}
-    out |= {x if x.lower().startswith(vendor.lower()) else '%s %s' % (vendor, x) for x in out} | {'%s %s' % (vendor, x.strip()) for x in re.split(r'\s+and\s+|/', plan.product) if x.strip()}
-    out |= set(re.findall(r'\(([A-Z]{2,8})\)', plan.product))
-    lead = re.match(r'[A-Z][a-z]{3,}', plan.product)          # "Puppet Server" beside "Puppet Enterprise"
-    if lead:
-        out |= {m[0] for s in plan.snap['sources'] for f in s['fragments'] for m in re.finditer(r'\b%s(?: [A-Z][a-z]+){1,2}\b' % lead[0], f['text'])}
-    return sorted((x for x in out if x not in (plan.product, plan.display, plan.name) and (len(x.split()) > 1 or x.isupper())), key=len, reverse=True)
 
 
 # a sentence of an advisory that is about the attack or the flaw, not about the update, the form or the company
@@ -56,12 +42,12 @@ ABOUT = re.compile(r'\b(?:attackers?|exploit(?:s|ed|ing|ation)?|vulnerab\w*|mali
 NOISE = re.compile(r'\bCVSS\b|\bmetrics\b|\bcustomer action\b|\bonly products\b|\bknown to be affected\b|\bthis tool\b|\bform to\b|\bseverity\b|\bfollowing products\b|\bproducts are affected\b|\bbecame aware\b|\bis aware\b|\bknown exploited\b|\badvisor(?:y|ies)\b|\bexploited in the wild\b|\breported by\b|\bcredit|\bwas (?:found|discovered)\b|\bproof[- ]of[- ]concept\b|\bpublicly (?:disclosed|available)\b|\bat the time\b|\brelease notes\b|\bwe recommend\b|\bhas been identified\b.*\bCVE-|\bupdates? (?:is|are|has|have)\b|\bindicators? of compromise\b|\bfollowing example\b|\bworkarounds?\b|\bindividually evaluated\b|'
                    r'^(?:protect|restrict|disable|use|apply|install|upgrade|update|monitor|prevent|ensure|review|change|limit|block|do not|enable|contact)\b', re.I)
 PATCH = re.compile(r"\b(?:we|let's|let us|this commit|this patch|before commit|with a repro|the splat|propagate|bring the|introduced by|was missed|this adjustment)\b", re.I)
-TOTAL = re.compile(r'\b(?:(?:full|complete|total) control|completely|totally|entire|everything)\b', re.I)
+TOTAL = re.compile(r'\b(?:(?:full|complete|total) control|completely|totally|entire|entirely|altogether|everything|anywhere)\b', re.I)
 # what has to be set up, or whom the attacker needs: such a sentence of the sources may not get lost
-LIMIT = re.compile(r'\bonly (?:present|exploitable|possible|vulnerable|affected|when|if|in|on)\b|\b(?:if|when|where|unless|provided that)\b[^.]{0,160}\b(?:configured|provisioned|enabled|disabled|deployed|installed|running|relies|behind|exposed|in use|available|occurs|assigned|automatically|incomplete)\b|'
+LIMIT = re.compile(r'\b(?:residing|already present|already installed) (?:on|in)\b|\bonly (?:present|exploitable|possible|vulnerable|affected|when|if|in|on)\b|\b(?:if|when|where|unless|provided that)\b[^.]{0,160}\b(?:configured|provisioned|enabled|disabled|deployed|installed|running|relies|behind|exposed|in use|available|occurs|assigned|automatically|incomplete)\b|'
                    r'\bbehind an?\b|\bunder (?:the )?(?:default|certain|specific|some) (?:configurations?|conditions?|circumstances)\b|\bdepends on\b|\b(?:exploitation|attack) (?:requires|needs)\b|\b(?:with|has|have) (?:at least )?the \w+ role\b|'
-                   r'\bdefault\b[^.]{0,60}\b(?:blocks?|prevents?|protects?|stops?)\b|\bknowledge of a\b|\bwith administrative privileges\b|\bmust (?:send|open|visit|click|convince)\b|\bwhen (?:viewed|opened|visited)\b', re.I)
-WHERE = re.compile(r'\b(?:only|if|when|where|unless|behind|under|with|depends on|requires|must|knowledge of)\b', re.I)
+                   r'\bdefault\b[^.]{0,60}\b(?:blocks?|prevents?|protects?|stops?)\b|\bknowledge of a\b|\bwith administrative privileges\b|\bmust (?:send|open|visit|click|convince)\b|\b(?:applications?|servers?|systems?|sites?|devices?|installations?|deployments?|instances?)\b.{0,60}?\bthat (?:allows?|permits?|uses?|enables?|has|have)\b|\bwith (?:network|local|physical|administrative) access to\b|\bwhen (?:viewed|opened|visited)\b', re.I)
+WHERE = re.compile(r'\b(?:residing|only|if|when|where|unless|behind|under|with|depends on|requires|must|knowledge of|that (?:allows?|permits?|uses?|enables?))\b', re.I)
 
 
 def protocols(plan):
@@ -100,7 +86,6 @@ class Plan(S.StoryPlan):
         self.many = [c for c, _s, _d, _i in g.flaws(self.snap)]      # several exploited flaws in one advisory, the one to begin with first
         self.lead = self.many[0] if self.many else self.primary
         self.setup = any(l['key'].startswith('ST') and u['kind'] in ('condition', 'settings', 'workaround', 'mitigation') for l in self.lines for u in self.art.get('step_support') or [] if u['id'] == l['key'])
-        self.variants = variants(self)
         rows = self.art.get('affected_rows') or []
         self.other = g.other_product(self.snap, list(dict.fromkeys(r['component'] for r in rows))) if rows else None      # the table is about Chrome, the KEV entry about V8
         self.layout.append(('what_it_is', 'explainer', None))
@@ -358,7 +343,7 @@ def fact_lines(plan):
     macro = lambda x: re.sub(r'(?:,? (?:using|with|via|and|together with|or|the|flags?))* \b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b', '', x)      # noqa: E731
     out = []
     for x in pool:
-        x = macro(' '.join(x.split()))
+        x = re.sub(r'\bwith the non-default setting\b', 'with a certain non-default setting', macro(' '.join(x.split())))      # its name stands in the quotation of CISA
         mine = storyrules.stems(x)
         same = [y for y in out if x in y or (mine and len(mine & storyrules.stems(y)) >= 0.8 * len(mine))]
         if plan.c.gref.fix_statement(x) is not None or re.search(r'\bfixed in\b|\b(?:recommended|cannot|unable) (?:to )?upgrade\b|\bactively exploited\b|^(?:to (?:determine|check|see|verify)|note)\b', x, re.I):
@@ -400,15 +385,16 @@ def story_messages(plan, last=None, mistakes=()):
     lines = lambda xs: ''.join('\n- %s' % x.replace('{{', '').replace('}}', '') for x in xs)      # noqa: E731
     product = plan.name + (' (people run it as a part of %s: name that in the scene)' % plan.other if plan.other else '')
     text = PROMPT.replace('{product}', product).replace('{facts}', lines(plan.told_facts)).replace('{conditions}', lines(plan.must) or ' (nothing)')
-    used = plan.repeats.openings(plan.covered or [plan.primary]) if plan.repeats is not None else []
-    text = text.replace('{used}', lines(used) or ' (none yet)')
+    used = plan.repeats.places(plan.covered or [plan.primary]) if plan.repeats is not None else []
+    first = plan.repeats.firsts(plan.covered or [plan.primary]) if plan.repeats is not None else []
+    text = text.replace('{used}', ('; '.join(dict.fromkeys(' '.join(w for w in x.split() if w.lower() not in SIZES | {'a', 'an', 'the', 'your'}) for x in used)) or '(none yet)') + ('. how_attack_works began with %s: begin it in another way' % ', '.join('"%s ..."' % x for x in first) if first else ''))      # without "small", "regional": the model took them over from here
     if last:
         text += '\n\nYOUR LAST VERSION: %s\n\nMISTAKES IN IT:%s\n\nWrite every sentence named here anew, so that the mistake is gone; leave it out only when FACTS have nothing for it. Leave the other sentences word for word as they are. Return all five parts.' % (S._escape(last), ''.join('\n- ' + x for x in mistakes))
     return [{'role': 'system', 'content': GUARD}, {'role': 'user', 'content': text}]
 
 
 def story_schema():
-    return {'type': 'object', 'additionalProperties': False, 'required': list(PARTS), 'properties': {k: {'type': 'string', 'minLength': 1, 'maxLength': ROOM[k]} for k in PARTS}}
+    return {'type': 'object', 'additionalProperties': False, 'required': list(ORDER), 'properties': {k: {'type': 'string', 'minLength': 1, 'maxLength': ROOM[k]} for k in ORDER}}
 
 
 def picture_messages(plan):
@@ -461,6 +447,32 @@ def anonymous(plan, sentence):
     return re.sub(r'(?<!\w)(?:%s)(?!\w)' % '|'.join(re.escape(n) for n in names), 'X', sentence)
 
 
+PLACE = re.compile(r'\b(?:run|own|manage|work (?:at|in|for)|(?:at|for|in|of))\s+((?:an?|the|your) [\w\u2019\' -]{3,60}?)(?=,|[.]| (?:using|with|where|that|and|to|from|who|which|on|in|whose|when|running)\b)')
+PLACE_WORDS = {'for', 'and', 'its', 'operations', 'small', 'medium', 'sized', 'mid', 'midsized', 'large', 'local', 'regional', 'independent', 'private', 'public', 'family', 'owned', 'boutique', 'neighborhood', 'community', 'busy', 'global', 'national', 'online', 'digital',
+               'firm', 'business', 'shop', 'store', 'company', 'office', 'studio', 'team', 'agency', 'group', 'center', 'centre', 'service', 'services', 'organization', 'department', 'network', 'system', 'provider', 'the', 'an', 'your', 'one', 'with', 'practice',
+               'corporate', 'internal', 'manager', 'administrator', 'admin', 'head', 'lead', 'junior', 'senior', 'employee', 'worker', 'person', 'member', 'staff', 'server', 'servers', 'house', 'market', 'mid-sized', 'medium-sized', 'family-owned', 'branch', 'chain'}
+SAME_PLACE = {'bookstore': 'book', 'bookshop': 'book', 'books': 'book', 'architectural': 'architect', 'architecture': 'architect', 'architects': 'architect', 'clinic': 'medicine', 'medical': 'medicine', 'dental': 'medicine', 'veterinary': 'medicine',
+              'doctor': 'medicine', 'doctors': 'medicine', 'hospital': 'medicine', 'health': 'medicine', 'healthcare': 'medicine', 'legal': 'law', 'accounting': 'account', 'accountants': 'account', 'florist': 'flower', 'shipping': 'logistics', 'freight': 'logistics'}
+
+
+SIZES = {'small', 'medium', 'sized', 'mid', 'midsized', 'mid-sized', 'medium-sized', 'large', 'big', 'tiny', 'local', 'regional', 'independent', 'private', 'public', 'family-owned', 'boutique', 'neighborhood', 'community', 'busy', 'global', 'national', 'rural', 'high-end', 'fast-growing'}
+
+
+ROLE = re.compile(r"Imagine you(?: are|['\u2019]re| work as| have a job as) (?:the |an? |one of the )?([a-z][\w -]{2,40}?)(?=,|[.]| (?:at|in|for|of|on|who|with|whose|using|and|that|from|running|managing|responsible)\b)")
+
+
+def place_of(sentence):
+    """"receptionist, a small dental clinic": whom a scene is about and where it plays, in the words of its first sentence."""
+    m, who = PLACE.search(sentence or ''), ROLE.match(sentence or '')
+    place = re.split(r' for (?=(?:an?|the|your|one)\b)', m[1].strip())[-1] if m else '' if who else ' '.join((sentence or '').split()[:9])
+    return ', '.join(x for x in (who[1].strip() if who else '', place) if x)
+
+
+def place_kind(place):
+    """What sort of place it is, without its size and its owner: a medical, a dental and a veterinary clinic are one."""
+    return {SAME_PLACE.get(w, w) for w in re.findall(r'[a-z]+(?:-[a-z]+)*', place.lower()) if len(w) > 2 and w not in PLACE_WORDS}
+
+
 def story_sentences(plan, doc):
     """The sentences this article adds to the memory of repeats: as written, those of the scene also without names."""
     out = []
@@ -469,7 +481,7 @@ def story_sentences(plan, doc):
             out += [S.MARKER.sub('', text).strip()] if field == '/hook' else []
             continue
         sents = [x for line in S.MARKER.sub('', text).split('\n') for x in S.split_sentences(line)]
-        out += sents + ([anonymous(plan, x) for x in sents] + ['open:' + anonymous(plan, sents[0])] if kind == 'scenario' and sents else [])
+        out += (['first:' + ' '.join(anonymous(plan, sents[0]).split()[:4])] if sents and field.startswith('/how_attack_works/') and kind == 'explainer' else []) + sents + ([anonymous(plan, x) for x in sents] + ['place:' + place_of(anonymous(plan, sents[0]))] if kind == 'scenario' and sents else [])
     return out
 
 
@@ -479,7 +491,7 @@ JUDGE = ('Read every numbered sentence as a strict reader who does not program a
          '- ok: THE FACTS say it. Other, simpler words are wanted and are no fault. In the scene (the sentences after "Imagine") the person, the workplace and their everyday work are made up on purpose: ok. What the attacker does there and what he gets is not made up: it has to stand in THE FACTS.\n'
          '- general: true for software of this kind in general (what the product is for, what a technical word means) and nothing in THE FACTS speaks against it.\n'
          '- wrong: THE FACTS say something else: another kind of mistake, another way in, another part of the product, a result told as a condition or the other way round, a missing check of who somebody is (login) for a missing check of what he may do (rights), "is" or "lets" where THE FACTS only say "could".\n'
-         '- invented: it says about this flaw, the attack, its effect or its limits something THE FACTS do not say: stolen customer data, a backdoor, a disrupted business, control over more than the facts name.\n'
+         '- invented: it says about this flaw, the attack, its effect or its limits something THE FACTS do not say: stolen customer data, a backdoor, control over more than the facts name, a consequence for the workplace that goes further than the effect in THE FACTS (all phones are dead, when one part of the product is affected).\n'
          '- condition: a headline or a sentence about what the attacker can do leaves out something THE FACTS demand for it (an account, admin rights, local access, a user who takes part). When the sentence names it, or when THE FACTS ask for nothing, it is ok.\n'
          '- unclear: broken, or a reader who does not program cannot follow it (a word of the trade nobody explains), or it is not clear who or what is meant.\n'
          '- empty: says nothing a reader can use.')
@@ -522,13 +534,18 @@ HINTS = {
     'SCENARIO_TEXT_UNSUPPORTED': 'FACTS do not say this about the attacker or the flaw. Tell only what a line of FACTS says he does or gets, with "could".',
     'CLAIM_UNSUPPORTED': 'FACTS do not say this about the attacker or the flaw. Say it in the words of FACTS, or leave it out.',
     'EXPLAINER_FACT': 'FACTS do not say this, or it names a product or a company FACTS do not name.',
+    'EFFECT_NOT_IN_SOURCE': 'FACTS name a smaller effect than this: say that one, in everyday words.',
+    'SCENE_CERTAIN': 'tells a consequence as if it had happened: say what could or would happen.',
+    'SCENE_SAME_PLACE': 'an earlier article had this person or this kind of place (ALREADY_USED): choose another one and write the whole scene anew for it, every sentence.',
+    'BULLETIN_WORDS': 'words of a bulletin: say the same thing as you would aloud ("run code of his own" for "execute arbitrary code").',
+    'LIMIT_DROPPED': 'FACTS limit this: the code runs only inside the browser or its sandbox (never "on your computer"), or it is only code that already lies on the server (never the attacker\'s own). Say it with that limit.',
     'SCENE_GENERIC': 'the scene has to name the product.',
     'STYLE_HEADLINE': 'the headline names the product and says what an attacker could do, in everyday words, without the name of the weakness.',
     'SCENE_SAFE_CLAIM': 'says that somebody is safe: FACTS do not say so.',
     'SCENE_GUESS': 'claims that nobody notices anything or that all looks normal: FACTS do not say so. Tell what the effect in FACTS would look like, or end the scene before.',
     'SCENE_PRECONDITION': 'says that somebody switched something on or set it up: FACTS name no such setting.',
     'DOUBTED': 'does not agree with FACTS, or a reader who does not program cannot follow it.',
-    'LEFT_OUT': 'this line of MUST_SAY is missing in the story.',
+    'LEFT_OUT': 'this line of MUST_SAY is missing in the story: tell its condition in a correct sentence of your own.',
     'HEDGE_DROPPED': 'FACTS only say that this is possible: say "could".',
     'CODE_NAME_IN_PROSE': 'has a name only programmers know (a variable, a function, a flag): say in everyday words what happens, or leave it out.',
     'ADVICE_MISPLACED': 'tells the reader to update or install something: leave it out.',
@@ -541,7 +558,7 @@ HINTS = {
     'CITATION_UNSUPPORTED': 'too far from the words of FACTS: keep to what they say.',
     'NUMERIC_IN_PROSE': 'has a digit: say it without.',
     'VERSION_IN_PROSE': 'names a version: leave it out.',
-    'UNSUPPORTED_FACT_FORMAT': 'has a number: say it without a number.',
+    'UNSUPPORTED_FACT_FORMAT': 'has a number, a date or a word such as "today": say it without.',
     'HALF_SAID': 'says what the software should do and stops there: say what it does instead.',
     'NUMBER_WORD': 'has a number in words: say it without a number.',
     'FACT_NOT_IN_EVIDENCE': 'has a number: say it without a number.',
@@ -554,15 +571,33 @@ def hint(code):
     return HINTS.get(code) or S._hint(code)
 
 
+def not_in_facts(plan, sentence):
+    """The words of a sentence no official text has, neither as written nor as an everyday word for the same thing (rules same_words)."""
+    g = plan.c.gref
+    if getattr(plan, '_known', None) is None:
+        same, plan._known = g.R['same_words']['map'], set()
+        for src in plan.snap['sources']:
+            if src['role'] != 'cyberdat_context':
+                for f in src['fragments']:
+                    if f['kind'] != 'cve_metadata':
+                        plan._known |= {same.get(w, w) for w in map(plan.c.ref.norm, plan.c.words(f['text']))}
+    same, own = g.R['same_words']['map'], storyrules.stems(' '.join((plan.name, plan.product, plan.vendor_name.vendor)))
+    skip = set(g.R['same_words']['grammar']) | set(g.R['scene']['everyday']) | set(plan.c.policy['stop_words'])
+    words = [re.sub("['\u2019]s$", '', w) for w in plan.c.words(g.without_access(sentence, plan.joined))]
+    return list(dict.fromkeys(w for w in words if len(w) > 2 and w.lower() not in skip and same.get(w.lower(), w.lower()) not in plan._known and w.lower()[:5] not in own and not re.search("n['\u2019]t$", w)))[:6]
+
+
 def mistakes(plan, doc, findings):
     """One line for each mistake: where, the sentence, what is wrong with it."""
-    part = {plan.field_of(p): p for p in PARTS}
+    part, scene = {plan.field_of(p): p for p in PARTS}, plan.field_of('scene')
     out = []
     for f, c in findings:
         if f in part:
             for x in detail(plan, doc, f, c).split(' | ')[:4]:
-                out.append('%s: %s%s' % (part[f], '"%s" - ' % x.strip()[:300] if x.strip() else '', hint(c)))
-    scene = plan.field_of('scene')
+                x = (re.match(r'"(.+?)" (?:is too far from|retells) "', x) or [None, x])[1]      # the line of the bulletin beside it was an invitation to copy it
+                told = {'HEDGE_DROPPED': 'HEDGE_DROPPED', 'CODE_NAME_IN_PROSE': 'CODE_NAME_IN_PROSE', 'PASS': c}.get(scene_code(plan, x), 'SCENARIO_TEXT_UNSUPPORTED') if f == scene and c in ('HEDGE_DROPPED', 'SCENARIO_TEXT_UNSUPPORTED') and x.strip() else c
+                new = not_in_facts(plan, x) if told in ('CLAIM_UNSUPPORTED', 'SCENARIO_TEXT_UNSUPPORTED', 'EXPLAINER_FACT', 'CITATION_UNSUPPORTED') else []
+                out.append('%s: %s%s' % (part[f], '"%s" - ' % x.strip()[:300] if x.strip() else '', 'FACTS say nothing of %s. Tell what FACTS say at this point, still in everyday words.' % ', '.join('"%s"' % w for w in new) if new else hint(told)))
     named = ' '.join(x for f, c in findings if f == scene for x in detail(plan, doc, f, c).split(' | '))
     text = next((S.MARKER.sub('', x) for f, _k, x in S.prose_fields(doc, plan.c.sections) if f == scene), '')
     left = len(plan.c.words(' '.join(s for s in S.split_sentences(text) if s not in named)))
@@ -572,6 +607,11 @@ def mistakes(plan, doc, findings):
 
 
 # ---------------------------------------------------------------------------------------------- checks of this profile
+# what stands in every bulletin and nobody says aloud (the blind readers of 25.12 named these in every set of texts)
+BULLETIN = re.compile(r'\barbitrary (?:\w+ )?(?:code|commands?|files?|scripts?|JavaScript|bytecode)\b|\b(?:integrity|availability) (?:and|or|and/or) (?:the )?(?:integrity|availability)\b|\b(?:threat|malicious) actors?\b|\bsecurity context\b|\berroneous behaviou?r\b|\bspecially crafted\b|'
+                      r'\bnonlinear\b|\bsocket-buffer\b|\bsplice(?:d|-imported)?\b|\bconnect-src\b|\bclasspath\b', re.I)
+
+
 def self_strict(plan):
     """Style of the scene is asked for while the model can still answer; it never refuses a story."""
     return getattr(plan, 'strict', True)
@@ -605,6 +645,20 @@ def doubted(plan, field, kind, sents):
     return out
 
 
+# what happens at the workplace once the attacker has acted: possible, never certain
+HAPPENS = re.compile(r"\b(?:cannot|can['\u2019]t|unable|locked out|drops?|stops?|stopped|goes (?:dark|down|offline)|go (?:dark|down|offline)|unresponsive|(?:is|are) (?:down|offline|gone)|crash(?:es|ed)?|vanish\w*|disappears?|freezes?|frozen|dead|loses?|lost)\b", re.I)
+BOUND = re.compile(r'\b(?:inside|within|in) (?:the|a|an|its) (?:\w+[\u2019\']?s? )?(sandbox|container|browser|virtual machine)\b', re.I)
+
+
+def wider(plan, sentence):
+    """The sentence says that code runs, and leaves out that an official text keeps it inside a sandbox, a container or a browser."""
+    if any(re.search(r'\b(?:residing|already (?:present|installed)|available) on the (?:application )?classpath\b', x, re.I) for x in plan.told_facts) and \
+            re.search(r'\b(?:own|malicious|fake|custom|hidden|harmful)\b[^.]{0,30}\b(?:code|commands?|class(?:es)?|drivers?|bytecode|programs?|instructions)\b', sentence, re.I):
+        return True
+    bound = {m[1].lower() for x in plan.told_facts if re.search(r'\bexecut\w+|\brun', x, re.I) for m in BOUND.finditer(x)}
+    return bool(bound) and re.search(r'\b(?:run|runs|running|execute|executes|executing)\b[^.]*\b(?:code|commands?|programs?|scripts?|JavaScript)\b', sentence, re.I) is not None and not re.search('|'.join(sorted(bound)) + r'|\brestricted (?:area|space|part)\b', sentence, re.I)
+
+
 def own_findings(plan, doc, repeats):
     """[(field, code, [sentences])] beside story.check: facts, conditions and repetitions. No recipe for sentences."""
     out, fixed = [], plan.fixed_texts()
@@ -618,23 +672,36 @@ def own_findings(plan, doc, repeats):
         if field in fixed:
             continue
         kind, sents, sec = kinds.get(field), S.split_sentences(text), field.split('/')[1]
+        stiff = [s for s in sents if BULLETIN.search(s)] if self_strict(plan) and field != '/cover_line' else []      # asked for while the model can still answer, never a reason to refuse
+        if stiff:
+            out.append((field, 'BULLETIN_WORDS', stiff))
         doubt = doubted(plan, field, kind, sents)
         if doubt:
             out.append((field, 'DOUBTED', doubt))
-        loud = [s for s in sents if any(not re.search(r'(?<!\w)%s(?!\w)' % re.escape(m[0]), plan.joined, re.I) for m in LOOSE.finditer(s))]
+        loud = [s for s in sents if any(not re.search(r'(?<!\w)%ss?(?!\w)' % re.escape(m[0].rstrip('s')), plan.joined, re.I) for m in LOOSE.finditer(s))]
         if loud and sec != 'what_it_is' and kind != 'scenario':
             out.append((field, 'EXAGGERATED', loud))
         if field in S.HEADLINE_FIELDS:
             said = plan.hook_sentence + ' ' + plan.units[plan.hook_unit]['text']
             need = access(plan)
-            if field == '/hook' and need and not storyrules.NEEDS_TOLD.search(text) or need == 'administrator rights' and field == '/hook' and not storyrules.NEEDS_TOLD.search(plan.hook_sentence) and not re.search(r'\badmin|\bprivileged?s?\b|\bmanagers?\b|\brights\b|\broles?\b', text, re.I):
+            if wider(plan, text):
+                out.append((field, 'LIMIT_DROPPED', sents))
+            if field == '/hook' and need and not storyrules.needs_told(text) or need == 'administrator rights' and field == '/hook' and not storyrules.NEEDS_TOLD.search(plan.hook_sentence) and not re.search(r'\badmin|\bprivileged?s?\b|\bmanagers?\b|\brights\b|\broles?\b', text, re.I):
                 out.append((field, 'CONDITION_DROPPED', ['%s (the attacker needs %s)' % (sents[0] if sents else '', need)]))
             if re.search(r'\bcode\b', text, re.I) and (re.search(r'\bJavaScript\b|\bscripts?\b|\bbrowser\b', said, re.I) and not re.search(r'script|browser', text, re.I) or not re.search(r'\bcode\b|\bprogram', said, re.I)):
                 out.append((field, 'EXAGGERATED', sents))       # a script in a browser and a command are not "their own code"
         if kind == 'scenario':
-            told = [s for s in sents if storyrules.ACTS.search(s) or re.match(r'(?:this|that|the result|so)\b', s, re.I)]
-            loud = [s for s in told if any(not re.search(re.escape(m[0]), plan.joined, re.I) for m in TOTAL.finditer(s))]
-            outage = re.search(r'\bcrash|denial[- ]of[- ]service|unavailab|\bDoS\b|\bstop(?:s|ped)? (?:working|responding)', ' '.join(plan.told_facts), re.I)
+            hit = next((i for i, s in enumerate(sents) if storyrules.PEOPLE.search(s)), len(sents))
+            told = [s for i, s in enumerate(sents) if storyrules.ACTS.search(s) or i > hit and re.match(r'(?:this|that|the result|so)\b', s, re.I)]      # "This tool keeps everything in one place" is no claim about the attack
+            loud = [s for s in told if any(not re.search(re.escape(m[0]), plan.joined, re.I) for m in TOTAL.finditer(s)) or wider(plan, s)]
+            sure = [s for s in sents[hit:] if HAPPENS.search(s) and not re.search(r'\b(?:could|may|might|would|if|should)\b', s, re.I)]
+            if sure:
+                out.append((field, 'SCENE_CERTAIN', sure))
+            if repeats is not None and self_strict(plan) and sents:
+                kind_of = place_kind(place_of(anonymous(plan, sents[0])))
+                if any(kind_of & place_kind(p) for p in repeats.places(plan.covered or [plan.primary])):
+                    out.append((field, 'SCENE_SAME_PLACE', sents[:1]))
+            outage = re.search(r'\bcrash|denial[- ]of[- ]service|unavailab|\bDoS\b|\bstop(?:s|ped)? (?:working|responding)|\block(?:s|ed|outs?)\b', ' '.join(plan.told_facts), re.I)
             seen = re.compile(r'\byou (?:would|might|could|may|will)(?: \w+){0,2} (?:see|find|notice|spot|discover)\b', re.I)      # only an outage shows itself for certain
             told_so = re.search(r'\bnot (?:apparent|visible)\b|\bno (?:visible|obvious) (?:sign|trace)', ' '.join(plan.told_facts), re.I)      # here an official text says that it does not show
             guess = [s for s in sents if NOBODY_KNOWS.search(s) or not outage and seen.search(s) or re.search(r'\b(?:you|nobody|no one|staff|team) (?:would(?:n.t| not)|won.t|do(?:n.t| not)|never) (?:\w+ )?(?:see|notice|get|hear)\b', s, re.I)] if not told_so else []
@@ -646,10 +713,14 @@ def own_findings(plan, doc, repeats):
             plain = [s for s in sents if re.search(r'\b(?:simple|basic|ordinary|normal|regular|standard|low[- ]privilege) (?:user )?accounts?\b', s, re.I)]
             if plain:
                 out.append((field, 'ACCESS_CONTRADICTED', plain))
-        if kind in ('scenario', 'explainer') and self_strict(plan):
-            copied = [s for s in sents if copies(plan, s, 12)]
+        if kind in ('scenario', 'explainer'):
+            copied = [s for s in sents if copies(plan, s, 12 if self_strict(plan) else 18)]      # a condition has few other words; a whole line of the bulletin, its grammar included, is no explanation
             if copied:
                 out.append((field, 'SOURCE_COPIED', copied))
+        if kind != 'scenario' and field not in S.HEADLINE_FIELDS and sec != 'what_it_is':
+            unbound = [s for s in sents if wider(plan, s) and not any(re.search(r'\b(?:sandbox|container|virtual machine|already|classpath)\b', x, re.I) for x in sents)]
+            if unbound:
+                out.append((field, 'LIMIT_DROPPED', unbound))
         if kind == 'explainer' and sec == 'how_attack_works':
             if (len(sents) > 1 or sents and self_strict(plan)) and re.search(r'\b(?:should|supposed to|normally|must)\b', sents[-1], re.I) and not re.search(r'\b(?:instead|but|however|fails?|does not|doesn.t|cannot|without)\b', sents[-1], re.I):
                 out.append((field, 'HALF_SAID', sents[-1:]))     # what the software should do, and nothing about what it does instead
@@ -659,7 +730,7 @@ def own_findings(plan, doc, repeats):
         if field not in S.HEADLINE_FIELDS:
             before = S.split_sentences(plan.units.get('C_conditions', {}).get('fixed') or '') + [s for f, t in prose[:at] if f not in fixed and f not in S.HEADLINE_FIELDS for s in S.split_sentences(t)]
             twice = [s for i, s in enumerate(sents) if len(storyrules.stems(s)) > 3 and any(len(storyrules.stems(s) & storyrules.stems(x)) >= 0.75 * max(len(storyrules.stems(s)), len(storyrules.stems(x)), 1) for x in before + sents[:i])]
-            if twice:
+            if twice and (self_strict(plan) or kind != 'scenario'):      # at the end better one effect told again than no story
                 out.append((field, 'SAID_TWICE', twice))
         if kind == 'fact' and any(b['field'] == field and next((f['kind'] for f in plan.snap['fact_ledger'] if f['id'] == b['fact_id']), 'name') != 'name' for b in doc.get('fact_bindings', ())):
             out.append((field, 'NUMBER_WORD', [s for s in sents if re.search(r'\b(?:one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|once|twice|single|double|half)\b', s, re.I)]))
@@ -761,7 +832,7 @@ def headlines(plan, limit, names):
         tails = [' without logging in', ''] if re.search(r'\bunauthenticated\b', who, re.I) else ['']
         need = access(plan)
         if need and not storyrules.NEEDS_TOLD.search(who):
-            people = 'administrators' if need == 'administrator rights' else 'attackers with an account'
+            people = 'attackers with admin rights' if need == 'administrator rights' else 'attackers with an account'
         for w in dict.fromkeys(storyrules.ways(what) + storyrules.ways(re.split(r' (?:in|on|at|with|from|that|which|and|or) ', what)[0])):
             if S.DANGLING_END.search(w) or len(w.split()) < 2:
                 continue
@@ -802,6 +873,7 @@ class Run:
         t = re.sub(r',? (?:which|and this|this) matters (?:for|to) [^.]*(?=\.)', '', t)
         t = re.sub(r'\b([Aa])n attacker without logging in\b', r'\1n attacker without an account', re.sub(r'\b([Aa])ttackers without logging in (?=can\b|could\b|may\b)', r'\1ttackers without an account ', t))
         t = re.sub(r'\bcould (have|need) to\b', r'would \1 to', t)
+        t = re.sub(r'\b(is|are|was|were)(?: often| also| commonly)? (?:called|named|known as) (an? )(?=[a-z])', r'\1 \2', t)      # the contract reads the word behind "called" as a name
         t = re.sub(r'\bseveral years ago\b', 'years ago', re.sub(r'\bseveral\b', 'multiple' if kind == 'fact' else 'various', t))
         t = re.sub(r'\b(?:could|may|might) (?:have|contain) (an? (?:\w+ ){0,3}(?:flaw|vulnerability|weakness|bug))\b', r'has \1', t)       # that the flaw exists is certain
         t = re.sub(r'\bno one\b', 'nobody', re.sub(r'\bNo one\b', 'Nobody', t))       # the contract reads "one" as a number
@@ -820,10 +892,6 @@ class Run:
             short = re.sub(r' \([^()]*\)$', '', plan.product)
             if short != plan.product and plan.product not in t:      # "Azure API Management" for "Azure API Management (APIM)"
                 t = re.sub(r'(?<!\w)%s(?!\w)' % re.escape(short), lambda m: plan.product, t, count=1)
-            for x in sorted({*whole, *plan.variants}, key=len, reverse=True):
-                t = re.sub(r'(?<![\w(])%s(?![\w)])' % re.escape(x), lambda m: chr(0xE000 + (whole.index(x) if x in whole else 2)), t)
-            for i, x in enumerate(whole):
-                t = t.replace(chr(0xE000 + i), x)
             t = re.sub(r' \([A-Z]{2,8}\)', '', t) if '(' not in plan.name else t
             t = re.sub(r'\b(?:the|a) (?:running|affected|vulnerable|exposed) the software\b', 'the software', t)
             for x in dict.fromkeys(re.findall(r'\b(?:[A-Z][a-z]+[A-Z]\w*|[A-Z]{2,8})\b', plan.joined)):          # MobileBackup, SSL: as the sources write it
@@ -838,6 +906,8 @@ class Run:
             t = re.sub(r',? (?:called|named|known as) (?:\w+\.(?:sys|dll|exe|php|xml|jsp|js|so)|[A-Z]{3,8})\b', '', t)
             t = re.sub(r'\b(a )?zero-length\b', lambda m: 'an empty' if m[1] else 'empty', t)
         if kind == 'scenario':                          # 'IT' written small, and the word after "company" read as its name
+            t = re.sub(r'(^|(?<=[.!?] ))(?:Today|Tonight), (\w)', lambda m: m[2].upper(), re.sub(r',? (?:today|tonight)(?=[,.;])', '', t))      # a scene has no date
+            t = re.sub(r'^(?:Imagine |Imagine that )?(?:[Pp]icture|[Ss]ee|[Tt]hink of|[Ii]magine) yourself (?:as|being|working as) ', 'Imagine you are ', t)
             if t and not re.match(r'Imagine\b', t):
                 first = t.split()[0]
                 t = 'Imagine ' + (t if plan.vendor_name.mentions(first) or first == 'I' or first in plan.joined.split() and first.lower() not in ('a', 'an', 'the', 'you', 'your', 'somebody', 'someone', 'this') else t[:1].lower() + t[1:])
@@ -849,8 +919,11 @@ class Run:
             t = re.sub(r'\bproduct (?=(?:lists?|prices?|pages?|data|catalogs?|images?|descriptions?|photos?|names?)\b)', 'shop ', t)
             t = re.sub(r'\bproduct(?= [a-z])', 'tool', re.sub(r'\bvendor(?= [a-z])', 'maker', re.sub(r'\bresearcher(?= [a-z])', 'analyst', t)))
         if field.startswith('/what_it_is/') and plan.name not in t:      # the first mention of the product is its full name
-            m = re.search(r'(?<![\w(])(?:%s)(?![\w)])' % '|'.join(re.escape(x) for x in sorted({plan.product, plan.display, *plan.variants}, key=len, reverse=True)), t)
+            m = re.search(r'(?<![\w(])(?:%s)(?![\w)])' % '|'.join(re.escape(x) for x in sorted({plan.product, plan.display}, key=len, reverse=True)), t)
             t = t[:m.start()] + plan.name + t[m.end():] if m else re.sub(r'^(?:The (?:affected )?(?:product|tool|software|system)|It|This (?:product|tool|software)) (?=is\b)', plan.name + ' ', t)
+            if plan.name not in t:                       # the sentence that named it was dropped: "People use it every time ..."
+                head_, tail_ = (S.split_sentences(t) or [''])[0], S.split_sentences(t)[1:]
+                t = ' '.join([re.sub(r'\b(?:it|them|this (?:software|tool|product|system)|these (?:tools|products)|the (?:software|tool|system))\b', lambda _m: plan.name, head_, count=1, flags=re.I)] + tail_)
         if kind != 'fact':
             t = re.sub(r'\b(?:a|one) (?:hundred|thousand|million)\b|\ba dozen\b|\b(?:dozens|hundreds|thousands|millions|billions) of\b', 'many', t)
             t = re.sub(r'\bsoftware product\b', 'software tool', t)
@@ -863,6 +936,7 @@ class Run:
             return self.as_possible(kind, field, t[:1].upper() + t[1:])
         if t and self.ended.get(field, 'stop') == 'stop' and not re.search(r'[.!?]["\')\u201d]*$', t):
             t += '.'
+        t = re.sub(r'^(?:Instead|However|But|Yet|Otherwise),? (?:it|the software|the system|the product)\b', 'The software', t) if not head else t      # what it answered is gone
         t = S.sentence_case(S.dedupe(t))
         if kind in ('fact', 'scenario'):
             t = self.as_possible(kind, field, t)
@@ -955,8 +1029,12 @@ class Run:
     def take(self, story, stage):
         """The parts of a story into the fields of the document; every version is kept."""
         ended = self.pipe._ended(self.diag, stage)
+        fine = {f for f in map(self.plan.field_of, PARTS) if f and self.texts.get(f) and not self.bad(f)} if stage == 'repair' else set()
         for part in PARTS:
             f, t = self.plan.field_of(part), story.get(part)
+            if f in fine:                                # a part nobody objected to stays as it is, whatever the correction made of it
+                story = dict(story, **{part: S.MARKER.sub('', self.texts[f]).strip()})
+                continue
             if f and isinstance(t, str) and t.strip():
                 self.texts[f] = re.sub(r'\s+', ' ', t).strip()
                 self.ended[f] = ended
@@ -1061,7 +1139,7 @@ class Run:
             for s in sents:                              # a sentence that points to a dropped one ("If they click it ...") goes with it
                 x = s if s not in wrong else self.clause(field, sents[0], s)
                 acted = bool(keep) and storyrules.ACTS.search(keep[-1])      # "This could ..." may point to the attack one sentence earlier as well
-                if lost and x and (re.match(r'(?:(?:If|Because|Once|When|Then|But|And|So) )?(?:they|he|she|these|those)\b', x, re.I) or not acted and re.match(r'(?:it|this|that)\b', x, re.I)):
+                if lost and x and (re.match(r'(?:Or|Also|Worse|Even worse|Besides|Instead)\b|(?:(?:If|Because|Once|When|Then|But|And|So) )?(?:they|he|she|these|those)\b', x, re.I) or not acted and re.match(r'(?:it|this|that)\b', x, re.I)):
                     x = None
                 lost = x is None
                 keep += [x] if x else []
@@ -1112,9 +1190,9 @@ class Run:
 
     def clause(self, field, start, sentence):
         """The beginning of a sentence whose end says too much ("... because ...", "..., which ..."), when it is a whole sentence and passes."""
-        for m in list(re.finditer(r',? (?:because|which|so that|so|while|and then|and|by|as|where|when|since|instead of|rather than|to|potentially|possibly|allowing|giving|letting|leaving|meaning|compromising|exposing|disrupting|affecting) ', sentence))[::-1]:
+        for m in list(re.finditer(r', (?:because|which|so that|so|while|and then|and|by|as|where|when|since|instead of|rather than|to|potentially|possibly|allowing|giving|letting|leaving|meaning|compromising|exposing|disrupting|affecting) | (?:because|so that|and then|instead of|rather than|potentially|possibly) ', sentence))[::-1]:
             part = sentence[:m.start()].rstrip(' ,') + '.'
-            if re.match(r'(?:If|When|While|Because|Since|Once|After|Although|Unless|As)\b', part) or re.search(r'\bthat (?:while|if|when|because|since)\b[^,]*$', part) or re.search(r'\b(?:ability|able|chance|ways?|power|permission|rights?|trying|wants?|needs?|allowed|order|meant|designed|used|have|has|had|going)\.$', part) or m[0].strip() == 'by' and re.search(r'ed\.$', part):
+            if re.match(r'(?:If|When|While|Because|Since|Once|After|Although|Unless|As)\b', part) or re.search(r',? (?:or|and) (?:the |a |an |your )?\w+\.$', part) or re.search(r'\bthat (?:while|if|when|because|since)\b[^,]*$', part) or re.search(r'\b(?:ability|able|chance|ways?|power|permission|rights?|trying|wants?|needs?|allowed|order|meant|designed|used|have|has|had|going)\.$', part) or re.search(r'\b(?:allowing|letting|enabling|giving|causing|forcing|helping|asking|telling|making|leading)(?: \w+){0,3}\.$', part) or m[0].strip() == 'by' and re.search(r'ed\.$', part):
                 continue                                 # "data backed by the page cache"
             if len(self.c.words(part)) >= 9 and not S.DANGLING_END.search(part[:-1]) and not self.wrong_in_scene(field, [start, part]) - {start}:
                 return part
@@ -1240,6 +1318,14 @@ class Run:
             dropped.append({'field': field, 'rule': code, 'removed_paragraph': True})
             self.assemble()
 
+    def introduce(self):
+        """"A stranger could use this to ...": the sentence that named the flaw was dropped, so the news begins with it again."""
+        field = self.plan.field_of('what_happened')
+        text = S.MARKER.sub('', self.texts.get(field) or '').strip() if field else ''
+        first = S.split_sentences(text)[0] if text else ''
+        if first and (re.match(r'(?:This|That|It|They|These|He)\b(?! (?:flaw|vulnerab|bug|weakness|hole))', first) or re.search(r'\b(?:us(?:e|es|ing)|exploit(?:s|ing)?|abus(?:e|es|ing)|through|with|by) (?:this|that|it)\b(?! (?:\w+ )?(?:flaw|vulnerab|bug|weakness|hole|mistake|error))', first)):
+            self.try_text(field, 'There is a flaw in %s. %s' % (self.plan.name, text))
+
     def plain_background(self, field):
         """The sentences of what_it_is without the part that names somebody else ("... from the company X", ", such as Y")."""
         out = []
@@ -1261,6 +1347,9 @@ class Run:
         out = []
         for x in heads:
             m = re.match(r'(%s)(?: (?:flaw|bug|error|issue|weakness))?,? (lets?|can let|could let|may let|gives?|could give|allows?|could allow) (.+)$' % re.escape(self.plan.name), x)
+            who = re.match(r'(%s): ((?:[Aa]n? |[Ll]ogged-in |[Rr]emote |[Ll]ocal )?(?:attackers?|strangers?|intruders?|users?|administrators?)(?: (?:with|without|on) [^,]+?)?) (could|can) (.+)$' % re.escape(self.plan.name), x, re.I)
+            if who:
+                out.append('A flaw in %s %s let %s %s.' % (who[1], who[3], who[2][:1].lower() + who[2][1:], who[4].strip(' .')))
             if m:
                 out.append('A flaw in %s %s %s.' % (m[1], {'let': 'lets', 'give': 'gives', 'allow': 'allows'}.get(m[2], m[2]), m[3].strip(' .')))
         return list(dict.fromkeys(out))
@@ -1291,6 +1380,7 @@ class Run:
         self.settle_scene()
         self.settle_longest()
         self.settle_paragraphs()
+        self.introduce()
         self.settle_length()
         self.settle_headlines()
         if any(self.bad(f) for f in S.HEADLINE_FIELDS):      # better the source's own claim than no story: every fact check still holds
@@ -1317,6 +1407,8 @@ class Run:
         except ValueError as e:
             verdict = str(e)
         diag['final_code'] = verdict
+        if (self.findings or verdict != 'PASS') and self.repeats is not None:      # a refused draft used up its workplace as well
+            self.repeats.add([x for x in story_sentences(self.plan, doc) if x.startswith(('place:', 'first:'))], self.plan.covered or [self.plan.primary])
         if self.findings or verdict != 'PASS':
             pipe.rejected = doc
             pipe.problems = [{'field': f, 'rule': c, 'message': hint(c)[:240]} for f, c in self.findings] or [{'field': '/', 'rule': verdict, 'message': 'contract full-document check'}]
