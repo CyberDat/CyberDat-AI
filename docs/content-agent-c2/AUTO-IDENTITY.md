@@ -152,3 +152,19 @@ Owner task of 24 December 2026, not installed. `c2-story-derivation/4` replaces 
 **Several flaws in one bulletin.** The model writes about the lead flaw only. Every other one is told with its number, the day of the CISA listing and CISA's own description (`flaw:CVE`).
 
 **Source code.** A fix that is only in the source code is told as such, with the hint that the update comes from the distribution or the device maker.
+
+## One prompt, 25 December 2026 — release c2-bulletin-identity-20261225.6
+
+Owner task of 25 December 2026, not installed. `c2-story-derivation/5` replaces /4, which was never installed. PHP and Python implement it independently; `tests/content-c2-group-differential.py` compares 192 documents and the sentences of 59 snapshots.
+
+**Conditions.** "only present when", "if ... is configured", "when ... are configured on", "under default configuration" and "behind a reverse proxy" in a description become `condition`. "Deployments using ... are not affected" becomes `unaffected`. A description that is a change log ("In the ..., the following vulnerability has been resolved") gives no steps (`change_log`). An instruction that starts with "To determine whether" is a `check`.
+
+**Two ways to the fix.** A release without a fix of its own names the advice of the vendor and the separate update of a component when the vendor describes one (`moved_component`). When the table is about one product that is not the one of the KEV entry, the update names it (`other_product`: Google Chrome for Chromium V8); the scene may use either name.
+
+**The explanation of the attack.** An explainer in `how_attack_works` is checked like the scene (`explained`): a sentence about the attacker or the flaw needs an official sentence, otherwise `EXPLAINER_FACT`. An effect hung on at the end (", potentially ...") needs words of the sources too.
+
+**What is no claim.** An aside that explains a word (`gloss`), the words of the workplace a scene has introduced, what a product protects against (`purpose`), "without a password" when an official text says that no account is needed. "does not check" may retell "unchecked" (`negation`). Names in capitals are allowed when an official text writes them exactly so, in a cited paragraph only when its own passage does; names of the ledger stay bound (`source_names`).
+
+**Scene.** 3 to 12 sentences, 80 to 150 words, the name of the product. Other required words are gone.
+
+**Calls.** Up to four `repair` calls (`repairs`): the story and a look at it, twice at most.
