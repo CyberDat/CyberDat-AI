@@ -14,15 +14,16 @@ final class CDCA_C2_CLI {
         $s->query($s->db->prepare("INSERT IGNORE INTO {$s->p}c2_import_control(id,enabled,daily_limit,summary_time,revision,updated) VALUES(1,0,6,'08:00',1,%d)",$s->now()));
         WP_CLI::success('C2 auto-import metadata ready; existing configuration preserved, default OFF.');
     }
-    /** @synopsis <inspect|assess|dry-run|tick|summary|enable|disable|retry-enrichment> [--daily-limit=<n>] [--summary-time=<HH:MM>] [--research=<id>] [--reason=<text>] */
+    /** @synopsis <inspect|assess|dry-run|tick|summary|enable|disable|retry-enrichment> [--daily-limit=<n>] [--summary-time=<HH:MM>] [--research=<id>] [--reason=<text>] [--investigations] */
     public function auto($args,$options): void {
         $autoExit=0;try{CDCA_C2_Auto_Trace::context(null,null,'bootstrap');
         $s=$this->store('2.4');$a=new CDCA_C2_Auto_Import($s);$action=$args[0]??'inspect';
         if(in_array($action,['enable','disable'],true)){$c=$a->control();$result=$a->configure($action==='enable',(int)($options['daily-limit']??$c['daily_limit']),$options['summary-time']??$c['summary_time'],(int)$c['revision'],'user:'.get_current_user_id());}
         elseif($action==='retry-enrichment'){CDCA_C2_Auto_Error::need(preg_match('/^[1-9][0-9]{0,15}$/D',$options['research']??'')===1,'INVALID_SCHEMA');$result=$a->resetEnrichment((int)$options['research'],$options['reason']??'','user:'.get_current_user_id());}
+        elseif($action==='assess'&&isset($options['investigations'])){$result=$a->lock(fn()=>(new CDCA_C2_Investigation_Import($this->store('2.5')))->tick(true));}
         elseif($action==='assess'){require_once __DIR__.'/auto-assess.php';$result=$a->lock(fn()=>CDCA_C2_Auto_Assess::run($a,(int)($options['research']??0)));}
         elseif($action==='inspect'){$result=['control'=>$a->control(),'remaining'=>$a->remaining()];}
-        elseif(in_array($action,['tick','dry-run'],true)){$result=$a->tick($action==='dry-run');}
+        elseif(in_array($action,['tick','dry-run'],true)){$result=$a->tick($action==='dry-run');if($action==='tick'&&class_exists('CDCA_C2_Investigation_Import',false)){$result['investigations']=$a->lock(fn()=>(new CDCA_C2_Investigation_Import($this->store('2.5')))->tick());}}
         elseif($action==='summary'){$result=$a->summary();}else{throw new CDCA_C2_Error('INVALID_SCHEMA');}
         // Machine-readable command output must survive the service's global --quiet flag.
         echo json_encode($result,JSON_UNESCAPED_SLASHES),"\n";

@@ -1,0 +1,1329 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.5/investigation.schema.json",
+  "$defs": {
+    "publisher": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "feed": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 2048,
+          "pattern": "^https://[a-z0-9.-]+/[^\\s?#%\\\\]*$"
+        },
+        "article_prefix": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 2048,
+          "pattern": "^https://[a-z0-9.-]+/[^\\s?#%\\\\]*$"
+        },
+        "voices": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "uniqueItems": true
+        },
+        "products": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "feed",
+        "article_prefix",
+        "voices",
+        "products"
+      ]
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "publisher_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 2048,
+          "pattern": "^https://[a-z0-9.-]+/[^\\s?#%\\\\]*$"
+        }
+      },
+      "required": [
+        "publisher_id",
+        "url"
+      ]
+    },
+    "brief": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "cyberdat-content-investigation-brief/1"
+        },
+        "topic_type": {
+          "const": "investigation"
+        },
+        "target": {
+          "$ref": "#/$defs/target"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 300
+        },
+        "language": {
+          "const": "en"
+        },
+        "allowed_format": {
+          "const": "news_story"
+        },
+        "document_revision": {
+          "const": "7"
+        },
+        "gate": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "generation_allowed": {
+              "const": true
+            },
+            "scope_approved": {
+              "const": true
+            },
+            "human_review_required": {
+              "const": true
+            }
+          },
+          "required": [
+            "generation_allowed",
+            "scope_approved",
+            "human_review_required"
+          ]
+        }
+      },
+      "required": [
+        "schema",
+        "topic_type",
+        "target",
+        "subject",
+        "language",
+        "allowed_format",
+        "document_revision",
+        "gate"
+      ]
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "cyberdat-content-investigation-snapshot/1"
+        },
+        "policy": {
+          "const": "c2-investigation/1"
+        },
+        "facts_policy": {
+          "const": "c2-facts/14"
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "$ref": "#/$defs/target"
+            },
+            "audit_sha256": {
+              "$ref": "common.schema.json#/$defs/sha256"
+            }
+          },
+          "required": [
+            "target",
+            "audit_sha256"
+          ]
+        },
+        "topic": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "investigation"
+            },
+            "publisher_id": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 40,
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "title": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 300
+            },
+            "subject_key": {
+              "type": "string",
+              "minLength": 54,
+              "maxLength": 54,
+              "pattern": "^investigation:[a-f0-9]{40}$"
+            },
+            "names": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 80
+              },
+              "uniqueItems": true
+            },
+            "mentioned_cves": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 200,
+              "items": {
+                "type": "string",
+                "minLength": 13,
+                "maxLength": 20,
+                "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$"
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "type",
+            "publisher_id",
+            "title",
+            "subject_key",
+            "names",
+            "mentioned_cves"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "const": "S1"
+              },
+              "role": {
+                "const": "vendor_investigation"
+              },
+              "publisher": {
+                "$ref": "#/$defs/publisher"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 8,
+                "maxLength": 300
+              },
+              "url": {
+                "type": "string",
+                "minLength": 12,
+                "maxLength": 2048,
+                "pattern": "^https://[a-z0-9.-]+/[^\\s?#%\\\\]*$"
+              },
+              "published_at": {
+                "type": "string",
+                "minLength": 20,
+                "maxLength": 20,
+                "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "retrieved_at": {
+                "type": "string",
+                "minLength": 20,
+                "maxLength": 20,
+                "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "content_truncated": {
+                "const": false
+              },
+              "text_sha256": {
+                "type": "string",
+                "minLength": 64,
+                "maxLength": 64,
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "fragments": {
+                "type": "array",
+                "minItems": 10,
+                "maxItems": 260,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 5,
+                      "pattern": "^B[1-9][0-9]{0,3}$"
+                    },
+                    "kind": {
+                      "enum": [
+                        "p",
+                        "li"
+                      ]
+                    },
+                    "heading": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 200
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4000
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "heading",
+                    "text"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "role",
+              "publisher",
+              "title",
+              "url",
+              "published_at",
+              "retrieved_at",
+              "content_truncated",
+              "text_sha256",
+              "fragments"
+            ]
+          }
+        },
+        "story_support": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "product": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "facts": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {},
+              "maxProperties": 0
+            },
+            "attack_types": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 0,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1
+              }
+            },
+            "approved_terms": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 0,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            }
+          },
+          "required": [
+            "product",
+            "facts",
+            "attack_types",
+            "approved_terms"
+          ]
+        }
+      },
+      "required": [
+        "schema",
+        "policy",
+        "facts_policy",
+        "scope",
+        "topic",
+        "sources",
+        "story_support"
+      ]
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 4,
+          "pattern": "^F[1-9][0-9]{0,2}$"
+        },
+        "role": {
+          "enum": [
+            "who",
+            "whom",
+            "when",
+            "how_in",
+            "done",
+            "noticed",
+            "unknown",
+            "advice"
+          ]
+        },
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "fragment_id": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 5,
+                "pattern": "^B[1-9][0-9]{0,3}$"
+              },
+              "start": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4000
+              },
+              "end": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4000
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              }
+            },
+            "required": [
+              "fragment_id",
+              "start",
+              "end",
+              "text"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "parts"
+      ]
+    },
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "cyberdat-content-document/7"
+        },
+        "format": {
+          "const": "news_story"
+        },
+        "language": {
+          "const": "en"
+        },
+        "topic_type": {
+          "const": "investigation"
+        },
+        "hook": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 140
+        },
+        "cover_line": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 60
+        },
+        "investigation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "publisher": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 60
+            },
+            "title": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 300
+            },
+            "url": {
+              "type": "string",
+              "minLength": 12,
+              "maxLength": 2048,
+              "pattern": "^https://[a-z0-9.-]+/[^\\s?#%\\\\]*$"
+            },
+            "published_at": {
+              "type": "string",
+              "minLength": 20,
+              "maxLength": 20,
+              "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+            },
+            "event": {
+              "type": "string",
+              "minLength": 6,
+              "maxLength": 80
+            },
+            "event_facts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "items": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4,
+                "pattern": "^F[1-9][0-9]{0,2}$"
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "publisher",
+            "title",
+            "url",
+            "published_at",
+            "event",
+            "event_facts"
+          ]
+        },
+        "what_it_is": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "explainer"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1600
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ]
+          }
+        },
+        "what_happened": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "notice",
+                  "fact"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1600
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ]
+          }
+        },
+        "how_attack_works": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "fact"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1600
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ]
+          }
+        },
+        "what_this_means": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "scene"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1600
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ]
+          }
+        },
+        "what_to_do": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "notice",
+                  "fact"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1600
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ]
+          }
+        },
+        "unknowns": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "fact"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1600
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ]
+          }
+        },
+        "facts": {
+          "type": "array",
+          "minItems": 10,
+          "maxItems": 28,
+          "items": {
+            "$ref": "#/$defs/fact"
+          }
+        },
+        "attributions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 120,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 5,
+                "maxLength": 40,
+                "pattern": "^/(?:hook|cover_line|[a-z_]+/[0-9]/text)$"
+              },
+              "sentence": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 40
+              },
+              "fact_ids": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 12,
+                "items": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 4,
+                  "pattern": "^F[1-9][0-9]{0,2}$"
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "field",
+              "sentence",
+              "fact_ids"
+            ]
+          }
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "number": {
+                "const": 1
+              },
+              "source_id": {
+                "const": "S1"
+              },
+              "fragment_ids": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 120,
+                "items": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 5,
+                  "pattern": "^B[1-9][0-9]{0,3}$"
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "number",
+              "source_id",
+              "fragment_ids"
+            ]
+          }
+        },
+        "cover": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "hook": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "scene_lines": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 3,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            }
+          },
+          "required": [
+            "hook",
+            "scene_lines"
+          ]
+        },
+        "flags": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "const": "SHORT_ON_FACTS"
+          }
+        }
+      },
+      "required": [
+        "schema",
+        "format",
+        "language",
+        "topic_type",
+        "hook",
+        "cover_line",
+        "investigation",
+        "what_it_is",
+        "what_happened",
+        "how_attack_works",
+        "what_this_means",
+        "what_to_do",
+        "unknowns",
+        "facts",
+        "attributions",
+        "sources",
+        "cover"
+      ]
+    },
+    "generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allowed_models": {
+          "type": "array",
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2,
+          "prefixItems": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "const": "gemma4:31b"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                },
+                "priority": {
+                  "const": 1
+                }
+              },
+              "required": [
+                "name",
+                "digest",
+                "priority"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "const": "qwen3.8:27b"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                },
+                "priority": {
+                  "const": 2
+                }
+              },
+              "required": [
+                "name",
+                "digest",
+                "priority"
+              ]
+            }
+          ]
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "num_ctx": {
+              "const": 16384
+            },
+            "temperature": {
+              "const": 0.3
+            },
+            "max_output_tokens": {
+              "const": 4096
+            }
+          },
+          "required": [
+            "num_ctx",
+            "temperature",
+            "max_output_tokens"
+          ]
+        },
+        "max_calls": {
+          "const": 32
+        },
+        "call_timeout_seconds": {
+          "const": 90
+        },
+        "total_generation_seconds": {
+          "const": 840
+        },
+        "stages": {
+          "const": [
+            "plan",
+            "draft",
+            "verify"
+          ]
+        }
+      },
+      "required": [
+        "allowed_models",
+        "parameters",
+        "max_calls",
+        "call_timeout_seconds",
+        "total_generation_seconds",
+        "stages"
+      ]
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "job_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "brief": {
+          "$ref": "#/$defs/brief"
+        },
+        "evidence_snapshot": {
+          "$ref": "#/$defs/snapshot"
+        },
+        "evidence_sha256": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "generation": {
+          "$ref": "#/$defs/generation"
+        }
+      },
+      "required": [
+        "job_id",
+        "revision",
+        "brief",
+        "evidence_snapshot",
+        "evidence_sha256",
+        "generation"
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "worker_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ollama_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "model": {
+          "$ref": "common.schema.json#/$defs/model"
+        },
+        "model_digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "parameters": {
+          "$ref": "common.schema.json#/$defs/parameters"
+        },
+        "prompt_template_revision": {
+          "const": "c2-prompts/3"
+        },
+        "started_at": {
+          "$ref": "common.schema.json#/$defs/utc"
+        },
+        "completed_at": {
+          "$ref": "common.schema.json#/$defs/utc"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 840000
+        },
+        "fallback_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "primary_unavailable",
+                "primary_timeout",
+                "primary_invalid_json"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "calls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32
+              },
+              "stage": {
+                "enum": [
+                  "plan",
+                  "draft",
+                  "verify",
+                  "scenario",
+                  "repair"
+                ]
+              },
+              "model": {
+                "$ref": "common.schema.json#/$defs/model"
+              },
+              "model_digest": {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              "parameters": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "num_ctx": {
+                    "const": 16384
+                  },
+                  "temperature": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.7
+                  },
+                  "max_output_tokens": {
+                    "type": "integer",
+                    "minimum": 128,
+                    "maximum": 4096
+                  }
+                },
+                "required": [
+                  "num_ctx",
+                  "temperature",
+                  "max_output_tokens"
+                ]
+              },
+              "outcome": {
+                "enum": [
+                  "ok",
+                  "timeout",
+                  "unavailable",
+                  "invalid_json"
+                ]
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 90000
+              },
+              "tokens": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "input": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "output": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "unavailable_reason": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "not_reported"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "input",
+                  "output",
+                  "unavailable_reason"
+                ],
+                "oneOf": [
+                  {
+                    "properties": {
+                      "input": {
+                        "type": "integer"
+                      },
+                      "output": {
+                        "type": "integer"
+                      },
+                      "unavailable_reason": {
+                        "type": "null"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "input": {
+                        "type": "null"
+                      },
+                      "output": {
+                        "type": "null"
+                      },
+                      "unavailable_reason": {
+                        "const": "not_reported"
+                      }
+                    }
+                  }
+                ]
+              },
+              "role": {
+                "enum": [
+                  "plan",
+                  "draft",
+                  "verify",
+                  "scenario",
+                  "repair"
+                ]
+              },
+              "scope": {
+                "const": "/cover_line"
+              }
+            },
+            "required": [
+              "index",
+              "stage",
+              "model",
+              "model_digest",
+              "parameters",
+              "outcome",
+              "duration_ms",
+              "tokens",
+              "role"
+            ],
+            "if": {
+              "properties": {
+                "stage": {
+                  "not": {
+                    "const": "scenario"
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "parameters": {
+                  "$ref": "common.schema.json#/$defs/parameters"
+                }
+              }
+            }
+          },
+          "minItems": 3,
+          "maxItems": 32
+        },
+        "tokens": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "input": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "output": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "unavailable_reason": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "not_reported"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "input",
+            "output",
+            "unavailable_reason"
+          ],
+          "oneOf": [
+            {
+              "properties": {
+                "input": {
+                  "type": "integer"
+                },
+                "output": {
+                  "type": "integer"
+                },
+                "unavailable_reason": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "input": {
+                  "type": "null"
+                },
+                "output": {
+                  "type": "null"
+                },
+                "unavailable_reason": {
+                  "const": "not_reported"
+                }
+              }
+            }
+          ]
+        },
+        "scenario": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "enum": [
+                "model",
+                "template_fallback"
+              ]
+            },
+            "repair_failures": {
+              "type": "array",
+              "maxItems": 2,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "SCENARIO_LENGTH",
+                      "SCENARIO_CONSEQUENCE_DENIED",
+                      "SCENARIO_TEXT_UNSUPPORTED",
+                      "NUMERIC_IN_PROSE",
+                      "VERSION_IN_PROSE",
+                      "FACT_NOT_IN_EVIDENCE",
+                      "UNKNOWN_NAME"
+                    ]
+                  },
+                  "text_sha256": {
+                    "$ref": "common.schema.json#/$defs/sha256"
+                  }
+                },
+                "required": [
+                  "code",
+                  "text_sha256"
+                ]
+              }
+            }
+          },
+          "required": [
+            "path",
+            "repair_failures"
+          ]
+        }
+      },
+      "required": [
+        "worker_version",
+        "ollama_version",
+        "model",
+        "model_digest",
+        "parameters",
+        "prompt_template_revision",
+        "started_at",
+        "completed_at",
+        "duration_ms",
+        "fallback_reason",
+        "calls",
+        "tokens",
+        "scenario"
+      ]
+    }
+  }
+}

@@ -3,7 +3,7 @@
 
   bundle.py --worker-repo DIR --worker-sha SHA --out FILE.zip
 
-The archive holds the changed plugin files, the scripts of this directory, the network clause with its two inputs and the
+The archive holds the changed plugin files, the scripts of this directory, the network clause with its three inputs and the
 worker commits as a git bundle on top of the commit that is live now. It is built from the committed files only; the same
 commits give the same archive.
 """
@@ -20,7 +20,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 WORKER_BASE = '2a15dd606333b07db112d75813de663a0cd8bf00'
 OWN = ['README.md', 'package.py', 'manifest.json', 'egress_patch.py', 'verify.py']
-EXTRA = ['ops/content-c2/staging_egress_patch.py', 'schemas/content-agent-c2/identity/source-domains.json']
+EXTRA = ['ops/content-c2/staging_egress_patch.py', 'schemas/content-agent-c2/identity/source-domains.json',
+         'schemas/content-agent-c2/v2.5/investigation-policy.json']
 
 
 def git(repo, *args, text=False):

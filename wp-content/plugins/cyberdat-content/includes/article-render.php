@@ -3,7 +3,7 @@
 defined('ABSPATH') || exit;
 require_once __DIR__.'/story-render.php';
 function cdca_article_escape($value){return str_replace(['[',']'],['&#91;','&#93;'],htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'));}
-function cdca_article_v3($doc){return is_array($doc)&&in_array($doc['schema']??'',['cyberdat-content-document/3','cyberdat-content-document/4','cyberdat-content-document/5','cyberdat-content-document/6'],true);}
+function cdca_article_v3($doc){return is_array($doc)&&in_array($doc['schema']??'',['cyberdat-content-document/3','cyberdat-content-document/4','cyberdat-content-document/5','cyberdat-content-document/6','cyberdat-content-document/7'],true);}
 /** Match the local private image endpoint or a credential-free HTTPS image. Never model HTML. */
 function cdca_article_hero_safe($hero): bool {
  $url=is_array($hero)?($hero['url']??null):null;
@@ -14,7 +14,7 @@ function cdca_article_hero_safe($hero): bool {
 function cdca_article_render(array $doc,array $snapshot,array $options=[]): string {
  if(!cdca_article_v3($doc)){return '';}
  if(function_exists('cdca_publication_render_reviewed')&&cdca_publication_render_reviewed($doc,$options)){$options['reviewed']=true;}
- if(in_array($doc['schema']??'',['cyberdat-content-document/5','cyberdat-content-document/6'],true)){return cdca_story_render($doc,$snapshot,$options);}
+ if(in_array($doc['schema']??'',['cyberdat-content-document/5','cyberdat-content-document/6','cyberdat-content-document/7'],true)){return cdca_story_render($doc,$snapshot,$options);}
  $prefix='c2-article-'.substr(hash('sha256',json_encode([$options['id']??'review',$doc])),0,12);$sources=[];$refs=[];
  foreach($snapshot['sources']??[] as $s){$sources[$s['id']]=$s;}
  foreach($doc['sources']??[] as $s){if(isset($sources[$s['source_id']??''])&&is_int($s['number']??null)){$refs[$s['number']]=$s;}}

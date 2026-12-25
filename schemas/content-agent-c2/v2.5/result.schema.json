@@ -14,377 +14,391 @@
       "$ref": "common.schema.json#/$defs/sha256"
     },
     "document": {
-      "$ref": "document.schema.json"
+      "anyOf": [
+        {
+          "$ref": "document.schema.json"
+        },
+        {
+          "$ref": "investigation.schema.json#/$defs/document"
+        }
+      ]
     },
     "provenance": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "worker_version": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "ollama_version": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "model": {
-          "$ref": "common.schema.json#/$defs/model"
-        },
-        "model_digest": {
-          "type": "string",
-          "pattern": "^sha256:[a-f0-9]{64}$"
-        },
-        "parameters": {
-          "$ref": "common.schema.json#/$defs/parameters"
-        },
-        "prompt_template_revision": {
-          "const": "c2-prompts/3"
-        },
-        "started_at": {
-          "$ref": "common.schema.json#/$defs/utc"
-        },
-        "completed_at": {
-          "$ref": "common.schema.json#/$defs/utc"
-        },
-        "duration_ms": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 840000
-        },
-        "fallback_reason": {
-          "anyOf": [
-            {
-              "enum": [
-                "primary_unavailable",
-                "primary_timeout",
-                "primary_invalid_json"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "calls": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "index": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 8
-              },
-              "stage": {
-                "enum": [
-                  "plan",
-                  "draft",
-                  "verify",
-                  "scenario",
-                  "repair"
-                ]
-              },
-              "model": {
-                "$ref": "common.schema.json#/$defs/model"
-              },
-              "model_digest": {
-                "type": "string",
-                "pattern": "^sha256:[a-f0-9]{64}$"
-              },
-              "parameters": {
-                "type": "object",
-                "additionalProperties": false,
-                "properties": {
-                  "num_ctx": {
-                    "const": 16384
-                  },
-                  "temperature": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 0.7
-                  },
-                  "max_output_tokens": {
-                    "type": "integer",
-                    "minimum": 128,
-                    "maximum": 4096
-                  }
-                },
-                "required": [
-                  "num_ctx",
-                  "temperature",
-                  "max_output_tokens"
-                ]
-              },
-              "outcome": {
-                "enum": [
-                  "ok",
-                  "timeout",
-                  "unavailable",
-                  "invalid_json"
-                ]
-              },
-              "duration_ms": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 90000
-              },
-              "tokens": {
-                "type": "object",
-                "additionalProperties": false,
-                "properties": {
-                  "input": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 1000000
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "output": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 1000000
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "unavailable_reason": {
-                    "anyOf": [
-                      {
-                        "enum": [
-                          "not_reported"
-                        ]
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "input",
-                  "output",
-                  "unavailable_reason"
-                ],
-                "oneOf": [
-                  {
-                    "properties": {
-                      "input": {
-                        "type": "integer"
-                      },
-                      "output": {
-                        "type": "integer"
-                      },
-                      "unavailable_reason": {
-                        "type": "null"
-                      }
-                    }
-                  },
-                  {
-                    "properties": {
-                      "input": {
-                        "type": "null"
-                      },
-                      "output": {
-                        "type": "null"
-                      },
-                      "unavailable_reason": {
-                        "const": "not_reported"
-                      }
-                    }
-                  }
-                ]
-              },
-              "role": {
-                "enum": [
-                  "plan",
-                  "draft",
-                  "verify",
-                  "scenario",
-                  "repair"
-                ]
-              },
-              "scope": {
-                "const": "/cover_line"
-              }
-            },
-            "required": [
-              "index",
-              "stage",
-              "model",
-              "model_digest",
-              "parameters",
-              "outcome",
-              "duration_ms",
-              "tokens",
-              "role"
-            ],
-            "if": {
-              "properties": {
-                "stage": {
-                  "not": {
-                    "const": "scenario"
-                  }
-                }
-              }
-            },
-            "then": {
-              "properties": {
-                "parameters": {
-                  "$ref": "common.schema.json#/$defs/parameters"
-                }
-              }
-            }
-          },
-          "minItems": 3,
-          "maxItems": 8
-        },
-        "tokens": {
+      "anyOf": [
+        {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "input": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 1000000
-                },
-                {
-                  "type": "null"
-                }
-              ]
+            "worker_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
             },
-            "output": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 1000000
-                },
-                {
-                  "type": "null"
-                }
-              ]
+            "ollama_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
             },
-            "unavailable_reason": {
+            "model": {
+              "$ref": "common.schema.json#/$defs/model"
+            },
+            "model_digest": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            },
+            "parameters": {
+              "$ref": "common.schema.json#/$defs/parameters"
+            },
+            "prompt_template_revision": {
+              "const": "c2-prompts/3"
+            },
+            "started_at": {
+              "$ref": "common.schema.json#/$defs/utc"
+            },
+            "completed_at": {
+              "$ref": "common.schema.json#/$defs/utc"
+            },
+            "duration_ms": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 840000
+            },
+            "fallback_reason": {
               "anyOf": [
                 {
                   "enum": [
-                    "not_reported"
+                    "primary_unavailable",
+                    "primary_timeout",
+                    "primary_invalid_json"
                   ]
                 },
                 {
                   "type": "null"
                 }
               ]
-            }
-          },
-          "required": [
-            "input",
-            "output",
-            "unavailable_reason"
-          ],
-          "oneOf": [
-            {
-              "properties": {
-                "input": {
-                  "type": "integer"
-                },
-                "output": {
-                  "type": "integer"
-                },
-                "unavailable_reason": {
-                  "type": "null"
-                }
-              }
             },
-            {
-              "properties": {
-                "input": {
-                  "type": "null"
-                },
-                "output": {
-                  "type": "null"
-                },
-                "unavailable_reason": {
-                  "const": "not_reported"
-                }
-              }
-            }
-          ]
-        },
-        "scenario": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "path": {
-              "enum": [
-                "model",
-                "template_fallback"
-              ]
-            },
-            "repair_failures": {
+            "calls": {
               "type": "array",
-              "maxItems": 2,
               "items": {
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
-                  "code": {
+                  "index": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8
+                  },
+                  "stage": {
                     "enum": [
-                      "SCENARIO_LENGTH",
-                      "SCENARIO_CONSEQUENCE_DENIED",
-                      "SCENARIO_TEXT_UNSUPPORTED",
-                      "NUMERIC_IN_PROSE",
-                      "VERSION_IN_PROSE",
-                      "FACT_NOT_IN_EVIDENCE",
-                      "UNKNOWN_NAME"
+                      "plan",
+                      "draft",
+                      "verify",
+                      "scenario",
+                      "repair"
                     ]
                   },
-                  "text_sha256": {
-                    "$ref": "common.schema.json#/$defs/sha256"
+                  "model": {
+                    "$ref": "common.schema.json#/$defs/model"
+                  },
+                  "model_digest": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  },
+                  "parameters": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "num_ctx": {
+                        "const": 16384
+                      },
+                      "temperature": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 0.7
+                      },
+                      "max_output_tokens": {
+                        "type": "integer",
+                        "minimum": 128,
+                        "maximum": 4096
+                      }
+                    },
+                    "required": [
+                      "num_ctx",
+                      "temperature",
+                      "max_output_tokens"
+                    ]
+                  },
+                  "outcome": {
+                    "enum": [
+                      "ok",
+                      "timeout",
+                      "unavailable",
+                      "invalid_json"
+                    ]
+                  },
+                  "duration_ms": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 90000
+                  },
+                  "tokens": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "input": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 1000000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "output": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 1000000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "unavailable_reason": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "not_reported"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "input",
+                      "output",
+                      "unavailable_reason"
+                    ],
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "input": {
+                            "type": "integer"
+                          },
+                          "output": {
+                            "type": "integer"
+                          },
+                          "unavailable_reason": {
+                            "type": "null"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "input": {
+                            "type": "null"
+                          },
+                          "output": {
+                            "type": "null"
+                          },
+                          "unavailable_reason": {
+                            "const": "not_reported"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "role": {
+                    "enum": [
+                      "plan",
+                      "draft",
+                      "verify",
+                      "scenario",
+                      "repair"
+                    ]
+                  },
+                  "scope": {
+                    "const": "/cover_line"
                   }
                 },
                 "required": [
-                  "code",
-                  "text_sha256"
-                ]
-              }
+                  "index",
+                  "stage",
+                  "model",
+                  "model_digest",
+                  "parameters",
+                  "outcome",
+                  "duration_ms",
+                  "tokens",
+                  "role"
+                ],
+                "if": {
+                  "properties": {
+                    "stage": {
+                      "not": {
+                        "const": "scenario"
+                      }
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "parameters": {
+                      "$ref": "common.schema.json#/$defs/parameters"
+                    }
+                  }
+                }
+              },
+              "minItems": 3,
+              "maxItems": 8
+            },
+            "tokens": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "input": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "output": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "unavailable_reason": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not_reported"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "input",
+                "output",
+                "unavailable_reason"
+              ],
+              "oneOf": [
+                {
+                  "properties": {
+                    "input": {
+                      "type": "integer"
+                    },
+                    "output": {
+                      "type": "integer"
+                    },
+                    "unavailable_reason": {
+                      "type": "null"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "input": {
+                      "type": "null"
+                    },
+                    "output": {
+                      "type": "null"
+                    },
+                    "unavailable_reason": {
+                      "const": "not_reported"
+                    }
+                  }
+                }
+              ]
+            },
+            "scenario": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "enum": [
+                    "model",
+                    "template_fallback"
+                  ]
+                },
+                "repair_failures": {
+                  "type": "array",
+                  "maxItems": 2,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "code": {
+                        "enum": [
+                          "SCENARIO_LENGTH",
+                          "SCENARIO_CONSEQUENCE_DENIED",
+                          "SCENARIO_TEXT_UNSUPPORTED",
+                          "NUMERIC_IN_PROSE",
+                          "VERSION_IN_PROSE",
+                          "FACT_NOT_IN_EVIDENCE",
+                          "UNKNOWN_NAME"
+                        ]
+                      },
+                      "text_sha256": {
+                        "$ref": "common.schema.json#/$defs/sha256"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "text_sha256"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "path",
+                "repair_failures"
+              ]
             }
           },
           "required": [
-            "path",
-            "repair_failures"
+            "worker_version",
+            "ollama_version",
+            "model",
+            "model_digest",
+            "parameters",
+            "prompt_template_revision",
+            "started_at",
+            "completed_at",
+            "duration_ms",
+            "fallback_reason",
+            "calls",
+            "tokens",
+            "scenario"
           ]
+        },
+        {
+          "$ref": "investigation.schema.json#/$defs/provenance"
         }
-      },
-      "required": [
-        "worker_version",
-        "ollama_version",
-        "model",
-        "model_digest",
-        "parameters",
-        "prompt_template_revision",
-        "started_at",
-        "completed_at",
-        "duration_ms",
-        "fallback_reason",
-        "calls",
-        "tokens",
-        "scenario"
       ]
     },
     "local_checks": {

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 defined('ABSPATH') || exit;
 
+require_once __DIR__.'/investigation.php';
 /** No unvalidated document is returned to the persistence layer. */
 final class CDCA_C2_Result {
     public static function validate(stdClass $r,stdClass $input,string $inputHash,CDCA_C2_Schema $schema,CDCA_C2_Facts $facts,int $now,array $secrets=[]): stdClass {
@@ -11,6 +12,12 @@ final class CDCA_C2_Result {
         $schema->validate('result.schema.json',$r);
         CDCA_C2_Error::need(hash_equals($inputHash,$r->input_sha256)&&hash_equals($input->evidence_sha256,$r->evidence_sha256)&&hash_equals(CDCA_C2_JSON::hash($input->evidence_snapshot),$input->evidence_sha256),'INPUT_CHANGED');
         CDCA_C2_Error::need($input->brief->gate->generation_allowed===true&&$input->brief->gate->scope_approved===true,'EVIDENCE_INSUFFICIENT');
+        $investigation=$schema->protocol()==='2.5'&&CDCA_C2_Investigation::is($input);CDCA_C2_Error::need($investigation===(($r->document->schema??'')===CDCA_C2_Investigation::DOCUMENT),'TARGET_MISMATCH');
+        if($investigation){
+            CDCA_C2_Investigation::provenance($r->provenance,$input->generation,$now);CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($r->document))<=CDCA_C2_Limits::get('document_bytes'),'RESULT_TOO_LARGE');
+            CDCA_C2_Image::assertInertResult($r,$secrets);CDCA_C2_Investigation::document($r->document,$input);
+            return CDCA_C2_JSON::object(['policy'=>$schema->factsPolicy(),'schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
+        }
         if(in_array($schema->protocol(),['2.4','2.5'],true)){self::storyProvenance($r->provenance,$input->generation,$now,...(CDCA_C2_Story_Rules::applies($input->evidence_snapshot)?[CDCA_C2_Story_Rules::coverRepairs(),CDCA_C2_Story_Rules::repairs()]:[]));}else{self::provenance($r->provenance,$input->generation,$now);}
         $doc=$r->document;
         if(in_array($schema->protocol(),['2.4','2.5'],true)){

@@ -1,5 +1,5 @@
 {
-  "release": "c2-bulletin-identity-20261225.7",
+  "release": "c2-bulletin-identity-20261225.8",
   "contract_commit": "pending-owner-review",
   "files": [
     {
@@ -16,7 +16,7 @@
     },
     {
       "path": "claim.schema.json",
-      "sha256": "2521be6c91b93ad15c8b77486b5d374ffa24b85d5ce62ba416746d6bae981fe3"
+      "sha256": "b2ca1abc068191565f87e076a26bf337d761e5fed81ea912554825e057c31bc5"
     },
     {
       "path": "common.schema.json",
@@ -36,7 +36,7 @@
     },
     {
       "path": "error.schema.json",
-      "sha256": "2bab88a9c978468861eca29c3e857f2c3c657b8bd3bed07a689bfff09211b1eb"
+      "sha256": "e2853b655d906d11084ee64a1acd9bfe99c465308aab4b94db3733ae0c62d0fc"
     },
     {
       "path": "evidence.schema.json",
@@ -44,7 +44,7 @@
     },
     {
       "path": "fail.schema.json",
-      "sha256": "3bfc8a3d29fbccf3e95d5de7c3f35caa518310d981a054b0cdbc8f52201743f8"
+      "sha256": "c71b6adf920a3883208d75e686fef6bc2198d70c7650ac351199dd29ad397c86"
     },
     {
       "path": "heartbeat.schema.json",
@@ -75,20 +75,28 @@
       "sha256": "fe49f40bd69613f3e35a09b61a9ee1f6d62a8c12a2413a9cf421cc7613258c8a"
     },
     {
+      "path": "investigation-policy.json",
+      "sha256": "9bb110099ceaa5b7ab15eb4658200c223339b2ddf32ab72ed492ec15d8d0ed11"
+    },
+    {
+      "path": "investigation.schema.json",
+      "sha256": "487a67f8e2a79342d034255c7b6c516279b20eb9074c434717bf19c598adf799"
+    },
+    {
       "path": "job.schema.json",
-      "sha256": "732f02a95e4fd801ca6652892f96e3f3ecc27bb766e5b54a642ae23bf4ae7273"
+      "sha256": "49c95411d7864ee26f4aaca2dae07be0d75b583df86c3799ec1a21b265eb928e"
     },
     {
       "path": "profile.json",
-      "sha256": "910dfe0d09d80e008cbef08367cda5f63169146731c490839dd456d24f26b135"
+      "sha256": "9ddf79e9fa3700d60832e4ced3c61b65a0630be911896740e65660eae4ab576d"
     },
     {
       "path": "result.schema.json",
-      "sha256": "d0352fb6e79e030b506fec269265c8d89e6864dc253e27d4089329a96d741868"
+      "sha256": "9ba8dfe08909f3895349a5ba04a1b27848fb2e8cdf52fcf7328a85b39f185fa0"
     },
     {
       "path": "snapshot.schema.json",
-      "sha256": "d419b6f58071d7052044b5472b3675623dfa7a68ec29253095c6dfe8a6ef2cb0"
+      "sha256": "d47f43a153b280ce8b655ea21ae91b4427b8232bb2b526904a7b69b22cd446cb"
     },
     {
       "path": "source-registry.schema.json",
@@ -100,7 +108,7 @@
     },
     {
       "path": "story-rules.json",
-      "sha256": "a4ffd776181508f2b69bbfcb3de0165a09d33c693f4a939379c0f55ccc72b254"
+      "sha256": "6db35cba2f8cc1fe97d021ca952c96b05d77823b91a8552ebb89fb0382c9edbd"
     },
     {
       "path": "story-support.schema.json",

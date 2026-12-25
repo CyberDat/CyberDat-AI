@@ -78,10 +78,13 @@
             "extensions": {
               "type": "array",
               "items": {
-                "const": "group_cve_facts"
+                "enum": [
+                  "group_cve_facts",
+                  "vendor_investigation"
+                ]
               },
               "minItems": 1,
-              "maxItems": 1,
+              "maxItems": 2,
               "uniqueItems": true
             }
           },

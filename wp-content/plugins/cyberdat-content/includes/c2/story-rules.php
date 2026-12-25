@@ -2,7 +2,7 @@
 declare(strict_types=1);
 defined('ABSPATH')||exit;
 require_once __DIR__.'/identity-policy.php';
-/** c2-story-derivation/6 (v2.5/story-rules.json): which passages prove a story, without a phrase list. Snapshots without the marker keep /1. */
+/** c2-story-derivation/7 (v2.5/story-rules.json): which passages prove a story, without a phrase list. Snapshots without the marker keep /1. */
 final class CDCA_C2_Story_Rules {
  private static ?array $active=null;
  public static function data():array {static $d=null;if($d===null){$root=dirname(__DIR__,2).'/resources/c2/group/';$m=json_decode(file_get_contents($root.'manifest.json'),true,32,JSON_THROW_ON_ERROR);$sha=array_column($m['files'],'sha256','path')['story-rules.json']??'';CDCA_C2_Error::need(is_file($root.'story-rules.json')&&!is_link($root.'story-rules.json')&&hash_equals($sha,hash_file('sha256',$root.'story-rules.json')),'CAPACITY_UNAVAILABLE');$d=json_decode(file_get_contents($root.'story-rules.json'),true,32,JSON_THROW_ON_ERROR);}return $d;}
@@ -325,6 +325,8 @@ final class CDCA_C2_Story_Rules {
  public static function repairs():int {return self::data()['repairs']['calls'];}
  public static function coverRepairs():int {return self::data()['cover_repair']['calls'];}
 
+ /** An article that does not say how the attack works is no article. */
+ public static function sections(stdClass $doc):void {foreach(self::data()['document']['required_sections'] as $section=>$code){if(!$doc->{$section}){throw new CDCA_C2_Error($code,'/'.$section);}}}
  /** What the sources leave open is said, not skipped. */
  public static function document(stdClass $doc,stdClass $s):void {
   if(!self::applies($s)){return;}self::stepSupport($s);if(in_array('ask',array_column(self::codeLines($s),'key'),true)){return;}foreach($s->story_support->omissions as $u){if(!in_array($u->fact_key,self::data()['required_unknowns'],true)){continue;}CDCA_C2_Error::need((bool)array_filter($doc->attributions,static fn($a)=>str_starts_with($a->field,'/unknowns/')&&($a->support_id??null)===$u->id),'SUPPORT_UNKNOWN');}

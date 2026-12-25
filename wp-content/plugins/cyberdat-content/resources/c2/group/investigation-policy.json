@@ -1,0 +1,552 @@
+{
+  "policy": "c2-investigation/1",
+  "approved_on": "2026-12-25",
+  "rule": "One source is enough only for the publisher's own investigation, and only for a publisher of the list. Every other topic keeps the two independent organisations of c2-auto-import/1.",
+  "publishers": [
+    {
+      "id": "microsoft",
+      "name": "Microsoft",
+      "feed": "https://www.microsoft.com/en-us/security/blog/feed/",
+      "article_prefix": "https://www.microsoft.com/en-us/security/blog/",
+      "voices": [
+        "Microsoft Threat Intelligence",
+        "Microsoft Incident Response",
+        "Microsoft Security Research",
+        "Microsoft Defender",
+        "Microsoft"
+      ],
+      "products": [
+        "Microsoft Defender",
+        "Defender XDR",
+        "Microsoft Sentinel",
+        "Security Copilot",
+        "Microsoft Purview"
+      ]
+    },
+    {
+      "id": "cisco-talos",
+      "name": "Cisco Talos",
+      "feed": "https://blog.talosintelligence.com/rss/",
+      "article_prefix": "https://blog.talosintelligence.com/",
+      "voices": [
+        "Cisco Talos",
+        "Talos"
+      ],
+      "products": [
+        "Cisco Secure",
+        "Cisco Umbrella",
+        "Cisco Duo",
+        "Snort",
+        "ClamAV"
+      ]
+    },
+    {
+      "id": "unit-42",
+      "name": "Unit 42",
+      "feed": "https://unit42.paloaltonetworks.com/feed/",
+      "article_prefix": "https://unit42.paloaltonetworks.com/",
+      "voices": [
+        "Unit 42",
+        "Palo Alto Networks"
+      ],
+      "products": [
+        "Cortex",
+        "XSIAM",
+        "WildFire",
+        "Prisma",
+        "Advanced URL Filtering",
+        "Next-Generation Firewall"
+      ]
+    },
+    {
+      "id": "google-threat-intelligence",
+      "name": "Google Threat Intelligence",
+      "feed": "https://feeds.feedburner.com/threatintelligence/pvexyqv7v0v",
+      "article_prefix": "https://cloud.google.com/blog/topics/threat-intelligence/",
+      "voices": [
+        "Google Threat Intelligence Group",
+        "Google Threat Intelligence",
+        "GTIG",
+        "Mandiant",
+        "Google"
+      ],
+      "products": [
+        "Google Security Operations",
+        "Google SecOps",
+        "Google Safe Browsing",
+        "Chronicle",
+        "Advanced Protection Program",
+        "Titan Security Key"
+      ]
+    },
+    {
+      "id": "crowdstrike",
+      "name": "CrowdStrike",
+      "feed": "https://www.crowdstrike.com/en-us/blog/feed",
+      "article_prefix": "https://www.crowdstrike.com/en-us/blog/",
+      "voices": [
+        "CrowdStrike Intelligence",
+        "CrowdStrike Counter Adversary Operations",
+        "CrowdStrike OverWatch",
+        "CrowdStrike"
+      ],
+      "products": [
+        "Falcon",
+        "Charlotte AI"
+      ]
+    }
+  ],
+  "publisher_limit": 30,
+  "import": {
+    "enabled_by_default": false,
+    "daily_limit": 2,
+    "candidate_age_days": 45,
+    "duplicate_days": 60,
+    "requests_per_run": 6
+  },
+  "post": {
+    "title_denied": "\\bCVE-[0-9]|\\b(?:patch tuesday|vulnerabilit(?:y|ies)|zero[- ]days?|weekly|month(?:ly)? in|round[- ]?up|newsletter|wrapped|year in review|recap|predictions?|trends?|landscape|threat (?:report|tracker|briefing)|quarter(?:ly)?|q[1-4]|survey|leader|magic quadrant|wave|awards?|recogni[sz]\\w+|announc\\w+|introduc\\w+|launch\\w*|webinar|podcast|episode|interview|conversation with|q&a|partner(?:s|ship)?|general(?:ly)? availab\\w+|now available|new features?|hiring|careers?|guide|how to|best practices|checklist|what is|why|lessons|top [0-9]+|naming|taxonomy|opinion|event|conference)\\b",
+    "own_work": "\\b(?:observ\\w+|identif\\w+|discover\\w+|uncover\\w+|investigat\\w+|analy[sz]\\w+|track\\w*|detect\\w*|found|assess\\w*|attribut\\w+|respond\\w+|recover\\w+)\\b",
+    "own_work_least": 3,
+    "attack": "\\b(?:threat actors?|attackers?|adversar(?:y|ies)|campaign|intrusion|malware|the (?:actor|group|operator)s?)\\b",
+    "attack_least": 6,
+    "victim": "\\b(?:victims?|targeted|targets|targeting|compromised|infected|impacted|affected|reached (?:about|more|over|nearly|almost|at least)?|stole|stolen|broke into|break-in|breached)\\b",
+    "victim_least": 3,
+    "laboratory": "\\b(?:proof[- ]of[- ]concept|we (?:demonstrate|built|developed|created|simulated|reproduced)|our (?:lab|test environment|simulation|experiment|exploit|technique)|red team(?:ing)? (?:exercise|engagement|operation))\\b",
+    "laboratory_most": 3,
+    "sentences_least": 35,
+    "cve_central_mentions": 3,
+    "laboratory_share": 0.03
+  },
+  "page": {
+    "stop": "^(?:indicators? of compromise|iocs?\\b|related (?:content|articles?|posts?|reading)|additional (?:resources|reading)|further reading|learn more|references|appendi(?:x|ces)|get started|subscribe|sign up|acknowledge?ments?|about (?:the )?(?:authors?|us)|tags|topics|share|table of contents|ready to|peace of mind)",
+    "skip": "\\b(?:detections?|hunting|queries|mitre|att&ck|coverage|yara|snort|sigma|signatures?|product protections?|protections? and mitigations?|threat intelligence reports|integrated coverage|threat analytics)\\b",
+    "block_most": 4000,
+    "blocks_most": 260
+  },
+  "facts": {
+    "rule": "The worker names sentences of the frozen report, code copies them. A fact is one or more literal parts of the frozen blocks: a sentence, or the line that opens a list and the entries that belong to it.",
+    "roles": [
+      "who",
+      "whom",
+      "when",
+      "how_in",
+      "done",
+      "noticed",
+      "unknown",
+      "advice"
+    ],
+    "required": [
+      "whom",
+      "when",
+      "done"
+    ],
+    "least": 10,
+    "most": 28,
+    "part_most": 900
+  },
+  "event": {
+    "rule": "The date of the events is mandatory: the first and, when it is another one, the last date of this attack, each literal in a frozen sentence. Code writes the line.",
+    "line": "This investigation is by {publisher} and was published on {published}. It describes events {event}.",
+    "months_most": 24
+  },
+  "no_advice": "{publisher} names no steps for readers in this report.",
+  "story": {
+    "word_count": [
+      450,
+      900
+    ],
+    "short_minimum": 300,
+    "flag": "SHORT_ON_FACTS",
+    "scene_words": [
+      80,
+      150
+    ],
+    "opening": "^Imagine you\\b",
+    "headline": [
+      30,
+      110
+    ],
+    "cover_line": 60,
+    "copied_words": 14,
+    "required_sections": {
+      "what_it_is": "SECTION_MISSING",
+      "what_happened": "SECTION_MISSING",
+      "how_attack_works": "MECHANISM_MISSING",
+      "what_this_means": "SCENARIO_TEXT_UNSUPPORTED",
+      "what_to_do": "SECTION_MISSING"
+    },
+    "unbound_most": 0.4
+  },
+  "text": {
+    "voice": "\\b(?:we|our|ours)\\b|\\b(?-i:us)\\b",
+    "code": "\\b\\w+\\.(?:exe|dll|js|ps1|vbs|php|py|bat|sh|lnk|hta|xml|json|dat|bin|msi|sys|jar|zip|iso)\\b|\\b\\w+\\(\\)|[A-Z]:\\\\|%\\w+%|\\bHK(?:LM|CU)\\b|\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b|\\[\\.\\]|hxxp|\\b[a-f0-9]{16,}\\b|(?-i:\\b[a-z]+[A-Z][a-z]+[A-Z]\\w*\\b)|#{2,}|(?:^|[^\\w])[A-Za-z0-9]+_[A-Za-z0-9_]+|[“\"][a-z0-9_.]{1,3}[”\"]|\\x{007e}/|\\b[\\w.-]+/ (?:directory|folder)\\b",
+    "denied": "\\[|\\]|\\{\\{|https?:|\\bCVE-|[<>\\x{0060}]",
+    "theft_done": "\\b(?:theft|stole|stolen|took|taken|exfiltrated|siphoned|grabbed|harvested|copied out|leaked|got away with|obtained|extracted|swiped|collected|uploaded|made off with|compromised (?:credentials?|accounts?|tokens?|logins?|passwords?))\\b",
+    "theft_told": "\\b(?:stole|stolen|took|taken|exfiltrated|siphoned|grabbed|harvested|copied out|leaked|got away with|swiped|made off with)\\b",
+    "theft_aim": "\\b(?:to|can|could|tries to|tried to|attempts? to|designed to|built to|aimed to) (?:\\w+ )?(?:steal|take|exfiltrate|harvest|grab|collect|copy|extract|gather)\\b|\\btarget(?:s|ed|ing)?\\b|\\blook(?:s|ed|ing)? for\\b|\\bsearch(?:es|ed|ing)? for\\b|\\bsought\\b|\\binterested in\\b|\\bwent after\\b|\\bgo(?:es)? after\\b",
+    "certain": [
+      [
+        "almost",
+        "\\balmost certain(?:ly)?\\b|\\bnearly certain\\b|\\bhigh(?:ly)? (?:likely|confidence|confident)\\b|\\bvery likely\\b|\\bpractically certain\\b"
+      ],
+      [
+        "likely",
+        "\\b(?:likely|probabl[ey]|presumabl[ey]|suspect(?:s|ed)?|assume[sd]?)\\b|\\b(?:moderate|medium) confidence\\b|\\b(?:appear|seem)(?:s|ed)? to\\b|\\bsuggest(?:s|ed|ing)?\\b|\\bindicat(?:es|ed|ing)\\b|\\bconsistent with\\b|\\b(?:fits?|points? to|in line with)\\b"
+      ],
+      [
+        "possible",
+        "\\b(?:suspect(?:s|ed)?|possibl[ey]|potential(?:ly)?|perhaps|might|unclear|unconfirmed|unknown)\\b|\\b(?-i:may)\\b|\\bcould have\\b|\\blow(?:er)? confidence\\b|\\b(?:not|un)(?: yet| been)*(?: sure| certain| confirm\\w*| able to confirm)\\b|\\b(?:do|does|did|has|have)(?: not|n['’]t)(?: \\w+)? (?:know|prove|confirm\\w*|observ\\w+|establish\\w*|see|seen|say)\\b|\\bno (?:proof|evidence|sign)\\b"
+      ],
+      [
+        "judged",
+        "\\b(?:believ(?:e|es|ed)|think(?:s)?|conclud(?:e|es|ed)|judg(?:e|es|ed))\\b|\\bassess(?:es|ed)?\\b(?! (?:which|what|whether|how|the|your|their|all|if)\\b)|\\bin (?:its|their) (?:view|assessment|judg\\w+)\\b"
+      ]
+    ],
+    "open_end": "\\b(?:assess(?:es|ed)?|believ(?:e|es|ed)|conclud(?:e|es|ed)|judg(?:e|es|ed)|view|suspect(?:s|ed)?|confidence|suggest(?:s|ed|ing)?|indicat(?:es|ed|ing)|consistent with|unclear|unknown|think(?:s)?|not|n['’]t|no)\\b",
+    "ability": "\\b(?:can|could|allow\\w*|enabl\\w+|let|lets|letting|able|capab\\w+|if|may|might|potential\\w*|possib\\w+)\\b",
+    "weaker": "\\b(?:likely|probably|possibly|perhaps|presumably|reportedly|allegedly|supposedly|maybe)\\b|\\b(?-i:may|might|could) have\\b|\\b(?:appear|seem)(?:s|ed)? to\\b|\\b(?:believes|suspects|thinks|assesses|assumes|judges)\\b",
+    "origin": "\\b(?:(?:North |South )?Korean?|Chin(?:a|ese)|Russian?|Iran(?:ian)?|Belarus\\w*|Pakistan\\w*|state[- ](?:backed|sponsored|aligned)|nation[- ]state|government[- ]backed|\\w+-nexus)\\b",
+    "attack": "\\b(?:attackers?|hackers?|intruders?|criminals?|thieves|gang|adversar(?:y|ies)|malware|stole|stolen|broke into|breach(?:ed)?|infected|the (?:group|actor|operator|campaign)s?)\\b",
+    "event_told": "\\b(?:attackers?|hackers?|intruders?|criminals?|thieves|gang|the (?:group|operator)s?)\\b[^.;]{0,40}\\b(?:stole|took|sent|used|broke|planted|hid|built|ran|wrote|set|made|got|put|pushed|(?!need|speed)\\w{3,}ed)\\b",
+    "months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "about": [
+      [
+        "about",
+        "\\b(?:about|around|approximately|approx|roughly|some|an estimated|estimated)\\b"
+      ],
+      [
+        "almost",
+        "\\b(?:almost|nearly|close to|just under)\\b"
+      ],
+      [
+        "more",
+        "\\b(?:more than|over|at least|upwards of|exceed\\w*)\\b"
+      ],
+      [
+        "most",
+        "\\b(?:up to|as many as|at most|fewer than|less than|under|within)\\b"
+      ]
+    ],
+    "number_words": {
+      "two": "2",
+      "three": "3",
+      "four": "4",
+      "five": "5",
+      "six": "6",
+      "seven": "7",
+      "eight": "8",
+      "nine": "9",
+      "ten": "10",
+      "eleven": "11",
+      "twelve": "12",
+      "dozen": "dozen",
+      "dozens": "dozens",
+      "hundred": "hundred",
+      "hundreds": "hundreds",
+      "thousand": "thousand",
+      "thousands": "thousands",
+      "million": "million",
+      "millions": "millions",
+      "billion": "billion",
+      "billions": "billions",
+      "twice": "2"
+    },
+    "same": [
+      [
+        "organization",
+        "organisation",
+        "company",
+        "business",
+        "firm",
+        "entity",
+        "enterprise",
+        "victim",
+        "customer",
+        "group",
+        "agency",
+        "institution",
+        "institute",
+        "think",
+        "office",
+        "hospital",
+        "school",
+        "bank",
+        "municipality",
+        "provider"
+      ],
+      [
+        "device",
+        "computer",
+        "machine",
+        "endpoint",
+        "host",
+        "system",
+        "server",
+        "pc"
+      ],
+      [
+        "country",
+        "nation",
+        "territory",
+        "state"
+      ],
+      [
+        "attempt",
+        "try",
+        "guess",
+        "password"
+      ],
+      [
+        "account",
+        "user",
+        "people",
+        "person",
+        "login",
+        "employee",
+        "member"
+      ],
+      [
+        "extension",
+        "plugin",
+        "add",
+        "package",
+        "tool",
+        "program"
+      ],
+      [
+        "hour",
+        "minute",
+        "day",
+        "week",
+        "month",
+        "year",
+        "time"
+      ],
+      [
+        "dollar",
+        "usd",
+        "cost"
+      ],
+      [
+        "message",
+        "prompt",
+        "instruction",
+        "command",
+        "order"
+      ],
+      [
+        "file",
+        "document",
+        "record",
+        "data"
+      ],
+      [
+        "gb",
+        "gigabyte"
+      ],
+      [
+        "tb",
+        "terabyte"
+      ],
+      [
+        "mb",
+        "megabyte"
+      ]
+    ],
+    "names_free": [
+      "Imagine",
+      "I",
+      "IT",
+      "PC",
+      "PCs",
+      "AI",
+      "Internet",
+      "Web",
+      "Wi-Fi",
+      "English",
+      "US",
+      "UK",
+      "EU",
+      "American",
+      "European",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday",
+      "Windows",
+      "Mac",
+      "Android",
+      "Linux",
+      "OK",
+      "TV",
+      "USB",
+      "PDF",
+      "VPN",
+      "CEO",
+      "HR"
+    ],
+    "small": [
+      "the",
+      "and",
+      "that",
+      "this",
+      "with",
+      "from",
+      "for",
+      "was",
+      "were",
+      "are",
+      "has",
+      "have",
+      "had",
+      "its",
+      "their",
+      "they",
+      "them",
+      "his",
+      "her",
+      "she",
+      "you",
+      "your",
+      "who",
+      "which",
+      "what",
+      "when",
+      "where",
+      "into",
+      "onto",
+      "over",
+      "than",
+      "then",
+      "also",
+      "only",
+      "more",
+      "most",
+      "such",
+      "some",
+      "any",
+      "all",
+      "not",
+      "but",
+      "can",
+      "could",
+      "would",
+      "will",
+      "may",
+      "might",
+      "been",
+      "being",
+      "about",
+      "after",
+      "before",
+      "while",
+      "these",
+      "those",
+      "there",
+      "here",
+      "each",
+      "other",
+      "one",
+      "out",
+      "off",
+      "own",
+      "very",
+      "just",
+      "how",
+      "why",
+      "did",
+      "does",
+      "doing",
+      "done",
+      "because",
+      "through",
+      "between",
+      "during",
+      "under",
+      "against",
+      "same",
+      "both",
+      "still",
+      "even",
+      "once",
+      "like",
+      "used",
+      "using",
+      "uses",
+      "use"
+    ],
+    "stated": "\\b(?:low(?:er)?|moderate|medium|high)(?:er)? confidence\\b",
+    "generic": "\\b(?:assess|believ|think|suspect|conclud|judg)",
+    "vague": {
+      "dozens": 24,
+      "hundreds": 200,
+      "thousands": 2000,
+      "millions": 2000000,
+      "billions": 2000000000
+    },
+    "magnitude": {
+      "hundred": 100,
+      "thousand": 1000,
+      "million": 1000000,
+      "billion": 1000000000,
+      "dozen": 12
+    },
+    "motives": [
+      [
+        "espionage",
+        "\\b(?:espionage|spy(?:ing)?|spies|intelligence)\\b"
+      ],
+      [
+        "extortion",
+        "\\b(?:ransom\\w*|extort\\w*|blackmail\\w*)\\b"
+      ],
+      [
+        "money",
+        "\\b(?:money|profits?|financial(?:ly)?|cash|sell(?:ing)?|sold|dark web|dollars?)\\b"
+      ],
+      [
+        "damage",
+        "\\b(?:sabotage\\w*|destroy\\w*|destruct\\w*|wip(?:e|es|ed|ing)|damag\\w*)\\b"
+      ],
+      [
+        "politics",
+        "\\b(?:politic\\w*|elections?|military|warfare)\\b"
+      ]
+    ],
+    "at_risk": "\\b(?:compromised|exposed|stolen|leaked)\\b",
+    "actor": "\\b(?:attackers?|hackers?|spies|gang|crew|groups?|actors?|operators?|adversar(?:y|ies)|criminals?|campaign)\\b",
+    "breach_told": "\\b(?:breached|broke into|broken into|hacked|infiltrated|hit)\\b|\\b(?:compromised|infected)\\b(?! (?:systems?|computers?|accounts?|machines?|credentials?|devices?|servers?|websites?|networks?|sites?|users?|passwords?|identit\\w+|tenants?|update\\w*)\\b)",
+    "breach_done": "\\b(?:breach\\w*|broke|broken|compromis\\w+|hack\\w*|infect\\w*|infiltrat\\w*|impact\\w*|affected|gain\\w* access|victims?|deliver\\w*|install\\w*|hit|deploy\\w*|intrusions?|responded|reach\\w*|receiv\\w*|spread\\w*)\\b",
+    "stolen_things": "\\b(?:stolen|leaked) (?:[a-z]+ )?(?:credentials?|passwords?|secrets?|keys?|tokens?|logins?|accounts?|details|data|identit\\w+)\\b",
+    "units": [
+      "gb",
+      "tb",
+      "mb",
+      "kb"
+    ],
+    "group_told": "\\b(?:groups?|gang|crew)\\b",
+    "group_known": "\\b(?:groups?|gang|crew|collective|cluster|adversary|enterprise|team|(?-i:[A-Z]{4,} [A-Z]{4,}|UNC[0-9]+|UAT-[0-9]+|Storm-[0-9]+))\\b",
+    "advice_heading": "\\b(?:mitigat\\w*|recommend\\w*|remediat\\w*|harden\\w*|defen[cs]\\w*|protect\\w*|respon(?:se|d\\w*)|takeaways?|guidance|best practices|what (?:to|you can|should) do|next steps|safeguard\\w*|prevent\\w*)\\b",
+    "advice_told": "^(?:\\W*(?:organi[sz]ations?|defenders?|users?|companies|administrators?|teams?|developers?|customers?|everyone|you) (?:should|must|can|need to)\\b)|\\brecommends?\\b|\\bshould (?:be|also|not|never|check|treat|assume|review|consider|ensure|monitor|block|reset)\\b",
+    "negated": "\\b(?:no|not|never|neither|nor|without|nothing|none)\\b|n['’]t\\b",
+    "not_known": "\\b(?:unable to (?:confirm|determine|say|tell)|could not (?:confirm|determine|establish|find)|(?:is|are|remains?) (?:still )?(?:unclear|unknown|unconfirmed)|unclear (?:if|whether|how|who|what)|not (?:yet )?(?:known|clear|confirmed)|(?:have|has|did|do|does|was|were|is|are)(?: not|n['’]t)(?: yet)? (?:observed?|seen?|find|found|know|identif\\w+|confirm\\w*|establish\\w*|prove)|no (?:evidence|indication|proof|sign)|low(?:er)? confidence|moderate confidence|must (?:\\w+ ){0,3}establish|not enough evidence|not by itself|alone do not)\\b",
+    "event_before": "\\bby the time\\b|\\b(?:initiated|began|started|opened) (?:our|an|the|its|this) (?:\\w+ )?investigation\\b"
+  }
+}

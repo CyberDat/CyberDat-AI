@@ -24,7 +24,7 @@
     "2.5": {
       "facts": "c2-facts/14",
       "directory": "group",
-      "schema_count": 26,
+      "schema_count": 27,
       "version_grammar": {
         "revision": "c2-vendor-build/3",
         "minimum_components": 4,
@@ -171,7 +171,19 @@
       "WARNING_DENIED",
       "ARTICLE_EVIDENCE_INSUFFICIENT",
       "REPAIR_LIMIT",
-      "FIX_VERSIONS_MISSING"
+      "FIX_VERSIONS_MISSING",
+      "MECHANISM_MISSING",
+      "SECTION_MISSING",
+      "EVENT_DATE_MISSING",
+      "NOT_ATTRIBUTED",
+      "TARGET_AS_STOLEN",
+      "CERTAINTY_CHANGED",
+      "NUMBER_NOT_IN_FACTS",
+      "NUMBER_OF_SOMETHING_ELSE",
+      "NUMBER_ROUNDED",
+      "OUR_VOICE",
+      "SOURCE_COPIED",
+      "CLAIM_UNSUPPORTED"
     ],
     "426": [
       "UNSUPPORTED_PROTOCOL"

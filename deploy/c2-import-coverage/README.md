@@ -1,19 +1,20 @@
 # C2 stories: one installation package
 
-For Codex. It brings the plugin, the worker and the network gate to release `c2-drafts-20261225.7` in one go. The owner approved
+For Codex. It brings the plugin, the worker and the network gate to release `c2-drafts-20261225.8` in one go. The owner approved
 the address list in [SOURCE-DOMAINS-5.md](../../docs/content-agent-c2/SOURCE-DOMAINS-5.md) on 24 December 2026. **The
 installation itself still needs the owner's word.** Everything was prepared and tested locally; nothing is installed anywhere.
 
-It takes the place of `c2-drafts-20261225.6` (rules `/5`) and `c2-drafts-20261224.5` (rules `/4`), which stay as spares. Install one of
-them, never parts of two: the plugin and the worker of one package belong together.
+It takes the place of `c2-drafts-20261225.7` (rules `/6`), `.6` (rules `/5`) and `c2-drafts-20261224.5` (rules `/4`), which stay as
+spares. New in `.8`: articles about vulnerabilities from 300 words, no article without "How the attack works", and the second
+stream [investigations](../../docs/content-agent-c2/INVESTIGATIONS.md), **switched off**. Install one of them, never parts of two: the plugin and the worker of one package belong together.
 
-The archive `c2-drafts-20261225.7.zip` holds all parts. `RELEASE.json` in it names the exact commits, `SHA256SUMS` every file.
+The archive `c2-drafts-20261225.8.zip` holds all parts. `RELEASE.json` in it names the exact commits, `SHA256SUMS` every file.
 
 | Part | In the archive | Live now | After the installation |
 |---|---|---|---|
 | Plugin `cyberdat-content` | `wp-content/plugins/cyberdat-content/` (changed files only) | `d699415` | `plugin_commit` in `RELEASE.json` |
 | Worker (owner's PC) | `worker/c2-worker.bundle` | `2a15dd6` | `worker_commit` in `RELEASE.json` |
-| Network gate of staging | written by `egress_patch.py` | nine hosts | the approved list of registry /5 |
+| Network gate of staging | written by `egress_patch.py` | nine hosts | the approved list of registry /5, and the publishers of the owner's list of investigations |
 
 | Script | Purpose |
 |---|---|
@@ -23,7 +24,9 @@ The archive `c2-drafts-20261225.7.zip` holds all parts. `RELEASE.json` in it nam
 | `manifest.json` | SHA-256 of every plugin file before and after |
 | `bundle.py`, `build_manifest.py` | developer tools that build this package |
 
-No database migration, no new option, no change of the theme, Research or systemd units. Main and production are not part of it.
+No database migration, no change of the theme, Research or systemd units. One new option, written only when the owner saves the
+list of publishers. The first claim of the new worker on the old plugin is refused once (HTTP 400) and repeated without the new
+word: that is expected. Main and production are not part of it.
 
 ## Before you start
 
@@ -84,7 +87,12 @@ Back up the current gate, then replace it and run `python3 verify.py gate --file
 `egress_patch.py clause` by hand and have it reviewed. The gate still applies to the same three WP-CLI commands and to tagged
 HTTPS GETs only. It also opens `raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/` for the records of the CVE Program.
 
-### 5. Sources (owner)
+### 5. Investigations stay off
+
+Nothing to do. The switch is on the new page "C2 investigations" and belongs to the owner. Before switching it on, look at
+`wp cyberdat-content c2 auto assess --investigations`: it reads the feeds, shows every decision and creates nothing.
+
+### 6. Sources (owner)
 
 The owner enables the approved entries in "Story sources", among them `cve-program`. New entries are off until then; without
 `cve-program` no vendor record is read.
@@ -95,7 +103,8 @@ The owner enables the approved entries in "Story sources", among them `cve-progr
    CVE-2026-138442 (ServiceNow, CVE record). All three end with `FULL_FREEZE_PASS`. The command creates no job.
 2. `VENDOR_STEP_LOST` is a new result: the vendor describes a step that could not be carried over. The record stays a card. Note
    the number, do not work around it.
-3. Open "C2 auto-import", "PC wake windows" and "Story sources": no error, the numbers are plausible.
+3. Open "C2 auto-import", "C2 investigations" (OFF, five publishers), "PC wake windows" and "Story sources": no error, the numbers
+   are plausible.
 4. Resume the auto-import. The first passes read the waiting KEV records again, because the identity and registry revisions
    changed: at most two stories per pass, and the daily limit still applies.
 5. Let the worker take **one** job and open the draft in the admin page: lists are shown as lists, commands as a block, the
@@ -107,7 +116,8 @@ The owner enables the approved entries in "Story sources", among them `cve-progr
 In reverse order; every step can be done on its own.
 
 1. Pause the auto-import. Look for unfinished 2.5 jobs whose snapshot carries `derivation_policy`: the old plugin cannot read them.
-   Finish them first, or leave them closed and let the owner decide. Jobs and versions are never deleted.
+   The same holds for jobs with the brief `cyberdat-content-investigation-brief/1`. Finish them first, or leave them closed and let
+   the owner decide. Jobs and versions are never deleted.
 2. Put the backup of the old network gate back.
 3. `python3 package.py rollback --plugins /path/to/wp-content/plugins --backup /path/to/new-backup-dir`, then reload PHP-FPM.
    `package.py check` says `base`.

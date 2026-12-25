@@ -1,0 +1,8 @@
+{
+  "id": "fernwood-labs",
+  "name": "Fernwood Labs",
+  "feed": "https://reports.fernwood-labs.org/feed/",
+  "article_prefix": "https://reports.fernwood-labs.org/",
+  "voices": ["Fernwood Labs"],
+  "products": ["Fernwood Shield"]
+}

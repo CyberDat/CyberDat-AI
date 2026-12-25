@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Let the staging network gate pass the vendor bulletins of source-domains/5. No network, no database.
+"""Let the staging network gate pass the vendor bulletins of source-domains/5 and the reports of the owner's investigation publishers. No network, no database.
 
   egress_patch.py check  --file GATE.php                 say whether the known clause is there, change nothing
   egress_patch.py write  --file GATE.php --out NEW.php   write the patched copy beside it; the original is not touched
@@ -32,6 +32,22 @@ def addresses():
     return dict(sorted(out.items()))
 
 
+def publishers():
+    """The feeds and articles of c2-investigation/1. The owner's list (a WordPress option) decides once it is saved; until then the five
+    publishers approved on 25 December 2026. So a publisher the owner adds is reachable without another patch, by the same commands and
+    the same tagged GETs only, and one that is taken off the list is closed again."""
+    rows = json.loads((ROOT / 'schemas/content-agent-c2/v2.5/investigation-policy.json').read_text(encoding='utf-8'))['publishers']
+    known = ''.join("\n                ['feed' => '%s', 'article_prefix' => '%s']," % (p['feed'], p['article_prefix']) for p in rows)
+    assert '\\' not in known
+    return """ || (bool) array_filter( // c2-investigation/1, feeds and articles of the publishers in the owner's list only
+            (array) (json_decode((string) (function_exists('get_option') ? get_option('cdca_c2_investigation_publishers', '') : ''), true)['publishers'] ?? [""" + known + """
+            ]), static fn($p) => is_array($p) && (bool) array_filter([[$p['feed'] ?? '', true], [$p['article_prefix'] ?? '', false]], static function ($a) use ($host, $path) {
+                $u = parse_url((string) $a[0]);
+                return is_array($u) && ($u['scheme'] ?? '') === 'https' && ($u['host'] ?? '') === $host
+                    && ($path === '/robots.txt' || ($a[1] ? $path === ($u['path'] ?? '/') : str_starts_with($path, $u['path'] ?? '#')));
+            }))"""
+
+
 def clause():
     rows = ''.join("\n                '%s' => [%s]," % (h, ', '.join("'%s'" % p for p in ps)) for h, ps in addresses().items())
     assert '\\' not in rows
@@ -40,7 +56,7 @@ def clause():
     return """&& !str_contains($path, '%') && !str_contains($path, '\\\\')
         && !preg_match('~/(?:\\.|\\.\\.)(?:/|$)~', $path)
         && ((""" + known[3:] + """) || (bool) array_filter([ // c2-source-domains/5, vendor bulletins and CVE records only""" + rows + """
-            ][$host] ?? [], static fn($prefix) => $path === '/robots.txt' || str_starts_with($path, $prefix)))"""
+            ][$host] ?? [], static fn($prefix) => $path === '/robots.txt' || str_starts_with($path, $prefix))""" + publishers() + ')'
 
 
 def patch(content):

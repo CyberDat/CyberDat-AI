@@ -1,5 +1,5 @@
 """New group predicates, inherited document rules and schema mutation parity. Native full-freeze suite also checks inherited snapshot derivation."""
-import copy,importlib.util,json,pathlib,subprocess,sys
+import copy,importlib.util,json,pathlib,re,subprocess,sys
 from jsonschema import Draft202012Validator,FormatChecker
 from referencing import Registry,Resource
 R=pathlib.Path(__file__).resolve().parents[1];D=R/'schemas/content-agent-c2/v2.5';spec=importlib.util.spec_from_file_location('group_ref',D/'group_reference.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
@@ -43,13 +43,13 @@ for label,args in {'members-apart':('Quos and Qups',full,None,'Qups 8 and Quos 8
 for value in [None,{},{'literal':'Quos and Qups'},{'literal':'Quos and Qups','members':full,'extra':1}]:
  x=family('Quos and Qups',full);x['input']['evidence_snapshot']['bulletin_group']['product_family']=value;add('family/shape/'+str(value),x)
 x=family('Quos and Qups',full);x['input']['evidence_snapshot']['bulletin_group'].pop('product_family');add('family/none-but-joint-target',x)
-# Story rules c2-story-derivation/6: the passages are frozen by the server, code writes the sentences the facts give, one scene, no filler.
+# Story rules c2-story-derivation/7: the passages are frozen by the server, code writes the sentences the facts give, one scene, no filler.
 SCENE=('Imagine you look after the virtual machines of a school, and Xen Orchestra is the console you open every morning. You left the management service reachable from home, because the login page looked like a good wall. '
  'The affected service normally checks who is making a request before it allows protected actions. But an attacker could bypass authentication and gain access to the service. Then he could reach functions that should have remained restricted, '
  'and that is the same console you use to start and stop every machine of the school.')
 def frag(id,locator,text,kind='official_excerpt'):return {'id':id,'kind':kind,'locator':locator,'text':text,'verification':'source_reported'}
 def v3(change=None,flag=False):
- x=copy.deepcopy(base);s=x['input']['evidence_snapshot'];d=x['result']['document'];s['derivation_policy']='c2-story-derivation/6';ss=s['story_support'];kev=next(q for q in s['sources'] if q['role']=='cisa_kev');vendor=next(q for q in s['sources'] if q['id']=='S2')
+ x=copy.deepcopy(base);s=x['input']['evidence_snapshot'];d=x['result']['document'];s['derivation_policy']='c2-story-derivation/7';ss=s['story_support'];kev=next(q for q in s['sources'] if q['role']=='cisa_kev');vendor=next(q for q in s['sources'] if q['id']=='S2')
  K='research.payload.cisa_original.';kev['fragments']+=[frag('E11',K+'requiredAction#cp=0:80','Apply mitigations in accordance with vendor instructions and install the documented update.'),frag('E12',K+'dueDate#cp=0:10','2026-12-09'),frag('E13',K+'cveID#cp=0:15','CVE-2026-12345'),frag('E14',K+'knownRansomwareCampaignUse#cp=0:5','Known')]
  work='Set "remoteConsole" to "false" in /etc/xo/config.toml and restart the server.';look='Check the audit log for logins from unknown addresses.';vendor['fragments']+=[frag('E23','synthetic/workaround',work),frag('E24','synthetic/check',look+' See the notes ["#n"].')]
  unit=lambda i,k,t,f:{'id':'ST%d'%i,'kind':k,'text':t,'source_id':'S2','fragment_ids':[f]}
@@ -68,6 +68,9 @@ def v3(change=None,flag=False):
   d['flags']=['SHORT_ON_FACTS'];d['what_happened'].pop(1);d['what_it_is'].pop(1);d['unknowns'][0]['text']='The sources do not say how many deployments are affected. [1]';d['attributions']=[a for a in d['attributions'] if a['field']!='/what_happened/1/text']
   for a in d['attributions']:
    if a['field']=='/what_happened/2/text':a['field']='/what_happened/1/text'
+  # short is what stays below 300 words (owner 25.12)
+  for k in ('what_it_is','what_happened','how_attack_works'):
+   body,mark=re.fullmatch(r'(.*?)((?: \[\d\])?)',d[k][0]['text'],re.S).groups();d[k][0]['text']='. '.join(body.rstrip('.').split('. ')[:2])+'.'+mark
  if change:change(x,s,ss,d)
  return x
 def at(d,start):return next(i for i,p in enumerate(d['what_to_do']) if p['text'].startswith(start))
@@ -208,6 +211,22 @@ low='An authenticated administrator could read a setting.';high='An unauthentica
 if not any('shortDescription' in f['locator'] for f in base['input']['evidence_snapshot']['sources'][0]['fragments']):base['input']['evidence_snapshot']['sources'][0]['fragments'].append(frag('E17','research.payload.cisa_original.shortDescription#cp=0:9','x'))
 second_flaw('two-flaws',low,high,'2026-12-09');second_flaw('two-deadlines',high,low,'2026-12-20')
 sentences('commit');kernel(lines[-1][1]);sentences('steps',steps=[('affected','Xen Orchestra 6.9 and earlier, if the console is public.'),('fix','Upgrade to 6.10.1, as described in the Fixed Software ["#fs"] section of this advisory.'),('fix','Vates has released software updates that address this vulnerability.'),('no_workaround','None.'),('record','Xen Orchestra: affected before 6.9.2.'),('advice','Renew all keys.\n\n  Restart   the host.'),('builds','10.0.17763.9623:Security Update:https://support.microsoft.com/help/5134640\n16.0.14334.21048:Security Update:https://docs.microsoft.com/en-us/x\n10.0.26100.10185:Security Hotpatch Update:https://support.microsoft.com/help/5135659\nnothing')])
+# owner 25.12: an article without "How the attack works" is none, and 300 words are enough
+def without_attack(x,s,ss,d):d['how_attack_works']=[];d['attributions']=[a for a in d['attributions'] if not a['field'].startswith('/how_attack_works/')];d['fact_bindings']=[b for b in d['fact_bindings'] if not b['field'].startswith('/how_attack_works/')]
+def words(d):return sum(len(m.STORY.words(v['text'] if isinstance(v,dict) else v)) for k in ('what_it_is','what_happened','how_attack_works','what_this_means','what_to_do','unknowns') for v in d[k])+len(m.STORY.words(d['hook']))
+def sized(n):
+ def f(x,s,ss,d):
+  # the explainer loses or gets words until the article has exactly n
+  p=d['what_it_is'][0];w=['a']*max(0,n-words(d));p['text']=p['text'].rstrip('.')+' '+' '.join(w)+'.' if w else p['text']
+  while words(d)>n:p['text']=p['text'].rstrip('.').rsplit(' ',1)[0]+'.'
+ return f
+add('v3/without-the-attack',v3(without_attack))
+for n in (299,300):
+ for flag in (False,True):
+  def f(x,s,ss,d,n=n,flag=flag):
+   sized(n)(x,s,ss,d);d.pop('flags',None)
+   if flag:d['flags']=['SHORT_ON_FACTS']
+  add('v3/%d-words%s'%(n,'-marked' if flag else ''),v3(f,True))
 errors=[];results=[]
 for label,x in cases:
  if not validators['snapshot.schema.json'].is_valid(x['input']['evidence_snapshot']) or not validators['brief.schema.json'].is_valid(x['input']['brief']):verdict='INVALID_SCHEMA'
@@ -221,7 +240,7 @@ for (label,_),expect,got in zip(cases,results,actual):
 print(json.dumps({'status':'FAIL' if errors else 'PASS','group_document_matrix':len(cases),'mismatches':errors[:20]}));assert not errors
 assert results[0]=='PASS',results[0]
 named=dict(zip([l for l,_ in cases],results));assert named['family/joint-name']==named['family/members-apart']=='PASS' and named['family/one-member-only']!='PASS' and named['family/other-member']!='PASS',{k:v for k,v in named.items() if k.startswith('family/')}
-want={'PASS':['v3/plain','v3/short-with-flag','v3/other-wording','v3/hook-plain','v3/unsaid-actor','v3/protocol-name-of-the-source','v3/module-name-of-the-source','v3/scene-without-a-word-of-the-sources','v3/role-name-of-the-source','v3/explained','v3/aside-word','v3/aside-dash','v3/scene-one-of-your','v3/scene-workplace-in-a-claim','v3/not-checked','v3/without-a-password','v3/scene-purpose','v3/scene-they-can','v3/explained-reach','v3/part-named-in-the-passage','v3/product-with-its-part','v3/explained-known-end','v3/scene-would','v3/scene-needs-no-password','v3/explained-plain-words','v3/explained-before-but','v3/explained-source-without'],'EXPLAINER_FACT':['v3/explained-invented','v3/aside-claim','v3/denied-by-nobody','v3/explained-invented-end'],'HEDGE_DROPPED':['v3/explained-certain','v3/hook-sure','v3/told-as-certain','v3/scene-certain'],'CODE_NAME_IN_PROSE':['v3/function-name','v3/variable-name'],'ADVICE_MISPLACED':['v3/advice-in-the-wrong-place'],'VENDOR_STEP_LOST':['v3/step-lost-by-the-server'],'ACTION_STEP_MISSING':['v3/workaround-missing','v3/check-missing','v3/deadline-missing'],'FIX_VERSIONS_MISSING':['v3/fix-missing'],'STORY_LENGTH':['v3/short-without-flag','v3/flag-on-a-full-story'],'ATTRIBUTION_ROLE':['v3/other-claim','v3/other-fragment','v3/developers-confirmed'],
+want={'MECHANISM_MISSING':['v3/without-the-attack'],'STORY_LENGTH':['v3/299-words','v3/300-words-marked'],'PASS':['v3/299-words-marked','v3/300-words','v3/plain','v3/short-with-flag','v3/other-wording','v3/hook-plain','v3/unsaid-actor','v3/protocol-name-of-the-source','v3/module-name-of-the-source','v3/scene-without-a-word-of-the-sources','v3/role-name-of-the-source','v3/explained','v3/aside-word','v3/aside-dash','v3/scene-one-of-your','v3/scene-workplace-in-a-claim','v3/not-checked','v3/without-a-password','v3/scene-purpose','v3/scene-they-can','v3/explained-reach','v3/part-named-in-the-passage','v3/product-with-its-part','v3/explained-known-end','v3/scene-would','v3/scene-needs-no-password','v3/explained-plain-words','v3/explained-before-but','v3/explained-source-without'],'EXPLAINER_FACT':['v3/explained-invented','v3/aside-claim','v3/denied-by-nobody','v3/explained-invented-end'],'HEDGE_DROPPED':['v3/explained-certain','v3/hook-sure','v3/told-as-certain','v3/scene-certain'],'CODE_NAME_IN_PROSE':['v3/function-name','v3/variable-name'],'ADVICE_MISPLACED':['v3/advice-in-the-wrong-place'],'VENDOR_STEP_LOST':['v3/step-lost-by-the-server'],'ACTION_STEP_MISSING':['v3/workaround-missing','v3/check-missing','v3/deadline-missing'],'FIX_VERSIONS_MISSING':['v3/fix-missing'],'STORY_LENGTH':['v3/short-without-flag','v3/flag-on-a-full-story'],'ATTRIBUTION_ROLE':['v3/other-claim','v3/other-fragment','v3/developers-confirmed'],
  'FACT_NOT_IN_EVIDENCE':['v3/step-not-in-the-source'],'SCENE_GENERIC':['v3/scene-other-product'],'SCENARIO_TEXT_UNSUPPORTED':['v3/scene-no-opening','v3/scene-found-something','v3/scene-invented-claim','v3/two-scenes','v3/no-scene'],'SCENARIO_LENGTH':['v3/scene-too-short'],'STYLE_HEADLINE':['v3/hook-class-name','v3/hook-nobody-in-it'],
  'INVALID_SCHEMA':['v3/marker/c2-story-derivation/2','v3/marker/c2-story-derivation/3','v3/step-kind','v3/scenario-object','v2-document-without-rules'],'SUPPORT_UNKNOWN':['v3/unsaid-fixed_versions'],'CITATION_UNSUPPORTED':['v3/mechanism-outside-the-frozen-passages'],'SOURCE_ORIGIN_INVALID':['record/plain']}
 wrong={k:(named[k],v) for v,ks in want.items() for k in ks if named[k]!=v};assert not wrong,wrong

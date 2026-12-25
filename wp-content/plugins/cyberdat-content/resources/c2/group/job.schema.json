@@ -11,119 +11,126 @@
       "const": "2.5"
     },
     "input": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "job_id": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "revision": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 2147483647
-        },
-        "brief": {
-          "$ref": "brief.schema.json"
-        },
-        "evidence_snapshot": {
-          "$ref": "snapshot.schema.json"
-        },
-        "evidence_sha256": {
-          "$ref": "common.schema.json#/$defs/sha256"
-        },
-        "generation": {
+      "anyOf": [
+        {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "allowed_models": {
-              "type": "array",
-              "items": false,
-              "minItems": 2,
-              "maxItems": 2,
-              "prefixItems": [
-                {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "name": {
-                      "const": "gemma4:31b"
+            "job_id": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "brief": {
+              "$ref": "brief.schema.json"
+            },
+            "evidence_snapshot": {
+              "$ref": "snapshot.schema.json"
+            },
+            "evidence_sha256": {
+              "$ref": "common.schema.json#/$defs/sha256"
+            },
+            "generation": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "allowed_models": {
+                  "type": "array",
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "const": "gemma4:31b"
+                        },
+                        "digest": {
+                          "type": "string",
+                          "pattern": "^sha256:[a-f0-9]{64}$"
+                        },
+                        "priority": {
+                          "const": 1
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "digest",
+                        "priority"
+                      ]
                     },
-                    "digest": {
-                      "type": "string",
-                      "pattern": "^sha256:[a-f0-9]{64}$"
-                    },
-                    "priority": {
-                      "const": 1
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "const": "qwen3.8:27b"
+                        },
+                        "digest": {
+                          "type": "string",
+                          "pattern": "^sha256:[a-f0-9]{64}$"
+                        },
+                        "priority": {
+                          "const": 2
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "digest",
+                        "priority"
+                      ]
                     }
-                  },
-                  "required": [
-                    "name",
-                    "digest",
-                    "priority"
                   ]
                 },
-                {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "name": {
-                      "const": "qwen3.8:27b"
-                    },
-                    "digest": {
-                      "type": "string",
-                      "pattern": "^sha256:[a-f0-9]{64}$"
-                    },
-                    "priority": {
-                      "const": 2
-                    }
-                  },
-                  "required": [
-                    "name",
-                    "digest",
-                    "priority"
+                "parameters": {
+                  "$ref": "common.schema.json#/$defs/parameters"
+                },
+                "max_calls": {
+                  "const": 8
+                },
+                "call_timeout_seconds": {
+                  "const": 90
+                },
+                "total_generation_seconds": {
+                  "const": 840
+                },
+                "stages": {
+                  "const": [
+                    "plan",
+                    "draft",
+                    "verify"
                   ]
                 }
-              ]
-            },
-            "parameters": {
-              "$ref": "common.schema.json#/$defs/parameters"
-            },
-            "max_calls": {
-              "const": 8
-            },
-            "call_timeout_seconds": {
-              "const": 90
-            },
-            "total_generation_seconds": {
-              "const": 840
-            },
-            "stages": {
-              "const": [
-                "plan",
-                "draft",
-                "verify"
+              },
+              "required": [
+                "allowed_models",
+                "parameters",
+                "max_calls",
+                "call_timeout_seconds",
+                "total_generation_seconds",
+                "stages"
               ]
             }
           },
           "required": [
-            "allowed_models",
-            "parameters",
-            "max_calls",
-            "call_timeout_seconds",
-            "total_generation_seconds",
-            "stages"
+            "job_id",
+            "revision",
+            "brief",
+            "evidence_snapshot",
+            "evidence_sha256",
+            "generation"
           ]
+        },
+        {
+          "$ref": "investigation.schema.json#/$defs/input"
         }
-      },
-      "required": [
-        "job_id",
-        "revision",
-        "brief",
-        "evidence_snapshot",
-        "evidence_sha256",
-        "generation"
       ]
     },
     "input_sha256": {
