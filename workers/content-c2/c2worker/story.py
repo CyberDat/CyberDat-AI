@@ -225,7 +225,7 @@ class StoryPlan:
         self.types_known = bool(scope) and all(x in self.cve_cwe for x in scope)
         self.group_cwes = set().union(*(self.cve_cwe[x] for x in scope)) if self.types_known else set()
         self.sensible = True
-        self.ruled = contract.rules is not None        # c2-story-derivation/4 (usefulstory.Plan)
+        self.ruled = contract.rules is not None        # c2-story-derivation/5 (usefulstory.Plan)
         self.ss = self.snap['story_support']
         self.art = self.snap['article_support']
         self.by_id = {s['id']: s for s in self.snap['sources']}
@@ -690,7 +690,7 @@ def build_document(plan, texts, scenario, cover):
     cover_text = None
     for field, kind, key in plan.slots():
         if kind == 'scenario':
-            if scenario is None:                       # c2-story-derivation/4: the scene opens what_this_means
+            if scenario is None:                       # c2-story-derivation/5: the scene opens what_this_means
                 sections['what_this_means'].append({'kind': 'scene', 'text': (texts.get(field) or '').strip()})
             continue
         text = (texts.get(field) or '').strip()
@@ -983,6 +983,11 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
                     if style:
                         out.append((field, style[0][0]))
             continue
+        if kind == 'explainer' and c.rules is not None and field.startswith('/how_attack_works/'):      # rules /5: names of the sources are allowed, every claim needs a source
+            code = scene_code(plan, doc, field, text, warnings, 'explained')
+            if code != 'PASS':
+                out.append((field, code))
+            continue
         idents = []
         if kind == 'fact':
             idents, plain = identifier_spans(plan, text)
@@ -1123,8 +1128,9 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
     return out
 
 
-def scene_code(plan, doc, field, text, warnings=()):
-    """c2-story-derivation/4: the contract's checks of the scene that opens what_this_means, in its order."""
+def scene_code(plan, doc, field, text, warnings=(), rule='scene'):
+    """c2-story-derivation/5: the contract's checks of the scene that opens what_this_means and (rule 'explained') of the
+    explanation of the attack, in its order."""
     c = plan.c
     plain = mask_directives(plan, doc, field, text)
     code = c.prose(plain, 'scenario', plan.product, plan.terms, plan.entities)
@@ -1140,7 +1146,7 @@ def scene_code(plan, doc, field, text, warnings=()):
         c.atoms.text_check(masked, [f for f in scan_ledger(plan) if f['kind'] == 'name'])
     except c.atoms.Rejected as e:
         return e.code
-    return c.rules['scene'](text, plan.snap)
+    return c.rules[rule](text, plan.snap)
 
 
 # 5. Integrity of the text (owner review of #236, 22.12): a group story told every CVE as command injection, its
@@ -1192,8 +1198,9 @@ def type_mismatch(plan, field, kind, text):
     scope = type_scope(plan, field, kind, text)
     if scope is None:
         return []
+    said = plan.joined.lower() if getattr(plan, 'ruled', False) and not plan.group else ''      # rules /5: a single flaw may be called what an official text calls it
     return [s for s in split_sentences(MARKER.sub('', text or ''))
-            if any(not vulntypes.fits(ids, scope) for _l, _p, ids in vulntypes.phrases(s))]
+            if any(not vulntypes.fits(ids, scope) and not (said and p.lower() in said) for _l, p, ids in vulntypes.phrases(s))]
 
 
 def type_merged(plan, field, kind, text):

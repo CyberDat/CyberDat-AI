@@ -176,12 +176,15 @@ def stems(text):
     return {w[:5] for w in re.findall(r'[a-z]+', PLACEHOLDER.sub(' ', text.lower())) if len(w) > 3 and w not in SMALL}
 
 
-DAMAGE = re.compile(r'\bmove (?:through|across)\b|\bspreads? (?:to|through|across)\b|\byour (?:loyal )?(?:users?|visitors?|readers?)\b|\b(?:customers?|clients?|patients?|secrets?|private (?:data|messages?|files?|documents?|records?)|personal data|bank\w*|money|payroll|'
+DAMAGE = re.compile(r'\bmove (?:through|across)\b|\bspreads? (?:to|through|across)\b|\b(?:(?:customers?|clients?|patients?|members?|users?|visitors?|readers?)(?:.s?)? (?:data|records?|details|files?|information|names|lists?|accounts?)|secrets?|private (?:data|messages?|files?|documents?|records?)|personal data|bank\w*|money|payroll|'
                     r'salar(?:y|ies)|trade|breach\w*|stolen|steals?|theft|leaks?|leaked|phantom|ghost|in the hands of|takes? over|taken over|in charge of|'
                     r'full control|heart of your|crown jewels|back ?doors?|malware|ransom\w*|wip(?:e|es|ed)|destroy\w*|crash\w*)\b', re.I)
 
 
 ACTS = re.compile(r'\b(?:strangers?|attackers?|intruders?|outsiders?|hackers?|guests?|someone|somebody|he (?:could|can|may|might|gets|reaches|reads|takes)|she (?:could|can|may|might)|flaw|weakness|gap|hole|trap|payloads?|packets?|scripts?|requests?)\b', re.I)
+
+
+MEANING = re.compile(r'(?:,|\(|\u2014|\u2013| -)\s*(?:which (?:is|are|means?)|meaning|that is|or|a (?:state|situation|kind|way|type))\b[^.\u2014)]*[\u2014)]?|^(?:This|That) means\b.*', re.I)
 
 
 def sense(plan, field, kind, text):
@@ -216,7 +219,7 @@ def sense(plan, field, kind, text):
             found.setdefault('ACCESS_CONTRADICTED', []).append(s)
         elif not background and (kind != 'scenario' or ACTS.search(s)) and any(x.search(re.sub(r'\byou (?:take|took|have taken) over\b', '', s)) and not ok for (x, _y), ok in zip(EFFECTS, sources['effects'])):
             found.setdefault('EFFECT_NOT_IN_SOURCE', []).append(s)
-        elif plan.ruled and kind == 'scenario' and ACTS.search(s) and re.search(r'\b(?:could|can|may|might|steals?|reads?|gets?|takes?|copies|sells?)\b', s) and any(m[0].lower() not in body.lower() for m in DAMAGE.finditer(s)):
+        elif plan.ruled and kind == 'scenario' and ACTS.search(s) and re.search(r'\b(?:could|can|may|might|steals?|reads?|gets?|takes?|copies|sells?)\b', s) and any(m[0].lower() not in body.lower() and not any(re.match(a, m[0], re.I) and re.search(b, body, re.I) for a, b in (('crash', r'denial[- ]of[- ]service'), ('leak', r'disclos'))) for m in DAMAGE.finditer(s)):
             found.setdefault('SCENARIO_DAMAGE', []).append(s)
         elif OLDER.search(s) and not sources['range'] and kind != 'scenario':
             found.setdefault('SCOPE_NOT_IN_SOURCE', []).append(s)
@@ -236,7 +239,8 @@ def sense(plan, field, kind, text):
             mine = stems(s)
             at = max(range(len(said)), key=lambda i: len(mine & stems(said[i])), default=None)
             near = ' '.join(said[max(0, at - 1):at + 2]) if at is not None else ''
-            if any(x.search(s) and not y.search(near) for x, y in LINKS.values()):
+            bare = MEANING.sub('', s)                      # "..., which is a state where nobody can log in" explains a word, it sets no condition
+            if any(x.search(bare) and not y.search(near) for x, y in LINKS.values()):
                 found.setdefault('RELATION_NOT_IN_SOURCE', []).append(s)
     return [(c, found[c]) for c in CODES if c in found]
 

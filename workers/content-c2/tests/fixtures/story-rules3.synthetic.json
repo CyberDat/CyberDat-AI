@@ -668,7 +668,7 @@
    "audit_sha256": "ead4428d0b60454602c8a464d015f077c9ba84c771940e82d03fdea83f91682a"
   },
   "reference_links": [],
-  "derivation_policy": "c2-story-derivation/4",
+  "derivation_policy": "c2-story-derivation/5",
   "topic": {
    "kind": "cve",
    "primary_cve": "CVE-2026-70101",

@@ -9,7 +9,7 @@ from pathlib import Path
 
 EXEMPT = re.compile(r'\bknown exploited vulnerabilities catalog\b|\bfederal agencies\b', re.I)
 KEEP = 5000
-MOVES = 7                                               # so many articles back a scene may not take the same course
+OPENINGS = 8                                            # so many articles back the workplace of a scene is not used again
 
 
 def digest(sentence):
@@ -21,16 +21,15 @@ def digest(sentence):
 class Repeats:
     def __init__(self, path):
         self.path = Path(path)
-        self.rows, self.courses, self.openings = {}, [], []
+        self.rows, self.first = {}, []
         for line in self.path.read_text(encoding='utf-8').splitlines() if self.path.exists() else ():
             try:
                 row = json.loads(line)
                 if 'open' in row:
-                    self.openings.append((row['open'], frozenset(row['cves'])))
+                    self.first.append((row['open'], frozenset(row['cves'])))
                     continue
-                if 'move' in row:
-                    self.courses.append((row['move'], row['steps'], frozenset(row['cves'])))
-                    continue
+                if 's' not in row:
+                    continue                               # a row of an earlier release
                 self.rows.setdefault(row['s'], set()).update(row['cves'])
             except (ValueError, KeyError, TypeError):
                 continue                                   # a torn line is no reason to refuse a story
@@ -40,29 +39,21 @@ class Repeats:
         d = digest(sentence)
         return bool(d) and bool(self.rows.get(d, set()) - set(cves))
 
-    def moves(self, cves):
-        """[(construction, steps)] of the scenes in the last articles about other CVEs, oldest first."""
-        return [(m, s) for m, s, c in self.courses if not c & set(cves)][-MOVES:]
-
-    def phrases(self, cves):
-        """The openings of the scenes in the last articles about other CVEs."""
-        return [o for o, c in self.openings if o and not c & set(cves)][-20:]
+    def openings(self, cves):
+        """How the scenes of the last articles about other CVEs began, oldest first."""
+        return [o for o, c in self.first if not c & set(cves)][-OPENINGS:]
 
     def add(self, sentences, cves):
         opening = next((s[5:] for s in sentences if s.startswith('open:')), None)
         sentences = [s for s in sentences if not s.startswith('open:')]
         if opening:
-            self.openings = [x for x in self.openings if x[1] != frozenset(cves)] + [(opening, frozenset(cves))]
-        course = next((s.split(':', 2)[1:] for s in sentences if s.startswith('move:')), None)
-        sentences = [s for s in sentences if not s.startswith('move:')]
-        if course:
-            self.courses = [c for c in self.courses if c[2] != frozenset(cves)] + [(course[0], course[1], frozenset(cves))]
+            self.first = [x for x in self.first if x[1] != frozenset(cves)] + [(opening, frozenset(cves))]
         new = [d for d in dict.fromkeys(digest(s) for s in sentences) if d and not set(cves) <= self.rows.get(d, set())]
-        if not new and not course and not opening:
+        if not new and not opening:
             return
         self.path.parent.mkdir(parents=True, exist_ok=True)
         lines = self.path.read_text(encoding='utf-8').splitlines()[-KEEP:] if self.path.exists() else []
-        lines += [json.dumps({'s': d, 'cves': sorted(cves)}) for d in new] + ([json.dumps({'move': course[0], 'steps': course[1], 'cves': sorted(cves)})] if course else []) + ([json.dumps({'open': opening, 'cves': sorted(cves)})] if opening else [])
+        lines += [json.dumps({'s': d, 'cves': sorted(cves)}) for d in new] + ([json.dumps({'open': opening, 'cves': sorted(cves)})] if opening else [])
         tmp = self.path.with_suffix('.tmp')
         tmp.write_text('\n'.join(lines) + '\n', encoding='utf-8')
         tmp.replace(self.path)

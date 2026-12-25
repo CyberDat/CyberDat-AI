@@ -68,7 +68,7 @@ def confirmed_exploitation(sources):
 def citation(text,fragments,claim,role,cvss=None):
  roles=rule('claims',json.loads((ROOT/'attribution-roles.json').read_text())['claims'])
  if role not in roles.get(claim,[]):return 'ATTRIBUTION_ROLE'
- joined=norm(' '.join(fragments));t=norm(re.sub(r'\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}',' ',text))
+ joined=norm(' '.join(fragments));t=norm(rule('gloss',lambda z:z)(re.sub(r'\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}',' ',text)))
  if re.search(r'\bcritical\b',t) and not (role=='nvd' and cvss is not None and float(cvss)>=9):return 'CITATION_UNSUPPORTED'
  for name in rule('names_with_not',[]):joined=joined.replace(name,name[4:])
  anchors=[] if claim in rule('anchor_free_claims',[]) else P['claim_anchors'].get(claim,[])
@@ -207,7 +207,8 @@ def validate_document(result,input):
    own=[a for a in doc['attributions'] if a['field']==field];code=RULES['text'](field,v['kind'],t,own,numbers,sources,snap);need(code in ('PASS','NOTICE'),code)
    if code=='NOTICE':need(not [b for b in doc['fact_bindings'] if b['field']==field],'UNBOUND_FACT');continue
    plain=RULES['mask'](plain,own,sources,snap)
-  code=prose(plain,'scenario' if v['kind']=='scene' else v['kind'],support['product'],terms,entities);need(code=='PASS',code)
+  told=RULES is not None and v['kind']=='explainer' and field.startswith('/how_attack_works/')
+  code=prose(plain,'scenario' if v['kind']=='scene' or told else v['kind'],support['product'],terms,entities);need(code=='PASS',code)
   safe_text(t,v['kind'])
   if v['kind']=='scenario':
    s=doc['what_this_means'];need(s['attack_type'] in support['attack_types'],'SCENARIO_CONSEQUENCE_DENIED');trace=result['provenance']['scenario']
@@ -221,13 +222,13 @@ def validate_document(result,input):
     exploited=confirmed_exploitation(list(sources.values()))
     code=scenario_text(s['attack_type'],s['consequence_ids'],t,exploited);need(code=='PASS',code)
    need(80<=len(words(t))<=150,'SCENARIO_LENGTH');continue
-  if v['kind']=='scene':
+  if v['kind']=='scene' or told:
    need(not re.search(r'\[|\]|\{\{|\b(?:CVE|CWE)-',t,re.I),'NUMERIC_IN_PROSE');masked=re.sub(r'(?<!\w)'+re.escape(support['product'])+r'(?!\w)',lambda m:' '*len(m[0]),plain,flags=re.I)
    for w in warnings:
     if w['field']==field:masked=re.sub(r'(?<!\w)'+re.escape(w['word'])+r'(?!\w)',lambda m:' '*len(m[0]),masked)
    try:atoms.text_check(masked,[f for f in scan_ledger if f['kind']=='name'])
    except atoms.Rejected as e:raise ValueError(e.code)
-   code=RULES['scene'](t,snap);need(code=='PASS',code);continue
+   need(not told or not [a for a in doc['attributions'] if a['field']==field],'EXPLAINER_FACT');code=RULES['explained' if told else 'scene'](t,snap);need(code=='PASS',code);continue
   attrs=[a for a in doc['attributions'] if a['field']==field];masked=plain
   for w in warnings:
    if w['field']==field:masked=re.sub(r'(?<!\w)'+re.escape(w['word'])+r'(?!\w)',lambda m:' '*len(m[0]),masked)
@@ -314,10 +315,10 @@ def validate_document(result,input):
  if RULES is not None and RULES['document']['flag'] in doc.get('flags',[]):low,high=RULES['document']['short_minimum'],low-1
  need(low<=total<=high,'STORY_LENGTH');return 'PASS'
 
-def provenance(p,g,cover_repairs=0):
+def provenance(p,g,cover_repairs=0,most_repairs=2):
  def need(ok,code='INVALID_PROVENANCE'):
   if not ok:raise ValueError(code)
- calls=p['calls'];cover=[c for c in calls if c.get('scope')=='/cover_line'];need(len(cover)<=cover_repairs and all(c['stage']=='repair' and c is calls[-1] for c in cover),'REPAIR_LIMIT');repairs=[c for c in calls if c['stage']=='repair' and c not in cover];need(len(repairs)<=2,'REPAIR_LIMIT');need(p['scenario']['path']=='model' or (len(repairs)==2 and len(p['scenario']['repair_failures'])==2));base=[];seen=False;models={m['name']:m for m in g['allowed_models']};duration=0;ti=0;to=0;known=True
+ calls=p['calls'];cover=[c for c in calls if c.get('scope')=='/cover_line'];need(len(cover)<=cover_repairs and all(c['stage']=='repair' and c is calls[-1] for c in cover),'REPAIR_LIMIT');repairs=[c for c in calls if c['stage']=='repair' and c not in cover];need(len(repairs)<=most_repairs,'REPAIR_LIMIT');need(p['scenario']['path']=='model' or (len(repairs)==2 and len(p['scenario']['repair_failures'])==2));base=[];seen=False;models={m['name']:m for m in g['allowed_models']};duration=0;ti=0;to=0;known=True
  for i,c in enumerate(calls):
   need(c['index']==i+1 and c['role']==c['stage']);need(c['model'] in models and c['model_digest']==models[c['model']]['digest'] and c['parameters']==(dict(g['parameters'],temperature=c['parameters']['temperature']) if c['stage']=='scenario' and 0<=c['parameters']['temperature']<=0.7 else g['parameters']));duration+=c['duration_ms']
   if c['tokens']['input'] is None:known=False

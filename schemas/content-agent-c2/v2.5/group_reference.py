@@ -55,7 +55,7 @@ def rules(snapshot):
  need(snapshot['derivation_policy']==R['policy'],'UNSUPPORTED_PROTOCOL')
  add=lambda table,more:{k:v+[x for x in more.get(k,[]) if x not in v] for k,v in table.items()}
  return {'claims':add(json.loads((STORY.ROOT/'attribution-roles.json').read_text())['claims'],R['claims_added']),'placeholder_fields':add(STORY.P['placeholder_fields'],R['placeholder_roles_added']),
-  'anchor_free_claims':R['anchor_free_claims'],'omission_topics':dict(json.loads((STORY.ROOT/'derivation-policy.json').read_text())['omission_topics'],**R['omission_topics_added']),'bound':bound,'text':text_rules,'mask':mask,'document':R['document'],'same_words':R['same_words']['map'],'names_with_not':R['same_words']['names_with_not'],'clause':R['same_words']['clause'],'told':told,'scene':scene,'cover_repair':R['cover_repair']['calls']}
+  'anchor_free_claims':R['anchor_free_claims'],'omission_topics':dict(json.loads((STORY.ROOT/'derivation-policy.json').read_text())['omission_topics'],**R['omission_topics_added']),'bound':bound,'text':text_rules,'mask':mask,'document':R['document'],'same_words':R['same_words']['map'],'names_with_not':R['same_words']['names_with_not'],'clause':R['same_words']['clause'],'gloss':without_gloss,'told':told,'scene':scene,'explained':explained,'cover_repair':R['cover_repair']['calls'],'repairs':R['repairs']['calls']}
 def bound(support,a,src):
  """attack_mechanism cites a frozen description passage, a fix from CISA KEV its required action; a placeholder may add its own fragment."""
  inside=lambda origins:bool(set(a['fragment_ids'])&{f for o in origins if o['source_id']==src['id'] for f in o['fragment_ids']})
@@ -141,6 +141,19 @@ def directive_distorted(text,attrs,sources):
    if re.search(r'\d',w):break
    if w not in V['neutral'] and not set(re.findall(r'[a-z]+',w))<=known:return True
  return False
+def mask_names(text,snap,cited=None):
+ official=cited if cited is not None else [f['text'] for s in snap['sources'] if s['role']!='cyberdat_context' and s['content_truncated'] is False for f in s['fragments']]
+ own={norm(a) for f in snap['fact_ledger'] if f['kind']=='name' for a in f['aliases']}
+ bound_names=[] if cited is None else [x.span() for f in snap['fact_ledger'] if f['kind']=='name' for a in f['aliases'] for x in re.finditer(r'(?<!\w)'+re.escape(a)+r'(?!\w)',text,re.I)]
+ def one(m):
+  if len(m[0].split(' '))>1 and cited is not None and norm(m[0]) not in own and any(re.search(r'(?<![\w-])'+re.escape(m[0])+r'(?![\w-])',t) for t in official):return re.sub(r'\S',' ',m[0])
+  words=m[0].split(' ');out=[];i=0;at=[m.start()+sum(len(w)+1 for w in words[:k]) for k in range(len(words))];held=[any(a<=p<b for a,b in bound_names) for p in at]
+  while i<len(words):
+   n=next((n for n in range(len(words)-i,0,-1) if not any(held[i:i+n]) and any(re.search(r'(?<![\w-])'+re.escape(' '.join(words[i:i+n]))+r'(?![\w-])',t) for t in official)),0)
+   out+=[' '*len(w) for w in words[i:i+n]] if n else [words[i]];i+=n or 1
+  return ' '.join(out)
+ text=re.sub(R['source_names']['pattern'],one,text)
+ return re.sub(R['source_names']['small_numbers'],lambda m:' '*len(m[0]),text) if cited is None else text
 def mask(text,attrs,sources,snap):
  """Digits stay forbidden, except in a directive the cited CISA text names and in the exact name of the vendor or the product."""
  text=mask_directives(text,attrs,sources);t=snap['scope']['target'];evidence=[f['text'] for s in snap['sources'] for f in s['fragments']]
@@ -149,7 +162,7 @@ def mask(text,attrs,sources,snap):
  for n in sorted({m[0] for e in evidence for m in re.finditer(R['digit_names']['pattern'],e)},key=lambda n:(-len(n),n)):text=re.sub(r'(?<![\w.-])'+re.escape(n)+r'(?![\w-]|\.\d)',lambda m:' '*len(m[0]),text)
  # The full name joins two frozen names ("Vercel Next.js"): it is what the target says, in every kind of text.
  text=re.sub(r'(?<!\w)'+re.escape(full_name(snap))+r'(?!\w)',lambda m:' '*len(m[0]),text)
- return text
+ return mask_names(text,snap,[f['text'] for a in attrs for f in sources.get(a['source_id'],{'fragments':[]})['fragments'] if f['id'] in a['fragment_ids']]) if attrs else mask_names(re.sub(r'(?<!\w)'+re.escape(snap['story_support']['product'])+r'(?!\w)',lambda m:' '*len(m[0]),text,flags=re.I),snap)
 
 # ---- sentences built from frozen facts
 def bare(text):return re.sub(r'\s*\[[1-9][0-9]?\]','',text).strip()
@@ -231,14 +244,14 @@ def code_lines(snap):
    if r in later or r in moved or r in kb:continue
    for x in (r['fixed'].split(', ') if all(re.fullmatch(number,x) for x in r['fixed'].split(', ')) else [r['fixed']]):
     if x not in fixed:fixed.append(x)
-  ids=list(dict.fromkeys(f for r in rows for f in r['fragment_ids']));texts=fill(L['fix_one'],releases=fixed[0]) if len(fixed)==1 else fill(L['fix_many'],releases=listed(fixed,' or ')) if 1<len(fixed)<=4 and len({tuple(sorted({r['fixed'] for r in rows if r['component']==x and r not in later and r not in moved and r not in kb})) for x in parts})==1 else fill(L['fix_none']) if not fixed and later else fill(L['fix_table'])
+  ids=list(dict.fromkeys(f for r in rows for f in r['fragment_ids']));own=other_product(snap,parts);fill_own=lambda x,**more:fill(x,**{**({'name':own} if own else {}),**more});texts=fill_own(L['fix_one'],releases=fixed[0]) if len(fixed)==1 else fill_own(L['fix_many'],releases=listed(fixed,' or ')) if 1<len(fixed)<=4 and len({tuple(sorted({r['fixed'] for r in rows if r['component']==x and r not in later and r not in moved and r not in kb})) for x in parts})==1 else fill_own(L['fix_none']) if not fixed and later else fill_own(L['fix_table'])
   if len({r['source_id'] for r in rows})==1:
    line('fix','what_to_do','fix',rows[0]['source_id'],ids,[x+'\n{{affected_table}}' for x in texts])
    for i,r in enumerate(later):
     out_of=re.search(number,r['fixed']);line('later%d'%i,'what_to_do','fix',r['source_id'],r['fragment_ids'],fill(L['pending_open'] if not out_of else L['pending_row_now'] if any(u['kind'] in ['workaround','mitigation'] for u in steps) else L['pending_row'],branches=r['vulnerable'],releases=out_of[0] if out_of else ''))
    for i,r in enumerate(kb):line('kb%d'%i,'what_to_do','fix',r['source_id'],r['fragment_ids'],fill(L['kb_row'],branches=r['vulnerable'],kb=r['fixed']))
    for x in dict.fromkeys(r['fixed'] for r in moved):
-    mine=[r for r in moved if r['fixed']==x];line('moved%d'%[*dict.fromkeys(r['fixed'] for r in moved)].index(x),'what_to_do','fix',rows[0]['source_id'],list(dict.fromkeys(f for r in mine for f in r['fragment_ids'])),fill(L['moved'],branches=listed([r['vulnerable'] for r in mine]),text=x.rstrip('.')))
+    mine=[r for r in moved if r['fixed']==x];line('moved%d'%[*dict.fromkeys(r['fixed'] for r in moved)].index(x),'what_to_do','fix',rows[0]['source_id'],list(dict.fromkeys(f for r in mine for f in r['fragment_ids'])),fill(L['moved_component' if any(u['kind']=='note' and re.search(R['steps']['component_update'],u['text'],re.I) for u in steps) and any(u['kind']=='howto' for u in steps) else 'moved'],branches=listed([r['vulnerable'] for r in mine]),text=x.rstrip('.')))
  if not rows:
   part=only_part(values['name'],steps)
   if part:line('parts','what_happened','vulnerability_description',part[1]['source_id'],part[1]['fragment_ids'],fill(L['parts'],parts=listed(part[0])))
@@ -290,6 +303,10 @@ def code_lines(snap):
   f=next((f for f in src['fragments'] if R['kev_description_locator'] in f['locator']),None) if src['role']=='cisa_kev' else None;says=[' '.join(x.split()).replace('"','') for x in _parts(f['text']) if re.search(R['eol_note']['pattern'],x,re.I)] if f else []
   if says:line('eol_note','what_to_do','fix',src['id'],[f['id']],fill(L['eol_note'],text=' '.join(says)));break
  return out
+def other_product(snap,parts):
+ """The product the table of releases is about, when it is another one than the KEV entry names ("Google Chrome" for a flaw in "Chromium V8"), or None."""
+ t=snap['scope']['target'];own={w for x in [t['product'],snap['story_support']['product']] for w in norm(x).split()}|set(norm(t['vendor']).split())
+ return t['vendor']+' '+parts[0] if len(parts)==1 and re.search(R['fix_table']['other_product'],parts[0]) and not set(norm(parts[0]).split())&own else None
 def only_part(name,steps):
  """(components, step) when every line of the vendor's record names a part of the product ("SAP NetWeaver Enterprise Portal"), or None."""
  units=[u for u in steps if u['kind']=='record'];parts=list(dict.fromkeys(m for u in units for m in re.findall(r'(?m)^([^:\n]{3,120}): (?:affected|not affected)\b',u['text'])));head=norm(name)+' '
@@ -343,6 +360,9 @@ def lost_step(s):
    body=lines[at:] if '/workarounds/' in f['locator'] else lines[at+1:]
    if any(len(STORY.words(x))>=5 or re.search(V['none'],x,re.I) for x in body[:1]) and not any(u['kind'] in ['workaround','no_workaround','mitigation','fix','advice'] for u in units):return True
  return False
+def without_gloss(text):
+ """The text without the asides that explain a word ("a buffer (a reserved piece of memory)"); one that speaks of the attacker, the flaw or an effect stays."""
+ return re.sub(R['same_words']['gloss'],lambda m:m[0] if re.search(R['same_words']['gloss_claim'],m[0],re.I) else ' ',text)
 def words_of(text,ignore=()):
  same=R['same_words']['map'];stop=set(STORY.P['stop_words'])|set(ignore);return {same.get(w,w) for w in map(STORY.norm,STORY.words(text)) if w not in stop and same.get(w,w) not in stop}
 def hedge_dropped(text,passages,names,least=2):
@@ -396,23 +416,34 @@ def text_rules(field,kind,text,attrs,numbers,sources,snap):
  return 'ATTRIBUTION_ROLE' if kind=='fact' and directive_distorted(text,attrs,sources) else 'PASS'
 def scene(text,snap):
  """PASS or why this is no scene of this flaw. Names and digits are checked by the document rules."""
- V=R['scene'];same=R['same_words']['map'];parts=[x for x in re.split(r'(?<=[.!?])\s+',text.strip()) if x];sayings=[]
+ V=R['scene'];parts=[x for x in re.split(r'(?<=[.!?])\s+',text.strip()) if x]
  if not re.search(V['opening'],text):return 'SCENARIO_TEXT_UNSUPPORTED'
  if not V['sentences'][0]<=len(parts)<=V['sentences'][1] or not V['words'][0]<=len(STORY.words(text))<=V['words'][1]:return 'SCENARIO_LENGTH'
  if re.search(V['denied'],text,re.I):return 'SCENARIO_TEXT_UNSUPPORTED'
- stop=set(STORY.P['stop_words'])|set(V['everyday']);bag=lambda t:{same.get(w,w) for w in map(STORY.norm,STORY.words(t)) if w not in stop}
+ names=[snap['story_support']['product']];rows=snap['article_support']['affected_rows'];own=other_product(snap,list(dict.fromkeys(r['component'] for r in rows)));names+=[rows[0]['component']] if own else []
+ if not any(re.search(r'(?<!\w)'+re.escape(n)+r'(?!\w)',text,re.I) for n in names):return 'SCENE_GENERIC'
+ return explained(text,snap,'SCENARIO_TEXT_UNSUPPORTED',True)
+def explained(text,snap,code='EXPLAINER_FACT',scene=False):
+ """PASS when every sentence about the attacker or the flaw stands in an official source; for the scene and for the explanation of the attack.
+ The workplace a scene has introduced before ("your clinic") is no claim: its words are left out of the comparison."""
+ V=R['scene'];N=V['negation'];same=R['same_words']['map'];parts=[x for x in re.split(r'(?<=[.!?])\s+',text.strip()) if x];sayings=[]
+ stop=set(STORY.P['stop_words'])|set(V['everyday']);bag=lambda t:{same.get(w,w) for w in map(STORY.norm,STORY.words(t)) if w not in stop and not re.search(r"n['’]t$",w)}
  for src in snap['sources']:
   if src['role']!='cyberdat_context' and src['content_truncated'] is False:
    for f in src['fragments']:
-    if f['kind']!='cve_metadata' and (src['role']!='cisa_kev' or R['kev_description_locator'] in f['locator']):sayings+=[(bag(x),bool(re.search(r'\b(?:not|never|no|neither|without)\b',x,re.I))) for x in re.split(r'(?<=[.!?])\s+|\n',f['text']) if x.strip()]
- known=set().union(*(b for b,_n in sayings)) if sayings else set();t=snap['scope']['target'];names=bag(t['vendor']+' '+t['product']+' '+snap['story_support']['product'])
- special=known-names-{same.get(w,w) for w in V['generic']};least=next(n for size,n in V['specific']['steps'] if len(special)>=size)
- if not re.search(r'(?<!\w)'+re.escape(snap['story_support']['product'])+r'(?!\w)',text,re.I) or len(bag(text)&special)<least:return 'SCENE_GENERIC'
- for x in parts:
-  if not re.search(V['claim'],x,re.I):continue
-  mine=bag(x)-names;no=bool(re.search(r'\b(?:not|never|no|neither|without)\b',x,re.I))
+    if f['kind']!='cve_metadata' and (src['role']!='cisa_kev' or R['kev_description_locator'] in f['locator']):sayings+=[(bag(x),bool(re.search(N['strict'],x,re.I)),bool(re.search(N['soft'],x,re.I)),bool(re.search(N['open'],x,re.I))) for x in re.split(r'(?<=[.!?])\s+|\n',re.sub(r'(?<=[a-z])-(?=[a-z])',' ',f['text'])) if x.strip()]
+ W=R['conditions'];sayings+=[(bag('attacker '+W['line']['AV'][k].replace('{name}','system')),False,False,False) for k,v in W['source']['AV'].items() if any(v in f['text'] for src in snap['sources'] if src['content_truncated'] is False for f in src['fragments'] if W['locator'] in f['locator'])]
+ known=set().union(*(s[0] for s in sayings)) if sayings else set();free=any(s[3] for s in sayings);t=snap['scope']['target'];names=bag(t['vendor']+' '+t['product']+' '+snap['story_support']['product'])
+ place=set();about=False
+ for x in (re.sub(V['purpose'],' ',without_gloss(y),flags=re.I) if scene else without_gloss(y) for y in parts):
+  about=about or bool(re.search(V['somebody'],x,re.I))
+  if not re.search(V['claim'],x,re.I) or scene and not about:place|=(bag(x)-known) if scene else set();continue
   if hedge_dropped(x,[f['text'] for src in snap['sources'] if src['role']!='cyberdat_context' and src['content_truncated'] is False for f in src['fragments'] if f['kind']!='cve_metadata' and (src['role']!='cisa_kev' or R['kev_description_locator'] in f['locator'])],t['vendor']+' '+t['product']+' '+snap['story_support']['product']):return 'HEDGE_DROPPED'
-  if mine and (len(mine&known)*2<len(mine) or not any(n==no and len(mine&b)>=min(2,len(mine)) for b,n in sayings)):return 'SCENARIO_TEXT_UNSUPPORTED'
+  if free:x=re.sub(N['access'],' ',x,flags=re.I)
+  mine=bag(x)-names-place;no=bool(re.search(N['strict'],x,re.I))
+  # an effect hung on at the end (", potentially compromising the files of your team") needs a source of its own
+  if any(z and len(z&known)*2<len(z) for z in (bag(y)-names-place for y in re.split(V['tail'],x,flags=re.I)[1:])):return code
+  if mine and (len(mine&known)*2<len(mine) or not any((n==no or no and soft) and len(mine&b)>=min(2,len(mine)) for b,n,soft,_o in sayings)):return code
  return 'PASS'
 def told(doc,snap):
  """What the frozen facts tell the reader to do is in the story: the code of the first gap, or None."""
