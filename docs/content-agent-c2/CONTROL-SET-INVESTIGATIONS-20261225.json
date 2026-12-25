@@ -1,0 +1,100 @@
+{
+ "note": "The one run on investigations whose text the developer had not read. Frozen code, no change afterwards. Number 6 stands in for the post without a date and is not counted.",
+ "plugin": "e19d0e0e3beb0166bf734b6bc9f8f5e2388b1c3f",
+ "worker": "7de30d3e8061061f9e3bc7fc9606fa920ea4c26c",
+ "posts": [
+  {
+   "n": 1,
+   "publisher": "CrowdStrike",
+   "published_at": "2026-12-23",
+   "url": "https://www.crowdstrike.com/en-us/blog/artex-has-called-in-your-access-debt/",
+   "input_sha256": "b2603a897d7c1b0164567c4f384a00477f59b3428a9f882075f5f41d4ce7cf8e",
+   "result": "passed",
+   "reason": null,
+   "words": 539,
+   "facts": 17,
+   "reader": {
+    "serious": 1,
+    "small": 5
+   },
+   "counted": true
+  },
+  {
+   "n": 2,
+   "publisher": "Unit 42",
+   "published_at": "2026-12-18",
+   "url": "https://unit42.paloaltonetworks.com/identity-extortion-cloud-lateral-movement/",
+   "input_sha256": "03ad833121f260cd33d7ffa0efa2b2f302d9999da28144a4309d3161b302a31d",
+   "result": "passed",
+   "reason": null,
+   "words": 589,
+   "facts": 21,
+   "reader": {
+    "serious": 2,
+    "small": 2
+   },
+   "counted": true
+  },
+  {
+   "n": 3,
+   "publisher": "Google Threat Intelligence",
+   "published_at": "2026-10-15",
+   "url": "https://cloud.google.com/blog/topics/threat-intelligence/investigating-ephemeral-supply-chain-tampering/",
+   "input_sha256": "148ae599c2f83c8a62a94def19a16c861ac583dbce4e20194c1dda896d3769ef",
+   "result": "refused",
+   "reason": "FACT_NOT_IN_EVIDENCE",
+   "words": 624,
+   "facts": 22,
+   "reader": {
+    "serious": 1,
+    "small": 2
+   },
+   "counted": true
+  },
+  {
+   "n": 4,
+   "publisher": "Google Threat Intelligence",
+   "published_at": "2026-09-01",
+   "url": "https://cloud.google.com/blog/topics/threat-intelligence/financially-motivated-threat-actor-breeze-comet-targets-brazil/",
+   "input_sha256": "b240beb9da9c1528736b4b61ed4a5a1c98eba74c199dc81433f5c8ced83f0e03",
+   "result": "refused",
+   "reason": "EVENT_DATE_MISSING",
+   "words": null,
+   "facts": 0,
+   "reader": null,
+   "counted": true
+  },
+  {
+   "n": 5,
+   "publisher": "Google Threat Intelligence",
+   "published_at": "2026-08-20",
+   "url": "https://cloud.google.com/blog/topics/threat-intelligence/distinct-clusters-target-individuals-of-interest-to-russia/",
+   "input_sha256": "742346b75d97f9d25596b2938f9e3d0cf1c275ca24bd935ef36008571619af9b",
+   "result": "passed",
+   "reason": null,
+   "words": 514,
+   "facts": 21,
+   "reader": {
+    "serious": 0,
+    "small": 7
+   },
+   "counted": true
+  },
+  {
+   "n": 6,
+   "publisher": "Google Threat Intelligence",
+   "published_at": "2026-07-30",
+   "url": "https://cloud.google.com/blog/topics/threat-intelligence/mitigation-guidance-for-supply-chain-compromise/",
+   "input_sha256": "9253ba2c4712c4dc391a6fbf99655c1021630c2fbb8852d12e55d7e6ce0d40f3",
+   "result": "passed",
+   "reason": null,
+   "words": 536,
+   "facts": 20,
+   "reader": {
+    "serious": 8,
+    "small": 4
+   },
+   "counted": false
+  }
+ ]
+}
