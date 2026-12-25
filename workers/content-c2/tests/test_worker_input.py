@@ -86,7 +86,7 @@ class ClaimBuild(unittest.TestCase):
         self.assertIsNone(w.claim())
         body = wire.sent('claim')[0]
         self.assertEqual(body['worker_version'], build.build_id())
-        self.assertEqual(body['capabilities']['extensions'], ['group_cve_facts'])
+        self.assertEqual(body['capabilities']['extensions'], ['group_cve_facts', 'vendor_investigation'])
         w.status()
         self.assertNotIn('extensions', wire.sent('status')[0]['capabilities'])      # claim only
 

@@ -172,6 +172,8 @@ def validate_document(result,input):
   fields['/cover_line']={'kind':'fact','text':value}
  if isinstance(doc['what_this_means'],list)==(RULES is None):raise ValueError('INVALID_SCHEMA')
  if RULES is not None and [i for i,p in enumerate(doc['what_this_means']) if p['kind']=='scene']!=[0]:raise ValueError('SCENARIO_TEXT_UNSUPPORTED')
+ for section,code in (RULES['document']['required_sections'] if RULES is not None else {}).items():
+  if not doc[section]:raise ValueError(code)       # an article that does not say how the attack works is no article
  for section in P['sections']:
   if section=='what_this_means' and RULES is None:fields['/'+section+'/text']=doc[section]
   else:

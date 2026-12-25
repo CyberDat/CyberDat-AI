@@ -39,11 +39,27 @@ def validate_job24(job, schemas, contract):
     return _story_input(_envelope(job, schemas), contract)
 
 
+def is_investigation(inp):
+    """c2-investigation/1: a publisher's own investigation, without CVE, group or ledger."""
+    return (inp.get('brief') or {}).get('topic_type') == 'investigation'
+
+
+def topic_keys(inp):
+    """What the memory of told sentences knows an article without a CVE by."""
+    return [inp['evidence_snapshot']['topic']['subject_key']] if is_investigation(inp) else []
+
+
 def validate_job25(job, schemas, contract):
     """Protocol 2.5: a job of another protocol fails the v2.5 job schema (INVALID_SCHEMA; the claim of this worker only
     asks for 2.5, so the VPS never hands it a 2.4 job); then the group predicates and the inherited story checks."""
     inp = _envelope(job, schemas)
     need(job.get('protocol') == WIRE25['protocol'], 'UNSUPPORTED_PROTOCOL')
+    if is_investigation(inp):
+        try:
+            contract.iref.validate_input(inp)
+        except ValueError as e:
+            raise Invalid(str(e))
+        return True
     try:
         contract.validate_group(inp)
     except ValueError as e:
@@ -92,7 +108,23 @@ def result25(job, doc, prov, warnings=()):
     return r
 
 
+def validate_investigation(result, job, schemas, contract, secrets=()):
+    need(schemas.is_valid('result.schema.json', result), 'INVALID_SCHEMA')
+    inp, doc = job['input'], result['document']
+    need(result['input_sha256'] == job['input_sha256'] and result['evidence_sha256'] == inp['evidence_sha256'], 'INPUT_CHANGED')
+    need(len(jcs_bytes(doc)) <= DOCUMENT_LIMIT, 'RESULT_TOO_LARGE')
+    need(credentials_absent(result, secrets), 'CREDENTIAL_LIKE_TEXT')
+    try:
+        contract.iref.provenance(result['provenance'], inp['generation'])
+        contract.iref.validate_document({'document': doc}, inp)
+    except ValueError as e:
+        raise Invalid(str(e))
+    return True
+
+
 def validate_result25(result, job, schemas, contract, secrets=()):
+    if is_investigation(job['input']):
+        return validate_investigation(result, job, schemas, contract, secrets)
     need(result['document'].get('covered_cves') == job['input']['brief'].get('covered_cves'), 'TARGET_MISMATCH')
     return validate_result24(result, job, schemas, contract, secrets)
 

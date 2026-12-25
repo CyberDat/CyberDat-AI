@@ -1,4 +1,4 @@
-"""The story of c2-story-derivation/6 (owner 25.12: one prompt, one story).
+"""The story of c2-story-derivation/7 (owner 25.12: one prompt, one story).
 
 Who writes what:
   * the model: the whole story in one call with one prompt (story_prompt.txt) - the headline, the news, what the product is,
@@ -545,6 +545,7 @@ HINTS = {
     'SCENE_GUESS': 'claims that nobody notices anything or that all looks normal: FACTS do not say so. Tell what the effect in FACTS would look like, or end the scene before.',
     'SCENE_PRECONDITION': 'says that somebody switched something on or set it up: FACTS name no such setting.',
     'DOUBTED': 'does not agree with FACTS, or a reader who does not program cannot follow it.',
+    'MECHANISM_MISSING': 'not one sentence of "How the attack works" passed the checks, and an article without this section does not go out.',
     'LEFT_OUT': 'this line of MUST_SAY is missing in the story: tell its condition in a correct sentence of your own.',
     'HEDGE_DROPPED': 'FACTS only say that this is possible: say "could".',
     'CODE_NAME_IN_PROSE': 'has a name only programmers know (a variable, a function, a flag): say in everyday words what happens, or leave it out.',
@@ -597,7 +598,11 @@ def mistakes(plan, doc, findings):
                 x = (re.match(r'"(.+?)" (?:is too far from|retells) "', x) or [None, x])[1]      # the line of the bulletin beside it was an invitation to copy it
                 told = {'HEDGE_DROPPED': 'HEDGE_DROPPED', 'CODE_NAME_IN_PROSE': 'CODE_NAME_IN_PROSE', 'PASS': c}.get(scene_code(plan, x), 'SCENARIO_TEXT_UNSUPPORTED') if f == scene and c in ('HEDGE_DROPPED', 'SCENARIO_TEXT_UNSUPPORTED') and x.strip() else c
                 new = not_in_facts(plan, x) if told in ('CLAIM_UNSUPPORTED', 'SCENARIO_TEXT_UNSUPPORTED', 'EXPLAINER_FACT', 'CITATION_UNSUPPORTED') else []
-                out.append('%s: %s%s' % (part[f], '"%s" - ' % x.strip()[:300] if x.strip() else '', 'FACTS say nothing of %s. Tell what FACTS say at this point, still in everyday words.' % ', '.join('"%s"' % w for w in new) if new else hint(told)))
+                odd = foreign_words(plan, x) if told in ('UNKNOWN_NAME', 'EXPLAINER_FACT') else []
+                if told == 'UNKNOWN_NAME' and not odd and re.search(r'\b(?:called|named)\b', x):
+                    out.append('%s: "%s" - what follows "called" or "named" is read as a name FACTS do not have: say it without that word.' % (part[f], x.strip()[:300]))
+                    continue
+                out.append('%s: %s%s' % (part[f], '"%s" - ' % x.strip()[:300] if x.strip() else '', 'FACTS do not have %s: write the sentence without it.' % ', '.join('"%s"' % w for w in odd[:4]) if odd else 'FACTS say nothing of %s. Tell what FACTS say at this point, still in everyday words.' % ', '.join('"%s"' % w for w in new) if new else hint(told)))
     named = ' '.join(x for f, c in findings if f == scene for x in detail(plan, doc, f, c).split(' | '))
     text = next((S.MARKER.sub('', x) for f, _k, x in S.prose_fields(doc, plan.c.sections) if f == scene), '')
     left = len(plan.c.words(' '.join(s for s in S.split_sentences(text) if s not in named)))
@@ -765,6 +770,25 @@ def detail(plan, doc, field, code):
         if bad:
             return ' | '.join(bad)
     return ' | '.join(x for c, xs in storyrules.sense(plan, field, kind, text) if c == code for x in xs)
+
+
+def foreign_words(plan, sentence):
+    """The names or abbreviations of a sentence that the check of names objects to: without them it finds less."""
+    names = [q for q in S.scan_ledger(plan) if q['kind'] == 'name']
+    plain = re.sub(r'(?<!\w)%s(?!\w)' % re.escape(plan.product), ' ', plan.c.rules['mask'](sentence, [], plan.by_id, plan.snap), flags=re.I)
+
+    def fails(text):
+        try:
+            plan.c.atoms.text_check(text, names)
+        except plan.c.atoms.Rejected:
+            return True
+        return False
+    out = []
+    for m in re.finditer(r'(?<![\w-])[A-Z][\w.-]*\w|(?<![\w-])[A-Z](?!\w)', plain):
+        if m.start() and fails(plain[:m.end()]) and not fails(plain[:m.start()] + 'it'):      # everything before it is fine
+            out.append(m[0])
+            plain = plain[:m.start()] + ' ' * len(m[0]) + plain[m.end():]
+    return list(dict.fromkeys(out))
 
 
 def foreign(plan, sentence):
@@ -938,6 +962,8 @@ class Run:
             t += '.'
         t = re.sub(r'^(?:Instead|However|But|Yet|Otherwise),? (?:it|the software|the system|the product)\b', 'The software', t) if not head else t      # what it answered is gone
         t = S.sentence_case(S.dedupe(t))
+        if kind == 'explainer':                         # "a mistake called command injection": the words are in the official text, only "called" makes the check read them as a name
+            t = re.sub(r'\b(?:called|named) ((?:an? )?[\w-]+(?: [\w-]+){0,3})(?=[,.\u2014]| \()', lambda m: 'known as ' + m[1] if set(storyrules.stems(m[1])) <= storyrules.stems(' '.join(plan.told_facts)) else m[0], t)
         if kind in ('fact', 'scenario'):
             t = self.as_possible(kind, field, t)
         if kind == 'fact':
@@ -1363,7 +1389,7 @@ class Run:
         reason, repairs = self.base(), 0
         mine = {self.plan.field_of(p) for p in PARTS}
         while repairs + 2 <= MAX_REPAIRS and len(self.calls) + 2 <= self.gen['max_calls'] and any(f in mine for f, _c in self.findings):
-            told = mistakes(self.plan, self.doc, self.findings)
+            told = self.section_lost() + mistakes(self.plan, self.doc, self.findings)
             self.diag.setdefault('mistakes', []).append(told)
             outcome, value = self.call('repair', story_messages(self.plan, self.last, told), story_schema())
             repairs += 1
@@ -1389,6 +1415,18 @@ class Run:
             self.settle_headlines()
         return self.finish(reason, repairs)
 
+    def section_lost(self):
+        """[line] when not one version of "How the attack works" has a sentence that can stay: the next round has to write it anew."""
+        field = self.plan.field_of('how_attack_works')
+        if field is None or not self.bad(field):
+            return []
+        strict, self.plan.strict = self_strict(self.plan), False
+        self.assemble()
+        best = None if self.bad(field) and self.shorter(field) is None else field
+        self.plan.strict = strict
+        self.assemble()
+        return [] if best else ['how_attack_works: NOTHING of this part can stay, and the article cannot go out without it. Write the whole part anew in other words: what the software should do, what it does instead, what that gives an attacker.']
+
     def finish(self, reason, repairs):
         pipe, gen, diag, calls, doc = self.pipe, self.gen, self.diag, self.calls, self.doc
         self.set_phase('submitting')
@@ -1409,6 +1447,10 @@ class Run:
         diag['final_code'] = verdict
         if (self.findings or verdict != 'PASS') and self.repeats is not None:      # a refused draft used up its workplace as well
             self.repeats.add([x for x in story_sentences(self.plan, doc) if x.startswith(('place:', 'first:'))], self.plan.covered or [self.plan.primary])
+        if verdict == 'MECHANISM_MISSING':               # no article without "How the attack works": one more attempt, then a person reads why
+            pipe.rejected = doc
+            pipe.problems = [{'field': '/how_attack_works', 'rule': verdict, 'message': hint(verdict)[:240]}]
+            raise PipelineFailed(verdict, 'repair' if repairs else 'verify', True, {'calls': calls, 'diagnostics': diag, 'findings': self.findings})
         if self.findings or verdict != 'PASS':
             pipe.rejected = doc
             pipe.problems = [{'field': f, 'rule': c, 'message': hint(c)[:240]} for f, c in self.findings] or [{'field': '/', 'rule': verdict, 'message': 'contract full-document check'}]

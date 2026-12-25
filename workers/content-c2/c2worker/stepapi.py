@@ -26,7 +26,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import STORY_PROTOCOLS, article, daystats, story, watchdog
+from . import STORY_PROTOCOLS, article, daystats, story, story_check, watchdog
 from .jsonutil import JSONRejected, loads_strict, sha256_jcs
 from .storage import StorageError
 from .transport import SYSTEM_ERROR, ApiError, AuthFailure, TransportError
@@ -191,6 +191,9 @@ EXPLAIN = {
     'MODEL_WARMUP_FAILED': 'Ollama не загрузила основную модель (и резервную тоже) после повторов; задание не взято, попытка не потрачена — проверьте Ollama (ollama ps, server.log) и запустите сценарий снова',
     'GENERATION_ERROR': 'внутренняя ошибка worker при генерации; на VPS ничего не отправлено, задание остаётся взятым — повтор шага generate начнёт генерацию заново',
     'KEV_CVE_MISMATCH': 'запись CISA KEV в задании относится не к целевому CVE (или не привязана к CVE); статья не генерируется, отказ LOCAL_FACT_CHECK_FAILED',
+    'EVENT_DATE_MISSING': 'в отчёте вендора нет даты этой атаки, а без даты события статья не выходит; задание ждёт человека',
+    'INVESTIGATION_FACTS_MISSING': 'в отчёте вендора мало фактов: он не говорит, кого атаковали, когда и что сделали; задание ждёт человека',
+    'MECHANISM_MISSING': 'в статье не осталось раздела «How the attack works»: ни одна его фраза не прошла проверку. VPS один раз даст заданию повторить попытку, после второго отказа задание ждёт человека',
     'ILLUSTRATION_ERROR': 'картинки не нарисованы (ComfyUI / FLUX); черновик уже на VPS, повтор шага illustrate нарисует заново',
     'NO_DRAFT': 'нет принятого черновика для иллюстраций',
     'VPS_UNSUPPORTED_PROTOCOL': 'VPS не предлагает настроенный протокол (2.3: c2-facts/7, document/4; 2.4: c2-facts/12, document/5) с c2-context/2 (релиз c2-context/2@2026-12-12.1) и профилем картинок (426 или другой набор версий); worker ничего не берёт, пока на VPS не установлена версия того же контракта',
@@ -511,7 +514,7 @@ class StepRunner:
         return dict(self._base(rec), lease_expires_at=rec['job']['lease']['expires_at'],
                     attempt_deadline=rec['job']['lease']['attempt_deadline'],
                     models=[m['name'] for m in inp['generation']['allowed_models']],
-                    sources=len(snap['sources']), ledger_facts=len(snap['fact_ledger']),
+                    sources=len(snap['sources']), ledger_facts=len(snap.get('fact_ledger') or []),
                     precheck=rec.get('verify', {}).get('code') or 'OK',
                     assessment=(rec.get('facts') or {}).get('assessment'))
 
@@ -633,7 +636,7 @@ class StepRunner:
         g = rec['generated']
         job = rec['job']
         route, req = self.w.local_checks(job, Worker.identity_of(job), g['doc'], g['prov'], g['diag'])
-        ledger = job['input']['evidence_snapshot']['fact_ledger']
+        ledger = job['input']['evidence_snapshot'].get('fact_ledger') or []
         pre = None
         if route == 'complete' and self.presubmit:
             req, pre = self._presubmit(rec, req)
@@ -643,7 +646,7 @@ class StepRunner:
                 route = 'fail'
                 req = self.w._fail_body(Worker.identity_of(job), 'LOCAL_FACT_CHECK_FAILED', 'submitting', False)
         if route == 'complete':
-            v = {'verdict': 'PASS', 'code': None, 'stage': 'verify', 'fact_bindings': len(req['result']['document']['fact_bindings']),
+            v = {'verdict': 'PASS', 'code': None, 'stage': 'verify', 'fact_bindings': len(req['result']['document'].get('fact_bindings') or req['result']['document'].get('attributions') or []),
                  'ledger_facts': len(ledger), 'checks': CHECKS_24 if 'hook' in req['result']['document'] else CHECKS_23}
         elif route == 'hold':
             v = {'verdict': 'HOLD', 'code': HOLD_CODE, 'stage': 'vps_precheck', 'ledger_facts': len(ledger)}
@@ -704,7 +707,7 @@ class StepRunner:
             if len(repairs) >= MAX_REPAIRS:
                 return None, out
             if self.w.protocol in STORY_PROTOCOLS:
-                if not vio['field']:
+                if not vio['field'] or story_check.is_investigation(job['input']):      # an investigation is judged by the same code on both sides: a refusal is one
                     return None, out
                 result = req['result']
                 doc = story.vps_trim(job, self.w.contract(), result['document'], vio['field'], result.get('warnings') or ())
@@ -837,6 +840,9 @@ class StepRunner:
         topic = inp.get('topic') or (inp.get('evidence_snapshot') or {}).get('topic') or {}
         names = [topic.get('product') or '', topic.get('vendor') or '']
         snap = inp.get('evidence_snapshot') or {}
+        if story_check.is_investigation(inp):             # no product and no vendor in the topic: the names the picture must not write
+            names = [*(topic.get('names') or []), snap['sources'][0]['publisher']['name']]
+            topic = {'product': d['doc']['cover']['hook'], 'vendor': ''}
         ctx = [(s.get('context_provenance') or {}).get('key') for s in snap.get('sources') or []
                if s.get('role') == 'cyberdat_context']
         try:

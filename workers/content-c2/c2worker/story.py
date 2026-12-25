@@ -225,7 +225,7 @@ class StoryPlan:
         self.types_known = bool(scope) and all(x in self.cve_cwe for x in scope)
         self.group_cwes = set().union(*(self.cve_cwe[x] for x in scope)) if self.types_known else set()
         self.sensible = True
-        self.ruled = contract.rules is not None        # c2-story-derivation/6 (usefulstory.Plan)
+        self.ruled = contract.rules is not None        # c2-story-derivation/7 (usefulstory.Plan)
         self.ss = self.snap['story_support']
         self.art = self.snap['article_support']
         self.by_id = {s['id']: s for s in self.snap['sources']}
@@ -690,7 +690,7 @@ def build_document(plan, texts, scenario, cover):
     cover_text = None
     for field, kind, key in plan.slots():
         if kind == 'scenario':
-            if scenario is None:                       # c2-story-derivation/6: the scene opens what_this_means
+            if scenario is None:                       # c2-story-derivation/7: the scene opens what_this_means
                 sections['what_this_means'].append({'kind': 'scene', 'text': (texts.get(field) or '').strip()})
             continue
         text = (texts.get(field) or '').strip()
@@ -1129,7 +1129,7 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
 
 
 def scene_code(plan, doc, field, text, warnings=(), rule='scene'):
-    """c2-story-derivation/6: the contract's checks of the scene that opens what_this_means and (rule 'explained') of the
+    """c2-story-derivation/7: the contract's checks of the scene that opens what_this_means and (rule 'explained') of the
     explanation of the attack, in its order."""
     c = plan.c
     plain = mask_directives(plan, doc, field, text)
@@ -4296,6 +4296,9 @@ class StoryPipeline:
     def run(self, job, deadline_mono, set_phase=lambda p: None, cancel=None):
         inp = job['input']
         gen = inp['generation']
+        if self.c.iref is not None and inp['brief'].get('schema') == self.c.iref.BRIEF:      # c2-investigation/1
+            from . import investigation
+            return investigation.run(self, job, deadline_mono, set_phase, cancel)
         if self.c.use(inp['evidence_snapshot']).rules is not None:
             from . import usefulstory
             return usefulstory.run(self, job, deadline_mono, set_phase, cancel)

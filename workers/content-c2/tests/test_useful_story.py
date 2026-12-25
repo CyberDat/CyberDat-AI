@@ -1,4 +1,4 @@
-"""Owner tasks of 24. and 25.12: useful and living drafts under c2-story-derivation/6, the whole story from one prompt.
+"""Owner tasks of 24. and 25.12: useful and living drafts under c2-story-derivation/7, the whole story from one prompt.
 
 The vendor's fix and every workaround reach the reader with their exact settings, a scene is told that fits only this flaw,
 no sentence is repeated from another article, nothing is written to reach a length. The snapshot is synthetic (made by the
@@ -399,15 +399,21 @@ class NotStrongerThanTheSource(unittest.TestCase):
 
 
 class Length(unittest.TestCase):
+    LESS = {'what_it_is': 'Adobe QuillStore is a program in which teams keep their documents in a shared place.',
+            'how_attack_works': 'Programs often turn stored data back into live objects. The trouble starts when a program rebuilds whatever comes in.'}
+
     def test_a_story_without_enough_facts_is_marked_not_filled(self):
-        doc, _p, diag = run()
-        self.assertLess(diag['words'], 450)
+        doc, _p, diag = run()                           # owner 25.12: from 300 words on an article about a flaw is long enough
+        self.assertGreaterEqual(diag['words'], 300)
+        self.assertNotIn('flags', doc)
+        doc, _p, diag = run(fake=Fake(self.LESS))
+        self.assertLess(diag['words'], 300)
         self.assertEqual(doc['flags'], ['SHORT_ON_FACTS'])
         self.assertEqual(sum(x['kind'] == 'explainer' for s in ('what_it_is', 'how_attack_works') for x in doc[s]), 2)
 
     def test_the_mark_is_part_of_the_contract(self):
         j = job()
-        doc, prov, _ = run(j)
+        doc, prov, _ = run(j, fake=Fake(self.LESS))
         doc.pop('flags')
         with self.assertRaises(Exception) as e:
             story_check.validate_result25(story_check.result25(j, doc, prov), j, S, C)
@@ -651,7 +657,51 @@ class OldRules(unittest.TestCase):
     def test_jobs_without_the_marker_keep_them(self):
         self.assertIsNone(C.use(G.group_job(1, C)['input']['evidence_snapshot']).rules)
         C.use(BASE['evidence_snapshot'])
-        self.assertEqual(C.rules['document']['word_count'], [450, 900])
+        self.assertEqual(C.rules['document']['word_count'], [300, 900])
+
+
+class NoArticleWithoutTheAttack(unittest.TestCase):
+    """Owner 25.12 (MiCollab): an article that lost "How the attack works" is no article: the part is asked for again, then refused with its own code."""
+    BAD = 'The flaw is a mistake called OS injection.'
+
+    def test_the_part_is_asked_for_again_and_named(self):
+        fake = Fake({'how_attack_works': self.BAD}, versions=[{'how_attack_works': STORY['how_attack_works']}])
+        doc, _prov, diag = run(fake=fake)
+        self.assertTrue(doc['how_attack_works'], diag)
+        told = diag['mistakes'][0]
+        self.assertTrue(any(x.startswith('how_attack_works: NOTHING of this part can stay') for x in told), told)
+        self.assertTrue(any('is read as a name' in x for x in told), told)
+
+    def test_the_word_of_the_bulletin_after_called_is_no_name(self):
+        fake = Fake({'how_attack_works': 'The program rebuilds whatever comes in, which is a mistake called deserialization.'})
+        doc, _prov, diag = run(fake=fake)
+        self.assertIn('known as deserialization', doc['how_attack_works'][0]['text'], diag)
+
+    def test_the_foreign_word_is_named(self):
+        self.assertEqual(usefulstory.foreign_words(plan(), 'The flaw is one that Borland and QNAP know.'), ['Borland', 'QNAP'])
+
+    def test_refused_with_its_own_code_and_one_more_attempt(self):
+        fake = Fake({'how_attack_works': self.BAD})
+        j = job()
+        fake.plan = plan(j)
+        pipe = story.StoryPipeline(fake, Journal(None), C, 'cyberdat-c2-worker/test', 'fake', soft_unknown_names=True)
+        with self.assertRaises(PipelineFailed) as e:
+            pipe.run(j, time.monotonic() + 600, lambda p: None, threading.Event())
+        self.assertEqual((e.exception.code, e.exception.retryable), ('MECHANISM_MISSING', True))
+        self.assertEqual([(p['field'], p['rule']) for p in pipe.problems], [('/how_attack_works', 'MECHANISM_MISSING')])
+        self.assertEqual(sum('NOTHING of this part can stay' in x for _k, x in fake.asked), 2)
+
+    def test_the_contract_refuses_it_as_well(self):
+        doc, prov, diag = run()
+        j = job()
+        C.use(j['input']['evidence_snapshot'])
+        bad = copy.deepcopy(doc)
+        bad['how_attack_works'] = []
+        bad['attributions'] = [a for a in bad['attributions'] if not a['field'].startswith('/how_attack_works/')]
+        bad['fact_bindings'] = [b for b in bad['fact_bindings'] if not b['field'].startswith('/how_attack_works/')]
+        with self.assertRaises(ValueError) as e:
+            C.validate_document({'document': bad, 'provenance': prov}, j['input'])
+        self.assertEqual(str(e.exception), 'MECHANISM_MISSING')
 
 
 if __name__ == '__main__':

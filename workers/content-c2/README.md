@@ -534,7 +534,7 @@ default until the owner switches.
 
 ## Protocol 2.5 / document 6 (bulletin groups, config `"protocol": "2.5"`)
 
-Contract `fix/c2-one-prompt-2` @ acbf63b (release `c2-bulletin-identity-20261225.7`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
+Contract `feat/c2-vendor-investigations` @ e19d0e0 (release `c2-bulletin-identity-20261225.8`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
 pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one article.
 
 * Wire: every body `.../2.5`, capabilities `protocols ["2.5"]`, `c2-facts/14`, document 6. One protocol per process:
@@ -660,7 +660,7 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
 * Product family (24.12): `bulletin_group.product_family {literal, members}` when one bulletin of one vendor covers several
   products ("iOS and iPadOS"). The target product is the joint name; the group predicate wants every member named in the
   bulletin fragment. The article treats the joint name as one product.
-* Story rules `c2-story-derivation/6` (24.12, `v2.5/story-rules.json`): a snapshot with `derivation_policy` freezes its
+* Story rules `c2-story-derivation/7` (24.12, `v2.5/story-rules.json`): a snapshot with `derivation_policy` freezes its
   description and action passages in `article_support`; no phrase list decides. `Contract.use(snapshot)` switches the rules
   per job, so older jobs keep `/1`. CISA KEV may carry the action (`fix`), `attack_details` is a new open question. A source
   with `cna_record` is the vendor's own record of the CVE Program (`identity/cna-owners.json`); any other CNA is refused.
@@ -668,7 +668,7 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
 * The month and year that close the title of another advisory ("... Release: September 2026") are dropped from a
   what_to_do step, because prose may not carry a digit (`release_names`).
 
-### One prompt, one story under `c2-story-derivation/6` (owner task of 25.12)
+### One prompt, one story under `c2-story-derivation/7` (owner task of 25.12)
 
 `story_prompt.txt` (the prompt), `usefulstory.py` (outline, facts, run), `storyrules.py` (sentence checks), `repeats.py` (earlier
 articles). Jobs without `derivation_policy` keep the old pipeline in `story.py`.
@@ -697,9 +697,28 @@ articles). Jobs without `derivation_policy` keep the old pipeline in `story.py`.
   server already), a foothold, a compromise, more rights or a crash without a source, and the contract's own. The contract also compares every sentence of the explanation about the attacker with the official texts.
   Its table of everyday words (`same_words`) lets plain words stand for the terms of a bulletin. Not about facts but kept:
   `BULLETIN_WORDS` (asked for, never a reason to refuse), `SCENE_SAME_PLACE`, `SAID_TWICE`, `SENTENCE_REPEATED`, `SOURCE_COPIED`, advice in the wrong place, names from the code.
-* Fewer than 450 words: `flags: ["SHORT_ON_FACTS"]`, no filling. Below 200 words the job fails.
+* Fewer than 300 words (owner 25.12): `flags: ["SHORT_ON_FACTS"]`, no filling. Below 200 words the job fails.
+* No article without "How the attack works" (MiCollab): when no version of that part has a sentence that can stay, the next round is
+  asked to write it anew; if it stays empty, the job ends with `MECHANISM_MISSING`. The VPS gives it one more attempt, then a person
+  sees the reason. The message about a refused name now says which word it is; "called" makes the check read what follows as a name.
 * Repeats: `%LOCALAPPDATA%\CyberDat\content-c2\told-sentences.jsonl` holds hashes of the sentences of accepted results, the
   person, the workplace and the first words of the explanation of every draft, and the CVEs. A sentence of an article about another CVE is an error.
+
+### Investigations of a publisher (`c2-investigation/1`, owner task of 25.12)
+
+`investigation.py` (reading, facts, run), `investigation_prompt.txt` (the prompt above with another description of the parts). The
+contract is INVESTIGATIONS.md; the checks are its reference `investigation_reference.py`, loaded as it is (`Contract.iref`).
+
+* `plan`: the report in parts of about 700 words, the dates, the choice of the facts, the words on the picture. The model returns
+  numbers of sentences, code copies them. Refused before the story: `EVENT_DATE_MISSING`, `INVESTIGATION_FACTS_MISSING`.
+* `draft`: the story in one call, then what to do and what is not known in a second one.
+* `verify`: every sentence with the numbers of its facts, then the same sentences piece by piece (`COMPARE`). The contract's checks
+  run on exactly these facts.
+* `repair`: three rounds at most; the hint names the word, the number or the piece that is wrong, and the facts nobody has told yet
+  while the story is short. Words of the trade (`JARGON`) are asked for, never a reason to refuse.
+* At the end a sentence that still fails goes, a headline is asked for alone when none passed. 32 calls at most, about a minute.
+* The claim sends `extensions: [group_cve_facts, vendor_investigation]`. A plugin before release .8 refuses that once with HTTP 400; the
+  worker then asks without the new word until it is restarted (`claim_extension_unknown` in the log).
 
 ## Input this worker cannot read (2.5: `WORKER_INPUT_UNREADABLE`)
 

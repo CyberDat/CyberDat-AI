@@ -31,7 +31,8 @@ STAGE_ON_WIRE = {'scenario': 'draft', 'repair': 'verify'}
 # protocol 2.5 (contract 0f575e1, WORKER-INPUT-UNREADABLE.md): the job input does not decode or fails the worker's own
 # schema / contract check before any model work. The VPS refunds the attempt and never gives this input to this build again.
 INPUT_UNREADABLE = 'WORKER_INPUT_UNREADABLE'
-CLAIM_EXTENSIONS = ['group_cve_facts']          # brief.per_cve_facts + brief.group_headline_facts (GROUP-CVE-FACTS.md)
+CLAIM_EXTENSIONS = ['group_cve_facts', 'vendor_investigation']      # brief.per_cve_facts + brief.group_headline_facts (GROUP-CVE-FACTS.md); investigations of a publisher (INVESTIGATIONS.md)
+OLD_EXTENSIONS = ['group_cve_facts']               # what a plugin before release .8 knows
 # refusals of a readable input: they keep their old codes
 READABLE_REFUSALS = ('KEV_CVE_MISMATCH', 'EVIDENCE_INSUFFICIENT')
 
@@ -126,6 +127,7 @@ class Worker:
         self.server_lease = None
         self.events = []
         self.claim_id = None
+        self.extensions = list(CLAIM_EXTENSIONS)
         self.soft_unknown_names = False     # config soft_unknown_names (2.4: warnings in the contract format)
         self.story_scenario = 'model'       # release .2: the model writes the scenario (template only as the fallback)
         self.wake_state = None              # config wake_status: callable -> True/False/None (None: wake left out)
@@ -273,10 +275,20 @@ class Worker:
                 'claim_id': self.claim_id, 'capabilities': self.capabilities()}
         if self.protocol == '2.5':
             body['worker_version'] = self.build
-            body['capabilities']['extensions'] = list(CLAIM_EXTENSIONS)
+            body['capabilities']['extensions'] = list(self.extensions)
         self.unreadable = None
         try:
-            r = self.transport.call('claim', body)
+            try:
+                r = self.transport.call('claim', body)
+            except ApiError as e:                    # a plugin that does not know investigations yet refuses the new word: ask as before
+                if e.status != 400 or self.protocol != '2.5' or self.extensions == OLD_EXTENSIONS:
+                    raise
+                self.extensions = list(OLD_EXTENSIONS)
+                self.event('claim_extension_unknown', kept=','.join(self.extensions))
+                self.claim_id, self._claim_request_id = rid(), rid()
+                body.update(claim_id=self.claim_id, request_id=self._claim_request_id)
+                body['capabilities']['extensions'] = list(self.extensions)
+                r = self.transport.call('claim', body)
         except InputUnreadable as e:
             r = e.value                     # the lease is ours: check_job() reports the input before any model work
             self.unreadable = 'INVALID_SCHEMA'
@@ -465,7 +477,7 @@ class Worker:
             return ('fail', self._fail_body(identity, 'LOCAL_SCHEMA_FAILED', 'submitting', False))
         said = diag.pop('told', None)                  # the next articles may not repeat these sentences (rules /4)
         if said:
-            self.store.told_sentences().add(said, job['input']['brief'].get('covered_cves') or [])
+            self.store.told_sentences().add(said, job['input']['brief'].get('covered_cves') or story_check.topic_keys(job['input']))
         self.last_result = {'diagnostics': diag, 'provenance': prov}
         return ('complete', body)
 

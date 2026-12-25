@@ -192,6 +192,9 @@ def _job_facts(job):
     inp = job['input']
     snap = inp['evidence_snapshot']
     target = (inp.get('brief') or {}).get('target')
+    if inp.get('brief', {}).get('topic_type') == 'investigation':      # c2-investigation/1: whose report, no CVE
+        return {'cve': [], 'vendor': [clean(snap['sources'][0]['publisher']['name'], 60)], 'product': [clean(inp['brief']['subject'], 60)],
+                'format': inp['brief'].get('allowed_format'), 'link_only': 0}
     if target:
         # C2 v2.1: the reviewed target (brief.target == snapshot.scope.target) is the subject of the job
         # protocol 2.5: a bulletin group names every covered CVE (brief.covered_cves, primary first), none dropped

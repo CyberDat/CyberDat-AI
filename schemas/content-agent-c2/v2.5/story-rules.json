@@ -1,5 +1,5 @@
 {
-  "policy": "c2-story-derivation/6",
+  "policy": "c2-story-derivation/7",
   "approved_on": "2026-12-24",
   "applies_to": "2.5 snapshots that carry derivation_policy; every other snapshot keeps c2-story-derivation/1",
   "mechanism": "The description passages the server froze in article_support.attack_step_support. No phrase list decides whether a story has one.",
@@ -51,13 +51,16 @@
   ],
   "kev_description_locator": "cisa_original.shortDescription",
   "document": {
-    "rule": "what_this_means opens with one scene (kind scene) and goes on with cited facts. A section without material is an empty list. A story below the minimum is never filled up: it carries the flag SHORT_ON_FACTS and goes to the editor as it is.",
+    "rule": "what_this_means opens with one scene (kind scene) and goes on with cited facts. A section without material is an empty list; only the sections of required_sections may never be one. A story below the minimum is never filled up: it carries the flag SHORT_ON_FACTS and goes to the editor as it is.",
     "word_count": [
-      450,
+      300,
       900
     ],
     "flag": "SHORT_ON_FACTS",
-    "short_minimum": 200
+    "short_minimum": 200,
+    "required_sections": {
+      "how_attack_works": "MECHANISM_MISSING"
+    }
   },
   "headline": {
     "rule": "Vendor, product and what an attacker can do, in everyday words. The name of a weakness class is no headline.",

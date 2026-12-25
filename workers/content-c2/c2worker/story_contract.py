@@ -23,7 +23,7 @@ FORMAT = 'news_story'
 CONTRACT_COMMIT = 'f1b5743d1a00a93106bd7d4865b721a897ee6634'
 VALIDATION_RELEASE = 'c2-story-validation-20261219.9'   # validation-rules.json; the snapshot format stays RELEASE
 # protocol 2.5 (contract 0f575e1, AUTO-IDENTITY.md): the same story profile for one bulletin group
-GROUP_RELEASE = 'c2-bulletin-identity-20261225.7'
+GROUP_RELEASE = 'c2-bulletin-identity-20261225.8'
 GROUP_PROTOCOL = '2.5'
 GROUP_DOCUMENT_SCHEMA = 'cyberdat-content-document/6'
 GROUP_FACTS_POLICY = 'c2-facts/14'
@@ -64,11 +64,11 @@ class Contract:
         self.dref = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.dref)
         self.release = RELEASE
-        self.rules = None                      # c2-story-derivation/6 of the current snapshot (use())
+        self.rules = None                      # c2-story-derivation/7 of the current snapshot (use())
         self._base = (self.policy, self.roles, self.derivation)
         self.validation_release = VALIDATION_RELEASE
         self._atoms = None
-        self.gref = None
+        self.gref = self.iref = None
         if self.group:
             gdir = self.dir.parent / 'v2.5'
             profile = json.loads((gdir / 'profile.json').read_text(encoding='utf-8'))
@@ -77,6 +77,9 @@ class Contract:
             spec = importlib.util.spec_from_file_location('c2_group_reference', gdir / 'group_reference.py')
             self.gref = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(self.gref)
+            spec = importlib.util.spec_from_file_location('c2_investigation_reference', gdir / 'investigation_reference.py')      # c2-investigation/1
+            self.iref = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(self.iref)
             # 2.5 source policy c2-source-domains/5 (identity/source-domains.json, AUTO-IDENTITY.md): the VPS checks
             # source origins against it (Story::data('source-domains')); it adds the official vendor bulletin
             # registries; every id and role of /4 is still in /5. 2.4 keeps c2-source-domains/2.
@@ -140,7 +143,7 @@ class Contract:
         return self.gref.legacy(inp)
 
     def provenance(self, prov, generation):
-        # c2-story-derivation/6: two rounds of the story and a look at it, and one call for the cover line alone
+        # c2-story-derivation/7: two rounds of the story and a look at it, and one call for the cover line alone
         return self.ref.provenance(prov, generation, *((self.rules['cover_repair'], self.rules['repairs']) if self.rules is not None else ()))
 
     @property
