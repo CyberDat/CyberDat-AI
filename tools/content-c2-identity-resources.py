@@ -9,7 +9,7 @@ for folder,runtime in [('identity','identity'),('v2.5','group')]:
    if not (dst/name).is_file() or (dst/name).read_bytes()!=b:errors.append(folder+'/'+name)
   else:dst.mkdir(exist_ok=True,parents=True);(dst/name).write_bytes(b)
  if folder in ['v2.5','identity']:
-  m={'release':'c2-bulletin-identity-20261224.4','contract_commit':a.contract_commit or 'pending-owner-review','files':entries}
+  m={'release':'c2-bulletin-identity-20261224.5','contract_commit':a.contract_commit or 'pending-owner-review','files':entries}
   if a.check:
    old=json.loads((dst/'manifest.json').read_text());errors+=['group/manifest'] if old['files']!=entries or old['release']!=m['release'] else []
   else:(dst/'manifest.json').write_text(json.dumps(m,indent=2)+'\n')

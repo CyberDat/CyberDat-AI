@@ -69,7 +69,7 @@ final class CDCA_C2_Story {
   $anchors=CDCA_C2_Story_Rules::anchors($claim,$p['claim_anchors'][$claim]??[]);if($anchors&&!array_filter($anchors,static fn($a)=>str_contains($joined,$a))){return 'CITATION_UNSUPPORTED';}
   $same=CDCA_C2_Story_Rules::sameWords();$bag=static fn(string $z)=>array_values(array_unique(array_map(static fn($x)=>$same[$x]??$x,array_filter(array_map([self::class,'norm'],self::words($z)),static fn($x)=>!in_array($x,$p['stop_words'],true)))));$a=$bag($t);$b=$bag($joined);
   if($a&&count(array_intersect($a,$b))*2<count($a)){return 'CITATION_UNSUPPORTED';}
-  foreach(preg_split('/[.!?]\s*/u',$t) as $sentence){$terms=$bag($sentence);if(!$terms){continue;}$ok=false;foreach(preg_split('/[.!?]\s*/u',$joined) as $part){if(count(array_intersect($terms,$bag($part)))*2>=count($terms)&&(bool)preg_match('/\b(?:not|never|no)\b/u',$part)===(bool)preg_match('/\b(?:not|never|no)\b/u',$sentence)){$ok=true;break;}}if(!$ok){return 'CITATION_UNSUPPORTED';}}return 'PASS';
+  foreach(preg_split('/[.!?]\s*/u',$t) as $sentence){$terms=$bag($sentence);if(!$terms){continue;}$ok=false;foreach(CDCA_C2_Story_Rules::clauses(preg_split('/[.!?]\s*/u',$joined)) as $part){if(count(array_intersect($terms,$bag($part)))*2>=count($terms)&&(bool)preg_match('/\b(?:not|never|no)\b/u',$part)===(bool)preg_match('/\b(?:not|never|no)\b/u',$sentence)){$ok=true;break;}}if(!$ok){return 'CITATION_UNSUPPORTED';}}return 'PASS';
  }
  public static function admission(array $groups,bool $happened,bool $attack,bool $action): array {
   $reasons=[];if(count(array_unique($groups))<2){$reasons[]='INSUFFICIENT_INDEPENDENT_SOURCES';}foreach([[$happened,'NO_WHAT_HAPPENED'],[$attack,'NO_ATTACK_MECHANISM'],[$action,'NO_DOCUMENTED_ACTION']] as [$ok,$code]){if(!$ok){$reasons[]=$code;}}

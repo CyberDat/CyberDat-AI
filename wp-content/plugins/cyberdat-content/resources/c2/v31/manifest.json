@@ -131,7 +131,7 @@
     },
     {
       "path": "runtime-policy.json",
-      "sha256": "bd4c00da0af5a170f4a10fde65cdd2c17f1558d60b751d070d15c3566c18494c"
+      "sha256": "55b307e2720c430f8b3e37c867f402b75d883dad4d672f4b75897f97ab94a904"
     },
     {
       "path": "snapshot.schema.json",

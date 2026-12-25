@@ -132,3 +132,23 @@ Owner task of 24 December 2026, not installed. `c2-story-derivation/3` replaces 
 **Names with digits.** The exact name of the vendor or product may carry digits when an official source of the snapshot writes it ("SMA1000 Appliances", "F5"). Every other digit stays forbidden.
 
 **Product when KEV and CPE disagree.** The KEV product is kept for now when the KEV vendor assigns its own CVE numbers (selection reason `VENDOR_RECORD_SCOPE`). The vendor's own record must then name that product; a bulletin does not replace it. Otherwise the record stays a card with `PRODUCT_IDENTITY_CONFLICT`.
+
+## The last round before the installation, 25 December 2026 — release c2-bulletin-identity-20261224.5
+
+Owner task of 24 December 2026, not installed. `c2-story-derivation/4` replaces /3, which was never installed. PHP and Python implement it independently; `tests/content-c2-group-differential.py` compares 168 documents and the sentences of 56 snapshots.
+
+**What is only possible stays possible.** "could", "may", "might" and "potentially" of the source stay in the headline, on the picture and in the text (`HEDGE_DROPPED`). A release the vendor only announces ("upcoming") is no fix: the story says that it is not out yet.
+
+**No code, no advice in the wrong place.** Names of variables, functions and flags are refused in prose (`CODE_NAME_IN_PROSE`), advice to update belongs to `what_to_do` (`ADVICE_MISPLACED`). Names of protocols with a digit (IPv6, IKEv2) are allowed when an official text of the snapshot writes them (`digit_names`).
+
+**A lost step is an error.** A condition, a setting, a workaround, a mitigation, a note about the fix or an announced fix that cannot be carried over stops the import with `VENDOR_STEP_LOST`. New kinds of `step_support`: `condition`, `settings`, `done` (what the vendor did itself), `unaffected`, `version` (check your version first), `pending`, `withdrawn`, `unfixed`, `eol`, `note`, `howto`, `mitigation`, `recovery`, `recovery_step`, `ioc`, `more`. Lists of `unfixed` and `unaffected` are proven line by line. Every full advisory ends with a pointer to its links and details (`more`).
+
+**Vendor quotations keep their form.** Sentences stand in quotation marks, steps as a list, commands indented; no word is changed. `[1]` in a setting is written `\[1\]`, so that it is no citation. The renderer shows lists and command blocks.
+
+**Tables.** An asterisk or a footnote no longer cancels a table. Releases of different parts are no "branches" of one product. Up to 40 rows. Builds of Microsoft updates are told with their KB number, a hotpatch by its name. A record line "Windows Server 2012 R2: ..." is no longer taken for a register dump.
+
+**The vendor against itself.** "Affected through 9.0.81" beside "upgrade to 9.0.81 onwards": both stand there, and one sentence says that the texts disagree and that a later release is the safe choice (`disagree`).
+
+**Several flaws in one bulletin.** The model writes about the lead flaw only. Every other one is told with its number, the day of the CISA listing and CISA's own description (`flaw:CVE`).
+
+**Source code.** A fix that is only in the source code is told as such, with the hint that the update comes from the distribution or the device maker.

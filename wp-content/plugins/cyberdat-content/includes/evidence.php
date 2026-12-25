@@ -36,6 +36,12 @@ function cdca_kev_official_fields($entry,$cves) {
   $value=$entry[$field]??null;if(is_string($value)&&$value!==''&&mb_check_encoding($value,'UTF-8')&&mb_strlen($value)<=12000&&cdca_evidence_text($value)===$value){$out[$field]=$value;}
  }return $out;
 }
+/** The sentence of the official notes field that says the software is part of other products; links and everything else stay out. */
+function cdca_notes_statement($entry,$cves) {
+ if(!is_array($entry)||!is_string($entry['cveID']??null)||!is_string($entry['notes']??null)||count($cves)!==1||strtoupper($entry['cveID'])!==strtoupper($cves[0])){return null;}
+ $out=array_values(array_filter(preg_split('/(?<=[.!?])\s+/u',$entry['notes'])?:[],static fn($x)=>mb_strlen($x)<=400&&!str_contains($x,'://')&&preg_match('~\bopen-source component\b[^.]*\bproducts\.$|\bcheck with specific vendors\b[^.]*\.$~u',$x)===1));
+ $text=implode(' ',$out);return $text!==''&&str_contains($entry['notes'],$text)&&cdca_evidence_text($text)===$text?$text:null;
+}
 function cdca_source_record($row,$n) {
  $v=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);$meta=isset($row['metadata'])?json_decode($row['metadata'],true,64,JSON_THROW_ON_ERROR):[];
  $url=cdca_public_url($row['canonical_url']??$v['canonical_url']??null);cdca_need($url!==null,'research_source_url');
@@ -61,6 +67,7 @@ function cdca_source_record($row,$n) {
   'references'=>array_values(array_filter(array_map('cdca_public_url',$v['references']??[]))),
   'content'=>['level'=>$level,'content_available'=>$text!=='','content_truncated'=>$clipped,'content_source_url'=>$url,'content_fetched_at'=>$row['last_seen']??null,'content_hash'=>hash('sha256',$text),'extraction_method'=>'research_feed_projection','extraction_status'=>$text===''?'no_content':'available','license_or_usage_notes'=>null,'limitations'=>['Collector summary/abstract; full article completeness not established.','Historical truncation and original receipt time are not fully recorded.']],
   'provenance'=>['storage'=>'cdra_items.payload + cdra_discovery.metadata','research_item_id'=>(int)$row['id'],'research_content_hash'=>$row['content_hash'],'fields'=>[]]];
+ if($source['source']==='kev'&&($statement=cdca_notes_statement($v['cisa_original']??null,$v['cve_ids']??[]))!==null){$source['cisa_notes_statement']=$statement;}
  $origins=['id'=>'derived per-brief source ordinal','research_item_id'=>'items.id','source_id'=>'items.source_id','source'=>'items.source','topic_id'=>'discovery.topic_id','canonical_url'=>'items.canonical_url','url'=>'items.canonical_url','title'=>'payload.original_title','authors'=>array_key_exists('authors',$meta)?'discovery.metadata.authors':'payload.authors','paper'=>isset($meta['paper'])?'discovery.metadata.paper':'payload.paper','abstract'=>isset($meta['paper'])?'discovery.metadata.paper.abstract':'payload.paper.abstract','categories'=>isset($meta['manual_categories'])?'discovery.metadata.manual_categories':'payload.categories','priority'=>isset($row['manual_priority'])?'items.manual_priority':'items.priority','priority_reasons'=>'items.reasons','content_type'=>'payload.content_type','stream'=>'discovery.stream/payload.stream','cves'=>'payload.cve_ids','cwe'=>'payload.cwe','cvss'=>'payload.assessment','cvss_assessments'=>'payload.assessments','kev_confirmed'=>'items.kev_confirmed','references'=>'payload.references','publication_precision'=>'payload.source_timestamp_basis','content'=>'derived availability from payload.summary/paper.abstract; no full-text assumption'];
  foreach(array_keys($source) as $field) {if($field!=='provenance'){$source['provenance']['fields'][$field]=['origin'=>$origins[$field]??(array_key_exists($field,$row)?'items.'.$field:'payload.'.$field),'source_hash'=>$row['content_hash'],'transformation'=>'Text stripped/bounded; non-public URLs and credential-like strings omitted.'];}}
  return cdca_evidence_data($source);

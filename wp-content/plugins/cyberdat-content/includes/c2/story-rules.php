@@ -2,7 +2,7 @@
 declare(strict_types=1);
 defined('ABSPATH')||exit;
 require_once __DIR__.'/identity-policy.php';
-/** c2-story-derivation/3 (v2.5/story-rules.json): which passages prove a story, without a phrase list. Snapshots without the marker keep /1. */
+/** c2-story-derivation/4 (v2.5/story-rules.json): which passages prove a story, without a phrase list. Snapshots without the marker keep /1. */
 final class CDCA_C2_Story_Rules {
  private static ?array $active=null;
  public static function data():array {static $d=null;if($d===null){$root=dirname(__DIR__,2).'/resources/c2/group/';$m=json_decode(file_get_contents($root.'manifest.json'),true,32,JSON_THROW_ON_ERROR);$sha=array_column($m['files'],'sha256','path')['story-rules.json']??'';CDCA_C2_Error::need(is_file($root.'story-rules.json')&&!is_link($root.'story-rules.json')&&hash_equals($sha,hash_file('sha256',$root.'story-rules.json')),'CAPACITY_UNAVAILABLE');$d=json_decode(file_get_contents($root.'story-rules.json'),true,32,JSON_THROW_ON_ERROR);}return $d;}
@@ -78,6 +78,7 @@ final class CDCA_C2_Story_Rules {
  public static function mask(string $text,array $attrs,array $sources,stdClass $snap):string {
   $text=self::maskDirectives($text,$attrs,$sources);$t=$snap->scope->target;$names=array_values(array_unique(array_filter([$t->vendor.' '.$t->product,$t->product,$snap->story_support->product,$t->vendor],static fn($n)=>preg_match('/[0-9]/',$n)===1)));usort($names,static fn($a,$b)=>[mb_strlen($b),$a]<=>[mb_strlen($a),$b]);
   foreach($names as $n){foreach($snap->sources as $s){foreach($s->fragments as $f){if(str_contains($f->text,$n)){$text=preg_replace_callback('~(?<![\w-])'.preg_quote($n,'~').'(?![\w-])~u',static fn($m)=>str_repeat(' ',mb_strlen($m[0])),$text);continue 3;}}}}
+  $names=[];foreach($snap->sources as $s){foreach($s->fragments as $f){preg_match_all('~'.self::data()['digit_names']['pattern'].'~u',$f->text,$m);foreach($m[0] as $n){$names[$n]=true;}}}$names=array_map('strval',array_keys($names));usort($names,static fn($a,$b)=>[mb_strlen($b),$a]<=>[mb_strlen($a),$b]);foreach($names as $n){$text=preg_replace_callback('~(?<![\w.-])'.preg_quote($n,'~').'(?![\w-]|\.\d)~u',static fn($m)=>str_repeat(' ',mb_strlen($m[0])),$text);}
   // The full name joins two frozen names ("Vercel Next.js"): it is what the target says, in every kind of text.
   return preg_replace_callback('~(?<!\w)'.preg_quote(self::fullName($snap),'~').'(?!\w)~u',static fn($m)=>str_repeat(' ',mb_strlen($m[0])),$text);
  }
@@ -87,12 +88,38 @@ final class CDCA_C2_Story_Rules {
  public static function fullName(stdClass $snap):string {
   $t=$snap->scope->target;$p=$snap->story_support->product;$fold=static fn($x)=>CDCA_C2_Identity_Policy::norm($x);$first=preg_split('/\s+/u',$fold($t->vendor))[0];return str_starts_with($fold($p),$first)?$p:$t->vendor.' '.$p;
  }
- /** A step as a reader sees it: without link targets and empty lines. */
+ /** A step as a reader sees it: without link targets and empty lines. "[1]" of a setting is written \[1\], so that it is no citation. */
  public static function stepText(string $text):string {
-  $lines=array_map(static fn($l)=>trim(preg_replace('/\s+/u',' ',preg_replace('~'.self::data()['steps']['reference'].'~iu',' […]',preg_replace('/\s*\[\s*"[^"\]]*"\s*\]/u','',$l)))),explode("\n",$text));return implode("\n",array_filter($lines,static fn($l)=>$l!==''));
+  $v=self::data()['steps'];$text=preg_replace('~'.$v['wrap'].'~u',' ',$text);$lines=array_map(static function($l)use($v){$l=preg_replace('~'.$v['example'].'~iu','.',$l);$l=preg_replace('~'.$v['reference'].'~iu',' […]',preg_replace('/\s*\[\s*"[^"\]]*"\s*\]/u','',$l));$l=preg_replace_callback('~https?://([^\s<>"”)\]]*[^\s<>"”)\].,;:])~u',static fn($m)=>mb_strlen($m[1])<=120&&preg_match('~^[\w./\~-]+$~D',$m[1])===1?$m[1]:$v['link'],$l);$l=preg_replace('~'.$v['row_tail'].'~u','',rtrim($l));return trim(preg_replace('/\s+/u',' ',preg_replace('/\[([1-9][0-9]?)\]/u','\\\\[$1\\\\]',$l)));},explode("\n",$text));return implode("\n",array_filter($lines,static fn($l)=>$l!==''));
+ }
+ /** The vendor's words in the story: sentences in quotation marks, steps as a list, commands indented. No word is changed. */
+ public static function quote(string $text):string {
+  $v=self::data()['steps'];$rows=[];$state=null;$is=static fn(string $k,string $l,string $f='u')=>preg_match('~'.$v[$k].'~'.$f,$l)===1;
+  foreach(explode("\n",self::stepText($text)) as $l){
+   if($is('bullet',$l)){$rows[]=['li',preg_replace('~'.$v['bullet'].'~u','',$l)];$state='bullets';}
+   elseif($is('number',$l)){$rows[]=['no',$l];$state='bullets';}
+   elseif($state==='commands'&&$is('command',$l)){$rows[]=['code',$l];}
+   elseif($state==='data'&&preg_match('/[.!?]$/uD',$l)===1&&count(CDCA_C2_Story::words($l))>=8){$rows[]=['p',$l];$state=null;}
+   elseif(in_array($state,['steps','data'],true)&&$is('datum',$l)&&($state==='data'||preg_match('/[.!?]$/uD',$l)!==1)){$rows[]=['code',$l];$state='data';}
+   elseif($state!==null&&$state!=='bullets'&&!str_ends_with($l,':')){$rows[]=['li',$l];}
+   else{$rows[]=['p',$l];$state=null;}
+   if(str_ends_with($l,':')){$state=$is('command_intro',$l,'iu')?'commands':'steps';}
+  }
+  if(count($rows)>1&&!array_filter($rows,static fn($r)=>$r[0]!=='p'||mb_strlen($r[1])>160||preg_match('/[.!?:]$/uD',$r[1])===1)){$named=(bool)array_filter($rows,static fn($r)=>preg_match('/^\p{Lu}/u',$r[1])===1);$rows=array_map(static fn($r)=>[$named&&$is('command',$r[1])?'code':'li',$r[1]],$rows);}
+  if(count($rows)>2&&!array_filter($rows,static fn($r)=>$r[0]!=='p'||!$is('orders',$r[1]))){$rows=array_map(static fn($r)=>['li',$r[1]],$rows);}
+  $out=[];foreach($rows as $i=>[$k,$l]){if($k!=='p'){$out[]=['li'=>'- ','no'=>'','code'=>'    '][$k].$l;}elseif($i>0&&$rows[$i-1][0]==='p'){$n=count($out)-1;$out[$n]=mb_substr($out[$n],0,-1)."\n".$l.'”';}else{$out[]='“'.$l.'”';}}
+  return ($rows[0][0]!=='p'?"\n":' ').implode("\n",$out);
  }
  private static function listed(array $xs,string $last=' and '):string {$xs=array_values($xs);$end=array_pop($xs);return $xs?implode(', ',$xs).$last.$end:$end;}
  public static function dueDate(string $text):?string {return preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D',trim($text),$m)===1&&(int)$m[2]>=1&&(int)$m[2]<=12?(int)$m[3].' '.self::data()['months'][(int)$m[2]-1].' '.$m[1]:null;}
+ /** [cve, KEV source, listed on, fragment] of the exploited flaws of a bulletin group, the one to begin with first; [] for a single flaw. */
+ public static function flaws(stdClass $snap):array {
+  $v=self::data()['flaws'];$cs=$snap->bulletin_group->cves??[];$out=[];if(count($cs)<2){return [];}
+  foreach($snap->sources as $src){if($src->role!=='cisa_kev'){continue;}$get=static function(string $x)use($src){foreach($src->fragments as $f){if(str_contains($f->locator,$x)){return $f;}}return null;};
+   $id=null;$c=null;foreach($src->fragments as $x){if(str_contains($x->locator,'cisa_original.cveID')&&($m=CDCA_C2_Scope::cves($x->text))){$id=$x->id;$c=$m[0];break;}}$day=$get(self::data()['kev_date_locator']);$says=$get(self::data()['kev_description_locator']);
+   if($c===null||!in_array($c,$cs,true)||$day===null||self::dueDate($day->text)===null||$says===null||isset($out[$c])){continue;}$out[$c]=[$c,$src,self::dueDate($day->text),$id,2*(int)self::hit($v['open'],$says->text)+(int)self::hit($v['strong'],$says->text)];}
+  usort($out,static fn($a,$b)=>[$b[4],$a[0]]<=>[$a[4],$b[0]]);return $out;
+ }
  /** Every sentence the frozen facts give, in the order of the story: key, section, claim, source_id, fragment_ids, options. */
  public static function codeLines(stdClass $snap):array {
   $d=self::data();$l=$d['lines'];$t=$snap->scope->target;$art=$snap->article_support;$values=['vendor'=>$t->vendor,'name'=>self::fullName($snap),'cves'=>self::listed(($snap->bulletin_group->cves??[])?:[$t->cve])];$out=[];
@@ -100,28 +127,60 @@ final class CDCA_C2_Story_Rules {
   $line=static function(string $key,string $section,string $claim,string $source,array $fragments,array $options)use(&$out){$out[]=['key'=>$key,'section'=>$section,'claim'=>$claim,'source_id'=>$source,'fragment_ids'=>$fragments,'options'=>$options];};
   $find=static function(stdClass $src,string $locator):?stdClass {foreach($src->fragments as $f){if(str_contains($f->locator,$locator)){return $f;}}return null;};$c=$d['conditions'];
   $kev=static function(stdClass $src):?string {foreach($src->fragments as $x){if(str_contains($x->locator,'cisa_original.cveID')&&($v=CDCA_C2_Scope::cves($x->text))){return $v[0];}}return null;};
+  $many=self::flaws($snap);$group=$snap->bulletin_group->cves??[];
+  if($many){$every=count($many)===count($group);$names=array_column($many,0);sort($names,SORT_STRING);$line('flaws','what_happened','exploitation',$many[0][1]->id,[$many[0][3]],$fill($l[$every?'flaws':'flaws_some'],['count'=>$d['chronology']['numbers'][count($group)],'listed'=>self::listed($names),'lead'=>$many[0][0]]));
+   foreach(array_slice($many,1) as [$c2,$src,$day,$id]){$says=$find($src,$d['kev_description_locator']);$line('flaw:'.$c2,'what_happened','exploitation',$src->id,[$id,$says->id],$fill($l['flaw'],['cve'=>$c2,'listed'=>$day,'text'=>str_replace('"','',trim(preg_replace('/\s+/u',' ',$says->text)))]));}}
   foreach($snap->sources as $src){$f=$src->role==='cisa_kev'?$find($src,$d['kev_ransomware_locator']):null;if($f!==null&&trim($f->text)==='Known'&&$kev($src)!==null){$line('ransomware','what_happened','exploitation',$src->id,[$f->id],$fill($l['ransomware'],['cve'=>$kev($src)]));break;}}
   $when=self::chronology($snap);if($when!==null){$line('chronology','what_happened','vulnerability_description',$when[0],[$when[1]],$fill($when[2],$when[3]));}
-  foreach($snap->sources as $src){$f=isset($src->cna_record)?$find($src,$c['locator']):null;if($f===null){continue;}
+  foreach($snap->sources as $src){$f=isset($src->cna_record)&&(!$many||$src->cna_record->cve===$many[0][0])?$find($src,$c['locator']):null;if($f===null){continue;}
    $k=[];foreach(['AV','PR','UI'] as $g){foreach($c['source'][$g] as $v=>$x){if(!isset($k[$g])&&str_contains($f->text,$x)){$k[$g]=$v;}}}if(count($k)!==3){continue;}
+   $openText=false;if($k['UI']==='N'){foreach($snap->sources as $x){if(!in_array($x->role,['vendor_advisory','cisa_kev'],true)){continue;}foreach($x->fragments as $y){$openText=$openText||(!str_contains($y->locator,'#template=')&&self::hit($c['user_in_text'],$y->text));}}}
    $local=$k['AV']==='L'&&$k['UI']==='R';$way=$fill([$local?$c['local_user']:$c['line']['AV'][$k['AV']]])[0];
-   $line('conditions','what_this_means','vulnerability_description',$src->id,[$f->id],$fill($l['conditions'],['AV'=>$way,'needs'=>$local?$c['local_needs'][$k['PR']]:$c['needs'][$k['PR'].$k['UI']]]));break;}
-  $rows=$art->affected_rows;$steps=$art->step_support??[];
-  if($rows){$fixed=[];$ids=[];foreach($rows as $r){$xs=explode(', ',$r->fixed);if(array_filter($xs,static fn($x)=>preg_match('/^[vV]?[0-9]+(?:\.[0-9]+)+$/D',$x)!==1)){$xs=[$r->fixed];}$fixed=array_merge($fixed,$xs);$ids=array_merge($ids,$r->fragment_ids);}$fixed=array_values(array_unique($fixed));
-   $typed=!array_filter($fixed,static fn($x)=>preg_match('/[0-9]/',$x)!==1);$texts=count($fixed)===1&&$typed?$fill($l['fix_one'],['releases'=>$fixed[0]]):(count($fixed)<=4&&$typed?$fill($l['fix_many'],['releases'=>self::listed($fixed,' or ')]):$fill($l['fix_table']));
-   if(count(array_unique(array_map(static fn($r)=>$r->source_id,$rows)))===1){$line('fix','what_to_do','fix',$rows[0]->source_id,array_values(array_unique($ids)),array_map(static fn($x)=>$x."\n{{affected_table}}",$texts));}}
+   $line('conditions','what_this_means','vulnerability_description',$src->id,[$f->id],$fill($l['conditions'],['AV'=>$way,'needs'=>$local?$c['local_needs'][$k['PR']]:($openText?$c['alone'][$k['PR']]:$c['needs'][$k['PR'].$k['UI']])]));break;}
+  foreach($snap->sources as $src){if($src->role!=='cisa_kev'){continue;}foreach($src->fragments as $f){if(!array_filter($d['spread']['locators'],static fn($x)=>str_contains($f->locator,$x))||($says=self::spread($f))===null){continue;}$line('spread','what_this_means','vulnerability_description',$src->id,[$f->id],$fill($l[str_contains($f->locator,'notes')?'shared':'spread'],['text'=>$says]));break 2;}}
+  $rows=$art->affected_rows;$steps=$art->step_support??[];$number='(?:[vV]|[A-Z]{1,3}\.?)?[0-9]+(?:\.[0-9]+)+(?:-[0-9][0-9.]*)?';
+  if($rows){$fixed=[];$ids=[];$later=[];$moved=[];$kb=[];$parts=array_values(array_unique(array_map(static fn($r)=>$r->component,$rows)));$extra=static fn(string $x)=>preg_match('/\b(?:plug-?in|extension|add-?on|module|connector|agent)\b/iu',$x)===1;
+   if(count(array_filter($parts,$extra))===count($parts)&&!$extra($values['name'])&&count($parts)<=6){$line('parts','what_happened','vulnerability_description',$rows[0]->source_id,array_values(array_unique(array_merge(...array_map(static fn($r)=>$r->fragment_ids,$rows)))),$fill($l['parts'],['parts'=>self::listed($parts)]));}
+   foreach($rows as $r){$ids=array_merge($ids,$r->fragment_ids);if(self::upcoming($r->fixed)){$later[]=$r;continue;}if(preg_match('/^KB[0-9]{5,}$/D',$r->fixed)===1){$kb[]=$r;continue;}if(preg_match('/[0-9]/',$r->fixed)!==1){$moved[$r->fixed][]=$r;continue;}$xs=explode(', ',$r->fixed);if(array_filter($xs,static fn($x)=>preg_match('/^'.$number.'$/D',$x)!==1)){$xs=[$r->fixed];}$fixed=array_merge($fixed,$xs);}
+   $by=array_fill_keys($parts,[]);foreach($rows as $r){if(!self::upcoming($r->fixed)&&preg_match('/^KB[0-9]{5,}$/D',$r->fixed)!==1&&preg_match('/[0-9]/',$r->fixed)===1){$by[$r->component][$r->fixed]=true;}}foreach($by as &$x){$x=array_map('strval',array_keys($x));sort($x,SORT_STRING);$x=implode("\n",$x);}unset($x);$alike=count(array_unique($by))===1;/* releases of different parts are no branches of one product */
+   $fixed=array_values(array_unique($fixed));$texts=count($fixed)===1?$fill($l['fix_one'],['releases'=>$fixed[0]]):(count($fixed)>1&&count($fixed)<=4&&$alike?$fill($l['fix_many'],['releases'=>self::listed($fixed,' or ')]):$fill($l[!$fixed&&$later?'fix_none':'fix_table']));
+   if(count(array_unique(array_map(static fn($r)=>$r->source_id,$rows)))===1){$line('fix','what_to_do','fix',$rows[0]->source_id,array_values(array_unique($ids)),array_map(static fn($x)=>$x."\n{{affected_table}}",$texts));
+    foreach($later as $i=>$r){$out_of=preg_match('/'.$number.'/',$r->fixed,$m)===1?$m[0]:null;$line('later'.$i,'what_to_do','fix',$r->source_id,$r->fragment_ids,$fill($l[$out_of===null?'pending_open':(array_filter($steps,static fn($u)=>in_array($u->kind,['workaround','mitigation'],true))?'pending_row_now':'pending_row')],['branches'=>$r->vulnerable,'releases'=>$out_of??'']));}
+    foreach($kb as $i=>$r){$line('kb'.$i,'what_to_do','fix',$r->source_id,$r->fragment_ids,$fill($l['kb_row'],['branches'=>$r->vulnerable,'kb'=>$r->fixed]));}
+    foreach(array_keys($moved) as $i=>$x){$mine=$moved[$x];$line('moved'.$i,'what_to_do','fix',$rows[0]->source_id,array_values(array_unique(array_merge(...array_map(static fn($r)=>$r->fragment_ids,$mine)))),$fill($l['moved'],['branches'=>self::listed(array_map(static fn($r)=>$r->vulnerable,$mine)),'text'=>rtrim((string)$x,'.')]));}}}
+  if(!$rows&&($part=self::onlyPart($values['name'],$steps))!==null){$line('parts','what_happened','vulnerability_description',$part[1]->source_id,$part[1]->fragment_ids,$fill($l['parts'],['parts'=>self::listed($part[0])]));}
   foreach($snap->sources as $src){$same=$src->cna_record->same_vulnerability??null;if($same){$line('also','what_to_do','fix',$src->id,[($find($src,'#template=cna-affected/1')??$src->fragments[0])->id],$fill($l['also'],['releases'=>self::listed($same->releases),'cve2'=>$same->cve]));}}
-  foreach(['affected','record','fix','builds','workaround','no_workaround','advice','check'] as $kind){foreach($steps as $u){if($u->kind!==$kind){continue;}
-   if($kind==='builds'){$line($u->id,'what_to_do','fix',$u->source_id,$u->fragment_ids,$fill($l['builds'],['builds'=>self::fixedBuilds($u->text)]));}
-   elseif($kind==='fix'&&self::hit($d['steps']['boilerplate'],$u->text)){$line($u->id,'what_to_do','fix',$u->source_id,$u->fragment_ids,$fill($l['released']));}
-   else{$none=$kind==='no_workaround';$line($u->id,in_array($kind,['affected','record'],true)?'what_this_means':'what_to_do',$none?'workaround':$d['steps']['claims'][$kind],$u->source_id,$u->fragment_ids,$none?$fill($l['no_workaround']):$fill($l[$kind],['text'=>self::stepText($u->text)]));}}}
+  foreach($snap->sources as $src){if($src->role!=='vendor_advisory'){continue;}$hit=null;foreach($src->fragments as $f){if($hit===null&&str_contains($f->locator,$d['source_fix']['locator'])&&str_contains($f->text,$d['source_fix']['line'])){$hit=$f;}}if($hit!==null&&!self::fixWithdrawn(array_map(static fn($x)=>$x->text,$src->fragments))){$line('source_fix','what_to_do','fix',$src->id,[$hit->id],$fill($l[in_array('spread',array_column($out,'key'),true)?'source_fix':'source_fix_only']));break;}}
+  if(!$rows&&!array_filter($steps,static fn($u)=>in_array($u->kind,$d['look_up']['instead'],true)||($u->kind==='record'&&self::hit($d['look_up']['record'],$u->text)))&&!in_array('source_fix',array_column($out,'key'),true)){$from=null;$own=null;$texts=[];foreach($snap->sources as $x){if($x->role==='vendor_advisory'){if($from===null&&!isset($x->cna_record)){$from=$x;}$own??=$x;foreach($x->fragments as $f){$texts[]=$f->text;}}}$unknown=array_filter($snap->story_support->omissions,static fn($o)=>$o->fact_key==='fixed_versions')?'ask':($from===null?'ask_record':'look_up');$from??=$own;
+   if($from!==null&&!self::fixWithdrawn($texts)){$line($unknown==='look_up'?'look_up':'ask','what_to_do','fix',$from->id,[$from->fragments[0]->id],$fill($l[$unknown]));}}
+  $torn=self::disagree($steps);if($torn!==null){$line('disagree','what_to_do','fix',$torn[1]->source_id,$torn[1]->fragment_ids,$fill($l['disagree'],['release'=>$torn[0]]));}
+  $v=$d['steps'];foreach($v['order'] as $kind){$n=0;foreach($steps as $u){if($u->kind!==$kind){continue;}$n++;$free=$kind==='record'&&preg_match('~'.$v['free'].'~u',$u->text)===1;$told=$kind==='record'&&!$rows&&self::hit($d['look_up']['fixed'],$u->text)&&!array_filter($steps,static fn($x)=>in_array($x->kind,['fix','builds'],true));
+   if($kind==='builds'){$texts=$fill($l[$rows?'builds_more':'builds'],['builds'=>self::fixedBuilds($u->text)]);}elseif($kind==='fix'&&self::hit($v['boilerplate'],$u->text)){$texts=$fill($l['released']);}else{$say=self::quote($u->text);$use=$l[$free?'record_free':($told?'record_fix':$kind)];if($kind==='fix'){$use=$rows||$n>1?array_slice($l['fix'],2):(str_starts_with($say,"\n")?$l['fix_list']:array_slice($l['fix'],0,2));}if(in_array($kind,['mitigation','eol'],true)){$use=$n>1?array_slice($use,2):array_slice($use,0,2);}if($kind==='check'&&self::hit($v['trace'],$u->text)){$use=$l['check_trace'];}if($kind==='unfixed'&&array_filter($steps,static fn($x)=>in_array($x->kind,['workaround','mitigation'],true))){$use=$l['unfixed_now'];}
+    $texts=$fill($use,in_array($kind,$v['fixed_wording'],true)?[]:['quote'=>$say]);}
+   $line($u->id,!$free&&!$told&&in_array($kind,$v['means'],true)?'what_this_means':'what_to_do',$kind==='no_workaround'?'workaround':($free||$told?'fix':$v['claims'][$kind]),$u->source_id,$u->fragment_ids,$texts);}}
   foreach($snap->sources as $src){if($src->role!=='cyberdat_context'){continue;}foreach(['check_version','check_exposure','after_patching'] as $name){foreach($src->fragments as $f){if(($src->context_provenance->field_map->{$f->id}??null)===$name){$line('context_'.$name,'what_to_do','how_to_check',$src->id,[$f->id],$fill($l['context'][$name],['text'=>$f->text]));break;}}}}
   foreach($snap->sources as $src){if($src->role!=='cisa_kev'){continue;}$f=$find($src,$d['kev_due_locator']);$due=$f?self::dueDate($f->text):null;$cve=$kev($src);
-   if($due!==null&&$cve!==null){$line('cisa','what_to_do','fix',$src->id,[$f->id],$fill($l[strcmp(trim($f->text),substr($snap->created_at,0,10))<0?'cisa_past':'cisa'],['due'=>$due,'cve'=>$cve]));break;}}
+   if($due!==null&&$cve!==null){$same=[];foreach($many as [$c2,$x]){$y=$find($x,$d['kev_due_locator']);if($y!==null&&trim($y->text)===trim($f->text)){$same[]=$c2;}}sort($same,SORT_STRING);if(count($same)>1){$cve=self::listed($same);}
+    $line('cisa','what_to_do','fix',$src->id,[$f->id],$fill($l[strcmp(trim($f->text),substr($snap->created_at,0,10))<0?'cisa_past':'cisa'],['due'=>$due,'cve'=>$cve]));$first=$kev($src);
+    foreach($many as [$c2,$x]){$y=$find($x,$d['kev_due_locator']);if(in_array($c2,$same,true)||$c2===$first||$y===null||self::dueDate($y->text)===null){continue;}$line('cisa:'.$c2,'what_to_do','fix',$x->id,[$y->id],$fill($l['cisa_more'],['cve'=>$c2,'due'=>self::dueDate($y->text)]));}break;}}
+  foreach($snap->sources as $src){$f=$src->role==='cisa_kev'?$find($src,$d['kev_description_locator']):null;if($f===null){continue;}$says=[];foreach(self::parts($f->text) as $x){if(self::hit($d['eol_note']['pattern'],$x)){$says[]=str_replace('"','',trim(preg_replace('/\s+/u',' ',$x)));}}if($says){$line('eol_note','what_to_do','fix',$src->id,[$f->id],$fill($l['eol_note'],['text'=>implode(' ',$says)]));break;}}
   return $out;
  }
+ /** [components, step] when every line of the vendor's record names a part of the product ("SAP NetWeaver Enterprise Portal"), or null. */
+ private static function onlyPart(string $name,array $steps):?array {
+  $units=array_values(array_filter($steps,static fn($u)=>$u->kind==='record'));$parts=[];foreach($units as $u){preg_match_all('~^([^:\n]{3,120}): (?:affected|not affected)\b~um',$u->text,$m);$parts=array_merge($parts,$m[1]);}$parts=array_values(array_unique($parts));$fold=static fn($x)=>CDCA_C2_Identity_Policy::norm($x);$head=$fold($name).' ';
+  if(!$parts||count($parts)>3||array_filter($parts,static fn($x)=>!str_starts_with($fold($x),$head)||preg_match('/[0-9]/',mb_substr($x,mb_strlen($name)))===1)){return null;}return [$parts,$units[0]];
+ }
+ /** [release, step]: the release the vendor's record names as the last affected one and the vendor's advice as the fix, or null. */
+ private static function disagree(array $steps):?array {
+  $fixes=implode("\n",array_map(static fn($u)=>$u->text,array_filter($steps,static fn($u)=>$u->kind==='fix')));
+  foreach($steps as $u){if($u->kind!=='record'){continue;}preg_match_all('~: affected (?:[^\n]* )?through ([0-9]+(?:\.[0-9]+)+)\.$~um',$u->text,$m);foreach($m[1] as $v){if(preg_match('~(?<![\w.-])'.preg_quote($v,'~').'(?![\w-]|\.[0-9])~u',$fixes)===1){return [$v,$u];}}}return null;
+ }
+ public static function upcoming(string $text):bool {return self::hit(self::data()['upcoming']['pattern'],$text);}
+ /** The sentence of CISA that says the software is part of other products, or null. */
+ public static function spread(stdClass $f):?string {$v=self::data()['spread'];foreach(self::parts($f->text) as $x){if(self::hit($v[str_contains($f->locator,'notes')?'note':'pattern'],$x)&&!str_contains($x,'://')){return str_replace('"','',trim(preg_replace('/\s+/u',' ',$x)));}}return null;}
  public static function fixedBuilds(string $text):string {
-  $out=[];foreach(explode("\n",$text) as $l){if(preg_match('~'.self::data()['steps']['build'].'~u',trim($l),$m)===1){$out[]=$m[1].(isset($m[2])&&$m[2]!==''?' (KB'.$m[2].')':'');}}return implode(', ',array_values(array_unique($out)));
+  $out=[];foreach(explode("\n",$text) as $l){if(preg_match('~'.self::data()['steps']['build'].'~u',trim($l),$m)===1){$out[]=$m[1].(isset($m[3])&&$m[3]!==''?' ('.(stripos($m[2],'hotpatch')!==false?'hotpatch ':'').'KB'.$m[3].')':'');}}return implode(', ',array_values(array_unique($out)));
  }
  /** "one day", "14 days", "about 19 months", "more than three years". */
  private static function span(int $days):string {$w=self::data()['chronology']['numbers'];$word=static fn(int $n)=>$w[$n]??(string)$n;if($days<=60){return $word($days).($days===1?' day':' days');}return $days<730?'about '.$word(intdiv($days*100+1522,3044)).' months':'more than '.$word(intdiv($days,365)).' years';}
@@ -137,24 +196,59 @@ final class CDCA_C2_Story_Rules {
   $v=self::data()['scene'];$same=self::data()['same_words']['map'];$split=static fn(string $re,string $t)=>array_values(array_filter(preg_split($re,trim($t)),static fn($x)=>trim($x)!==''));$parts=$split('/(?<=[.!?])\s+/u',$text);$words=count(CDCA_C2_Story::words($text));
   if(preg_match('~'.$v['opening'].'~u',$text)!==1){return 'SCENARIO_TEXT_UNSUPPORTED';}if(count($parts)<$v['sentences'][0]||count($parts)>$v['sentences'][1]||$words<$v['words'][0]||$words>$v['words'][1]){return 'SCENARIO_LENGTH';}if(self::hit($v['denied'],$text)){return 'SCENARIO_TEXT_UNSUPPORTED';}
   $stop=array_fill_keys(array_merge(CDCA_C2_Story::data('story-policy')['stop_words'],$v['everyday']),true);$bag=static function(string $t)use($same,$stop):array {$out=[];foreach(CDCA_C2_Story::words($t) as $w){$w=CDCA_C2_Story::norm($w);if(!isset($stop[$w])){$out[$same[$w]??$w]=true;}}return $out;};$no='\b(?:not|never|no|neither|without)\b';
-  $sayings=[];$known=[];foreach($snap->sources as $src){if($src->role==='cyberdat_context'||$src->content_truncated!==false){continue;}foreach($src->fragments as $f){if($f->kind==='cve_metadata'||($src->role==='cisa_kev'&&!str_contains($f->locator,self::data()['kev_description_locator']))){continue;}foreach($split('/(?<=[.!?])\s+|\n/u',$f->text) as $x){$b=$bag($x);$sayings[]=[$b,self::hit($no,$x)];$known+=$b;}}}
+  $sayings=[];$known=[];$passages=[];foreach($snap->sources as $src){if($src->role==='cyberdat_context'||$src->content_truncated!==false){continue;}foreach($src->fragments as $f){if($f->kind==='cve_metadata'||($src->role==='cisa_kev'&&!str_contains($f->locator,self::data()['kev_description_locator']))){continue;}$passages[]=$f->text;foreach($split('/(?<=[.!?])\s+|\n/u',$f->text) as $x){$b=$bag($x);$sayings[]=[$b,self::hit($no,$x)];$known+=$b;}}}
   $t=$snap->scope->target;$product=$snap->story_support->product;$names=$bag($t->vendor.' '.$t->product.' '.$product);$generic=[];foreach($v['generic'] as $w){$generic[$same[$w]??$w]=true;}
   $special=array_diff_key($known,$names,$generic);$least=0;foreach($v['specific']['steps'] as [$size,$n]){if(count($special)>=$size){$least=$n;break;}}
   if(preg_match('~(?<!\w)'.preg_quote($product,'~').'(?!\w)~iu',$text)!==1||count(array_intersect_key($bag($text),$special))<$least){return 'SCENE_GENERIC';}
-  foreach($parts as $x){if(!self::hit($v['claim'],$x)){continue;}$mine=array_diff_key($bag($x),$names);$neg=self::hit($no,$x);if(!$mine){continue;}$ok=count(array_intersect_key($mine,$known))*2>=count($mine);$one=false;foreach($sayings as [$b,$n]){$one=$one||($n===$neg&&count(array_intersect_key($mine,$b))>=min(2,count($mine)));}if(!$ok||!$one){return 'SCENARIO_TEXT_UNSUPPORTED';}}
+  foreach($parts as $x){if(!self::hit($v['claim'],$x)){continue;}if(self::hedgeDropped($x,$passages,$t->vendor.' '.$t->product.' '.$product)!==null){return 'HEDGE_DROPPED';}$mine=array_diff_key($bag($x),$names);$neg=self::hit($no,$x);if(!$mine){continue;}$ok=count(array_intersect_key($mine,$known))*2>=count($mine);$one=false;foreach($sayings as [$b,$n]){$one=$one||($n===$neg&&count(array_intersect_key($mine,$b))>=min(2,count($mine)));}if(!$ok||!$one){return 'SCENARIO_TEXT_UNSUPPORTED';}}
   return 'PASS';
  }
  /** Every frozen step is a literal passage of a complete text of the vendor. */
  public static function stepSupport(stdClass $s):void {
   $sources=[];foreach($s->sources as $x){$sources[$x->id]=$x;}foreach($s->article_support->step_support??[] as $u){$src=$sources[$u->source_id]??null;CDCA_C2_Error::need($src!==null&&$src->role==='vendor_advisory'&&$src->content_truncated===false,'ATTRIBUTION_ROLE');
-   CDCA_C2_Error::need(($u->kind==='builds'?mb_strlen($u->text)<=self::data()['steps']['max_length']&&self::fixedBuilds($u->text)!=='':self::stepAllowed($u->text))&&count($u->fragment_ids)===1&&(bool)array_filter($src->fragments,static fn($f)=>$f->id===$u->fragment_ids[0]&&str_contains($f->text,$u->text)),'FACT_NOT_IN_EVIDENCE');}
+   CDCA_C2_Error::need(($u->kind==='builds'?mb_strlen($u->text)<=self::data()['steps']['max_length']&&self::fixedBuilds($u->text)!=='':self::stepAllowed($u->text))&&count($u->fragment_ids)===1&&(bool)array_filter($src->fragments,static fn($f)=>$f->id===$u->fragment_ids[0]&&(in_array($u->kind,self::data()['steps']['by_line'],true)&&str_contains($u->text,"\n")?!array_diff(explode("\n",$u->text),explode("\n",$f->text)):str_contains($f->text,$u->text))),'FACT_NOT_IN_EVIDENCE');}
+  CDCA_C2_Error::need(!self::lostStep($s),'VENDOR_STEP_LOST');
  }
- public static function stepAllowed(string $text):bool {return mb_strlen($text)<=self::data()['steps']['max_length']&&preg_match('~\[[1-9][0-9]?\]|\{\{|https?://~',self::stepText($text))!==1;}
+ public static function stepAllowed(string $text):bool {return mb_strlen($text)<=self::data()['steps']['max_length']&&preg_match('~\{\{|\}\}|https?://~',self::stepText($text))!==1;}
+ /** A vendor text has a passage under "Workaround" and no frozen step comes from it. */
+ public static function lostStep(stdClass $s):bool {
+  $v=self::data()['steps'];$has=(bool)array_filter($s->article_support->step_support??[],static fn($u)=>in_array($u->kind,['workaround','no_workaround','mitigation','fix','advice'],true));if($has){return false;}
+  foreach($s->sources as $src){if($src->role!=='vendor_advisory'||$src->content_truncated!==false){continue;}foreach($src->fragments as $f){if($f->kind==='cve_metadata'||str_contains($f->locator,'#subject=')||str_contains($f->locator,'#template=')){continue;}
+   $lines=array_values(array_filter(array_map('trim',explode("\n",$f->text)),static fn($x)=>$x!==''));$own=str_contains($f->locator,'/workarounds/');$at=null;foreach($lines as $i=>$x){if(self::hit($v['heading'],$x)){$at=$i;break;}}if($at===null&&!$own){continue;}
+   $first=$lines[($at??0)+($own?0:1)]??null;if($first!==null&&(count(CDCA_C2_Story::words($first))>=5||self::hit($v['none'],$first))){return true;}}}return false;
+ }
+ private static function wordsOf(string $text,array $ignore=[]):array {static $stop=null;$stop??=array_fill_keys(CDCA_C2_Story::data('story-policy')['stop_words'],true);$same=self::data()['same_words']['map'];$out=[];foreach(CDCA_C2_Story::words($text) as $w){$w=CDCA_C2_Story::norm($w);$k=$same[$w]??$w;if(!isset($stop[$w])&&!isset($stop[$k])&&!isset($ignore[$w])&&!isset($ignore[$k])){$out[$k]=true;}}return $out;}
+ /** The first sentence that tells as certain what its source only calls possible ("lets attackers run code" for "potentially execute code"), or null. */
+ public static function hedgeDropped(string $text,array $passages,string $names,int $least=2):?string {
+  $v=self::data()['hedge'];$ignore=array_fill_keys($v['ignore'],true)+self::wordsOf($names);$bag=static fn(string $t)=>self::wordsOf(preg_replace('~'.$v['word'].'~iu',' ',$t),$ignore);$said=[];foreach($passages as $t){foreach(self::parts($t) as $y){$said[$y]=true;}}
+  foreach(self::parts(self::bare($text)) as $x){$mine=$bag($x);if(self::hit($v['word'],$x)||!$mine||!self::hit($v['about'],$x)){continue;}$free=$bound=0;$both=static fn(string $t)=>array_intersect_key($mine,$bag($t));
+   foreach(array_keys($said) as $s){$s=(string)$s;if(preg_match('~'.$v['word'].'~iu',$s,$m,PREG_OFFSET_CAPTURE)!==1){$free=max($free,count($both($s)));continue;}
+    preg_match_all('~(?:'.$v['narrow'].')([^,;.]*)~iu',$s,$k);$narrow=array_map(static fn($t)=>count($both($t)),$k[1]);$before=$both(substr($s,0,$m[0][1]));$after=$both(substr($s,$m[0][1]+strlen($m[0][0])));
+    if($narrow&&max($narrow)>=$least){$bound=max($bound,max($narrow));}elseif(count($after)>count($before)){$bound=max($bound,count($after));}else{$free=max($free,count($before+$after));}}
+   if($bound>=$least&&$bound>$free){return $x;}}return null;
+ }
+ /** Names of variables, functions and flags the official texts use; the names of the target are words. */
+ private static function names(stdClass $snap):array {$t=$snap->scope->target;$n=array_values(array_unique(array_merge([$t->vendor,$t->product],$snap->story_support->entity_names)));usort($n,static fn($a,$b)=>[mb_strlen($b),$a]<=>[mb_strlen($a),$b]);return $n;}
+ private static function codeNames(stdClass $snap):array {
+  $v=self::data()['code_names'];$out=array_fill_keys($v['jargon'],true);
+  foreach($snap->sources as $src){if(!in_array($src->role,['vendor_advisory','nvd','cisa_kev'],true)){continue;}foreach($src->fragments as $f){if($f->kind==='cve_metadata'||str_contains($f->locator,'#template=')){continue;}foreach($v['sources'] as $p){preg_match_all('~'.$p.'~u',$f->text,$m);foreach($m[1] as $w){$out[CDCA_C2_Story::norm($w)]=true;}}}}
+  foreach($v['plain'] as $w){unset($out[$w]);}foreach(self::names($snap) as $n){preg_match_all('/\w+/u',$n,$m);foreach($m[0] as $w){unset($out[CDCA_C2_Story::norm($w)]);}}return $out;
+ }
+ public static function codeName(string $text,stdClass $snap):?string {
+  $plain=preg_replace('/\{\{[a-z_]+\}\}/',' ',self::bare($text));foreach(self::names($snap) as $n){$plain=preg_replace('~(?<!\w)'.preg_quote($n,'~').'(?!\w)~iu',' ',$plain);}$v=self::data()['code_names'];$parts=[];foreach($snap->sources as $src){foreach($src->fragments as $f){preg_match_all('~'.$v['parts'].'~u',$f->text,$m);foreach(array_slice($m,1) as $g){foreach($g as $w){if($w!==''){$parts[CDCA_C2_Story::norm($w)]=true;}}}}}
+  preg_match_all('~'.$v['shape'].'~u',$plain,$m);foreach($m[0] as $x){if(!isset($parts[CDCA_C2_Story::norm($x)])){return $x;}}
+  $known=array_diff_key(self::codeNames($snap),$parts);preg_match_all('/\w+/u',$plain,$m);foreach($m[0] as $w){if(isset($known[CDCA_C2_Story::norm($w)])){return $w;}}return null;
+ }
  /** PASS, NOTICE (a sentence built from frozen facts) or a refusal code. */
  public static function text(string $field,string $kind,string $text,array $attrs,array $numbers,array $sources,stdClass $snap):string {
   $plain=self::bare($text);
   foreach(self::codeLines($snap) as $l){if(!str_starts_with($field,'/'.$l['section'].'/')||!in_array($plain,$l['options'],true)){continue;}$a=count($attrs)===1?$attrs[0]:null;$n=$a?($numbers[$a->marker]??null):null;preg_match_all('/\[([1-9][0-9]?)\]/',$text,$m);
    return $kind==='fact'&&$a&&$a->claim===$l['claim']&&$a->source_id===$l['source_id']&&!array_diff($l['fragment_ids'],$a->fragment_ids)&&$n&&$n->source_id===$a->source_id&&!array_diff($a->fragment_ids,$n->fragment_ids)&&$m[1]===[(string)$a->marker]?'NOTICE':'ATTRIBUTION_ROLE';}
+  if(self::codeName($text,$snap)!==null){return 'CODE_NAME_IN_PROSE';}
+  if(!preg_match('~^/(?:what_to_do|unknowns|cover)/~',$field)&&self::hit(self::data()['advice']['pattern'],$plain)){return 'ADVICE_MISPLACED';}
+  $cited=[];foreach($attrs as $a){foreach($sources[$a->source_id]->fragments??[] as $f){if(in_array($f->id,$a->fragment_ids,true)){$cited[]=$f->text;}}}$t=$snap->scope->target;$head=in_array($field,['/hook','/cover_line'],true);
+  if($kind==='fact'&&self::hedgeDropped($text,$cited,$t->vendor.' '.$t->product.' '.$snap->story_support->product,$head?1:2)!==null){return 'HEDGE_DROPPED';}
+  if($head){/* A headline ("flaw lets attackers in") is certain only when an effect of the source is. */$effects=[];foreach($cited as $x){foreach(self::parts($x) as $y){if(self::hit(self::data()['hedge']['effect'],$y)){$effects[]=$y;}}}if($effects&&!self::hit(self::data()['hedge']['word'],$plain)&&!array_filter($effects,static fn($y)=>!self::hit(self::data()['hedge']['word'],$y))){return 'HEDGE_DROPPED';}}
   $h=self::data()['headline'];if(in_array($field,['/hook','/cover_line'],true)&&self::hit($h['denied'],$text)){return 'STYLE_HEADLINE';}if($field==='/hook'&&!(self::hit($h['actor'],$text)&&self::hit($h['can'],$text))){return 'STYLE_HEADLINE';}
   if(self::statementMismatch($text,(string)$snap->scope->target->vendor,self::statementActors($snap))!==null){return 'ATTRIBUTION_ROLE';}
   return $kind==='fact'&&self::directiveDistorted($text,$attrs,$sources)?'ATTRIBUTION_ROLE':'PASS';
@@ -166,10 +260,11 @@ final class CDCA_C2_Story_Rules {
  /** The "not" inside the name of a weakness ("not failing securely") is no denial. */
  public static function withoutNames(string $t):string {foreach(self::$active===null?[]:self::$active['same_words']['names_with_not'] as $n){$t=str_replace($n,substr($n,4),$t);}return $t;}
  public static function sameWords():array {return self::$active===null?[]:self::$active['same_words']['map'];}
+ public static function clauses(array $parts):array {if(self::$active===null){return $parts;}foreach($parts as $z){$parts=array_merge($parts,preg_split('~'.self::$active['same_words']['clause'].'~u',$z));}return $parts;}
  public static function wordCount(array $default,stdClass $doc):array {if(self::$active===null){return $default;}$d=self::$active['document'];return in_array($d['flag'],$doc->flags??[],true)?[$d['short_minimum'],$d['word_count'][0]-1]:$d['word_count'];}
 
  // ---- versions
- private static function releases(string $text):array {preg_match_all('/(?<![\w.])[vV]?([0-9]+(?:\.[0-9]+)+)(?![\w]|\.[0-9])(?!\s*(?i:HF|SP|hotfix|update|patch|fix\s?pack|service\s?pack)\s*[0-9])/u',$text,$m);return array_map(static fn($v)=>array_map('intval',explode('.',$v)),$m[1]);}
+ private static function releases(string $text):array {preg_match_all('/(?<![\w.])[vV]?((?:([0-9]+)(?:\.[0-9]+)+-(?!\2\.)[0-9]+(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)+))(?![\w]|\.[0-9])(?!\s*(?i:HF|SP|hotfix|update|patch|fix\s?pack|service\s?pack)\s*[0-9])/u',$text,$m);return array_map(static fn($v)=>array_map('intval',preg_split('/[.-]/',$v)),$m[1]);}
  private static function compare(array $a,array $b):int {$n=max(count($a),count($b));return array_pad($a,$n,0)<=>array_pad($b,$n,0);}
  /** True when a fixed release lies inside the affected range of the same branch: such a row contradicts itself. */
  public static function fixInside(string $vulnerable,string $fixed):bool {
@@ -182,11 +277,13 @@ final class CDCA_C2_Story_Rules {
  public static function toldFixed(array $texts):array {
   $v=self::data()['fixed_releases'];$out=[];foreach($texts as $t){preg_match_all('~'.$v['lead'].'~iu',$t,$leads,PREG_OFFSET_CAPTURE);foreach($leads[0] as [$lead,$at]){if(preg_match('~'.$v['list'].'~iu',substr($t,$at+strlen($lead)),$m)){$out[]=$m[0];}}}return $out;
  }
- public static function rowsContradict(array $rows,array $texts=[]):bool {foreach(self::toldFixed($texts) as $told){foreach($rows as $a){if(self::fixInside(((object)$a)->vulnerable,$told)){return true;}}}foreach($rows as $a){foreach($rows as $b){$a=(object)$a;$b=(object)$b;if($a->component===$b->component&&self::fixInside($a->vulnerable,$b->fixed)){return true;}}}return false;}
+ public static function rowsContradict(array $rows,array $texts=[]):bool {foreach(self::toldFixed($texts) as $told){foreach($rows as $a){if(self::fixInside(((object)$a)->vulnerable,$told)){return true;}}}foreach($rows as $a){foreach($rows as $b){$a=(object)$a;$b=(object)$b;if($a->component===$b->component&&self::fixInside($a->vulnerable,$b->fixed)&&!($a!=$b&&self::linesApart($a,$b))){return true;}}}return false;}
+ /** Both rows end at their own fixed release with a build number behind a dash: two build lines of one branch. */
+ private static function linesApart(stdClass $a,stdClass $b):bool {foreach([$a,$b] as $x){if(!str_ends_with($x->vulnerable,'before '.$x->fixed)||preg_match('/[0-9]-[0-9]|[0-9] [A-Z]/',$x->fixed)!==1){return false;}}return true;}
  public static function coverRepairs():int {return self::data()['cover_repair']['calls'];}
 
  /** What the sources leave open is said, not skipped. */
  public static function document(stdClass $doc,stdClass $s):void {
-  if(!self::applies($s)){return;}self::stepSupport($s);foreach($s->story_support->omissions as $u){if(!in_array($u->fact_key,self::data()['required_unknowns'],true)){continue;}CDCA_C2_Error::need((bool)array_filter($doc->attributions,static fn($a)=>str_starts_with($a->field,'/unknowns/')&&($a->support_id??null)===$u->id),'SUPPORT_UNKNOWN');}
+  if(!self::applies($s)){return;}self::stepSupport($s);if(in_array('ask',array_column(self::codeLines($s),'key'),true)){return;}foreach($s->story_support->omissions as $u){if(!in_array($u->fact_key,self::data()['required_unknowns'],true)){continue;}CDCA_C2_Error::need((bool)array_filter($doc->attributions,static fn($a)=>str_starts_with($a->field,'/unknowns/')&&($a->support_id??null)===$u->id),'SUPPORT_UNKNOWN');}
  }
 }

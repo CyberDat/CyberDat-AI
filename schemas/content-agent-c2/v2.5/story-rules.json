@@ -1,5 +1,5 @@
 {
-  "policy": "c2-story-derivation/3",
+  "policy": "c2-story-derivation/4",
   "approved_on": "2026-12-24",
   "applies_to": "2.5 snapshots that carry derivation_policy; every other snapshot keeps c2-story-derivation/1",
   "mechanism": "The description passages the server froze in article_support.attack_step_support. No phrase list decides whether a story has one.",
@@ -66,7 +66,7 @@
     "denied": "\\b(?:improper(?:ly)?|neutrali[sz]ation|deseriali[sz]\\w*|unsafe reflection|failing securely|fail(?:s|ing)? open|incorrect (?:use|authorization|privilege\\w*)|insufficient(?:ly)?|uncontrolled|unrestricted upload|out[- ]of[- ]bounds|use[- ]after[- ]free|race condition|(?:heap|stack)[- ]based|buffer overflow|memory corruption|path traversal|directory traversal|cross[- ]site|request forgery|request smuggling|xml external|external entity|xxe|xss|ssrf|csrf|type confusion|privileged apis|hard[- ]coded credentials|missing auth\\w*|insecure default|eval injection|(?:sql|command|code|xml|ldap|jndi|object|template) injection|authorization bypass|authentication bypass|input validation|cwe-?[0-9]*|(?:contains?|has|have) (?:a|an) [^.]{0,60}(?:vulnerability|weakness|flaw))\\b"
   },
   "steps": {
-    "rule": "article_support.step_support holds what the vendor tells the reader to do, literally. Every unit is told: as a quotation, a list of fixed builds, or (a sentence the vendor puts into every advisory) in one sentence about this CVE. Approved product context may be told on top.",
+    "rule": "article_support.step_support holds what the vendor tells the reader to do and what has to be set up for the attack, literally. Every unit is told: as a quotation, a list, a list of fixed builds, or (a sentence the vendor puts into every advisory) in one sentence about this CVE. A step the server cannot carry over is an error, never a silent gap. Approved product context may be told on top.",
     "claims": {
       "fix": "fix",
       "workaround": "workaround",
@@ -74,12 +74,85 @@
       "advice": "workaround",
       "affected": "vulnerability_description",
       "builds": "fix",
-      "record": "vulnerability_description"
+      "record": "vulnerability_description",
+      "pending": "fix",
+      "note": "fix",
+      "condition": "vulnerability_description",
+      "ioc": "how_to_check",
+      "more": "workaround",
+      "howto": "fix",
+      "settings": "vulnerability_description",
+      "unaffected": "vulnerability_description",
+      "mitigation": "workaround",
+      "withdrawn": "fix",
+      "unfixed": "fix",
+      "eol": "fix",
+      "recovery": "workaround",
+      "done": "fix",
+      "recovery_step": "workaround",
+      "version": "how_to_check"
     },
     "max_length": 1500,
     "reference": ",?\\s+(?:as (?:described|indicated|listed|shown) in|see|in) the [^.\\n]{0,60}? section of this (?:advisory|bulletin|document|article)",
     "boilerplate": "\\bavoid future exposure\\b|\\bhas released (?:free )?software updates\\b",
-    "build": "^([0-9]+(?:\\.[0-9]+){2,3}):[A-Za-z ]{4,40}:https://[a-z.]+\\.microsoft\\.com/\\S*?(?:help/([0-9]{6,8}))?$"
+    "build": "^([0-9]+(?:\\.[0-9]+){2,3}):([A-Za-z ]{4,40}):https://[a-z.]+\\.microsoft\\.com/\\S*?(?:help/([0-9]{6,8}))?$",
+    "order": [
+      "affected",
+      "condition",
+      "settings",
+      "record",
+      "done",
+      "unaffected",
+      "version",
+      "fix",
+      "builds",
+      "pending",
+      "withdrawn",
+      "unfixed",
+      "eol",
+      "note",
+      "more",
+      "howto",
+      "workaround",
+      "mitigation",
+      "no_workaround",
+      "advice",
+      "recovery_step",
+      "recovery",
+      "check",
+      "ioc"
+    ],
+    "means": [
+      "affected",
+      "condition",
+      "settings",
+      "record",
+      "unaffected"
+    ],
+    "fixed_wording": [
+      "no_workaround",
+      "ioc",
+      "more",
+      "recovery"
+    ],
+    "bullet": "^(?:[-–—•·▪◦*]|o(?= [A-Z]))\\s+(?=\\S)",
+    "number": "^(?:\\(?[0-9]{1,2}[.)]|[Ss]tep [0-9]{1,2}[.:])\\s+(?=\\S)",
+    "command_intro": "\\b(?:commands?|cli|syntax|snippet|script)\\b[^:]{0,60}:$|\\bfollowing (?:configuration|config|rules?|lines?|code|settings?)\\b[^:]{0,40}:$",
+    "command": "^[^A-Z].*[^.!?]$|^[A-Z0-9_]+=\\S+$",
+    "heading": "^(?:(?:known |possible |temporary |interim )?(?:workarounds?|mitigations?)(?: and (?:workarounds?|mitigations?))?|if you (?:cannot|can't|are unable to) (?:upgrade|update|patch)[^.]*):?$",
+    "none": "^none\\.?$|\\b(?:no|not any)\\s+(?:known\\s+|available\\s+|complete\\s+|other\\s+)?(?:workarounds?|mitigations?)\\b|\\b(?:workarounds?|mitigations?)\\b[^.]{0,20}\\b(?:not available|none)\\b",
+    "link": "the address in the source",
+    "orders": "^(?:Prevent|Restrict|Disable|Protect|Use|Change|Monitor|Regularly|Implement|Upgrade|Limit|Block|Enable|Ensure|Rotate|Review|Isolate|Check|Update|Install|Remove|Reset|Revoke|Separate|Configure)\\b",
+    "example": ",?\\s+as shown in the following examples?:?$",
+    "free": "^(?:[^\\n]*: not affected\\.(?:\\n|$))+$",
+    "wrap": "(?<=[^\\n]{54}[^.!?:;)\\]\\\"”\\n])\\n(?=(?!if )[a-z(])",
+    "datum": "^(?:\\S+|(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b.*)$",
+    "trace": "\\bindicators? of compromise\\b|\\bIoCs?\\b",
+    "row_tail": "(?<= Not affected) Not Applicable$",
+    "by_line": [
+      "unfixed",
+      "unaffected"
+    ]
   },
   "months": [
     "January",
@@ -96,7 +169,7 @@
     "December"
   ],
   "lines": {
-    "rule": "Sentences the server and the worker build from frozen facts, word for word. They need no other check. {name} is the vendor and the product.",
+    "rule": "Sentences the server and the worker build from frozen facts, word for word. They need no other check. {name} is the vendor and the product. {quote} is the vendor's own text: sentences in quotation marks, steps as a list (\"- \"), commands indented. A number in square brackets that is no citation is written \\[1\\].",
     "fix_one": [
       "Update {name} to {releases} or later.",
       "The fix is in {name} {releases}: install that release or a later one."
@@ -106,7 +179,9 @@
       "Fixed releases of {name} are {releases}: install the one for your branch."
     ],
     "fix_table": [
-      "Update {name} to the fixed release listed for your branch."
+      "Update {name}: the table shows the release with the fix for each version.",
+      "Install the release that the table names for your version of {name}.",
+      "Find your version of {name} in the table and update to the release beside it."
     ],
     "also": [
       "Release {releases} is vulnerable as well: {vendor} lists it under {cve2}, a second number for the same flaw."
@@ -120,21 +195,23 @@
       "There is no workaround for {cves}, {vendor} says."
     ],
     "workaround": [
-      "If you cannot update yet, {vendor} gives this workaround: “{text}”",
-      "{vendor}'s workaround: “{text}”",
-      "{vendor} adds: “{text}”"
+      "If you cannot update yet, {vendor} gives this workaround:{quote}",
+      "{vendor}'s workaround:{quote}",
+      "{vendor} adds:{quote}"
     ],
     "fix": [
-      "{vendor} on the fix: “{text}”",
-      "{vendor} writes about the update: “{text}”"
+      "Update {name}. {vendor} on the fix:{quote}",
+      "Install the update for {name}. {vendor} writes:{quote}",
+      "{vendor} adds about the update:{quote}"
     ],
     "check": [
-      "To check your own system, {vendor} says: “{text}”",
-      "What to look for, according to {vendor}: “{text}”"
+      "To check your own system, {vendor} says:{quote}",
+      "{vendor} on checking your system:{quote}"
     ],
     "advice": [
-      "{vendor} also says: “{text}”",
-      "{vendor} asks for one more step: “{text}”"
+      "{vendor} also says:{quote}",
+      "{vendor} adds this advice:{quote}",
+      "{vendor} also writes:{quote}"
     ],
     "cisa": [
       "US federal agencies have until {due} to fix {cve}.",
@@ -145,19 +222,19 @@
       "CISA gave US federal agencies until {due} to close {cve}."
     ],
     "affected": [
-      "Who is affected, in the words of {vendor}: “{text}”",
-      "{vendor} describes the affected systems like this: “{text}”"
+      "Who is affected, in the words of {vendor}:{quote}",
+      "{vendor} describes the affected systems like this:{quote}"
     ],
     "ransomware": [
       "Ransomware groups use {cve} as well, according to CISA.",
       "CISA also records {cve} as used in ransomware campaigns."
     ],
     "builds": [
-      "{vendor} names these fixed builds: {builds}.",
-      "The fix is in these builds, {vendor} says: {builds}."
+      "{vendor} names these updates with the fix: {builds}.",
+      "The fix is in these updates, {vendor} says: {builds}."
     ],
     "released": [
-      "{vendor} has released updates for {cves} and names the fixed releases in its advisory."
+      "Upgrade {name}. {vendor} has released updates for {cves}; its advisory says where the fixed releases are listed."
     ],
     "context": {
       "check_version": [
@@ -174,15 +251,178 @@
       ]
     },
     "record": [
-      "Affected versions in the CVE record of {vendor}:\n{text}",
-      "{vendor} lists these versions in its CVE record:\n{text}"
+      "Affected versions in the CVE record of {vendor}:{quote}",
+      "{vendor} lists these versions in its CVE record:{quote}"
+    ],
+    "condition": [
+      "What the attack needs, according to {vendor}:{quote}",
+      "{vendor} on the conditions of the attack:{quote}"
+    ],
+    "fix_none": [
+      "No fixed release of {name} is out yet. The table shows what {vendor} has announced."
+    ],
+    "pending_row": [
+      "The fix for versions {branches} is not out yet: {vendor} has only announced release {releases}.",
+      "Not out yet is the fix for versions {branches}. {vendor} announces it for release {releases}."
+    ],
+    "pending_open": [
+      "There is no fixed release for versions {branches} yet, {vendor} says."
+    ],
+    "moved": [
+      "There is no fix of its own for these releases: {branches}. The advice of {vendor}: “{text}”.",
+      "These releases get no fix of their own: {branches}. {vendor} says: “{text}”."
+    ],
+    "pending": [
+      "Not every fix is out yet. {vendor} says:{quote}",
+      "{vendor} on the fixes that are still missing:{quote}"
+    ],
+    "note": [
+      "{vendor} adds a note about the fixed release:{quote}"
+    ],
+    "ioc": [
+      "{vendor} lists traces of known attacks in its advisory. Compare them with your own logs and files.",
+      "The advisory of {vendor} lists traces that attackers have left. Compare them with your own logs and files."
+    ],
+    "more": [
+      "The advisory of {vendor} has more detail and the links that are left out here: open it before you change anything.",
+      "Open the advisory of {vendor} before you change anything: it has more detail and the links that are left out here."
+    ],
+    "source_fix": [
+      "{vendor} has put the fix into its source code. If you got the software from somebody else, such as a distribution or a device maker, install the update they send.",
+      "The fix is in the source code of {vendor}. Most people get it with an update from their distribution or device maker: install that one."
+    ],
+    "spread": [
+      "CISA on the products that can be affected: “{text}”",
+      "Which products can be affected, in the words of CISA: “{text}”"
+    ],
+    "howto": [
+      "How to update, step by step, according to {vendor}:{quote}",
+      "{vendor} gives these steps as well:{quote}"
+    ],
+    "shared": [
+      "CISA adds a note about other products: “{text}”",
+      "Other products can carry the same flaw. CISA writes: “{text}”"
+    ],
+    "look_up": [
+      "{vendor} has published updates, but its advisory does not tie a release number to {cves} alone. Check there which release you need.",
+      "Which release you need stands in the advisory of {vendor}: it covers more than {cves}, so no number is given here."
+    ],
+    "record_free": [
+      "Update {name} to a release that is not affected. {vendor} lists these:{quote}",
+      "These releases are not affected, {vendor} says. Update {name} to one of them:{quote}"
+    ],
+    "settings": [
+      "The flaw is only open when one of these features is set up. Look for these lines in the configuration of your device:{quote}",
+      "You are exposed when one of these features is set up. These are the lines in the configuration that show it:{quote}"
+    ],
+    "unaffected": [
+      "{vendor} on who does not have to act:{quote}",
+      "Not everybody has to do something. {vendor} writes:{quote}"
+    ],
+    "mitigation": [
+      "{vendor} has no real workaround, but a way to lower the risk until the update is in:{quote}",
+      "Until the update is in, {vendor} names this protection:{quote}",
+      "{vendor} adds:{quote}"
+    ],
+    "withdrawn": [
+      "Do not wait for an official fix. {vendor} writes:{quote}",
+      "{vendor} on the question of a fix:{quote}"
+    ],
+    "unfixed": [
+      "No release with the fix is listed for these versions. If you run one of them, move to a release that has the fix or ask {vendor}:{quote}",
+      "{vendor} lists these versions as affected and names no release with the fix for them. Ask {vendor}, or move to a release that has it:{quote}"
+    ],
+    "eol": [
+      "{vendor} on older versions:{quote}",
+      "If you run an older version, {vendor} says this:{quote}",
+      "{vendor} adds on older versions:{quote}"
+    ],
+    "recovery": [
+      "{vendor} also describes how to rebuild a system that was broken into. That part of the advisory is too long for this page: follow it step by step if you find traces of an attack.",
+      "If you find traces of an attack, the advisory of {vendor} has a chapter of its own on rebuilding the system. It is not repeated here."
+    ],
+    "fix_list": [
+      "Update {name}. {vendor} says where the fix is:{quote}",
+      "Update {name} to the release that fits your version. {vendor} names these:{quote}"
+    ],
+    "pending_row_now": [
+      "The fix for versions {branches} is not out yet: {vendor} has only announced release {releases}. Use the workaround until then.",
+      "Not out yet is the fix for versions {branches}. Until {vendor} publishes release {releases}, only the workaround helps."
+    ],
+    "ask": [
+      "The official texts name no release with the fix. Compare your version with the affected ones above and ask {vendor} whether there is an update.",
+      "{vendor} names no release with the fix in the official texts. Check whether your version is among the affected ones, and ask {vendor} whether there is an update."
+    ],
+    "flaws": [
+      "CISA lists {count} flaws from one advisory of {vendor} as exploited: {cves}. The text below begins with {lead}.",
+      "This is about {count} flaws that CISA lists as exploited and {vendor} describes in one advisory: {cves}. The text below begins with {lead}."
+    ],
+    "flaw": [
+      "The next one is {cve}, listed by CISA since {listed}. In the words of CISA: “{text}”",
+      "Then there is {cve}, which CISA has listed since {listed}. CISA describes it like this: “{text}”"
+    ],
+    "source_fix_only": [
+      "{vendor} has put the fix for {cves} into its source code. If you got the software from somebody else, such as a distribution or a device maker, install the update they send."
+    ],
+    "flaws_some": [
+      "{vendor} describes {cves} in one advisory. CISA lists {listed} as exploited. The text below begins with {lead}."
+    ],
+    "record_fix": [
+      "Update {name}. The CVE record of {vendor} names the release with the fix for each version:{quote}",
+      "Install the update for {name}. These are the affected versions and the releases with the fix in the CVE record of {vendor}:{quote}"
+    ],
+    "ask_record": [
+      "{vendor} names no release with the fix. Compare your version with the affected ones and ask {vendor} whether there is an update.",
+      "{vendor} names no release with the fix. Ask {vendor} whether there is an update for your version."
+    ],
+    "done": [
+      "{vendor} on what is already done:{quote}",
+      "What {vendor} has already done:{quote}"
+    ],
+    "recovery_step": [
+      "If your system was broken into, {vendor} says:{quote}",
+      "{vendor} adds for systems that were broken into:{quote}"
+    ],
+    "check_trace": [
+      "{vendor} names traces of known attacks. Search your logs and files for them:{quote}",
+      "These are traces of known attacks, according to {vendor}. Search your logs and files for them:{quote}"
+    ],
+    "unfixed_now": [
+      "No release with the fix is listed for these versions. If you run one of them, move to a release that has the fix or ask {vendor}:{quote}",
+      "{vendor} lists these versions as affected and names no release with the fix for them. Ask {vendor}, or move to a release that has it:{quote}"
+    ],
+    "kb_row": [
+      "For versions {branches} the table names no release but the support article {kb} of {vendor}: the steps stand there."
+    ],
+    "parts": [
+      "Only these parts are affected: {parts}.",
+      "The flaw is not in all of {name}, only in these parts: {parts}."
+    ],
+    "cisa_more": [
+      "For {cve} the deadline is {due}."
+    ],
+    "eol_note": [
+      "CISA adds: “{text}”",
+      "A warning of CISA: “{text}”"
+    ],
+    "builds_more": [
+      "{vendor} names these updates: {builds}.",
+      "The updates of {vendor} with these builds are {builds}."
+    ],
+    "disagree": [
+      "The texts of {vendor} disagree about {release}: it is named as affected and as fixed. Take a later release to be safe.",
+      "One text of {vendor} calls {release} affected, another one calls it fixed. A later release is the safe choice."
+    ],
+    "version": [
+      "Check first whether your system is affected. {vendor} says:{quote}",
+      "To see whether your system is affected, {vendor} says:{quote}"
     ]
   },
   "fix_statement": {
     "rule": "A vendor passage that says a fix exists. The story tells it in what_to_do and cites the passage.",
     "pattern": "\\b(?:is|are|was|were|been|has|have)\\s+(?:\\w+\\s+){0,2}?(?:fixed|resolved|addressed|patched|corrected|remediated)\\b|\\b(?:fixed|patched|corrected|updated)\\s+(?:software|firmware|versions?|releases?|builds?)\\b|\\b(?:released|provided|deployed|issued|published)\\b[^.\\n]{0,80}\\b(?:updates?|patch(?:es)?|fix(?:es)?|hotfix(?:es)?|releases?|versions?)\\b|\\b(?:upgrade|update)\\b[^.\\n]{0,60}\\bto\\b|\\b(?:fixed|resolved|patched|corrected)\\s+(?:in|on)\\b|\\b(?:install|apply|deploy)\\b[^.\\n]{0,80}\\b(?:security\\s+)?(?:updates?|patch(?:es)?|hotfix(?:es)?|fix(?:es)?)\\b|\\b(?:contains?|includes?)\\s+(?:the|a)\\s+fix\\b",
     "denied": "\\b(?:no|not|never|without|unfixed|cannot|planned|pending|will be|does not|do not)\\b",
-    "withdrawn": "\\bunsupported when assigned\\b|\\bdo(?:es)? not (?:expect|plan|intend) to\\b[^.\\n]{0,80}\\b(?:release|fix|patch|update)|\\bwill not be (?:fixed|patched)\\b|\\bno (?:fix|patch|update) (?:is|will be) (?:planned|provided|released)\\b"
+    "withdrawn": "\\bunsupported when assigned\\b|\\bdo(?:es)? not (?:expect|plan|intend) to\\b(?:[^.\\n]|\\.\\S){0,80}\\b(?:release|fix|patch|update)|\\bwill not be (?:fixed|patched)\\b|\\bno (?:fix|patch|update) (?:is|will be) (?:planned|provided|released)\\b"
   },
   "fixed_releases": {
     "rule": "Releases an official vendor text names as fixed. A table row whose affected range holds one of them contradicts the vendor and no table is frozen.",
@@ -261,7 +501,7 @@
   },
   "kev_due_locator": "cisa_original.dueDate",
   "conditions": {
-    "rule": "What the attack needs, from the CVSS vector in the vendor's own CVE record, written out by the server (template cna-cvss/1).",
+    "rule": "What the attack needs, from the CVSS vector in the vendor's own CVE record, written out by the server (template cna-cvss/1). What a user has to do is not in the vector: no example is given that a source could contradict.",
     "locator": "#template=cna-cvss/1",
     "source": {
       "AV": {
@@ -272,8 +512,8 @@
       },
       "PR": {
         "N": "It needs no account.",
-        "L": "It needs an ordinary account.",
-        "H": "It needs an account with administrator rights."
+        "L": "It needs low-level access, such as an ordinary account.",
+        "H": "It needs an account with extended rights, such as an administrator's."
       },
       "UI": {
         "N": "It needs no action by a user.",
@@ -291,16 +531,22 @@
     "local_user": "has to get a user to open something on the system that runs {name}",
     "needs": {
       "NN": "needs neither an account nor help from a user",
-      "NR": "needs no account, but a user has to take part, for example by opening a link or a file",
-      "LN": "needs only an ordinary account",
-      "LR": "needs an ordinary account and a user who takes part, for example by opening a link or a file",
-      "HN": "needs administrator rights",
-      "HR": "needs administrator rights and a user who takes part, for example by opening a link or a file"
+      "NR": "needs no account, but a user has to take part",
+      "LN": "needs low-level access, such as an ordinary account",
+      "LR": "needs low-level access, such as an ordinary account, and a user who takes part",
+      "HN": "needs an account with extended rights, such as an administrator's",
+      "HR": "needs an account with extended rights, such as an administrator's, and a user who takes part"
     },
     "local_needs": {
       "N": "needs no account there",
-      "L": "needs an ordinary account there",
-      "H": "needs administrator rights there"
+      "L": "needs low-level access there, such as an ordinary account",
+      "H": "needs an account with extended rights there, such as an administrator's"
+    },
+    "user_in_text": "\\breflected\\b|\\buser[’']?s? (?:browser|session)\\b|\\bclick(?:s|ing|ed)?\\b|\\bconvinc\\w+\\b|\\btrick\\w* (?:a|the) user\\b|\\bviewed by\\b|\\bopens? (?:a|the|an) (?:link|file|page|message)\\b",
+    "alone": {
+      "N": "needs no account",
+      "L": "needs low-level access, such as an ordinary account",
+      "H": "needs an account with extended rights, such as an administrator's"
     }
   },
   "digits_in_names": "Digits stand in prose only inside the exact name of the vendor or the product, when an official source of the snapshot writes that name.",
@@ -309,7 +555,7 @@
     "pattern": "\\bsame (?:vulnerability|issue|flaw) as (CVE-[0-9]{4}-[0-9]{4,})\\b([^\\n]{0,200}?)\\b(?:as affected|(?:is|are) (?:also )?(?:affected|vulnerable))\\b"
   },
   "same_words": {
-    "rule": "The citation rule compares words. A plural, a verb form and an everyday word for the same thing (flaw, let, run) count as the word of the source; nothing else does. The \"not\" inside the name of a weakness is no denial.",
+    "rule": "The citation rule compares words. A plural, a verb form and an everyday word for the same thing (flaw, let, run) count as the word of the source; nothing else does. The \"not\" inside the name of a weakness is no denial. A sentence of the source is also read clause by clause at \"but\": what stands behind it does not deny what stands before it.",
     "map": {
       "abused": "abuse",
       "abuses": "abuse",
@@ -625,7 +871,8 @@
     },
     "names_with_not": [
       "not failing securely"
-    ]
+    ],
+    "clause": "\\s+but\\s+"
   },
   "kev_ransomware_locator": "cisa_original.knownRansomwareCampaignUse",
   "scene": {
@@ -639,7 +886,7 @@
       80,
       150
     ],
-    "claim": "\\b(?:attackers?|hackers?|intruders?|strangers?|outsiders?|criminals?|someone else|flaws?|bugs?|vulnerab\\w*|exploit\\w*|weakness\\w*|(?:older|affected|earlier|vulnerable) (?:versions?|releases?|builds?))\\b",
+    "claim": "\\b(?:attackers?|hackers?|intruders?|strangers?|outsiders?|criminals?|someone else|flaws?|bugs?|vulnerab\\w*|exploit\\w*|weakness\\w*|(?:older|affected|earlier|vulnerable) (?:versions?|releases?|builds?)|(?:he|she|it|this|that|they|which) (?:could|may|might|can))\\b",
     "denied": "\\b(?:you (?:find|found|notice|noticed|spot|spotted|discover|discovered|see (?:a|an|the|strange|new|unknown|unusual|odd))|logs? (?:show|reveal|contain)s?|turns out|yesterday|last (?:night|week|month)|this morning|was (?:hacked|breached|compromised|stolen)|were (?:hacked|breached|compromised|stolen)|has (?:already )?(?:been )?(?:hacked|breached|stolen|broken into)|(?:broke|got) in(?:to)? (?:last|yesterday)|strange (?:files?|accounts?|entries|logins?)|unknown (?:files?|accounts?|logins?)|ransom\\w*)\\b",
     "everyday": [
       "you",
@@ -974,14 +1221,14 @@
   "chronology": {
     "rule": "The day the vendor published its CVE record against the day CISA listed the flaw.",
     "before": [
-      "{vendor} published {cve} on {published}, {n} before CISA put it on its list of exploited flaws.",
-      "The record of {cve} came out on {published}, and CISA listed the flaw as exploited {n} later."
+      "{vendor} published the record of {cve} on {published}, {n} before the CISA listing.",
+      "The record of {cve} came out on {published}, {n} before the CISA listing."
     ],
     "same": [
-      "{vendor} published {cve} on {published}, and CISA listed it as exploited on the same day."
+      "{vendor} published the record of {cve} on the day of the CISA listing."
     ],
     "after": [
-      "{vendor} published {cve} on {published}, {n} after CISA had already listed the flaw as exploited."
+      "{vendor} published the record of {cve} on {published}, {n} after the CISA listing."
     ],
     "numbers": [
       "zero",
@@ -997,5 +1244,213 @@
       "ten"
     ]
   },
-  "kev_date_locator": "cisa_original.dateAdded#cp"
+  "kev_date_locator": "cisa_original.dateAdded#cp",
+  "upcoming": {
+    "rule": "A release the vendor only announces is not out yet. It is never named as a fix that can be installed.",
+    "pattern": "\\b(?:upcoming|forthcoming|not yet (?:released|available|out)|to be released|will be (?:released|available|published|fixed|updated here|added)|(?:are|is) coming (?:soon|out)|future (?:release|version|update)|planned (?:release|version|fix))\\b"
+  },
+  "spread": {
+    "rule": "CISA says that the software is part of other products. The sentence is told, because the update then comes from the maker of that product.",
+    "pattern": "\\b(?:impacts?|affects?) (?:multiple|other|different|several) products\\b|\\bincluding,? but not limited to\\b",
+    "locators": [
+      "cisa_original.shortDescription",
+      "cisa_original.notes"
+    ],
+    "note": "\\bopen-source component\\b[^.]*\\bproducts\\b|\\bpatching status\\b"
+  },
+  "source_fix": {
+    "line": "fixed in the source code, listed by commit",
+    "locator": "#template=cna-affected/1",
+    "rule": "The record lists the fix by commit. Told next to a table of releases only when CISA says that other products use the software."
+  },
+  "hedge": {
+    "rule": "\"could\", \"may\", \"might\" and \"potentially\" of the source stay in the headline, on the picture and in the text: what the source calls possible is never told as certain. Only sentences about somebody or an effect are meant: that the flaw exists is certain.",
+    "word": "\\b(?:could|may|might|potentially|possibly|perhaps)\\b",
+    "narrow": "\\b(?:potentially|possibly|perhaps)\\b",
+    "ignore": [
+      "attacker",
+      "user",
+      "allow",
+      "vulnerability",
+      "remote",
+      "unauthenticated",
+      "system",
+      "software",
+      "version",
+      "product",
+      "lead",
+      "result",
+      "affect",
+      "unauthorized",
+      "authenticated",
+      "actor",
+      "someone",
+      "anyone",
+      "flaw"
+    ],
+    "about": "\\b(?:attackers?|hackers?|intruders?|strangers?|outsiders?|criminals?|users?|person|people|anyone|somebody|someone|he|lets?|allows?|enables?|gives?|leads?|results?|causes?|impacts?|affects?)\\b",
+    "effect": "\\b(?:allow(?:s|ed|ing)?|let(?:s|ting)?|enabl\\w+|lead(?:s|ing)?|result(?:s|ing)?|caus\\w+|could|may|might)\\b"
+  },
+  "code_names": {
+    "rule": "Names of variables, functions and flags are no words for a reader. They stand only in the settings the vendor quotes.",
+    "shape": "(?<![\\w.])(?:\\w+_\\w*|_\\w+)(?![\\w.])|\\b\\w+\\(\\)|\\w->\\w|\\w::\\w|\\b[a-z]{3,}[A-Z][a-z]\\w*\\b",
+    "sources": [
+      "(?<![\\w.])([A-Za-z]\\w*_\\w*|_\\w+)",
+      "\\b([A-Za-z]\\w*)\\(\\)",
+      "\\b([A-Za-z_]\\w*)(?:->|::)[A-Za-z_]\\w*",
+      "(?:->|::)([A-Za-z_]\\w*)",
+      "\\b([a-z]\\w{2,})\\s*(?:[-+]?=|==|!=)\\s*(?=[A-Za-z0-9_-])",
+      "(?:[-+]?=|==|!=|=\\s*[a-z]\\w*\\s*[-+])\\s*([a-z]\\w{2,})\\b"
+    ],
+    "jargon": [
+      "skb",
+      "skbs",
+      "frag",
+      "frags",
+      "ptr",
+      "struct",
+      "refcount",
+      "memcpy",
+      "kfree",
+      "malloc",
+      "kmalloc",
+      "nullptr",
+      "cbpf",
+      "rcu",
+      "softirq",
+      "irq",
+      "setsockopt",
+      "getsockopt",
+      "recvmsg",
+      "sendmsg",
+      "ioctl",
+      "mmap",
+      "munmap"
+    ],
+    "plain": [
+      "length",
+      "size",
+      "count",
+      "data",
+      "file",
+      "files",
+      "name",
+      "user",
+      "type",
+      "value",
+      "copy",
+      "state",
+      "status",
+      "page",
+      "index",
+      "offset",
+      "buffer",
+      "header",
+      "headers",
+      "group",
+      "host",
+      "path",
+      "mode",
+      "level",
+      "version",
+      "number",
+      "true",
+      "false",
+      "null",
+      "none",
+      "the",
+      "and",
+      "for",
+      "not",
+      "this",
+      "that",
+      "with",
+      "from",
+      "code",
+      "flag",
+      "flags",
+      "key",
+      "keys",
+      "list",
+      "option",
+      "options",
+      "order",
+      "port",
+      "process",
+      "program",
+      "query",
+      "record",
+      "request",
+      "response",
+      "role",
+      "session",
+      "source",
+      "string",
+      "system",
+      "table",
+      "target",
+      "text",
+      "time",
+      "token",
+      "url",
+      "address",
+      "error",
+      "action",
+      "message",
+      "class",
+      "content",
+      "default",
+      "enabled",
+      "disabled",
+      "end",
+      "start",
+      "begin",
+      "fixed",
+      "function",
+      "server",
+      "client",
+      "admin",
+      "password",
+      "login",
+      "test",
+      "update",
+      "case"
+    ],
+    "parts": "\\b([\\w.]+) (?:module|component|plugin|package|service|library|driver|extension|subsystem|protocol)\\b|\\b(?:module|component|plugin|package|service|library|driver|extension) ([\\w.]+)|\\b(mod_\\w+)"
+  },
+  "advice": {
+    "rule": "What the reader should do stands in what_to_do only.",
+    "pattern": "(?:^|[.!?:]\\s+)(?:please\\s+)?(?:update|upgrade|install|apply|patch|migrate)\\b|\\b(?:users?|customers?|administrators?|admins?|organi[sz]ations?|operators?|owners?|you|everyone)\\s+(?:also\\s+|now\\s+)?(?:needs? to|should|must|ha(?:ve|s) to|(?:are|is) (?:strongly )?(?:advised|urged|encouraged|recommended|asked))\\b[^.]{0,80}\\b(?:updat\\w*|upgrad\\w*|install\\w*|apply|patch\\w*|migrat\\w*|discontinu\\w*|transition)\\b|\\b(?:recommends?|urges?|advises?)\\b[^.]{0,80}\\b(?:updat\\w*|upgrad\\w*|install\\w*|apply\\w*|patch\\w*|migrat\\w*)\\b"
+  },
+  "look_up": {
+    "rule": "No table, no step and no line of the record names a release with the fix, although an official text speaks of one: the reader is sent to the advisory instead of being told nothing.",
+    "record": "\\bfixed in [^.;]*[0-9]|: not affected\\.",
+    "instead": [
+      "fix",
+      "builds",
+      "pending",
+      "advice",
+      "howto",
+      "withdrawn"
+    ],
+    "fixed": "; fixed in [^.;]*[0-9]"
+  },
+  "flaws": {
+    "rule": "A bulletin group with several exploited flaws: the reader is told how many there are, and every further one is introduced with its number before it is described. The flaw that needs the least and gives the attacker the most comes first.",
+    "open": "\\b(?:unauthenticated|without (?:an? )?(?:account|authentication|login))\\b",
+    "strong": "\\b(?:execute|execution|run) (?:\\w+ ){0,3}(?:code|commands?)\\b|\\bcode execution\\b|\\btake over\\b|\\broot\\b"
+  },
+  "known_shape": "\\bmod_\\w+",
+  "required_unknowns_rule": "The open question about the fixed release is asked in what_to_do (line \"ask\"); a section of its own would only repeat it.",
+  "eol_note": {
+    "rule": "CISA warns that the product may no longer be supported.",
+    "pattern": "\\bend-of-(?:life|service)\\b|\\bdiscontinue use and/or transition\\b"
+  },
+  "fix_table": {
+    "rule": "Releases of different parts are no branches of one product: the table says which release belongs to which part."
+  },
+  "digit_names": {
+    "rule": "Names of protocols and formats with a digit. They may stand in prose when an official text of the snapshot writes them; every other digit stays forbidden.",
+    "pattern": "(?<![\\w.-])(?:IPv[46]|(?:UDP|TCP|ICMP)v[46]|IKEv[12]|NTLMv[12]|SMBv[123]|SNMPv[123]|TLSv1\\.[23]|TLS 1\\.[23]|HTTP/[123](?:\\.[01])?|OAuth ?2(?:\\.0)?|SAML ?2(?:\\.0)?|SHA-?(?:1|256|512)|MD5|Base64|X\\.509|WPA[23])(?![\\w-]|\\.\\d)"
+  }
 }

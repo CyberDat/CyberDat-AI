@@ -78,7 +78,8 @@ def citation(text,fragments,claim,role,cvss=None):
  for sentence in re.split(r'[.!?]\s*',t):
   terms=bag(sentence)
   if not terms:continue
-  matches=[z for z in re.split(r'[.!?]\s*',joined) if len(terms&bag(z))*2>=len(terms)]
+  parts=re.split(r'[.!?]\s*',joined);parts+=[y for z in parts for y in re.split(rule('clause',r'(?!)'),z)]
+  matches=[z for z in parts if len(terms&bag(z))*2>=len(terms)]
   polarity=lambda z:bool(re.search(r'\b(?:not|never|no)\b',z))
   if not any(polarity(z)==polarity(sentence) for z in matches):return 'CITATION_UNSUPPORTED'
  return 'PASS'

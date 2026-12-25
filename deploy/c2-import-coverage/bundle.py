@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Put everything of this release into ONE archive for the installation (developer tool, runs on the PC with both branches).
+
+  bundle.py --worker-repo DIR --worker-sha SHA --out FILE.zip
+
+The archive holds the changed plugin files, the scripts of this directory, the network clause with its two inputs and the
+worker commits as a git bundle on top of the commit that is live now. It is built from the committed files only; the same
+commits give the same archive.
+"""
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+WORKER_BASE = '2a15dd606333b07db112d75813de663a0cd8bf00'
+OWN = ['README.md', 'package.py', 'manifest.json', 'egress_patch.py', 'verify.py']
+EXTRA = ['ops/content-c2/staging_egress_patch.py', 'schemas/content-agent-c2/identity/source-domains.json']
+
+
+def git(repo, *args, text=False):
+    return subprocess.run(['git', '-C', str(repo), *args], capture_output=True, check=True, text=text).stdout
+
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument('--worker-repo', required=True, type=Path)
+    a.add_argument('--worker-sha', required=True)
+    a.add_argument('--out', required=True, type=Path)
+    o = a.parse_args()
+    if git(ROOT, 'status', '--porcelain', '--untracked-files=no', text=True).strip() or o.out.exists():
+        print('STOP: uncommitted changes, or the archive exists already')
+        return 1
+    head = git(ROOT, 'rev-parse', 'HEAD', text=True).strip()
+    sha = git(o.worker_repo, 'rev-parse', o.worker_sha + '^{commit}', text=True).strip()
+    m = json.loads(git(ROOT, 'show', 'HEAD:deploy/c2-import-coverage/manifest.json'))
+    here = HERE.relative_to(ROOT).as_posix()
+    files = {p: git(ROOT, 'show', 'HEAD:' + p) for p in [here + '/' + n for n in OWN] + EXTRA + [m['plugin'] + '/' + f['path'] for f in m['files']]}
+    for f in m['files']:
+        assert hashlib.sha256(files[m['plugin'] + '/' + f['path']]).hexdigest() == f['after'], f['path']
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / 'worker.bundle'
+        git(o.worker_repo, 'update-ref', 'refs/c2-package/worker', sha)
+        try:
+            git(o.worker_repo, '-c', 'pack.threads=1', 'bundle', 'create', str(path), WORKER_BASE + '..refs/c2-package/worker')
+        finally:
+            git(o.worker_repo, 'update-ref', '-d', 'refs/c2-package/worker')
+        files['worker/c2-worker.bundle'] = path.read_bytes()
+    files['RELEASE.json'] = (json.dumps({'package': m['package'], 'plugin_commit': head, 'plugin_base': m['base'], 'worker_commit': sha, 'worker_base': WORKER_BASE,
+                                         'worker_ref': 'refs/c2-package/worker'}, indent=1) + '\n').encode()
+    files['SHA256SUMS'] = ''.join('%s  %s\n' % (hashlib.sha256(files[p]).hexdigest(), p) for p in sorted(files)).encode()
+    with zipfile.ZipFile(o.out, 'w', zipfile.ZIP_DEFLATED) as z:
+        for p in sorted(files):
+            z.writestr(zipfile.ZipInfo(m['package'] + '/' + p, (2026, 12, 24, 0, 0, 0)), files[p], zipfile.ZIP_DEFLATED)
+    print('%s\n%d files, sha256 %s' % (o.out, len(files), hashlib.sha256(o.out.read_bytes()).hexdigest()))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

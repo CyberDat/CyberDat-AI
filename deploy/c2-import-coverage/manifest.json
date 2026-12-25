@@ -1,5 +1,5 @@
 {
- "package": "c2-import-coverage-20261224.3",
+ "package": "c2-drafts-20261224.5",
  "base": "d699415cb8fe1a3db64cc2a0d358d55172130e8b",
  "plugin": "wp-content/plugins/cyberdat-content",
  "files": [
@@ -21,7 +21,7 @@
   {
    "path": "includes/c2/auto-plan.php",
    "before": "af6ce118d05a6fd1e3016504792023bafb493012e6c95d2a2d712429e94b942b",
-   "after": "dff7e53c4df82e07bfda8cbccbde9a4ea5e5a33578c89bce2c3e004a9f49d33a"
+   "after": "701b7f1b63130c2330ed35aac4c37dbdcb0371537f94ec4ba4518a643ebf8389"
   },
   {
    "path": "includes/c2/auto-trace.php",
@@ -31,12 +31,12 @@
   {
    "path": "includes/c2/bulletin-text.php",
    "before": null,
-   "after": "14559f97a256fd06ba6ffa5e3dcb09e811b21366144fa576afa3ab8cd855bbb2"
+   "after": "9efbddaba13cb4492482a0a1ddb861dd6d814afe130f705221baba5965333127"
   },
   {
    "path": "includes/c2/cna.php",
    "before": null,
-   "after": "473cf2579fd4034c433cc65d9f34db3a465ebd36e4516d2867b8ed04dce04b76"
+   "after": "3a3ce9cc48e463565c7deffe528b935ea3aa32834f25ef9833502356f93cafe1"
   },
   {
    "path": "includes/c2/editorial-data.php",
@@ -51,7 +51,7 @@
   {
    "path": "includes/c2/facts.php",
    "before": "78ebf15d51ef9d8c7b3331777e18ad7d1a4b3cad542c0c652b1fc5d1b0c9561d",
-   "after": "acc9961f7100ed24761b0a1671420114dec465ad3727fd5c3eb1e82d96b1c406"
+   "after": "0dc8227314150ba52fc1b6d207181f68ed8e7dc82f53b9a74b137aa1e7d9aaa7"
   },
   {
    "path": "includes/c2/group.php",
@@ -111,17 +111,22 @@
   {
    "path": "includes/c2/story-rules.php",
    "before": null,
-   "after": "8d8bf2c4ef099ceabb47a729e5621747b72f7a64118d7536f963a3f0fd3aad2e"
+   "after": "34eb8126620d585e2b296930d3184bcbd3f1164263f347fb507b97b8204069dd"
   },
   {
    "path": "includes/c2/story.php",
    "before": "e57bf369e7daa78a0f1e6550ad519e161eb5ce1450aae4f8f77c4b54d97d9366",
-   "after": "d3702f91a1d0d4603feee91a41a1c583df58eeef5a37e311aa3a6db4b257d57d"
+   "after": "dbc976888e01f01ac52418c5f34c19e9a98a09295c7d3b85e26b8ad0caa7d2b0"
   },
   {
    "path": "includes/c2/vendor-http.php",
    "before": "982b5fd1e00865d721f7a975859f787100cececdc0a671440af12a65e90663e0",
    "after": "0642485723e23f5afc4cf43f13dec6eb33d733e8016ad2ab9c7838d60a53b8e5"
+  },
+  {
+   "path": "includes/evidence.php",
+   "before": "10d79c7b945046de93ae7377eb7fa85deedd5d09025025bd507dfe9375a14673",
+   "after": "b840d96e81eb24ce5fa8ac9016611a780c56d667855e6ca4c1abc7980b93b434"
   },
   {
    "path": "includes/story-admin.php",
@@ -131,12 +136,12 @@
   {
    "path": "includes/story-render.php",
    "before": "c366e5c16e1470872ad94469c37268565d0205e093a27bfb3a3ba89ce3171063",
-   "after": "585bed108a2152510dcd41a1b9a0e1f4ad654e2e50bdc3dcbdce5329494409fc"
+   "after": "0588ba6f33b10acb60210c90385357cad82fc24922239ffe9f1134c341fab125"
   },
   {
    "path": "resources/c2/group/article-support.schema.json",
    "before": "1a4438ced09a051776f4b653d66c74952ba9a762a923a0027995e6a7b5362c0f",
-   "after": "39c07f6890485b1f3ab935a66a4fcc6dc63b0c7e3663361a28d22e13ccc94fe4"
+   "after": "d65be3d92fe5db5e923fcf25fa3e17fdf4fa1d27fad3fadda11386b6ee74845e"
   },
   {
    "path": "resources/c2/group/document.schema.json",
@@ -146,7 +151,7 @@
   {
    "path": "resources/c2/group/error.schema.json",
    "before": "4a094a71f48aab536648700af91cd4dcd2e51b7144b24a44976d51dc968d7420",
-   "after": "60dc6eaa279ec6c13dae389c5bc7a5dc3953c8382b889c667e766cb08bd1b8c3"
+   "after": "2bab88a9c978468861eca29c3e857f2c3c657b8bd3bed07a689bfff09211b1eb"
   },
   {
    "path": "resources/c2/group/evidence.schema.json",
@@ -156,12 +161,12 @@
   {
    "path": "resources/c2/group/manifest.json",
    "before": "248ce34e96da349632aaf787f676d55bd6dc6de0c6d1a48802d04b88a1b14918",
-   "after": "79989370b8acf89332d172b985081872ff7fc0d935f866e4f9386baaaf0f5cd2"
+   "after": "7ab7d8bdcab4b55b25c359ba859f77c5e1a4532cde703d9a5b713363f102001c"
   },
   {
    "path": "resources/c2/group/profile.json",
    "before": "67fe1febebad9aa9d250ea387cab2a30e1d60b0f684fd76cfc3b3b68f108c6c0",
-   "after": "62ee490aad52ab661a4775a97d31e5c2658db919e3602873f8072cbffb08b68b"
+   "after": "79a8080c2850a3ec4adc5ab4d64a46206ceb61f9605a1b73bc50c8c499c386a5"
   },
   {
    "path": "resources/c2/group/result.schema.json",
@@ -171,7 +176,7 @@
   {
    "path": "resources/c2/group/snapshot.schema.json",
    "before": "cd780ac0bc33fd659c77a91486fb45072339bcfe6f4f9f509142ad56a55f6003",
-   "after": "3a9955c7b0f2776d969521b24f467a9b279ee5562a85e7d98be081236ff2ace0"
+   "after": "4a0891ea6ae77a19fdcd3df5142631f125a75d6164012eb1384be033e1bc45a8"
   },
   {
    "path": "resources/c2/group/source-registry.schema.json",
@@ -181,7 +186,7 @@
   {
    "path": "resources/c2/group/story-rules.json",
    "before": null,
-   "after": "934e306daf39a5e774f51e1748cdfd477e961acf592b238ae0ebd6c8ad50d0d5"
+   "after": "97aa3c2c7774c85c305a4e25dde4020d41d143d6897708bc9bdcbc5e062f7c39"
   },
   {
    "path": "resources/c2/group/story-support.schema.json",
@@ -196,7 +201,7 @@
   {
    "path": "resources/c2/identity/manifest.json",
    "before": "14248e5d5dc6813f6f8075bc9b094baa208897def183d044f2f45a69a9e47068",
-   "after": "6e920be7a8e84c843c56900496cde544c34d799305d89c4d86a8db54e991e720"
+   "after": "3099a2b62ecfc94c0b99597d88ce48bd4118c1b2a754bd6930e381f5786f3f44"
   },
   {
    "path": "resources/c2/identity/policy.json",
@@ -211,12 +216,12 @@
   {
    "path": "resources/c2/v31/manifest.json",
    "before": "1621f19103b7c1812f260d0f7f9122d574d2dc9536ec33dc80f8a99593817e36",
-   "after": "6b8acb8cc9ffe7b6f1ce20a4a46c0bbfbf894f33d449e883c3c549131e407447"
+   "after": "b7163607bff3148f9fa52262d8d02eb945cfa5f663a53818eb60039b2587f833"
   },
   {
    "path": "resources/c2/v31/runtime-policy.json",
    "before": "c9168fec9a3b32c154ebeeade1e188193eb3c627a76fd243035ebf8f1166cda1",
-   "after": "bd4c00da0af5a170f4a10fde65cdd2c17f1558d60b751d070d15c3566c18494c"
+   "after": "55b307e2720c430f8b3e37c867f402b75d883dad4d672f4b75897f97ab94a904"
   }
  ],
  "unchanged": [
@@ -479,10 +484,6 @@
   {
    "path": "includes/enrichment-store.php",
    "sha256": "3a34ce34ad6604821d2cac82e78909f6f17d6c9488c028dbf8c7b4581e3bde83"
-  },
-  {
-   "path": "includes/evidence.php",
-   "sha256": "10d79c7b945046de93ae7377eb7fa85deedd5d09025025bd507dfe9375a14673"
   },
   {
    "path": "includes/image-editor.php",

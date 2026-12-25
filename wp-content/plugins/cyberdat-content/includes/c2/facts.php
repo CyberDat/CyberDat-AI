@@ -89,7 +89,7 @@ final class CDCA_C2_Facts {
     }
     public static function version(string $raw): string {
         self::need((bool)preg_match('/^[vV]?([0-9]+(?:\.[0-9]+){1,5})([-+][A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?$/D',self::norm($raw),$m));$parts=explode('.',$m[1]);
-        $grammar=self::$vendorBuildGrammar?CDCA_C2_Limits::policy()['protocols']['2.5']['version_grammar']:null;foreach($parts as $i=>$p){$padded=$grammar!==null&&count($parts)>=$grammar['minimum_components']&&$i===count($parts)-1;$stamp=$grammar!==null&&preg_match('/'.$grammar['date_component'].'/D',$p)===1;self::need((strlen($p)<=6||$stamp)&&($p==='0'||$p[0]!=='0'||$padded)&&((int)$p<=999999||$stamp));}
+        $grammar=self::$vendorBuildGrammar?CDCA_C2_Limits::policy()['protocols']['2.5']['version_grammar']:null;/* RI.2026.07: year and month */$year=$grammar!==null&&count($parts)===2&&preg_match('/'.$grammar['calendar_year'].'/D',$parts[0])===1&&$parts[1]!=='00';foreach($parts as $i=>$p){$padded=$grammar!==null&&(count($parts)>=$grammar['minimum_components']||$year)&&$i===count($parts)-1;$stamp=$grammar!==null&&preg_match('/'.$grammar['date_component'].'/D',$p)===1;self::need((strlen($p)<=6||$stamp)&&($p==='0'||$p[0]!=='0'||$padded)&&((int)$p<=999999||$stamp));}
         while(count($parts)>2&&end($parts)==='0'){array_pop($parts);}return implode('.',$parts).($m[2]??'');
     }
     public static function cve(string $s): string {self::need((bool)preg_match('/^cve-[0-9]{4}-[0-9]{4,}$/D',self::fold($s)));return strtoupper($s);}
@@ -138,7 +138,7 @@ final class CDCA_C2_Facts {
             if($count>=2){$whole=self::matchAt($s,$a,$as,$cs,$end);self::need($whole!==null,'UNKNOWN_NAME');$out[]=[$a,$end,'name',$whole[1]];$i=$j;continue;}
             $prefix=mb_substr($s,0,$a);$start=trim($prefix)===''||(bool)preg_match('/[.!?] +$/D',$prefix);
             if($marked||str_starts_with($w,'@')||self::internal($w)||(self::initial($w)&&!$start)){self::fail('UNKNOWN_NAME');}
-            $letters=[];foreach(CDCA_C2_Unicode::chars($w) as $c){$cat=CDCA_C2_Unicode::category($c);if($cat[0]==='L'){$letters[]=$cat;}elseif($cat[0]!=='M'){self::fail();}}
+            $letters=[];foreach(CDCA_C2_Unicode::chars($w) as $c){$cat=CDCA_C2_Unicode::category($c);if($cat[0]==='L'){$letters[]=$cat;}elseif($cat[0]!=='M'&&!($this->storyMode&&$c==='_')){/* "mod_rewrite": names of variables are refused by the story rules, not here */self::fail();}}
             $lower=$letters&&count(array_filter($letters,static fn($x)=>$x!=='Ll'))===0;
             self::need($lower||(self::initial($w)&&$start&&!self::internal($w)));++$i;
             }catch(CDCA_C2_Error $e){$this->failure($a,$e);++$i;}

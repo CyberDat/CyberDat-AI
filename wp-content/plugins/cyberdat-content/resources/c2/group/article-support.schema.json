@@ -152,7 +152,7 @@
         ]
       },
       "minItems": 0,
-      "maxItems": 10
+      "maxItems": 40
     },
     "how_to_check_support": {
       "type": "array",
@@ -354,7 +354,23 @@
               "workaround",
               "no_workaround",
               "check",
-              "advice"
+              "advice",
+              "condition",
+              "pending",
+              "howto",
+              "note",
+              "ioc",
+              "more",
+              "settings",
+              "unaffected",
+              "mitigation",
+              "withdrawn",
+              "unfixed",
+              "eol",
+              "recovery",
+              "done",
+              "recovery_step",
+              "version"
             ]
           }
         },
@@ -367,7 +383,7 @@
         ]
       },
       "minItems": 0,
-      "maxItems": 12
+      "maxItems": 24
     }
   },
   "required": [

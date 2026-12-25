@@ -42,4 +42,19 @@ with tempfile.TemporaryDirectory() as tmp:
  def ask(name):return json.loads(subprocess.run(['php','-r','require $argv[1];echo json_encode(array_map(static fn($x)=>gate($x[0],$x[1]),json_decode($argv[2],true)));',str(T/(name+'.php')),json.dumps(yes+no)],capture_output=True,text=True,check=True).stdout)
  was,now=ask('old'),ask('new');ok(now==[True]*len(yes)+[False]*len(no),'gate decisions '+str(now));ok(was[0] is False and was[4] is True and was[6] is False,'the installed gate blocks FortiGuard')
  ok(all(b or not a for a,b in zip(was,now)),'nothing that was open is closed')
+# After the installation: plugin, worker and gate are checked against this very package, and both sides name one contract.
+V=load('verify');import contextlib,io,sys
+def check(*args):
+ out=io.StringIO();sys.argv=['verify.py',*map(str,args)]
+ with contextlib.redirect_stdout(out):code=V.main()
+ return code,out.getvalue()
+contract=V.fingerprint(R/'schemas/content-agent-c2/v2.5');ok(contract==V.fingerprint(root/'resources/c2/group'),'the plugin carries the contract of the schemas')
+code,out=check('plugin','--plugins',root.parent);dirty=[f for f in root.rglob('*') if f.is_file() and b'\r\n' in f.read_bytes()[:4000]];ok((code==0 and contract in out) or dirty,out)
+with tempfile.TemporaryDirectory() as tmp:
+ T=pathlib.Path(tmp);g=T/'gate.php';g.write_text('x '+G.GATE.NEW_HOSTS+' y',encoding='utf-8',newline='');ok(check('gate','--file',g)[0]==1,'an old gate is named');g.write_text(G.patch('x '+G.GATE.NEW_HOSTS+' y'),encoding='utf-8',newline='');ok(check('gate','--file',g)[0]==0,'the new gate is accepted')
+ repo=T/'repo';folder=repo/'schemas/content-agent-c2/v2.5';folder.mkdir(parents=True)
+ for f in V.FILES:(folder/f).write_bytes((R/'schemas/content-agent-c2/v2.5'/f).read_bytes())
+ git=lambda *a:subprocess.run(['git','-c','user.name=t','-c','user.email=t@example.org','-c','core.autocrlf=false','-C',str(repo),*a],capture_output=True,text=True,check=True).stdout.strip()
+ git('init','-q');git('add','.');git('commit','-qm','x');sha1=git('rev-parse','HEAD');code,out=check('worker','--repo',repo,'--sha',sha1);ok(code==0 and contract in out,out)
+ ok(check('worker','--repo',repo,'--sha','0'*40)[0]==1 and check('worker','--repo',repo,'--sha',sha1[:7])[0]==1,'another or a too short commit is refused');(folder/V.FILES[0]).write_text('{}');ok(check('worker','--repo',repo,'--sha',sha1)[0]==1,'a local change is named')
 print(json.dumps({'status':'PASS','package_checks':n}))

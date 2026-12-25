@@ -1,66 +1,122 @@
-# C2 import coverage: installation package
+# C2 stories: one installation package
 
-For Codex. The owner approved the address list in [SOURCE-DOMAINS-5.md](../../docs/content-agent-c2/SOURCE-DOMAINS-5.md) on
-24 December 2026; the installation itself still needs the owner's word.
-Prepared and tested locally only; nothing here was installed anywhere. Base release: `d699415`.
+For Codex. It brings the plugin, the worker and the network gate to release `c2-drafts-20261224.5` in one go. The owner approved
+the address list in [SOURCE-DOMAINS-5.md](../../docs/content-agent-c2/SOURCE-DOMAINS-5.md) on 24 December 2026. **The
+installation itself still needs the owner's word.** Everything was prepared and tested locally; nothing is installed anywhere.
 
-| File | Purpose |
+The archive `c2-drafts-20261224.5.zip` holds all parts. `RELEASE.json` in it names the exact commits, `SHA256SUMS` every file.
+
+| Part | In the archive | Live now | After the installation |
+|---|---|---|---|
+| Plugin `cyberdat-content` | `wp-content/plugins/cyberdat-content/` (changed files only) | `d699415` | `plugin_commit` in `RELEASE.json` |
+| Worker (owner's PC) | `worker/c2-worker.bundle` | `2a15dd6` | `worker_commit` in `RELEASE.json` |
+| Network gate of staging | written by `egress_patch.py` | nine hosts | the approved list of registry /5 |
+
+| Script | Purpose |
 |---|---|
-| `package.py` | check, install and roll back the changed files of the plugin `cyberdat-content` |
+| `package.py` | check, install and roll back the plugin files |
+| `egress_patch.py` | write a patched copy of the network gate |
+| `verify.py` | check every part after the installation |
 | `manifest.json` | SHA-256 of every plugin file before and after |
-| `egress_patch.py` | write a patched copy of the staging network gate |
-| `build_manifest.py` | rebuilds `manifest.json` (developer tool, `--check` in CI) |
+| `bundle.py`, `build_manifest.py` | developer tools that build this package |
 
-No database migration, no new option, no change of the theme, Research or systemd units.
+No database migration, no new option, no change of the theme, Research or systemd units. Main and production are not part of it.
+
+## Before you start
+
+- Not in the windows 06:30, 12:30 and 18:30, and not while a C2 job is claimed.
+- Unpack the archive into a new directory. All commands below run in `deploy/c2-import-coverage` of that directory.
+- `python3 verify.py package` must say `archive  complete`.
 
 ## Order
 
-The order matters. A 2.5 job that is frozen by the new code can only be read by the new worker.
+The order matters: a job frozen by the new plugin can only be read by the new worker. The new worker also reads the old jobs.
 
-1. **Worker first.** Branch `fix/c2-draft-useful-worker`. It reads both the old and the new jobs. Restart `serve` outside the
-   windows 06:30, 12:30 and 18:30.
-2. Pause the auto-import in the admin page and wait until no import run is active.
-3. **Plugin.** Take the files from an export with unchanged line ends:
+### 1. Worker (owner's PC, PowerShell)
 
-   ```sh
-   git -c core.autocrlf=false worktree add /path/to/export <release SHA>
-   cd /path/to/export/deploy/c2-import-coverage
-   python3 package.py check    --plugins /path/to/wp-content/plugins      # must say: base
-   python3 package.py apply    --plugins /path/to/wp-content/plugins --backup /path/to/new-backup-dir
-   ```
+```powershell
+cd "C:\Users\CyberDat\CyberDat Tools"
+git status --short                      # must print nothing
+git rev-parse HEAD                      # must start with 2a15dd6; write it down for the rollback
+git fetch <archive>\worker\c2-worker.bundle refs/c2-package/worker
+cd workers\content-c2
+python -X utf8 -m c2worker serve-stop --config <config> --reason "update" --wait 600
+git merge --ff-only FETCH_HEAD
+python -X utf8 -m c2worker check --config <config>
+python -X utf8 -m c2worker install --config <config>
+Start-ScheduledTask "CyberDat C2 worker serve"
+python <archive>\deploy\c2-import-coverage\verify.py worker --repo "C:\Users\CyberDat\CyberDat Tools" --sha <worker_commit>
+```
 
-   `check` stops when any file differs from `d699415`. Do not force it; compare that file first. Reload PHP-FPM if OPcache
-   does not check timestamps.
-4. **Network gate.** The must-use plugin that blocks outgoing requests on staging has its own host list. In this repository
-   that list holds nine hosts, so for example FortiGuard, which has been in the registry since /2, is blocked there. Without
-   this step the new addresses stay blocked and the stories stay cards.
+Write down the line `contract ...` that `verify.py` prints.
 
-   ```sh
-   python3 egress_patch.py check --file /path/to/current-gate.php
-   python3 egress_patch.py write --file /path/to/current-gate.php --out /path/to/new-gate.php
-   php -l /path/to/new-gate.php && diff /path/to/current-gate.php /path/to/new-gate.php
-   ```
+### 2. Pause the import (server)
 
-   Back up the current gate, then replace it. `STAGING_SAFETY_BASE_DRIFT` means the server has another version of the clause:
-   merge the output of `egress_patch.py clause` by hand and have it reviewed. The gate still applies to the same three
-   WP-CLI commands and tagged HTTPS GETs only. The addresses of CERTs and researchers are not added.
-   The patch also opens `raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/` for the records of the CVE Program.
-5. **Sources.** The owner enables the approved entries in "Story sources", among them `cve-program`. New entries are off until
-   then; without `cve-program` no vendor record is read.
-6. Check with `wp cyberdat-content c2 auto assess --research=<id>` on CVE-2025-29927 (GitHub, HTML), CVE-2026-131524
-   (Cisco, CSAF) and CVE-2026-138442 (ServiceNow, CVE record). All three should end with `FULL_FREEZE_PASS`. The command creates no job.
-7. Open "C2 auto-import", "PC wake windows" and "Story sources". Resume the auto-import.
+Pause the auto-import in the admin page "C2 auto-import" and wait until no import run is active.
 
-The first passes read the waiting KEV records again, because the identity and registry revisions changed. That is at most two
-stories per pass and the daily limit still applies.
+### 3. Plugin (server)
+
+```sh
+python3 package.py check --plugins /path/to/wp-content/plugins      # must say: base
+python3 package.py apply --plugins /path/to/wp-content/plugins --backup /path/to/new-backup-dir
+python3 verify.py plugin --plugins /path/to/wp-content/plugins
+```
+
+`check` stops when any file differs from `d699415`. Do not force it: compare that file first. Reload PHP-FPM if OPcache does
+not check timestamps. The line `contract ...` must be the same as on the PC. If it is not, roll back.
+
+### 4. Network gate (server)
+
+The must-use plugin that blocks outgoing requests on staging has its own host list. Without this step the new addresses stay
+blocked and the stories stay cards.
+
+```sh
+python3 egress_patch.py check --file /path/to/current-gate.php
+python3 egress_patch.py write --file /path/to/current-gate.php --out /path/to/new-gate.php
+php -l /path/to/new-gate.php && diff /path/to/current-gate.php /path/to/new-gate.php
+```
+
+Back up the current gate, then replace it and run `python3 verify.py gate --file /path/to/installed-gate.php`.
+`STAGING_SAFETY_BASE_DRIFT` means that the server has another version of the clause: merge the output of
+`egress_patch.py clause` by hand and have it reviewed. The gate still applies to the same three WP-CLI commands and to tagged
+HTTPS GETs only. It also opens `raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/` for the records of the CVE Program.
+
+### 5. Sources (owner)
+
+The owner enables the approved entries in "Story sources", among them `cve-program`. New entries are off until then; without
+`cve-program` no vendor record is read.
+
+## Check after the installation
+
+1. `wp cyberdat-content c2 auto assess --research=<id>` on CVE-2025-29927 (GitHub, HTML), CVE-2026-131524 (Cisco, CSAF) and
+   CVE-2026-138442 (ServiceNow, CVE record). All three end with `FULL_FREEZE_PASS`. The command creates no job.
+2. `VENDOR_STEP_LOST` is a new result: the vendor describes a step that could not be carried over. The record stays a card. Note
+   the number, do not work around it.
+3. Open "C2 auto-import", "PC wake windows" and "Story sources": no error, the numbers are plausible.
+4. Resume the auto-import. The first passes read the waiting KEV records again, because the identity and registry revisions
+   changed: at most two stories per pass, and the daily limit still applies.
+5. Let the worker take **one** job and open the draft in the admin page: lists are shown as lists, commands as a block, the
+   mark `SHORT_ON_FACTS` stands above a short article, nothing is published.
+6. Tell the owner the result before the schedule goes on.
 
 ## Roll back
 
-```sh
-python3 package.py rollback --plugins /path/to/wp-content/plugins --backup /path/to/new-backup-dir
-```
+In reverse order; every step can be done on its own.
 
-Pause the auto-import first and put the old gate back. Then look for unfinished 2.5 jobs whose snapshot names
-`c2-source-domains/5` or `derivation_policy`: the old plugin cannot read them. Finish them before the rollback, or leave them closed and let the owner
-decide. Jobs and versions are never deleted. The new worker also works with the old plugin and needs no rollback. Entries
-enabled in "Story sources" that the old registry does not know are ignored.
+1. Pause the auto-import. Look for unfinished 2.5 jobs whose snapshot carries `derivation_policy`: the old plugin cannot read them.
+   Finish them first, or leave them closed and let the owner decide. Jobs and versions are never deleted.
+2. Put the backup of the old network gate back.
+3. `python3 package.py rollback --plugins /path/to/wp-content/plugins --backup /path/to/new-backup-dir`, then reload PHP-FPM.
+   `package.py check` says `base`.
+4. The new worker also works with the old plugin and needs no rollback. If it has to go back all the same:
+
+   ```powershell
+   cd "C:\Users\CyberDat\CyberDat Tools\workers\content-c2"
+   python -X utf8 -m c2worker serve-stop --config <config> --reason "rollback" --wait 600
+   git reset --keep 2a15dd606333b07db112d75813de663a0cd8bf00
+   python -X utf8 -m c2worker install --config <config>
+   Start-ScheduledTask "CyberDat C2 worker serve"
+   ```
+
+Entries enabled in "Story sources" that the old registry does not know are ignored. The file `told-sentences.jsonl` in the data
+directory of the worker may stay: the old worker does not read it.
