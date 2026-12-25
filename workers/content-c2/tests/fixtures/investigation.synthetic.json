@@ -22,7 +22,7 @@
   },
   "evidence_snapshot": {
    "schema": "cyberdat-content-investigation-snapshot/1",
-   "policy": "c2-investigation/1",
+   "policy": "c2-investigation/2",
    "facts_policy": "c2-facts/14",
    "scope": {
     "target": {
@@ -63,7 +63,7 @@
      "published_at": "2026-10-15T08:00:00Z",
      "retrieved_at": "2026-12-25T12:00:00Z",
      "content_truncated": false,
-     "text_sha256": "f0cb5818ecf864d616c71a427c497dbb615df72cf89a5a8257c87102bbbf1128",
+     "text_sha256": "7e6c5872171aae81d33e88299c12f15f3b0d0ca2b89d444bb58b75dbd03e70ed",
      "fragments": [
       {
        "id": "B1",
@@ -128,6 +128,18 @@
       {
        "id": "B11",
        "kind": "p",
+       "heading": "Another break-in we looked at this autumn",
+       "text": "In September 2026, a group we track as COPPER KITE sent fake invoices to three hotels in Porto. COPPER KITE stole 52 card numbers from one of these hotels. The hotel had opened an invoice that asked for the password of the booking system. The attackers tried to open the booking system of a second hotel, but the password there had been changed in time."
+      },
+      {
+       "id": "B12",
+       "kind": "p",
+       "heading": "Another break-in we looked at this autumn",
+       "text": "Fernwood Shield detects and blocks both programs for our customers."
+      },
+      {
+       "id": "B13",
+       "kind": "p",
        "heading": "Mitigation and recommendations",
        "text": "Offices that use LedgerDesk should install the clean update and restart every computer. They should change the password of the tax portal from a computer that never had the changed update. Offices should also check in the tax portal whether the bank account for refunds is still their own. Companies that offer updates should sign every file, so that an updater can check who made it. We recommend a second step at sign-in for every download server, because a password alone was enough for this attack."
       }
@@ -141,7 +153,7 @@
     "approved_terms": []
    }
   },
-  "evidence_sha256": "b559cf51a2c5d9118b91396070a8f447deb1abe96ab2f2ef0434e9540a559d82",
+  "evidence_sha256": "c7ca9fad70bc8088132e272436951e58b642c057010f73794f352cbde23684d9",
   "generation": {
    "allowed_models": [
     {
@@ -160,7 +172,7 @@
     "temperature": 0.3,
     "max_output_tokens": 4096
    },
-   "max_calls": 32,
+   "max_calls": 60,
    "call_timeout_seconds": 90,
    "total_generation_seconds": 840,
    "stages": [
@@ -172,30 +184,39 @@
  },
  "result": {
   "schema": "cyberdat-content-result/2.5",
-  "input_sha256": "f9996809553b2bbb5bc3e2ce5412b3f7ce83d1e48a05e0361c8eb20fd146887a",
-  "evidence_sha256": "b559cf51a2c5d9118b91396070a8f447deb1abe96ab2f2ef0434e9540a559d82",
+  "input_sha256": "8b9d71f85a5e09fccb1b10a7c9d095426e5f3a2cefbf24581538707899308a0e",
+  "evidence_sha256": "c7ca9fad70bc8088132e272436951e58b642c057010f73794f352cbde23684d9",
   "document": {
    "schema": "cyberdat-content-document/7",
    "format": "news_story",
    "language": "en",
    "topic_type": "investigation",
-   "hook": "Attackers used LedgerDesk updates to steal address books from offices [1]",
-   "cover_line": "Attackers put a changed update on a server [1]",
+   "hook": "Attackers known as PAPER LANTERN targeted small accounting offices through a fake LedgerDesk update [1]",
+   "cover_line": "Attackers placed a changed update on a server [1]",
    "investigation": {
     "publisher": "Fernwood Labs",
     "title": "PAPER LANTERN turns the LedgerDesk updater against small accounting offices",
     "url": "https://reports.fernwood-labs.org/2026/paper-lantern-ledgerdesk/",
     "published_at": "2026-10-15T08:00:00Z",
+    "attack": {
+     "id": "A1",
+     "name": "PAPER LANTERN LedgerDesk updater attack",
+     "who": "PAPER LANTERN",
+     "whom": "small accounting offices"
+    },
+    "left_out": [
+     "COPPER KITE fake invoice attack"
+    ],
     "event": "between early October 2026 and 7 October 2026",
     "event_facts": [
-     "F6",
-     "F7"
+     "F5",
+     "F6"
     ]
    },
    "what_it_is": [
     {
      "kind": "explainer",
-     "text": "LedgerDesk is a software program used for bookkeeping and payroll. It is primarily used by professionals who manage financial records and employee payments."
+     "text": "LedgerDesk is a software program used for bookkeeping and payroll. It helps accounting professionals manage financial records and employee pay."
     }
    ],
    "what_happened": [
@@ -205,39 +226,39 @@
     },
     {
      "kind": "fact",
-     "text": "About 340 accounting offices across 11 countries were hit, with most infections occurring in Portugal, Spain, and Italy. In total, more than 1,200 computers were infected. Fernwood Labs tracks the attackers as PAPER LANTERN. These attackers are assessed with low confidence to be former call center employees, as their messages resembled support scripts. The messages were written in fluent Portuguese and weak Italian. It remains unclear if the group acted alone or was paid by someone else. [1]"
+     "text": "Fernwood Labs tracks the attackers as PAPER LANTERN. About 340 accounting offices in 11 countries received a modified update, which infected more than 1,200 computers. Most of these infections happened in Italy, Spain, and Portugal. [1]"
     }
    ],
    "how_attack_works": [
     {
      "kind": "fact",
-     "text": "The attackers got in by using a valid administrator password to access the download server of the company that makes LedgerDesk. Fernwood Labs does not know how the attackers got that password. Once inside, they placed a changed update on the server. Any office that started LedgerDesk between October 2 and October 6, 2026, automatically received this file without needing to click a link or open a message. After a computer started, the program waited 40 minutes before acting. [1]"
+     "text": "The attackers first got into the download server of the company that makes LedgerDesk using a valid administrator password. They put a modified update file on that server, although Fernwood Labs is not sure how the attackers found the password. Any office that started the software between October 2 and October 6 received the file automatically. The program waited 40 minutes after the computer started before acting. [1]"
     },
     {
      "kind": "fact",
-     "text": "It then copied the mail program's address book and sent it to the attackers' server, resulting in 86 stolen address books. The program also searched for identity card scans, payroll lists containing names and salaries, and saved passwords for the tax portal. In some cases, a window appeared asking for passwords, and nine people typed their tax portal passwords into it. The attackers then used two of these passwords to open the tax portal on October 7. [1]"
+     "text": "It then copied the mail program's address book and sent it to the attackers' server, stealing 86 address books. The software also looked for identity card scans, payroll lists with salaries, and saved tax portal passwords. On 27 computers, the program showed a window asking for the tax portal password. Nine people entered their passwords. The attackers used two of these passwords to enter the tax portal and switched the bank accounts where refunds were sent in both instances. [1]"
     },
     {
      "kind": "fact",
-     "text": "Fernwood Labs found no evidence that the payroll lists or identity cards were actually taken. The attack came to light when a bookkeeper in Lisbon noticed a strange window appearing twice in one morning. [1]"
+     "text": "The tax office noticed these changes before any money was paid. The attack came to light when a bookkeeper in Lisbon saw the strange password window appear twice in one morning. [1]"
     }
    ],
    "what_this_means": [
     {
      "kind": "scene",
-     "text": "Imagine you work as a bookkeeper in a small office in Lisbon using LedgerDesk. Your day is spent managing payroll lists and organizing financial records for your clients. You start your computer and begin your tasks. After 40 minutes, the software could silently copy your email address book and send it to a stranger. You might then see a strange window pop up on your screen asking for your tax portal password. If you were to type your password into that window, the attackers could use it to log into the tax portal. In another case, the attackers could have searched your files for scans of identity cards or payroll lists, though there is no evidence they successfully took those files."
+     "text": "Imagine you run a small accounting office in Lisbon using LedgerDesk to handle your clients' payroll and taxes. You start your computer and begin your morning routine of organizing financial records and preparing employee pay lists. You do not click any links or open any strange emails, yet a modified update was automatically installed. While you work, the software silently copies your email address book. Later, a window suddenly pops up asking for your tax portal password—the secure website where you file official government taxes. If you were one of the few who typed your password into that window, the attackers changed the bank account for your refunds. Fortunately, the tax office noticed these changes before any money was actually moved."
     }
    ],
    "what_to_do": [
     {
      "kind": "fact",
-     "text": "Fernwood Labs advises offices using LedgerDesk to install the clean update and restart all computers. They should change the tax portal password using a machine that never had the update. Offices should also verify that the refund bank account in the tax portal is still correct. Companies providing updates should sign every file. This lets an updater check who created the file. [1]"
+     "text": "Fernwood Labs advises offices using LedgerDesk to install the clean update and restart all computers. They should change the tax portal password using a machine that never had the update. Offices should also verify that the bank account for refunds in the tax portal is still their own. Companies providing updates should sign every file. This allows an updater to verify the creator of the file. [1]"
     }
    ],
    "unknowns": [
     {
      "kind": "fact",
-     "text": "Fernwood Labs has low confidence that PAPER LANTERN is a group of former call center staff. They do not know how the attackers got the download server password. It is unclear if PAPER LANTERN acted alone or for a client. [1]"
+     "text": "Fernwood Labs has low confidence that PAPER LANTERN consists of ex-call center staff. They do not know how the attackers got the download server password. It is unclear if PAPER LANTERN acted alone or for a payer. Fernwood Labs found no evidence that identity cards or payroll lists were taken. [1]"
     }
    ],
    "attributions": [
@@ -245,80 +266,60 @@
      "field": "/hook",
      "sentence": 0,
      "fact_ids": [
-      "F8",
-      "F12",
-      "F13"
+      "F1",
+      "F3",
+      "F7"
      ]
     },
     {
      "field": "/cover_line",
      "sentence": 0,
      "fact_ids": [
-      "F8"
+      "F7"
      ]
     },
     {
      "field": "/what_it_is/0/text",
      "sentence": 0,
      "fact_ids": [
-      "F6"
+      "F5"
      ]
     },
     {
      "field": "/what_happened/1/text",
      "sentence": 0,
-     "fact_ids": [
-      "F4",
-      "F5"
-     ]
-    },
-    {
-     "field": "/what_happened/1/text",
-     "sentence": 1,
-     "fact_ids": [
-      "F5"
-     ]
-    },
-    {
-     "field": "/what_happened/1/text",
-     "sentence": 2,
      "fact_ids": [
       "F1"
      ]
     },
     {
      "field": "/what_happened/1/text",
-     "sentence": 3,
+     "sentence": 1,
      "fact_ids": [
-      "F2"
+      "F3",
+      "F4"
      ]
     },
     {
      "field": "/what_happened/1/text",
-     "sentence": 4,
+     "sentence": 2,
      "fact_ids": [
-      "F3"
-     ]
-    },
-    {
-     "field": "/what_happened/1/text",
-     "sentence": 5,
-     "fact_ids": [
-      "F18"
+      "F4"
      ]
     },
     {
      "field": "/how_attack_works/0/text",
      "sentence": 0,
      "fact_ids": [
-      "F9"
+      "F10"
      ]
     },
     {
      "field": "/how_attack_works/0/text",
      "sentence": 1,
      "fact_ids": [
-      "F17"
+      "F7",
+      "F18"
      ]
     },
     {
@@ -332,124 +333,130 @@
      "field": "/how_attack_works/0/text",
      "sentence": 3,
      "fact_ids": [
-      "F10",
       "F11"
-     ]
-    },
-    {
-     "field": "/how_attack_works/0/text",
-     "sentence": 4,
-     "fact_ids": [
-      "F12"
      ]
     },
     {
      "field": "/how_attack_works/1/text",
      "sentence": 0,
      "fact_ids": [
-      "F12",
-      "F13"
+      "F11",
+      "F12"
      ]
     },
     {
      "field": "/how_attack_works/1/text",
      "sentence": 1,
+     "fact_ids": [
+      "F13"
+     ]
+    },
+    {
+     "field": "/how_attack_works/1/text",
+     "sentence": 2,
      "fact_ids": [
       "F14"
      ]
     },
     {
      "field": "/how_attack_works/1/text",
-     "sentence": 2,
+     "sentence": 3,
      "fact_ids": [
       "F15"
      ]
     },
     {
      "field": "/how_attack_works/1/text",
-     "sentence": 3,
+     "sentence": 4,
      "fact_ids": [
-      "F7"
+      "F6",
+      "F16"
      ]
     },
     {
      "field": "/how_attack_works/2/text",
      "sentence": 0,
      "fact_ids": [
-      "F19"
+      "F16"
      ]
     },
     {
      "field": "/how_attack_works/2/text",
      "sentence": 1,
      "fact_ids": [
-      "F16"
+      "F17"
+     ]
+    },
+    {
+     "field": "/what_this_means/0/text",
+     "sentence": 2,
+     "fact_ids": [
+      "F8",
+      "F9"
      ]
     },
     {
      "field": "/what_this_means/0/text",
      "sentence": 3,
      "fact_ids": [
-      "F12"
+      "F11"
      ]
     },
     {
      "field": "/what_this_means/0/text",
      "sentence": 4,
      "fact_ids": [
-      "F15"
+      "F14"
      ]
     },
     {
      "field": "/what_this_means/0/text",
      "sentence": 5,
      "fact_ids": [
-      "F7",
-      "F14",
-      "F15"
+      "F15",
+      "F16"
      ]
     },
     {
      "field": "/what_this_means/0/text",
      "sentence": 6,
      "fact_ids": [
-      "F14",
-      "F19"
+      "F16"
      ]
     },
     {
      "field": "/what_to_do/0/text",
      "sentence": 0,
      "fact_ids": [
-      "F20"
+      "F21"
      ]
     },
     {
      "field": "/what_to_do/0/text",
      "sentence": 1,
      "fact_ids": [
-      "F20"
+      "F21"
      ]
     },
     {
      "field": "/what_to_do/0/text",
      "sentence": 2,
      "fact_ids": [
-      "F21"
+      "F22"
      ]
     },
     {
      "field": "/what_to_do/0/text",
      "sentence": 3,
      "fact_ids": [
-      "F22"
+      "F23"
      ]
     },
     {
      "field": "/what_to_do/0/text",
      "sentence": 4,
      "fact_ids": [
-      "F22"
+      "F23"
      ]
     },
     {
@@ -463,14 +470,21 @@
      "field": "/unknowns/0/text",
      "sentence": 1,
      "fact_ids": [
-      "F17"
+      "F18"
      ]
     },
     {
      "field": "/unknowns/0/text",
      "sentence": 2,
      "fact_ids": [
-      "F18"
+      "F20"
+     ]
+    },
+    {
+     "field": "/unknowns/0/text",
+     "sentence": 3,
+     "fact_ids": [
+      "F19"
      ]
     }
    ],
@@ -478,6 +492,7 @@
     {
      "id": "F1",
      "role": "who",
+     "attack": "A1",
      "parts": [
       {
        "fragment_id": "B2",
@@ -490,6 +505,7 @@
     {
      "id": "F2",
      "role": "who",
+     "attack": "A1",
      "parts": [
       {
        "fragment_id": "B2",
@@ -501,19 +517,8 @@
     },
     {
      "id": "F3",
-     "role": "who",
-     "parts": [
-      {
-       "fragment_id": "B10",
-       "start": 129,
-       "end": 193,
-       "text": "The messages were written in fluent Portuguese and weak Italian."
-      }
-     ]
-    },
-    {
-     "id": "F4",
      "role": "whom",
+     "attack": "A1",
      "parts": [
       {
        "fragment_id": "B1",
@@ -524,8 +529,9 @@
      ]
     },
     {
-     "id": "F5",
+     "id": "F4",
      "role": "whom",
+     "attack": "A1",
      "parts": [
       {
        "fragment_id": "B1",
@@ -536,8 +542,9 @@
      ]
     },
     {
-     "id": "F6",
+     "id": "F5",
      "role": "when",
+     "attack": "A1",
      "parts": [
       {
        "fragment_id": "B1",
@@ -548,8 +555,9 @@
      ]
     },
     {
-     "id": "F7",
+     "id": "F6",
      "role": "when",
+     "attack": "A1",
      "parts": [
       {
        "fragment_id": "B8",
@@ -560,8 +568,9 @@
      ]
     },
     {
-     "id": "F8",
+     "id": "F7",
      "role": "how_in",
+     "attack": "A1",
      "parts": [
       {
        "fragment_id": "B1",
@@ -572,20 +581,9 @@
      ]
     },
     {
-     "id": "F9",
+     "id": "F8",
      "role": "how_in",
-     "parts": [
-      {
-       "fragment_id": "B3",
-       "start": 0,
-       "end": 89,
-       "text": "PAPER LANTERN signed in to the download server with a valid password of an administrator."
-      }
-     ]
-    },
-    {
-     "id": "F10",
-     "role": "how_in",
+     "attack": "A1",
      "parts": [
       {
        "fragment_id": "B3",
@@ -596,8 +594,9 @@
      ]
     },
     {
-     "id": "F11",
+     "id": "F9",
      "role": "how_in",
+     "attack": "A1",
      "parts": [
       {
        "fragment_id": "B3",
@@ -608,8 +607,22 @@
      ]
     },
     {
-     "id": "F12",
+     "id": "F10",
      "role": "done",
+     "attack": "A1",
+     "parts": [
+      {
+       "fragment_id": "B3",
+       "start": 0,
+       "end": 89,
+       "text": "PAPER LANTERN signed in to the download server with a valid password of an administrator."
+      }
+     ]
+    },
+    {
+     "id": "F11",
+     "role": "done",
+     "attack": "A1",
      "parts": [
       {
        "fragment_id": "B4",
@@ -626,8 +639,9 @@
      ]
     },
     {
-     "id": "F13",
+     "id": "F12",
      "role": "done",
+     "attack": "A1",
      "parts": [
       {
        "fragment_id": "B4",
@@ -638,8 +652,9 @@
      ]
     },
     {
-     "id": "F14",
+     "id": "F13",
      "role": "done",
+     "attack": "A1",
      "parts": [
       {
        "fragment_id": "B4",
@@ -668,8 +683,22 @@
      ]
     },
     {
+     "id": "F14",
+     "role": "done",
+     "attack": "A1",
+     "parts": [
+      {
+       "fragment_id": "B8",
+       "start": 76,
+       "end": 166,
+       "text": "On 27 computers the program showed a window that asked for the password of the tax portal."
+      }
+     ]
+    },
+    {
      "id": "F15",
      "role": "done",
+     "attack": "A1",
      "parts": [
       {
        "fragment_id": "B8",
@@ -681,7 +710,27 @@
     },
     {
      "id": "F16",
+     "role": "done",
+     "attack": "A1",
+     "parts": [
+      {
+       "fragment_id": "B8",
+       "start": 303,
+       "end": 359,
+       "text": "They changed the bank account for refunds in both cases."
+      },
+      {
+       "fragment_id": "B8",
+       "start": 360,
+       "end": 430,
+       "text": "Both changes were noticed by the tax office before any money was paid."
+      }
+     ]
+    },
+    {
+     "id": "F17",
      "role": "noticed",
+     "attack": "A1",
      "parts": [
       {
        "fragment_id": "B9",
@@ -692,8 +741,9 @@
      ]
     },
     {
-     "id": "F17",
+     "id": "F18",
      "role": "unknown",
+     "attack": "A1",
      "parts": [
       {
        "fragment_id": "B2",
@@ -704,8 +754,22 @@
      ]
     },
     {
-     "id": "F18",
+     "id": "F19",
      "role": "unknown",
+     "attack": "A1",
+     "parts": [
+      {
+       "fragment_id": "B8",
+       "start": 0,
+       "end": 75,
+       "text": "We found no evidence that payroll lists or identity cards left the offices."
+      }
+     ]
+    },
+    {
+     "id": "F20",
+     "role": "unknown",
+     "attack": "A1",
      "parts": [
       {
        "fragment_id": "B10",
@@ -722,29 +786,18 @@
      ]
     },
     {
-     "id": "F19",
-     "role": "unknown",
-     "parts": [
-      {
-       "fragment_id": "B8",
-       "start": 0,
-       "end": 75,
-       "text": "We found no evidence that payroll lists or identity cards left the offices."
-      }
-     ]
-    },
-    {
-     "id": "F20",
+     "id": "F21",
      "role": "advice",
+     "attack": null,
      "parts": [
       {
-       "fragment_id": "B11",
+       "fragment_id": "B13",
        "start": 0,
        "end": 87,
        "text": "Offices that use LedgerDesk should install the clean update and restart every computer."
       },
       {
-       "fragment_id": "B11",
+       "fragment_id": "B13",
        "start": 88,
        "end": 188,
        "text": "They should change the password of the tax portal from a computer that never had the changed update."
@@ -752,11 +805,12 @@
      ]
     },
     {
-     "id": "F21",
+     "id": "F22",
      "role": "advice",
+     "attack": null,
      "parts": [
       {
-       "fragment_id": "B11",
+       "fragment_id": "B13",
        "start": 189,
        "end": 289,
        "text": "Offices should also check in the tax portal whether the bank account for refunds is still their own."
@@ -764,11 +818,12 @@
      ]
     },
     {
-     "id": "F22",
+     "id": "F23",
      "role": "advice",
+     "attack": null,
      "parts": [
       {
-       "fragment_id": "B11",
+       "fragment_id": "B13",
        "start": 290,
        "end": 384,
        "text": "Companies that offer updates should sign every file, so that an updater can check who made it."
@@ -791,7 +846,7 @@
       "B8",
       "B9",
       "B10",
-      "B11"
+      "B13"
      ]
     }
    ],
@@ -813,9 +868,9 @@
     "max_output_tokens": 4096
    },
    "prompt_template_revision": "c2-prompts/3",
-   "started_at": "2026-12-25T16:42:29Z",
-   "completed_at": "2026-12-25T16:43:01Z",
-   "duration_ms": 31421,
+   "started_at": "2026-12-25T21:49:46Z",
+   "completed_at": "2026-12-25T21:50:55Z",
+   "duration_ms": 68890,
    "fallback_reason": null,
    "calls": [
     {
@@ -830,10 +885,10 @@
      },
      "role": "plan",
      "outcome": "ok",
-     "duration_ms": 1881,
+     "duration_ms": 2040,
      "tokens": {
-      "input": 1365,
-      "output": 179,
+      "input": 1410,
+      "output": 208,
       "unavailable_reason": null
      }
     },
@@ -849,10 +904,10 @@
      },
      "role": "plan",
      "outcome": "ok",
-     "duration_ms": 653,
+     "duration_ms": 1068,
      "tokens": {
-      "input": 324,
-      "output": 72,
+      "input": 1301,
+      "output": 81,
       "unavailable_reason": null
      }
     },
@@ -868,10 +923,10 @@
      },
      "role": "plan",
      "outcome": "ok",
-     "duration_ms": 1063,
+     "duration_ms": 1652,
      "tokens": {
-      "input": 1070,
-      "output": 99,
+      "input": 1381,
+      "output": 175,
       "unavailable_reason": null
      }
     },
@@ -887,16 +942,16 @@
      },
      "role": "plan",
      "outcome": "ok",
-     "duration_ms": 1416,
+     "duration_ms": 5882,
      "tokens": {
-      "input": 557,
-      "output": 162,
+      "input": 1548,
+      "output": 949,
       "unavailable_reason": null
      }
     },
     {
      "index": 5,
-     "stage": "draft",
+     "stage": "plan",
      "model": "gemma4:31b",
      "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
      "parameters": {
@@ -904,17 +959,74 @@
       "temperature": 0.3,
       "max_output_tokens": 4096
      },
-     "role": "draft",
+     "role": "plan",
      "outcome": "ok",
-     "duration_ms": 4477,
+     "duration_ms": 3459,
      "tokens": {
-      "input": 1418,
-      "output": 552,
+      "input": 1053,
+      "output": 541,
       "unavailable_reason": null
      }
     },
     {
      "index": 6,
+     "stage": "plan",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "plan",
+     "outcome": "ok",
+     "duration_ms": 1306,
+     "tokens": {
+      "input": 497,
+      "output": 189,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 7,
+     "stage": "plan",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "plan",
+     "outcome": "ok",
+     "duration_ms": 1247,
+     "tokens": {
+      "input": 1194,
+      "output": 106,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 8,
+     "stage": "plan",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "plan",
+     "outcome": "ok",
+     "duration_ms": 1470,
+     "tokens": {
+      "input": 566,
+      "output": 166,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 9,
      "stage": "draft",
      "model": "gemma4:31b",
      "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
@@ -925,73 +1037,16 @@
      },
      "role": "draft",
      "outcome": "ok",
-     "duration_ms": 1242,
+     "duration_ms": 4083,
      "tokens": {
-      "input": 564,
-      "output": 136,
-      "unavailable_reason": null
-     }
-    },
-    {
-     "index": 7,
-     "stage": "verify",
-     "model": "gemma4:31b",
-     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
-     "parameters": {
-      "num_ctx": 16384,
-      "temperature": 0.3,
-      "max_output_tokens": 4096
-     },
-     "role": "verify",
-     "outcome": "ok",
-     "duration_ms": 7163,
-     "tokens": {
-      "input": 2028,
-      "output": 1163,
-      "unavailable_reason": null
-     }
-    },
-    {
-     "index": 8,
-     "stage": "verify",
-     "model": "gemma4:31b",
-     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
-     "parameters": {
-      "num_ctx": 16384,
-      "temperature": 0.3,
-      "max_output_tokens": 4096
-     },
-     "role": "verify",
-     "outcome": "ok",
-     "duration_ms": 4499,
-     "tokens": {
-      "input": 1945,
-      "output": 702,
-      "unavailable_reason": null
-     }
-    },
-    {
-     "index": 9,
-     "stage": "repair",
-     "model": "gemma4:31b",
-     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
-     "parameters": {
-      "num_ctx": 16384,
-      "temperature": 0.3,
-      "max_output_tokens": 4096
-     },
-     "role": "repair",
-     "outcome": "ok",
-     "duration_ms": 3934,
-     "tokens": {
-      "input": 2163,
-      "output": 551,
+      "input": 1418,
+      "output": 493,
       "unavailable_reason": null
      }
     },
     {
      "index": 10,
-     "stage": "repair",
+     "stage": "draft",
      "model": "gemma4:31b",
      "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
      "parameters": {
@@ -999,18 +1054,18 @@
       "temperature": 0.3,
       "max_output_tokens": 4096
      },
-     "role": "repair",
+     "role": "draft",
      "outcome": "ok",
-     "duration_ms": 1253,
+     "duration_ms": 1435,
      "tokens": {
-      "input": 1117,
-      "output": 112,
+      "input": 636,
+      "output": 155,
       "unavailable_reason": null
      }
     },
     {
      "index": 11,
-     "stage": "repair",
+     "stage": "verify",
      "model": "gemma4:31b",
      "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
      "parameters": {
@@ -1018,17 +1073,74 @@
       "temperature": 0.3,
       "max_output_tokens": 4096
      },
-     "role": "repair",
+     "role": "verify",
      "outcome": "ok",
-     "duration_ms": 1114,
+     "duration_ms": 7214,
      "tokens": {
-      "input": 1004,
-      "output": 71,
+      "input": 2399,
+      "output": 1122,
       "unavailable_reason": null
      }
     },
     {
      "index": 12,
+     "stage": "verify",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "verify",
+     "outcome": "ok",
+     "duration_ms": 4515,
+     "tokens": {
+      "input": 2202,
+      "output": 669,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 13,
+     "stage": "verify",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "verify",
+     "outcome": "ok",
+     "duration_ms": 2539,
+     "tokens": {
+      "input": 1594,
+      "output": 331,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 14,
+     "stage": "verify",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "verify",
+     "outcome": "ok",
+     "duration_ms": 945,
+     "tokens": {
+      "input": 979,
+      "output": 73,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 15,
      "stage": "repair",
      "model": "gemma4:31b",
      "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
@@ -1039,17 +1151,283 @@
      },
      "role": "repair",
      "outcome": "ok",
-     "duration_ms": 2632,
+     "duration_ms": 4054,
      "tokens": {
-      "input": 1218,
-      "output": 380,
+      "input": 2402,
+      "output": 514,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 16,
+     "stage": "repair",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "repair",
+     "outcome": "ok",
+     "duration_ms": 1328,
+     "tokens": {
+      "input": 848,
+      "output": 152,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 17,
+     "stage": "repair",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "repair",
+     "outcome": "ok",
+     "duration_ms": 2627,
+     "tokens": {
+      "input": 1778,
+      "output": 348,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 18,
+     "stage": "repair",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "repair",
+     "outcome": "ok",
+     "duration_ms": 2263,
+     "tokens": {
+      "input": 1685,
+      "output": 263,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 19,
+     "stage": "repair",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "repair",
+     "outcome": "ok",
+     "duration_ms": 1610,
+     "tokens": {
+      "input": 1215,
+      "output": 179,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 20,
+     "stage": "repair",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "repair",
+     "outcome": "ok",
+     "duration_ms": 3781,
+     "tokens": {
+      "input": 2185,
+      "output": 525,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 21,
+     "stage": "repair",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "repair",
+     "outcome": "ok",
+     "duration_ms": 1454,
+     "tokens": {
+      "input": 1566,
+      "output": 106,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 22,
+     "stage": "repair",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "repair",
+     "outcome": "ok",
+     "duration_ms": 1135,
+     "tokens": {
+      "input": 1431,
+      "output": 71,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 23,
+     "stage": "repair",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "repair",
+     "outcome": "ok",
+     "duration_ms": 1078,
+     "tokens": {
+      "input": 1055,
+      "output": 88,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 24,
+     "stage": "repair",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "repair",
+     "outcome": "ok",
+     "duration_ms": 3733,
+     "tokens": {
+      "input": 2135,
+      "output": 519,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 25,
+     "stage": "repair",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "repair",
+     "outcome": "ok",
+     "duration_ms": 1063,
+     "tokens": {
+      "input": 1489,
+      "output": 45,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 26,
+     "stage": "repair",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "repair",
+     "outcome": "ok",
+     "duration_ms": 865,
+     "tokens": {
+      "input": 1342,
+      "output": 27,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 27,
+     "stage": "repair",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "repair",
+     "outcome": "ok",
+     "duration_ms": 651,
+     "tokens": {
+      "input": 796,
+      "output": 27,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 28,
+     "stage": "repair",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "repair",
+     "outcome": "ok",
+     "duration_ms": 2836,
+     "tokens": {
+      "input": 1628,
+      "output": 376,
+      "unavailable_reason": null
+     }
+    },
+    {
+     "index": 29,
+     "stage": "repair",
+     "model": "gemma4:31b",
+     "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+     "parameters": {
+      "num_ctx": 16384,
+      "temperature": 0.3,
+      "max_output_tokens": 4096
+     },
+     "role": "repair",
+     "outcome": "ok",
+     "duration_ms": 1342,
+     "tokens": {
+      "input": 1047,
+      "output": 142,
       "unavailable_reason": null
      }
     }
    ],
    "tokens": {
-    "input": 14773,
-    "output": 4179,
+    "input": 40780,
+    "output": 8640,
     "unavailable_reason": null
    },
    "scenario": {

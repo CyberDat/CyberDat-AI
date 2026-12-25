@@ -40,7 +40,7 @@ def validate_job24(job, schemas, contract):
 
 
 def is_investigation(inp):
-    """c2-investigation/1: a publisher's own investigation, without CVE, group or ledger."""
+    """c2-investigation/2: a publisher's own investigation, without CVE, group or ledger."""
     return (inp.get('brief') or {}).get('topic_type') == 'investigation'
 
 

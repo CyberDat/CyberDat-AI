@@ -534,7 +534,7 @@ default until the owner switches.
 
 ## Protocol 2.5 / document 6 (bulletin groups, config `"protocol": "2.5"`)
 
-Contract `feat/c2-vendor-investigations` @ e19d0e0 (release `c2-bulletin-identity-20261225.8`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
+Contract `feat/c2-investigations-one-attack` @ bf2255c (release `c2-bulletin-identity-20261225.9`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
 pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one article.
 
 * Wire: every body `.../2.5`, capabilities `protocols ["2.5"]`, `c2-facts/14`, document 6. One protocol per process:
@@ -704,19 +704,22 @@ articles). Jobs without `derivation_policy` keep the old pipeline in `story.py`.
 * Repeats: `%LOCALAPPDATA%\CyberDat\content-c2\told-sentences.jsonl` holds hashes of the sentences of accepted results, the
   person, the workplace and the first words of the explanation of every draft, and the CVEs. A sentence of an article about another CVE is an error.
 
-### Investigations of a publisher (`c2-investigation/1`, owner task of 25.12)
+### Investigations of a publisher (`c2-investigation/2`, owner task of 25.12)
 
 `investigation.py` (reading, facts, run), `investigation_prompt.txt` (the prompt above with another description of the parts). The
 contract is INVESTIGATIONS.md; the checks are its reference `investigation_reference.py`, loaded as it is (`Contract.iref`).
 
-* `plan`: the report in parts of about 700 words, the dates, the choice of the facts, the words on the picture. The model returns
-  numbers of sentences, code copies them. Refused before the story: `EVENT_DATE_MISSING`, `INVESTIGATION_FACTS_MISSING`.
+* `plan`: one article tells one attack. The report as a whole first: what it is (a guide, an advert, research and overviews without a
+  complete attack are refused, `NO_MAIN_ATTACK`) and which attacks it tells; then whose every sentence is; code takes the complete
+  attack with the most sentences. Only these sentences go on: read in parts of about 700 words, every one found looked at again with
+  its heading and what stands before it (`BIND`), the dates of this attack, the choice of the facts, the words on the picture. The
+  model returns numbers, code copies the sentences. Too few facts: `INVESTIGATION_FACTS_MISSING`. No date: the first line says so.
 * `draft`: the story in one call, then what to do and what is not known in a second one.
 * `verify`: every sentence with the numbers of its facts, then the same sentences piece by piece (`COMPARE`). The contract's checks
   run on exactly these facts.
 * `repair`: three rounds at most; the hint names the word, the number or the piece that is wrong, and the facts nobody has told yet
   while the story is short. Words of the trade (`JARGON`) are asked for, never a reason to refuse.
-* At the end a sentence that still fails goes, a headline is asked for alone when none passed. 32 calls at most, about a minute.
+* At the end a sentence that still fails goes, a headline is asked for alone when none passed. 60 calls at most, about a minute.
 * The claim sends `extensions: [group_cve_facts, vendor_investigation]`. A plugin before release .8 refuses that once with HTTP 400; the
   worker then asks without the new word until it is restarted (`claim_extension_unknown` in the log).
 

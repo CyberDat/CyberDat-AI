@@ -4296,7 +4296,7 @@ class StoryPipeline:
     def run(self, job, deadline_mono, set_phase=lambda p: None, cancel=None):
         inp = job['input']
         gen = inp['generation']
-        if self.c.iref is not None and inp['brief'].get('schema') == self.c.iref.BRIEF:      # c2-investigation/1
+        if self.c.iref is not None and inp['brief'].get('schema') == self.c.iref.BRIEF:      # c2-investigation/2
             from . import investigation
             return investigation.run(self, job, deadline_mono, set_phase, cancel)
         if self.c.use(inp['evidence_snapshot']).rules is not None:

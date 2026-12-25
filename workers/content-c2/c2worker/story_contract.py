@@ -23,7 +23,7 @@ FORMAT = 'news_story'
 CONTRACT_COMMIT = 'f1b5743d1a00a93106bd7d4865b721a897ee6634'
 VALIDATION_RELEASE = 'c2-story-validation-20261219.9'   # validation-rules.json; the snapshot format stays RELEASE
 # protocol 2.5 (contract 0f575e1, AUTO-IDENTITY.md): the same story profile for one bulletin group
-GROUP_RELEASE = 'c2-bulletin-identity-20261225.8'
+GROUP_RELEASE = 'c2-bulletin-identity-20261225.9'
 GROUP_PROTOCOL = '2.5'
 GROUP_DOCUMENT_SCHEMA = 'cyberdat-content-document/6'
 GROUP_FACTS_POLICY = 'c2-facts/14'
@@ -77,7 +77,7 @@ class Contract:
             spec = importlib.util.spec_from_file_location('c2_group_reference', gdir / 'group_reference.py')
             self.gref = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(self.gref)
-            spec = importlib.util.spec_from_file_location('c2_investigation_reference', gdir / 'investigation_reference.py')      # c2-investigation/1
+            spec = importlib.util.spec_from_file_location('c2_investigation_reference', gdir / 'investigation_reference.py')      # c2-investigation/2
             self.iref = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(self.iref)
             # 2.5 source policy c2-source-domains/5 (identity/source-domains.json, AUTO-IDENTITY.md): the VPS checks

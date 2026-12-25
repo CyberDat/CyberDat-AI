@@ -1,5 +1,5 @@
-"""Owner task of 25.12: articles about a publisher's own investigation (c2-investigation/1). Everything here is synthetic:
-Fernwood Labs, LedgerDesk and PAPER LANTERN do not exist (fixtures/investigation.synthetic.json)."""
+"""Owner task of 25.12: articles about a publisher's own investigation (c2-investigation/2). Everything here is synthetic:
+Fernwood Labs, LedgerDesk, PAPER LANTERN and COPPER KITE do not exist (fixtures/investigation.synthetic.json)."""
 import copy
 import json
 import pathlib
@@ -47,13 +47,19 @@ STORY = {'headline': R.bare(DOC['hook']), 'what_it_is': told('what_it_is'), 'wha
 BOUND = {R.told(f, k, t)[a['sentence']]: a['fact_ids'] for a in DOC['attributions'] for f, k, t in R.fields(DOC) if f == a['field']}
 TEXT = {f['id']: R.fact_text(f) for f in DOC['facts']}
 ROLE = {R.fact_text(f): f['role'] for f in DOC['facts']}
+LANTERN = {'name': 'Changed LedgerDesk update', 'who': 'PAPER LANTERN', 'whom': 'small accounting offices', 'how': 'a changed update on a download server', 'sentences': [1], 'complete': True}
+KITE = {'name': 'Fake invoices for hotels in Porto', 'who': 'COPPER KITE', 'whom': 'three hotels in Porto', 'how': 'fake invoices', 'sentences': [1], 'complete': True}
 
 
 class Fake:
     """Answers like the model that wrote the fixture; parts and verdicts can be replaced."""
 
-    def __init__(self, parts=(), verdicts=None, versions=(), whose='this', headlines=None, pieces=None):
+    def __init__(self, parts=(), verdicts=None, versions=(), whose='this', headlines=None, pieces=None, kind='investigation', attacks=(LANTERN, KITE), foreign=(), built=(), programs=(), crossed=(), undone=()):
         self.parts, self.verdicts, self.versions, self.whose, self.asked = dict(STORY, **dict(parts)), verdicts or {}, list(versions), whose, []
+        self.kind, self.attacks, self.foreign = kind, list(attacks), foreign      # foreign: parts of sentences the last look at the facts calls another attack
+        self.undone = dict(undone)                          # sentence -> how it should be told, because it never happened
+        self.crossed = crossed                              # parts of sentences the neutral look gives to the other attack
+        self.built, self.programs = built, dict(programs)        # parts of sentences that only say what a program can do; part of a sentence -> its program
         self.headlines, self.pieces = headlines, pieces or {}      # pieces: sentence -> (what differs, what the facts say)
 
     def version(self):
@@ -67,12 +73,24 @@ class Fake:
         return json.loads(x) if x.startswith('"') else x
 
     def numbered(self, text):
-        return [(int(n), self.plain(x)) for n, x in re.findall(r'^(\d+)\. (.*)$', text, re.M)]
+        return [(int(n), self.plain(x)) for n, x in re.findall(r'^(\d+)\. (?:\(after: ".*?"\) |\[part ".*?"\] )?(.*)$', text, re.M)]
 
     def chat(self, model, messages, parameters, schema, timeout_s, cancel=None):
         ask, p = messages[-1]['content'], schema['properties']
         self.asked.append(ask)
-        if 'verdicts' in p:
+        if 'kind' in p:
+            value = {'kind': self.kind, 'attacks': self.attacks}
+        elif 'runs' in p:
+            value = {'runs': [{'from': n, 'to': n, 'attack': min(len(self.attacks), 2 if 'hotel' in x or 'COPPER' in x else 1)} for n, x in self.numbered(ask.split('told before it under the same heading.')[1])]}
+        elif 'sentences' in p and 'attack' in p['sentences']['items']['properties']:
+            value = {'sentences': [{'n': n, 'why': 'x', 'attack': 2 if any(f in x for f in self.crossed) else 1} for n, x in self.numbered(ask.split('the group alone shows nothing.')[1])]}
+        elif 'sentences' in p and 'done' in p['sentences']['items']['properties']:
+            rows = [(n, self.plain(x)) for n, x in re.findall(r'^(\d+)\. \[[^\]]+\] (.*)$', ask.split('SENTENCES')[-1], re.M)]
+            value = {'sentences': [{'n': int(n), 'done': 'no' if s in self.undone else 'yes', 'told': 'yes', 'say': self.undone.get(s, '')} for n, s in rows]}
+        elif 'sentences' in p:
+            value = {'sentences': [{'n': n, 'about': 'x', 'program': next((v for k, v in self.programs.items() if k in x), ''),
+                                    'whose': 'other' if any(f in x for f in self.foreign) else 'built' if any(f in x for f in self.built) else 'this'} for n, x in self.numbered(ask)]}
+        elif 'verdicts' in p:
             facts = [x for _n, x in self.numbered(ask.split('SENTENCES')[0])]
             rows = [(n, self.plain(x)) for n, x in re.findall(r'^(\d+)\. \[[^\]]+\] (.*)$', ask.split('SENTENCES')[1], re.M)]
             number = {i: facts.index(t) + 1 for i, t in TEXT.items() if t in facts}
@@ -81,7 +99,7 @@ class Fake:
             rows = [(n, self.plain(x)) for n, x in re.findall(r'^(\d+)\. \[[^\]]+\] (.*)$', ask.split('SENTENCES')[1], re.M)]
             value = {'checks': [{'n': int(n), 'piece': self.pieces.get(s, ('', ''))[0], 'facts_say': self.pieces.get(s, ('', ''))[1], 'result': 'same' if s not in self.pieces else 'changed' if self.pieces[s][1] else 'added'} for n, s in rows]}
         elif 'dates' in p:
-            value = {'dates': [{'n': n, 'about': 'x', 'whose': self.whose if self.whose != 'this' or ROLE.get(x) == 'when' else 'report'} for n, x in self.numbered(ask)]}
+            value = {'dates': [{'n': n, 'about': 'x', 'date': '', 'whose': self.whose if self.whose != 'this' or ROLE.get(x) == 'when' else 'report'} for n, x in self.numbered(ask)]}
         elif 'about' in p or 'who' in p:
             rows = self.numbered(ask)
             value = {r: [n for n, x in rows if ROLE.get(x) == r][:p[r]['maxItems']] for r in p if r != 'about'}
@@ -158,7 +176,58 @@ class Facts(unittest.TestCase):
 
     def test_no_file_names_no_addresses_no_praise(self):
         text = ' '.join(u['text'] for u in investigation.units(R, F['input']['evidence_snapshot']))
-        self.assertNotRegex(text, r'\.exe|ProgramData|addresses belong|Subscribe')
+        self.assertNotRegex(text, r'\.exe|ProgramData|addresses belong|Subscribe|Fernwood Shield')
+
+    def test_what_others_say_is_no_finding(self):
+        src = {'publisher': {'voices': ['Fernwood Labs'], 'products': []}, 'fragments': [{'id': 'B1', 'kind': 'p', 'heading': 'x', 'text':
+               'Birchtree suggests that the group also hires people in the offices it attacks. According to public reporting the group sold its tools in the spring. Its members came from the north of the country and knew each other.'},
+               {'id': 'B2', 'kind': 'p', 'heading': 'x', 'text': 'The group sent the changed file to every office that used the program.'}]}
+        self.assertEqual([u['text'][:30] for u in investigation.units(R, {'sources': [src]})], ['The group sent the changed fil'])
+
+
+class OneAttack(unittest.TestCase):
+    """Owner 25.12: one article tells one attack; facts of the others stay out of the text and the scene."""
+
+    def test_the_other_attack_stays_out(self):
+        fake = Fake()
+        doc, _p, diag = run(fake)
+        self.assertEqual((doc['investigation']['attack']['who'], doc['investigation']['left_out']), ('PAPER LANTERN', [KITE['name']]))
+        self.assertEqual({f['attack'] for f in doc['facts'] if f['role'] != 'advice'}, {'A1'})
+        self.assertNotRegex(json.dumps(doc['facts']) + prose(doc, *R.SECTIONS), 'COPPER|hotel')
+        self.assertFalse(any('three hotels' in x for x in fake.asked if 'Return JSON with the five parts' in x), 'the writer never sees the other attack')
+
+    def test_the_attack_most_sentences_tell_is_the_main_one(self):
+        doc, _p, diag = run(Fake(attacks=[KITE, LANTERN]))       # the fake gives the hotels to number 2: the first one has the story
+        self.assertEqual(diag['attacks']['main'], 1)
+
+    def test_a_guide_an_advert_and_research_are_refused_with_the_reason(self):
+        for kind, word in (('guide', 'a guide'), ('product', 'a text for a product'), ('research', 'research without victims')):
+            doc, e, diag = run(Fake(kind=kind))
+            self.assertIsNone(doc)
+            self.assertEqual((e.code, e.retryable), ('NO_MAIN_ATTACK', False))
+            self.assertIn(word, diag['problems'][0]['message'])
+        self.assertTrue(S.is_valid('fail.schema.json#/$defs/request/properties/failure', {'code': 'NO_MAIN_ATTACK', 'stage': 'plan', 'retryable': False}))
+
+    def test_no_attack_told_completely_no_article(self):
+        for attacks in ([], [dict(KITE, complete=False), dict(LANTERN, complete=False)]):
+            doc, e, _d = run(Fake(attacks=attacks))
+            self.assertIsNone(doc)
+            self.assertEqual(e.code, 'NO_MAIN_ATTACK')
+
+    def test_a_fact_the_last_look_gives_to_another_attack_goes(self):
+        doc, _p, diag = run(Fake(foreign=['86 address books']))
+        self.assertTrue(any('86 address books' in x[2] for x in diag['bound']), diag['bound'])
+        self.assertFalse(doc and '86 address books' in json.dumps(doc['facts']))
+
+    def test_two_looks_have_to_agree(self):
+        doc, _p, diag = run(Fake(crossed=['86 address books']))
+        self.assertTrue(any('86 address books' in x[2] for x in diag['crossed']), diag['crossed'])
+        self.assertFalse(doc and '86 address books' in json.dumps(doc['facts']))
+
+    def test_statistics_and_other_cases_are_no_facts_of_the_attack(self):
+        for text in ('In a separate case the attackers stole 40 files.', 'UNC1234 stole 40 files from the office.', 'UNC1234, UNC5678 and PAPER LANTERN share a tool.'):
+            self.assertEqual(R.attack_code(text, {'PAPER LANTERN'}), 'OTHER_ATTACK', text)
+        self.assertEqual(R.attack_code('PAPER LANTERN (also tracked as UNC1234) stole 40 files.', {'PAPER LANTERN'}), 'PASS')
 
 
 class Date(unittest.TestCase):
@@ -167,12 +236,19 @@ class Date(unittest.TestCase):
         self.assertEqual(doc['what_happened'][0]['text'], "This investigation is by Fernwood Labs and was published on 15 October 2026. It describes events between early October 2026 and 7 October 2026. [1]")
         self.assertEqual(doc['investigation']['url'], 'https://reports.fernwood-labs.org/2026/paper-lantern-ledgerdesk/')
 
-    def test_without_a_date_of_this_attack_there_is_no_article(self):
-        for whose in ('other', 'report'):
-            doc, e, _d = run(Fake(whose=whose))
-            self.assertIsNone(doc)
-            self.assertEqual((e.code, e.retryable), ('EVENT_DATE_MISSING', False))
-        self.assertTrue(S.is_valid('fail.schema.json#/$defs/request/properties/failure', {'code': 'EVENT_DATE_MISSING', 'stage': 'verify', 'retryable': False}))
+    def test_without_a_date_of_this_attack_the_article_says_so(self):
+        for whose in ('other', 'report', 'statistic'):
+            doc, _p, diag = run(Fake(whose=whose))
+            self.assertIsNotNone(doc, diag)
+            self.assertEqual((doc['investigation']['event'], doc['investigation']['event_facts']), (None, []))
+            self.assertTrue(doc['what_happened'][0]['text'].endswith('Fernwood Labs does not say when this attack began. [1]'))
+
+    def test_dates_as_reports_write_them(self):
+        at = '2026-12-14T00:00:00Z'
+        self.assertEqual(R.event_told(['The analysts looked at a November 27 incident.'], at), ['of 27 November 2026'])
+        self.assertEqual(R.event_told(['Beginning in 2024 the team investigated a string of break-ins.'], at), ['since 2024'])
+        self.assertIn('from October 2026', R.event_told(['The website has existed since May 2025, the program came in October 2026.'], at))
+        self.assertEqual(R.dates('On December 20, 2026 they came.', at), [])          # after the report
 
 
 class Truth(unittest.TestCase):
@@ -224,6 +300,65 @@ class Truth(unittest.TestCase):
         doc, _p, diag = run(Fake({'how_attack_works': STORY['how_attack_works'] + ' ' + sentence.replace(' by SMTP', '')}, {sentence.replace(' by SMTP', ''): ('ok', [n])}))
         self.assertIn('has a word only specialists know ("exfiltrated")', ' '.join(x for m in diag['mistakes'] for x in m))
         self.assertIsNotNone(doc, diag)
+
+    def test_an_attempt_is_no_success(self):
+        """Owner 25.12: "victims", "stole", "demanded" only when it is said about this attack."""
+        fact = 'The group used stolen logins at nine compromised companies and tried passwords against 12 more, including two think tanks in the north.'
+        snap = F['input']['evidence_snapshot']
+        self.assertEqual(R.sentence_code('Among the victims were two think tanks in the north.', [fact], snap, cache={'text': fact}), 'ATTEMPT_AS_DONE')
+        self.assertNotEqual(R.sentence_code('The group broke into nine companies.', [fact], snap, cache={'text': fact}), 'ATTEMPT_AS_DONE')
+        self.assertEqual(R.sentence_code('Then the group demanded money.', ['The aim of the group is to steal data for extortion demands.'], snap, cache={'text': 'money, extortion'}), 'ATTEMPT_AS_DONE')
+
+    def test_what_nobody_saw_is_no_step(self):
+        doc, hints = self.told_wrong('The attackers took payroll lists and identity cards out of the offices.', 'no evidence that payroll lists')
+        self.assertRegex(hints, 'did not see this happen|only say that')
+        self.assertNotIn('identity cards out of the offices', prose(doc, 'how_attack_works'))
+        self.assertTrue(investigation.NOT_SEEN.search('We have not observed how the attackers obtained the password.'))
+        self.assertFalse(investigation.NOT_SEEN.search('The attackers used two of these passwords.'))
+
+    def test_what_a_program_can_do_is_not_told_as_done(self):
+        n = next(i + 1 for i, f in enumerate(DOC['facts']) if '40 minutes' in R.fact_text(f))
+        for sentence, stays in (('The program sent every address book to the attackers.', False), ('The program is built to send the address book to the attackers.', True)):
+            doc, _p, diag = run(Fake({'how_attack_works': STORY['how_attack_works'] + ' ' + sentence}, {sentence: ('ok', [n])}, built=['40 minutes']))
+            self.assertEqual(sentence in prose(doc, 'how_attack_works'), stays, sentence)
+            self.assertEqual('did not see this happen' in ' '.join(x for m in diag['mistakes'] for x in m if sentence in x), not stays)
+        self.assertTrue(any('only what it is built to do' in x[1] for x in diag['facts']))
+
+    def test_what_was_only_tried_is_not_told_as_done(self):
+        sentence = next(s for s in R.sentences(STORY['how_attack_works']) if s in BOUND and not investigation.BUILT_TO.search(s) and not R.RX['attempt'].search(s))
+        doc, _p, diag = run(Fake(undone={sentence: 'They tried to do it.'}))
+        self.assertIn('was tried, wanted, possible', ' '.join(x for m in diag['mistakes'] for x in m))
+        self.assertIn('For example: "They tried to do it."', ' '.join(x for m in diag['mistakes'] for x in m))
+        self.assertNotIn(sentence, prose(doc, 'how_attack_works') if doc else '')
+
+    def test_one_program_does_not_get_the_deeds_of_another(self):
+        n = next(i + 1 for i, f in enumerate(DOC['facts']) if '27 computers' in R.fact_text(f))
+        programs = {'27 computers': 'Birch Lock', '40 minutes': 'Alder Copy'}
+        wrong, right = 'Alder Copy showed a window on 27 computers.', 'Birch Lock showed a window on 27 computers.'
+        r = investigation.Run.__new__(investigation.Run)
+        r.prog = {'F1': 'Birch Lock', 'F2': 'Alder Copy trojan'}
+        self.assertEqual(r.program_code(wrong, [{'id': 'F1'}], None)[0], 'OTHER_PROGRAM')
+        self.assertEqual(r.program_code(right, [{'id': 'F1'}], None), ('PASS', frozenset({'birch', 'lock'})))
+        self.assertEqual(r.program_code('It showed a window.', [{'id': 'F1'}], frozenset({'alder', 'copy'}))[0], 'OTHER_PROGRAM')
+        self.assertEqual(r.program_code('It showed a window.', [{'id': 'F1'}], frozenset({'birch', 'lock'}))[0], 'PASS')
+        _doc, _p, diag = run(Fake(programs=programs))
+        self.assertTrue(any('[program: Birch Lock]' in x[1] for x in diag['facts']), n)
+
+    def test_no_time_spans_in_the_scene(self):
+        for text, bad in (('Within a couple of days they could empty the account.', True), ('After 40 minutes the program starts.', True), ('One morning a window opens.', False)):
+            self.assertEqual(bool(investigation.TIME_SPAN.search(text)), bad, text)
+
+    def test_the_last_time_it_was_seen_is_no_date_of_the_attack(self):
+        self.assertTrue(investigation.LATEST.search('New lookalikes were registered as recently as November 11, 2026.'))
+
+    def test_a_publisher_called_group_is_no_gang(self):
+        snap = copy.deepcopy(F['input']['evidence_snapshot'])
+        snap['sources'][0]['publisher'].update(name='Birch-Group', voices=['Birch-Group'])
+        self.assertEqual(R.sentence_code('Birch-Group says that the attackers stole 86 address books.', ['The attackers stole 86 address books in this way.'], snap), 'PASS')
+
+    def test_a_name_with_a_digit_is_no_number(self):
+        self.assertEqual(R._numbers('They used the Birch C2 server, UNC7017 and Storm-3429.'), [])
+        self.assertEqual([n[0] for n in R._numbers('Accounts of Microsoft 365 at 9 firms', 'users of Microsoft 365')], ['9'])
 
     def test_no_product_name_counts_as_the_publisher(self):
         pub = {'voices': ['Google', 'Google Threat Intelligence']}
