@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 WORKER_BASE = '2a15dd606333b07db112d75813de663a0cd8bf00'
-OWN = ['README.md', 'package.py', 'manifest.json', 'egress_patch.py', 'verify.py']
+OWN = ['README.md', 'INVESTIGATION-ADDRESSES.md', 'package.py', 'manifest.json', 'egress_patch.py', 'verify.py']
 EXTRA = ['ops/content-c2/staging_egress_patch.py', 'schemas/content-agent-c2/identity/source-domains.json',
          'schemas/content-agent-c2/v2.5/investigation-policy.json']
 

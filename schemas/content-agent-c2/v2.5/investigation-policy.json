@@ -1,5 +1,5 @@
 {
-  "policy": "c2-investigation/1",
+  "policy": "c2-investigation/2",
   "approved_on": "2026-12-25",
   "rule": "One source is enough only for the publisher's own investigation, and only for a publisher of the list. Every other topic keeps the two independent organisations of c2-auto-import/1.",
   "publishers": [
@@ -94,28 +94,441 @@
         "Falcon",
         "Charlotte AI"
       ]
+    },
+    {
+      "id": "aws-security",
+      "name": "AWS Security",
+      "feed": "https://aws.amazon.com/blogs/security/feed/",
+      "article_prefix": "https://aws.amazon.com/blogs/security/",
+      "voices": [
+        "AWS Security",
+        "Amazon Threat Intelligence",
+        "Amazon Security",
+        "AWS",
+        "Amazon"
+      ],
+      "products": [
+        "Amazon GuardDuty",
+        "AWS Security Hub",
+        "Amazon Inspector",
+        "AWS WAF",
+        "AWS Shield",
+        "Amazon Detective",
+        "Security Hub"
+      ]
+    },
+    {
+      "id": "eset",
+      "name": "ESET",
+      "feed": "https://www.eset.com/blog/en/rss/feed/",
+      "article_prefix": "https://www.eset.com/blog/en/research/",
+      "voices": [
+        "ESET Research",
+        "ESET Threat Intelligence",
+        "ESET"
+      ],
+      "products": [
+        "ESET PROTECT",
+        "ESET Inspect",
+        "ESET LiveGrid",
+        "ESET Endpoint Security"
+      ]
+    },
+    {
+      "id": "sentinelone-labs",
+      "name": "SentinelOne Labs",
+      "feed": "https://www.sentinelone.com/labs/feed/",
+      "article_prefix": "https://www.sentinelone.com/labs/",
+      "voices": [
+        "SentinelOne Labs",
+        "SentinelLABS",
+        "SentinelOne"
+      ],
+      "products": [
+        "Singularity",
+        "Purple AI",
+        "Vigilance"
+      ]
+    },
+    {
+      "id": "elastic-security-labs",
+      "name": "Elastic Security Labs",
+      "feed": "https://www.elastic.co/security-labs/rss/feed.xml",
+      "article_prefix": "https://www.elastic.co/security-labs/",
+      "voices": [
+        "Elastic Security Labs",
+        "Elastic Security",
+        "Elastic"
+      ],
+      "products": [
+        "Elastic Defend",
+        "Elastic Agent",
+        "Elastic SIEM",
+        "Kibana",
+        "Elasticsearch"
+      ]
+    },
+    {
+      "id": "check-point-research",
+      "name": "Check Point Research",
+      "feed": "https://research.checkpoint.com/feed/",
+      "article_prefix": "https://research.checkpoint.com/",
+      "voices": [
+        "Check Point Research",
+        "Check Point",
+        "CPR"
+      ],
+      "products": [
+        "Harmony Endpoint",
+        "Harmony Email",
+        "Threat Emulation",
+        "Quantum",
+        "ThreatCloud"
+      ]
+    },
+    {
+      "id": "zscaler-threatlabz",
+      "name": "Zscaler ThreatLabz",
+      "feed": "https://www.zscaler.com/blogs/feeds/security-research",
+      "article_prefix": "https://www.zscaler.com/blogs/security-research/",
+      "voices": [
+        "Zscaler ThreatLabz",
+        "ThreatLabz",
+        "Zscaler"
+      ],
+      "products": [
+        "Zscaler Internet Access",
+        "Zscaler Private Access",
+        "Zero Trust Exchange",
+        "Zscaler Cloud Sandbox",
+        "Advanced Threat Protection"
+      ]
+    },
+    {
+      "id": "rapid7",
+      "name": "Rapid7",
+      "feed": "https://www.rapid7.com/rss.xml",
+      "article_prefix": "https://www.rapid7.com/blog/post/",
+      "voices": [
+        "Rapid7 Labs",
+        "Rapid7"
+      ],
+      "products": [
+        "InsightVM",
+        "InsightIDR",
+        "Nexpose",
+        "Metasploit",
+        "Surface Command",
+        "Exposure Command",
+        "Incident Command"
+      ]
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare",
+      "feed": "https://blog.cloudflare.com/tag/security/rss/",
+      "article_prefix": "https://blog.cloudflare.com/",
+      "voices": [
+        "Cloudforce One",
+        "Cloudflare"
+      ],
+      "products": [
+        "Cloudflare One",
+        "Cloudflare Workers",
+        "Cloudflare WAF",
+        "Cloudflare Access",
+        "Cloudflare Gateway",
+        "Magic Transit",
+        "Bot Management"
+      ]
+    },
+    {
+      "id": "bitdefender-labs",
+      "name": "Bitdefender Labs",
+      "feed": "https://www.bitdefender.com/nuxt/api/en-us/rss/labs/",
+      "article_prefix": "https://www.bitdefender.com/en-us/blog/labs/",
+      "voices": [
+        "Bitdefender Labs",
+        "Bitdefender"
+      ],
+      "products": [
+        "GravityZone",
+        "Bitdefender Scamio",
+        "Bitdefender Total Security"
+      ]
+    },
+    {
+      "id": "symantec",
+      "name": "Symantec",
+      "feed": "https://www.security.com/rss/v1/blogs/rss.xml/221",
+      "article_prefix": "https://www.security.com/threat-intelligence/",
+      "voices": [
+        "Symantec's Threat Hunter Team",
+        "Threat Hunter Team",
+        "Symantec",
+        "Carbon Black",
+        "Broadcom"
+      ],
+      "products": [
+        "Symantec Endpoint",
+        "Carbon Black Cloud",
+        "Symantec Protection"
+      ]
+    },
+    {
+      "id": "ibm-x-force",
+      "name": "IBM X-Force",
+      "feed": "https://www.ibm.com/us-en.sitemap.xml",
+      "article_prefix": "https://www.ibm.com/think/x-force/",
+      "voices": [
+        "IBM X-Force",
+        "X-Force",
+        "IBM"
+      ],
+      "products": [
+        "QRadar",
+        "Guardium",
+        "IBM Security Verify"
+      ]
+    },
+    {
+      "id": "netskope-threat-labs",
+      "name": "Netskope Threat Labs",
+      "feed": "https://www.netskope.com/feed",
+      "article_prefix": "https://www.netskope.com/blog/",
+      "voices": [
+        "Netskope Threat Labs",
+        "Netskope"
+      ],
+      "products": [
+        "Netskope One",
+        "Netskope Advanced Threat Protection",
+        "Netskope Cloud Exchange"
+      ]
+    },
+    {
+      "id": "huntress",
+      "name": "Huntress",
+      "feed": "https://www.huntress.com/blog/rss.xml",
+      "article_prefix": "https://www.huntress.com/blog/",
+      "voices": [
+        "Huntress Labs",
+        "Huntress SOC",
+        "Huntress"
+      ],
+      "products": [
+        "Huntress Managed EDR",
+        "Huntress Managed ITDR",
+        "Managed EDR",
+        "Managed ITDR",
+        "Managed SIEM",
+        "Security Awareness Training"
+      ]
+    },
+    {
+      "id": "volexity",
+      "name": "Volexity",
+      "feed": "https://www.volexity.com/feed/",
+      "article_prefix": "https://www.volexity.com/blog/",
+      "voices": [
+        "Volexity"
+      ],
+      "products": [
+        "Volexity Volcano",
+        "Volexity Surge",
+        "Surge Collect",
+        "Volcano"
+      ]
+    },
+    {
+      "id": "recorded-future",
+      "name": "Recorded Future",
+      "feed": "https://www.recordedfuture.com/feed",
+      "article_prefix": "https://www.recordedfuture.com/research/",
+      "voices": [
+        "Insikt Group",
+        "Recorded Future"
+      ],
+      "products": [
+        "Recorded Future Intelligence Cloud",
+        "Intelligence Graph",
+        "Collective Insights"
+      ]
+    },
+    {
+      "id": "wiz",
+      "name": "Wiz",
+      "feed": "https://www.wiz.io/feed/rss.xml",
+      "article_prefix": "https://www.wiz.io/blog/",
+      "voices": [
+        "Wiz Research",
+        "Wiz Threat Research",
+        "Wiz CIRT",
+        "Wiz"
+      ],
+      "products": [
+        "Wiz Defend",
+        "Wiz Code",
+        "Wiz Cloud",
+        "Wiz Sensor",
+        "Wiz Runtime Sensor"
+      ]
+    },
+    {
+      "id": "group-ib",
+      "name": "Group-IB",
+      "feed": "https://www.group-ib.com/blog_post-sitemap.xml",
+      "article_prefix": "https://www.group-ib.com/blog/",
+      "voices": [
+        "Group-IB Threat Intelligence",
+        "Group-IB"
+      ],
+      "products": [
+        "Group-IB Fraud Protection",
+        "Managed XDR",
+        "Digital Risk Protection",
+        "Unified Risk Platform",
+        "Business Email Protection"
+      ]
+    },
+    {
+      "id": "arctic-wolf-labs",
+      "name": "Arctic Wolf Labs",
+      "feed": "https://arcticwolf.com/resources/category/blog/feed/",
+      "article_prefix": "https://arcticwolf.com/resources/blog/",
+      "voices": [
+        "Arctic Wolf Labs",
+        "Arctic Wolf"
+      ],
+      "products": [
+        "Aurora Endpoint",
+        "Aurora Platform",
+        "Arctic Wolf Managed Detection",
+        "Managed Security Awareness"
+      ]
+    },
+    {
+      "id": "sekoia",
+      "name": "Sekoia",
+      "feed": "https://www.sekoia.com/blog/rss.xml",
+      "article_prefix": "https://www.sekoia.com/blog/",
+      "voices": [
+        "Sekoia Threat Detection & Research",
+        "Sekoia TDR",
+        "Sekoia.io",
+        "Sekoia",
+        "TDR"
+      ],
+      "products": [
+        "Sekoia Defend",
+        "Sekoia Intelligence",
+        "SOC platform"
+      ]
+    },
+    {
+      "id": "datadog-security-labs",
+      "name": "Datadog Security Labs",
+      "feed": "https://securitylabs.datadoghq.com/rss/feed.xml",
+      "article_prefix": "https://securitylabs.datadoghq.com/articles/",
+      "voices": [
+        "Datadog Security Labs",
+        "Datadog Security Research",
+        "Datadog"
+      ],
+      "products": [
+        "Datadog Cloud SIEM",
+        "Workload Protection",
+        "Datadog Code Security",
+        "GuardDog"
+      ]
     }
   ],
-  "publisher_limit": 30,
+  "publisher_limit": 50,
   "import": {
     "enabled_by_default": false,
     "daily_limit": 2,
     "candidate_age_days": 45,
     "duplicate_days": 60,
-    "requests_per_run": 6
+    "requests_per_run": 6,
+    "settle_hours": 12
   },
   "post": {
-    "title_denied": "\\bCVE-[0-9]|\\b(?:patch tuesday|vulnerabilit(?:y|ies)|zero[- ]days?|weekly|month(?:ly)? in|round[- ]?up|newsletter|wrapped|year in review|recap|predictions?|trends?|landscape|threat (?:report|tracker|briefing)|quarter(?:ly)?|q[1-4]|survey|leader|magic quadrant|wave|awards?|recogni[sz]\\w+|announc\\w+|introduc\\w+|launch\\w*|webinar|podcast|episode|interview|conversation with|q&a|partner(?:s|ship)?|general(?:ly)? availab\\w+|now available|new features?|hiring|careers?|guide|how to|best practices|checklist|what is|why|lessons|top [0-9]+|naming|taxonomy|opinion|event|conference)\\b",
-    "own_work": "\\b(?:observ\\w+|identif\\w+|discover\\w+|uncover\\w+|investigat\\w+|analy[sz]\\w+|track\\w*|detect\\w*|found|assess\\w*|attribut\\w+|respond\\w+|recover\\w+)\\b",
-    "own_work_least": 3,
-    "attack": "\\b(?:threat actors?|attackers?|adversar(?:y|ies)|campaign|intrusion|malware|the (?:actor|group|operator)s?)\\b",
-    "attack_least": 6,
+    "title_denied": "\\bCVE-[0-9]|\\b(?:patch tuesday|vulnerabilit(?:y|ies)|zero[- ]days?|weekly|month(?:ly)? in|round[- ]?up|newsletter|wrapped|year in review|recap|predictions?|trends?|threat (?:report|tracker|briefing|landscape)|(?:20[0-9]{2}|intelligence|annual|insights) report|statistics|quarter(?:ly)?|q[1-4]|survey|leader|magic quadrant|(?:forrester|gartner)\\b[^.]*|awards?|recogni[sz]\\w+|announc\\w+|introduc\\w+|launch\\w*|webinar|podcast|episode|interview|conversation with|q&a|partner(?:s|ship)?|general(?:ly)? availab\\w+|now available|new features?|hiring|careers?|guide|guidance|playbook|hardening|mitigations?|best practices|checklist|how to|what is|what it is|lessons|roadmap|readiness|preparing for|protect(?:s|ing)? against|defend(?:s|ing)? against|top [0-9]+|naming|taxonomy|opinion|event|conference|replay|governance|compliance)\\b",
+    "own_work": "\\b(?:observ\\w+|identif\\w+|discover\\w+|uncover\\w+|investigat\\w+|analy[sz]\\w+|track\\w*|detect\\w*|found|assess\\w*|attribut\\w+|respond\\w+|recover\\w+|examin\\w+|review\\w+|obtain\\w+|reverse[- ]engineer\\w*|trac(?:ed|ing)|collected|contained|saw|seen|named|dubbed|call(?:s|ed)?|verif\\w+|extract\\w+|reconstruct\\w*|reproduc\\w+|decod\\w+|decrypt\\w+|hashed|have (?:not|no evidence))\\b",
+    "own_work_least": 2,
+    "attack": "\\b(?:threat actors?|attackers?|adversar(?:y|ies)|campaign|intrusions?|malware|phish\\w+|backdoors?|ransomware|rootkits?|botnets?|malicious|stolen|cryptomin\\w+|the (?:actor|group|operator)s?)\\b",
+    "attack_least": 8,
     "victim": "\\b(?:victims?|targeted|targets|targeting|compromised|infected|impacted|affected|reached (?:about|more|over|nearly|almost|at least)?|stole|stolen|broke into|break-in|breached)\\b",
-    "victim_least": 3,
+    "victim_least": 1,
     "laboratory": "\\b(?:proof[- ]of[- ]concept|we (?:demonstrate|built|developed|created|simulated|reproduced)|our (?:lab|test environment|simulation|experiment|exploit|technique)|red team(?:ing)? (?:exercise|engagement|operation))\\b",
-    "laboratory_most": 3,
     "sentences_least": 35,
     "cve_central_mentions": 3,
+    "own_impersonal": "\\b(?:analysis|investigation|telemetry|evidence|artifacts?|logs?)\\b[^.;]{0,50}?\\b(?:show\\w*|reveal\\w*|indicat\\w*|suggest\\w*|confirm\\w*|uncover\\w*|found)\\b|\\b(?:was|were|been) (?:\\w+ )?(?:identified|observed|discovered|detected|found|seen|recovered|attributed)\\b",
+    "own_explicit_least": 1,
+    "deed": "\\b(?:(?:threat )?actors?|attackers?|adversar(?:y|ies)|intruders?|hackers?|criminals?|operators?|(?:the|this|its) (?:\\w+ )?(?:group|gang|malware|campaign|worm|script|payload|loader|backdoor|implant|cluster|trojan|installer|package|extension|email|message|victim|user|employee|intrusion|attack|server|activity)s?|they|victims?|(?-i:UNC[0-9]+|UAT-[0-9]+|Storm-[0-9]+|TA[0-9]+|[A-Z]{4,} [A-Z]{4,}))\\b[^.;:]{0,60}?\\b(?:(?!need|speed|based|used by|called|named|required|limited|related|associated|designed)\\w{3,}ed|stole|took|sent|broke|ran|wrote|hid|built|made|got|began|went|came|gave|left|sold|set)\\b|\\b(?:was|were|had been|been) (?:\\w+ )?(?:compromised|infected|targeted|stolen|breached|deployed|installed|downloaded|executed|exfiltrated|uploaded|sent|delivered|hijacked|encrypted|abused|distributed|published|registered|created|tricked|lured)\\b",
+    "deeds_least": 6,
+    "advice_share": 0.5,
+    "advice_times": 2,
+    "common_names": [
+      "HTTP",
+      "HTTPS",
+      "JSON",
+      "HTML",
+      "SOCKS",
+      "SHA256",
+      "UUID",
+      "POST",
+      "NULL",
+      "TRUE",
+      "CISA",
+      "MITRE",
+      "ATT&CK",
+      "PowerShell",
+      "JavaScript",
+      "TypeScript",
+      "GitHub",
+      "GitLab",
+      "LinkedIn",
+      "WhatsApp",
+      "WordPress",
+      "YouTube",
+      "PayPal",
+      "OpenAI",
+      "ChatGPT",
+      "DeepSeek",
+      "OneDrive",
+      "SharePoint",
+      "OneNote",
+      "AnyDesk",
+      "TeamViewer",
+      "ScreenConnect",
+      "ConnectWise",
+      "NetSupport",
+      "AutoIt",
+      "BitLocker",
+      "WebSocket",
+      "WebView",
+      "CloudFront",
+      "CloudTrail",
+      "DocuSign",
+      "VirusTotal",
+      "RunMRU",
+      "ClickFix",
+      "MacOS",
+      "AsyncRAT",
+      "NodeJS",
+      "VBScript",
+      "AppData",
+      "OAuth",
+      "LSASS",
+      "RSAT",
+      "YARA",
+      "IOCS"
+    ],
+    "same_attack_names": 2,
+    "others_work": "\\b(?:according to|reported by|first reported|as reported|published by|researchers (?:at|from) (?!our\\b))\\b",
+    "attack_share": 0.1,
+    "laboratory_most": 3,
     "laboratory_share": 0.03
   },
   "page": {
@@ -137,8 +550,6 @@
       "advice"
     ],
     "required": [
-      "whom",
-      "when",
       "done"
     ],
     "least": 10,
@@ -146,9 +557,10 @@
     "part_most": 900
   },
   "event": {
-    "rule": "The date of the events is mandatory: the first and, when it is another one, the last date of this attack, each literal in a frozen sentence. Code writes the line.",
+    "rule": "The first and, when it is another one, the last date of this attack, each literal in a frozen sentence about it. Without one the article says that the publisher does not tell when it began. Code writes the line.",
     "line": "This investigation is by {publisher} and was published on {published}. It describes events {event}.",
-    "months_most": 24
+    "months_most": 60,
+    "no_date": "This investigation is by {publisher} and was published on {published}. {publisher} does not say when this attack began."
   },
   "no_advice": "{publisher} names no steps for readers in this report.",
   "story": {
@@ -180,7 +592,7 @@
   },
   "text": {
     "voice": "\\b(?:we|our|ours)\\b|\\b(?-i:us)\\b",
-    "code": "\\b\\w+\\.(?:exe|dll|js|ps1|vbs|php|py|bat|sh|lnk|hta|xml|json|dat|bin|msi|sys|jar|zip|iso)\\b|\\b\\w+\\(\\)|[A-Z]:\\\\|%\\w+%|\\bHK(?:LM|CU)\\b|\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b|\\[\\.\\]|hxxp|\\b[a-f0-9]{16,}\\b|(?-i:\\b[a-z]+[A-Z][a-z]+[A-Z]\\w*\\b)|#{2,}|(?:^|[^\\w])[A-Za-z0-9]+_[A-Za-z0-9_]+|[“\"][a-z0-9_.]{1,3}[”\"]|\\x{007e}/|\\b[\\w.-]+/ (?:directory|folder)\\b",
+    "code": "\\b\\w+\\.(?:exe|dll|js|ps1|vbs|php|py|bat|sh|lnk|hta|xml|json|dat|bin|msi|sys|jar|zip|iso)\\b|\\b\\w+\\(\\)|[A-Z]:\\\\|%\\w+%|\\bHK(?:LM|CU)\\b|\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b|\\[\\.\\]|hxxp|\\b[a-f0-9]{16,}\\b|(?-i:\\b[a-z]+[A-Z][a-z]+[A-Z]\\w*\\b)|#{2,}|(?:^|[^\\w])[A-Za-z0-9]+_[A-Za-z0-9_]+|[“\"][a-z0-9_.]{1,3}[”\"]|\\x{007e}/|\\b[\\w.-]+/ (?:directory|folder)\\b|\\s--[a-z]{2,}|/(?:bin|usr|etc|opt|tmp)/",
     "denied": "\\[|\\]|\\{\\{|https?:|\\bCVE-|[<>\\x{0060}]",
     "theft_done": "\\b(?:theft|stole|stolen|took|taken|exfiltrated|siphoned|grabbed|harvested|copied out|leaked|got away with|obtained|extracted|swiped|collected|uploaded|made off with|compromised (?:credentials?|accounts?|tokens?|logins?|passwords?))\\b",
     "theft_told": "\\b(?:stole|stolen|took|taken|exfiltrated|siphoned|grabbed|harvested|copied out|leaked|got away with|swiped|made off with)\\b",
@@ -400,7 +812,12 @@
       "PDF",
       "VPN",
       "CEO",
-      "HR"
+      "HR",
+      "United",
+      "States",
+      "Kingdom",
+      "Arab",
+      "Emirates"
     ],
     "small": [
       "the",
@@ -544,9 +961,24 @@
     "group_told": "\\b(?:groups?|gang|crew)\\b",
     "group_known": "\\b(?:groups?|gang|crew|collective|cluster|adversary|enterprise|team|(?-i:[A-Z]{4,} [A-Z]{4,}|UNC[0-9]+|UAT-[0-9]+|Storm-[0-9]+))\\b",
     "advice_heading": "\\b(?:mitigat\\w*|recommend\\w*|remediat\\w*|harden\\w*|defen[cs]\\w*|protect\\w*|respon(?:se|d\\w*)|takeaways?|guidance|best practices|what (?:to|you can|should) do|next steps|safeguard\\w*|prevent\\w*)\\b",
-    "advice_told": "^(?:\\W*(?:organi[sz]ations?|defenders?|users?|companies|administrators?|teams?|developers?|customers?|everyone|you) (?:should|must|can|need to)\\b)|\\brecommends?\\b|\\bshould (?:be|also|not|never|check|treat|assume|review|consider|ensure|monitor|block|reset)\\b",
+    "advice_told": "^(?:\\W*(?:organi[sz]ations?|defenders?|users?|companies|administrators?|teams?|developers?|customers?|everyone|you) (?:should|must|can|need to)\\b)|\\brecommends?\\b|\\bshould (?:be|also|not|never|check|treat|assume|review|consider|ensure|monitor|block|reset)\\b|^\\W*(?:[\\w ,&'-]{3,70}: )?(?:instead, |also, |finally, |then, )?(?:strictly |proactively |regularly |continuously )?(?:maintain|implement|deploy|enforce|use|utili[sz]e|leverage|ensure|limit|require|restrict|enable|configure|monitor|review|audit|rotate|block|disable|consider|avoid|apply|establish|adopt|treat|isolate|verify|validate|replace|remove|update|mandate|check|make sure|educate|train|do not|don['’]t|never|always|keep|prioriti[sz]e|identify|search|look for|hunt|inspect|assess|develop|conduct|create|integrate|set up|turn on|harden|segment|revoke|reset|investigate|scan|patch|upgrade|contact|report|define|collect|alert|subscribe)\\b(?! (?:Point|by|of)\\b)(?![^.]*\\b(?:was|were|had|did|has|have been)\\b)",
     "negated": "\\b(?:no|not|never|neither|nor|without|nothing|none)\\b|n['’]t\\b",
     "not_known": "\\b(?:unable to (?:confirm|determine|say|tell)|could not (?:confirm|determine|establish|find)|(?:is|are|remains?) (?:still )?(?:unclear|unknown|unconfirmed)|unclear (?:if|whether|how|who|what)|not (?:yet )?(?:known|clear|confirmed)|(?:have|has|did|do|does|was|were|is|are)(?: not|n['’]t)(?: yet)? (?:observed?|seen?|find|found|know|identif\\w+|confirm\\w*|establish\\w*|prove)|no (?:evidence|indication|proof|sign)|low(?:er)? confidence|moderate confidence|must (?:\\w+ ){0,3}establish|not enough evidence|not by itself|alone do not)\\b",
-    "event_before": "\\bby the time\\b|\\b(?:initiated|began|started|opened) (?:our|an|the|its|this) (?:\\w+ )?investigation\\b"
+    "event_before": "\\bby the time\\b|\\b(?:initiated|began|started|opened) (?:our|an|the|its|this) (?:\\w+ )?investigation\\b",
+    "pitch": "(?:lets?|helps?|enabl(?:es?|ing)|provid(?:es?|ing)|offers?|delivers?|protects?|gives?|allows?|detects? and|blocks|can (?:detect|block|prevent|stop|help|protect)|customers (?:can|are protected|have access|receive|should))",
+    "pitch_own": "\\bour (?:\\w+ )?(?:platform|products?|solutions?|customers?|services?|portal)\\b|\\b(?:request a demo|free trial|contact us|learn more|read more|get in touch)\\b",
+    "attempt": "\\b(?:attempt\\w*|tried|tries|trying|sought|seek\\w*|unsuccessful\\w*|fail(?:s|ed|ing)? to|spray\\w*|target(?:s|ed|ing)?|lur(?:e|es|ed|ing)|aim(?:s|ed|ing)?|goals?|in an effort|hoped|wanted|intended|planned|blocked|prevented|thwarted|contained before)\\b",
+    "victim_told": "\\bvictims?\\b",
+    "demand_told": "\\b(?:demanded|extorted|blackmailed|threatened to (?:publish|leak|release|sell|expose))\\b",
+    "demand_done": "\\b(?:demanded|extorted|blackmailed|threatened to|demands? (?:a |an |the )?(?:payment|ransom|money|bitcoin)|(?:sent|left|received|issued|delivered|dropped|posted) (?:\\w+ ){0,5}?(?:ransom|extortion|demand)\\w*|(?:ransom|extortion) (?:notes?|emails?|messages?|letters?|demands?) (?:was|were|said|asked|gave|of|arrived|came))\\b",
+    "damage_told": "\\b(?:encrypted|wiped|destroyed|deleted|paid (?:the |a )?(?:ransom|attackers|criminals|group)|knocked offline)\\b",
+    "name_number": "\\b(?:Microsoft|Office|Windows|Server|Exchange|Dynamics|SQL|iOS|iPadOS|macOS|Android|Python|Java|PHP|Chrome|Firefox|Unit|Operation) $"
+  },
+  "attack": {
+    "rule": "One article tells one attack. Every fact of the story belongs to it (attack); facts of the other attacks of the report stay out of the text and the scene (left_out names them). One group with several tricks is one attack when the publisher tells it so.",
+    "group": "\\b(?:UNC[0-9]{3,}|UAT-[0-9]{3,}|(?:Storm|STORM)-[0-9]{3,}|TA[0-9]{3,}|APT-?[0-9]{1,3}|FIN[0-9]{1,3}|CL-[A-Z]{3}-[0-9]{3,}|REF[0-9]{3,}|DEV-[0-9]{3,}|[A-Z]{4,} (?:PANDA|BEAR|KITTEN|SPIDER|CHOLLIMA|JACKAL|LEOPARD|TIGER|BUFFALO|HAWK|WOLF|CASTLE|RELIC|COMET|NEPTUNE|[A-Z]{4,})|[A-Z][a-z]+ (?:Blizzard|Sleet|Typhoon|Sandstorm|Tempest|Flood|Tsunami|Dust|Cyclone|Panda|Bear|Kitten|Spider|Chollima|Manticore|Jackal))\\b",
+    "same_group": "\\b(?:aka|a\\.k\\.a\\.|also (?:known|tracked|called|referred to) as|formerly|previously (?:known|tracked) as|track(?:s|ed) (?:\\w+ ){0,4}as|(?:which|that) (?:\\w+ ){1,3}(?:calls?|tracks?|names?))\\b",
+    "other_case": "\\b(?:in (?:a )?(?:separate|unrelated|different) (?:\\w+ )?(?:research|case|incident|campaign|intrusion|attack|investigation|engagement)s?|(?:two|three|four|several|multiple|other|both) (?:separate|unrelated|other|different) (?:\\w+ )?(?:incidents?|cases?|campaigns?|intrusions?|attacks?|groups?|clusters?|actors?)|in another (?:case|incident|campaign|intrusion|attack|engagement)|unrelated to|(?:first|second|third) (?:intrusion|case|incident)|another (?:threat )?(?:group|actor|cluster|campaign))\\b",
+    "statistic": "\\b[0-9]+-fold\\b|\\b(?:increas\\w+|rise|rose|grew|growth|surge\\w*|spike\\w*|decreas\\w+|average|percent|per cent|year[- ]over[- ]year|compared (?:to|with))\\b|[0-9]%"
   }
 }

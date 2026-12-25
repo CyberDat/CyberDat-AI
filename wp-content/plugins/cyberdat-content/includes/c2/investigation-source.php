@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 defined('ABSPATH') || exit;
-/** c2-investigation/1: a vendor's own report from its feed to frozen text blocks. Pure functions: no HTTP, no database, no model, nothing chosen by hand. */
+/** c2-investigation/2: a vendor's own report from its feed to frozen text blocks. Pure functions: no HTTP, no database, no model, nothing chosen by hand. */
 final class CDCA_C2_Investigation_Source {
  private const HEADINGS=['h1','h2','h3','h4','h5','h6'];
  private const TEXT=['p','li','blockquote'];
@@ -14,16 +14,33 @@ final class CDCA_C2_Investigation_Source {
  /** A pattern of the policy that does not compile, or a text that is no UTF-8, is a fault, never a silent no. */
  public static function hit(string $pattern,string $text): bool {$r=preg_match('~'.$pattern.'~iu',$text);CDCA_C2_Error::need($r!==false,'CAPACITY_UNAVAILABLE');return $r===1;}
  public static function flat(string $s): string {return trim(preg_replace('/[\s\x{00A0}\x{200B}\x{FEFF}]+/u',' ',$s));}
- /** The entries of a feed: title, address without its tracking query, time of publication, categories. */
+ /** The first part of a feed that is larger than the limit of the transport: its whole entries, newest first, and a closed end. */
+ public static function whole(string $xml): string {
+  foreach(['item'=>'</channel></rss>','entry'=>'</feed>','url'=>'</urlset>'] as $name=>$end){$at=strrpos($xml,'</'.$name.'>');if($at!==false&&preg_match('/<'.$name.'[\s>]/',$xml)){return substr($xml,0,$at).'</'.$name.'>'.$end;}}
+  throw new CDCA_C2_Error('EVIDENCE_INSUFFICIENT');
+ }
+ /**
+  * The entries of a feed: title, address without its tracking query, time of publication. A publisher without a feed has the sitemap of its
+  * own site: addresses and the time of the last change (0 when it has none), published 0 and no title; the page says both (page()).
+  */
  public static function feed(string $xml,array $publisher): array {
   CDCA_C2_Error::need(!preg_match('/<!DOCTYPE|<!ENTITY/i',substr($xml,0,4096)),'EVIDENCE_INSUFFICIENT');
   $old=libxml_use_internal_errors(true);try{$dom=new DOMDocument();$ok=$dom->loadXML($xml,LIBXML_NONET|LIBXML_NOCDATA|LIBXML_COMPACT);}finally{libxml_clear_errors();libxml_use_internal_errors($old);}CDCA_C2_Error::need($ok,'EVIDENCE_INSUFFICIENT');
   $child=static function(DOMElement $e,array $names):string {foreach($e->childNodes as $c){if($c instanceof DOMElement&&in_array($c->nodeName,$names,true)){$v=self::flat($c->textContent);return $v!==''?$v:self::flat($c->getAttribute('href'));}}return '';};$out=[];$items=[];foreach(['item','entry'] as $name){foreach($dom->getElementsByTagName($name) as $item){$items[]=$item;}}
+  $address=static fn(string $url)=>str_starts_with($url,$publisher['article_prefix'])&&$url!==$publisher['article_prefix']&&!preg_match('~[%?#\\\\]|/\.\.?(?:/|$)~',$url);
+  if($dom->documentElement->localName==='urlset'){foreach($dom->getElementsByTagName('url') as $u){$url=$child($u,['loc']);if($address($url)){$out[]=['publisher'=>$publisher['id'],'title'=>'','url'=>$url,'published'=>0,'changed'=>(int)strtotime($child($u,['lastmod']))];}}return $out;}
   foreach($items as $item){
    $url=explode('#',explode('?',$child($item,['feedburner:origLink','link']),2)[0],2)[0];$time=strtotime($child($item,['pubDate','published','dc:date','updated']));$title=self::flat(html_entity_decode($child($item,['title']),ENT_QUOTES|ENT_HTML5,'UTF-8'));
-   if($title===''||!$time||!str_starts_with($url,$publisher['article_prefix'])||preg_match('~%|\\\\|/\.\.?(?:/|$)~',$url)){continue;}
+   if($title===''||!$time||!$address($url)){continue;}
    $out[]=['publisher'=>$publisher['id'],'title'=>$title,'url'=>$url,'published'=>$time];
   }return $out;
+ }
+ /** Title and time of publication as the page itself names them, for an address out of a sitemap; null when it does not. */
+ public static function page(string $html): ?array {
+  $old=libxml_use_internal_errors(true);try{$dom=new DOMDocument();$ok=$dom->loadHTML('<?xml encoding="UTF-8">'.$html,LIBXML_NONET|LIBXML_COMPACT);}finally{libxml_clear_errors();libxml_use_internal_errors($old);}if(!$ok){return null;}
+  $title='';$time=0;foreach($dom->getElementsByTagName('meta') as $m){$k=strtolower($m->getAttribute('property').$m->getAttribute('name'));$v=self::flat($m->getAttribute('content'));if($k==='og:title'&&$title===''){$title=$v;}if(in_array($k,['article:published_time','dcterms.date','date','publish-date'],true)&&!$time){$time=(int)strtotime($v);}}
+  if(!$time&&preg_match('/"datePublished"\s*:\s*"([^"]{8,40})"/',$html,$m)){$time=(int)strtotime($m[1]);}if($title===''){foreach($dom->getElementsByTagName('h1') as $h){$title=self::flat($h->textContent);break;}}
+  $title=self::flat(preg_replace('/ \| [^|]{2,40}$/u','',$title));return $title!==''&&$time>0?['title'=>mb_substr($title,0,300),'published'=>$time]:null;
  }
  /** Leaf text blocks of the article under their headings, without navigation, tables, listings and what follows the report. */
  public static function blocks(string $html,string $title,array $publisher): array {
@@ -57,21 +74,39 @@ final class CDCA_C2_Investigation_Source {
  public static function names(string $title,array $publisher): array {
   foreach($publisher['voices'] as $v){$title=str_ireplace($v,' ',$title);}preg_match_all('/(?<![\w-])(?:\p{Lu}[\p{Lu}\p{N}]{3,}(?: \p{Lu}{3,})*|\p{Lu}[\p{L}]*-?[0-9]{3,}|\p{Lu}\p{Ll}+\p{Lu}\p{L}+)(?![\w-])/u',$title,$m);return array_values(array_unique($m[0]));
  }
+ /** Names a report keeps coming back to (three times or more): the attackers, their tools, their campaign. Everyday names of the trade do not count. */
+ public static function central_names(string $title,array $blocks,array $publisher): array {
+  $text=$title."\n".implode("\n",array_column($blocks,'text'));preg_match_all('/(?<![\w-])(?:\p{Lu}[\p{Lu}\p{N}]{3,}(?: \p{Lu}{3,})*|\p{Lu}[\p{L}]*-?[0-9]{3,}|\p{Lu}\p{Ll}+\p{Lu}\p{L}+)(?![\w-])/u',$text,$m);
+  $skip=array_map('mb_strtolower',array_merge(self::policy()['post']['common_names'],$publisher['voices'],$publisher['products'],[$publisher['name']]));$out=[];
+  foreach(array_count_values($m[0]) as $n=>$k){$n=(string)$n;if($k>=3&&!in_array(mb_strtolower($n),$skip,true)&&!preg_match('/^(?:CVE|RFC|KB|SHA|MD|TA0|T[0-9])/',$n)){$out[]=$n;}}sort($out,SORT_STRING);return array_slice($out,0,60);
+ }
+ /** Two reports tell the same attack when they share at least two such names. A tool many groups use (ARTEX) is one name and no proof. */
+ public static function same_attack(array $a,array $b): bool {return count(array_intersect($a,$b))>=self::policy()['post']['same_attack_names'];}
+ /** The publisher praises its product: "X helps you ...", one of its product names, "our platform". */
+ public static function pitch(string $s,array $publisher): bool {
+  $t=self::policy()['text'];$any=static fn(array $v)=>implode('|',array_map(static fn($x)=>preg_quote($x,'~'),$v));
+  return self::hit($t['pitch_own'],$s)||$publisher['products']&&self::hit('(?<!\w)(?:'.$any($publisher['products']).')(?!\w)',$s)||self::hit('(?<!\w)(?:'.$any($publisher['voices']).')(?: \w+){0,3}? '.$t['pitch'].'\b',$s);
+ }
+ /** How much of a report is the story: sentences that tell what somebody did, sentences about the attack, advice and praise for a product. */
+ public static function story(array $blocks,array $publisher): array {
+  $r=self::policy()['post'];$out=['sentences'=>0,'deeds'=>0,'attack'=>0,'advice'=>0,'pitch'=>0];
+  foreach($blocks as $b){foreach(self::sentences([$b]) as $s){++$out['sentences'];
+   if(CDCA_C2_Investigation::advises($b['heading'],$s)){++$out['advice'];continue;}if(self::pitch($s,$publisher)){++$out['pitch'];continue;}
+   $d=self::hit($r['deed'],$s);$out['deeds']+=(int)$d;$out['attack']+=(int)($d||self::hit($r['attack'].'|'.$r['victim'],$s));}}
+  return $out;
+ }
  /** Is this post the publisher's own investigation of an attack? The first reason against it, or null. */
  public static function refusal(array $item,array $publisher,?array $blocks,int $now): ?string {
   $p=self::policy();$r=$p['post'];if($item['published']>$now+300||$item['published']<$now-86400*$p['import']['candidate_age_days']){return 'OUT_OF_WINDOW';}
   if(self::hit($r['title_denied'],$item['title'])){return 'TITLE_NOT_AN_INVESTIGATION';}if($blocks===null){return null;}
   $s=self::sentences($blocks);if(count($s)<$r['sentences_least']){return 'TOO_LITTLE_TEXT';}
   if(self::central($item['title'],$blocks)){return 'VULNERABILITY_TOPIC';}
-  $voice='(?:\b(?:we|our (?:\w+ ){0,2}(?:researchers?|analysts?|teams?|investigations?|analys[ei]s))|(?<!\w)(?:'.implode('|',array_map(static fn($v)=>preg_quote($v,'~'),$publisher['voices'])).')(?: \w+){0,3}?) (?:\w+ ){0,3}?';
+  $voice='(?:\b(?:we|our (?:[\w()]+ ){0,4}?(?:researchers?|analysts?|teams?|investigations?|analys[ei]s))|(?<!\w)(?:'.implode('|',array_map(static fn($v)=>preg_quote($v,'~'),$publisher['voices'])).')(?: \w+){0,3}?) (?:\w+ ){0,3}?';
   $count=static fn(string $x)=>count(array_filter($s,static fn($q)=>self::hit($x,$q)));
-  if($count($voice.$r['own_work'])<$r['own_work_least']){return 'NOT_OWN_INVESTIGATION';}
-  if($count($r['attack'])<$r['attack_least']||$count($r['victim'])<$r['victim_least']){return 'NO_ATTACK_ON_VICTIMS';}
+  $own=$count($voice.$r['own_work']);if($own<$r['own_explicit_least']||$count($voice.$r['own_work'].'|'.$r['own_impersonal'])<$r['own_work_least']&&$count($r['others_work'])>0){return 'NOT_OWN_INVESTIGATION';}
+  $t=self::story($blocks,$publisher);if($t['attack']<max($r['attack_least'],$r['attack_share']*$t['sentences'])||$count($r['victim'])<$r['victim_least']){return 'NO_ATTACK_ON_VICTIMS';}
   if($count($r['laboratory'])>max($r['laboratory_most'],$r['laboratory_share']*count($s))){return 'LABORATORY_RESEARCH';}
-  return self::dated($s,$item['published'])?null:'NO_EVENT_DATE';
- }
- /** A sentence about the attack or the work on it has a date of the last months before the report. */
- public static function dated(array $sentences,int $published): bool {
-  $iso=gmdate('Y-m-d\TH:i:s\Z',$published);foreach($sentences as $s){if(self::hit(self::policy()['post']['attack'].'|'.self::policy()['post']['own_work'],$s)&&CDCA_C2_Investigation::dates($s,$iso)){return true;}}return false;
+  if($t['deeds']<$r['deeds_least']){return 'TOO_LITTLE_STORY';}$other=$t['advice']+$t['pitch'];
+  return $other>$r['advice_share']*$t['sentences']||$other>$r['advice_times']*$t['attack']?'MORE_ADVICE_THAN_STORY':null;
  }
 }

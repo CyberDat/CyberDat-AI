@@ -41,7 +41,7 @@ class CDCA_C2_Vendor_HTTP {
         // DNS-pinned cURL. A future narrow exception is required; no bypass.
         CDCA_C2_Error::need(function_exists('apply_filters')&&apply_filters('pre_http_request',false,['method'=>'GET','timeout'=>15,'redirection'=>0,'reject_unsafe_urls'=>true,'cyberdat_c2_enrichment'=>true],$url)===false,'EVIDENCE_INSUFFICIENT');
         $body='';$headers=[];$headerBytes=0;$tooLarge=false;$curl=curl_init($url);
-        curl_setopt_array($curl,[CURLOPT_PROTOCOLS_STR=>'HTTPS',CURLOPT_REDIR_PROTOCOLS_STR=>'HTTPS',CURLOPT_FOLLOWLOCATION=>false,CURLOPT_MAXREDIRS=>0,CURLOPT_PROXY=>'',CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_SSLVERSION=>CURL_SSLVERSION_TLSv1_2,CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>15,CURLOPT_RESOLVE=>[$p['host'].':443:'.(str_contains($ip,':')?'['.$ip.']':$ip)],CURLOPT_USERAGENT=>'CyberDat-C2-Evidence/2.1',CURLOPT_HTTPHEADER=>['Accept: application/json, text/html, text/plain','Accept-Encoding: identity'],
+        curl_setopt_array($curl,[CURLOPT_PROTOCOLS_STR=>'HTTPS',CURLOPT_REDIR_PROTOCOLS_STR=>'HTTPS',CURLOPT_FOLLOWLOCATION=>false,CURLOPT_MAXREDIRS=>0,CURLOPT_PROXY=>'',CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_SSLVERSION=>CURL_SSLVERSION_TLSv1_2,CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>15,CURLOPT_RESOLVE=>[$p['host'].':443:'.(str_contains($ip,':')?'['.$ip.']':$ip)],CURLOPT_USERAGENT=>'CyberDat-C2-Evidence/2.1',CURLOPT_HTTPHEADER=>['Accept: application/json, text/html, text/plain','Accept-Encoding: identity',...$this->moreHeaders()],
             CURLOPT_WRITEFUNCTION=>static function($c,$chunk)use(&$body,&$tooLarge,$limit){if(strlen($body)+strlen($chunk)>$limit){$tooLarge=true;return 0;}$body.=$chunk;return strlen($chunk);},
             CURLOPT_HEADERFUNCTION=>static function($c,$line)use(&$headers,&$headerBytes){$headerBytes+=strlen($line);if($headerBytes>32768){return 0;}$a=explode(':',$line,2);if(count($a)===2&&in_array(strtolower(trim($a[0])),['content-type','content-encoding','location','retry-after'],true)){$key=strtolower(trim($a[0]));$value=trim($a[1]);$headers[$key]=$key==='content-encoding'&&isset($headers[$key])?$headers[$key].','.$value:$value;}return strlen($line);}
         ]);
@@ -49,6 +49,8 @@ class CDCA_C2_Vendor_HTTP {
         if($tooLarge){return ['error'=>'RESPONSE_TOO_LARGE'];}if($ok===false){return ['error'=>$errno===28?'REQUEST_TIMEOUT':'HTTP_ERROR'];}
         return ['http'=>$status,'headers'=>$headers,'body'=>$body];
     }
+    /** Nothing here; the reader of the investigation feeds asks for the first part of a large feed. */
+    protected function moreHeaders(): array {return [];}
     protected function now(): float {return microtime(true);}
     public function remaining(): float {return max(0,120-($this->now()-$this->started));}
     protected function wait(float $seconds): void {if($seconds>0){usleep((int)($seconds*1000000));}}

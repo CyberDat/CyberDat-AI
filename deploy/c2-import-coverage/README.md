@@ -1,14 +1,15 @@
 # C2 stories: one installation package
 
-For Codex. It brings the plugin, the worker and the network gate to release `c2-drafts-20261225.8` in one go. The owner approved
+For Codex. It brings the plugin, the worker and the network gate to release `c2-drafts-20261225.9` in one go. The owner approved
 the address list in [SOURCE-DOMAINS-5.md](../../docs/content-agent-c2/SOURCE-DOMAINS-5.md) on 24 December 2026. **The
 installation itself still needs the owner's word.** Everything was prepared and tested locally; nothing is installed anywhere.
 
-It takes the place of `c2-drafts-20261225.7` (rules `/6`), `.6` (rules `/5`) and `c2-drafts-20261224.5` (rules `/4`), which stay as
-spares. New in `.8`: articles about vulnerabilities from 300 words, no article without "How the attack works", and the second
-stream [investigations](../../docs/content-agent-c2/INVESTIGATIONS.md), **switched off**. Install one of them, never parts of two: the plugin and the worker of one package belong together.
+It takes the place of `c2-drafts-20261225.8`, `.7`, `.6` and `c2-drafts-20261224.5`, which stay as spares. New in `.8`: articles about
+vulnerabilities from 300 words, no article without "How the attack works", and the second stream
+[investigations](../../docs/content-agent-c2/INVESTIGATIONS.md), **switched off**. New in `.9`, investigations only: one article tells one
+attack, 25 publishers instead of five, a stricter selection of posts. The articles about vulnerabilities are the same as in `.8`. Install one of them, never parts of two: the plugin and the worker of one package belong together.
 
-The archive `c2-drafts-20261225.8.zip` holds all parts. `RELEASE.json` in it names the exact commits, `SHA256SUMS` every file.
+The archive `c2-drafts-20261225.9.zip` holds all parts. `RELEASE.json` in it names the exact commits, `SHA256SUMS` every file.
 
 | Part | In the archive | Live now | After the installation |
 |---|---|---|---|
@@ -20,6 +21,7 @@ The archive `c2-drafts-20261225.8.zip` holds all parts. `RELEASE.json` in it nam
 |---|---|
 | `package.py` | check, install and roll back the plugin files |
 | `egress_patch.py` | write a patched copy of the network gate |
+| `INVESTIGATION-ADDRESSES.md` | the addresses of the 25 publishers the patched gate opens |
 | `verify.py` | check every part after the installation |
 | `manifest.json` | SHA-256 of every plugin file before and after |
 | `bundle.py`, `build_manifest.py` | developer tools that build this package |
@@ -85,7 +87,9 @@ php -l /path/to/new-gate.php && diff /path/to/current-gate.php /path/to/new-gate
 Back up the current gate, then replace it and run `python3 verify.py gate --file /path/to/installed-gate.php`.
 `STAGING_SAFETY_BASE_DRIFT` means that the server has another version of the clause: merge the output of
 `egress_patch.py clause` by hand and have it reviewed. The gate still applies to the same three WP-CLI commands and to tagged
-HTTPS GETs only. It also opens `raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/` for the records of the CVE Program.
+HTTPS GETs only. It also opens `raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/` for the records of the CVE Program, and the feeds and
+articles of the investigation publishers ([addresses](INVESTIGATION-ADDRESSES.md)). Without the patch the server cannot reach the new
+publishers.
 
 ### 5. Investigations stay off
 
@@ -103,7 +107,7 @@ The owner enables the approved entries in "Story sources", among them `cve-progr
    CVE-2026-138442 (ServiceNow, CVE record). All three end with `FULL_FREEZE_PASS`. The command creates no job.
 2. `VENDOR_STEP_LOST` is a new result: the vendor describes a step that could not be carried over. The record stays a card. Note
    the number, do not work around it.
-3. Open "C2 auto-import", "C2 investigations" (OFF, five publishers), "PC wake windows" and "Story sources": no error, the numbers
+3. Open "C2 auto-import", "C2 investigations" (OFF, 25 publishers), "PC wake windows" and "Story sources": no error, the numbers
    are plausible.
 4. Resume the auto-import. The first passes read the waiting KEV records again, because the identity and registry revisions
    changed: at most two stories per pass, and the daily limit still applies.

@@ -41,6 +41,7 @@
                 "LOCAL_FACT_CHECK_FAILED",
                 "MECHANISM_MISSING",
                 "EVENT_DATE_MISSING",
+                "NO_MAIN_ATTACK",
                 "INVESTIGATION_FACTS_MISSING",
                 "LOCAL_SCHEMA_FAILED",
                 "LOCAL_CREDENTIAL_CHECK_FAILED",

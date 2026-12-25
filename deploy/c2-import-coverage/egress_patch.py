@@ -4,6 +4,7 @@
   egress_patch.py check  --file GATE.php                 say whether the known clause is there, change nothing
   egress_patch.py write  --file GATE.php --out NEW.php   write the patched copy beside it; the original is not touched
   egress_patch.py clause                                 print the clause for a manual merge
+  egress_patch.py list                                   print the addresses of the investigation publishers (INVESTIGATION-ADDRESSES.md)
 
 The must-use plugin that blocks outgoing requests on staging has its own list of hosts (see ops/content-c2/
 staging_egress_patch.py). A bulletin address that is only in the registry is still blocked there. This patch adds, for the
@@ -33,8 +34,8 @@ def addresses():
 
 
 def publishers():
-    """The feeds and articles of c2-investigation/1. The owner's list (a WordPress option) decides once it is saved; until then the five
-    publishers approved on 25 December 2026. So a publisher the owner adds is reachable without another patch, by the same commands and
+    """The feeds and articles of c2-investigation/1. The owner's list (a WordPress option) decides once it is saved; until then the
+    publishers of the policy. So a publisher the owner adds is reachable without another patch, by the same commands and
     the same tagged GETs only, and one that is taken off the list is closed again."""
     rows = json.loads((ROOT / 'schemas/content-agent-c2/v2.5/investigation-policy.json').read_text(encoding='utf-8'))['publishers']
     known = ''.join("\n                ['feed' => '%s', 'article_prefix' => '%s']," % (p['feed'], p['article_prefix']) for p in rows)
@@ -46,6 +47,18 @@ def publishers():
                 return is_array($u) && ($u['scheme'] ?? '') === 'https' && ($u['host'] ?? '') === $host
                     && ($path === '/robots.txt' || ($a[1] ? $path === ($u['path'] ?? '/') : str_starts_with($path, $u['path'] ?? '#')));
             }))"""
+
+
+def listing():
+    """Every address the investigations need, for a person who opens them by hand somewhere else: host, robots.txt, the feed or sitemap, the articles."""
+    rows = json.loads((ROOT / 'schemas/content-agent-c2/v2.5/investigation-policy.json').read_text(encoding='utf-8'))['publishers']
+    out = ['# Addresses of the investigation publishers', '', 'Written by `egress_patch.py list` from `investigation-policy.json`. The patched gate opens exactly these: GET over HTTPS,',
+           'the feed or sitemap at its full path, articles below their path, and `/robots.txt` of the same host.', '', '| Publisher | Host | Feed or sitemap | Articles |', '|---|---|---|---|']
+    for p in rows:
+        feed, articles = (u.split('/', 3) for u in (p['feed'], p['article_prefix']))
+        out.append('| %s | %s | `/%s` | `/%s` |' % (p['name'], feed[2] if feed[2] == articles[2] else '%s, %s' % (feed[2], articles[2]), feed[3], articles[3]))
+    hosts = sorted({u.split('/')[2] for p in rows for u in (p['feed'], p['article_prefix'])})
+    return '\n'.join([*out, '', '%d hosts:' % len(hosts), '', '```text', *hosts, '```', ''])
 
 
 def clause():
@@ -69,12 +82,12 @@ def patch(content):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument('command', choices=('check', 'write', 'clause'))
+    a.add_argument('command', choices=('check', 'write', 'clause', 'list'))
     a.add_argument('--file', type=Path)
     a.add_argument('--out', type=Path)
     o = a.parse_args()
-    if o.command == 'clause':
-        print(clause())
+    if o.command in ('clause', 'list'):
+        print(clause() if o.command == 'clause' else listing().rstrip('\n'))
         return 0
     if not o.file or (o.command == 'write' and not o.out):
         a.error('--file is required, and --out for write')

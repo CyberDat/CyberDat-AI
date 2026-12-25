@@ -1,26 +1,28 @@
-"""Reference checks of c2-investigation/1 (owner 25.12): a publisher's own investigation, one source, no CVE, no KEV, no table of versions.
+"""Reference checks of c2-investigation/2 (owner 25.12): a publisher's own investigation, one source, no CVE, no KEV, no table of versions.
 
 validate_input: the frozen report belongs to a publisher of the list, nothing in it was changed after the freeze.
-validate_document: the facts are literal, the date of the events is told, and every sentence says what its facts say: numbers with what
-they count, targets not as loot, the publisher's certainty neither stronger nor weaker, who found it, no foreign names."""
+validate_document: the facts are literal and all of one attack, its date is told or said to be missing, and every sentence says what its
+facts say: numbers with what they count, targets not as loot, attempts not as successes, the publisher's certainty neither stronger nor
+weaker, who found it, no names of another attack."""
 import datetime,hashlib,json,re
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 P=json.loads((HERE/'investigation-policy.json').read_text(encoding='utf-8'))
-T,F,E,D=P['text'],P['facts'],P['event'],P['story']
+T,F,E,D,A=P['text'],P['facts'],P['event'],P['story'],P['attack']
 BRIEF,SNAPSHOT,DOCUMENT='cyberdat-content-investigation-brief/1','cyberdat-content-investigation-snapshot/1','cyberdat-content-document/7'
 SECTIONS=['what_it_is','what_happened','how_attack_works','what_this_means','what_to_do','unknowns']
 SMALL=set(T['small'])
 def _rx(p):return re.compile(re.sub(r'\\x\{([0-9a-fA-F]{4})\}',r'\\u\1',p),re.I)
 RX={k:_rx(v) for k,v in T.items() if isinstance(v,str)}
+GROUP_NAME,SAME_GROUP,OTHER_CASE,STATISTIC=re.compile(A['group']),_rx(A['same_group']),_rx(A['other_case']),_rx(A['statistic'])
 LEVELS=[(k,_rx(v)) for k,v in T['certain']]
 ABOUT=[(k,_rx(v)) for k,v in T['about']]
 MOTIVES=[_rx(v) for _k,v in T['motives']]
-GROUP={w:i for i,g in enumerate(T['same']) for w in g}
+KIND={w:i for i,g in enumerate(T['same']) for w in g}
 def group_of(w):
  """What a counted word is: 0 organisations, 1 devices, 2 countries, 3 attempts, 4 people and accounts ... or None."""
  for x in (w,w[:-1] if w.endswith('s') else '',w[:-2] if w.endswith('es') else '',w[:-3]+'y' if w.endswith('ies') else ''):
-  if x in GROUP:return GROUP[x]
+  if x in KIND:return KIND[x]
  return None
 def need(ok,code):
  if not ok:raise ValueError(code)
@@ -45,7 +47,7 @@ def dates(text,published):
  at=datetime.date.fromisoformat(published[:10]);now=at.year*12+at.month-1;out=[]
  def add(month,year,told,since,day=0):
   m=int(year)*12+month-1
-  if 0<=now-m<=E['months_most']:out.append(((m,day),told,since))
+  if 0<=now-m<=E['months_most'] and not (m==now and day>at.day):out.append(((m,day),told,since))
  def cut(m):return text[:m.start()]+' '*(m.end()-m.start())+text[m.end():]
  for m in re.finditer(r'\b(?:between|from) '+_M+r'(?: (20\d\d))? (?:and|to|through|until) '+_M+r' (20\d\d)\b',text,re.I):
   a,y,b,z=m.groups();a,b=a.capitalize(),b.capitalize();add(T['months'].index(a)+1,y or z,'%s %s'%(a,y or z),False);add(T['months'].index(b)+1,z,'%s %s'%(b,z),False);text=cut(m)
@@ -56,36 +58,74 @@ def dates(text,published):
   since,day,month,year=m.groups();month=month.capitalize();add(T['months'].index(month)+1,year,'%s %s %s'%(day,month,year),bool(since),int(day));text=cut(m)
  for m in re.finditer(lead+r'\b(early|mid|late|spring|summer|autumn|fall|winter)[ -](?:of )?(20\d\d)\b',text,re.I):
   since,when,year=m.groups();add(_SEASON[when.lower()],year,'%s %s'%(when.lower(),year),bool(since))
+ # only a year: "Beginning in 2024", "in 2025 and 2026"
+ for m in re.finditer(r'\b(?:(since |starting in |beginning in |from )|(?:in|during|throughout) )(20\d\d)(?: and (20\d\d))?\b(?![\w-])',text,re.I):
+  add(1,m[2],m[2],bool(m[1]))
+  if m[3]:add(1,m[3],m[3],False)
+  text=cut(m)
  # "On December 8, attackers ...": a report leaves out the year when it is the present one: the last December 8 before the report
  for m in re.finditer(r'\b(since |starting (?:in |on )?|beginning (?:in |on )?|from )?(?:(?:in|on|by|around|until) )?(?:the )?(?:(early|mid|late)[ -])?(?-i:'+_M+r')(?: (\d{1,2})(?:st|nd|rd|th)?)?(?![\w’\'-])(?!,? (?:of )?20\d\d)',text,re.I):
   since,when,month,day=m.groups();lead_=re.match(r'(?:since|starting|beginning|from|in|on|by|around|until|the|early|mid|late)\b',m[0],re.I)
-  if not lead_ or day and int(day)>31:continue
+  if not lead_ and not day or day and int(day)>31:continue      # "a November 27 incident", but no "May" without a day or a word before it
   n=T['months'].index(month)+1;year=at.year if (n,int(day or 1))<=(at.month,at.day) else at.year-1;add(n,str(year),((when.lower()+' ') if when else day+' ' if day else '')+month+' '+str(year),bool(since),int(day or 0))
  return sorted(set(out))
 def event_told(facts,published):
- """The end of the line about the events, from one fact or from the first and the last one."""
+ """The ends the line about the events may have, the usual one first: from one fact or from the first and the last one. A fact can have a date of something else beside that of the attack."""
  rows=[dates(f,published) for f in facts]
  if not rows or not all(rows):return []
+ one=lambda d:'since '+d[1] if d[2] else ('of ' if d[0][1] else 'from ')+d[1]
  if len(rows)==1:
   first,last=rows[0][0],rows[0][-1]
   if len(rows[0])==1 and RX['event_before'].search(facts[0]):return ['before '+first[1]]      # "By the time we initiated our investigation in April 2026 ..."
-  if first[2]:return ['since '+first[1]]
-  if last[0]>first[0]:return ['between %s and %s'%(first[1],last[1])]
-  return [('of ' if first[0][1] else 'from ')+first[1]]
- first,last=rows[0][0],rows[1][-1];return ['between %s and %s'%(first[1],last[1])] if last[0]>first[0] else []
+  return list(dict.fromkeys(([] if first[2] or last[0]<=first[0] else ['between %s and %s'%(first[1],last[1])])+[one(d) for d in rows[0]]))
+ a=[(x,y) for x in rows[0] for y in reversed(rows[1]) if y[0]>x[0]];return list(dict.fromkeys('between %s and %s'%(x[1],y[1]) for x,y in a))
 def event_line(snapshot,event):
- s=snapshot['sources'][0];return E['line'].replace('{publisher}',s['publisher']['name']).replace('{published}',date_text(s['published_at'])).replace('{event}',event)
+ s=snapshot['sources'][0];return (E['no_date'] if event is None else E['line']).replace('{publisher}',s['publisher']['name']).replace('{published}',date_text(s['published_at'])).replace('{event}',event or '')
 def no_advice(snapshot):return P['no_advice'].replace('{publisher}',snapshot['sources'][0]['publisher']['name'])
 def advises(heading,text):
  """What the publisher tells people to do is no deed of the attackers."""
  return bool(RX['advice_heading'].search(heading) or RX['advice_told'].search(text))
+def pitch(text,publisher):
+ """The publisher praises its product: no fact of a story."""
+ any_=lambda v:'|'.join(map(re.escape,v))
+ return bool(RX['pitch_own'].search(text) or publisher['products'] and re.search(r'(?<!\w)(?:'+any_(publisher['products'])+r')(?!\w)',text,re.I) or
+             re.search(r'(?<!\w)(?:'+any_(publisher['voices'])+r')(?: \w+){0,3}? '+T['pitch']+r'\b',text,re.I))
+def groups(text):
+ """The groups of attackers a text names, each with the names it says are the same one: [{'UNC7005', 'STORM-2945'}, {'UNC6293'}]."""
+ out=[];last=None
+ for m in GROUP_NAME.finditer(text):
+  if last is not None and SAME_GROUP.search(text[last:m.start()]) and len(text[last:m.start()])<=60 and not re.search(r'[.;]\s',text[last:m.start()]):out[-1].add(m[0])
+  else:out.append({m[0]})
+  last=m.end()
+ joined=[]
+ for g in out:
+  same=[x for x in joined if x&g]
+  for x in same:joined.remove(x);g=g|x
+  joined.append(set(g))
+ return joined
+def attack_code(text,who):
+ """Is this sentence of the report about the attack of these attackers? who: the names of its group, empty when nobody named it."""
+ if OTHER_CASE.search(text):return 'OTHER_ATTACK'
+ found=groups(text)
+ if len(found)>1 or who and found and not found[0]&who:return 'OTHER_ATTACK'
+ return 'PASS'
+def group_names(attack,facts):
+ """All names of the attackers this article is about: those of the attack and what the facts call the same group."""
+ who=set().union(*groups(attack['who']+' . '+attack['name'])) if groups(attack['who']+' . '+attack['name']) else set()
+ for _again in range(3):
+  for f in facts:
+   for g in groups(f):
+    if g&who:who|=g
+ return who
 def fact_text(f):return ' '.join(p['text'] for p in f['parts'])
 def voiced(text,publisher):return any(re.search(r'(?<!\w)'+re.escape(v)+r'(?!\w)(?! [A-Z])',text) for v in publisher['voices'])      # "Google Workspace" is a product, not who says it
-def _numbers(text):
- """[(value, group of what is counted, about-class)]"""
+def _numbers(text,named=''):
+ """[(value, group of what is counted, about-class)]. named: a text whose names with a number ("Microsoft 365") are names, not numbers."""
  toks=[(m[0],m.start(),m.end()) for m in re.finditer(r"\d+(?:[.,]\d+)*%?|[^\W\d_]+",text)];out=[];i=0
  while i<len(toks):
   w,a,b=toks[i];v=T['number_words'].get(w.lower()) if not w[0].isdigit() else w.replace(',','').rstrip('.')
+  # "C2", "UNC7017", "Storm-3429": part of a name; "Microsoft 365" when the report has exactly this name
+  if v is not None and w[0].isdigit() and (re.search(r'[^\W\d_]$|[A-Z][\w]*-$',text[:a]) and not re.search(r'\b(?:mid|early|late|pre|post)-$',text[:a],re.I) or named and (n:=re.search(T['name_number'],text[:a])) and n[0]+w in named):v=None
   if v is None:i+=1;continue
   values=[v];j=i+1
   while j<len(toks) and toks[j][0].lower() in T['number_words'] and not toks[j][0][0].isdigit() and text[toks[j-1][2]:toks[j][1]].strip()=='':values.append(T['number_words'][toks[j][0].lower()]);j+=1
@@ -107,9 +147,9 @@ def _size(v):
   else:n*=T['magnitude'].get(x,T['vague'].get(x,1))
  return n
 def without_voices(text,publisher):return re.sub('|'.join(r'(?<!\w)'+re.escape(v)+r'(?!\w)' for v in publisher['voices']),lambda m:'X'*len(m[0]),text)
-def number_code(sentence,facts,publisher):
- facts=[without_voices(f,publisher) for f in facts];have=[n for f in facts for n in _numbers(f)]
- for v,noun,about in _numbers(without_voices(sentence,publisher)):
+def number_code(sentence,facts,publisher,named=''):
+ facts=[without_voices(f,publisher) for f in facts];have=[n for f in facts for n in _numbers(f,named)]
+ for v,noun,about in _numbers(without_voices(sentence,publisher),named):
   if re.fullmatch(r'20\d\d',v) and any(v==x for x,_n,_a in have):continue
   same=[x for x in have if x[0]==v]
   if not same and v in T['vague']:
@@ -157,10 +197,31 @@ def copied(sentence,source_line,run):
 def word_line(snapshot):return ' %s '%' '.join(re.findall(r'\w+',' '.join(b['text'] for b in snapshot['sources'][0]['fragments']).lower()))
 def source_text(snapshot):
  s=snapshot['sources'][0];return ' '.join([s['title'],*s['publisher']['voices'],*(b['heading']+' '+b['text'] for b in s['fragments'])])
+def clauses(fact):
+ """[(text, 'done' | 'tried' | None)] of a fact: what succeeded and what was only tried. "..., including two think tanks" goes on with what stands before."""
+ out=[];last=None
+ for c in re.split(r'[;,:]\s+|[.!?]\s+|\s(?:and|but|while|whereas|then)\s',fact):
+  if not c.strip():continue
+  sure=any(RX[k].search(c) for k in ('theft_told','breach_told','demand_done'))
+  status='tried' if RX['attempt'].search(c) and not sure else 'done' if sure or RX['theft_done'].search(c) or RX['breach_done'].search(c) else last
+  out.append((c,status));last=status
+ return out
+def outcome_code(sentence,facts,kind='fact'):
+ """An attempt told as a success: "victims", "stole", "demanded" only when a fact says so about the same people or things."""
+ if RX['demand_told'].search(sentence) and not any(RX['demand_done'].search(f) for f in facts):return 'ATTEMPT_AS_DONE'
+ for m in RX['damage_told'].finditer(sentence):
+  if not any(m[0].lower()[:5] in f.lower() for f in facts):return 'ATTEMPT_AS_DONE'
+ if kind=='scene' or not (RX['victim_told'].search(sentence) or RX['breach_told'].search(sentence) or RX['theft_told'].search(sentence)) or RX['attempt'].search(sentence):return 'PASS'
+ mine=set(stems(sentence))-{'victi','attac','inclu','organ','compa'};rows=[(len(mine&set(stems(c))),s) for f in facts for c,s in clauses(f)];best=max((n for n,_s in rows),default=0)
+ if best and all(s=='tried' for n,s in rows if n==best):return 'ATTEMPT_AS_DONE'
+ return 'PASS'
+def known_text(snapshot,facts,attack):
+ """Where the names of an article may come from: the facts of its attack, the title and the publisher. A name only another attack has is a foreign one."""
+ s=snapshot['sources'][0];return ' '.join([s['title'],*s['publisher']['voices'],attack['name'],attack['who'],attack['whom'],*map(fact_text,facts)])
 def sentence_code(sentence,facts,snapshot,kind='fact',cache=None):
  """facts: the literal texts this sentence rests on. kind: fact, advice (what to do: no finding, so it is not compared for certainty), scene."""
  s=snapshot['sources'][0];pub=s['publisher'];cache={} if cache is None else cache
- src=cache.setdefault('text',source_text(snapshot));line=cache.setdefault('line',word_line(snapshot))
+ src=cache.setdefault('text',source_text(snapshot));line=cache.setdefault('line',word_line(snapshot))      # text: what the names may come from; an article gives known_text()
  if RX['denied'].search(sentence):return 'ACTIVE_CONTENT'
  if kind!='scene' and RX['voice'].search(sentence) or kind=='scene' and re.search(r'\b(?:our|ours|we)\b',sentence,re.I):return 'OUR_VOICE'
  if RX['code'].search(sentence):return 'CODE_NAME_IN_PROSE'
@@ -169,25 +230,31 @@ def sentence_code(sentence,facts,snapshot,kind='fact',cache=None):
  if copied(sentence,line,D['copied_words']):return 'SOURCE_COPIED'
  if any(m.search(sentence) and not m.search(src) for m in MOTIVES):return 'CLAIM_UNSUPPORTED'
  if not facts:
-  if _numbers(without_voices(sentence,pub)) and kind!='scene':return 'NUMBER_NOT_IN_FACTS'
+  if _numbers(without_voices(sentence,pub),src) and kind!='scene':return 'NUMBER_NOT_IN_FACTS'
   if RX['event_told'].search(sentence) or RX['theft_told'].search(sentence) or kind!='scene' and voiced(sentence,pub):return 'CLAIM_UNSUPPORTED'
   return 'PASS'
- code=number_code(sentence,facts,pub) if kind!='scene' else 'PASS'
+ code=number_code(sentence,facts,pub,src) if kind!='scene' else 'PASS'
  if code!='PASS':return code
  told_=RX['stolen_things'].sub(' ',sentence) if kind=='advice' and any(RX['at_risk'].search(f) for f in facts) else sentence
  denied=RX['negated'].search(sentence) and any(RX['negated'].search(f) for f in facts)      # "no evidence that identity cards were stolen"
  if not denied and RX['theft_told'].search(told_) and not any(RX['theft_done'].search(f) for f in facts):return 'TARGET_AS_STOLEN'
  if kind=='fact' and RX['breach_told'].search(sentence):
   # "290 organizations were compromised": the sentence with the 290 has to say so, not only that they were targets
-  have={v for v,_n,_a in _numbers(without_voices(sentence,pub))};single=[x for f in facts for x in sentences(f)];counted=[f for f in single if any(v in have or w in T['vague'] and _size(v)>=T['vague'][w] for v,_n,_a in _numbers(without_voices(f,pub)) for w in have)] or facts
+  have={v for v,_n,_a in _numbers(without_voices(sentence,pub),src)};single=[x for f in facts for x in sentences(f)];counted=[f for f in single if any(v in have or w in T['vague'] and _size(v)>=T['vague'][w] for v,_n,_a in _numbers(without_voices(f,pub)) for w in have)] or facts
   if not any(RX['breach_done'].search(f) for f in counted):return 'TARGET_AS_STOLEN'
  if kind=='advice':return 'PASS'
- if RX['group_told'].search(sentence) and not any(RX['group_known'].search(f) for f in facts):return 'CLAIM_UNSUPPORTED'      # "attackers" are not "a hacking group"
+ if not denied:
+  code=outcome_code(sentence,facts,kind)
+  if code!='PASS':return code
+ plain=without_voices(sentence,pub)      # "Group-IB" is no group of attackers
+ if RX['group_told'].search(plain) and not any(RX['group_known'].search(f) or GROUP_NAME.search(f) for f in facts):return 'CLAIM_UNSUPPORTED'      # "attackers" are not "a hacking group"
  code=certainty_code(sentence,facts,pub) if kind=='fact' else 'PASS'
  if code!='PASS':return code
- if kind!='scene' and RX['origin'].search(sentence) and RX['actor'].search(sentence):
+ if kind!='scene' and RX['origin'].search(sentence) and RX['actor'].search(plain):
   if not any(RX['origin'].search(f) for f in facts):return 'CLAIM_UNSUPPORTED'
   if not voiced(sentence,pub):return 'NOT_ATTRIBUTED'
+  known=[scopes(f) for f in facts if RX['origin'].search(f)]      # "North Korea-aligned attackers" where the report has low confidence
+  if all(any(k in ('likely','possible') for k,_s in x) for x in known) and not any(r.search(sentence) for _k,r in LEVELS):return 'CERTAINTY_CHANGED'
  return 'PASS'
 class Refused(ValueError):
  def __init__(self,code,field=None):super().__init__(code);self.code,self.field=code,field
@@ -224,6 +291,11 @@ def validate_facts(doc,snapshot):
    ok(0<=a<z<=len(t) and t[a:z]==p['text'] and (a,z) in ([(0,len(t))]+split(t)))
    # one block, sentence after sentence, or the line that opens a list and its entries
    ok(last is None or (at==last[0] and a>=last[1] and not t[last[1]:a].strip()) or 0<at-last[0]<=12 and f['parts'][0]['text'].rstrip().endswith(':'));last=(at,z)
+ inv,pub=doc['investigation'],snapshot['sources'][0]['publisher'];who=group_names(inv['attack'],[fact_text(f) for f in facts if f['role']!='advice'])
+ for f in facts:
+  ok(not pitch(fact_text(f),pub),'CLAIM_UNSUPPORTED');ok(f['attack']==(None if f['role']=='advice' else inv['attack']['id']),'OTHER_ATTACK')
+  if f['role']!='advice':ok(attack_code(fact_text(f),who)=='PASS','OTHER_ATTACK')
+  if f['role']=='when':ok(not STATISTIC.search(fact_text(f)),'EVENT_DATE_MISSING')
  story=[f['role'] for f in facts if f['role']!='advice'];ok(F['least']<=len(story) and len(facts)<=F['most'] and set(F['required'])<=set(story),'ARTICLE_EVIDENCE_INSUFFICIENT')
  texts=[fact_text(f) for f in facts];ok(len(set(texts))==len(texts))
 def provenance(p,g):
@@ -247,13 +319,14 @@ def validate_document(result,input):
  validate_facts(doc,snap);facts={f['id']:f for f in doc['facts']}
  for s,code in D['required_sections'].items():ok(doc[s],code,'/'+s)
  # who found it, when it was published and when it happened: written by code, never left out
- when=[facts.get(x) for x in inv['event_facts']];ok(1<=len(when)<=2 and all(f and f['role']=='when' for f in when) and inv['event'] in event_told([fact_text(f) for f in when],src['published_at']),'EVENT_DATE_MISSING','/investigation/event')
+ when=[facts.get(x) for x in inv['event_facts']];dated=[f for f in doc['facts'] if f['role']=='when']
+ ok(len(when)==len(dated) and all(f and f['role']=='when' for f in when) and (inv['event'] is None if not when else inv['event'] in event_told([fact_text(f) for f in when],src['published_at'])),'EVENT_DATE_MISSING','/investigation/event')
  first=doc['what_happened'][0];ok(first=={'kind':'notice','text':event_line(snap,inv['event'])+' [1]'},'EVENT_DATE_MISSING','/what_happened/0/text')
  used=[p['fragment_id'] for f in doc['facts'] for p in f['parts']];ok(doc['sources']==[{'number':1,'source_id':src['id'],'fragment_ids':[f['id'] for f in src['fragments'] if f['id'] in used]}],'CITATION_NUMBERING','/sources')
  rows=fields(doc);bind={}
  for a in doc['attributions']:
   key=(a['field'],a['sentence']);ok(key not in bind and a['fact_ids'] and len(set(a['fact_ids']))==len(a['fact_ids']) and set(a['fact_ids'])<=set(facts),'CITATION_UNBOUND',a['field']);bind[key]=a['fact_ids']
- loose=bound=0;cache={};count=set()
+ loose=bound=0;cache={'text':known_text(snap,doc['facts'],inv['attack'])};count=set()
  for field,kind,text in rows:
   sec=field.split('/')[1];allowed={'what_it_is':['explainer'],'what_this_means':['scene'],'what_happened':['notice','fact'],'what_to_do':['notice','fact']}.get(sec,['fact']);ok(kind in allowed,'INVALID_SCHEMA',field)
   if kind=='notice':

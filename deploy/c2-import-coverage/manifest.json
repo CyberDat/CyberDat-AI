@@ -1,5 +1,5 @@
 {
- "package": "c2-drafts-20261225.8",
+ "package": "c2-drafts-20261225.9",
  "base": "d699415cb8fe1a3db64cc2a0d358d55172130e8b",
  "plugin": "wp-content/plugins/cyberdat-content",
  "files": [
@@ -111,7 +111,7 @@
   {
    "path": "includes/c2/investigation-import.php",
    "before": null,
-   "after": "1553a31fa1df223dcd2130b172603c4424837c41bc41c357a11a39e43dad1ada"
+   "after": "e1c4e2611060cc53685f693bebe6d8f36bc0b93514d8355e822fbabe782b6fe0"
   },
   {
    "path": "includes/c2/investigation-publishers.php",
@@ -121,12 +121,12 @@
   {
    "path": "includes/c2/investigation-source.php",
    "before": null,
-   "after": "3b51bb5bde7a1f382f40c1d21023d45ec6bc99c8018e3963681bac4a8ef63c19"
+   "after": "3e41a066b180c10d22c42fac744f9a424612e5a831289b8d2da740ab6156845a"
   },
   {
    "path": "includes/c2/investigation.php",
    "before": null,
-   "after": "f1e226fb2dfb2098b108846e403444ffda642b97e6eab37a3abe15ea78b5114a"
+   "after": "3784c9381940e30352b6f9ed5493bd3fa363e60fcc1fffe5543036766f336401"
   },
   {
    "path": "includes/c2/result.php",
@@ -146,7 +146,7 @@
   {
    "path": "includes/c2/store.php",
    "before": "0534c136f4ada6a071b422f22e2dc811a48b28e036d462c174f8db2fb3dda927",
-   "after": "8cbf4d7252511d47b5f39fbf0a14f050f8a4884794076736fc6d6d0f3dce6cc4"
+   "after": "e90f60c8a235c11144ecab3c03f48dfe51582d11fc224e2a1d50335c73f14bb8"
   },
   {
    "path": "includes/c2/story-derivation.php",
@@ -176,7 +176,7 @@
   {
    "path": "includes/c2/vendor-http.php",
    "before": "982b5fd1e00865d721f7a975859f787100cececdc0a671440af12a65e90663e0",
-   "after": "0642485723e23f5afc4cf43f13dec6eb33d733e8016ad2ab9c7838d60a53b8e5"
+   "after": "7e98613b27787f224e74ab8c0e4d32de13c73077266c97a78431809f7fb6739c"
   },
   {
    "path": "includes/cover/policy.php",
@@ -226,7 +226,7 @@
   {
    "path": "includes/story-render.php",
    "before": "c366e5c16e1470872ad94469c37268565d0205e093a27bfb3a3ba89ce3171063",
-   "after": "d09880396cd360e2b49eb81ba39e97b92d6524e29ddd696b0c3edf192da8df26"
+   "after": "bfa1979262b25b6a8285ac0fa749f25a1268d8e74accfd33e959244486aa9f75"
   },
   {
    "path": "resources/c2/group/article-support.schema.json",
@@ -246,7 +246,7 @@
   {
    "path": "resources/c2/group/error.schema.json",
    "before": "4a094a71f48aab536648700af91cd4dcd2e51b7144b24a44976d51dc968d7420",
-   "after": "e2853b655d906d11084ee64a1acd9bfe99c465308aab4b94db3733ae0c62d0fc"
+   "after": "9c2421ce9af1dd02d097acd0a0b28447dc187c05086e6822e2b95d6e3d1af3f4"
   },
   {
    "path": "resources/c2/group/evidence.schema.json",
@@ -256,17 +256,17 @@
   {
    "path": "resources/c2/group/fail.schema.json",
    "before": "3bfc8a3d29fbccf3e95d5de7c3f35caa518310d981a054b0cdbc8f52201743f8",
-   "after": "c71b6adf920a3883208d75e686fef6bc2198d70c7650ac351199dd29ad397c86"
+   "after": "77cd4f1e4c3caae758f98e8f29477d2caa3487e6d3a8ae9c22c822d156bb6cfe"
   },
   {
    "path": "resources/c2/group/investigation-policy.json",
    "before": null,
-   "after": "9bb110099ceaa5b7ab15eb4658200c223339b2ddf32ab72ed492ec15d8d0ed11"
+   "after": "7849ebba19dea3311384db420cf523a7af658972621396cc74f7c3cc8a9cc4ce"
   },
   {
    "path": "resources/c2/group/investigation.schema.json",
    "before": null,
-   "after": "487a67f8e2a79342d034255c7b6c516279b20eb9074c434717bf19c598adf799"
+   "after": "16da9c2f80ea58e710e041c6a9e8fafa47af5c31974763e89ed15eb45e581fef"
   },
   {
    "path": "resources/c2/group/job.schema.json",
@@ -276,12 +276,12 @@
   {
    "path": "resources/c2/group/manifest.json",
    "before": "248ce34e96da349632aaf787f676d55bd6dc6de0c6d1a48802d04b88a1b14918",
-   "after": "b1ec0c6922da8242627427f3f830d26519e3964063ab93a1012854b30926cdc0"
+   "after": "bbfdd121ba19fa1c5d50d5169045b30627cab1c0c039e23278128aed07a694ff"
   },
   {
    "path": "resources/c2/group/profile.json",
    "before": "67fe1febebad9aa9d250ea387cab2a30e1d60b0f684fd76cfc3b3b68f108c6c0",
-   "after": "9ddf79e9fa3700d60832e4ced3c61b65a0630be911896740e65660eae4ab576d"
+   "after": "e57c39a3ad9db6f9adee188ccc547d6f662160538b7a271db774a8cd24f281e2"
   },
   {
    "path": "resources/c2/group/result.schema.json",
@@ -316,7 +316,7 @@
   {
    "path": "resources/c2/identity/manifest.json",
    "before": "14248e5d5dc6813f6f8075bc9b094baa208897def183d044f2f45a69a9e47068",
-   "after": "143a13e720e60a2028e17e86e39e076d52f7b3e34940b2f118ec34a42b1c77a3"
+   "after": "ba9fa1ba123d62cac70af257fbb83fa7ad250361c34bd9f13d78ee8d50156134"
   },
   {
    "path": "resources/c2/identity/policy.json",
@@ -331,12 +331,12 @@
   {
    "path": "resources/c2/v31/manifest.json",
    "before": "1621f19103b7c1812f260d0f7f9122d574d2dc9536ec33dc80f8a99593817e36",
-   "after": "b13a5ebdcf3c08aa6860c49d78626ccb6dd031b92b7e86e37442e425ac8f611e"
+   "after": "92508c8484ed8cb1a2147c67e682e835e2a4f1274d284ff4a31aefaa78a3ec2b"
   },
   {
    "path": "resources/c2/v31/runtime-policy.json",
    "before": "c9168fec9a3b32c154ebeeade1e188193eb3c627a76fd243035ebf8f1166cda1",
-   "after": "9f1eb337e922e02d74c29ea0191a92e6433518c7a37599943597170331044bb0"
+   "after": "845b39052ddf2242b4d494c7d804affcae57197a2d1cbfa47aa22749da8be460"
   }
  ],
  "unchanged": [
