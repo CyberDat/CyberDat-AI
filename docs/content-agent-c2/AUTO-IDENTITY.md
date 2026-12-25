@@ -168,3 +168,15 @@ Owner task of 25 December 2026, not installed. `c2-story-derivation/5` replaces 
 **Scene.** 3 to 12 sentences, 80 to 150 words, the name of the product. Other required words are gone.
 
 **Calls.** Up to four `repair` calls (`repairs`): the story and a look at it, twice at most.
+
+## Everyday words, 25 December 2026 — release c2-bulletin-identity-20261225.7
+
+Owner task of 25 December 2026, not installed. `c2-story-derivation/6` replaces /5, which was never installed. PHP and Python implement it independently; `tests/content-c2-group-differential.py` compares 197 documents and the sentences of 60 snapshots.
+
+**Word comparison.** The rule is the old one: a plural, a verb form and an everyday word for the same thing count as the word of the source. The table (`same_words.map`) now holds the everyday words writers really use (filter for neutralize, login for authentication, crash and offline for denial of service, link for URL, password for credential). Words of grammar (`same_words.grammar`: which, how, someone, instead) are not counted, "'s" is no word of its own. A source sentence is also read up to its "but", and "without valid credentials" in a source is a condition of access, no denial. "The system" and "the software" are the product by another word.
+
+**What a scene may name.** Of two products sold under one name ("Portal and DXP", "NG/MF") a workplace runs one: "Liferay DXP" is enough (`one_of`). "Drupal" stands for "Drupal core". The hook of the cover may carry a product name shortened at a word (`cover_name`, 40 characters).
+
+**New lines from frozen facts.** CISA's sentence that names a setting is quoted with its name (`setting`). The line about what the attacker needs has four wordings, so that articles in a row do not repeat it.
+
+**Freezing.** "... application ... that allows ..." and "when configured with ..." are conditions. A fix that points to a "column", "matrix" or "table below" is dropped when the CVE record names the releases itself. A line may begin with a name like ".NET".

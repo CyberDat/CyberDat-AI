@@ -1,0 +1,13 @@
+{
+ "rule": "KEV dateAdded>=2026-08-15, in none of the earlier sets (28, control, control_x, control_n, control_u, control_v, control_y), not used while the registry was built, not covered by a development article; first 5 by sha256(frozen worker commit+\":\"+cve)",
+ "worker_commit": "38de17cdbb6e8ac52f68a4fbc8b3f5aa147a839f",
+ "catalog": "2026-12-23",
+ "pool": 9,
+ "cves": [
+  "CVE-2023-49105",
+  "CVE-2026-102490",
+  "CVE-2026-109619",
+  "CVE-2026-86950",
+  "CVE-2026-88771"
+ ]
+}
