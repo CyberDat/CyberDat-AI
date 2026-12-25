@@ -126,7 +126,11 @@
             "INTERNAL_ERROR",
             "FIX_VERSIONS_MISSING",
             "ACTION_STEP_MISSING",
-            "SCENE_GENERIC"
+            "SCENE_GENERIC",
+            "HEDGE_DROPPED",
+            "CODE_NAME_IN_PROSE",
+            "ADVICE_MISPLACED",
+            "VENDOR_STEP_LOST"
           ]
         },
         "message": {

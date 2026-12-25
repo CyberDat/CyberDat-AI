@@ -97,7 +97,7 @@ HINTS = {
     'ACCESS_CONTRADICTED': 'says that no account is needed (or that the attack works from anywhere) although the sources do '
                            'not say so: use the condition of the source sentence.',
     'CONDITION_DROPPED': 'the source says that the attacker needs an account, certain rights or local access, and the text does not: '
-                         'say it ("authenticated attackers", "an attacker with administrator rights", "a local attacker").',
+                         'say it ("under certain conditions", "authenticated attackers", "an attacker with administrator rights", "a local attacker").',
     'RELATION_NOT_IN_SOURCE': 'adds a condition or a cause ("if", "provided", "because of") that its source sentence does not have: say '
                               'only what happens, or use the link of the source sentence.',
     'EFFECT_NOT_IN_SOURCE': 'names an effect that no source names (running code, taking over the system, stealing data): '
@@ -116,8 +116,8 @@ HINTS = {
 }
 META = re.compile(r"\(\s*(?:wait|note to self|actually|hmm)\b|\blet me (?:re|check|write|fix|see)|\b(?:i|we) (?:should|need to|must|will) "
                   r"(?:only |now |also )?(?:return|write|output|include|rewrite|use)\b|\bas an ai\b|\brequested fields?\b|"
-                  r"\bsource[_ ]sentences?\b|\bword count\b|\bplaceholders?\b|\bjson\b", re.I)
-HOLE = re.compile(r"\b(?:could|may|might|would|should|must|the|a|an|and|or)\s*[.!?]$|\w\s+[;,](?=\s|$)|:\s*[;,.](?=\s|$)|\(\s*[;,]?\s*\)|"
+                  r"\bsource[_ ]sentences?\b|\bword count\b|\bthe prompt\b|\bas requested\b|\bfull sentences\b|\bplaceholders?\b|\bjson\b", re.I)
+HOLE = re.compile(r"\b(?:could|may|might|would|should|must|the|a|an|and|or)\s*[.!?]$|\w\s+[;,](?=\s|$)|:\s*[;,.](?=\s|$)|\(\s*[;,]?\s*\)|\(\s*[.;,]|"
                   r",\s*[,;.](?=\s|$)|\b(?:versions?|releases?|builds?)\s+(?:before|prior to|through|up to)\s*(?:[;,.)]|and\b)|"
                   r"\bfrom\s+(?:through|to|before)\b|\b(?:attackers?|users?|persons?|clients?) to\s+(?:with(?:out)?|via|by|through|in)\b", re.I)
 CVE_VERSION = re.compile(r'\b(?:fixed|addressed|patched|resolved|corrected|remediated|available|released?|updated?|upgraded?|install(?:ed)?|'
@@ -130,16 +130,17 @@ SEEN = re.compile(r'\balready\b[^.!?]*\b(?:exploit|abus|us|attack)\w*', re.I)
 NO_FIX = re.compile(r'\b(?:no|without an?)\s+(?:official\s+|known\s+)?(?:patch|fix|update)\b(?!\w)|\b(?:not|never)\s+(?:yet\s+)?(?:been\s+)?(?:patched|fixed)\b|'
                     r'\b(?:fixed\s+)?versions?\s+(?:is|are|remains?)\s+(?:still\s+)?(?:unknown|not\s+known|unclear)\b', re.I)
 NO_LOGIN = re.compile(r'\bunauthenticated\b|\bwithout\s+(?:needing\s+|having\s+)?(?:any\s+|a\s+|an\s+|valid\s+|single\s+|secret\s+|stolen\s+){0,3}(?:logging in|login|accounts?|authenticat\w+|credentials?|passwords?|'
-                      r'signing in|being logged in)\b|\bno\s+(?:account|login|password|credentials|authentication)\b|\bwith no\s+(?:account|login)\b|'
+                      r'signing in|being logged in(?! (?:the|a|an|any)\b))\b|\bno\s+(?:account|login|password|credentials|authentication)\b|\bwith no\s+(?:account|login)\b|'
                       r'\b(?:anyone|anybody)\s+on\s+the\s+internet\b', re.I)
 NO_LOGIN_SOURCE = re.compile(r'\bun-?authenticated\b|\bpre-?auth|\bunauthori[sz]ed (?:attacker|user|actor|remote)|\bwithout\s+(?:\w+\s+){0,3}?(?:authenticat|credential|login|logging|'
                              r'privilege|permission|editor)|\bno\s+(?:account|authentication|privileges|credentials|login|user)|\bPR:N\b|\bmissing authentication|'
-                             r'\banonymous|\bnot require\b|\bbypass\w*\s+(?:\w+\s+){0,3}?(?:authenticat|login)|\ballows?\s+(?:remote\s+)?attackers?\b', re.I)
+                             r'\banonymous|\bnot require\b|\bbypass\w*\s+(?:\w+\s+){0,3}?(?:authenticat|login)|\bneeds no account\b', re.I)
 # what the attack needs: a headline "Remote attackers can execute commands" is wrong when only an administrator can
 NEEDS = re.compile(r'\b(?:authenticated|authori[sz]ed|low-privileged|highly privileged|administrative privileges|admin access|valid credentials|'
                    r'manager role|local access|elevate privileges locally|as administrator)\b', re.I)
 NEEDS_TOLD = re.compile(r'\b(?:authenticated|authenticat\w+|authori[sz]ed|admin\w*|(?:low-|highly )?privileged?s?|accounts?|credentials?|logged|users?|local(?:ly)?|'
                         r'managers?|clients?|certificates?|insiders?|roles?|rights)\b', re.I)
+WHEN = re.compile(r'\bunder (?:certain|specific|some|the right|particular) (?:\w+ )?(?:conditions?|configurations?|circumstances)\b|\bin (?:certain|specific|some) (?:configurations?|setups?|situations|cases)\b', re.I)
 PEOPLE = re.compile(r'\b(?:attackers?|outsiders?|strangers?|hackers?|criminals?|anyone|someone|intruders?|actors?)\b', re.I)
 # links between two facts that only the source may make
 LINKS = {'condition': (re.compile(r'\b(?:if|when|unless|provided|as long as|only|where|in case)\b', re.I),
@@ -157,7 +158,7 @@ EFFECTS = (
      re.compile(r'\btake\s?-?over|\b(?:takes?|taking|gains?|gaining|full|complete|total) (?:\w+ )?control\b|\bfull (?:system )?compromise|\bcomplete compromise|\bhijack|\bas (?:the )?root\b|\broot-level|'
                 r'\broot (?:control|takeover)', re.I)),
     (re.compile(r'\b(?:steal\w*|stolen|exfiltrat\w*|theft)\b', re.I),
-     re.compile(r'\bsteal|\btheft|\bexfiltrat|\bdisclos|\bread\b|\bleak|\bexpos|\bsensitive|\bobtain|\bcredential|\baccess\b', re.I)),
+     re.compile(r'\bsteal|\btheft|\bexfiltrat|\bdisclos|\bleak|\bexpos|\bobtain', re.I)),
     (re.compile(r'\b(?:crash\w*|outages?|denial of service|shut(?:s|ting)? down)\b', re.I),
      re.compile(r'\bcrash|\bdenial|\bDoS\b|\bunavailab|\breload|\bmemory|\bout[- ]of[- ]bounds|\bavailability|\boverflow|\brace\b', re.I)),
 )
@@ -180,7 +181,7 @@ DAMAGE = re.compile(r'\bmove (?:through|across)\b|\bspreads? (?:to|through|acros
                     r'full control|heart of your|crown jewels|back ?doors?|malware|ransom\w*|wip(?:e|es|ed)|destroy\w*|crash\w*)\b', re.I)
 
 
-ACTS = re.compile(r'\b(?:strangers?|attackers?|intruders?|outsiders?|hackers?|guests?|someone|somebody|flaw|weakness|gap|hole|trap|payloads?|packets?|scripts?|requests?)\b', re.I)
+ACTS = re.compile(r'\b(?:strangers?|attackers?|intruders?|outsiders?|hackers?|guests?|someone|somebody|he (?:could|can|may|might|gets|reaches|reads|takes)|she (?:could|can|may|might)|flaw|weakness|gap|hole|trap|payloads?|packets?|scripts?|requests?)\b', re.I)
 
 
 def sense(plan, field, kind, text):
@@ -213,9 +214,9 @@ def sense(plan, field, kind, text):
             found.setdefault('FIX_DENIED', []).append(s)
         elif NO_LOGIN.search(s) and not background and not (NO_LOGIN_SOURCE.search(lead) if kind == 'scenario' and plan.ruled and plan.group else sources['login']):
             found.setdefault('ACCESS_CONTRADICTED', []).append(s)
-        elif not background and (kind != 'scenario' or ACTS.search(s)) and any(x.search(s) and not ok for (x, _y), ok in zip(EFFECTS, sources['effects'])):
+        elif not background and (kind != 'scenario' or ACTS.search(s)) and any(x.search(re.sub(r'\byou (?:take|took|have taken) over\b', '', s)) and not ok for (x, _y), ok in zip(EFFECTS, sources['effects'])):
             found.setdefault('EFFECT_NOT_IN_SOURCE', []).append(s)
-        elif plan.ruled and kind == 'scenario' and ACTS.search(s) and any(m[0].lower() not in body.lower() for m in DAMAGE.finditer(s)):
+        elif plan.ruled and kind == 'scenario' and ACTS.search(s) and re.search(r'\b(?:could|can|may|might|steals?|reads?|gets?|takes?|copies|sells?)\b', s) and any(m[0].lower() not in body.lower() for m in DAMAGE.finditer(s)):
             found.setdefault('SCENARIO_DAMAGE', []).append(s)
         elif OLDER.search(s) and not sources['range'] and kind != 'scenario':
             found.setdefault('SCOPE_NOT_IN_SOURCE', []).append(s)
@@ -227,6 +228,8 @@ def sense(plan, field, kind, text):
         source = plan.hook_sentence if field in ('/hook', '/cover_line') else ' '.join(unit['focus'] or [unit['text']])
         open_too = NO_LOGIN_SOURCE.search(source or '')
         if NEEDS.search(source or '') and not open_too and PEOPLE.search(text) and not NEEDS_TOLD.search(MARKER.sub('', text)):
+            found['CONDITION_DROPPED'] = [s for s in sents if PEOPLE.search(s)]
+        elif WHEN.search(source or '') and field not in ('/hook', '/cover_line') and PEOPLE.search(text) and not WHEN.search(text):
             found['CONDITION_DROPPED'] = [s for s in sents if PEOPLE.search(s)]
         said = split(re.sub(r'\s+', ' ', plan.hook_sentence if field in ('/hook', '/cover_line') else unit['text']))
         for s in sents:

@@ -1,4 +1,4 @@
-"""Owner task of 24.12: useful and living drafts under c2-story-derivation/3.
+"""Owner task of 24.12: useful and living drafts under c2-story-derivation/4.
 
 The vendor's fix and every workaround reach the reader with their exact settings, a scene is told that fits only this flaw,
 no sentence is repeated from another article, nothing is written to reach a length. The snapshot is synthetic (made by the
@@ -72,7 +72,8 @@ def plan(j=None, repeats=None):
 class Fake:
     """Answers with fixed texts; scenes: what the scene call returns; fixes: a list of {field: text} for verify and repairs."""
 
-    def __init__(self, texts=None, scenes=(SCENE, SCENE), fixes=()):
+    def __init__(self, texts=None, scenes=(SCENE, SCENE), fixes=(), objections=None):
+        self.objections = objections or {}
         self.texts, self.scenes, self.fixes, self.asked = dict(TEXTS, **(texts or {})), scenes, list(fixes), []
 
     def version(self):
@@ -95,8 +96,15 @@ class Fake:
                 parts = story.split_sentences(text)
                 value['scenes'].append({k: parts[i] if i < len(parts) else '' for i, k in enumerate(usefulstory.SENTENCES)})
         else:
-            fields = list(p['fixes']['properties'])
-            value = {'fixes': {f: t for f, t in (self.fixes.pop(0) if self.fixes else {}).items() if f in fields}}
+            value = {}
+            if 'verdicts' in p:                         # a verdict for every numbered sentence; objections: {part of a sentence: verdict}
+                rows = re.findall(r'^(\d+)\. \[[^\]]+\] (.*)$', messages[-1]['content'].split('SENTENCES')[1].split('Read every numbered')[0], re.M)
+                value['verdicts'] = [{'n': int(n), 'facts': [], 'why': 'x', 'verdict': next((v for k, v in self.objections.items() if k in s), 'ok')} for n, s in rows]
+            if 'missing' in p:
+                value['missing'] = getattr(self, 'missing', [])
+            if 'fixes' in p:
+                fields = list(p['fixes']['properties'])
+                value['fixes'] = {f: t for f, t in (self.fixes.pop(0) if self.fixes else {}).items() if f in fields}
         return value, json.dumps(value), {'duration_ms': 5, 'input_tokens': 1, 'output_tokens': 1, 'done_reason': 'stop'}
 
 
@@ -206,7 +214,7 @@ class Length(unittest.TestCase):
         doc, _p, diag = run()
         self.assertLess(diag['words'], 450)
         self.assertEqual(doc['flags'], ['SHORT_ON_FACTS'])
-        self.assertEqual(sum(x['kind'] == 'explainer' for s in ('what_it_is', 'how_attack_works') for x in doc[s]), 2)
+        self.assertEqual(sum(x['kind'] == 'explainer' for s in ('what_it_is', 'how_attack_works') for x in doc[s]), 3)
 
     def test_the_mark_is_part_of_the_contract(self):
         j = job()
@@ -321,6 +329,208 @@ class WhoSaysWhat(unittest.TestCase):
 
     def test_the_cover_line_is_never_cut(self):
         self.assertEqual(story.cover_line('QuillStore servers can be taken over by remote attackers today'), '')
+
+
+class PossibleStaysPossible(unittest.TestCase):
+    """The source says "could": no headline, picture line or sentence makes it certain."""
+
+    def test_the_verb_is_put_right(self):
+        for a, b in (('Adobe QuillStore flaw lets attackers run code', 'Adobe QuillStore flaw could let attackers run code'), ('Attackers can read files', 'Attackers could read files'),
+                     ('The attacker sends a crafted request and waits', 'The attacker could send a crafted request and waits'), ('An attacker needs no account', 'An attacker needs no account')):
+            self.assertEqual(usefulstory.possible(a), b)
+
+    def test_headline_line_and_text(self):
+        doc, _p, diag = run()
+        self.assertIsNotNone(doc, diag)
+        for text in (doc['hook'], doc['cover_line'], doc['what_happened'][0]['text']):
+            self.assertRegex(text, r'\b(?:could|may|might)\b')
+
+    def test_a_fact_stays_a_fact(self):
+        sure = KEV.replace('that could allow', 'that allows').replace('and change settings', 'and change settings')
+        doc, _p, diag = run(job({f['id']: sure for x in BASE['evidence_snapshot']['sources'] if x['role'] == 'cisa_kev' for f in x['fragments'] if 'shortDescription' in f['locator']}))
+        self.assertIsNotNone(doc, diag)
+        self.assertNotIn('could', doc['hook'])
+
+
+class ReaderDoesNotProgram(unittest.TestCase):
+    def test_sentences_with_code_stay_out_of_the_mechanism(self):
+        p = plan()
+        self.assertEqual(p.readable(['The copy writes past skb->end into the next area of memory.', 'We break out of the loop after each record.', 'The server reads the request before it checks the account.']),
+                         ['The server reads the request before it checks the account.'])
+
+    def test_names_of_functions_are_refused(self):
+        g = C.gref
+        s = BASE['evidence_snapshot']
+        self.assertEqual(g.code_name('The kernel calls check_access before it reads.', s), 'check_access')
+        self.assertEqual(g.code_name('The kernel calls checkAccess() before it reads.', s), 'checkAccess()')
+        self.assertIsNone(g.code_name('The server checks the access before it reads.', s))
+
+    def test_advice_belongs_to_what_to_do(self):
+        p = plan()
+        sents = p._sentences({'text': 'Users need to update any libraries to the latest version of the product. An attacker could open the store of another user without an account.'})
+        self.assertEqual(sents, ['An attacker could open the store of another user without an account.'])
+
+
+class Courses(unittest.TestCase):
+    """Not only the same sentence, also the same course of a scene is a repetition."""
+    HABIT = ('Imagine you run a shop on the server. You trust the login page to keep strangers away. But the check is missing. An attacker needs no account. This means he could read the orders.')
+    OTHER = ('Imagine a request on its way to the server. It arrives at a page nobody opens any more. The check is missing there. An attacker could send it from anywhere. You would only see a slow morning.')
+
+    def test_same_course_other_words(self):
+        again = 'Imagine you look after a mail server. You believe that the filter stops everything. However the filter reads the header first. An attacker sends one letter. This could give him the mailbox.'
+        self.assertTrue(usefulstory.same_move(usefulstory.move(self.HABIT), usefulstory.move(again)))
+        self.assertFalse(usefulstory.same_move(usefulstory.move(self.HABIT), usefulstory.move(self.OTHER)))
+
+    def test_memory_of_courses(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        r = Repeats(pathlib.Path(d.name) / 'told.jsonl')
+        for i in range(8):
+            r.add(['move:habit%d:you-belief-turn' % i], ['CVE-2026-%d' % (10000 + i)])
+        again = Repeats(r.path)
+        self.assertEqual([m for m, _s in again.moves(['CVE-2026-1'])], ['habit%d' % i for i in range(1, 8)])
+        self.assertEqual(len(again.moves(['CVE-2026-10007'])), 7)
+        p = plan(repeats=again)
+        self.assertEqual(len(set(usefulstory.moves(p))), 2)
+
+    def test_the_used_course_is_chosen_last(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        r = Repeats(pathlib.Path(d.name) / 'told.jsonl')
+        first = usefulstory.moves(plan(repeats=r))[0]
+        r.add(['move:%s:you-thing' % first], ['CVE-2026-77777'])
+        self.assertNotIn(first, usefulstory.moves(plan(repeats=r)))
+
+    def test_an_article_hands_over_its_course(self):
+        _doc, _p, diag = run()
+        self.assertEqual(len([x for x in diag['told'] if x.startswith('move:')]), 1)
+
+    def test_a_scene_without_its_opening_word(self):
+        scene = SCENE.replace('Imagine you keep', 'You keep')
+        doc, _p, diag = run(fake=Fake(scenes=(scene, scene)))
+        self.assertIsNotNone(doc, diag)
+        self.assertTrue(doc['what_this_means'][0]['text'].startswith('Imagine you keep'))
+
+    def test_a_wrong_sentence_is_replaced_by_one_of_the_other_scene(self):
+        bad = SCENE.replace('An attacker needs no account to open the store of another user.', 'An attacker encrypts every backup tape in the basement of the school.')
+        doc, _p, diag = run(fake=Fake(scenes=(bad, bad.replace('Teachers open it each morning', 'Teachers use it all week'))))
+        self.assertIsNotNone(doc, diag)
+        self.assertNotIn('backup tape', doc['what_this_means'][0]['text'])
+
+
+class SecondLook(unittest.TestCase):
+    """The model reads its own texts against the facts; what it calls invented or wrong does not stay in an explanation or the scene."""
+
+    def own(self, text, field='/what_this_means/0/text', strict=True, doubts=None):
+        p = plan()
+        p.strict, p.doubts = strict, {usefulstory.plainly(k): v for k, v in (doubts or {}).items()}
+        doc = {'what_it_is': [], 'what_happened': [], 'how_attack_works': [], 'what_this_means': [{'kind': 'scene', 'text': text}], 'what_to_do': [], 'unknowns': [], 'hook': 'x', 'cover_line': 'x'}
+        return {c: s for f, c, s in usefulstory.own_findings(p, doc, None) if f == field}
+
+    def test_a_doubted_sentence(self):
+        wrong = 'An attacker could then lock every teacher out of the building.'
+        text = SCENE + ' ' + wrong
+        self.assertEqual(self.own(text, doubts={wrong: 'invented'}, strict=False)['DOUBTED'], [wrong])
+        self.assertNotIn('DOUBTED', self.own(text, doubts={story.split_sentences(SCENE)[1]: 'invented'}))      # the people of a scene are made up on purpose
+        self.assertNotIn('DOUBTED', self.own(text, doubts={wrong: 'empty'}, strict=False))
+
+    def test_nobody_knows_whether_somebody_would_notice(self):
+        for s in ('The screen looks normal while he works.', 'You see no warning.', 'It happens without anyone noticing it.', 'Nothing on the screen tells you.'):
+            self.assertEqual(self.own(SCENE + ' ' + s)['SCENE_GUESS'], [s])
+
+    def test_a_person_nobody_spoke_of(self):
+        self.assertEqual(self.own(SCENE + ' This librarian sorts the files.')['POINTS_TO_NOBODY'], ['This librarian sorts the files.'])
+        self.assertNotIn('POINTS_TO_NOBODY', self.own(SCENE + ' This mistake opens the store.'))
+
+    def test_an_attack_begins_with_an_attacker(self):
+        out, _wrong = usefulstory.pointing(['Imagine a school with a store.', 'A pupil sends a file.', 'This action could allow the attacker to read files.'])
+        self.assertEqual(out[-1], 'An attacker could read files.')
+
+    def test_the_same_words_again(self):
+        self.assertTrue(usefulstory.same_run('The flaw lets an attacker elevate privileges locally.', 'This action could elevate privileges locally on the computer.'))
+        self.assertFalse(usefulstory.same_run('The flaw lets an attacker read files.', 'He could then read the files of others.'))
+
+    def test_a_verdict_for_every_sentence_and_the_last_word_is_a_look(self):
+        fake = Fake()
+        doc, _prov, diag = run(fake=fake)
+        self.assertIsNotNone(doc, diag)
+        looks = [(k, x) for k, x in fake.asked if 'verdicts' in k]
+        self.assertEqual([('fixes' in k) for k, _x in looks], [True, False])
+        self.assertTrue(all('THE FACTS' in x for _k, x in looks))
+        self.assertIn('verdicts', fake.asked[-1][0])
+
+    def test_what_the_last_look_calls_wrong_goes(self):
+        bad = 'The rebuilt object can then start actions nobody asked for'
+        doc, _prov, diag = run(fake=Fake(objections={bad: 'wrong'}))
+        self.assertIsNotNone(doc, diag)
+        self.assertNotIn(bad, json.dumps(doc))
+        self.assertIn('trouble starts', json.dumps(doc))
+
+    def test_objections_to_every_headline_do_not_lose_the_story(self):
+        doc, _prov, diag = run(fake=Fake(objections={'QuillStore flaw': 'condition', 'Attackers can': 'condition'}))
+        self.assertIsNotNone(doc, diag)
+
+    def test_notes_about_the_flaw_come_first(self):
+        fake = Fake()
+        run(fake=fake)
+        self.assertIn('ALL FACTS ABOUT THE FLAW', fake.asked[0][1])
+        self.assertIn('Your notes about the flaw', fake.asked[1][1])
+
+    def test_nobody_switched_anything_on(self):
+        text = 'The office manager once switched on the endpoint for the pupils.'
+        self.assertIsNotNone(usefulstory.SWITCHED.search(text))
+        self.assertIsNone(usefulstory.SWITCHED.search('Teachers open the store each morning.'))
+        self.assertNotIn('SCENE_PRECONDITION', self.own(SCENE + ' ' + text))      # here the vendor names a setting, and a scene may live on it
+
+    def test_an_explanation_claims_only_what_a_fact_says(self):
+        p = plan()
+        p.doubts = {}
+        field = next(f for f, k, _u in p.slots() if k == 'explainer' and f.startswith('/how_attack_works/') and f != p.words_field)
+        i = int(field.split('/')[2])
+        doc = {'what_it_is': [], 'what_happened': [], 'how_attack_works': [{'kind': 'explainer', 'text': 'x.'}] * i + [{'kind': 'explainer', 'text': 'An attacker guesses the number of the bank safe. An attacker could open the store of another user.'}],
+               'what_this_means': [], 'what_to_do': [], 'unknowns': [], 'hook': 'x', 'cover_line': 'x'}
+        found = {c: s for f, c, s in usefulstory.own_findings(p, doc, None) if f == field}
+        self.assertEqual(found['CLAIM_UNSUPPORTED'], ['An attacker guesses the number of the bank safe.'])
+
+    def test_what_the_text_leaves_out_is_asked_for_once(self):
+        fake = Fake()
+        fake.missing = ['A remote attacker needs the name of the store.']
+        doc, _prov, diag = run(fake=fake)
+        self.assertIsNotNone(doc, diag)
+        self.assertTrue(any('needs the name of the store' in x for k, x in fake.asked if k == ['fixes']))
+
+    def test_two_articles_never_share_a_headline(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = Repeats(pathlib.Path(d) / 'told.jsonl')
+            store.add([TEXTS['/hook']], ['CVE-2020-1111'])
+            doc, _prov, diag = run(repeats=store)
+        self.assertIsNotNone(doc, diag)
+        self.assertNotEqual(bare([{'text': doc['hook']}])[0], TEXTS['/hook'])
+
+    def test_a_workplace_by_the_cve(self):
+        self.assertEqual(len(usefulstory.place(plan())), 2)
+        self.assertGreaterEqual(len(set(usefulstory.PLACES)), 40)
+
+    def test_catalogue_names_and_the_comparisons_of_every_article(self):
+        self.assertIn('JARGON', self.own(SCENE + ' The software has a limitation of a pathname.'))
+        self.assertIn('SIMILE_STOCK', self.own(SCENE + ' It is like a guard who lets somebody in.'))
+
+
+class LongStory(unittest.TestCase):
+    def test_the_explanations_give_way_never_a_step(self):
+        def change(s):
+            u = next(x for x in s['article_support']['step_support'] if x['kind'] == 'workaround')
+            src = next(x for x in s['sources'] if x['id'] == u['source_id'])
+            f = next(x for x in src['fragments'] if x['id'] == u['fragment_ids'][0])
+            for i in range(8):
+                more = 'Administrators should write down setting %s of the store before the change, compare it with the list of the school, and keep the copy in a safe place that is not on the same server.' % 'abcdefgh'[i]
+                f['text'] += '\n' + (more + ' ' + more.replace('Administrators', 'Teachers').replace('server', 'desk')) * 1
+                s['article_support']['step_support'].append(dict(u, id='ST%d' % (60 + i), text=more + ' ' + more.replace('Administrators', 'Teachers').replace('server', 'desk')))
+        doc, _prov, diag = run(job(change=change))
+        self.assertIsNotNone(doc, diag)
+        self.assertLessEqual(diag['words'], 900)
+        self.assertGreater(diag['shortened'], 0)
+        self.assertEqual(sum('write down setting' in x['text'] for x in doc['what_to_do']), 8)
 
 
 class OldRules(unittest.TestCase):

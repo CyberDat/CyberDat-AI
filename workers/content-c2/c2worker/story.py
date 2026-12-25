@@ -225,7 +225,7 @@ class StoryPlan:
         self.types_known = bool(scope) and all(x in self.cve_cwe for x in scope)
         self.group_cwes = set().union(*(self.cve_cwe[x] for x in scope)) if self.types_known else set()
         self.sensible = True
-        self.ruled = contract.rules is not None        # c2-story-derivation/3 (usefulstory.Plan)
+        self.ruled = contract.rules is not None        # c2-story-derivation/4 (usefulstory.Plan)
         self.ss = self.snap['story_support']
         self.art = self.snap['article_support']
         self.by_id = {s['id']: s for s in self.snap['sources']}
@@ -690,7 +690,7 @@ def build_document(plan, texts, scenario, cover):
     cover_text = None
     for field, kind, key in plan.slots():
         if kind == 'scenario':
-            if scenario is None:                       # c2-story-derivation/3: the scene opens what_this_means
+            if scenario is None:                       # c2-story-derivation/4: the scene opens what_this_means
                 sections['what_this_means'].append({'kind': 'scene', 'text': (texts.get(field) or '').strip()})
             continue
         text = (texts.get(field) or '').strip()
@@ -1124,7 +1124,7 @@ def check(plan, doc, warnings=(), scenario_path='model', scenario_locked=False):
 
 
 def scene_code(plan, doc, field, text, warnings=()):
-    """c2-story-derivation/3: the contract's checks of the scene that opens what_this_means, in its order."""
+    """c2-story-derivation/4: the contract's checks of the scene that opens what_this_means, in its order."""
     c = plan.c
     plain = mask_directives(plan, doc, field, text)
     code = c.prose(plain, 'scenario', plan.product, plan.terms, plan.entities)

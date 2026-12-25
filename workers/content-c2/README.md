@@ -534,7 +534,7 @@ default until the owner switches.
 
 ## Protocol 2.5 / document 6 (bulletin groups, config `"protocol": "2.5"`)
 
-Contract `fix/c2-draft-useful` @ 6432732 (release `c2-bulletin-identity-20261224.4`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
+Contract `fix/c2-draft-final` @ cb10b95 (release `c2-bulletin-identity-20261224.5`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
 pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one article.
 
 * Wire: every body `.../2.5`, capabilities `protocols ["2.5"]`, `c2-facts/14`, document 6. One protocol per process:
@@ -652,7 +652,7 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
     of the job writes exactly that (KEV and the vendor bulletin do), as a product name with its locations;
   - the headline without "(ESG)": `STYLE_HEADLINE` wants the complete product. AUTO-IDENTITY already treats a trailing
     acronym made of the product's initials as the same product; the headline rule should accept that form;
-  - "Mitel MiCollab" in what_it_is: solved in rules /3 (the full product name is masked in every kind of text).
+  - "Mitel MiCollab" in what_it_is: solved in rules /4 (the full product name is masked in every kind of text).
 * Telegram draft message: `CVE (n): <every covered CVE>`.
 * Source registry: 2.5 checks source origins against `c2-source-domains/5` (`identity/source-domains.json`, 78 official
   vendor bulletin entries). Jobs frozen under `/4` stay readable: every id and role of `/4` is still in `/5`. 2.4 keeps
@@ -660,7 +660,7 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
 * Product family (24.12): `bulletin_group.product_family {literal, members}` when one bulletin of one vendor covers several
   products ("iOS and iPadOS"). The target product is the joint name; the group predicate wants every member named in the
   bulletin fragment. The article treats the joint name as one product.
-* Story rules `c2-story-derivation/3` (24.12, `v2.5/story-rules.json`): a snapshot with `derivation_policy` freezes its
+* Story rules `c2-story-derivation/4` (24.12, `v2.5/story-rules.json`): a snapshot with `derivation_policy` freezes its
   description and action passages in `article_support`; no phrase list decides. `Contract.use(snapshot)` switches the rules
   per job, so older jobs keep `/1`. CISA KEV may carry the action (`fix`), `attack_details` is a new open question. A source
   with `cna_record` is the vendor's own record of the CVE Program (`identity/cna-owners.json`); any other CNA is refused.
@@ -668,24 +668,35 @@ pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one 
 * The month and year that close the title of another advisory ("... Release: September 2026") are dropped from a
   what_to_do step, because prose may not carry a digit (`release_names`).
 
-### Useful stories under `c2-story-derivation/3` (owner task of 24.12)
+### Useful stories under `c2-story-derivation/4` (owner task of 24.12)
 
 `usefulstory.py` (outline, prompts, run), `storyrules.py` (sentence checks), `repeats.py` (sentences of earlier articles). Jobs
 without `derivation_policy` keep the old pipeline in `story.py`.
 
 * Code writes the sentences the contract builds from frozen facts (`group_reference.code_lines`): the fix with the table, every
   workaround of the vendor as a quotation with its exact settings, checks, conditions of the attack, chronology, the CISA deadline.
-* The model writes the headline, the cover line, what the product is (four sentences), what happened, how the attack works, what
-  the attacker gets, and the scene. Every fact paragraph has its own source sentences; the same sentence never feeds two of them.
-* Explainers and the scene are asked for sentence by sentence ("one", "two", ...): asked for a number of words, the model writes
-  half of them; a `minLength` in the schema makes it write blank lines until the limit.
-* Calls: plan (headline ideas), draft, scenario (two scenes, temperature 0.7), verify, at most two repairs. Then only sentences are
-  dropped: an earlier version of the same run, a paragraph without its failing sentences, or no paragraph. The headline is the
-  plainest of all versions that pass, or one built from the CISA sentence ("X flaw lets attackers ... without logging in").
+* A bulletin with several exploited flaws: the model writes about the lead flaw only. The others are told by the contract line
+  `flaw:CVE` with CISA's own description.
+* The first call fills in a sheet about the flaw (part, way in, needs, mistake, gain, limits) from everything the vendor and the NVD
+  entry say about it (`scene_facts`, `vendor_says`) and then finds headlines. The sheet goes into the draft and the scene.
+* The model writes the headline, the cover line, what the product is, what happened, how the attack works, what the attacker gets,
+  and the scene. Every fact paragraph has its own source sentences; the same sentence never feeds two of them. An explanation
+  sentence about the attacker has to pass the contract's test for scene claims (`CLAIM_UNSUPPORTED`).
+* The scene shows people doing real work with the product, then the attacker in the words of a fact. It does not explain the
+  mistake again, nobody switches anything on (`SCENE_PRECONDITION`) unless the vendor names a setting, the product is never a
+  person, a house or a promise. Course (`MOVES`) and workplace (`PLACES`) are chosen by the CVE and the last scenes.
+* Calls: plan, draft, scenario (two scenes, temperature 0.7), verify, one repair, one last look. In verify and in the last look the
+  model gives a verdict for every sentence it wrote against the numbered facts (`JUDGE`): ok, general, wrong, invented, condition,
+  unclear, empty. Verify also lists conditions the text leaves out. What the last look calls wrong, invented or unclear is dropped
+  or replaced by another version of this run; nothing is written after it.
+* Then only local steps: an earlier version of the same run, the beginning of a sentence whose end says too much, a paragraph
+  without its failing sentences, the source sentence of the headline in plain words, or no paragraph. More than 900 words: the
+  explanations give way, never a step of the vendor.
 * The scene is required. When no version passes, even without its wrong sentences, the job fails.
 * Fewer than 450 words: `flags: ["SHORT_ON_FACTS"]`, no filling. Below 200 words the job fails.
-* Findings of this profile: `SCENE_GENERIC`, `SCENE_JARGON` (asked for, never refuses a story), `SAID_TWICE`, `SENTENCE_REPEATED`,
-  `EXAGGERATED` (stronger or wider words than any source; "their own code" for a script in a browser), `EXPLAINER_LONG`,
+* Findings of this profile: `SCENE_GENERIC`, `SCENE_JARGON`, `SCENE_GUESS` ("nobody notices"), `SCENE_SAFE_CLAIM`, `SAID_TWICE`,
+  `SAID_BELOW`, `SENTENCE_REPEATED` (also the headline), `EXAGGERATED`, `JARGON` (catalogue names made into sentences),
+  `SIMILE_STOCK` (the guard, the door, the key), `DOUBTED`, `LEFT_OUT`, `POINTS_TO_NOBODY`, `WORD_UNUSED`, `EXPLAINER_LONG`,
   `EXPLAINER_NO_NAME`, `EXPLAINER_ABOUT_PRODUCT`.
 * Repeats: `%LOCALAPPDATA%\CyberDat\content-c2\told-sentences.jsonl` holds hashes of the sentences of accepted results and their
   CVEs. A sentence of an article about another CVE is an error; scene sentences are also compared without the product's name. Exempt

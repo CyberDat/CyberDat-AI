@@ -148,7 +148,7 @@ def mixed_types_job(contract=None):
     return job
 
 
-# contract 6432732 (24.12): several products of one vendor in one bulletin. The joint name has the length of the example's
+# contract cb10b95 (24.12): several products of one vendor in one bulletin. The joint name has the length of the example's
 # product name, so every ledger offset holds.
 FAMILY = ('Quos and Qups', ['Quos', 'Qups'])
 

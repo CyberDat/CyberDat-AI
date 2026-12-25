@@ -55,7 +55,7 @@ def rules(snapshot):
  need(snapshot['derivation_policy']==R['policy'],'UNSUPPORTED_PROTOCOL')
  add=lambda table,more:{k:v+[x for x in more.get(k,[]) if x not in v] for k,v in table.items()}
  return {'claims':add(json.loads((STORY.ROOT/'attribution-roles.json').read_text())['claims'],R['claims_added']),'placeholder_fields':add(STORY.P['placeholder_fields'],R['placeholder_roles_added']),
-  'anchor_free_claims':R['anchor_free_claims'],'omission_topics':dict(json.loads((STORY.ROOT/'derivation-policy.json').read_text())['omission_topics'],**R['omission_topics_added']),'bound':bound,'text':text_rules,'mask':mask,'document':R['document'],'same_words':R['same_words']['map'],'names_with_not':R['same_words']['names_with_not'],'told':told,'scene':scene,'cover_repair':R['cover_repair']['calls']}
+  'anchor_free_claims':R['anchor_free_claims'],'omission_topics':dict(json.loads((STORY.ROOT/'derivation-policy.json').read_text())['omission_topics'],**R['omission_topics_added']),'bound':bound,'text':text_rules,'mask':mask,'document':R['document'],'same_words':R['same_words']['map'],'names_with_not':R['same_words']['names_with_not'],'clause':R['same_words']['clause'],'told':told,'scene':scene,'cover_repair':R['cover_repair']['calls']}
 def bound(support,a,src):
  """attack_mechanism cites a frozen description passage, a fix from CISA KEV its required action; a placeholder may add its own fragment."""
  inside=lambda origins:bool(set(a['fragment_ids'])&{f for o in origins if o['source_id']==src['id'] for f in o['fragment_ids']})
@@ -146,6 +146,7 @@ def mask(text,attrs,sources,snap):
  text=mask_directives(text,attrs,sources);t=snap['scope']['target'];evidence=[f['text'] for s in snap['sources'] for f in s['fragments']]
  for n in sorted({n for n in (t['vendor']+' '+t['product'],t['product'],snap['story_support']['product'],t['vendor']) if re.search(r'[0-9]',n)},key=lambda n:(-len(n),n)):
   if any(n in e for e in evidence):text=re.sub(r'(?<![\w-])'+re.escape(n)+r'(?![\w-])',lambda m:' '*len(m[0]),text)
+ for n in sorted({m[0] for e in evidence for m in re.finditer(R['digit_names']['pattern'],e)},key=lambda n:(-len(n),n)):text=re.sub(r'(?<![\w.-])'+re.escape(n)+r'(?![\w-]|\.\d)',lambda m:' '*len(m[0]),text)
  # The full name joins two frozen names ("Vercel Next.js"): it is what the target says, in every kind of text.
  text=re.sub(r'(?<!\w)'+re.escape(full_name(snap))+r'(?!\w)',lambda m:' '*len(m[0]),text)
  return text
@@ -155,18 +156,55 @@ def bare(text):return re.sub(r'\s*\[[1-9][0-9]?\]','',text).strip()
 def full_name(snap):
  t=snap['scope']['target'];p=snap['story_support']['product'];return p if norm(p).startswith(re.match(r'\S+',norm(t['vendor']))[0]) else t['vendor']+' '+p
 def step_text(text):
- """A step as a reader sees it: without link targets and empty lines."""
- lines=[' '.join(re.sub(R['steps']['reference'],' […]',re.sub(r'\s*\[\s*"[^"\]]*"\s*\]','',l),flags=re.I).split()) for l in text.split('\n')];return '\n'.join(l for l in lines if l)
+ """A step as a reader sees it: without link targets and empty lines. "[1]" of a setting is written \\[1\\], so that it is no citation."""
+ def line(l):
+  l=re.sub(R['steps']['example'],'.',l,flags=re.I);l=re.sub(R['steps']['reference'],' […]',re.sub(r'\s*\[\s*"[^"\]]*"\s*\]','',l),flags=re.I);l=re.sub(r'https?://([^\s<>"”)\]]*[^\s<>"”)\].,;:])',lambda m:m[1] if len(m[1])<=120 and re.fullmatch(r'[\w./~-]+',m[1],re.A) else R['steps']['link'],l);l=re.sub(R['steps']['row_tail'],'',l.rstrip())
+  return ' '.join(re.sub(r'\[([1-9][0-9]?)\]',r'\\[\1\\]',l).split())
+ return '\n'.join(x for x in map(line,re.sub(R['steps']['wrap'],' ',text).split('\n')) if x)
+def quote(text):
+ """The vendor's words in the story: sentences in quotation marks, steps as a list, commands indented. No word is changed."""
+ V=R['steps'];rows=[];state=None;lines=step_text(text).split('\n')
+ for l in lines:
+  if re.search(V['bullet'],l):rows.append(['li',re.sub(V['bullet'],'',l)]);state='bullets'
+  elif re.search(V['number'],l):rows.append(['no',l]);state='bullets'
+  elif state=='commands' and re.search(V['command'],l):rows.append(['code',l])
+  elif state=='data' and re.search(r'[.!?]$',l) and len(STORY.words(l))>=8:rows.append(['p',l]);state=None
+  elif state in ['steps','data'] and re.search(V['datum'],l) and (state=='data' or not re.search(r'[.!?]$',l)):rows.append(['code',l]);state='data'
+  elif state in ['steps','commands','data'] and not l.endswith(':'):rows.append(['li',l])
+  else:rows.append(['p',l]);state=None
+  if l.endswith(':'):state='commands' if re.search(V['command_intro'],l,re.I) else 'steps'
+ if len(rows)>1 and all(k=='p' and len(l)<=160 and not re.search(r'[.!?:]$',l) for k,l in rows):rows=[['code' if any(x[1][:1].isupper() for x in rows) and re.search(V['command'],l) else 'li',l] for _k,l in rows]
+ if len(rows)>2 and all(k=='p' and re.search(V['orders'],l) for k,l in rows):rows=[['li',l] for _k,l in rows]
+ out=[]
+ for i,(k,l) in enumerate(rows):
+  if k!='p':out.append({'li':'- ','no':'','code':'    '}[k]+l)
+  elif i and rows[i-1][0]=='p':out[-1]=out[-1][:-1]+'\n'+l+'”'
+  else:out.append('“'+l+'”')
+ return ('\n' if rows[0][0]!='p' else ' ')+'\n'.join(out)
 def listed(xs,last=' and '):return xs[0] if len(xs)==1 else ', '.join(xs[:-1])+last+xs[-1]
 def due_date(text):
  m=re.fullmatch(r'([0-9]{4})-([0-9]{2})-([0-9]{2})',text.strip());return f"{int(m[3])} {R['months'][int(m[2])-1]} {m[1]}" if m and 1<=int(m[2])<=12 else None
+def flaws(snap):
+ """[(cve, KEV source, listed on)] of the exploited flaws of a bulletin group, the one to begin with first; [] for a single flaw."""
+ V=R['flaws'];cs=(snap.get('bulletin_group') or {}).get('cves') or [];out=[]
+ for src in snap['sources']:
+  if src['role']!='cisa_kev':continue
+  get=lambda x:next((f for f in src['fragments'] if x in f['locator']),None);c=next((c for x in src['fragments'] if 'cisa_original.cveID' in x['locator'] for c in cves(x['text'])),None);day=get(R['kev_date_locator']);says=get(R['kev_description_locator'])
+  if c in cs and day is not None and due_date(day['text']) and says is not None and c not in [x[0] for x in out]:out.append((c,src,due_date(day['text']),2*bool(re.search(V['open'],says['text'],re.I))+bool(re.search(V['strong'],says['text'],re.I)),next(x['id'] for x in src['fragments'] if 'cisa_original.cveID' in x['locator'])))
+ return [] if len(cs)<2 or not out else [(c,s,d,i) for c,s,d,_n,i in sorted(out,key=lambda x:(-x[3],x[0]))]
 def code_lines(snap):
  """[{key, section, claim, source_id, fragment_ids, options}]: every sentence the frozen facts give, in the order of the story."""
  L=R['lines'];t=snap['scope']['target'];art=snap['article_support'];values={'vendor':t['vendor'],'name':full_name(snap),'cves':listed((snap.get('bulletin_group') or {}).get('cves') or [t['cve']])};out=[]
  def fill(texts,**more):
   v={**values,**more};return [re.sub(r'\{([a-zA-Z0-9]+)\}',lambda m:v[m[1]],x) for x in texts]
+ upcoming=lambda x:bool(re.search(R['upcoming']['pattern'],x,re.I));number=r'(?:[vV]|[A-Z]{1,3}\.?)?[0-9]+(?:\.[0-9]+)+(?:-[0-9][0-9.]*)?'
  def line(key,section,claim,source,fragments,options):out.append({'key':key,'section':section,'claim':claim,'source_id':source,'fragment_ids':fragments,'options':options})
  kev=lambda src:next((c for x in src['fragments'] if 'cisa_original.cveID' in x['locator'] for c in cves(x['text'])),None)
+ many=flaws(snap);group=(snap.get('bulletin_group') or {}).get('cves') or []
+ if many:
+  every=len(many)==len(group);line('flaws','what_happened','exploitation',many[0][1]['id'],[many[0][3]],fill(L['flaws' if every else 'flaws_some'],count=R['chronology']['numbers'][len(group)],listed=listed(sorted(x[0] for x in many)),lead=many[0][0]))
+  for c,src,day,i in many[1:]:
+   says=next(f for f in src['fragments'] if R['kev_description_locator'] in f['locator']);line('flaw:'+c,'what_happened','exploitation',src['id'],[i,says['id']],fill(L['flaw'],cve=c,listed=day,text=' '.join(says['text'].split()).replace('"','')))
  for src in snap['sources']:
   f=next((f for f in src['fragments'] if R['kev_ransomware_locator'] in f['locator']),None) if src['role']=='cisa_kev' else None
   if f and f['text'].strip()=='Known' and kev(src):line('ransomware','what_happened','exploitation',src['id'],[f['id']],fill(L['ransomware'],cve=kev(src)));break
@@ -174,29 +212,66 @@ def code_lines(snap):
  if when:line('chronology','what_happened','vulnerability_description',when[0],[when[1]],fill(when[2],**when[3]))
  C=R['conditions']
  for src in snap['sources']:
-  f=next((f for f in src['fragments'] if C['locator'] in f['locator']),None) if src.get('cna_record') else None
+  f=next((f for f in src['fragments'] if C['locator'] in f['locator']),None) if src.get('cna_record') and (not many or src['cna_record']['cve']==many[0][0]) else None
   if f is None:continue
   k={g:next((v for v,x in C['source'][g].items() if x in f['text']),None) for g in ['AV','PR','UI']}
   if None in k.values():continue
+  open_text=k['UI']=='N' and any(re.search(C['user_in_text'],y['text'],re.I) for x in snap['sources'] if x['role'] in ['vendor_advisory','cisa_kev'] for y in x['fragments'] if '#template=' not in y['locator'])
   local=k['AV']=='L' and k['UI']=='R';way=fill([C['local_user'] if local else C['line']['AV'][k['AV']]])[0]
-  line('conditions','what_this_means','vulnerability_description',src['id'],[f['id']],fill(L['conditions'],AV=way,needs=C['local_needs'][k['PR']] if local else C['needs'][k['PR']+k['UI']]));break
+  line('conditions','what_this_means','vulnerability_description',src['id'],[f['id']],fill(L['conditions'],AV=way,needs=C['local_needs'][k['PR']] if local else C['alone'][k['PR']] if open_text else C['needs'][k['PR']+k['UI']]));break
+ for src in snap['sources']:
+  f=next((f for f in src['fragments'] for x in R['spread']['locators'] if x in f['locator'] and spread(f)),None) if src['role']=='cisa_kev' else None
+  if f:line('spread','what_this_means','vulnerability_description',src['id'],[f['id']],fill(L['shared' if 'notes' in f['locator'] else 'spread'],text=spread(f)));break
  rows=art['affected_rows'];steps=art.get('step_support') or []
  if rows:
-  fixed=[]
+  fixed=[];kb=[r for r in rows if re.fullmatch(r'KB[0-9]{5,}',r['fixed'])];later=[r for r in rows if upcoming(r['fixed'])];moved=[r for r in rows if r not in later and not re.search(r'[0-9]',r['fixed'])]
+  parts=list(dict.fromkeys(r['component'] for r in rows));extra=lambda x:re.search(r'\b(?:plug-?in|extension|add-?on|module|connector|agent)\b',x,re.I)
+  if all(extra(x) for x in parts) and not extra(values['name']) and len(parts)<=6:line('parts','what_happened','vulnerability_description',rows[0]['source_id'],list(dict.fromkeys(f for r in rows for f in r['fragment_ids'])),fill(L['parts'],parts=listed(parts)))
   for r in rows:
-   for x in (r['fixed'].split(', ') if all(re.fullmatch(r'[vV]?[0-9]+(?:\.[0-9]+)+',x) for x in r['fixed'].split(', ')) else [r['fixed']]):
+   if r in later or r in moved or r in kb:continue
+   for x in (r['fixed'].split(', ') if all(re.fullmatch(number,x) for x in r['fixed'].split(', ')) else [r['fixed']]):
     if x not in fixed:fixed.append(x)
-  ids=list(dict.fromkeys(f for r in rows for f in r['fragment_ids']));texts=fill(L['fix_one'],releases=fixed[0]) if len(fixed)==1 and re.search(r'[0-9]',fixed[0]) else fill(L['fix_many'],releases=listed(fixed,' or ')) if len(fixed)<=4 and all(re.search(r'[0-9]',x) for x in fixed) else fill(L['fix_table'])
-  if len({r['source_id'] for r in rows})==1:line('fix','what_to_do','fix',rows[0]['source_id'],ids,[x+'\n{{affected_table}}' for x in texts])
+  ids=list(dict.fromkeys(f for r in rows for f in r['fragment_ids']));texts=fill(L['fix_one'],releases=fixed[0]) if len(fixed)==1 else fill(L['fix_many'],releases=listed(fixed,' or ')) if 1<len(fixed)<=4 and len({tuple(sorted({r['fixed'] for r in rows if r['component']==x and r not in later and r not in moved and r not in kb})) for x in parts})==1 else fill(L['fix_none']) if not fixed and later else fill(L['fix_table'])
+  if len({r['source_id'] for r in rows})==1:
+   line('fix','what_to_do','fix',rows[0]['source_id'],ids,[x+'\n{{affected_table}}' for x in texts])
+   for i,r in enumerate(later):
+    out_of=re.search(number,r['fixed']);line('later%d'%i,'what_to_do','fix',r['source_id'],r['fragment_ids'],fill(L['pending_open'] if not out_of else L['pending_row_now'] if any(u['kind'] in ['workaround','mitigation'] for u in steps) else L['pending_row'],branches=r['vulnerable'],releases=out_of[0] if out_of else ''))
+   for i,r in enumerate(kb):line('kb%d'%i,'what_to_do','fix',r['source_id'],r['fragment_ids'],fill(L['kb_row'],branches=r['vulnerable'],kb=r['fixed']))
+   for x in dict.fromkeys(r['fixed'] for r in moved):
+    mine=[r for r in moved if r['fixed']==x];line('moved%d'%[*dict.fromkeys(r['fixed'] for r in moved)].index(x),'what_to_do','fix',rows[0]['source_id'],list(dict.fromkeys(f for r in mine for f in r['fragment_ids'])),fill(L['moved'],branches=listed([r['vulnerable'] for r in mine]),text=x.rstrip('.')))
+ if not rows:
+  part=only_part(values['name'],steps)
+  if part:line('parts','what_happened','vulnerability_description',part[1]['source_id'],part[1]['fragment_ids'],fill(L['parts'],parts=listed(part[0])))
  for src in snap['sources']:
   same=(src.get('cna_record') or {}).get('same_vulnerability')
   if same:line('also','what_to_do','fix',src['id'],[next((f['id'] for f in src['fragments'] if '#template=cna-affected/1' in f['locator']),src['fragments'][0]['id'])],fill(L['also'],releases=listed(same['releases']),cve2=same['cve']))
- for kind in ['affected','record','fix','builds','workaround','no_workaround','advice','check']:
+ for src in snap['sources']:
+  f=next((f for f in src['fragments'] if R['source_fix']['locator'] in f['locator'] and R['source_fix']['line'] in f['text']),None) if src['role']=='vendor_advisory' else None
+  if f and not fix_withdrawn([x['text'] for x in src['fragments']]):line('source_fix','what_to_do','fix',src['id'],[f['id']],fill(L['source_fix'] if any(l['key']=='spread' for l in out) else L['source_fix_only']));break
+ if not rows and not any(u['kind'] in R['look_up']['instead'] or (u['kind']=='record' and re.search(R['look_up']['record'],u['text'])) for u in steps) and not any(l['key']=='source_fix' for l in out):
+  vendor=[x for x in snap['sources'] if x['role']=='vendor_advisory'];src=next((x for x in vendor if not x.get('cna_record')),None);unknown='ask' if any(o['fact_key']=='fixed_versions' for o in snap['story_support']['omissions']) else 'ask_record' if src is None else 'look_up';src=src or next(iter(vendor),None)
+  if src and not fix_withdrawn([f['text'] for x in vendor for f in x['fragments']]):line('look_up' if unknown=='look_up' else 'ask','what_to_do','fix',src['id'],[src['fragments'][0]['id']],fill(L[unknown]))
+ V=R['steps'];torn=disagree(snap,steps)
+ if torn:line('disagree','what_to_do','fix',torn[1]['source_id'],torn[1]['fragment_ids'],fill(L['disagree'],release=torn[0]))
+ for kind in V['order']:
+  n=0
   for u in steps:
    if u['kind']!=kind:continue
-   if kind=='builds':line(u['id'],'what_to_do','fix',u['source_id'],u['fragment_ids'],fill(L['builds'],builds=fixed_builds(u['text'])))
-   elif kind=='fix' and re.search(R['steps']['boilerplate'],u['text'],re.I):line(u['id'],'what_to_do','fix',u['source_id'],u['fragment_ids'],fill(L['released']))
-   else:line(u['id'],'what_this_means' if kind in ['affected','record'] else 'what_to_do','workaround' if kind=='no_workaround' else R['steps']['claims'][kind],u['source_id'],u['fragment_ids'],fill(L['no_workaround']) if kind=='no_workaround' else fill(L[kind],text=step_text(u['text'])))
+   n+=1
+   free=kind=='record' and re.search(V['free'],u['text']) is not None
+   told=kind=='record' and not rows and re.search(R['look_up']['fixed'],u['text']) is not None and not any(x['kind'] in ['fix','builds'] for x in steps)
+   claim='workaround' if kind=='no_workaround' else 'fix' if free or told else V['claims'][kind];section='what_to_do' if free or told else 'what_this_means' if kind in V['means'] else 'what_to_do'
+   if kind=='builds':texts=fill(L['builds_more' if rows else 'builds'],builds=fixed_builds(u['text']))
+   elif kind=='fix' and re.search(V['boilerplate'],u['text'],re.I):texts=fill(L['released'])
+   else:
+    say=quote(u['text']);use=L['record_free' if free else 'record_fix' if told else kind]
+    if kind=='fix':use=L['fix'][2:] if rows or n>1 else L['fix_list'] if say.startswith('\n') else L['fix'][:2]
+    if kind=='mitigation':use=use[2:] if n>1 else use[:2]
+    if kind=='eol':use=use[2:] if n>1 else use[:2]
+    if kind=='check' and re.search(V['trace'],u['text']):use=L['check_trace']
+    if kind=='unfixed' and any(x['kind'] in ['workaround','mitigation'] for x in steps):use=L['unfixed_now']
+    texts=fill(use,**({} if kind in V['fixed_wording'] else {'quote':say}))
+   line(u['id'],section,claim,u['source_id'],u['fragment_ids'],texts)
  for src in snap['sources']:
   if src['role']!='cyberdat_context':continue
   for name in ['check_version','check_exposure','after_patching']:
@@ -204,10 +279,34 @@ def code_lines(snap):
    if f:line('context_'+name,'what_to_do','how_to_check',src['id'],[f['id']],fill(L['context'][name],text=f['text']))
  for src in snap['sources']:
   f=next((f for f in src['fragments'] if R['kev_due_locator'] in f['locator']),None) if src['role']=='cisa_kev' else None;due=due_date(f['text']) if f else None;cve=kev(src)
-  if due and cve:line('cisa','what_to_do','fix',src['id'],[f['id']],fill(L['cisa_past' if f['text'].strip()<snap['created_at'][:10] else 'cisa'],due=due,cve=cve));break
+  if due and cve:
+   same=[c for c,x,_d,_i in many if any(R['kev_due_locator'] in y['locator'] and y['text'].strip()==f['text'].strip() for y in x['fragments'])]
+   line('cisa','what_to_do','fix',src['id'],[f['id']],fill(L['cisa_past' if f['text'].strip()<snap['created_at'][:10] else 'cisa'],due=due,cve=listed(sorted(same)) if len(same)>1 else cve))
+   for c,x,_d,_i in many:
+    y=next((y for y in x['fragments'] if R['kev_due_locator'] in y['locator']),None)
+    if c not in same and c!=cve and y is not None and due_date(y['text']):line('cisa:'+c,'what_to_do','fix',x['id'],[y['id']],fill(L['cisa_more'],cve=c,due=due_date(y['text'])))
+   break
+ for src in snap['sources']:
+  f=next((f for f in src['fragments'] if R['kev_description_locator'] in f['locator']),None) if src['role']=='cisa_kev' else None;says=[' '.join(x.split()).replace('"','') for x in _parts(f['text']) if re.search(R['eol_note']['pattern'],x,re.I)] if f else []
+  if says:line('eol_note','what_to_do','fix',src['id'],[f['id']],fill(L['eol_note'],text=' '.join(says)));break
  return out
+def only_part(name,steps):
+ """(components, step) when every line of the vendor's record names a part of the product ("SAP NetWeaver Enterprise Portal"), or None."""
+ units=[u for u in steps if u['kind']=='record'];parts=list(dict.fromkeys(m for u in units for m in re.findall(r'(?m)^([^:\n]{3,120}): (?:affected|not affected)\b',u['text'])));head=norm(name)+' '
+ return (parts,units[0]) if units and 0<len(parts)<=3 and all(norm(x).startswith(head) and not re.search(r'[0-9]',x[len(name):]) for x in parts) else None
+def disagree(snap,steps):
+ """(release, step): the release the vendor's record names as the last affected one and the vendor's advice as the fix, or None."""
+ fixes='\n'.join(u['text'] for u in steps if u['kind']=='fix')
+ for u in steps:
+  if u['kind']!='record':continue
+  for m in re.finditer(r'(?m): affected (?:[^\n]* )?through ([0-9]+(?:\.[0-9]+)+)\.$',u['text']):
+   if re.search(r'(?<![\w.-])'+re.escape(m[1])+r'(?![\w-]|\.[0-9])',fixes):return m[1],u
+ return None
+def spread(f):
+ """The sentence of CISA that says the software is part of other products, or None."""
+ V=R['spread'];return next((' '.join(x.split()).replace('"','') for x in _parts(f['text']) if re.search(V['note'] if 'notes' in f['locator'] else V['pattern'],x,re.I) and '://' not in x),None)
 def fixed_builds(text):
- return ', '.join(dict.fromkeys(m[1]+(' (KB'+m[2]+')' if m[2] else '') for m in (re.match(R['steps']['build'],l.strip()) for l in text.split('\n')) if m))
+ return ', '.join(dict.fromkeys(m[1]+(' ('+('hotpatch ' if 'hotpatch' in m[2].lower() else '')+'KB'+m[3]+')' if m[3] else '') for m in (re.match(R['steps']['build'],l.strip()) for l in text.split('\n')) if m))
 def span(days):
  """"one day", "14 days", "about 19 months", "more than three years"."""
  W=R['chronology']['numbers'];word=lambda n:W[n] if n<len(W) else str(n)
@@ -230,13 +329,66 @@ def step_support(s):
  sources={x['id']:x for x in s['sources']};V=R['steps']
  for u in s['article_support'].get('step_support') or []:
   src=sources.get(u['source_id']);need(src and src['role']=='vendor_advisory' and src['content_truncated'] is False,'ATTRIBUTION_ROLE')
-  need(len(u['text'])<=V['max_length'] and len(u['fragment_ids'])==1 and any(f['id']==u['fragment_ids'][0] and u['text'] in f['text'] for f in src['fragments']) and (fixed_builds(u['text']) if u['kind']=='builds' else not re.search(r'\[[1-9][0-9]?\]|\{\{|https?://',step_text(u['text']))),'FACT_NOT_IN_EVIDENCE')
+  need(len(u['text'])<=V['max_length'] and len(u['fragment_ids'])==1 and any(f['id']==u['fragment_ids'][0] and (set(u['text'].split('\n'))<=set(f['text'].split('\n')) if u['kind'] in V['by_line'] and '\n' in u['text'] else u['text'] in f['text']) for f in src['fragments']) and (fixed_builds(u['text']) if u['kind']=='builds' else not re.search(r'\{\{|\}\}|https?://',step_text(u['text']))),'FACT_NOT_IN_EVIDENCE')
+ need(not lost_step(s),'VENDOR_STEP_LOST')
+def lost_step(s):
+ """True when a vendor text has a passage under "Workaround" and no frozen step comes from it."""
+ V=R['steps'];units=s['article_support'].get('step_support') or []
+ for src in s['sources']:
+  if src['role']!='vendor_advisory' or src['content_truncated'] is not False:continue
+  for f in src['fragments']:
+   if f['kind']=='cve_metadata' or '#subject=' in f['locator'] or '#template=' in f['locator']:continue
+   lines=[x.strip() for x in f['text'].split('\n') if x.strip()];at=next((i for i,x in enumerate(lines) if re.search(V['heading'],x,re.I)),0 if '/workarounds/' in f['locator'] else None)
+   if at is None:continue
+   body=lines[at:] if '/workarounds/' in f['locator'] else lines[at+1:]
+   if any(len(STORY.words(x))>=5 or re.search(V['none'],x,re.I) for x in body[:1]) and not any(u['kind'] in ['workaround','no_workaround','mitigation','fix','advice'] for u in units):return True
+ return False
+def words_of(text,ignore=()):
+ same=R['same_words']['map'];stop=set(STORY.P['stop_words'])|set(ignore);return {same.get(w,w) for w in map(STORY.norm,STORY.words(text)) if w not in stop and same.get(w,w) not in stop}
+def hedge_dropped(text,passages,names,least=2):
+ """The first sentence that tells as certain what its source only calls possible ("lets attackers run code" for "potentially execute code"), or None."""
+ V=R['hedge'];ignore=set(V['ignore'])|words_of(names);bag=lambda t:words_of(re.sub(V['word'],' ',t,flags=re.I),ignore)
+ for x in _parts(bare(text)):
+  mine=bag(x)
+  if re.search(V['word'],x,re.I) or not mine or not re.search(V['about'],x,re.I):continue
+  free=bound=0
+  for s in {y for t in passages for y in _parts(t)}:
+   m=re.search(V['word'],s,re.I)
+   if m is None:free=max(free,len(mine&bag(s)));continue
+   narrow=[len(mine&bag(k[1])) for k in re.finditer('(?:'+V['narrow']+')([^,;.]*)',s,re.I)]
+   before,after=mine&bag(s[:m.start()]),mine&bag(s[m.end():])
+   if narrow and max(narrow)>=least:bound=max(bound,max(narrow))
+   elif len(after)>len(before):bound=max(bound,len(after))
+   else:free=max(free,len(before|after))
+  if bound>=least and bound>free:return x
+ return None
+def code_names(snap):
+ """Names of variables, functions and flags the official texts use; the names of the target are words."""
+ V=R['code_names'];t=snap['scope']['target'];known=set(V['plain'])|{STORY.norm(w) for x in [t['vendor'],t['product'],*snap['story_support']['entity_names']] for w in re.findall(r'\w+',x)};out=set(V['jargon'])
+ for src in snap['sources']:
+  if src['role'] not in ['vendor_advisory','nvd','cisa_kev']:continue
+  for f in src['fragments']:
+   if f['kind']!='cve_metadata' and '#template=' not in f['locator']:
+    for p in V['sources']:out|={STORY.norm(m[1]) for m in re.finditer(p,f['text'])}
+ return out-known
+def code_name(text,snap):
+ V=R['code_names'];names=code_names(snap);t=snap['scope']['target'];plain=re.sub(r'\{\{[a-z_]+\}\}',' ',bare(text))
+ for x in sorted({t['vendor'],t['product'],*snap['story_support']['entity_names']},key=lambda x:(-len(x),x)):plain=re.sub(r'(?<!\w)'+re.escape(x)+r'(?!\w)',' ',plain,flags=re.I)
+ parts={STORY.norm(w) for src in snap['sources'] for f in src['fragments'] for m in re.finditer(V['parts'],f['text']) for w in m.groups() if w}
+ m=next((m for m in re.finditer(V['shape'],plain) if STORY.norm(m[0]) not in parts),None);names-=parts;return m[0] if m else next((w for w in re.findall(r'\w+',plain) if STORY.norm(w) in names),None)
 def text_rules(field,kind,text,attrs,numbers,sources,snap):
  plain=bare(text)
  for l in code_lines(snap):
   if field.startswith('/'+l['section']+'/') and plain in l['options']:
    a=attrs[0] if len(attrs)==1 else None;n=numbers.get(a['marker']) if a else None
    return 'NOTICE' if kind=='fact' and a and a['claim']==l['claim'] and a['source_id']==l['source_id'] and set(l['fragment_ids'])<=set(a['fragment_ids']) and n and n['source_id']==a['source_id'] and not set(a['fragment_ids'])-set(n['fragment_ids']) and re.findall(r'\[([1-9][0-9]?)\]',text)==[str(a['marker'])] else 'ATTRIBUTION_ROLE'
+ if code_name(text,snap):return 'CODE_NAME_IN_PROSE'
+ if not field.startswith(('/what_to_do/','/unknowns/','/cover/')) and re.search(R['advice']['pattern'],plain,re.I):return 'ADVICE_MISPLACED'
+ cited=[f['text'] for a in attrs for f in sources.get(a['source_id'],{'fragments':[]})['fragments'] if f['id'] in a['fragment_ids']];t=snap['scope']['target'];names=t['vendor']+' '+t['product']+' '+snap['story_support']['product']
+ if kind=='fact' and hedge_dropped(text,cited,names,1 if field in ['/hook','/cover_line'] else 2):return 'HEDGE_DROPPED'
+ # A headline ("flaw lets attackers in") is certain only when an effect of the source is.
+ effects=[x for f in cited for x in _parts(f) if re.search(R['hedge']['effect'],x,re.I)]
+ if field in ['/hook','/cover_line'] and effects and not re.search(R['hedge']['word'],plain,re.I) and all(re.search(R['hedge']['word'],x,re.I) for x in effects):return 'HEDGE_DROPPED'
  H=R['headline']
  if field in ['/hook','/cover_line'] and re.search(H['denied'],text,re.I):return 'STYLE_HEADLINE'
  if field=='/hook' and not (re.search(H['actor'],text,re.I) and re.search(H['can'],text,re.I)):return 'STYLE_HEADLINE'
@@ -259,6 +411,7 @@ def scene(text,snap):
  for x in parts:
   if not re.search(V['claim'],x,re.I):continue
   mine=bag(x)-names;no=bool(re.search(r'\b(?:not|never|no|neither|without)\b',x,re.I))
+  if hedge_dropped(x,[f['text'] for src in snap['sources'] if src['role']!='cyberdat_context' and src['content_truncated'] is False for f in src['fragments'] if f['kind']!='cve_metadata' and (src['role']!='cisa_kev' or R['kev_description_locator'] in f['locator'])],t['vendor']+' '+t['product']+' '+snap['story_support']['product']):return 'HEDGE_DROPPED'
   if mine and (len(mine&known)*2<len(mine) or not any(n==no and len(mine&b)>=min(2,len(mine)) for b,n in sayings)):return 'SCENARIO_TEXT_UNSUPPORTED'
  return 'PASS'
 def told(doc,snap):
@@ -269,8 +422,8 @@ def told(doc,snap):
  return None
 
 # ---- versions
-def _release(v):return tuple(int(x) for x in v.split('.'))
-def _releases(text):return [m[1] for m in re.finditer(r'(?<![\w.])[vV]?([0-9]+(?:\.[0-9]+)+)(?![\w]|\.[0-9])(?!\s*(?i:HF|SP|hotfix|update|patch|fix\s?pack|service\s?pack)\s*[0-9])',text)]
+def _release(v):return tuple(int(x) for x in re.split(r'[.-]',v))
+def _releases(text):return [m[1] for m in re.finditer(r'(?<![\w.])[vV]?((?:([0-9]+)(?:\.[0-9]+)+-(?!\2\.)[0-9]+(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)+))(?![\w]|\.[0-9])(?!\s*(?i:HF|SP|hotfix|update|patch|fix\s?pack|service\s?pack)\s*[0-9])',text)]
 def _cmp(a,b):n=max(len(a),len(b));a=a+(0,)*(n-len(a));b=b+(0,)*(n-len(b));return (a>b)-(a<b)
 def fix_inside(vulnerable,fixed):
  """True when a fixed release lies inside the affected range of the same branch: such a row contradicts itself."""
@@ -288,8 +441,11 @@ def fix_inside(vulnerable,fixed):
 def told_fixed(texts):
  """The releases an official text names as fixed ('fixed in v10.4.18+security-01, v11.2.9+security-01')."""
  V=R['fixed_releases'];return [m[0] for t in texts for lead in re.finditer(V['lead'],t,re.I) for m in [re.match(V['list'],t[lead.end():],re.I)] if m]
+def lines_apart(a,b):
+ """Both rows end at their own fixed release with a build number behind a dash: two build lines of one branch."""
+ return all(x['vulnerable'].endswith('before '+x['fixed']) and re.search(r'[0-9]-[0-9]|[0-9] [A-Z]',x['fixed']) for x in (a,b))
 def rows_contradict(rows,texts=()):
- told=told_fixed(texts);return any(a['component']==b['component'] and fix_inside(a['vulnerable'],b['fixed']) for a in rows for b in rows) or any(fix_inside(a['vulnerable'],x) for a in rows for x in told)
+ told=told_fixed(texts);return any(a['component']==b['component'] and fix_inside(a['vulnerable'],b['fixed']) and not (a is not b and lines_apart(a,b)) for a in rows for b in rows) or any(fix_inside(a['vulnerable'],x) for a in rows for x in told)
 
 def cna_url(cve):
  _,year,number=cve.split('-');return f"https://{CNA['record']['host']}/CVEProject/cvelistV5/main/cves/{year}/{number[:-3]}xxx/{cve}.json"
@@ -301,7 +457,8 @@ def validate_document(result,input):
  validate_group(input);d=result['document'];need(d['schema']=='cyberdat-content-document/6' and d['covered_cves']==input['brief']['covered_cves'],'TARGET_MISMATCH');s=input['evidence_snapshot']
  if 'derivation_policy' in s:
   # What the sources leave open is said, not skipped.
-  for u in s['story_support']['omissions']:need(u['fact_key'] not in R['required_unknowns'] or any(a['field'].startswith('/unknowns/') and a.get('support_id')==u['id'] for a in d['attributions']),'SUPPORT_UNKNOWN')
+  asked=any(l['key']=='ask' for l in code_lines(s))
+  for u in s['story_support']['omissions']:need(asked or u['fact_key'] not in R['required_unknowns'] or any(a['field'].startswith('/unknowns/') and a.get('support_id')==u['id'] for a in d['attributions']),'SUPPORT_UNKNOWN')
   step_support(s)
  STORY.RULES=rules(s)
  try:STORY.validate_document(result,input)
