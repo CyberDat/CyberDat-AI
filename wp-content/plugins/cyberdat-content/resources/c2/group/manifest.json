@@ -1,5 +1,5 @@
 {
-  "release": "c2-bulletin-identity-20261224.5",
+  "release": "c2-bulletin-identity-20261225.6",
   "contract_commit": "pending-owner-review",
   "files": [
     {
@@ -80,7 +80,7 @@
     },
     {
       "path": "profile.json",
-      "sha256": "79a8080c2850a3ec4adc5ab4d64a46206ceb61f9605a1b73bc50c8c499c386a5"
+      "sha256": "90436d40faa3bf22c389de262e6511b61b98c6bfa85046cade7d2012566c65b5"
     },
     {
       "path": "result.schema.json",
@@ -88,7 +88,7 @@
     },
     {
       "path": "snapshot.schema.json",
-      "sha256": "4a0891ea6ae77a19fdcd3df5142631f125a75d6164012eb1384be033e1bc45a8"
+      "sha256": "dfef126997fed0b1417f4fe35380101ef88fce8c329d7307fcefe9678cdadb03"
     },
     {
       "path": "source-registry.schema.json",
@@ -100,7 +100,7 @@
     },
     {
       "path": "story-rules.json",
-      "sha256": "97aa3c2c7774c85c305a4e25dde4020d41d143d6897708bc9bdcbc5e062f7c39"
+      "sha256": "809f32fc1c3ff68a7eb151c63084890b3b98cdfbae613ccb3d75c47c31aafce8"
     },
     {
       "path": "story-support.schema.json",

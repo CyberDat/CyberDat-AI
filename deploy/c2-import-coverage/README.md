@@ -1,10 +1,13 @@
 # C2 stories: one installation package
 
-For Codex. It brings the plugin, the worker and the network gate to release `c2-drafts-20261224.5` in one go. The owner approved
+For Codex. It brings the plugin, the worker and the network gate to release `c2-drafts-20261225.6` in one go. The owner approved
 the address list in [SOURCE-DOMAINS-5.md](../../docs/content-agent-c2/SOURCE-DOMAINS-5.md) on 24 December 2026. **The
 installation itself still needs the owner's word.** Everything was prepared and tested locally; nothing is installed anywhere.
 
-The archive `c2-drafts-20261224.5.zip` holds all parts. `RELEASE.json` in it names the exact commits, `SHA256SUMS` every file.
+It takes the place of `c2-drafts-20261224.5` (rules `/4`), which stays as a spare. Install one of the two, never parts of both: the
+plugin and the worker of one package belong together.
+
+The archive `c2-drafts-20261225.6.zip` holds all parts. `RELEASE.json` in it names the exact commits, `SHA256SUMS` every file.
 
 | Part | In the archive | Live now | After the installation |
 |---|---|---|---|

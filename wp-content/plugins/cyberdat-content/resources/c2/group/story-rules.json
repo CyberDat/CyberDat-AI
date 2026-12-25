@@ -1,5 +1,5 @@
 {
-  "policy": "c2-story-derivation/4",
+  "policy": "c2-story-derivation/5",
   "approved_on": "2026-12-24",
   "applies_to": "2.5 snapshots that carry derivation_policy; every other snapshot keeps c2-story-derivation/1",
   "mechanism": "The description passages the server froze in article_support.attack_step_support. No phrase list decides whether a story has one.",
@@ -152,7 +152,9 @@
     "by_line": [
       "unfixed",
       "unaffected"
-    ]
+    ],
+    "change_log": "^In the [^.:\\n]{3,40}, the following vulnerability has been resolved",
+    "component_update": "\\bdoes not require (?:a |an |any )?software upgrade\\b"
   },
   "months": [
     "January",
@@ -272,12 +274,16 @@
       "There is no fix of its own for these releases: {branches}. The advice of {vendor}: “{text}”.",
       "These releases get no fix of their own: {branches}. {vendor} says: “{text}”."
     ],
+    "moved_component": [
+      "The table names no fixed release for these versions: {branches}. {vendor} gives two ways: “{text}”, or the separate update described below, which needs no new release.",
+      "For these versions the table has no fixed release: {branches}. There are two ways, {vendor} says: “{text}”, or the separate update described below, which needs no new release."
+    ],
     "pending": [
       "Not every fix is out yet. {vendor} says:{quote}",
       "{vendor} on the fixes that are still missing:{quote}"
     ],
     "note": [
-      "{vendor} adds a note about the fixed release:{quote}"
+      "{vendor} adds a note about the update:{quote}"
     ],
     "ioc": [
       "{vendor} lists traces of known attacks in its advisory. Compare them with your own logs and files.",
@@ -499,6 +505,10 @@
     "scope": "/cover_line",
     "calls": 1
   },
+  "repairs": {
+    "rule": "The story goes out again with its mistakes named, and is compared with the facts again: twice at most.",
+    "calls": 4
+  },
   "kev_due_locator": "cisa_original.dueDate",
   "conditions": {
     "rule": "What the attack needs, from the CVSS vector in the vendor's own CVE record, written out by the server (template cna-cvss/1). What a user has to do is not in the vector: no example is given that a source could contradict.",
@@ -667,7 +677,7 @@
       "files": "file",
       "flaw": "vulnerability",
       "flaws": "vulnerability",
-      "folders": "folder",
+      "folders": "directory",
       "forged": "forge",
       "forges": "forge",
       "forging": "forge",
@@ -867,27 +877,58 @@
       "switched": "disable",
       "switch": "disable",
       "older": "old",
-      "earlier": "old"
+      "earlier": "old",
+      "stranger": "attacker",
+      "strangers": "attacker",
+      "outsider": "attacker",
+      "outsiders": "attacker",
+      "intruder": "attacker",
+      "intruders": "attacker",
+      "criminal": "attacker",
+      "criminals": "attacker",
+      "folder": "directory",
+      "directories": "directory",
+      "logged-in": "authenticated",
+      "logged": "authenticated",
+      "https": "http",
+      "specially": "craft",
+      "specifically": "craft",
+      "hole": "vulnerability",
+      "holes": "vulnerability",
+      "malicious": "craft",
+      "maliciously": "craft",
+      "internet": "network",
+      "behave": "behavior",
+      "behaves": "behavior",
+      "behaving": "behavior",
+      "erratic": "unpredictable",
+      "erratically": "unpredictable",
+      "erroneous": "unpredictable",
+      "unpredictably": "unpredictable",
+      "unchecked": "check"
     },
     "names_with_not": [
       "not failing securely"
     ],
-    "clause": "\\s+but\\s+"
+    "clause": "\\s+but\\s+",
+    "gloss_rule": "\"a buffer (a reserved piece of memory)\": an aside that explains a word says nothing about the flaw. It is left out of the comparison, unless it speaks of an attacker, of this flaw or of something that could happen (gloss_claim).",
+    "gloss": "\\s*[—–][^—–.!?]*(?:[—–]|(?=[.!?]|$))|\\s*\\([^()]*\\)|,\\s+(?:which|that) (?:is|are|means?|happens?|occurs?)\\b[^.!?—–]*|,\\s+(?:meaning|a (?:flaw|trick|feature|word|way) (?:called|known|that|where|to))\\b[^.!?—–]*",
+    "gloss_claim": "\\b(?:attackers?|hackers?|intruders?|strangers?|outsiders?|criminals?|somebody|someone|exploit\\w*|(?:this|the) (?:flaw|vulnerability|bug)|could|may|might|potentially)\\b"
   },
   "kev_ransomware_locator": "cisa_original.knownRansomwareCampaignUse",
   "scene": {
-    "rule": "A short 'Imagine ...' in which the reader recognises themselves. It lives on the conditions of this very flaw: with another product in it, it must stop making sense (specific). Of the KEV record only the description counts. What it says about the attacker or the flaw stands in an official source; a scene never reports a find or an event as real.",
+    "rule": "A short 'Imagine ...' in which the reader recognises themselves. It names the product. Of the KEV record only the description counts. What it says about the attacker or the flaw stands in an official source; a scene never reports a find or an event as real.",
     "opening": "^Imagine\\b",
     "sentences": [
       3,
-      6
+      12
     ],
     "words": [
       80,
       150
     ],
     "claim": "\\b(?:attackers?|hackers?|intruders?|strangers?|outsiders?|criminals?|someone else|flaws?|bugs?|vulnerab\\w*|exploit\\w*|weakness\\w*|(?:older|affected|earlier|vulnerable) (?:versions?|releases?|builds?)|(?:he|she|it|this|that|they|which) (?:could|may|might|can))\\b",
-    "denied": "\\b(?:you (?:find|found|notice|noticed|spot|spotted|discover|discovered|see (?:a|an|the|strange|new|unknown|unusual|odd))|logs? (?:show|reveal|contain)s?|turns out|yesterday|last (?:night|week|month)|this morning|was (?:hacked|breached|compromised|stolen)|were (?:hacked|breached|compromised|stolen)|has (?:already )?(?:been )?(?:hacked|breached|stolen|broken into)|(?:broke|got) in(?:to)? (?:last|yesterday)|strange (?:files?|accounts?|entries|logins?)|unknown (?:files?|accounts?|logins?)|ransom\\w*)\\b",
+    "denied": "\\b(?:you (?:find|found|notice|noticed|spot|spotted|discover|discovered|see (?:(?:a|an|the|some) )?(?:strange|new|unknown|unusual|odd|suspicious))|logs? (?:show|reveal|contain)s?|turns out|yesterday|last (?:night|week|month)|this morning|was (?:hacked|breached|compromised|stolen)|were (?:hacked|breached|compromised|stolen)|has (?:already )?(?:been )?(?:hacked|breached|stolen|broken into)|(?:broke|got) in(?:to)? (?:last|yesterday)|strange (?:files?|accounts?|entries|logins?)|unknown (?:files?|accounts?|logins?)|ransom\\w*)\\b",
     "everyday": [
       "you",
       "your",
@@ -1128,94 +1169,27 @@
       "morning",
       "evening",
       "night",
-      "today"
-    ],
-    "generic": [
-      "attack",
-      "attacks",
-      "attacker",
-      "vulnerability",
-      "exploit",
-      "exploited",
-      "remote",
-      "code",
-      "execute",
-      "access",
-      "gain",
-      "allows",
-      "could",
+      "today",
       "software",
-      "system",
-      "server",
-      "version",
-      "versions",
-      "update",
-      "updates",
-      "security",
-      "data",
-      "information",
-      "user",
-      "network",
-      "internet",
-      "unauthenticated",
-      "authentication",
-      "arbitrary",
-      "affected",
-      "issue",
-      "release",
-      "releases",
-      "product",
-      "products",
-      "vendor",
-      "service",
-      "application",
-      "request",
-      "requests",
-      "crafted",
-      "specially",
-      "may",
-      "might",
-      "via",
-      "that",
-      "which",
-      "with",
-      "from",
-      "when",
-      "this",
-      "these",
-      "those",
-      "before",
-      "after",
-      "without",
-      "without",
-      "through",
-      "over",
-      "their",
-      "them",
-      "they",
-      "other",
-      "need",
-      "account",
-      "login",
-      "password",
-      "action"
+      "properly",
+      "correctly",
+      "potentially",
+      "directly",
+      "actually",
+      "specific",
+      "itself",
+      "means",
+      "mean"
     ],
-    "specific": {
-      "rule": "Words the scene shares with the official texts, without general attack vocabulary, small words and the name of the product. How many are needed depends on how many such words the texts hold: [from this many, needed].",
-      "steps": [
-        [
-          25,
-          4
-        ],
-        [
-          12,
-          3
-        ],
-        [
-          0,
-          2
-        ]
-      ]
+    "somebody": "\\b(?:attackers?|hackers?|intruders?|strangers?|outsiders?|criminals?|someone|somebody|anyone|flaws?|bugs?|vulnerab\\w*|exploit\\w*|weakness\\w*)\\b",
+    "tail": ",\\s+(?=(?:potentially|possibly|which (?:could|may|might|would)|allowing|giving|letting|leaving|compromising|exposing|disrupting|affecting|threatening|meaning)\\b)",
+    "purpose": "\\b(?:safe|protect(?:s|ed|ing)?|secure|away|out|shield(?:s|ed|ing)?|defend(?:s|ing)?)\\b[^.,;]{0,40}?\\b(?:from|against) (?:[a-z]+ ){0,2}(?:hackers|attackers|intruders|criminals|strangers|outsiders)\\b|\\b(?:stops?|blocks?|keeps?) (?:hackers|attackers|intruders|criminals|strangers|outsiders)(?: out| away)?\\b",
+    "negation": {
+      "rule": "A sentence that denies something needs an official sentence that denies it as well. \"does not check\" may retell \"unchecked\" or \"improper\" (soft). \"without a password\" is left out of the comparison when an official text says that the attacker needs no account (open).",
+      "strict": "\\b(?:not|never|no|neither|without|cannot)\\b|n['’]t\\b",
+      "soft": "\\b(?:improper\\w*|incorrect\\w*|insufficient\\w*|inadequate\\w*|missing|lack\\w*|fail(?:s|ed|ure)?|un(?:checked|restricted|controlled|validated|verified|sanitized|trusted)|bypass\\w*)\\b",
+      "access": ",?\\s*(?:(?:even|all|and) )?\\b(?:without|needs? (?:no|neither))\\b[^.,;]*\\b(?:accounts?|passwords?|log(?:ging)? ?in|logins?|credentials?|help)\\b[^.,;]*",
+      "open": "\\bunauthenticated\\b|\\bIt needs no account\\b|\\bwithout (?:authentication|logging in)\\b"
     }
   },
   "chronology": {
@@ -1265,7 +1239,7 @@
   },
   "hedge": {
     "rule": "\"could\", \"may\", \"might\" and \"potentially\" of the source stay in the headline, on the picture and in the text: what the source calls possible is never told as certain. Only sentences about somebody or an effect are meant: that the flaw exists is certain.",
-    "word": "\\b(?:could|may|might|potentially|possibly|perhaps)\\b",
+    "word": "\\b(?:could|may|might|potentially|possibly|perhaps|would (?:have|need) to)\\b",
     "narrow": "\\b(?:potentially|possibly|perhaps)\\b",
     "ignore": [
       "attacker",
@@ -1447,7 +1421,13 @@
     "pattern": "\\bend-of-(?:life|service)\\b|\\bdiscontinue use and/or transition\\b"
   },
   "fix_table": {
-    "rule": "Releases of different parts are no branches of one product: the table says which release belongs to which part."
+    "rule": "Releases of different parts are no branches of one product: the table says which release belongs to which part.",
+    "other_product": "^[A-Z][A-Za-z]+(?: [A-Z][A-Za-z]+){0,3}$"
+  },
+  "source_names": {
+    "small_numbers": "(?<![\\w-])(?:[Oo]ne|[Oo]nce|[Ff]irst|[Hh]alf|[Tt]hird-part(?:y|ies))(?![\\w-])(?! (?:hundred|thousand|million|billion|percent)\\b)",
+    "rule": "A cited paragraph may use a name in capitals its own passage writes (\"Marketplace App Manager\"); names of the fact ledger stay bound. The scene and the explanations cite nothing. A name in capitals stands in them when an official text writes it exactly like this (\"OAuth Authorization Server\"), and \"one of your colleagues\" is no number (small_numbers).",
+    "pattern": "(?<![\\w-])[A-Z][A-Za-z-]*(?: [A-Z][A-Za-z-]*)*(?![\\w-])"
   },
   "digit_names": {
     "rule": "Names of protocols and formats with a digit. They may stand in prose when an official text of the snapshot writes them; every other digit stays forbidden.",

@@ -64,7 +64,7 @@ final class CDCA_C2_Story {
  }
  public static function citation(string $text,array $fragments,string $claim,string $role,?string $cvss=null): string {
   $roles=CDCA_C2_Story_Rules::claims();if(!in_array($role,$roles[$claim]??[],true)){return 'ATTRIBUTION_ROLE';}
-  $p=self::data('story-policy');$joined=self::norm(implode(' ',$fragments));$t=self::norm(preg_replace('/\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}/',' ',$text));
+  $p=self::data('story-policy');$joined=self::norm(implode(' ',$fragments));$t=self::norm(CDCA_C2_Story_Rules::withoutGloss(preg_replace('/\[[1-9][0-9]?\]|\{\{[a-z_]+\}\}/',' ',$text)));
   $joined=CDCA_C2_Story_Rules::withoutNames($joined);if(preg_match('/\bcritical\b/u',$t)&&!($role==='nvd'&&$cvss!==null&&(float)$cvss>=9)){return 'CITATION_UNSUPPORTED';}
   $anchors=CDCA_C2_Story_Rules::anchors($claim,$p['claim_anchors'][$claim]??[]);if($anchors&&!array_filter($anchors,static fn($a)=>str_contains($joined,$a))){return 'CITATION_UNSUPPORTED';}
   $same=CDCA_C2_Story_Rules::sameWords();$bag=static fn(string $z)=>array_values(array_unique(array_map(static fn($x)=>$same[$x]??$x,array_filter(array_map([self::class,'norm'],self::words($z)),static fn($x)=>!in_array($x,$p['stop_words'],true)))));$a=$bag($t);$b=$bag($joined);
@@ -139,7 +139,8 @@ final class CDCA_C2_Story {
      if($code==='NOTICE'){CDCA_C2_Error::need(!array_filter($doc->fact_bindings,static fn($b)=>$b->field===$field),'UNBOUND_FACT');continue;}
      $plain=CDCA_C2_Story_Rules::mask($plain,$own,$sources,$snap);
     }
-    $code=self::prose($plain,$v['kind']==='scene'?'scenario':$v['kind'],$support->product,$terms,$entities);CDCA_C2_Error::need($code==='PASS',$code);
+    $told=CDCA_C2_Story_Rules::active()&&$v['kind']==='explainer'&&str_starts_with($field,'/how_attack_works/');
+    $code=self::prose($plain,$v['kind']==='scene'||$told?'scenario':$v['kind'],$support->product,$terms,$entities);CDCA_C2_Error::need($code==='PASS',$code);
     // Only cited guide delimiters may survive to the fact scanner.
     CDCA_C2_Unicode::assertText($v['kind']==='fact'?str_replace(['"','“','”'],' ',$text):$text);
     $masked=$plain;
@@ -149,10 +150,11 @@ final class CDCA_C2_Story {
      else{$scenarioMasked=$text;$scenarioMasked=preg_replace_callback('/(?<!\w)'.preg_quote($support->product,'/').'(?!\w)/iu',static fn($m)=>str_repeat(' ',mb_strlen($m[0])),$scenarioMasked);CDCA_C2_Error::need(!$facts->scan($scenarioMasked,[]),'EXPLAINER_FACT');$exploited=self::confirmedExploitation($sources);$code=self::scenarioText($scenario->attack_type,$scenario->consequence_ids,$text,$exploited);CDCA_C2_Error::need($code==='PASS',$code);}
      CDCA_C2_Error::need(count(self::words($text))>=80&&count(self::words($text))<=150,'SCENARIO_LENGTH');continue;
     }
-    if($v['kind']==='scene'){
+    if($v['kind']==='scene'||$told){
+     CDCA_C2_Error::need(!$told||!array_filter($doc->attributions,static fn($a)=>$a->field===$field),'EXPLAINER_FACT');
      CDCA_C2_Error::need(!preg_match('/\[|\]|\{\{|\b(?:CVE|CWE)-/iu',$text),'NUMERIC_IN_PROSE');$masked=preg_replace_callback('/(?<!\w)'.preg_quote($support->product,'/').'(?!\w)/iu',static fn($m)=>str_repeat(' ',mb_strlen($m[0])),$plain);
      foreach($warnings as $w){if($w->field===$field){$masked=preg_replace_callback('/(?<!\w)'.preg_quote($w->word,'/').'(?!\w)/u',static fn($m)=>str_repeat(' ',mb_strlen($m[0])),$masked);}}
-     $facts->scan($masked,array_values(array_filter($scanLedger,static fn($f)=>$f->kind==='name')));$code=CDCA_C2_Story_Rules::scene($text,$snap);CDCA_C2_Error::need($code==='PASS',$code);continue;
+     $facts->scan($masked,array_values(array_filter($scanLedger,static fn($f)=>$f->kind==='name')));$code=$told?CDCA_C2_Story_Rules::explained($text,$snap):CDCA_C2_Story_Rules::scene($text,$snap);CDCA_C2_Error::need($code==='PASS',$code);continue;
     }
     foreach($warnings as $w){if($w->field===$field){$masked=preg_replace_callback('/(?<!\w)'.preg_quote($w->word,'/').'(?!\w)/u',static fn($m)=>str_repeat(' ',mb_strlen($m[0])),$masked);}}
     if($v['kind']==='explainer'){

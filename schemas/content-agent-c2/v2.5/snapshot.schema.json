@@ -1020,7 +1020,7 @@
       ]
     },
     "derivation_policy": {
-      "const": "c2-story-derivation/4"
+      "const": "c2-story-derivation/5"
     }
   },
   "required": [
