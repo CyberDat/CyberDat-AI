@@ -1,0 +1,204 @@
+{
+ "note": "The one run with the frozen code on posts nobody had opened. Queue: every post of the closed half (chosen by the hash of its address) that passed the frozen selection, newest first; a publisher with an article is passed over; stop at five articles of five publishers. Two ESET posts were left out because their addresses had been seen during the work. No change of the code afterwards.",
+ "plugin": "bf2255c6fa55d0493974947a13807b72d2be191e",
+ "worker": "284a3dbc2499eb90dd042645ddbac13e1d393b75",
+ "posts": [
+  {
+   "publisher": "Huntress",
+   "published_at": "2026-12-22",
+   "url": "https://www.huntress.com/blog/itdr-adversary-infrastructure",
+   "input_sha256": "d693c487106fc41fb50e6d009abec7d6ee5a10d7014136517fd9d4c7c57c1ae9",
+   "result": "refused",
+   "reason": "NO_MAIN_ATTACK: the report is no investigation of an attack but a text for a product",
+   "words": null,
+   "facts": null,
+   "attack": null,
+   "left_out": null,
+   "reader": null
+  },
+  {
+   "publisher": "Sekoia",
+   "published_at": "2026-12-22",
+   "url": "https://www.sekoia.com/blog/humans-in-the-loop-agents-on-the-wire-state-of-ai-in-cyber-operations",
+   "input_sha256": "7ba1770ca37b7ef2947b3b407bb2ec823cba772ddcfe7ea45e58c067ac690dcb",
+   "result": "refused",
+   "reason": "NO_MAIN_ATTACK: the report names 8 attacks and tells none of them far enough for an article (2 sentences about the largest)",
+   "words": null,
+   "facts": null,
+   "attack": null,
+   "left_out": null,
+   "reader": null
+  },
+  {
+   "publisher": "Huntress",
+   "published_at": "2026-12-22",
+   "url": "https://www.huntress.com/blog/declassified-apac-follow-the-money",
+   "input_sha256": "88043cfc2efd10c9be3ea521f1cf95121cfbe8fb26d3d140c15d7ce7ca9ed78d",
+   "result": "refused",
+   "reason": "NO_MAIN_ATTACK: the report names 7 attacks and tells none of them far enough for an article (6 sentences about the largest)",
+   "words": null,
+   "facts": null,
+   "attack": null,
+   "left_out": null,
+   "reader": null
+  },
+  {
+   "publisher": "Microsoft",
+   "published_at": "2026-12-22",
+   "url": "https://www.microsoft.com/en-us/security/blog/2026/12/21/meeting-the-pace-of-ai-powered-attacks-new-agentic-defenses-against-artex/",
+   "input_sha256": "a5326fa4e4e8077c56ff8a6236e5a61ea29abb9d7f3e6657fce484aea4557280",
+   "result": "refused",
+   "reason": "NO_MAIN_ATTACK: the report is no investigation of an attack but a text for a product",
+   "words": null,
+   "facts": null,
+   "attack": null,
+   "left_out": null,
+   "reader": null
+  },
+  {
+   "publisher": "Huntress",
+   "published_at": "2026-12-17",
+   "url": "https://www.huntress.com/blog/tragic-quadrant-everyday-pests",
+   "input_sha256": "bb52b16fd043d6b6f9f1f79c2f803bb22d8cd20142ffdda05303cfb59ccadd5e",
+   "result": "refused",
+   "reason": "NO_MAIN_ATTACK: the report names 3 attacks and tells none of them far enough for an article (2 sentences about the largest)",
+   "words": null,
+   "facts": null,
+   "attack": null,
+   "left_out": null,
+   "reader": null
+  },
+  {
+   "publisher": "Zscaler ThreatLabz",
+   "published_at": "2026-12-17",
+   "url": "https://www.zscaler.com/blogs/security-research/threatlabz-2026-mobile-report-how-ai-reshaping-android-malware",
+   "input_sha256": "1f09fc5aafa3cf0f838fcbdac3bff498b12a46cdb19d431da7b9dfa2c6a21526",
+   "result": "refused",
+   "reason": "NO_MAIN_ATTACK: the report names 6 attacks and tells none of them far enough for an article (6 sentences about the largest)",
+   "words": null,
+   "facts": null,
+   "attack": null,
+   "left_out": null,
+   "reader": null
+  },
+  {
+   "publisher": "Symantec",
+   "published_at": "2026-12-17",
+   "url": "https://www.security.com/threat-intelligence/mooncrack-ai-gateway-credential-theft",
+   "input_sha256": "ffb12b4b5db350e0b25a44b4c5be07b732b23e177e07602ba651567e7876ff06",
+   "result": "passed",
+   "reason": null,
+   "words": 513,
+   "facts": 16,
+   "attack": "Mooncrack campaign targeting AI gateways",
+   "left_out": 0,
+   "reader": {
+    "serious": 1,
+    "small": 4
+   }
+  },
+  {
+   "publisher": "Huntress",
+   "published_at": "2026-12-16",
+   "url": "https://www.huntress.com/blog/inside-lorem-ipsum-loader",
+   "input_sha256": "d496104b87985103814ff119195931ffe341179448fe4d10717f83002a9c3743",
+   "result": "refused",
+   "reason": "NO_MAIN_ATTACK: the report tells no single attack completely (1 named)",
+   "words": null,
+   "facts": null,
+   "attack": null,
+   "left_out": null,
+   "reader": null
+  },
+  {
+   "publisher": "Huntress",
+   "published_at": "2026-12-15",
+   "url": "https://www.huntress.com/blog/terminalfix-lure-hands-on-keyboard-intrusion",
+   "input_sha256": "22b17ffc4b69189981572ea75af4ac02e88570ae49e7a49a62d71465d2e5c7fd",
+   "result": "passed",
+   "reason": null,
+   "words": 535,
+   "facts": 20,
+   "attack": "TerminalFix lure to hands-on-keyboard intrusion",
+   "left_out": 0,
+   "reader": {
+    "serious": 1,
+    "small": 7
+   }
+  },
+  {
+   "publisher": "Sekoia",
+   "published_at": "2026-12-10",
+   "url": "https://www.sekoia.com/blog/artex-and-the-rise-of-autonomous-attacks-what-i-saw-and-what-we-should-do",
+   "input_sha256": "5bdc5d8e8fcabcf0b59daec068db3652915ea9d766945b2b50bc6cffaf371ba9",
+   "result": "refused",
+   "reason": "NO_MAIN_ATTACK: the report is no investigation of an attack but a guide",
+   "words": null,
+   "facts": null,
+   "attack": null,
+   "left_out": null,
+   "reader": null
+  },
+  {
+   "publisher": "Zscaler ThreatLabz",
+   "published_at": "2026-12-09",
+   "url": "https://www.zscaler.com/blogs/security-research/china-nexus-threat-actor-weaponizes-cairn-large-scale-ai-assisted-attack",
+   "input_sha256": "edbe1047079d3a5b3ce6195c25405fa3c2cc795fa39d56e374d50850bf3ec17d",
+   "result": "refused",
+   "reason": "NO_MAIN_ATTACK: the report names 6 attacks and tells none of them far enough for an article (4 sentences about the largest)",
+   "words": null,
+   "facts": null,
+   "attack": null,
+   "left_out": null,
+   "reader": null
+  },
+  {
+   "publisher": "Check Point Research",
+   "published_at": "2026-12-09",
+   "url": "https://research.checkpoint.com/2026/caspian-raven-targets-energy-and-defense-across-the-caucasus/",
+   "input_sha256": "01a160320ed7e18e26aea336fe5e77dbe07387fa097ddea38af61e2a65627b2d",
+   "result": "passed",
+   "reason": null,
+   "words": 366,
+   "facts": 18,
+   "attack": "Caspian Raven cyber espionage campaign",
+   "left_out": 0,
+   "reader": {
+    "serious": 0,
+    "small": 3
+   }
+  },
+  {
+   "publisher": "Cisco Talos",
+   "published_at": "2026-12-03",
+   "url": "https://blog.talosintelligence.com/countering-ai-with-ai-reconstructing-uat-10147s-observed-operational-attack-chain/",
+   "input_sha256": "d51b395cb281e84b1157d4fcd75cc5baa5a96fbf020960a0a50242b3cd680003",
+   "result": "passed",
+   "reason": null,
+   "words": 538,
+   "facts": 16,
+   "attack": "Countering AI with AI: Reconstructing UAT-10147’s observed operational attack chain",
+   "left_out": 4,
+   "reader": {
+    "serious": 0,
+    "small": 3
+   }
+  },
+  {
+   "publisher": "Bitdefender Labs",
+   "published_at": "2026-11-26",
+   "url": "https://www.bitdefender.com/en-us/blog/labs/sys010-reloaded-malvertising-campaign-targeting-meta-business-accounts",
+   "input_sha256": "b8f001ce6b900bfb2b9d7215cdd22a56ee66bc8931b88c8746297c85a678f9cf",
+   "result": "passed",
+   "reason": null,
+   "words": 476,
+   "facts": 19,
+   "attack": "SYS010 malvertising campaign",
+   "left_out": 0,
+   "reader": {
+    "serious": 1,
+    "small": 4
+   }
+  }
+ ]
+}
