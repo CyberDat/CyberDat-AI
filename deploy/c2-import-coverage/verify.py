@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 FILES = ('story-rules.json', 'snapshot.schema.json', 'article-support.schema.json', 'document.schema.json', 'error.schema.json',
          'story-support.schema.json', 'result.schema.json', 'job.schema.json', 'worker-input-policy.json',
-         'investigation.schema.json', 'investigation-policy.json')
+         'investigation.schema.json', 'investigation-policy.json', 'page.schema.json', 'page-checks.json')
 
 
 def fingerprint(folder):

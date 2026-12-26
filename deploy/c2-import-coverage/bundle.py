@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Put everything of this release into ONE archive for the installation (developer tool, runs on the PC with both branches).
 
-  bundle.py --worker-repo DIR --worker-sha SHA --out FILE.zip
+  bundle.py --worker-repo DIR --worker-sha SHA --theme-zip THEME.zip --out FILE.zip
 
-The archive holds the changed plugin files, the scripts of this directory, the network clause with its three inputs and the
+The archive holds the theme package (unpacked, in theme/), the changed plugin files, the scripts of this directory, the network clause with its three inputs and the
 worker commits as a git bundle on top of the commit that is live now. It is built from the committed files only; the same
 commits give the same archive.
 """
@@ -32,6 +32,7 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('--worker-repo', required=True, type=Path)
     a.add_argument('--worker-sha', required=True)
+    a.add_argument('--theme-zip', required=True, type=Path)
     a.add_argument('--out', required=True, type=Path)
     o = a.parse_args()
     if git(ROOT, 'status', '--porcelain', '--untracked-files=no', text=True).strip() or o.out.exists():
@@ -44,6 +45,11 @@ def main():
     files = {p: git(ROOT, 'show', 'HEAD:' + p) for p in [here + '/' + n for n in OWN] + EXTRA + [m['plugin'] + '/' + f['path'] for f in m['files']]}
     for f in m['files']:
         assert hashlib.sha256(files[m['plugin'] + '/' + f['path']]).hexdigest() == f['after'], f['path']
+    with zipfile.ZipFile(o.theme_zip) as z:
+        theme = {n.split('/', 1)[1]: z.read(n) for n in z.namelist()}
+    sums = dict(reversed(line.split('  ')) for line in theme['SHA256SUMS'].decode().splitlines())
+    assert set(sums) == set(theme) - {'SHA256SUMS'} and all(hashlib.sha256(theme[p]).hexdigest() == v for p, v in sums.items()), 'the theme package is damaged'
+    files.update({'theme/' + p: b for p, b in theme.items()})
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / 'worker.bundle'
         git(o.worker_repo, 'update-ref', 'refs/c2-package/worker', sha)
@@ -52,7 +58,7 @@ def main():
         finally:
             git(o.worker_repo, 'update-ref', '-d', 'refs/c2-package/worker')
         files['worker/c2-worker.bundle'] = path.read_bytes()
-    files['RELEASE.json'] = (json.dumps({'package': m['package'], 'plugin_commit': head, 'plugin_base': m['base'], 'worker_commit': sha, 'worker_base': WORKER_BASE,
+    files['RELEASE.json'] = (json.dumps({'package': m['package'], 'plugin_commit': head, 'plugin_base': m['base'], 'worker_commit': sha, 'worker_base': WORKER_BASE, 'theme': json.loads(theme['RELEASE.json']),
                                          'worker_ref': 'refs/c2-package/worker'}, indent=1) + '\n').encode()
     files['SHA256SUMS'] = ''.join('%s  %s\n' % (hashlib.sha256(files[p]).hexdigest(), p) for p in sorted(files)).encode()
     with zipfile.ZipFile(o.out, 'w', zipfile.ZIP_DEFLATED) as z:
