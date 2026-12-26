@@ -1,18 +1,19 @@
-# Simple writer: installation package of the theme, the plugin and the worker
+# The new writer: installation package of the theme, the plugin and the worker
 
-For Codex. Release `c2-writer-final-20261226.13`, on top of the theme `4a5d8c0`, the plugin `0ef52b5` and the worker `6591277`
-(`c2-drafts-20261225.10`). It takes the place of `c2-article-page-20261226.11` and `theme-article-page-20261226`: those two are not
-installed on their own. **The installation itself needs the owner's word.** Everything was prepared and tested locally; nothing
-is installed anywhere.
+For Codex. Release `c2-writer-final-20261226.13`, on top of the theme `4a5d8c0`, the plugin `0ef52b5` (branch
+`fix/c2-gate-current`, as it stands on staging) and the worker `6591277`. It takes the place of `c2-article-page-20261226.11`,
+`c2-simple-writer-20261226.12` and `theme-article-page-20261226`: none of those is installed on its own. **The installation itself
+needs the owner's word.** Everything was prepared and tested locally; nothing is installed anywhere.
 
 What is new:
 
-* The article page after the owner's mockup (theme 1.6.0), as in `.11`.
-* The plugin also takes document 8, an article made for that page: every text has its own place. Old articles and drafts open as
-  before.
-* The worker has a second writer (`c2worker/writer.py`): one journalist, one editor, five checks, two prompts. **It is off.** In the
-  comparison of 26.12 it made more serious errors than the old writer (21 against 11 in 85 articles), so the old one stays in use
-  until the owner decides otherwise. Section "The new writer" says how to switch.
+* The article page after the owner's mockup (theme 1.6.0).
+* The plugin takes document 8, an article made for that page: every text has its own place. Old articles and drafts open as before,
+  and drafts of the old worker are still taken, so that theme, plugin and worker can be installed one after the other.
+* The worker writes every article with the new writer (`c2worker/writer.py`). The old one is gone from the code, with its rules.
+  Results of the exam: `docs/content-agent-c2/WRITER-FINAL-20261226.md`.
+* The way from the claim to the draft goes on by itself after a fault: Ollama gone, the VPS answering 503, a lost network, sleep,
+  a restart of the PC. README of the worker, "After a fault the work goes on".
 
 | Part | In the archive | Live now | After the installation |
 |---|---|---|---|
@@ -21,7 +22,7 @@ What is new:
 | Worker (owner's PC) | `worker/c2-worker.bundle` | `6591277` | `worker_commit` in `RELEASE.json` |
 
 No database migration, no new option on the server, no change of the network gate, Research, units, main or production.
-`egress_patch.py` and `INVESTIGATION-ADDRESSES.md` are the ones of `.10` and are not needed here.
+`egress_patch.py` and `INVESTIGATION-ADDRESSES.md` are the ones of `0ef52b5` and are not needed here.
 
 | Script | Purpose |
 |---|---|
@@ -39,8 +40,8 @@ No database migration, no new option on the server, no change of the network gat
 
 ## Order: theme, plugin, worker
 
-The theme first: the new page uses its styles and fonts. The plugin before the worker: the old plugin refuses an article with
-cards (`INVALID_SCHEMA`), while the new plugin takes the articles of the old worker as they are.
+The theme first: the new page uses its styles and fonts. The plugin before the worker: the old plugin refuses the page document
+of the new worker (`INVALID_SCHEMA`), while the new plugin takes the articles of the old worker as they are.
 
 ### 1. Theme (server)
 
@@ -84,16 +85,10 @@ The line `contract ...` must be the same as on the server.
 
 1. Open an approved C2 article and an editor preview at 390 px and 1280 px: the red label, "In 30 seconds" with three lines, the
    version table, green checks, no empty frame. Articles written before this release have no cards: their paragraph stays.
-2. Let the worker take **one** job. The draft has either three or four cards with a red last one, or the paragraph with "What the
-   attacker gets", or the paragraph alone.
+2. Let the worker take **one** job. The draft is document 8: `prompt_template_revision` is `c2-pages/1`, and the review page shows a
+   yellow box "For the editor, not shown to readers" when there is something to look at. The box is gone as soon as the article
+   is approved.
 3. Nothing is published by itself.
-
-## The new writer
-
-Only after the owner's word, and only when the theme and the plugin of this package are installed: stop the worker, write
-`"story_writer": "simple"` into its config file, start it again. Its drafts are document 8: `prompt_template_revision` is
-`c2-journalist/1`, two calls, and a yellow box "For the editor, not shown to readers" when there is something to look at. The box
-is gone as soon as the article is approved. Back: take the line out and restart. Drafts of both kinds stay readable.
 
 ## Roll back
 
@@ -109,10 +104,11 @@ In reverse order.
    Start-ScheduledTask "CyberDat C2 worker serve"
    ```
 
-   Take `story_writer` out of the config file first: the worker `6591277` does not know it and does not start with it.
+   The config file needs no change in either direction. The new worker still accepts the keys `story_writer` and
+   `story_scenario` and ignores them; the worker `6591277` does not know `story_writer`: do not add it.
 2. `python3 package.py rollback --plugins /path/to/wp-content/plugins --backup /path/to/new-backup-dir`, then reload PHP-FPM.
-   `package.py check` says `base`. Drafts with cards stay in the queue; the old page shows the text of the cards as paragraphs.
-   A draft of the new writer (document 8) is **not** readable with the old plugin: reject it or write it again before.
+   `package.py check` says `base`. A draft of the new writer (document 8) is **not** readable with the old plugin: reject it or have it
+   written again before.
 3. Theme: `python3 theme_package.py rollback --theme ... --backup /path/to/new-theme-backup`.
 
 ## Current staging gate (fix/c2-gate-current)
