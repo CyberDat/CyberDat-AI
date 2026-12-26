@@ -139,3 +139,22 @@ In reverse order; every step can be done on its own.
 
 Entries enabled in "Story sources" that the old registry does not know are ignored. The file `told-sentences.jsonl` in the data
 directory of the worker may stay: the old worker does not read it.
+
+## Current staging gate (fix/c2-gate-current)
+
+The patch recognises the reviewed current clause, including classic.drupal.org
+and its exact SA-CORE/SA-CONTRIB paths and the MSRC CVRF restriction. It keeps
+that clause literally inside the old branch of an OR. Registry entries and
+investigation publishers can add only hosts outside that old set. Even a
+publisher saved with a broad old-host prefix cannot widen the old permissions.
+The new branch requires GET; the common path guards reject percent escapes,
+backslashes and dot segments. Existing command, caller, tagging and HTTPS
+guards remain outside the replacement and stay byte-identical. An unknown
+base still stops with STAGING_SAFETY_BASE_DRIFT. No plugin files change.
+
+Run `python tests/content-c2-gate-current.test.py` offline, or pass a private
+copy of the current gate as its only argument. It executes PHP decisions
+before/after, checks all old hosts, vendor and investigation paths, negative
+paths and caller/command/tag/HTTPS restrictions. It also checks that the rest
+of the file is unchanged and that PHP lint passes. The existing package
+acceptance test invokes it as well. Never commit a private gate copy.

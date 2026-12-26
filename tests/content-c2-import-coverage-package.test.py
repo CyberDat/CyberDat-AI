@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory() as tmp:
  ok(run('apply','b6')==0,'apply again');(plugin/'includes/a.php').write_bytes(b'later change\n');ok(run('rollback','b6')==1,'rollback does not overwrite a later change')
 
  # The staging gate: a synthetic file with the known clause, evaluated by PHP.
- gate='<?php\n// before\nfunction gate(string $host, string $path): bool {\n    return true\n        '+G.GATE.NEW_HOSTS+';\n}\n// after\n';fixed=G.patch(gate)
+ gate='<?php\n// before\nfunction gate(string $host, string $path): bool {\n    return true\n        '+G.CURRENT_HOSTS+';\n}\n// after\n';fixed=G.patch(gate)
  ok(fixed.startswith(gate.split('&& in_array')[0]) and fixed.endswith(';\n}\n// after\n'),'the rest of the gate is unchanged')
  for bad in [fixed,gate.replace('trust.barracuda.com','other.example',1),gate+gate]:
   try:G.patch(bad);ok(False,'unknown gate accepted')
@@ -58,10 +58,14 @@ def check(*args):
 contract=V.fingerprint(R/'schemas/content-agent-c2/v2.5');ok(contract==V.fingerprint(root/'resources/c2/group'),'the plugin carries the contract of the schemas')
 code,out=check('plugin','--plugins',root.parent);dirty=[f for f in root.rglob('*') if f.is_file() and b'\r\n' in f.read_bytes()[:4000]];ok((code==0 and contract in out) or dirty,out)
 with tempfile.TemporaryDirectory() as tmp:
- T=pathlib.Path(tmp);g=T/'gate.php';g.write_text('x '+G.GATE.NEW_HOSTS+' y',encoding='utf-8',newline='');ok(check('gate','--file',g)[0]==1,'an old gate is named');g.write_text(G.patch('x '+G.GATE.NEW_HOSTS+' y'),encoding='utf-8',newline='');ok(check('gate','--file',g)[0]==0,'the new gate is accepted')
+ T=pathlib.Path(tmp);g=T/'gate.php';g.write_text('x '+G.CURRENT_HOSTS+' y',encoding='utf-8',newline='');ok(check('gate','--file',g)[0]==1,'an old gate is named');g.write_text(G.patch('x '+G.CURRENT_HOSTS+' y'),encoding='utf-8',newline='');ok(check('gate','--file',g)[0]==0,'the new gate is accepted')
  repo=T/'repo';folder=repo/'schemas/content-agent-c2/v2.5';folder.mkdir(parents=True)
  for f in V.FILES:(folder/f).write_bytes((R/'schemas/content-agent-c2/v2.5'/f).read_bytes())
  git=lambda *a:subprocess.run(['git','-c','user.name=t','-c','user.email=t@example.org','-c','core.autocrlf=false','-C',str(repo),*a],capture_output=True,text=True,check=True).stdout.strip()
  git('init','-q');git('add','.');git('commit','-qm','x');sha1=git('rev-parse','HEAD');code,out=check('worker','--repo',repo,'--sha',sha1);ok(code==0 and contract in out,out)
  ok(check('worker','--repo',repo,'--sha','0'*40)[0]==1 and check('worker','--repo',repo,'--sha',sha1[:7])[0]==1,'another or a too short commit is refused');(folder/V.FILES[0]).write_text('{}');ok(check('worker','--repo',repo,'--sha',sha1)[0]==1,'a local change is named')
 print(json.dumps({'status':'PASS','package_checks':n}))
+
+# Keep the current-gate parity and negative cases in the existing acceptance workflow.
+import runpy
+runpy.run_path(str(R/"tests/content-c2-gate-current.test.py"))["run"]()
