@@ -24,11 +24,16 @@ GATE = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(GATE)
 
 
+CURRENT_HOSTS = "&& in_array($host, ['msrc.microsoft.com', 'api.msrc.microsoft.com', 'drupal.org', 'www.drupal.org', 'classic.drupal.org', 'docs.vates.tech',\n            'www.mitel.com', 'trust.barracuda.com', 'support.pingidentity.com', 'security-advisory.acronis.com'], true)\n        && !str_contains($path, '%') && !str_contains($path, '\\\\')\n        && !preg_match('~/(?:\\.|\\.\\.)(?:/|$)~', $path)\n        && ($path === '/robots.txt' || !isset([\n                'www.mitel.com' => true, 'trust.barracuda.com' => true,\n                'support.pingidentity.com' => true, 'security-advisory.acronis.com' => true, 'classic.drupal.org' => true,\n            ][$host]) || (\n                ($host === 'classic.drupal.org' && preg_match('~^/sa-(?:core|contrib)-[0-9]{4}-[0-9]+/?$~D', $path))\n                || ($host === 'www.mitel.com' && str_starts_with($path, '/support/security-advisories/'))\n                || ($host === 'trust.barracuda.com' && str_starts_with($path, '/security/'))\n                || ($host === 'support.pingidentity.com' && str_starts_with($path, '/s/article/'))\n                || ($host === 'security-advisory.acronis.com' && str_starts_with($path, '/advisories/'))\n            ))\n        && ($host !== 'api.msrc.microsoft.com'\n            || preg_match('~^/(?:robots\\.txt|cvrf/v3\\.0/(?:updates/CVE-[0-9]{4}-[0-9]{4,}|cvrf/[0-9]{4}-(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)))$~D', $path))"
+OLD_HOSTS = ('msrc.microsoft.com', 'api.msrc.microsoft.com', 'drupal.org', 'www.drupal.org', 'classic.drupal.org', 'docs.vates.tech', 'www.mitel.com', 'trust.barracuda.com', 'support.pingidentity.com', 'security-advisory.acronis.com')
+
 def addresses():
     out = {}
     for e in json.loads((ROOT / 'schemas/content-agent-c2/identity/source-domains.json').read_text(encoding='utf-8'))['entries']:
         if e['role'] in ('vendor_advisory', 'cve_record'):
             for host in e['hosts']:
+                if host in OLD_HOSTS:
+                    continue
                 out.setdefault(host, []).extend(p for p in e['path_prefixes'] if p not in out.get(host, []))
     return dict(sorted(out.items()))
 
@@ -64,20 +69,19 @@ def listing():
 def clause():
     rows = ''.join("\n                '%s' => [%s]," % (h, ', '.join("'%s'" % p for p in ps)) for h, ps in addresses().items())
     assert '\\' not in rows
-    known = GATE.NEW_HOSTS
-    assert known.startswith('&& ')
-    return """&& !str_contains($path, '%') && !str_contains($path, '\\\\')
-        && !preg_match('~/(?:\\.|\\.\\.)(?:/|$)~', $path)
-        && ((""" + known[3:] + """) || (bool) array_filter([ // c2-source-domains/5, vendor bulletins and CVE records only""" + rows + """
-            ][$host] ?? [], static fn($prefix) => $path === '/robots.txt' || str_starts_with($path, $prefix))""" + publishers() + ')'
+    denied = ', '.join("'%s'" % h for h in OLD_HOSTS)
+    # Keep the whole current clause literally, including the MSRC and classic restrictions.
+    # The old hosts cannot enter either new path, even through an owner-added publisher.
+    new = "(!in_array($host, [" + denied + "], true) && strtoupper($args['method'] ?? 'GET') === 'GET' && ((bool) array_filter([ // c2-source-domains/5, vendor bulletins and CVE records only" + rows + "\n            ][$host] ?? [], static fn($prefix) => $path === '/robots.txt' || str_starts_with($path, $prefix))" + publishers() + "))"
+    return "&& !str_contains($path, '%') && !str_contains($path, '\\\\')\n        && !preg_match('~/(?:\\.|\\.\\.)(?:/|$)~', $path)\n        && ((" + CURRENT_HOSTS[3:] + ") || " + new + ")"
 
 
 def patch(content):
     if 'c2-source-domains/5' in content:
         raise ValueError('ALREADY_PATCHED')
-    if content.count(GATE.NEW_HOSTS) != 1:
+    if content.count(CURRENT_HOSTS) != 1:
         raise ValueError('STAGING_SAFETY_BASE_DRIFT')
-    return content.replace(GATE.NEW_HOSTS, clause(), 1)
+    return content.replace(CURRENT_HOSTS, clause(), 1)
 
 
 def main():
