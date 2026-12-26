@@ -1,0 +1,500 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cyberdat.eu/schemas/content-agent-c2/v2.5/page.schema.json",
+  "$defs": {
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "cyberdat-content-document/8"
+        },
+        "language": {
+          "const": "en"
+        },
+        "format": {
+          "const": "news_story"
+        },
+        "covered_cves": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "headline": {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^[^\\x00-\\x1F\\x7F]*$",
+          "minLength": 1
+        },
+        "subheadline": {
+          "type": "string",
+          "maxLength": 1000,
+          "pattern": "^[^\\x00-\\x1F\\x7F]*$"
+        },
+        "in_short": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "maxLength": 600,
+            "pattern": "^[^\\x00-\\x1F\\x7F]*$",
+            "minLength": 1
+          }
+        },
+        "what_it_is": {
+          "type": "string",
+          "maxLength": 2000,
+          "pattern": "^[^\\x00-\\x1F\\x7F]*$"
+        },
+        "what_happened": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "maxLength": 4000,
+            "pattern": "^[^\\x00-\\x1F\\x7F]*$",
+            "minLength": 1
+          }
+        },
+        "steps": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[^\\x00-\\x1F\\x7F]*$",
+                "minLength": 1
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 1500,
+                "pattern": "^[^\\x00-\\x1F\\x7F]*$",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "title",
+              "text"
+            ]
+          }
+        },
+        "attack": {
+          "type": "string",
+          "maxLength": 4000,
+          "pattern": "^[^\\x00-\\x1F\\x7F]*$"
+        },
+        "attacker_gets": {
+          "type": "string",
+          "maxLength": 1500,
+          "pattern": "^[^\\x00-\\x1F\\x7F]*$"
+        },
+        "impact": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^\\x00-\\x1F\\x7F]*$"
+        },
+        "what_this_means": {
+          "type": "string",
+          "maxLength": 6000,
+          "pattern": "^[^\\x00-\\x1F\\x7F]*$"
+        },
+        "what_to_do": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "string",
+            "maxLength": 1500,
+            "pattern": "^[^\\x00-\\x1F\\x7F]*$",
+            "minLength": 1
+          }
+        },
+        "unknowns": {
+          "type": "string",
+          "maxLength": 2000,
+          "pattern": "^[^\\x00-\\x1F\\x7F]*$"
+        },
+        "source_ids": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "$ref": "common.schema.json#/$defs/source_id"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "marks": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "enum": [
+                  "UNSURE",
+                  "REMOVED",
+                  "NUMBER",
+                  "VERSION",
+                  "DATE",
+                  "NAME",
+                  "COPIED",
+                  "QUOTE",
+                  "LONG",
+                  "NO_ATTACK",
+                  "SHORT_ON_FACTS",
+                  "NO_EDITOR"
+                ]
+              },
+              "place": {
+                "type": "string",
+                "pattern": "^(?:[a-z_]+(?:/[0-3](?:/(?:title|text))?|/4)?)?$",
+                "maxLength": 40
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 600,
+                "pattern": "^[^\\x00-\\x1F\\x7F]*$"
+              },
+              "why": {
+                "type": "string",
+                "maxLength": 400,
+                "pattern": "^[^\\x00-\\x1F\\x7F]*$"
+              }
+            },
+            "required": [
+              "code",
+              "place",
+              "text",
+              "why"
+            ]
+          }
+        }
+      },
+      "required": [
+        "schema",
+        "language",
+        "format",
+        "headline",
+        "subheadline",
+        "in_short",
+        "what_it_is",
+        "what_happened",
+        "steps",
+        "attack",
+        "attacker_gets",
+        "impact",
+        "what_this_means",
+        "what_to_do",
+        "unknowns",
+        "source_ids",
+        "marks"
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "worker_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ollama_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "model": {
+          "$ref": "common.schema.json#/$defs/model"
+        },
+        "model_digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "parameters": {
+          "$ref": "common.schema.json#/$defs/parameters"
+        },
+        "prompt_template_revision": {
+          "const": "c2-journalist/1"
+        },
+        "started_at": {
+          "$ref": "common.schema.json#/$defs/utc"
+        },
+        "completed_at": {
+          "$ref": "common.schema.json#/$defs/utc"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 840000
+        },
+        "fallback_reason": {
+          "type": "null"
+        },
+        "calls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              "stage": {
+                "enum": [
+                  "draft",
+                  "verify"
+                ]
+              },
+              "model": {
+                "$ref": "common.schema.json#/$defs/model"
+              },
+              "model_digest": {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              "parameters": {
+                "$ref": "common.schema.json#/$defs/parameters"
+              },
+              "outcome": {
+                "enum": [
+                  "ok",
+                  "timeout",
+                  "unavailable",
+                  "invalid_json"
+                ]
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 90000
+              },
+              "tokens": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "input": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "output": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "unavailable_reason": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "not_reported"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "input",
+                  "output",
+                  "unavailable_reason"
+                ],
+                "oneOf": [
+                  {
+                    "properties": {
+                      "input": {
+                        "type": "integer"
+                      },
+                      "output": {
+                        "type": "integer"
+                      },
+                      "unavailable_reason": {
+                        "type": "null"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "input": {
+                        "type": "null"
+                      },
+                      "output": {
+                        "type": "null"
+                      },
+                      "unavailable_reason": {
+                        "const": "not_reported"
+                      }
+                    }
+                  }
+                ]
+              },
+              "role": {
+                "enum": [
+                  "draft",
+                  "verify"
+                ]
+              }
+            },
+            "required": [
+              "index",
+              "stage",
+              "model",
+              "model_digest",
+              "parameters",
+              "outcome",
+              "duration_ms",
+              "tokens",
+              "role"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 4
+        },
+        "tokens": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "input": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "output": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "unavailable_reason": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "not_reported"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "input",
+            "output",
+            "unavailable_reason"
+          ],
+          "oneOf": [
+            {
+              "properties": {
+                "input": {
+                  "type": "integer"
+                },
+                "output": {
+                  "type": "integer"
+                },
+                "unavailable_reason": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "input": {
+                  "type": "null"
+                },
+                "output": {
+                  "type": "null"
+                },
+                "unavailable_reason": {
+                  "const": "not_reported"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "worker_version",
+        "ollama_version",
+        "model",
+        "model_digest",
+        "parameters",
+        "prompt_template_revision",
+        "started_at",
+        "completed_at",
+        "duration_ms",
+        "fallback_reason",
+        "calls",
+        "tokens"
+      ]
+    },
+    "local_checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "policy": {
+          "const": "c2-page/1"
+        },
+        "schema_valid": {
+          "const": true
+        },
+        "input_hash_match": {
+          "const": true
+        },
+        "no_active_content": {
+          "const": true
+        },
+        "credentials_absent": {
+          "const": true
+        }
+      },
+      "required": [
+        "policy",
+        "schema_valid",
+        "input_hash_match",
+        "no_active_content",
+        "credentials_absent"
+      ]
+    }
+  }
+}

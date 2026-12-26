@@ -1,0 +1,242 @@
+{
+  "note": "Synthetic. Document 8 for the input of example.group.json and for the synthetic investigation.",
+  "group": {
+    "schema": "cyberdat-content-result/2.5",
+    "input_sha256": "9d4935964f394c2aecb59a96f702983193339440fad1293c3591e03326d1417f",
+    "evidence_sha256": "f37e24abefc3b32822a45e5a88cdecc880ba4d359edbacc9ebe67a24a1c1e77a",
+    "document": {
+      "schema": "cyberdat-content-document/8",
+      "language": "en",
+      "format": "news_story",
+      "covered_cves": [
+        "CVE-2026-12345",
+        "CVE-2026-12346"
+      ],
+      "headline": "Xen Orchestra flaw could let attackers take control of hosts",
+      "subheadline": "Anyone who runs the Xen Orchestra console with an old release is at risk.",
+      "in_short": [
+        "An open console could hand over every managed host.",
+        "The attacker needs no account.",
+        "Releases 6.9.2 and 6.10.1 fix it."
+      ],
+      "what_it_is": "Xen Orchestra is a web console. Administrators use it to run virtual machines and take backups.",
+      "what_happened": [
+        "The console should ask who is there before it does anything. A badly formed request gets past that question.",
+        "CISA lists CVE-2026-12345 as used in attacks."
+      ],
+      "steps": [
+        {
+          "title": "Send a request",
+          "text": "The attacker sends a badly formed request to the console, without an account."
+        },
+        {
+          "title": "Slip past the check",
+          "text": "The check of the console accepts the request."
+        },
+        {
+          "title": "Attacker gets the hosts",
+          "text": "The attacker could control every host the console manages."
+        }
+      ],
+      "attack": "",
+      "attacker_gets": "",
+      "impact": "Control of managed hosts",
+      "what_this_means": "Imagine you keep the books of a dentist. Your files live on a virtual machine that somebody else looks after with this console. If a stranger got into the console, the stranger could reach that machine too.",
+      "what_to_do": [
+        "Install release 6.9.2 on the stable channel or 6.10.1 on the latest one.",
+        "Let only the management network reach the console."
+      ],
+      "unknowns": "The sources do not say who is behind the attacks.",
+      "marks": [
+        {
+          "code": "UNSURE",
+          "place": "",
+          "text": "The attacker needs no account.",
+          "why": "the bulletin says \"unauthenticated\""
+        },
+        {
+          "code": "SHORT_ON_FACTS",
+          "place": "",
+          "text": "",
+          "why": ""
+        }
+      ],
+      "source_ids": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5"
+      ]
+    },
+    "provenance": {
+      "calls": [
+        {
+          "duration_ms": 6000,
+          "index": 1,
+          "model": "gemma4:31b",
+          "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+          "outcome": "ok",
+          "parameters": {
+            "max_output_tokens": 2048,
+            "num_ctx": 16384,
+            "temperature": 0.3
+          },
+          "stage": "draft",
+          "tokens": {
+            "input": 3000,
+            "output": 700,
+            "unavailable_reason": null
+          },
+          "role": "draft"
+        },
+        {
+          "duration_ms": 6000,
+          "index": 2,
+          "model": "gemma4:31b",
+          "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+          "outcome": "ok",
+          "parameters": {
+            "max_output_tokens": 2048,
+            "num_ctx": 16384,
+            "temperature": 0.3
+          },
+          "stage": "verify",
+          "tokens": {
+            "input": 3000,
+            "output": 700,
+            "unavailable_reason": null
+          },
+          "role": "verify"
+        }
+      ],
+      "completed_at": "2026-12-26T09:00:12Z",
+      "duration_ms": 12000,
+      "fallback_reason": null,
+      "model": "gemma4:31b",
+      "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+      "ollama_version": "synthetic",
+      "parameters": {
+        "max_output_tokens": 2048,
+        "num_ctx": 16384,
+        "temperature": 0.3
+      },
+      "prompt_template_revision": "c2-journalist/1",
+      "started_at": "2026-12-26T09:00:00Z",
+      "tokens": {
+        "input": 6000,
+        "output": 1400,
+        "unavailable_reason": null
+      },
+      "worker_version": "synthetic-2.0"
+    },
+    "local_checks": {
+      "policy": "c2-page/1",
+      "schema_valid": true,
+      "input_hash_match": true,
+      "no_active_content": true,
+      "credentials_absent": true
+    }
+  },
+  "investigation": {
+    "schema": "cyberdat-content-result/2.5",
+    "input_sha256": "8b9d71f85a5e09fccb1b10a7c9d095426e5f3a2cefbf24581538707899308a0e",
+    "evidence_sha256": "c7ca9fad70bc8088132e272436951e58b642c057010f73794f352cbde23684d9",
+    "document": {
+      "schema": "cyberdat-content-document/8",
+      "language": "en",
+      "format": "news_story",
+      "headline": "Attackers hid a program in an update for bookkeepers",
+      "subheadline": "Small accounting offices that use LedgerDesk were hit.",
+      "in_short": [
+        "A changed update reached about 340 accounting offices.",
+        "It installed itself, nobody had to click.",
+        "The attackers used a valid password."
+      ],
+      "what_it_is": "LedgerDesk is a program for bookkeeping and payroll.",
+      "what_happened": [
+        "Fernwood Labs looked into a break-in at an accounting office in Lisbon. The way in was an update of a program the office trusted.",
+        "The changed file was handed out between October 2, 2026 and October 6, 2026."
+      ],
+      "steps": [],
+      "attack": "The attackers signed in to the download server with a valid password. They put their own program into one update file.",
+      "attacker_gets": "The attackers got their program onto the computers of the offices.",
+      "impact": "Computers of offices infected",
+      "what_this_means": "Imagine you do the payroll of a small bakery chain. You start your program in the morning and it updates itself, as it always does. This time the update carries a second program, and you notice nothing.",
+      "what_to_do": [],
+      "unknowns": "The report does not say how the attackers got the password.",
+      "marks": [],
+      "source_ids": [
+        "S1"
+      ]
+    },
+    "provenance": {
+      "worker_version": "synthetic-worker/1",
+      "ollama_version": "0.40.23",
+      "model": "gemma4:31b",
+      "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+      "parameters": {
+        "num_ctx": 16384,
+        "temperature": 0.3,
+        "max_output_tokens": 4096
+      },
+      "prompt_template_revision": "c2-journalist/1",
+      "started_at": "2026-12-26T09:00:00Z",
+      "completed_at": "2026-12-26T09:00:12Z",
+      "duration_ms": 12000,
+      "fallback_reason": null,
+      "calls": [
+        {
+          "index": 1,
+          "stage": "draft",
+          "model": "gemma4:31b",
+          "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+          "parameters": {
+            "num_ctx": 16384,
+            "temperature": 0.3,
+            "max_output_tokens": 4096
+          },
+          "role": "draft",
+          "outcome": "ok",
+          "duration_ms": 6000,
+          "tokens": {
+            "input": 3000,
+            "output": 700,
+            "unavailable_reason": null
+          }
+        },
+        {
+          "index": 2,
+          "stage": "verify",
+          "model": "gemma4:31b",
+          "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+          "parameters": {
+            "num_ctx": 16384,
+            "temperature": 0.3,
+            "max_output_tokens": 4096
+          },
+          "role": "verify",
+          "outcome": "ok",
+          "duration_ms": 6000,
+          "tokens": {
+            "input": 3000,
+            "output": 700,
+            "unavailable_reason": null
+          }
+        }
+      ],
+      "tokens": {
+        "input": 6000,
+        "output": 1400,
+        "unavailable_reason": null
+      }
+    },
+    "local_checks": {
+      "policy": "c2-page/1",
+      "schema_valid": true,
+      "input_hash_match": true,
+      "no_active_content": true,
+      "credentials_absent": true
+    }
+  }
+}

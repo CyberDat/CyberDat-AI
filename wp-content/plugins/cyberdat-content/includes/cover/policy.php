@@ -33,7 +33,7 @@ final class CDCA_Cover_Policy {
   }return array_values(array_unique($versions));
  }
  public static function facts(array $doc,array $snap): array {
-  if(in_array($doc['schema']??'',['cyberdat-content-document/5','cyberdat-content-document/6','cyberdat-content-document/7'],true)){$doc=cdca_story_cover_document($doc,$snap);}
+  if(in_array($doc['schema']??'',['cyberdat-content-document/5','cyberdat-content-document/6','cyberdat-content-document/7','cyberdat-content-document/8'],true)){$doc=cdca_story_cover_document($doc,$snap);}
   self::need(in_array($doc['schema']??'',['cyberdat-content-document/3','cyberdat-content-document/4'],true),'COVER_DOCUMENT');$f=$doc['key_facts'];$primary=$f['cve']??null;$sources=[];foreach($snap['sources']??[] as $s){$sources[$s['id']]=$s;}$chips=[];$basis=$snap['admission']['basis']??[];
   if(($f['status']??'')==='known_exploited'&&array_filter($sources,static fn($s)=>($s['role']??'')==='cisa_kev')){$chips[]=['kind'=>'kev','text'=>'ACTIVELY EXPLOITED','basis'=>'frozen CISA KEV'];}
   foreach($basis as $b){if(($b['reason']??'')==='ZERO_DAY'&&isset($sources[$b['source_id']])&&in_array($sources[$b['source_id']]['role'],['vendor_advisory','cert_advisory','cisa_kev','researcher'],true)&&($b['fragment_ids']??[])){$chips[]=['kind'=>'zero_day','text'=>'ZERO-DAY','basis'=>$b];break;}}

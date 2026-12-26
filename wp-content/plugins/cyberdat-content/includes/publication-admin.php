@@ -39,7 +39,7 @@ function cdca_publication_schedule(array $rows, array $available): void {
     $rows=array_values(array_filter($rows,static fn($r)=>in_array($r['status'],['scheduled','error'],true)));
     echo '<div class="cdca-publication-calendar">';
     foreach ($rows as $row) {
-        try { $p=(new CDCA_Publications(new CDCA_Store()))->payload($row);$title=($p['document']['hook']??$p['document']['headline_hook']); }
+        try { $p=(new CDCA_Publications(new CDCA_Store()))->payload($row);$title=($p['document']['headline']??$p['document']['hook']??$p['document']['headline_hook']); }
         catch (Throwable $e) { $p=null;$title='Stored article unavailable'; }
         echo '<article class="cdca-publication-card" draggable="'.($row['status']==='scheduled'?'true':'false').'" data-job="'.esc_attr($row['job_id']).'"><h2>'.esc_html($title).'</h2><p>#'.esc_html($row['job_id']).' · '.esc_html($row['status']).' · <strong>'.esc_html(CDCA_Publication_Policy::label((int)$row['scheduled_at'])).'</strong></p>';
         if (!empty($p['staging_test_only'])) { echo '<p role="note"><strong>STAGING TEST · Release blocked</strong><br>Do not migrate to production. Reservation retained until the owner removes it.</p>'; }
