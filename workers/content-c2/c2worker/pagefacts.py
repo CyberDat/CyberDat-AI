@@ -256,10 +256,17 @@ class Facts:
             out += self.other_rows(rows, kinds, bool(re.search(r'\d', ' '.join(out))))
         return ' '.join(out)
 
+    def who(self):
+        """Who speaks in the source: the vendor, or the publisher of the report."""
+        return self.vendor if self.known else self.snap['sources'][0]['publisher']['name']
+
     def no_advice(self):
         """The line of "What to do" when nobody advises anything."""
-        who = self.vendor if self.known else self.snap['sources'][0]['publisher']['name']
-        return '%s gives no advice in this report.' % who
+        return '%s gives no advice in this report.' % self.who()
+
+    def see_original(self):
+        """The same line when that is not certain."""
+        return 'We could not pick out clear advice from this report. See the original by %s, linked under Sources.' % self.who()
 
     def shown_table(self):
         """The table as the page prints it. Where the vendor has an update and names no release, the reader is sent to its advisory:

@@ -104,6 +104,7 @@ class Told(unittest.TestCase):
     def test_an_investigation_has_none_of_it(self):
         f = Facts({'brief': {}, 'evidence_snapshot': {'sources': [{'publisher': {'name': 'Fernwood Labs'}, 'published_at': '2026-10-12T00:00:00Z'}]}}, GREF)
         self.assertEqual((f.no_advice(), f.shown_table(), f.shows_versions()), ('Fernwood Labs gives no advice in this report.', [], False))
+        self.assertEqual(f.see_original(), 'We could not pick out clear advice from this report. See the original by Fernwood Labs, linked under Sources.')
         self.assertEqual((f.update(), f.table(), f.conditions(), f.told()), ('', [], [], ['The report is by Fernwood Labs and came out on 12 October 2026. When all this happened stands in SOURCE.']))
 
 

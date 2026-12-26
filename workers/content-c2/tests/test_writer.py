@@ -33,20 +33,23 @@ POINT, DOC['in_short'][2] = DOC['in_short'][2], 'New releases fix it.'      # ve
 ADVICE = {'group': ['Restrict console access to a management network.'],
           'investigation': ['Offices that use LedgerDesk should install the clean update and restart every computer.',
                             'They should change the password of the tax portal from a computer that never had the changed update.']}
-FROZEN = 'b869d98612dc5c3e'                                                               # the first half of the SHA-256 of writer.txt
+FROZEN = '3088d9ed16ea50e4'                                                               # the first half of the SHA-256 of writer.txt
 # the words by which the fake model knows what it is asked
 ASKED = {
-    'reach': 'How far did it go, by SOURCE', 'whom': 'Who is affected, by SOURCE', 'hook': 'You are about to write the news for juniors',
+    'reach': 'How far did it go, by SOURCE', 'at_risk': 'Who is at risk, by SOURCE: which organizations', 'needs': 'What does an attacker need for it',
+    'narrow': 'Does it name a setting, a state or a habit', 'mixed': 'Would a reader take the attacker for the victim', 'means': 'says too little so far', 'hook': 'You are about to write the news for juniors',
     'opening': 'Which one makes them read on', 'traps': 'A hurried colleague is going to write', 'terms': 'Which terms of SOURCE does a junior',
-    'explains': 'Is EXPLANATION right for TERM', 'advice': 'Which advice does SOURCE itself give', 'is_advice': 'Does PASSAGE say what users',
+    'explains': 'Is EXPLANATION right for TERM', 'advice': 'Which advice does SOURCE itself give', 'is_advice': 'Does PASSAGE say what users, customers, administrators or defenders',
     'any_advice': 'Does SOURCE recommend anywhere', 'is_order': 'Does SENTENCE tell somebody',
+    'fix': 'Does SOURCE say that an update, a new version or a repair is out',
     'page': 'Now your page.', 'careful': 'An editor held your page against SOURCE', 'less': 'The editor read the new page',
     'again': 'Does it only say once more', 'mislead': 'Would a reader who trusts SENTENCE', 'open': 'SENTENCE names something that is not known', 'says': 'Tell in one or two short sentences',
     'lines': 'Name the numbers of the lines',
 }
 BRIEF = {
     'reach': 'The attackers could control every host the console manages.',
-    'whom': 'Whoever runs the console and can be reached over the network.',
+    'at_risk': 'At risk are organizations that run the console.',
+    'needs': 'An attacker needs network access, but no account.',
     'hook': 'The console takes orders from requests without an account.',
 }
 
@@ -67,12 +70,15 @@ def told(which='group', **change):
 class Fake:
     """A model that sends these pages one after the other. It doubts the sentences in wrong (and no other) and tells them anew as
     they are given there. advice: what it copies from the source; hidden: the source has some and it does not find it; orders: the
-    sentences it takes for orders; terms: the rare ones, with their explanation; best: the opening it likes. trouble: what the first calls bring instead: the name of an outcome, a text for rubbish, None for a good answer."""
+    sentences it takes for orders; blind: so many looks for advice find nothing; fix: the news of an update; mixed: the sentences that take the attacker for the
+    victim; narrow: those with a setting that decides nothing; risks: its answers on who is at risk; means: "What this means", asked for on its own; terms: the rare ones, with their explanation; best: the opening it likes. trouble: what the first calls bring instead: the name of an outcome, a text for rubbish, None for a good answer."""
 
-    def __init__(self, *pages, wrong=None, nothing=(), advice=ADVICE['group'], hidden=False, orders=(), terms=(), openings=(), best=1, trouble=(),
+    def __init__(self, *pages, wrong=None, nothing=(), advice=ADVICE['group'], hidden=False, blind=0, fix='', orders=(), mixed=(), narrow=(), risks=(),
+                 means=DOC['what_this_means'], terms=(), openings=(), best=1, trouble=(),
                  first=True):
         self.pages, self.wrong, self.nothing = list(pages) or [told()], wrong or {}, nothing
-        self.advice, self.hidden, self.orders, self.terms = advice, hidden, orders, terms
+        self.advice, self.hidden, self.blind, self.fix, self.orders, self.terms = advice, hidden, blind, fix, orders, terms
+        self.mixed, self.narrow, self.risks, self.means = mixed, narrow, list(risks) or [BRIEF['at_risk']], means
         self.openings, self.best = list(openings) or [BRIEF['hook']], best
         self.trouble, self.first = list(trouble), first
         self.asked, self.sessions, self.heat, self.shapes = [], [], [], []
@@ -98,6 +104,8 @@ class Fake:
     def answer(self, name, question, messages, schema, pages):
         if name == 'hook':
             return '“%s”' % self.openings[(self.asked.count('hook') - 1) % len(self.openings)]
+        if name == 'at_risk':
+            return self.risks[(self.asked.count('at_risk') - 1) % len(self.risks)]
         if name in BRIEF:
             return '“%s”' % BRIEF[name]
         if name == 'opening':
@@ -105,7 +113,12 @@ class Fake:
         if name == 'terms':
             return json.dumps({'terms': [{'term': x, 'means': y} for x, y in self.terms]})
         if name == 'advice':
-            return json.dumps({'advice': list(self.advice)})
+            self.blind -= 1
+            return json.dumps({'advice': [] if self.blind >= 0 else list(self.advice)})
+        if name == 'means':
+            return self.means
+        if name == 'fix':
+            return json.dumps({'passage': self.fix})
         if name == 'traps':
             return json.dumps({'places': [{'right': x, 'wrong': 'the opposite'} for x in ('It hits the console only.', 'An account is not needed.', 'The hosts are safe.')]})
         if name == 'page':
@@ -124,7 +137,8 @@ class Fake:
         if name == 'says':
             return 'NOTHING' if about in self.nothing else 'The bulletin says so: ' + about
         yes = {'again': about in question.split('SENTENCE: ')[0].split('TEXT: ')[-1], 'explains': about not in self.wrong,
-               'is_advice': about in self.advice and about not in self.wrong, 'is_order': about in self.orders}
+               'is_advice': about in self.advice and about not in self.wrong, 'is_order': about in self.orders,
+               'mixed': about in self.mixed, 'narrow': about in self.narrow}
         return 'yes' if yes.get(name, about in self.wrong) else 'no'
 
     def question(self, name):
@@ -189,21 +203,21 @@ class Brief(unittest.TestCase):
         page = fake.question('page')
         for part in ('- Your story begins with this: The console takes orders from requests without an account.\n',
                      '- The table on the page, made by the editors: Affected versions: Xen Orchestra (stable) before 6.9.2',
-                     '- Who is affected: Whoever runs the console and can be reached over the network.\n',
+                     '- Who is at risk: At risk are organizations that run the console.\n- What the attacker needs: An attacker needs network access, but no account.\n',
                      '- This is how far it went, and no further: The attackers could control every host the console manages.\n',
                      '- Careful: It hits the console only.\n- Careful: An account is not needed.\n',
                      'ADVICE, word for word from SOURCE:\n1. Restrict console access to a management network.'):
             self.assertIn(part, page)
         self.assertEqual(page.count('Xen Orchestra bulletin covers CVE-2026-12345'), 1)
-        self.assertNotRegex(json.dumps(fake.sessions), r'\{(?:source|facts|about|sentence|before|found|parts|lines|traps|advice|update|passage|term|means|openings)\}')
+        self.assertNotRegex(json.dumps(fake.sessions), r'\{(?:source|facts|about|sentence|before|found|parts|lines|traps|advice|update|passage|term|means|openings|at_risk|needs|reach|so_far|setting)\}')
 
     def test_a_doubted_answer_does_not_get_into_the_drafts(self):
-        _d, fake, _s = write(Fake(wrong={BRIEF['hook']: '', BRIEF['whom']: '', 'The hosts are safe.': ''}))
-        self.assertNotRegex(fake.question('page'), r'begins with this|- Who is affected|hosts are safe')
+        _d, fake, _s = write(Fake(wrong={BRIEF['hook']: '', BRIEF['at_risk']: '', BRIEF['needs']: '', 'The hosts are safe.': ''}))
+        self.assertNotRegex(fake.question('page'), r'begins with this|that run the console|- What the attacker needs|hosts are safe')
         self.assertIn('Careful: It hits', fake.question('page'))
 
     def test_a_model_without_these_answers_still_writes(self):
-        doc, fake, _s = write(Fake(told(what_to_do=[]), advice=(), trouble=['?!'] * (M.TRIES * (5 + W.OPENINGS))))
+        doc, fake, _s = write(Fake(told(what_to_do=[]), advice=(), trouble=['?!'] * (M.TRIES * (6 + W.TURNS + W.OPENINGS))))
         self.assertEqual((texts(doc), fake.asked.count('traps')), (dict(texts(DOC), what_to_do=[]), 3))
         self.assertIn('ADVICE, word for word from SOURCE:\n(none)', fake.question('page'))
 
@@ -248,15 +262,100 @@ class Advice(unittest.TestCase):
         doc, _f, _s = write(Fake(advice=()))
         self.assertEqual((doc['what_to_do'], doc['update'].startswith('Update to the fixed release: Xen Orchestra')), ([], True))
 
+    def test_the_news_of_a_fix_is_no_advice_but_it_is_told(self):
+        news = 'The company told all offices by phone and published a clean update on October 8, 2026.'
+        doc, _f, _s = write(Fake(told('investigation'), advice=(), fix=news), j=job(True))
+        self.assertEqual(doc['update'], 'Fernwood Labs gives no advice in this report. It reports the fix: “%s”' % news)
+        doc, _f, _s = write(Fake(told('investigation'), advice=(), fix='A patch nobody has heard of is out.'), j=job(True))
+        self.assertEqual(doc['update'], 'Fernwood Labs gives no advice in this report.')
+
 
     def test_nobody_says_there_is_none_when_it_is_only_not_found(self):
         doc, fake, _s = write(Fake(told('investigation'), advice=(), hidden=True), j=job(True))
-        self.assertEqual((fake.asked.count('advice'), doc['what_to_do'], doc['update'], 'NO_ANSWER' in codes(doc)), (W.TURNS, [], '', True))
+        line = 'We could not pick out clear advice from this report. See the original by Fernwood Labs, linked under Sources.'
+        self.assertEqual((fake.asked.count('advice'), doc['what_to_do'], doc['update'], 'NO_ANSWER' in codes(doc)), (2, [], line, True))
+
+    def test_a_long_report_is_read_again_in_parts_the_end_first(self):
+        j, wanted = job(True), 'Every phone needs a clean firmware from its maker.'
+        parts = j['input']['evidence_snapshot']['sources'][0]['fragments']
+        parts += [dict(parts[0], id='X%d' % i, text='Line %d of a long report: %s' % (i, 'words and words ' * 60)) for i in range(20)] + [dict(parts[0], id='Y', text=wanted)]
+        page = told('investigation', what_to_do=[{'advice': 1, 'text': 'Put a clean firmware of the maker on every phone.'}])
+        with mock.patch.object(story_check, 'validate_result25'):
+            doc, fake, _s = write(Fake(page, advice=[wanted], blind=2), j=j)
+        asked = [s[-1]['content'] for s, name in zip(fake.sessions, fake.asked) if name == 'advice']
+        self.assertGreater(len(asked), 3)                # the whole report twice, then every part of it
+        self.assertEqual([wanted in x for x in asked[:4]], [True, True, True, False])
+        self.assertLess(len(asked[2]), 0.7 * len(asked[0]))
+        self.assertEqual((doc['what_to_do'], doc['update']), (['Put a clean firmware of the maker on every phone.'], ''))
+
+    def test_advice_the_writer_left_out_is_quoted(self):
+        doc, _f, _s = write(Fake(told('investigation', what_to_do=[]), advice=ADVICE['investigation']), j=job(True))
+        self.assertEqual((doc['what_to_do'], doc['update']), (['Fernwood Labs: “%s”' % x for x in ADVICE['investigation']], ''))
 
     def test_advice_has_one_place(self):
         order = 'Administrators have to install the update today.'
         doc, fake, _s = write(Fake(told(what_this_means=DOC['what_this_means'] + ' ' + order), orders=[order], wrong={}))
         self.assertIn('[what_this_means] “%s” tells somebody to do something.' % order, fake.question('careful'))
+
+
+class AtRisk(unittest.TestCase):
+    """Those at risk stay apart from what the attacker needs."""
+    BAD = 'At risk are authenticated local users of Xen Orchestra.'
+
+    def test_a_mix_up_is_told_anew(self):
+        good = 'At risk are organizations that run Xen Orchestra. An attacker needs an account.'
+        doc, fake, _s = write(Fake(told(subheadline=self.BAD), wrong={self.BAD: good}, mixed=[self.BAD]))
+        self.assertEqual(doc['subheadline'], good)
+        self.assertIn('“%s” takes the attacker for the victim. Who is at risk: %s What the attacker needs: %s' % (self.BAD, BRIEF['at_risk'], BRIEF['needs']), fake.question('careful'))
+
+    def test_a_setting_that_decides_nothing_draws_the_circle_too_small(self):
+        small, good = 'At risk are organizations whose administrators have no MFA.', 'At risk are organizations that run Xen Orchestra.'
+        doc, fake, _s = write(Fake(told(subheadline=small), wrong={small: good}, narrow=[small], risks=[small, good]))
+        self.assertEqual(doc['subheadline'], good)
+        self.assertIn('“%s” draws the circle of those at risk too small' % small, fake.question('careful'))
+        asked = [s[-1]['content'] for s, name in zip(fake.sessions, fake.asked) if name == 'at_risk']
+        self.assertEqual(['Name no setting' in x for x in asked], [False, True])
+        self.assertIn('- Who is at risk: %s\n' % good, fake.question('page'))
+
+    def test_one_that_stays_gives_way_to_the_briefing(self):
+        point, urgent = 'Local users are at risk.', 'It is urgent for local users of the console.'
+        page = told(subheadline=self.BAD, in_30_seconds=[DOC['in_short'][0], point, DOC['in_short'][2]], what_this_means='The attacker controls every host. ' + urgent)
+        doc, _f, _s = write(Fake(page, mixed=[self.BAD, point, urgent]))
+        self.assertEqual((doc['subheadline'], doc['in_short'][1]), (BRIEF['at_risk'] + ' ' + BRIEF['needs'], BRIEF['at_risk']))
+        self.assertEqual((doc['what_this_means'], 'UNSURE' in codes(doc)), (DOC['what_this_means'], False))
+
+    def test_who_is_at_risk_is_asked_again_when_it_is_doubted(self):
+        _d, fake, _s = write(Fake(wrong={BRIEF['at_risk']: ''}))
+        self.assertEqual(fake.asked.count('at_risk'), W.TURNS)
+        self.assertIn('- Who is at risk: At risk are organizations that run an affected version of Vates Xen Orchestra.\n', fake.question('page'))
+        _d, fake, _s = write(Fake(told('investigation'), advice=ADVICE['investigation'], wrong={BRIEF['at_risk']: ''}), j=job(True))
+        self.assertNotIn('- Who is at risk', fake.question('page'))      # a report names no product of its own: nothing is claimed
+
+    def test_other_sentences_are_not_asked(self):
+        _d, fake, _s = write()
+        asked = {re.search(r'(?m)^SENTENCE: (.*)$', s[-1]['content'])[1] for s, name in zip(fake.sessions, fake.asked) if name == 'mixed'}
+        self.assertEqual(asked, {DOC['subheadline']})
+
+
+class WhatThisMeans(unittest.TestCase):
+    SHORT = 'It is urgent for organizations that run the console.'
+
+    def test_one_sentence_is_too_little(self):
+        doc, fake, _s = write(Fake(told(what_this_means=self.SHORT)))
+        self.assertEqual((doc['what_this_means'], 'SHORT_ON_FACTS' in [m['code'] for m in doc['marks'] if m['place']]), (DOC['what_this_means'], False))
+        self.assertIn('says too little so far: ' + self.SHORT, fake.question('means'))
+
+    def test_two_sentences_that_leave_out_for_whom_it_is_urgent(self):
+        doc, fake, _s = write(Fake(told(what_this_means='The attackers control every host. They can read the backups.')))
+        self.assertEqual((doc['what_this_means'], fake.asked.count('means')), (DOC['what_this_means'], 1))
+
+    def test_nothing_is_made_up_and_the_editor_hears_of_it(self):
+        bad = 'It hit 77 firms. ' + self.SHORT
+        for means in (self.SHORT, bad):
+            with self.subTest(means):
+                doc, fake, _s = write(Fake(told(what_this_means=self.SHORT), means=means, wrong={'It hit 77 firms.': ''}))
+                self.assertEqual((doc['what_this_means'], fake.asked.count('means')), (self.SHORT, W.TURNS))
+                self.assertEqual([m['code'] for m in doc['marks'] if m['place'] == 'what_this_means'], ['SHORT_ON_FACTS'])
 
 
 class RareTerms(unittest.TestCase):
@@ -346,7 +445,7 @@ class Drafts(unittest.TestCase):
     def test_prompts_are_the_frozen_ones(self):
         text = (Path(W.__file__).parent / 'writer.txt').read_text(encoding='utf-8').replace('\r\n', '\n')
         self.assertEqual(hashlib.sha256(text.encode()).hexdigest()[:16], FROZEN)
-        self.assertEqual(set(W.prompts()), set(ASKED) | {'source', 'about', 'look', 'update_known', 'versions_shown', 'versions_missing'})
+        self.assertEqual(set(W.prompts()), set(ASKED) | {'source', 'about', 'look', 'no_setting', 'update_known', 'versions_shown', 'versions_missing'})
 
     def test_hackers_in_the_headline_and_attackers_in_the_text(self):
         page = told(headline='Attackers take over Xen Orchestra hosts', what_it_is='Hackers like consoles. A hacker needs no account.',
