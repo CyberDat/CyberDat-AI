@@ -1,9 +1,13 @@
 # The new writer in the style for juniors: installation package of the theme, the plugin and the worker
 
-For Codex. Release `c2-writer-style-20261226.14`, on top of the theme `4a5d8c0`, the plugin `0ef52b5` (branch
-`fix/c2-gate-current`, as it stands on staging) and the worker `6591277`. It takes the place of `.13`, `.12`, `.11` and
+For Codex. Release `c2-writer-style-20261226.15`, on top of the theme `4a5d8c0`, the plugin `0ef52b5` (branch
+`fix/c2-gate-current`, as it stands on staging) and the worker `6591277`. It takes the place of `.14`, `.13`, `.12`, `.11` and
 `theme-article-page-20261226`: none of those is installed. **The installation itself needs the owner's word.** Everything was
 prepared and tested locally; nothing is installed anywhere.
+
+Against `.14` only the worker changed. The theme and the plugin are the same commits, so the scripts still call the plugin part
+`c2-writer-style-20261226.14`, and the contract is the same (`c786e05d676d0e0f`). **The owner chooses between `.15` and `.14`**: the
+only difference is the worker commit, `b1d5316c687885719cda17c87fb275d2ed047d74` for `.15` and `246d0539b4e37cf960ee93423bb5be187f0f28a5` for `.14`.
 
 What is new:
 
@@ -19,8 +23,8 @@ What is new:
 | Part | Where it is on GitHub | Live now | After the installation |
 |---|---|---|---|
 | Theme `cyberdat` | branch `feat/article-page-theme`, commit `6011d9d0c8ba9609a397ef06054102f4eeb2668b` | `4a5d8c0` (1.5.0) | 1.6.0 |
-| Plugin `cyberdat-content` | branch `feat/writer-style`, the commit named in the report (`<plugin commit>` below) | `0ef52b5` | that commit |
-| Worker (owner's PC) | branch `feat/writer-style-worker`, the commit named in the report (`<worker commit>` below) | `6591277` | that commit |
+| Plugin `cyberdat-content` | branch `feat/writer-style`, commit `a0799a89b8198d860765c11755b596fc9bdd6d19`; later commits there are documents | `0ef52b5` | that commit |
+| Worker (owner's PC) | branch `feat/writer-style-worker`, the commit of the version the owner chose (`<worker commit>` below) | `6591277` | that commit |
 
 No database migration, no new option on the server, no change of the network gate, Research, units, main or production.
 `egress_patch.py` and `INVESTIGATION-ADDRESSES.md` are the ones of `0ef52b5` and are not needed here.
@@ -43,10 +47,10 @@ No database migration, no new option on the server, no change of the network gat
 get() { git init -q "$1" && git -C "$1" fetch -q --depth 1 https://github.com/CyberDat/CyberDat-AI.git "$2" \
         && git -C "$1" -c core.autocrlf=false checkout -q FETCH_HEAD && git -C "$1" rev-parse HEAD; }
 get c2-theme  6011d9d0c8ba9609a397ef06054102f4eeb2668b      # prints the same commit
-get c2-plugin <plugin commit>                                # prints the same commit
+get c2-plugin a0799a89b8198d860765c11755b596fc9bdd6d19      # prints the same commit
 ```
 
-- Without GitHub the spare archive `c2-writer-style-20261226.14.zip` holds the same files (`theme/`, the changed plugin files, the worker
+- Without GitHub the spare archive `c2-writer-style-20261226.15.zip` holds the same files (`theme/`, the changed plugin files, the worker
   as a git bundle). There `python3 verify.py package` must say `archive  complete`.
 
 ## Order: theme, plugin, worker
@@ -66,7 +70,7 @@ python3 theme_package.py apply --theme /path/to/wp-content/themes/cyberdat --bac
 
 ```sh
 cd c2-plugin/deploy/c2-import-coverage         # in the archive: deploy/c2-import-coverage
-python3 verify.py package                                           # must say: checkout  <plugin commit>
+python3 verify.py package                                           # must say: checkout  a0799a89b8198d860765c11755b596fc9bdd6d19
 python3 package.py check --plugins /path/to/wp-content/plugins      # must say: base
 python3 package.py apply --plugins /path/to/wp-content/plugins --backup /path/to/new-backup-dir
 python3 verify.py plugin --plugins /path/to/wp-content/plugins
