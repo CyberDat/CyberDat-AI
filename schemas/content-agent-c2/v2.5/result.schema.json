@@ -20,6 +20,9 @@
         },
         {
           "$ref": "investigation.schema.json#/$defs/document"
+        },
+        {
+          "$ref": "page.schema.json#/$defs/document"
         }
       ]
     },
@@ -401,64 +404,74 @@
         },
         {
           "$ref": "investigation.schema.json#/$defs/provenance"
+        },
+        {
+          "$ref": "page.schema.json#/$defs/provenance"
         }
       ]
     },
     "local_checks": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "policy": {
-          "const": "c2-facts/14"
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "policy": {
+              "const": "c2-facts/14"
+            },
+            "schema_valid": {
+              "const": true
+            },
+            "input_hash_match": {
+              "const": true
+            },
+            "facts_valid": {
+              "const": true
+            },
+            "no_active_content": {
+              "const": true
+            },
+            "credentials_absent": {
+              "const": true
+            },
+            "violations": {
+              "type": "array",
+              "maxItems": 0
+            },
+            "article_structure_valid": {
+              "const": true
+            },
+            "citations_valid": {
+              "const": true
+            },
+            "context_scope_valid": {
+              "const": true
+            },
+            "style_valid": {
+              "const": true
+            },
+            "style_policy": {
+              "const": "c2-style/2"
+            }
+          },
+          "required": [
+            "policy",
+            "schema_valid",
+            "input_hash_match",
+            "facts_valid",
+            "no_active_content",
+            "credentials_absent",
+            "violations",
+            "article_structure_valid",
+            "citations_valid",
+            "context_scope_valid",
+            "style_valid",
+            "style_policy"
+          ]
         },
-        "schema_valid": {
-          "const": true
-        },
-        "input_hash_match": {
-          "const": true
-        },
-        "facts_valid": {
-          "const": true
-        },
-        "no_active_content": {
-          "const": true
-        },
-        "credentials_absent": {
-          "const": true
-        },
-        "violations": {
-          "type": "array",
-          "maxItems": 0
-        },
-        "article_structure_valid": {
-          "const": true
-        },
-        "citations_valid": {
-          "const": true
-        },
-        "context_scope_valid": {
-          "const": true
-        },
-        "style_valid": {
-          "const": true
-        },
-        "style_policy": {
-          "const": "c2-style/2"
+        {
+          "$ref": "page.schema.json#/$defs/local_checks"
         }
-      },
-      "required": [
-        "policy",
-        "schema_valid",
-        "input_hash_match",
-        "facts_valid",
-        "no_active_content",
-        "credentials_absent",
-        "violations",
-        "article_structure_valid",
-        "citations_valid",
-        "context_scope_valid",
-        "style_valid",
-        "style_policy"
       ]
     },
     "warnings": {

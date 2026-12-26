@@ -44,6 +44,7 @@ MAX_REPAIRS = 2                     # VPS pre-check refusals repaired before an 
 VALIDATE_TRIES = 3                  # validate calls when the VPS gives no content verdict (5xx, 429, 404, unreachable)
 VALIDATE_BACKOFF = (5, 15)          # seconds before the 2nd and 3rd call (the heartbeat keeps the lease meanwhile)
 HOLD_CODE = 'VPS_VALIDATE_UNAVAILABLE'
+CHECKS_PAGE = ['schema', 'input_hash', 'document/8 (page_reference)', 'provenance', 'credentials', 'five checks as marks']
 CHECKS_23 = ['schema', 'input_hash', 'facts c2-facts/7', 'caps c2-caps/2', 'document/4', 'context c2-context/2',
              'citations', 'style c2-style/2', 'provenance', 'credentials', 'active_content']
 CHECKS_24 = ['schema', 'input_hash', 'facts c2-facts/12', 'document/5', 'story_reference (contract validate_document)',
@@ -234,6 +235,10 @@ def error_reason(exc):
         if os.path.basename(os.path.dirname(frame.filename)) == 'c2worker':
             where = '%s:%d %s()' % (os.path.basename(frame.filename), frame.lineno, frame.name)
     return name + (' в ' + where if where else '')
+
+
+def title_of(doc):
+    return doc.get('headline') or doc.get('headline_hook') or doc.get('hook')
 
 
 def doc_summary(doc):
@@ -600,7 +605,7 @@ class StepRunner:
                                      codes_after_draft=_codes(diag.get('after_draft')), codes_final={},
                                      local_repairs=len(diag.get('local_repairs') or []), warnings=len(diag.get('warnings') or []))
             rec['state'] = 'generated'
-            rec['title'] = doc.get('headline_hook') or doc.get('hook')     # for the notification only; not part of any step summary
+            rec['title'] = title_of(doc)     # for the notification only; not part of any step summary
             rec['warnings'] = diag.get('warnings') or []          # editor highlights (local; the VPS has no field yet)
             rec['local_repairs'] = [{k: r.get(k) for k in ('field', 'rule', 'used')} for r in diag.get('local_repairs') or []]
         else:
@@ -647,7 +652,7 @@ class StepRunner:
                 req = self.w._fail_body(Worker.identity_of(job), 'LOCAL_FACT_CHECK_FAILED', 'submitting', False)
         if route == 'complete':
             v = {'verdict': 'PASS', 'code': None, 'stage': 'verify', 'fact_bindings': len(req['result']['document'].get('fact_bindings') or req['result']['document'].get('attributions') or []),
-                 'ledger_facts': len(ledger), 'checks': CHECKS_24 if 'hook' in req['result']['document'] else CHECKS_23}
+                 'ledger_facts': len(ledger), 'checks': CHECKS_PAGE if story_check.is_page(req['result']['document']) else CHECKS_24 if 'hook' in req['result']['document'] else CHECKS_23}
         elif route == 'hold':
             v = {'verdict': 'HOLD', 'code': HOLD_CODE, 'stage': 'vps_precheck', 'ledger_facts': len(ledger)}
         else:
@@ -656,7 +661,7 @@ class StepRunner:
         if pre is not None:
             v['precheck'] = pre
             if pre['state'] == 'pass' and pre['repairs']:
-                rec['title'] = req['result']['document'].get('headline_hook') or req['result']['document'].get('hook')
+                rec['title'] = title_of(req['result']['document'])
         rec.update(state='checked', verdict=v['verdict'], code=v['code'], outcome=[route, req], verify=v)
         rec.pop('generated', None)   # the prepared request now holds the document
         self._save(rec)
@@ -707,7 +712,7 @@ class StepRunner:
             if len(repairs) >= MAX_REPAIRS:
                 return None, out
             if self.w.protocol in STORY_PROTOCOLS:
-                if not vio['field'] or story_check.is_investigation(job['input']):      # an investigation is judged by the same code on both sides: a refusal is one
+                if not vio['field'] or story_check.is_page(req['result']['document']) or story_check.is_investigation(job['input']):      # an investigation is judged by the same code on both sides: a refusal is one
                     return None, out
                 result = req['result']
                 doc = story.vps_trim(job, self.w.contract(), result['document'], vio['field'], result.get('warnings') or ())
@@ -842,7 +847,7 @@ class StepRunner:
         snap = inp.get('evidence_snapshot') or {}
         if story_check.is_investigation(inp):             # no product and no vendor in the topic: the names the picture must not write
             names = [*(topic.get('names') or []), snap['sources'][0]['publisher']['name']]
-            topic = {'product': d['doc']['cover']['hook'], 'vendor': ''}
+            topic = {'product': title_of(d['doc']) if story_check.is_page(d['doc']) else d['doc']['cover']['hook'], 'vendor': ''}
         ctx = [(s.get('context_provenance') or {}).get('key') for s in snap.get('sources') or []
                if s.get('role') == 'cyberdat_context']
         try:

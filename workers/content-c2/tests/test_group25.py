@@ -1,4 +1,4 @@
-"""Protocol 2.5 (contract release c2-bulletin-identity-20261226.11): one bulletin, several CVEs, one article.
+"""Protocol 2.5 (contract release c2-bulletin-identity-20261226.12): one bulletin, several CVEs, one article.
 
 Synthetic inputs only (tests/group_fixtures.py, built from the public contract example). Covers the owner's list:
 a 7-CVE group (Mitel-sized) keeps every CVE and none extra, different fixed versions stay paired with their
@@ -54,10 +54,10 @@ def generate(job, calls=None):
 
 class Release(unittest.TestCase):
     def test_pin_and_wire(self):
-        self.assertEqual(PIN['contract_commit'][:8], 'ccbcc360')
+        self.assertEqual(PIN['contract_commit'][:8], '77341b67')
         self.assertEqual(WIRE['2.5'], {'protocol': '2.5', 'facts_policy': 'c2-facts/14', 'document_revision': '6'})
         self.assertEqual(STORY_PROTOCOLS, ('2.4', '2.5'))
-        self.assertEqual(GROUP_RELEASE_ID, 'c2-bulletin-identity-20261226.11')
+        self.assertEqual(GROUP_RELEASE_ID, 'c2-bulletin-identity-20261226.12')
         self.assertEqual(C25.document_schema, 'cyberdat-content-document/6')
         self.assertEqual(S25.revision, '2.5')            # pinned: every v2.5 file hash verified
 
@@ -140,7 +140,7 @@ class SourceRegistry(unittest.TestCase):
 
 
 class ImportCoverage(unittest.TestCase):
-    """Contract ccbcc36 (24.12): product families, registry /5 beside /4, an empty check list."""
+    """Contract 77341b6 (24.12): product families, registry /5 beside /4, an empty check list."""
 
     def job_code(self, job):
         return code(story_check.validate_job25, G.rehash(job, C25), S25, C25)

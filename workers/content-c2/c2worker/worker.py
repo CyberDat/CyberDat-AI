@@ -129,6 +129,7 @@ class Worker:
         self.claim_id = None
         self.extensions = list(CLAIM_EXTENSIONS)
         self.soft_unknown_names = False     # config soft_unknown_names (2.4: warnings in the contract format)
+        self.story_writer = 'old'           # config story_writer: 'simple' = writer.py, document 8 (comparison of 26.12: more serious errors than the old one, so not the default)
         self.story_scenario = 'model'       # release .2: the model writes the scenario (template only as the fallback)
         self.wake_state = None              # config wake_status: callable -> True/False/None (None: wake left out)
         self._levels = None
@@ -410,7 +411,10 @@ class Worker:
         Raises _LeaseLost (or Stop for a credential refusal) when the heartbeat lost the lease."""
         deadline_local = self.server_to_local(job['lease']['attempt_deadline']) - SUBMIT_RESERVE
         deadline_mono = self.monotonic() + (deadline_local - self.clock())
-        if self.protocol in STORY_PROTOCOLS:
+        if self.protocol == '2.5' and self.story_writer == 'simple':
+            from .writer import Pipeline as Writer
+            pipe = Writer(self.ollama, self.store, self.contract(), WORKER_VERSION, self.ollama.version(), clock=self.clock, monotonic=self.monotonic)
+        elif self.protocol in STORY_PROTOCOLS:
             from .story import StoryPipeline
             pipe = StoryPipeline(self.ollama, self.store, self.contract(), WORKER_VERSION, self.ollama.version(),
                                  clock=self.clock, monotonic=self.monotonic, soft_unknown_names=self.soft_unknown_names,

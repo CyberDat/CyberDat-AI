@@ -549,9 +549,29 @@ paragraph on the attack into steps and writes one line for "what the software do
 * An investigation keeps its sentences word for word: the model only says where a card begins and gives it a title.
   `in_short` holds up to three phrases the second look has already read.
 
+## The simple writer / document 8 (config `"story_writer": "simple"`, protocol 2.5)
+
+`c2worker/writer.py`, prompts `journalist_prompt.txt` and `editor_prompt.txt` (frozen, a test holds their SHA-256). The same way
+for a vulnerability and for an investigation; only the source differs. **Off by default** (`"old"`): in the comparison of
+26.12.2026 it made more serious errors than the old writer (21 against 11 in 85 articles), although readers preferred it (50
+against 34). Needs the plugin of release .12.
+
+* Two calls, each a new session: the journalist writes the whole article for the places of the page, the editor compares every
+  sentence with the source. A sure correction is put into its place once; a sentence the article does not have is passed over.
+* Before and after the editor the code compares five things with the source (`v2.5/page_reference.py`, data in
+  `page-checks.json`): numbers, versions, dates, names, text taken over word for word. A sentence with an invented number,
+  version, date or name goes; the headline stays and is marked. Fewer than three cards become a paragraph and the red box.
+* Marks for the editor of the site (`document.marks`): `UNSURE`, `REMOVED`, `COPIED`, `QUOTE`, `LONG`, `NO_ATTACK`,
+  `SHORT_ON_FACTS` (under 300 words), `NO_EDITOR`, and the five things in a headline. Nothing is cut, no draft is thrown away.
+* A job fails only when the model gave no valid JSON twice (`INVALID_MODEL_JSON`), did not load (hold, as before), or the source
+  is empty (`WORKER_INPUT_UNREADABLE`).
+* The JSON schema allows only “ ” inside a text: a straight quotation mark ended the string and cut the sentence off.
+* Three fields of a CISA entry are left out of the source text: the standing order to US agencies, its deadline, and "Unknown"
+  for ransomware.
+
 ## Protocol 2.5 / document 6 (bulletin groups, config `"protocol": "2.5"`)
 
-Contract `feat/article-page` @ ccbcc36 (release `c2-bulletin-identity-20261226.11`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
+Contract `feat/simple-writer` @ 77341b6 (release `c2-bulletin-identity-20261226.12`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
 pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one article.
 
 * Wire: every body `.../2.5`, capabilities `protocols ["2.5"]`, `c2-facts/14`, document 6. One protocol per process:

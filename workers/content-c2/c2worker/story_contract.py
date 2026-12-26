@@ -23,7 +23,7 @@ FORMAT = 'news_story'
 CONTRACT_COMMIT = 'f1b5743d1a00a93106bd7d4865b721a897ee6634'
 VALIDATION_RELEASE = 'c2-story-validation-20261219.9'   # validation-rules.json; the snapshot format stays RELEASE
 # protocol 2.5 (contract 0f575e1, AUTO-IDENTITY.md): the same story profile for one bulletin group
-GROUP_RELEASE = 'c2-bulletin-identity-20261226.11'
+GROUP_RELEASE = 'c2-bulletin-identity-20261226.12'
 GROUP_PROTOCOL = '2.5'
 GROUP_DOCUMENT_SCHEMA = 'cyberdat-content-document/6'
 GROUP_FACTS_POLICY = 'c2-facts/14'
@@ -68,7 +68,7 @@ class Contract:
         self._base = (self.policy, self.roles, self.derivation)
         self.validation_release = VALIDATION_RELEASE
         self._atoms = None
-        self.gref = self.iref = None
+        self.gref = self.iref = self.pref = None
         if self.group:
             gdir = self.dir.parent / 'v2.5'
             profile = json.loads((gdir / 'profile.json').read_text(encoding='utf-8'))
@@ -80,6 +80,9 @@ class Contract:
             spec = importlib.util.spec_from_file_location('c2_investigation_reference', gdir / 'investigation_reference.py')      # c2-investigation/2
             self.iref = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(self.iref)
+            spec = importlib.util.spec_from_file_location('c2_page_reference', gdir / 'page_reference.py')      # document 8
+            self.pref = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(self.pref)
             # 2.5 source policy c2-source-domains/5 (identity/source-domains.json, AUTO-IDENTITY.md): the VPS checks
             # source origins against it (Story::data('source-domains')); it adds the official vendor bulletin
             # registries; every id and role of /4 is still in /5. 2.4 keeps c2-source-domains/2.

@@ -24,7 +24,7 @@
     "2.5": {
       "facts": "c2-facts/14",
       "directory": "group",
-      "schema_count": 27,
+      "schema_count": 28,
       "version_grammar": {
         "revision": "c2-vendor-build/3",
         "minimum_components": 4,

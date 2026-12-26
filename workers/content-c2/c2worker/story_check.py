@@ -23,6 +23,7 @@ LOCAL_CHECKS24 = {'policy': WIRE24['facts_policy'], 'schema_valid': True, 'input
 RESULT_SCHEMA = 'cyberdat-content-result/2.4'
 LOCAL_CHECKS25 = dict(LOCAL_CHECKS24, policy=WIRE25['facts_policy'])
 RESULT_SCHEMA25 = 'cyberdat-content-result/2.5'
+PAGE_CHECKS = {'policy': 'c2-page/1', 'schema_valid': True, 'input_hash_match': True, 'no_active_content': True, 'credentials_absent': True}
 
 
 def _envelope(job, schemas):
@@ -102,7 +103,14 @@ def result24(job, doc, prov, warnings=()):
     return r
 
 
+def is_page(doc):
+    """Document 8, an article made for its page (writer.py)."""
+    return doc.get('schema') == 'cyberdat-content-document/8'
+
+
 def result25(job, doc, prov, warnings=()):
+    if is_page(doc):
+        return {'schema': RESULT_SCHEMA25, 'input_sha256': job['input_sha256'], 'evidence_sha256': job['input']['evidence_sha256'], 'document': doc, 'provenance': prov, 'local_checks': dict(PAGE_CHECKS)}
     r = result24(job, doc, prov, warnings)
     r['schema'], r['local_checks'] = RESULT_SCHEMA25, dict(LOCAL_CHECKS25)
     return r
@@ -122,7 +130,23 @@ def validate_investigation(result, job, schemas, contract, secrets=()):
     return True
 
 
+def validate_page(result, job, schemas, contract, secrets=()):
+    """The document belongs to its job and holds nothing that could do harm. Its text is not judged here."""
+    need(schemas.is_valid('result.schema.json', result), 'INVALID_SCHEMA')
+    need(result['input_sha256'] == job['input_sha256'] and result['evidence_sha256'] == job['input']['evidence_sha256'], 'INPUT_CHANGED')
+    need(len(jcs_bytes(result['document'])) <= DOCUMENT_LIMIT, 'RESULT_TOO_LARGE')
+    need(credentials_absent(result, secrets), 'CREDENTIAL_LIKE_TEXT')
+    try:
+        contract.pref.provenance(result['provenance'], job['input']['generation'])
+        contract.pref.validate_document(result, job['input'])
+    except ValueError as e:
+        raise Invalid(str(e))
+    return True
+
+
 def validate_result25(result, job, schemas, contract, secrets=()):
+    if is_page(result['document']):
+        return validate_page(result, job, schemas, contract, secrets)
     if is_investigation(job['input']):
         return validate_investigation(result, job, schemas, contract, secrets)
     need(result['document'].get('covered_cves') == job['input']['brief'].get('covered_cves'), 'TARGET_MISMATCH')

@@ -42,7 +42,7 @@ from .vault import Secret, VaultError, WindowsVault
 from .worker import MODELS, Stop, Worker
 
 CONFIG_KEYS = {'profile', 'origin', 'worker_id', 'key_id', 'vault', 'data_dir', 'step_port', 'telegram_chat_id', 'illustrations',
-               'presubmit_validate', 'soft_unknown_names', 'wake', 'protocol', 'story_scenario', 'wake_status'}
+               'presubmit_validate', 'soft_unknown_names', 'wake', 'protocol', 'story_scenario', 'story_writer', 'wake_status'}
 VAULT_KEYS = {'worker_token', 'basic'}
 
 
@@ -62,6 +62,8 @@ def load_config(path):
     if c.get('protocol', PROTOCOL) not in WIRE:
         raise SystemExit('BLOCKED: protocol must be "2.3" (document 4, default), "2.4" (document 5, news_story) or "2.5" '
                          '(document 6, news_story with bulletin groups)')
+    if c.get('story_writer', 'old') not in ('old', 'simple'):
+        raise SystemExit('BLOCKED: story_writer must be "old" (default) or "simple" (one journalist, one editor, document 8; protocol 2.5, needs the plugin of release .12)')
     if c.get('story_scenario', 'model') != 'model':
         raise SystemExit('BLOCKED: story_scenario must be "model" (release c2-story-20261215.6: the model writes the scenario; '
                          'the contract template is only the fallback after two failed scenario repairs)')
@@ -322,6 +324,7 @@ def build_worker(c):
     w = Worker(t, Store(c.get('data_dir')), schemas, scanner, caps, Ollama(), contexts)
     w.soft_unknown_names = c.get('soft_unknown_names', False)
     w.story_scenario = c.get('story_scenario', 'model')
+    w.story_writer = c.get('story_writer', 'old')
     if c.get('wake_status', False):
         w.wake_state = wake_task_enabled
     try:
