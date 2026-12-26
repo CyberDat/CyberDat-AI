@@ -381,12 +381,12 @@ the page, `pagefacts.py` the facts made by code, `writer.txt` holds every prompt
    the draft gets a mark. The writer hears the answers as facts it has to keep to. What the check takes for wrong is left out.
 3. **Drafts**: the whole page in one breath, after two finished pages of invented stories that show how it is told. Three times.
 4. **Check**: a yes/no question holds every sentence against the source, in a session of its own that does not know who wrote it
-   but has the briefing beside the sentence; the probability of the first word is the answer. It notices a wrong term as well (27 of
-   27 exchanged ones). When the page has a table of versions, a version number in the text counts as a doubt: who is affected is
-   told by the table, which code makes. Two more questions find a sentence that only repeats the story, and an order to the reader
-   outside of "What to do". Code remarks what a reader notices first: a headline without its product, a story that opens like a
-   bulletin or like the last ones, a sentence of the source, a rare term without its explanation, a text too long for its place.
-   Every part of the page comes from the draft where the least was found.
+   but has the briefing beside the sentence; the probability of the first word is the answer. It notices a wrong term as well (28
+   of 30 exchanged ones, and none of the 14 right ones). When the page has a table of versions, a version number in the text
+   counts as a doubt: who is affected is told by the table, which code makes. Two more questions find a sentence that only repeats
+   the story, and an order to the reader outside of "What to do". Code remarks what a reader notices first: a headline without its
+   product, a story that opens like a bulletin or like the last ones, a sentence of the source, a rare term without its
+   explanation, a text too long for its place. Every part of the page comes from the draft where the least was found.
 5. **Careful**: the writer hears what was found and what the source says instead, and tells those parts anew as a whole, so that
    one sentence still follows from the other. A new part is taken only when the check finds less in it. Twice, and a third time
    for a grave doubt. What is doubted after that is a mark `UNSURE` with the words of the source beside it.
@@ -395,7 +395,7 @@ the page, `pagefacts.py` the facts made by code, `writer.txt` holds every prompt
    do" has the number of its line of advice; without one it goes. They are hackers in the headline and attackers in the text. An
    explanation the writer forgot is put in behind the first use of its term, and one he wrote twice stands once.
 
-* About 75 seconds for a page when nobody else uses the graphics card (some 130 short answers); `total_generation_seconds` of the job
+* About 80 seconds for a page when nobody else uses the graphics card (some 150 short answers); `total_generation_seconds` of the job
   is the limit.
 * Marks for the editor of the site (`document.marks`): `UNSURE`, `REMOVED`, `COPIED`, `QUOTE`, `LONG`, `NO_ATTACK`, `NO_ANSWER` (the
   source may give advice the writer did not find), `SHORT_ON_FACTS` (under 300 words: the source has no more, nothing is padded),
