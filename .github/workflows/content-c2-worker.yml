@@ -1,7 +1,7 @@
 name: Content C2 worker (PC side)
 on:
   push:
-    branches: [feat/c2-investigations-dates-worker, feat/c2-investigations-one-attack-worker, feat/content-agent-c2-worker, fix/c2-import-coverage-worker, fix/c2-draft-accuracy-worker, fix/c2-draft-useful-worker, fix/c2-draft-final-worker, fix/c2-one-prompt-worker, fix/c2-one-prompt-2-worker, feat/c2-vendor-investigations-worker]
+    branches: [feat/news-main-probe, feat/c2-investigations-dates-worker, feat/c2-investigations-one-attack-worker, feat/content-agent-c2-worker, fix/c2-import-coverage-worker, fix/c2-draft-accuracy-worker, fix/c2-draft-useful-worker, fix/c2-draft-final-worker, fix/c2-one-prompt-worker, fix/c2-one-prompt-2-worker, feat/c2-vendor-investigations-worker]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +23,8 @@ jobs:
         run: python -X utf8 -c "import unicodedata,sys;assert unicodedata.unidata_version=='15.1.0',unicodedata.unidata_version;print(sys.version)"
       - name: Contract vectors (2.3 v3.1 + legacy 2.2 / 2.1), full cycle and illustrations against the mock, resilience
         run: python -X utf8 -B -m unittest discover -s workers/content-c2/tests -v
+      - name: News trial (no network, no model, invented names)
+        run: python -X utf8 -B -m unittest discover -s prototypes/news-main/tests -v
   contract-v3-crosscheck:
     # LF checkout: the approved context records are hashed byte-exactly
     runs-on: ubuntu-24.04

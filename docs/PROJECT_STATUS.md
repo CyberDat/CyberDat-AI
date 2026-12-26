@@ -7,6 +7,13 @@ Current stage: **Content Agent 0.9.0 Stage 1.1 — staging backend PASS; overall
 ## Important rule
 Before planning the next CyberDat task, read this file and relevant repository code. Do not infer completion from an older conversation or from a roadmap. Mark tasks complete only after confirmation/testing. Update this file at the end of each work session.
 
+## Поток «Главное»: проба — 26.12.2026
+
+**Проба, не установлена. PARTIAL.** Ветка `feat/news-main-probe` от воркера `6591277`.
+Список событий, пять статей по первоисточникам, оценка независимого читателя:
+[отчёт](content-agent-c2/NEWS-MAIN-PROBE-20261226.md). Работающий воркер, плагин и
+пакеты не изменены. Актуальный общий статус ведётся в ветке `feat/c2-investigations-dates`.
+
 ## Content evidence Stage 1.1 accepted with limits — 2026-11-11 05:32:30 UTC
 
 **Overall PARTIAL; implementation and staging backend checks PASS.** Branch `feat/cyberdat-content-agent-0.9.0`; initial implementation `44c96f8fe0b581483cd0913298d54b6890f0037a`, followed by final provenance/redaction/restore-harness hardening in the acceptance commit. Installed file hashes are recorded in [acceptance evidence](../deploy/content-0.9.0-stage1.1/acceptance-2026-11-11.json); source files match that manifest.

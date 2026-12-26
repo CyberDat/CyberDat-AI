@@ -1,0 +1,17 @@
+{
+ "split": [84, 1, 167],
+ "join": [[67, 74], [79, 124]],
+ "events": {
+  "1": {"people": 0},
+  "8": {"now": false},
+  "17": {"kind": "no_news"},
+  "30": {"kind": "business"},
+  "31": {"kind": "business"},
+  "43": {"now": false},
+  "102": {"known": 2},
+  "128": {"known": 2},
+  "81": {"known": 2},
+  "24": {"known": 1},
+  "13": {"kind": "policy"}
+ }
+}
