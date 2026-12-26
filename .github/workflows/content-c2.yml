@@ -1,7 +1,7 @@
 name: Content C2 isolated acceptance
 on:
   push:
-    branches: [feat/c2-investigations-dates, feat/c2-investigations-one-attack, feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import, feat/content-agent-c2-identity-flow, fix/c2-import-coverage, fix/c2-draft-accuracy, fix/c2-draft-useful, fix/c2-draft-final, fix/c2-one-prompt, fix/c2-one-prompt-2, feat/c2-vendor-investigations]
+    branches: [fix/c2-gate-current, feat/c2-investigations-dates, feat/c2-investigations-one-attack, feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import, feat/content-agent-c2-identity-flow, fix/c2-import-coverage, fix/c2-draft-accuracy, fix/c2-draft-useful, fix/c2-draft-final, fix/c2-one-prompt, fix/c2-one-prompt-2, feat/c2-vendor-investigations]
   workflow_dispatch:
 permissions:
   contents: read
@@ -120,6 +120,7 @@ jobs:
           php tests/content-c2-auto-store.test.php
           php tests/content-c2-investigation.test.php
           php tests/content-c2-admin-menu.test.php
+          php tests/content-c2-admin-hook.test.php
           CDCA_C2_AUTO_UI_DIR=/tmp/c2-auto-ui php tests/content-c2-auto-ui.test.php
           php tests/content-c2-article-freeze.test.php
           php tests/content-c2-article31-freeze.test.php

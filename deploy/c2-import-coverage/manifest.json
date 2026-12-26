@@ -16,7 +16,7 @@
   {
    "path": "includes/c2/auto-admin.php",
    "before": "7213a2852a16df0f987fbc8a9d092adc8c0397bddb13b1cf6079e098e0575e61",
-   "after": "4666a4b41c866e691a7e46a554258a61a0aa936f0fbcb2e7f3d4984065ca2bd2"
+   "after": "c2e740eee46a7b7c3ada24fefffac27374acea24dec17cc7eeb1653ae98cc8ae"
   },
   {
    "path": "includes/c2/auto-assess.php",
