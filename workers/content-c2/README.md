@@ -532,9 +532,26 @@ default until the owner switches.
   fails, code may only drop that field's failing sentences (`diagnostics.local_trims`). The result is submitted only
   after the contract's own full-document validator and provenance rule pass.
 
+
+## How the attack works, as cards (owner 26.12)
+
+`cards.py`, `cards_prompt.txt`, `cards_investigation_prompt.txt`. The story is finished before this step starts; its main prompt, its
+length and its fact checks are unchanged. One small call, the last of the job (stage `repair`, scope `/how_attack_works`), cuts the
+paragraph on the attack into steps and writes one line for "what the software does wrong" and one for "what the attacker gains".
+
+* Three or four separate steps that stand in FACTS: `how_attack_works` is that many items with a `title`, the last one is the gain.
+  What only the paragraph says (a condition) stays behind them as text.
+* Fewer: the paragraph stays, `attack_result` holds the one line for the red box. No gain in FACTS: the paragraph alone.
+* Every sentence passes the checks of the section (`explained`) and those of the worker (`fine`): a step of an attacker rests on
+  a fact, "could" stays, also in the title, "their own code" only where a source says code. What fails is not used.
+* `flaw_line` and `attack_result` also feed "In 30 seconds" of the page. They do not count for the length.
+* No room for the call, a timeout or a bad answer: the article goes out as it was.
+* An investigation keeps its sentences word for word: the model only says where a card begins and gives it a title.
+  `in_short` holds up to three phrases the second look has already read.
+
 ## Protocol 2.5 / document 6 (bulletin groups, config `"protocol": "2.5"`)
 
-Contract `feat/c2-investigations-dates` @ 912260d (release `c2-bulletin-identity-20261225.10`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
+Contract `feat/article-page` @ ccbcc36 (release `c2-bulletin-identity-20261226.11`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
 pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one article.
 
 * Wire: every body `.../2.5`, capabilities `protocols ["2.5"]`, `c2-facts/14`, document 6. One protocol per process:

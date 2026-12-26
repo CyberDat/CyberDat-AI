@@ -55,7 +55,7 @@ def rules(snapshot):
  need(snapshot['derivation_policy']==R['policy'],'UNSUPPORTED_PROTOCOL')
  add=lambda table,more:{k:v+[x for x in more.get(k,[]) if x not in v] for k,v in table.items()}
  return {'claims':add(json.loads((STORY.ROOT/'attribution-roles.json').read_text())['claims'],R['claims_added']),'placeholder_fields':add(STORY.P['placeholder_fields'],R['placeholder_roles_added']),
-  'anchor_free_claims':R['anchor_free_claims'],'omission_topics':dict(json.loads((STORY.ROOT/'derivation-policy.json').read_text())['omission_topics'],**R['omission_topics_added']),'bound':bound,'text':text_rules,'mask':mask,'document':R['document'],'same_words':R['same_words']['map'],'names_with_not':R['same_words']['names_with_not'],'clause':R['same_words']['clause'],'grammar':R['same_words']['grammar'],'without_access':without_access,'gloss':without_gloss,'told':told,'scene':scene,'explained':explained,'cover_repair':R['cover_repair']['calls'],'repairs':R['repairs']['calls'],'cover_name':cover_name}
+  'anchor_free_claims':R['anchor_free_claims'],'omission_topics':dict(json.loads((STORY.ROOT/'derivation-policy.json').read_text())['omission_topics'],**R['omission_topics_added']),'bound':bound,'text':text_rules,'mask':mask,'document':R['document'],'same_words':R['same_words']['map'],'names_with_not':R['same_words']['names_with_not'],'clause':R['same_words']['clause'],'grammar':R['same_words']['grammar'],'without_access':without_access,'gloss':without_gloss,'told':told,'scene':scene,'explained':explained,'card_fields':card_fields,'card_rules':card_rules,'cover_repair':R['cover_repair']['calls'],'repairs':R['repairs']['calls'],'cover_name':cover_name}
 def bound(support,a,src):
  """attack_mechanism cites a frozen description passage, a fix from CISA KEV its required action; a placeholder may add its own fragment."""
  inside=lambda origins:bool(set(a['fragment_ids'])&{f for o in origins if o['source_id']==src['id'] for f in o['fragment_ids']})
@@ -461,6 +461,23 @@ def explained(text,snap,code='EXPLAINER_FACT',scene=False):
   if any(z and len(z&known)*2<len(z) for z in (bag(y)-names-place for y in re.split(V['tail'],x,flags=re.I)[1:])):return code
   if mine and (len(mine&known)*2<len(mine) or not any((n==no or no and soft) and len(mine&b)>=min(2,len(mine)) for b,n,soft,_o in sayings)):return code
  return 'PASS'
+def card_fields(doc):
+ """The short texts of the page: the titles of the cards, what the software does wrong, what the attacker gains."""
+ return {**{f'/how_attack_works/{i}/title':{'kind':'explainer','text':p['title']} for i,p in enumerate(doc['how_attack_works']) if 'title' in p},**{'/'+k:{'kind':'explainer','text':doc[k]} for k in ('flaw_line','attack_result') if k in doc}}
+def card_title(title,text,snap):
+ """PASS when the first word and at least half of the words of a title stand in its card or in an official text, and it is as careful as the card."""
+ t=snap['scope']['target'];names=t['vendor']+' '+t['product']+' '+snap['story_support']['product'];free=words_of(names)|set(R['cards']['neutral']);mine=words_of(title,free);pool=words_of(text)
+ for src in snap['sources']:
+  if src['role']!='cyberdat_context' and src['content_truncated'] is False:
+   for f in src['fragments']:
+    if f['kind']!='cve_metadata':pool|=words_of(f['text'])
+ if len(mine&pool)*2<len(mine) or words_of(' '.join(STORY.words(title)[:1]),free)-pool:return 'EXPLAINER_FACT'
+ return 'HEDGE_DROPPED' if not re.search(R['cards']['hedge'],title,re.I) and hedge_dropped('An attacker '+title+'.',[text],names,1) else 'PASS'
+def card_rules(doc,snap):
+ """The cards stand first, three or four of them, or there is none; their sentences pass the checks of the section (explained), the titles card_title."""
+ n=R['cards']['steps'];items=doc['how_attack_works'];cards=[p for p in items if 'title' in p]
+ if cards and not (n[0]<=len(cards)<=n[1] and cards==items[:len(cards)] and all(p['kind']=='explainer' for p in cards) and 'attack_result' not in doc):return 'INVALID_SCHEMA'
+ return next((c for c in (card_title(p['title'],p['text'],snap) for p in cards) if c!='PASS'),'PASS')
 def told(doc,snap):
  """What the frozen facts tell the reader to do is in the story: the code of the first gap, or None."""
  for l in code_lines(snap):

@@ -21,6 +21,8 @@ from . import usefulstory as U
 from .article import PipelineFailed
 
 PROMPT = (Path(__file__).with_name('investigation_prompt.txt')).read_text(encoding='utf-8')
+CARDS = U.prompt_file('cards_investigation_prompt.txt')
+CARD_WORDS = 95                                          # a card is a few sentences of the article, never half of it
 ROLES = {'who': 'WHO ATTACKED', 'whom': 'WHO WAS HIT', 'when': 'WHEN', 'how_in': 'HOW THEY GOT IN', 'done': 'WHAT THEY DID', 'noticed': 'HOW IT WAS NOTICED',
          'unknown': 'NOT KNOWN OR NOT CERTAIN', 'advice': 'ADVICE'}
 PARTS = ('headline', 'what_it_is', 'what_happened', 'how_attack_works', 'scene')
@@ -1083,12 +1085,7 @@ class Run:
                 doc[sec].append({'kind': 'explainer', 'text': text} if part == 'what_it_is' else {'kind': 'fact', 'text': text + ' [1]'})
         if not any(f['role'] == 'advice' for f in self.facts):
             doc['what_to_do'] = [{'kind': 'notice', 'text': ref.no_advice(snap) + ' [1]'}]
-        doc['attributions'], parts = [], {sec: p for p, sec in SECTION.items()}
-        for field, kind, text in ref.fields(doc):
-            for i, s in enumerate(ref.told(field, kind, text)):
-                facts = self.basis_of(parts.get(field.split('/')[1], 'headline'), s)
-                if facts:
-                    doc['attributions'].append({'field': field, 'sentence': i, 'fact_ids': [f['id'] for f in facts]})
+        self.attributions(doc)
         doc['facts'] = self.facts
         used = {p['fragment_id'] for f in self.facts for p in f['parts']}
         doc['sources'] = [{'number': 1, 'source_id': self.src['id'], 'fragment_ids': [b['id'] for b in self.src['fragments'] if b['id'] in used]}]
@@ -1097,6 +1094,59 @@ class Run:
         if self.diag['words'] < ref.D['word_count'][0]:
             doc['flags'] = [ref.D['flag']]
         return doc
+
+    def attributions(self, doc):
+        ref, parts = self.ref, dict({sec: p for p, sec in SECTION.items()}, attack_result='how_attack_works')
+        doc['attributions'] = []
+        for field, kind, text in ref.fields(doc):
+            for i, s in enumerate(ref.told(field, kind, text)):
+                facts = self.basis_of(parts.get(field.split('/')[1], 'headline'), s)
+                if facts:
+                    doc['attributions'].append({'field': field, 'sentence': i, 'fact_ids': [f['id'] for f in facts]})
+
+    # ------------------------------------------------------------------ the page
+    def in_short(self, doc):
+        """Three short lines on what happened: phrases the second and the fourth look have read, none of them twice."""
+        names = set(self.ref.stems(self.about + ' ' + self.attack['name'] + ' ' + self.attack['who'] + ' attackers attack targeted'))
+        out, seen = [], [set(self.ref.stems(self.ref.bare(doc['hook']))) - names]
+        for x in dict.fromkeys([*(self.planned.get('lines') or []), *(self.planned.get('headlines') or []), *self.history.get('headline', [])]):
+            x = self.polish('headline', x) if isinstance(x, str) else ''
+            mine = set(self.ref.stems(x)) - names
+            if len(self.ref.words(x)) < 4 or U.plainly(x) in self.undone or self.code('headline', x) != 'PASS' or not self.basis_of('headline', x) or not mine or any(len(mine & y) >= 0.6 * min(len(mine), len(y) or 1) for y in seen):
+                continue
+            out.append(x + ' [1]')
+            seen.append(mine)
+        return out[:3]
+
+    def views(self, doc):
+        """The article as cards, else with one line on what the attackers got, else as it is; the sentences stay the same."""
+        short = self.in_short(doc)
+        more = {'in_short': short} if len(short) >= 2 else {}
+        sents = [s for p in doc['how_attack_works'] for s in self.ref.sentences(self.ref.bare(p['text']))]
+        value = {}
+        if sents and len(self.calls) < self.gen['max_calls'] and self.deadline - self.pipe.monotonic() > 45:
+            n = len(sents)
+            number = {'type': 'integer', 'minimum': 0, 'maximum': n}
+            schema = {'type': 'object', 'additionalProperties': False, 'required': ['cards', 'result'], 'properties': {'result': number, 'cards': {'type': 'array', 'maxItems': 4, 'items': {
+                'type': 'object', 'additionalProperties': False, 'required': ['title', 'first', 'last'], 'properties': {'title': {'type': 'string', 'maxLength': 70}, 'first': number, 'last': number}}}}}
+            prompt = CARDS.replace('{attack}', S._escape(self.attack['name'])).replace('{sentences}', ''.join('\n%d. %s' % (i + 1, S._escape(s)) for i, s in enumerate(sents)))
+            outcome, got = self.pipe._call(self.job, self.calls, 'repair', 'repair', self.model, [{'role': 'system', 'content': U.GUARD}, {'role': 'user', 'content': prompt}], schema, self.deadline, self.cancel, self.diag, '/how_attack_works')
+            value = got if outcome == 'ok' and isinstance(got, dict) else {}
+        cards, at = [], 0
+        for x in value.get('cards') or []:
+            text = ' '.join(sents[at:x['last']])
+            title = re.sub(r'\s+', ' ', str(x['title'])).strip(' .:;')
+            if x['first'] != at + 1 or x['last'] <= at or not 2 <= len(title.split()) <= 8 or len(self.ref.words(text)) > CARD_WORDS:
+                cards = []
+                break
+            cards.append({'title': title[:1].upper() + title[1:], 'kind': 'fact', 'text': text + ' [1]'})
+            at = x['last']
+        if cards:
+            yield 'cards', dict(doc, how_attack_works=cards + [{'kind': 'fact', 'text': x + ' [1]'} for x in self.paragraphs(' '.join(sents[at:]))], **more)
+        if 0 < value.get('result', 0) <= len(sents):
+            yield 'result', dict(doc, attack_result=sents[value['result'] - 1] + ' [1]', **more)
+        yield 'text', dict(doc, **more)
+        yield 'text', doc
 
     # ------------------------------------------------------------------ the picture
     def picture(self):
@@ -1182,6 +1232,20 @@ class Run:
         self.set_phase('submitting')
         doc = self.document()
         self.diag.update(repairs=repairs, advisory=[], warnings=[], cover_line=doc['cover_line'], told=self.told(doc))
+        try:                                             # an article that is not to be printed needs no page
+            ref.validate_document({'document': doc}, self.job['input'])
+        except ref.Refused:
+            pass
+        else:
+            for self.diag['page'], view in self.views(doc):
+                self.attributions(view)
+                try:
+                    ref.validate_document({'document': view}, self.job['input'])
+                except ref.Refused as e:
+                    self.diag.setdefault('page_refused', []).append([self.diag['page'], e.code, e.field])
+                    continue
+                doc = view
+                break
         known = all(c['tokens']['unavailable_reason'] is None for c in self.calls)
         tokens = {'input': sum(c['tokens']['input'] for c in self.calls), 'output': sum(c['tokens']['output'] for c in self.calls), 'unavailable_reason': None} if known else \
             {'input': None, 'output': None, 'unavailable_reason': 'not_reported'}

@@ -1,0 +1,21 @@
+The article about an attack is finished. SENTENCES are its part on how the
+attack went, numbered. Cut them into cards for people who do not program:
+nothing is written anew, the cards hold these very sentences.
+
+- cards: three or four stages of the attack, in the order in which they
+  happened: how the attackers got in, what they did next, what they took or
+  reached. Each card is a run of sentences, from its first to its last number.
+  The first card begins with sentence 1, every other card right after the one
+  before it. Sentences that are no stage of the attack (how it was found, what
+  is not known) come last and belong to no card.
+  title: two to seven words with a verb, made of words of that card:
+  "Attackers sent a fake invoice", "The program stole browser passwords"; not
+  simply its first words. What
+  the card calls likely or possible is likely or possible in the title.
+  When the sentences tell fewer than three separate stages, cards is empty.
+- result: the number of the one sentence that says what the attackers took or
+  reached; 0 when none says it.
+
+ATTACK: {attack}
+SENTENCES: {sentences}
+Return JSON with cards and result.

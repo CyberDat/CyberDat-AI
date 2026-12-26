@@ -70,7 +70,8 @@ def plan(j=None, repeats=None):
 class Fake:
     """Answers with a fixed story; versions: what the repeated prompt returns ({part: text} over the story before)."""
 
-    def __init__(self, story=None, versions=(), objections=None):
+    def __init__(self, story=None, versions=(), objections=None, cards=None):
+        self.cards = cards or {'steps': [], 'result': [], 'flaw': []}
         self.objections = objections or {}
         self.story, self.versions, self.asked = dict(STORY, **(story or {})), list(versions), []
 
@@ -89,6 +90,8 @@ class Fake:
             if 'YOUR LAST VERSION' in messages[-1]['content'] and self.versions:
                 self.story = dict(self.story, **self.versions.pop(0))
             value = dict(self.story)
+        elif 'steps' in p:
+            value = self.cards
         else:                                           # a verdict for every numbered sentence; objections: {part of a sentence: verdict}
             rows = re.findall(r'^(\d+)\. \[[^\]]+\] (.*)$', messages[-1]['content'].split('SENTENCES')[1].split('Read every numbered')[0], re.M)
             value = {'verdicts': [{'n': int(n), 'facts': [], 'why': 'x', 'verdict': next((v for k, v in self.objections.items() if k in s), 'ok')} for n, s in rows], 'missing': getattr(self, 'missing', [])}
@@ -188,7 +191,7 @@ class Scene(unittest.TestCase):
         self.assertIn('MISTAKES IN IT', again)
         self.assertIn('scene: ', again)
         self.assertTrue(again.startswith(fake.asked[1][1][:400]))              # the same prompt
-        self.assertEqual([c['stage'] for c in prov['calls']], ['plan', 'draft', 'verify', 'repair', 'repair'])
+        self.assertEqual([c['stage'] for c in prov['calls'] if 'scope' not in c], ['plan', 'draft', 'verify', 'repair', 'repair'])
 
     def test_without_a_scene_there_is_no_story(self):
         fake = Fake({'scene': 'Imagine something happens.'})
@@ -594,7 +597,7 @@ class SecondLook(unittest.TestCase):
             asked = [x for k, x in fake.asked if 'verdicts' in k]
             self.assertEqual(len(asked), looks)
             self.assertTrue(all('THE FACTS' in x and 'MUST_SAY' in x for x in asked))
-            self.assertIn('verdicts', fake.asked[-1][0])
+            self.assertIn('verdicts', [a for a in fake.asked if 'steps' not in a[0]][-1][0])      # the call for the cards comes after the story
 
     def test_what_the_last_look_calls_wrong_goes(self):
         bad = 'The rebuilt object can then start actions nobody asked for'

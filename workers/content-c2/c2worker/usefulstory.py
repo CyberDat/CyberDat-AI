@@ -21,7 +21,13 @@ from .article import PipelineFailed
 
 MAX_REPAIRS = 4                                          # twice at most: the story once more with its mistakes named, and a look at it
 STAGES = ('plan', 'draft', 'verify')
-PROMPT = (Path(__file__).parent / 'story_prompt.txt').read_text(encoding='utf-8').replace('\r\n', '\n').strip()
+
+
+def prompt_file(name):
+    return (Path(__file__).parent / name).read_text(encoding='utf-8').replace('\r\n', '\n').strip()
+
+
+PROMPT = prompt_file('story_prompt.txt')
 PARTS = ('headline', 'what_it_is', 'what_happened', 'how_attack_works', 'scene')
 ORDER = tuple(sorted(PARTS, key=lambda p: PROMPT.find('- %s:' % p)))      # the model writes the parts in the order in which the prompt names them
 ROOM = {'headline': 130, 'what_happened': 900, 'what_it_is': 700, 'how_attack_works': 1300, 'scene': 1200}      # characters; a model that loses itself is stopped there
@@ -1044,9 +1050,9 @@ class Run:
         return False
 
     # ------------------------------------------------------------------ model calls
-    def call(self, stage, messages, schema):
+    def call(self, stage, messages, schema, scope=None):
         self.set_phase(stage)
-        outcome, value = self.pipe._call(self.job, self.calls, stage, stage, self.model, messages, schema, self.deadline, self.cancel, self.diag)
+        outcome, value = self.pipe._call(self.job, self.calls, stage, stage, self.model, messages, schema, self.deadline, self.cancel, self.diag, scope)
         if outcome == 'ok' and not (isinstance(value, dict) and all(k in value for k in schema['required'])):
             outcome = self.calls[-1]['outcome'] = self.diag['calls'][-1]['outcome'] = 'invalid_json'
             self.calls[-1]['tokens'] = {'input': None, 'output': None, 'unavailable_reason': 'not_reported'}
@@ -1429,6 +1435,8 @@ class Run:
 
     def finish(self, reason, repairs):
         pipe, gen, diag, calls, doc = self.pipe, self.gen, self.diag, self.calls, self.doc
+        from . import cards
+        answer = cards.ask(self, doc) if not self.findings else {}
         self.set_phase('submitting')
         trace = {'path': 'model', 'repair_failures': []}
         diag.update(words=sum(len(self.c.words(t)) for f, _k, t in S.prose_fields(doc, self.c.sections) if f != '/cover_line'),
@@ -1440,10 +1448,7 @@ class Run:
                       'model_digest': {m['name']: m['digest'] for m in gen['allowed_models']}[self.model], 'parameters': gen['parameters'],
                       'prompt_template_revision': S.REVISION, 'started_at': self.started, 'completed_at': S.utc_now(pipe.clock),
                       'duration_ms': int((pipe.monotonic() - self.t0) * 1000), 'fallback_reason': reason, 'calls': calls, 'tokens': tokens, 'scenario': trace}
-        try:
-            verdict = self.c.validate_document({'document': doc, 'provenance': provenance, **({'warnings': self.warnings} if self.warnings else {})}, self.job['input'])
-        except ValueError as e:
-            verdict = str(e)
+        verdict = self.verdict(doc, provenance, self.warnings)
         diag['final_code'] = verdict
         if (self.findings or verdict != 'PASS') and self.repeats is not None:      # a refused draft used up its workplace as well
             self.repeats.add([x for x in story_sentences(self.plan, doc) if x.startswith(('place:', 'first:'))], self.plan.covered or [self.plan.primary])
@@ -1457,7 +1462,20 @@ class Run:
             raise PipelineFailed('LOCAL_FACT_CHECK_FAILED', 'repair' if repairs else 'verify', False, {'calls': calls, 'diagnostics': diag, 'findings': self.findings})
         self.c.provenance(provenance, gen)
         diag['told'] = story_sentences(self.plan, doc)
+        for diag['page'], view in cards.views(self, doc, answer) if answer else ():      # the same story, its part on the attack as cards
+            warnings = [w for w in self.warnings if diag['page'] != 'cards' or not w['field'].startswith('/how_attack_works/')]
+            code = 'PASS' if view is doc else self.verdict(view, provenance, warnings)
+            if code == 'PASS':
+                doc, self.warnings = view, warnings
+                break
+            diag.setdefault('page_refused', []).append([diag['page'], code])
         return doc, provenance, dict(diag, warnings_out=self.warnings)
+
+    def verdict(self, doc, provenance, warnings):
+        try:
+            return self.c.validate_document({'document': doc, 'provenance': provenance, **({'warnings': warnings} if warnings else {})}, self.job['input'])
+        except ValueError as e:
+            return str(e)
 
 
 def run(pipe, job, deadline, set_phase, cancel):

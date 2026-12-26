@@ -78,7 +78,9 @@ class Fake:
     def chat(self, model, messages, parameters, schema, timeout_s, cancel=None):
         ask, p = messages[-1]['content'], schema['properties']
         self.asked.append(ask)
-        if 'kind' in p:
+        if 'cards' in p:
+            value = getattr(self, 'cards', None) or {'cards': [], 'result': 0}
+        elif 'kind' in p:
             value = {'kind': self.kind, 'attacks': self.attacks}
         elif 'runs' in p:
             value = {'runs': [{'from': n, 'to': n, 'attack': min(len(self.attacks), 2 if 'hotel' in x or 'COPPER' in x else 1)} for n, x in self.numbered(ask.split('told before it under the same heading.')[1])]}

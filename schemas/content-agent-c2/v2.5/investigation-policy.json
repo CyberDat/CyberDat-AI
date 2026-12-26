@@ -579,6 +579,10 @@
       110
     ],
     "cover_line": 60,
+    "cards": [
+      3,
+      4
+    ],
     "copied_words": 14,
     "required_sections": {
       "what_it_is": "SECTION_MISSING",
