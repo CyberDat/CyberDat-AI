@@ -62,17 +62,16 @@ VERSION = r'(?<![\w.])[vV]?(\d+(?:\.\d+)+(?:[-+_][A-Za-z0-9.]*[A-Za-z0-9]|[A-Z]\
 NUMBER = r'(?<![\w.,-])[$€£]?(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?=%|[^\w.]|\.(?!\d)|$|[kKmMbB]\b)'
 
 
-def _numbers(text, words=True):
-    """[(value or (low, high), as it stands)] of digits and, when asked, of number words."""
+def _numbers(text):
+    """[(value or (low, high), as it stands)] of digits and of number words."""
     out = [(int(m[1].replace(',', '')), m[0]) for m in re.finditer(NUMBER, text)]
-    if words:
-        n, s, vague = R['number_words'], R['scales'], R['vague_numbers']
-        for m in re.finditer(r'\b(%s)(?:[- ](%s))?(?: (%s))?\b(?!-)|\b(?:a|one) (%s)\b|\b(%s)\b' % ('|'.join(n), '|'.join(k for k, v in n.items() if v < 10), '|'.join(s), '|'.join(s), '|'.join(vague)), text, re.I):
-            g = [x.lower() if x else x for x in m.groups()]
-            if g[4]:
-                out.append((tuple(vague[g[4]]), m[0]))
-            else:
-                out.append((s[g[3]] if g[3] else (n[g[0]] + (n[g[1]] if g[1] and n[g[0]] >= 20 else 0)) * (s[g[2]] if g[2] else 1), m[0]))
+    n, s, vague = R['number_words'], R['scales'], R['vague_numbers']
+    for m in re.finditer(r'\b(%s)(?:[- ](%s))?(?: (%s))?\b(?!-)|\b(?:a|one) (%s)\b|\b(%s)\b' % ('|'.join(n), '|'.join(k for k, v in n.items() if v < 10), '|'.join(s), '|'.join(s), '|'.join(vague)), text, re.I):
+        g = [x.lower() if x else x for x in m.groups()]
+        if g[4]:
+            out.append((tuple(vague[g[4]]), m[0]))
+        else:
+            out.append((s[g[3]] if g[3] else (n[g[0]] + (n[g[1]] if g[1] and n[g[0]] >= 20 else 0)) * (s[g[2]] if g[2] else 1), m[0]))
     return out
 
 
@@ -138,7 +137,6 @@ def check(doc, source):
     """[{'place', 'sentence', 'kind', 'what'}]; kind: number, version, date, name, copied, quote."""
     src, out = source if isinstance(source, Source) else Source(source), []
     for place, text in fields(doc):
-        scene = place == 'what_this_means'
         big = re.findall(r'[^\W\d_]{3,}', text)
         titled = place.endswith(('headline', 'title', 'impact')) and len(big) > 1 and all(w[0].isupper() or w in R['title_small'] for w in big)      # "Exploit the Flaw": every word is written big
         for s in sentences(text):
@@ -151,10 +149,10 @@ def check(doc, source):
                 if m[1].lower() not in src.versions:
                     say('version', m[0])
             rest = re.sub(VERSION, ' ', rest)
-            for v, x in _numbers(rest, not scene):       # the person and the workplace of the scene are made up: "two printers" is no claim
+            for v, x in _numbers(rest):
                 if not src.has_number(v, x):
                     say('number', x)
-            for w in dict.fromkeys([] if scene else _names(re.sub(VERSION, lambda m: ' ' * len(m[0]), s), titled)):
+            for w in dict.fromkeys(_names(re.sub(VERSION, lambda m: ' ' * len(m[0]), s), titled)):
                 if not src.has_name(w):
                     say('name', w)
             for q in (a or b for a, b in re.findall(QUOTE, s)):

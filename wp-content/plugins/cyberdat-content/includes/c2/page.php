@@ -86,10 +86,10 @@ final class CDCA_C2_Page {
    $out[]=[[$y,$mo,$d],self::trim($m[0])];return ' ';},$text);}
   return [$out,$text];
  }
- /** [[value or [low, high], as it stands]] of digits and, when asked, of number words. */
- private static function numbers(string $text,bool $words=true): array {
+ /** [[value or [low, high], as it stands]] of digits and of number words. */
+ private static function numbers(string $text): array {
   $out=[];preg_match_all('~'.self::NUMBER.'~u',$text,$m,PREG_SET_ORDER);foreach($m as $x){$out[]=[self::whole(str_replace(',','',$x[1])),$x[0]];}
-  if(!$words){return $out;}$r=self::rules();$n=$r['number_words'];$s=$r['scales'];$vague=$r['vague_numbers'];$or=static fn(array $a)=>implode('|',array_keys($a));
+  $r=self::rules();$n=$r['number_words'];$s=$r['scales'];$vague=$r['vague_numbers'];$or=static fn(array $a)=>implode('|',array_keys($a));
   preg_match_all('/\b('.$or($n).')(?:[- ]('.$or(array_filter($n,static fn($v)=>$v<10)).'))?(?: ('.$or($s).'))?\b(?!-)|\b(?:a|one) ('.$or($s).')\b|\b('.$or($vague).')\b/iu',$text,$m,PREG_SET_ORDER|PREG_UNMATCHED_AS_NULL);
   foreach($m as $x){$g=array_map(static fn($v)=>$v===null?null:strtolower($v),array_slice($x,1))+[null,null,null,null,null];
    $out[]=[$g[4]!==null?$vague[$g[4]]:($g[3]!==null?$s[$g[3]]:($n[$g[0]]+($g[1]!==null&&$n[$g[0]]>=20?$n[$g[1]]:0))*($g[2]!==null?$s[$g[2]]:1)),$x[0]];}
@@ -133,12 +133,12 @@ final class CDCA_C2_Page {
  public static function check(array $doc,string|array $source): array {
   $src=is_array($source)?$source:self::read($source);$out=[];$r=self::rules();$V='~'.self::VERSION.'~u';$Q='~'.self::QUOTE.'~u';
   foreach(self::fields($doc) as [$place,$text]){
-   $scene=$place==='what_this_means';preg_match_all('/[^\W\d_]{3,}/u',$text,$b);$titled=(bool)preg_match('/(?:headline|title|impact)$/D',$place)&&count($b[0])>1&&!array_filter($b[0],static fn($w)=>!self::big($w)&&!in_array($w,$r['title_small'],true));
+   preg_match_all('/[^\W\d_]{3,}/u',$text,$b);$titled=(bool)preg_match('/(?:headline|title|impact)$/D',$place)&&count($b[0])>1&&!array_filter($b[0],static fn($w)=>!self::big($w)&&!in_array($w,$r['title_small'],true));
    foreach(self::sentences($text) as $s){$say=static function(string $kind,string $what)use(&$out,$place,$s): void {$out[]=['place'=>$place,'sentence'=>$s,'kind'=>$kind,'what'=>$what];};
     [$found,$rest]=self::dates($s);foreach($found as [$d,$x]){if(!array_filter($src['dates'],static fn($k)=>$d[1]===$k[1]&&($d[2]===null||$d[2]===$k[2])&&($d[0]===null||$k[0]===null||$d[0]===$k[0]))){$say('date',$x);}}
     preg_match_all($V,$rest,$m,PREG_SET_ORDER);foreach($m as $x){if(!isset($src['versions'][strtolower($x[1])])){$say('version',$x[0]);}}
-    foreach(self::numbers(preg_replace($V,' ',$rest),!$scene) as [$v,$x]){$has=is_array($v)?in_array(strtolower($x),$src['vague'],true)||(bool)array_filter(array_keys($src['counts']),static fn($n)=>$n>=$v[0]&&$n<=$v[1]):isset($src['numbers'][$v]);if(!$has){$say('number',$x);}}
-    foreach($scene?[]:self::names(preg_replace_callback($V,static fn($x)=>str_repeat(' ',mb_strlen($x[0])),$s),$titled) as $w){if(!self::hasName($src,$w)){$say('name',$w);}}
+    foreach(self::numbers(preg_replace($V,' ',$rest)) as [$v,$x]){$has=is_array($v)?in_array(strtolower($x),$src['vague'],true)||(bool)array_filter(array_keys($src['counts']),static fn($n)=>$n>=$v[0]&&$n<=$v[1]):isset($src['numbers'][$v]);if(!$has){$say('number',$x);}}
+    foreach(self::names(preg_replace_callback($V,static fn($x)=>str_repeat(' ',mb_strlen($x[0])),$s),$titled) as $w){if(!self::hasName($src,$w)){$say('name',$w);}}
     preg_match_all($Q,$s,$m,PREG_SET_ORDER);foreach($m as $x){$q=$x[1]!==''?$x[1]:$x[2];if(count(preg_split('/\s+/u',self::trim($q)))>=$r['quote_words']&&!str_contains($src['flat'],mb_strtolower(preg_replace('/[.,;:!? ]+$/uD','',self::flat($q))))){$say('quote',$q);}}
     preg_match_all('/'.self::TOLD.'/u',mb_strtolower(preg_replace($Q,' | ',$s)),$m);$bare=$m[0];$n=$r['copied_words'];for($i=0;$i<=count($bare)-$n;$i++){$run=implode(' ',array_slice($bare,$i,$n));if(str_contains($src['run'],' '.$run.' ')){$say('copied',$run);break;}}
    }

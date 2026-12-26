@@ -20,9 +20,9 @@ $ok('old-provenance',$judge($E->group,$G,static function($r){$r->provenance->cal
 $a=static fn($v)=>json_decode(json_encode($v),true);$doc=$a($E->group->document);$snap=$a($G->evidence_snapshot);$page=static fn(array $change=[],array $options=[])=>cdca_article_render(array_merge($doc,$change),$snap,$options);
 $h=$page([],['editor_approved'=>true,'date'=>'26 Dec 2026']);
 $ok('label-and-byline',str_contains($h,'is-exploited">Actively exploited')&&str_contains($h,'min read')&&str_contains($h,'Reviewed by a human editor · 26 Dec 2026'));
-$ok('first-line',str_contains($h,'<h1>'.$doc['headline'].'</h1><p class="cdca-article-dek">Anyone who runs the Xen Orchestra console with an old release is at risk. CISA confirms attacks on CVE-2026-12345. Fixed versions are out.</p>'));
+$ok('first-line',str_contains($h,'<h1>'.$doc['headline'].'</h1><p class="cdca-article-dek">'.$doc['subheadline'].' CISA confirms attacks on CVE-2026-12345. Fixed versions are out.</p>'));
 $ok('thirty-seconds',str_contains($h,'<h2>In 30 seconds</h2><ul><li>'.implode('</li><li>',$doc['in_short']).'</li></ul>'));
-$ok('cards',substr_count($h,'cdca-article-step-label')===3&&str_contains($h,'<li><span class="cdca-article-step-label">Step 3</span><h3>Attacker gets the hosts</h3><p>'.$doc['steps'][2]['text'].'</p></li></ol></section>')&&!str_contains($h,'cdca-article-gain'));
+$ok('cards',substr_count($h,'cdca-article-step-label')===3&&str_contains($h,'<li><span class="cdca-article-step-label">Step 3</span><h3>'.$doc['steps'][2]['title'].'</h3><p>'.$doc['steps'][2]['text'].'</p></li></ol></section>')&&!str_contains($h,'cdca-article-gain'));
 $ok('nothing-between-the-cards-and-the-next-part',preg_match('~</ol></section><section><h2>What this means</h2>~',$h)===1);
 $order=['In 30 seconds','What it is','What happened','How the attack works','What this means','Who is affected','What to do','What we don&#039;t know','Sources'];$at=array_map(static fn($t)=>strpos($h,'>'.$t.'</h2>'),$order);$sorted=$at;sort($sorted);$ok('order-of-the-parts',!in_array(false,$at,true)&&$at===$sorted);
 $ok('versions-from-the-facts',substr_count($h,'cdca-article-fixed">')===count($snap['story_support']['facts']['affected_table'])&&str_contains($h,'cdca-article-note">Source: '));
@@ -45,7 +45,8 @@ $ok('no-empty-parts',!preg_match('~<(dd|li|section|aside|ul|ol|dl|p|td|h[123])[^
 $ok('nothing-active',!str_contains($page(['headline'=>'<b>x</b>','steps'=>[['title'=>'<i>y</i>']+$doc['steps'][0],$doc['steps'][1],$doc['steps'][2]],'marks'=>[['code'=>'UNSURE','place'=>'','text'=>'<u>z</u>','why'=>'<u>w</u>']]]),'<b>x')&&!preg_match('~<[iu]>~',$page(['marks'=>[['code'=>'UNSURE','place'=>'','text'=>'<u>z</u>','why'=>'<u>w</u>']]])));
 
 $inv=$a($E->investigation->document);$is=$a($I->evidence_snapshot);$h=cdca_article_render($inv,$is,['editor_approved'=>true]);
-$ok('investigation',str_contains($h,'is-exploited">Attack investigation')&&str_contains($h,'Investigation by '.$is['sources'][0]['publisher']['name'])&&str_contains($h,'Read the original report')&&str_contains($h,'cdca-article-gain')&&!str_contains($h,'<table')&&!str_contains($h,'<dt>CVE')&&!str_contains($h,'<dt>Impact')&&str_contains($h,'<dt>Investigation by</dt>')&&!str_contains($h,'What to do'));
+$ok('investigation',str_contains($h,'is-exploited">Attack investigation')&&str_contains($h,'Investigation by '.$is['sources'][0]['publisher']['name'])&&str_contains($h,'Read the original report')&&str_contains($h,'cdca-article-gain')&&!str_contains($h,'<table')&&!str_contains($h,'<dt>CVE')&&!str_contains($h,'<dt>Impact')&&str_contains($h,'<dt>Investigation by</dt>')&&substr_count($h,'cdca-article-checkbox')===2);
+$ok('a-source-without-advice',preg_match('~<h2>What to do</h2><ul class="cdca-article-todo"><li><span[^>]*></span><div><p>Fernwood Labs gives no advice in this report\.</p></div></li></ul></section>~',cdca_article_render(['what_to_do'=>[],'update'=>'Fernwood Labs gives no advice in this report.']+$inv,$is,['editor_approved'=>true]))===1);
 $ok('title',cdca_story_title($doc,$snap)===$doc['headline']&&cdca_story_title($inv,$is)===$inv['headline']);
 
 // the picture: product, state and one line that fits

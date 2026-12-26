@@ -16,8 +16,7 @@ for text,kinds in [('Acme says COPPER KITE broke into 41 offices.',[]),('Acme sa
  ('It said that the group copper kite broke into 41 offices and stole passwords.',['copied']),('In 2026 the flaw was used.',[]),('In 2024 the flaw was used.',['number']),('A 9.8 score.',['version']),('Branch 8.2 is hit, and so is 22.8.',[]),('Branch 8.3 is hit.',['version']),('One attacker, a first step.',[])]:
  add(text,{'document':{'what_happened':[text]},'source':S},kinds)
 add('a title in big letters names nobody',{'document':{'steps':[{'title':'The Silent Loader','text':'It waits.'},{'title':'Exploit the Flaw','text':'It runs.'},{'title':'Attacker uses Mimikatz','text':'It steals.'}]},'source':S},['name'])
-add('the scene may name its places',{'document':{'what_this_means':'Imagine you work for Miller and Sons in Singapore, on 4 October 2026, with release 8.2.2.'},'source':S},['date','version'])
-add('the scene may count its people',{'document':{'what_this_means':'Imagine you share an office with two colleagues and 7 printers.'},'source':S},['number'])
+add('what this means is held against the source like the rest',{'document':{'what_this_means':'Nine offices of Miller in Singapore run release 8.2.2 since 4 October 2026.'},'source':S},['date','version','number','name','name'])
 # the source as the journalist got it, and the synthetic articles
 for name,v,inp in [('group',E['group'],G),('investigation',E['investigation'],I)]:
  add(name+' is clean',{'document':v['document'],'snapshot':inp['evidence_snapshot']},[]);add(name,{'document':v['document'],'input':inp},'PASS');add(name+' provenance',{'provenance':v['provenance'],'generation':inp['generation'],'now':1798275612},'PASS')

@@ -1,5 +1,5 @@
 {
-  "release": "c2-bulletin-identity-20261226.13",
+  "release": "c2-bulletin-identity-20261226.14",
   "contract_commit": "pending-owner-review",
   "files": [
     {
@@ -88,15 +88,15 @@
     },
     {
       "path": "page-checks.json",
-      "sha256": "3c97be17b47c1639becf5bd9f1d522a9fb437aa982a6918e1ec201b1f7704ca6"
+      "sha256": "20ffa53624a661fbd872f5036524d27e8474c1b65c8220608cabee3f3caf2295"
     },
     {
       "path": "page.schema.json",
-      "sha256": "edd395250aef2d3ee06db28d9c054a203fadc58d96090b9ac3242cd39e22fea6"
+      "sha256": "655536bf5e601d968756333c48db93bf9bb45ab6f0e53304c8ca51984f51db39"
     },
     {
       "path": "profile.json",
-      "sha256": "b0e1ca8718725d5e62fc0cfe75a1b7ce86962acfad88137dbfea17101a6d468d"
+      "sha256": "385d8e766dd5bf7d07233c245944533fe1a8d05c27288292fdec86c3c47e8615"
     },
     {
       "path": "result.schema.json",

@@ -1,5 +1,5 @@
 {
- "package": "c2-writer-final-20261226.13",
+ "package": "c2-writer-style-20261226.14",
  "base": "0ef52b56a5bb24cbcc2fcf38264caa0f69a9115e",
  "plugin": "wp-content/plugins/cyberdat-content",
  "files": [
@@ -41,7 +41,7 @@
   {
    "path": "includes/c2/page.php",
    "before": null,
-   "after": "6dd6277adc39ea89fd574dd98fbb70cc764dba6eca5e9932065cd615be349ee3"
+   "after": "30adfe3f8860344771e71ea6c104482947ff1a6b7d0230f5184596cf1b407951"
   },
   {
    "path": "includes/c2/result.php",
@@ -136,22 +136,22 @@
   {
    "path": "resources/c2/group/manifest.json",
    "before": "da68f12092a3c4e4fa469ef55ad6eec475417c9d93d36e1fa382e14651c281e5",
-   "after": "e80e79c2b33e808026f273b737dd4a66eb9f2c4dea0edcb7b199438c7176b527"
+   "after": "01972428b5eec76537b41bf87d8bbf13d56052c0b7ad882c2a64b0fbf35813d6"
   },
   {
    "path": "resources/c2/group/page-checks.json",
    "before": null,
-   "after": "3c97be17b47c1639becf5bd9f1d522a9fb437aa982a6918e1ec201b1f7704ca6"
+   "after": "20ffa53624a661fbd872f5036524d27e8474c1b65c8220608cabee3f3caf2295"
   },
   {
    "path": "resources/c2/group/page.schema.json",
    "before": null,
-   "after": "edd395250aef2d3ee06db28d9c054a203fadc58d96090b9ac3242cd39e22fea6"
+   "after": "655536bf5e601d968756333c48db93bf9bb45ab6f0e53304c8ca51984f51db39"
   },
   {
    "path": "resources/c2/group/profile.json",
    "before": "1cd1e91299d5060acf8b6f8abb35dd51e7e1d2c1939d2f54a1bb3cd64aed05f4",
-   "after": "b0e1ca8718725d5e62fc0cfe75a1b7ce86962acfad88137dbfea17101a6d468d"
+   "after": "385d8e766dd5bf7d07233c245944533fe1a8d05c27288292fdec86c3c47e8615"
   },
   {
    "path": "resources/c2/group/result.schema.json",
@@ -171,7 +171,7 @@
   {
    "path": "resources/c2/identity/manifest.json",
    "before": "3bb348903626bc167a92f966b5c0f55a977028da1a533fa66d26644ec04b3a7a",
-   "after": "2e320c91a8405572aa896a4a2d24862a5b10c838c5a906442f1f1b91379c5850"
+   "after": "f3401df8b2a3f44375b789af85f57e1e03f5d61586d712ec3f6b7876bc8fe4b0"
   },
   {
    "path": "resources/c2/v31/manifest.json",

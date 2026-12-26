@@ -272,7 +272,7 @@
           "pattern": "^sha256:[a-f0-9]{64}$"
         },
         "prompt_template_revision": {
-          "const": "c2-pages/1"
+          "const": "c2-pages/2"
         },
         "started_at": {
           "$ref": "common.schema.json#/$defs/utc"

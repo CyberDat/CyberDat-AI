@@ -4,7 +4,7 @@
   verify.py plugin --plugins DIR              the installed plugin is exactly this package
   verify.py worker --repo DIR --sha SHA       the worker repository stands at this commit, without local changes
   verify.py gate   --file GATE.php            the network gate knows the addresses of this package
-  verify.py package                           the files of this package are complete (SHA256SUMS, only in the archive)
+  verify.py package                           the files of this package are complete: by git in a checkout, by SHA256SUMS in the archive
 
 "plugin" and "worker" both print the fingerprint of the contract. The two have to be equal: a worker with another contract
 refuses every new job.
@@ -71,9 +71,11 @@ def gate(o):
 
 def package(_o):
     sums = ROOT / 'SHA256SUMS'
-    if not sums.is_file():
-        print('SHA256SUMS exists only in the archive')
-        return 1
+    if not sums.is_file():                               # a checkout from GitHub: git compares every file with the commit
+        git = lambda *a: subprocess.run(['git', '-C', str(ROOT), *a], capture_output=True, text=True, check=True).stdout.strip()    # noqa: E731
+        changed = git('status', '--porcelain', '--untracked-files=no')
+        print('STOP: changed files\n' + changed if changed else 'checkout  %s' % git('rev-parse', 'HEAD'))
+        return 1 if changed else 0
     wrong = [p for h, p in (line.split('  ', 1) for line in sums.read_text(encoding='utf-8').splitlines()) if
              not (ROOT / p).is_file() or hashlib.sha256((ROOT / p).read_bytes()).hexdigest() != h]
     print('STOP: %s' % ', '.join(wrong[:10]) if wrong else 'archive  complete')
