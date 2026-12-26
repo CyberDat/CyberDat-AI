@@ -440,3 +440,14 @@ Controlled MVP ingestion and read-only browser acceptance: PASS. Overall phase r
 ## 2026-11-21 — Tools 1.2 follow-up preparation (no installation)
 
 On integration/tools-release-1.2, parent 838fecc8: BOM/ATLAS export follow-up engines 1.0.3; new synthetic regression 34/34, prior masking-review 32/32 and export-redaction 20/20, focused Chromium/Firefox/WebKit matrix 6/6. Package tools-release-1.2/3 uses a reachable theme subtree instead of an unavailable commit reference. See deploy/tools-release-1.2/export-followup-20261121/README.md and artifact-sha256.json. Existing BOM held-out 19/20 and Firefox worker-network completeness UNVERIFIED remain documented. No staging, main, Research/Content/SEO or page changes.
+
+## Research: NVD pagination and official reserve — 26.12.2026
+
+The Research baseline is preserved from the deployed staging plugin. A regression
+checks a shrinking NVD response where the previous offset exceeds the new total;
+restart and range splitting do not bypass strict parsing or advance uncertified
+checkpoints. Historical completed windows stay due until catch-up; API rate and
+per-run budgets stay unchanged. CISA, CERT-EU and MSRC have independent reserved capacity; other
+sources cannot spend it. Existing protection of editorial and C2 references,
+verified retirement archives and source deduplication remain mandatory.
+Deployment and operational evidence are private and are not committed here.

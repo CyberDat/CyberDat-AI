@@ -10,3 +10,6 @@ require __DIR__.'/../wp-content/plugins/cyberdat-research/includes/normalize.php
 $raw=['format'=>'NVD_CVE','version'=>'2.0','totalResults'=>38,'startIndex'=>186,'resultsPerPage'=>0,'vulnerabilities'=>[]];
 try{cdra_nvd_page(json_encode($raw),['startIndex'=>186,'resultsPerPage'=>62]);throw new Exception('invalid page accepted');}catch(CDRA_Error $e){if($e->getMessage()!=='nvd_partial_page')throw $e;}
 echo "PASS raw response: old offset 186 exceeds new total 38; strict parser rejects\n";
+
+$root=$s->get('nvd_dual');$l=$root['lanes']['fresh_modified'];if($l['next_due']>time())throw new Exception('historical catchup delayed');
+$now=time();$l['checkpoint']=$now-1800;$w=['pending'=>[],'covered_until'=>$now-600,'end'=>$now-600,'start'=>$now-1800,'verified_rows'=>0,'certificate_chain'=>'synthetic'];cdra_nvd_dual_finish($s,$root,'fresh_modified',$l,$w,$now);if($l['next_due']!==$now+7200)throw new Exception('fresh interval changed');echo "PASS historical windows continue automatically; current windows retain idle interval\n";

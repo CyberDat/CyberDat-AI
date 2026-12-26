@@ -27,7 +27,8 @@ function cdra_nvd_dual_finish($s,&$root,$id,&$l,&$w,$now){
  cdra_need($w['covered_until']===$w['end'],'nvd_coverage_gap');$before=$l['checkpoint'];$l['checkpoint']=max((int)$before,$w['end']);$l['window']=null;
  $l['last_completed']=['start'=>$w['start'],'end'=>$w['end'],'at'=>$now,'rows'=>$w['verified_rows'],'certificate_chain'=>$w['certificate_chain'],'basis'=>'complete bounded response or identical two-pass ordered pagination; not a server snapshot'];
  if($id==='backlog'){$s->put('nvd_checkpoint',max((int)$s->get('nvd_checkpoint'),$l['checkpoint']));$s->put('nvd_window',null);$s->put('nvd_last_completed_window',['start'=>gmdate('Y-m-d\TH:i:s\Z',$w['start']),'end'=>gmdate('Y-m-d\TH:i:s\Z',$w['end']),'completed_at'=>$now,'status'=>'Complete','verified_results'=>$w['verified_rows'],'strategy'=>'verified_pagination_v2','completion_basis'=>$l['last_completed']['basis']]);}
- $l['next_due']=$id==='backlog'?$now:$now+7200;
+ // A completed historical fresh-lane window must catch up before resuming the two-hour idle interval.
+ $l['next_due']=$id==='backlog'||$w['end']<$now-7200?$now:$now+7200;
  $root['metrics']['checkpoint_seconds_by_lane'][$id]=($root['metrics']['checkpoint_seconds_by_lane'][$id]??0)+max(0,$l['checkpoint']-(int)($before??$l['origin']));
  $root['metrics']['checkpoint_seconds']=($root['metrics']['checkpoint_seconds']??0)+max(0,$l['checkpoint']-(int)($before??$l['origin']));
 }

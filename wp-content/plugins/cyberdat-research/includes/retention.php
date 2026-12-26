@@ -2,7 +2,14 @@
 /** Bounded NVD index. Retirement requires a complete response and verified private recovery file. */
 defined('ABSPATH') || exit;
 function cdra_nvd_capacity(){return 10000;}
-function cdra_other_capacity(){return 12000;}
+function cdra_common_capacity(){return 12000;}
+function cdra_official_sources(){return ['cisa-advisories','cert-eu','msrc'];}
+function cdra_official_source($source){return in_array($source,cdra_official_sources(),true);}
+function cdra_official_capacity(){return 1000;}
+function cdra_other_capacity(){return cdra_common_capacity()+count(cdra_official_sources())*cdra_official_capacity();}
+function cdra_common_count($s,$nonkev=false){
+ $excluded="'nvd','cisa-advisories','cert-eu','msrc'".($nonkev?",'kev'":"");$n=(int)$s->db->get_var("SELECT COUNT(*) FROM {$s->prefix}items WHERE source NOT IN ($excluded)");cdra_need(!$s->db->last_error,'database_read');return $n;
+}
 function cdra_read_capacity(){return cdra_nvd_capacity()+cdra_other_capacity();}
 function cdra_response_limit($source,$query,$format){
  if($source==='nvd'&&cdra_nvd_page_cap($query)===2000){return 8388608;}

@@ -1,7 +1,7 @@
 <?php
 /** Same-source bounded advisory retention; NVD/KEV and the shared budgets remain unchanged. */
 defined('ABSPATH') || exit;
-function cdra_advisory_capacity($source){cdra_need(in_array($source,['cisa-advisories','msrc'],true),'advisory_source');return 500;}
+function cdra_advisory_capacity($source){cdra_need(in_array($source,['cisa-advisories','cert-eu','msrc'],true),'advisory_source');return cdra_official_capacity();}
 function cdra_advisory_retirement_backup($s,$ids,$source){
  $dir=$s->advisory_backup_dir;
  cdra_need(is_dir($dir)&&!is_link($dir)&&realpath($dir)===$dir&&(fileperms($dir)&0077)===0,'advisory_backup_directory');
@@ -42,7 +42,7 @@ function cdra_advisory_retirement_backup($s,$ids,$source){
 }
 
 function cdra_advisory_prune($s,$source,$incoming){
- $cap=cdra_advisory_capacity($source);$excess=max(0,$s->count($source)-$cap,$s->other_count()-cdra_other_capacity());if(!$excess){return 0;}
+ $cap=cdra_advisory_capacity($source);$excess=max(0,$s->count($source)-$cap);if(!$excess){return 0;}
  cdra_need($s->advisory_retention_active($source)&&$excess<=300,'advisory_retention_context');
  $where=["i.source=%s","i.editorial_status='new'","i.manual_priority IS NULL","i.approved_hash IS NULL"];$args=[$source];
  if($incoming){$where[]='i.source_id NOT IN ('.implode(',',array_fill(0,count($incoming),'%s')).')';$args=array_merge($args,$incoming);}

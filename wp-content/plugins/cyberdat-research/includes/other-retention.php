@@ -3,12 +3,12 @@
 defined('ABSPATH') || exit;
 function cdra_other_source_capacity($source){
  cdra_need($source!=='nvd'&&$source!=='kev'&&(isset(cdra_sources()[$source])||isset(cdra_discovery_registry()[$source])),'other_retention_source');
- return $source==='crossref'?6500:($source==='arxiv'?1000:500);
+ return cdra_official_source($source)?cdra_official_capacity():($source==='crossref'?6500:($source==='arxiv'?1000:500));
 }
 function cdra_other_pool_limit($s,$source){
  $counts=[];foreach($s->db->get_results("SELECT source,COUNT(*) n FROM {$s->prefix}items WHERE source<>'nvd' GROUP BY source",ARRAY_A) as $r){$counts[$r['source']]=(int)$r['n'];}cdra_need(!$s->db->last_error,'database_read');
- $reserve=0;foreach(cdra_sources()+cdra_discovery_registry() as $id=>$spec){if(in_array($id,['nvd','kev',$source],true)){continue;}if(isset(cdra_sources()[$id])||cdra_discovery_enabled($id,$s)){$reserve+=max(0,25-($counts[$id]??0));}}
- return max(0,min(9000,cdra_other_capacity()-($counts['kev']??0))-$reserve);
+ $reserve=0;foreach(cdra_sources()+cdra_discovery_registry() as $id=>$spec){if(cdra_official_source($id)||in_array($id,['nvd','kev',$source],true)){continue;}if(isset(cdra_sources()[$id])||cdra_discovery_enabled($id,$s)){$reserve+=max(0,25-($counts[$id]??0));}}
+ return max(0,min(9000,cdra_common_capacity()-($counts['kev']??0))-$reserve);
 }
 function cdra_other_archive_dir($s){return $s->other_backup_dir;}
 function cdra_other_recovery($s,$sets){
@@ -47,8 +47,13 @@ function cdra_other_candidate_where($s,$source){
  $keep=$s->other_retention_keep_ids();if($keep){$where[]='i.id NOT IN ('.implode(',',array_map('intval',$keep)).')';}
  return $s->db->prepare(implode(' AND ',$where),$source);
 }
+function cdra_other_excess($s,$source){
+ $own=max(0,$s->count($source)-cdra_other_source_capacity($source));
+ if(cdra_official_source($source)){return $own;}
+ return max($own,cdra_common_count($s,true)-cdra_other_pool_limit($s,$source),cdra_common_count($s)-cdra_common_capacity());
+}
 function cdra_other_prune($s,$source){
- $cap=cdra_other_source_capacity($source);$nonkev=(int)$s->db->get_var("SELECT COUNT(*) FROM {$s->prefix}items WHERE source NOT IN ('nvd','kev')");cdra_need(!$s->db->last_error,'database_read');$excess=max(0,$s->count($source)-$cap,$nonkev-cdra_other_pool_limit($s,$source),$s->other_count()-cdra_other_capacity());if(!$excess){return 0;}
+ $cap=cdra_other_source_capacity($source);$excess=cdra_other_excess($s,$source);if(!$excess){return 0;}
  cdra_need($s->other_retention_active($source)&&$excess<=500,'other_retention_batch_capacity');$where=cdra_other_candidate_where($s,$source);$candidates=$s->db->get_results("SELECT i.id,i.canonical_url,i.published FROM {$s->prefix}items i LEFT JOIN {$s->prefix}discovery lock_d ON lock_d.item_id=i.id WHERE $where AND (lock_d.item_id IS NULL OR (lock_d.manual_group=0 AND (JSON_EXTRACT(lock_d.metadata,'$.manual_categories') IS NULL OR JSON_TYPE(JSON_EXTRACT(lock_d.metadata,'$.manual_categories'))='NULL'))) ORDER BY i.published,i.source_id,i.id LIMIT 7000 FOR UPDATE",ARRAY_A);cdra_need(!$s->db->last_error,'database_read');
  // Reverse source references are not indexed. Scan only the small references projection in bounded chunks,
  // once per retirement batch, rather than loading all payloads or running an unbounded correlated JSON scan.
@@ -60,5 +65,5 @@ function cdra_other_prune($s,$source){
  $sets[]=['table'=>'identifiers','where'=>"topic_id IN ($topics)",'order'=>'kind,identifier'];$proof=cdra_other_recovery($s,$sets);cdra_need(($proof['rows']['items']??0)===$excess,'other_archive_item_count');
  $s->query("DELETE FROM {$s->prefix}identifiers WHERE topic_id IN ($topics)");foreach(['aliases','cves','categories','discovery_audit','discovery'] as $t){$s->query("DELETE FROM {$s->prefix}$t WHERE item_id IN ($ids)");}
  cdra_need($s->query($s->db->prepare("DELETE FROM {$s->prefix}items WHERE source=%s AND id IN ($ids)",$source))===$excess,'other_retention_delete');cdra_need($s->other_count()<=cdra_other_capacity()&&$s->count($source)<=$cap,'other_retention_count');
- $previous=$s->get('retention:'.$source,[]);$s->put('retention:'.$source,['schema'=>1,'limit'=>$cap,'shared_nonkev_limit'=>9000,'kev_reserved'=>3000,'at'=>time(),'last_evicted'=>$excess,'evicted_total'=>(int)($previous['evicted_total']??0)+$excess,'rule'=>'same-source oldest publication; all editorial, dependent, linked and KEV records protected','backup'=>$proof]);for($n=0;$n<$excess;$n++){$s->metric($source,'evicted');}return $excess;
+ $previous=$s->get('retention:'.$source,[]);$s->put('retention:'.$source,['schema'=>1,'limit'=>$cap,'shared_nonkev_limit'=>9000,'official_reserved_per_source'=>cdra_official_capacity(),'kev_reserved'=>3000,'at'=>time(),'last_evicted'=>$excess,'evicted_total'=>(int)($previous['evicted_total']??0)+$excess,'rule'=>'same-source oldest publication; all editorial, dependent, linked and KEV records protected','backup'=>$proof]);for($n=0;$n<$excess;$n++){$s->metric($source,'evicted');}return $excess;
 }
