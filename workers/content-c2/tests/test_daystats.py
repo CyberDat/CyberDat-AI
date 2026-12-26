@@ -29,7 +29,7 @@ class Base(unittest.TestCase):
     def put(self, at, step, status, out, extra=None):
         return daystats.record(self.root, step, status, out, extra, now=at)
 
-    def job(self, job, start, outcome, model='gemma4:31b', path='model', attempt=1):
+    def job(self, job, start, outcome, model='gemma4:31b', attempt=1):
         self.put(start, *ok('claim', status='claimed', job_id=job, attempt=attempt, precheck='OK'))
         if outcome == 'lost':
             self.put(start + 60, 'generate', 409, {'status': 'error', 'error': {'code': 'LEASE_LOST'}}, {'job': job})
@@ -39,7 +39,7 @@ class Base(unittest.TestCase):
                                   fallback_reason='MODEL_UNAVAILABLE' if model != 'gemma4:31b' else None,
                                   code='LOCAL_FACT_CHECK_FAILED' if gen == 'failed' else None,
                                   stage='verify' if gen == 'failed' else None),
-                 {'ms': 840_000, 'scenario_path': path, 'rules': ['SOURCE_COPIED'] if gen == 'failed' else []})
+                 {'ms': 840_000, 'rules': ['SOURCE_COPIED'] if gen == 'failed' else []})
         if gen == 'failed':
             self.put(start + 905, *ok('fail', route='fail', job_id=job, attempt=attempt, code='LOCAL_FACT_CHECK_FAILED',
                                       server_state='failed'))
@@ -66,7 +66,7 @@ class Summary(Base):
     def test_day_counts_codes_paths_times_and_backup(self):
         self.job(18, t(9), 'accepted')
         self.job(19, t(10), 'gen_fail')
-        self.job(20, t(11), 'vps_refused', model='qwen3.8:27b', path='template_fallback')
+        self.job(20, t(11), 'vps_refused', model='qwen3.8:27b')
         self.job(21, t(12), 'held')
         self.job(22, t(13), 'lost')
         self.job(23, t(9, day=-1), 'accepted')                 # another day
@@ -77,13 +77,12 @@ class Summary(Base):
         self.assertEqual(s['outcomes'], {'accepted': 1, 'refused': 2, 'held': 1, 'lost': 1})
         self.assertEqual([(r['job'], r['code'], r['detail']) for r in s['refusals']],
                          [(19, 'LOCAL_FACT_CHECK_FAILED', 'SOURCE_COPIED'), (20, 'LOCAL_FACT_CHECK_FAILED', 'CITATION_UNSUPPORTED')])
-        self.assertEqual(s['scenario'], {'model': 3, 'template_fallback': 1})
         self.assertEqual([(b['job'], b['model'], b['why']) for b in s['backup']], [(20, 'qwen3.8:27b', 'MODEL_UNAVAILABLE')])
         self.assertEqual(s['repairs'], 3)
         self.assertEqual(sorted(s['total_s']), [905, 961, 1000, 1000])
         rep = daystats.report(s)
         for want in ('взято: 5; принято: 1; отклонено: 2', 'отклонено #20 a1: LOCAL_FACT_CHECK_FAILED, этап vps_precheck; '
-                     'правила: CITATION_UNSUPPORTED', 'путь сценария: model 3, template_fallback 1',
+                     'правила: CITATION_UNSUPPORTED',
                      'резервная модель: 1 из 4 генераций [#20 a1 qwen3.8:27b: MODEL_UNAVAILABLE]',
                      'генерация: медиана 14:00, макс 14:00', 'аренда потеряна: 1', 'удержано (не отправлено): 1'):
             self.assertIn(want, rep)
@@ -95,12 +94,12 @@ class Summary(Base):
     def test_only_codes_and_times_are_written(self):
         out = {'status': 'generated', 'job_id': 1, 'attempt': 1, 'model': 'gemma4:31b', 'repeated': False,
                'title': 'Secret headline', 'doc': {'hook': 'text'}, 'tokens': {'input': 5}}
-        line = self.put(t(9), 'generate', 200, out, {'ms': 5, 'scenario_path': 'model', 'rules': []})
+        line = self.put(t(9), 'generate', 200, out, {'ms': 5, 'rules': []})
         raw = (self.root / daystats.STATS_FILE).read_text(encoding='utf-8')
         self.assertNotIn('Secret', raw)
         self.assertNotIn('hook', raw)
         self.assertEqual(set(line), {'ev', 'at', 'job', 'attempt', 'status', 'ms', 'model', 'backup', 'fallback_reason',
-                                     'scenario_path', 'code', 'stage', 'rules'})
+                                     'code', 'stage', 'rules'})
         self.assertIsNone(self.put(t(9), 'notify', 200, {'status': 'sent'}))
         self.assertIsNone(self.put(t(9), 'status', 200, {'status': 'ok'}))
 

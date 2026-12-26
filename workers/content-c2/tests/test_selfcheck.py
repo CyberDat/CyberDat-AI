@@ -1,6 +1,5 @@
 """Contract self-check at serve start (owner 21.12): a worker whose own contract view disagrees with the contract it
 claims under pauses claims before any job is taken. Synthetic: the public contract examples only."""
-import json
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -11,25 +10,24 @@ from c2worker.schemas import Schemas
 from c2worker.story_contract import Contract
 
 S24, S25 = Schemas(revision='2.4'), Schemas(revision='2.5')
-C24, C25 = Contract(), Contract(group=True)
+C25 = Contract()
 
 
-def registry_24_in_25():
+def another_registry():
     """The 20.12 bug (#236): the 2.5 worker kept the 2.4 source registry."""
-    c = Contract(group=True)
-    c.registry = json.loads((c.dir / 'source-domains.json').read_text(encoding='utf-8'))
+    c = Contract()
+    c.registry = dict(c.registry, policy='c2-source-domains/2')
     return c
 
 
 class Run(unittest.TestCase):
-    def test_both_story_protocols_pass(self):
-        for p, s, c in (('2.4', S24, C24), ('2.5', S25, C25)):
-            ok, code, lines = selfcheck.run(p, s, lambda c=c: c)
-            self.assertTrue(ok, (p, code, lines))
-            self.assertIn('example job and document pass', lines[-1])
+    def test_the_example_of_the_contract_passes(self):
+        ok, code, lines = selfcheck.run('2.5', S25, lambda: C25)
+        self.assertTrue(ok, (code, lines))
+        self.assertIn('example job and page pass', lines[-1])
 
     def test_registry_of_another_protocol_is_caught(self):
-        ok, code, lines = selfcheck.run('2.5', S25, registry_24_in_25)
+        ok, code, lines = selfcheck.run('2.5', S25, another_registry)
         self.assertFalse(ok)
         self.assertEqual(code, 'SOURCE_POLICY')
         self.assertIn('c2-source-domains/5', lines[-1])
@@ -37,20 +35,14 @@ class Run(unittest.TestCase):
 
     def test_registry_revision_the_worker_does_not_know_is_caught(self):
         """The 2.5 schema allows /4 and /5 (jobs frozen before 24.12): a worker that reads only one of them must not claim."""
-        c = Contract(group=True)
+        c = Contract()
         c.older_source_policies = ()
         ok, code, lines = selfcheck.run('2.5', S25, lambda: c)
         self.assertEqual((ok, code), (False, 'SOURCE_POLICY'))
         self.assertIn('c2-source-domains/4,c2-source-domains/5', lines[-1])
-        c = Contract(group=True)
+        c = Contract()
         c.registry = dict(c.registry, policy='c2-source-domains/4')      # the worker before this release
         self.assertEqual(selfcheck.run('2.5', S25, lambda: c)[:2], (False, 'SOURCE_POLICY'))
-
-    def test_story_release_mismatch_is_caught(self):
-        c = Contract(group=True)
-        c.release = 'c2-story-other'
-        ok, code, _ = selfcheck.run('2.5', S25, lambda: c)
-        self.assertEqual((ok, code), (False, 'STORY_RELEASE'))
 
     def test_contract_that_does_not_load(self):
         def boom():
@@ -81,7 +73,7 @@ class AtStart(unittest.TestCase):
 
     def test_failure_pauses_claims_and_tells_telegram(self):
         ok = stepapi.selfcheck_at_start(self.w, self.notifier, 'https://q.invalid',
-                                        run=lambda: selfcheck.run('2.5', S25, registry_24_in_25))
+                                        run=lambda: selfcheck.run('2.5', S25, another_registry))
         self.assertFalse(ok)
         pause = stepapi.claims_paused(self.tmp.name)
         self.assertEqual(pause['reason'], 'SELF_CHECK:SOURCE_POLICY')

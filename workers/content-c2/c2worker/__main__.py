@@ -14,7 +14,7 @@ Manager target names. Output never contains credential values, prompts or model 
                (re)register the watchdog scheduled task
   watchdog     one check of Docker / n8n / Ollama / ComfyUI / serve / n8n calls; Telegram message per reason, max 1/hour
   check-stats  weekly local-check statistics (block / warn / repaired per rule, and the words), from <data>/check-stats.json
-  stats        daily job statistics (--day [YYYY-MM-DD]): claimed / accepted / refused with codes, scenario path, times,
+  stats        daily job statistics (--day [YYYY-MM-DD]): claimed / accepted / refused with codes, times,
                backup model, from <data>/job-stats.jsonl (written by serve); --telegram sends the short evening text
 """
 import secrets as pysecrets
@@ -42,7 +42,8 @@ from .vault import Secret, VaultError, WindowsVault
 from .worker import MODELS, Stop, Worker
 
 CONFIG_KEYS = {'profile', 'origin', 'worker_id', 'key_id', 'vault', 'data_dir', 'step_port', 'telegram_chat_id', 'illustrations',
-               'presubmit_validate', 'soft_unknown_names', 'wake', 'protocol', 'story_scenario', 'story_writer', 'wake_status'}
+               'presubmit_validate', 'soft_unknown_names', 'wake', 'protocol', 'wake_status',
+               'story_scenario', 'story_writer'}                 # of the writer before 26.12.2026: accepted and without effect
 VAULT_KEYS = {'worker_token', 'basic'}
 
 
@@ -60,13 +61,7 @@ def load_config(path):
     if not isinstance(c.get('soft_unknown_names', False), bool):
         raise SystemExit('BLOCKED: soft_unknown_names must be true or false (unknown plain terms as warnings; needs VPS support)')
     if c.get('protocol', PROTOCOL) not in WIRE:
-        raise SystemExit('BLOCKED: protocol must be "2.3" (document 4, default), "2.4" (document 5, news_story) or "2.5" '
-                         '(document 6, news_story with bulletin groups)')
-    if c.get('story_writer', 'old') not in ('old', 'simple'):
-        raise SystemExit('BLOCKED: story_writer must be "old" (default) or "simple" (one journalist, one editor, document 8; protocol 2.5, needs the plugin of release .12)')
-    if c.get('story_scenario', 'model') != 'model':
-        raise SystemExit('BLOCKED: story_scenario must be "model" (release c2-story-20261215.6: the model writes the scenario; '
-                         'the contract template is only the fallback after two failed scenario repairs)')
+        raise SystemExit('BLOCKED: protocol must be "2.3" (document 4, default) or "2.5" (document 8, an article made for its page; needs the plugin of release .13)')
     if not isinstance(c.get('wake_status', False), bool):
         raise SystemExit('BLOCKED: wake_status must be true or false (report wake.enabled in /status; needs VPS 0ae0f88d or later)')
     chat = c.get('telegram_chat_id')
@@ -323,8 +318,6 @@ def build_worker(c):
                   protocol=protocol)
     w = Worker(t, Store(c.get('data_dir')), schemas, scanner, caps, Ollama(), contexts)
     w.soft_unknown_names = c.get('soft_unknown_names', False)
-    w.story_scenario = c.get('story_scenario', 'model')
-    w.story_writer = c.get('story_writer', 'old')
     if c.get('wake_status', False):
         w.wake_state = wake_task_enabled
     try:
@@ -903,7 +896,7 @@ def main(argv=None):
     pz = sub.add_parser('check-stats', help='weekly local-check statistics: blocks / warnings / repairs per rule')
     pz.add_argument('--config', required=True)
     pz.add_argument('--weeks', type=int, default=0, help='the last N weeks (default: this week)')
-    ps = sub.add_parser('stats', help='daily job statistics: claimed / accepted / refused (codes), scenario path, times')
+    ps = sub.add_parser('stats', help='daily job statistics: claimed / accepted / refused (codes), times')
     ps.add_argument('--config', required=True)
     ps.add_argument('--day', nargs='?', const='today', default='today', help='YYYY-MM-DD (default: today, local time)')
     ps.add_argument('--telegram', action='store_true', help='also send the short evening text to Telegram')

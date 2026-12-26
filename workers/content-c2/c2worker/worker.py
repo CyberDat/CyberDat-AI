@@ -1,5 +1,5 @@
 """Worker loop for protocol 2.3 (PROTOCOL-v2 sections 3-5, 8, 10; CONTRACT-v3.1: document/4, c2-facts/7, c2-context/2)
-or, with config protocol "2.4", protocol 2.4 / document 5 / c2-facts/12 (STORY-v4: news_story, story.StoryPipeline).
+or, with config protocol "2.5", for document 8, an article made for its page (writer.py).
 
 startup: journal cleanup -> spool reconciliation (resend the saved complete/fail, never regenerate) -> status
 idle: claim (fresh claim_id per logical claim) with a status at least every 60 s; obey control.mode and poll_after_seconds
@@ -13,7 +13,7 @@ import threading
 import time
 import uuid
 
-from . import (CONTEXT_REVISION, ILLUSTRATIONS_POLICY, ILLUSTRATIONS_POLICY_V2, PROTOCOL, STORY_PROTOCOLS, WIRE,
+from . import (CONTEXT_REVISION, ILLUSTRATIONS_POLICY, ILLUSTRATIONS_POLICY_V2, PROTOCOL, WIRE,
                WORKER_VERSION, story_check, validate)
 from .transport import ApiError
 from . import build, checklevels, document4, rejects
@@ -24,10 +24,7 @@ from .transport import SYSTEM_ERROR, ApiError, AuthFailure, InputUnreadable, Tra
 log = logging.getLogger('c2worker')
 MODELS = ['gemma4:31b', 'qwen3.8:27b']
 DEFINITIVE_STALE = {'STALE_LEASE', 'INPUT_CHANGED', 'IDEMPOTENCY_CONFLICT'}
-# fail.schema.json (2.2-2.4) knows four stages; the story pipeline also reports 'scenario' (part of drafting) and 'repair'
-# (part of checking). Pilot 7: a repair-stage fail was refused by the VPS as INVALID_SCHEMA.
-WIRE_STAGES = ('plan', 'draft', 'verify', 'submitting')
-STAGE_ON_WIRE = {'scenario': 'draft', 'repair': 'verify'}
+WIRE_STAGES = ('plan', 'draft', 'verify', 'submitting')      # the four stages fail.schema.json and heartbeat.schema.json know
 # protocol 2.5 (contract 0f575e1, WORKER-INPUT-UNREADABLE.md): the job input does not decode or fails the worker's own
 # schema / contract check before any model work. The VPS refunds the attempt and never gives this input to this build again.
 INPUT_UNREADABLE = 'WORKER_INPUT_UNREADABLE'
@@ -38,7 +35,6 @@ READABLE_REFUSALS = ('KEV_CVE_MISMATCH', 'EVIDENCE_INSUFFICIENT')
 
 
 def wire_stage(stage):
-    stage = STAGE_ON_WIRE.get(stage, stage)
     return stage if stage in WIRE_STAGES else 'verify'
 LOCAL_CHECK_TRUE = validate.LOCAL_CHECKS
 SUBMIT_RESERVE = 45  # seconds kept before attempt_deadline for local checks and delivery
@@ -62,9 +58,6 @@ def parse_utc(s):
 
 class Heartbeat(threading.Thread):
     """Renews the lease every 45 s while work runs. Any refusal or a missed renewal before expiry cancels the work."""
-    # The phase leaves as a heartbeat.schema.json value (plan/draft/verify/submitting): pilot 7 attempt 2 (#18) lost its
-    # lease when a tick fell into the story 'scenario' stage and the VPS refused the heartbeat as INVALID_SCHEMA.
-
     def __init__(self, worker, identity, expires_at, interval=45):
         super().__init__(daemon=True)
         self.w = worker
@@ -130,9 +123,7 @@ class Worker:
         self.events = []
         self.claim_id = None
         self.extensions = list(CLAIM_EXTENSIONS)
-        self.soft_unknown_names = False     # config soft_unknown_names (2.4: warnings in the contract format)
-        self.story_writer = 'old'           # config story_writer: 'simple' = writer.py, document 8 (comparison of 26.12: more serious errors than the old one, so not the default)
-        self.story_scenario = 'model'       # release .2: the model writes the scenario (template only as the fallback)
+        self.soft_unknown_names = False     # config soft_unknown_names
         self.wake_state = None              # config wake_status: callable -> True/False/None (None: wake left out)
         self._levels = None
         self._contract = None
@@ -151,7 +142,7 @@ class Worker:
     def contract(self):
         if self._contract is None:
             from .story_contract import Contract
-            self._contract = Contract(group=self.protocol == '2.5')
+            self._contract = Contract()
         return self._contract
 
     # ---------------------------------------------------------------- helpers
@@ -404,9 +395,7 @@ class Worker:
             if self.unreadable:
                 raise validate.Invalid(self.unreadable)
             if self.protocol == '2.5':
-                story_check.validate_job25(job, self.schemas, self.contract(), self.story_writer == 'simple')
-            elif self.protocol == '2.4':
-                story_check.validate_job24(job, self.schemas, self.contract())
+                story_check.validate_job25(job, self.schemas, self.contract())
             else:
                 validate.validate_job(job, self.schemas, self.scanner, self.contexts)
         except validate.Invalid as e:
@@ -451,14 +440,9 @@ class Worker:
         Raises _LeaseLost (or Stop for a credential refusal) when the heartbeat lost the lease."""
         deadline_local = self.server_to_local(job['lease']['attempt_deadline']) - SUBMIT_RESERVE
         deadline_mono = self.monotonic() + (deadline_local - self.clock())
-        if self.protocol == '2.5' and self.story_writer == 'simple':
+        if self.protocol == '2.5':
             from .writer import Pipeline as Writer
             pipe = Writer(self.ollama, self.store, self.contract(), WORKER_VERSION, self.ollama_version(), clock=self.clock, monotonic=self.monotonic)
-        elif self.protocol in STORY_PROTOCOLS:
-            from .story import StoryPipeline
-            pipe = StoryPipeline(self.ollama, self.store, self.contract(), WORKER_VERSION, self.ollama.version(),
-                                 clock=self.clock, monotonic=self.monotonic, soft_unknown_names=self.soft_unknown_names,
-                                 scenario_mode=self.story_scenario)
         else:
             pipe = Pipeline(self.ollama, self.store, self.scanner, self.caps, self.contexts, WORKER_VERSION, self.ollama.version(),
                             clock=self.clock, monotonic=self.monotonic, levels=self.levels(job),
@@ -494,34 +478,29 @@ class Worker:
 
     def local_checks(self, job, identity, doc, prov, diag):
         """Schemas + c2-facts/7 + document/4 + provenance + credentials on the proposed result. Returns ('complete'|'fail', body)."""
-        story = self.protocol in STORY_PROTOCOLS
-        if story:
-            make = story_check.result25 if self.protocol == '2.5' else story_check.result24
-            result = make(job, doc, prov, diag.get('warnings_out') or ())
+        page = self.protocol == '2.5'
+        if page:
+            result = story_check.result25(job, doc, prov)
         else:
             result = {'schema': 'cyberdat-content-result/2.3', 'input_sha256': job['input_sha256'],
                       'evidence_sha256': job['input']['evidence_sha256'], 'document': doc, 'provenance': prov,
                       'local_checks': dict(LOCAL_CHECK_TRUE)}
         secrets = self.transport.secrets() + [job['lease']['lease_token']]
         try:
-            if story:
-                check = story_check.validate_result25 if self.protocol == '2.5' else story_check.validate_result24
-                check(result, job, self.schemas, self.contract(), secrets)
+            if page:
+                story_check.validate_result25(result, job, self.schemas, self.contract(), secrets)
             else:
                 validate.validate_result(result, job, self.schemas, self.scanner, self.contexts, secrets)
         except validate.Invalid as e:
             self.event('local_check_failed', code=e.code)
             fail_code = validate.to_fail_code(e.code)
-            problems = [rejects.problem(None, e.code)] if story else self.explain_invalid(result, job, e.code)
+            problems = [rejects.problem(None, e.code)] if page else self.explain_invalid(result, job, e.code)
             self.record_local_fail(job, fail_code, 'submitting', problems, doc)
             return ('fail', self._fail_body(identity, fail_code, 'submitting', False))
         body = {'schema': 'cyberdat-content-complete-request/' + self.protocol, 'protocol': self.protocol, 'request_id': rid(),
                 'identity': identity, 'submission_id': rid(), 'result': result}
         if not self.schemas.is_valid('complete.schema.json#/$defs/request', body):
             return ('fail', self._fail_body(identity, 'LOCAL_SCHEMA_FAILED', 'submitting', False))
-        said = diag.pop('told', None)                  # the next articles may not repeat these sentences (rules /4)
-        if said:
-            self.store.told_sentences().add(said, job['input']['brief'].get('covered_cves') or story_check.topic_keys(job['input']))
         self.last_result = {'diagnostics': diag, 'provenance': prov}
         return ('complete', body)
 

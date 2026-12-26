@@ -25,7 +25,7 @@ from c2worker.story_contract import Contract
 from c2worker.validate import Invalid
 from c2worker.worker import Worker
 
-C, S = Contract(group=True), Schemas(revision='2.5')
+C, S = Contract(), Schemas(revision='2.5')
 ROOT = Path(__file__).resolve().parents[3]
 PAGES = json.loads((ROOT / 'schemas/content-agent-c2/v2.5/example.page.json').read_text(encoding='utf-8'))
 DOC = PAGES['group']['document']
@@ -472,8 +472,7 @@ class Result(unittest.TestCase):
         self.assertEqual(title_of(d), d['headline'])
 
 
-class Switch(unittest.TestCase):
-    """config story_writer: the old writer unless "simple" is asked for."""
+class FromJobToRequest(unittest.TestCase):
 
     def worker(self, fake=None):
         class T:
@@ -485,9 +484,8 @@ class Switch(unittest.TestCase):
         w.server_to_local = lambda utc: time.time() + 3600
         return w
 
-    def test_simple_goes_from_the_job_to_the_request(self):
+    def test_a_job_becomes_a_request(self):
         w, j = self.worker(), job()
-        w.story_writer = 'simple'
         hb = SimpleNamespace(phase='plan', cancel=threading.Event(), reason=None)
         kind, made = w.generate(j, w.identity_of(j), hb)
         self.assertEqual((kind, hb.phase), ('generated', 'verify'))
@@ -499,36 +497,23 @@ class Switch(unittest.TestCase):
         j['input']['evidence_snapshot']['story_support']['facts']['fixed_versions'] = []
         j['input']['evidence_sha256'] = sha256_jcs(j['input']['evidence_snapshot'])
         j['input_sha256'] = sha256_jcs(j['input'])
-        with self.assertRaises(Invalid):
-            story_check.validate_job25(j, S, C)
-        self.assertTrue(story_check.validate_job25(j, S, C, True))
+        self.assertTrue(story_check.validate_job25(j, S, C))
         j['input']['evidence_snapshot']['title'] = 'x'                                    # but for a changed input it is
         with self.assertRaises(Invalid):
-            story_check.validate_job25(j, S, C, True)
+            story_check.validate_job25(j, S, C)
 
     def test_a_model_that_only_talks_rubbish_fails_the_attempt(self):
         w, j = self.worker(Fake('no json')), job()
-        w.story_writer, w.record_local_fail = 'simple', lambda *a, **k: None
+        w.record_local_fail = lambda *a, **k: None
         kind, body = w.generate(j, w.identity_of(j), SimpleNamespace(phase='plan', cancel=threading.Event(), reason=None))
         self.assertEqual((kind, body['failure']), ('fail', {'code': 'INVALID_MODEL_JSON', 'stage': 'draft', 'retryable': True}))
 
-    def test_the_old_writer_is_the_default(self):
-        w = self.worker()
-        with mock.patch('c2worker.story.StoryPipeline.run', side_effect=PipelineFailed('MODEL_TIMEOUT', 'plan', True, {})) as old:
-            w.record_local_fail = lambda *a, **k: None
-            w.generate(job(), {}, SimpleNamespace(phase='plan', cancel=threading.Event(), reason=None))
-        self.assertTrue(old.called)
+    def test_the_keys_of_the_writer_before_have_no_effect(self):
         base = json.loads((Path(__file__).parent.parent / 'config.example.json').read_text(encoding='utf-8'))
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / 'c.json'
-            for value, ok in (('old', True), ('simple', True), ('new', False)):
-                p.write_text(json.dumps(dict(base, story_writer=value)), encoding='utf-8')
-                if ok:
-                    load_config(str(p))
-                    continue
-                with self.assertRaises(SystemExit):
-                    load_config(str(p))
-
+            p.write_text(json.dumps(dict(base, story_writer='old', story_scenario='model')), encoding='utf-8')
+            load_config(str(p))                          # the worker of a site that still has them starts
 
 
 if __name__ == '__main__':

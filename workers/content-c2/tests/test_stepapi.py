@@ -286,8 +286,7 @@ class StepFailures(unittest.TestCase):
         from c2worker.stepapi import claims_paused
         self.make()
         boom = mock.Mock(side_effect=validate.Invalid('SOURCE_ORIGIN_INVALID'))
-        with mock.patch.object(validate, 'validate_job', boom), mock.patch.object(story_check, 'validate_job24', boom), \
-                mock.patch.object(story_check, 'validate_job25', boom):
+        with mock.patch.object(validate, 'validate_job', boom), mock.patch.object(story_check, 'validate_job25', boom):
             st, c = self.s('claim')
         self.assertEqual(c['precheck'], 'LOCAL_SCHEMA_FAILED')
         st, f = self.s('fail', job_id=1)
@@ -302,8 +301,7 @@ class StepFailures(unittest.TestCase):
         from c2worker.stepapi import claims_paused
         self.make()
         boom = mock.Mock(side_effect=validate.Invalid('KEV_CVE_MISMATCH'))
-        with mock.patch.object(validate, 'validate_job', boom), mock.patch.object(story_check, 'validate_job24', boom), \
-                mock.patch.object(story_check, 'validate_job25', boom):
+        with mock.patch.object(validate, 'validate_job', boom), mock.patch.object(story_check, 'validate_job25', boom):
             self.s('claim')
         st, f = self.s('fail', job_id=1)
         self.assertEqual(f['route'], 'fail')

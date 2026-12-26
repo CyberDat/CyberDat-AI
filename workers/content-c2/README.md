@@ -31,7 +31,7 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `c2worker/ollama.py` | loopback-only Ollama (127.0.0.1:11434), structured JSON via `format`, no pull, one model in VRAM |
 | `c2worker/prompts.py` | c2-prompts/1, text revision 3: news_brief and news_explained ("Illustration: " label, the six frozen guidance lines verbatim), rules mirroring c2-facts/5 (list items), sources cited by role at most once per section (no "according to" in every line), versions only from the bulletin; verify findings name the cause (marker, verb + name at line start, glued name, unlisted acronym, chain); evidence as escaped untrusted JSON block (fragments only) |
 | `c2worker/pipeline.py` | plan -> draft -> verify, at most one fallback restart on the backup, provenance per call |
-| `c2worker/story_contract.py`, `story_input.py`, `story_check.py`, `story.py` | protocol 2.4 / document 5 (release c2-story-20261214.5, contract d331fae8, VPS 775ae222): the contract files and its reference validator, the worker's copy of the VPS story_support derivation (parity on both examples; the NVD vector-version defect detected), the 2.4 job / result checks, and the story pipeline (hook -> what_it_is -> what_happened -> how_attack_works -> what_this_means -> what_to_do -> unknowns; c2-prompts/3; placeholders only; model scenario with template fallback after two failed repairs; plan / draft / scenario / verify + at most 2 repair calls; last step drops failing sentences only) |
+| `c2worker/story_contract.py`, `story_check.py` | protocol 2.5: the contract's own references, loaded from the pinned files, and the checks of a job and of a result |
 | `c2worker/worker.py` | status/claim loop, heartbeat thread (45 s), pause/drain, spool replay, failure handling; job phases (begin, check, generate, local checks, finish) shared by both modes |
 | `c2worker/telegram.py` | outbound-only Telegram Bot API (sendMessage; one getUpdates for the chat id); token from the vault, never logged |
 | `c2worker/stepapi.py` | step mode for n8n: local HTTP API on 127.0.0.1 (status, claim, generate, verify, submit, fail, illustrate, notify) over the same phases; state in the spool |
@@ -141,8 +141,7 @@ start (pilot 5 #18/#19: the local contract check passed documents the VPS refuse
 - 422: the refused final result is kept in `<data>/rejected` (7 days, private data directory, never in git or on the
   VPS) with the VPS code and field; the log names both. Then a repair without a model call:
   - 2.3: the attribution named by field + claim + role is removed and the prose reassembled (`article.reassemble`);
-  - 2.4: the refused fact paragraph loses the sentences that carry a bound fact (`story.vps_trim`; never the hook,
-    an explainer or the scenario), its source markers stay, the facts are bound again.
+  - 2.5: document 8 is judged by the same code on both sides: a refusal is one, nothing is repaired.
   The document must pass the full local check again; then `validate` runs again. At most 2 repairs, then an ordinary
   fail (`LOCAL_FACT_CHECK_FAILED`, stage `vps_precheck`), no complete.
 - No content verdict (`SYSTEM_ERROR`, 404, 5xx, rate limit, unreachable): `validate` is called up to 3 times (5 s and
@@ -152,11 +151,6 @@ start (pilot 5 #18/#19: the local contract check passed documents the VPS refuse
   lease expires; the VPS counts it as an expired attempt and offers the job again (a worker cannot refund an attempt).
   Telegram: «Задание #N не отправлено: пробная проверка VPS недоступна (…)».
 - `complete` refused with 422 after a passing validate: the sent result is kept in `<data>/rejected` the same way.
-
-Pilot 5 finding (VPS f8a07a54 vs contract d331fae8): the PHP validator requires that the ledger location of every
-bound name lies in a fragment cited by the same field; the Python reference checks that for identifiers only. The
-worker now prefers such a location when the ledger has one (`story.fact_bindings`); `story.uncited_name_locations`
-lists the bindings that still break the PHP rule (diagnostics).
 
 `complete` answering `SYSTEM_ERROR` (GUARDRAILS release.4: the VPS rolled back, refunded the attempt and holds the job
 until a fixed build requeues it) ends the step as route `system_error`: no fail is sent, nothing is resent, illustrate
@@ -367,190 +361,7 @@ the worker does not send them); per worker, the time of the last authenticated `
 arrives between T and T + 20 min, one Telegram message "ПК не проснулся в HH:MM (нет /status от worker <id> до HH:MM)",
 once per window, and "ПК снова на связи в HH:MM" at the next call. No inbound connection to the PC is needed.
 
-## Protocol 2.4 / document 5 ("story", config `protocol`)
-
-`"protocol": "2.4"` (default `"2.3"`) switches the whole worker to protocol 2.4: status / claim / heartbeat / complete /
-fail / validate bodies `.../2.4`, capabilities c2-facts/11 + document 5, the status tuple of 2.4, schemas `v2.4`, and
-jobs with `allowed_format = news_story` are generated by `story.StoryPipeline`. One profile per process; 2.3 stays the
-default until the owner switches.
-
-* The job is refused before any model call when the frozen `story_support` differs from the worker's own derivation
-  (`INPUT_CHANGED`), when admission is not `article`, or when a required section has no unit that passes the
-  contract's citation filter (`LOCAL_FACT_CHECK_FAILED`, no calls).
-* The model writes prose only. Digits, versions, dates and CVE ids never appear in prose; the model writes the frozen
-  placeholders `{{cve}}`, `{{kev_date}}`, `{{cvss}}`, `{{cwe}}`, `{{fixed_versions}}`, `{{affected_table}}` that the unit's
-  source may carry, and the VPS renders the values from `story_support.facts`.
-* Release .3 outline: `how_attack_works` from `story_support.mechanism_origins` (vendor / CERT / researcher passages
-  that pass the derivation mechanism test); `unknowns` from the saved `story_support.omissions` of empty facts (the
-  text names the omission topic, no citation filter; `SUPPORT_UNKNOWN`); `what_to_do` one paragraph per vendor
-  instruction sentence - the fixed releases first (`{{fixed_versions}}`, required: `FIX_VERSIONS_MISSING`), the version
-  table last, the concrete details of each step kept (`STYLE_VAGUE_ACTION`: scripts, files, logs, accounts, addresses,
-  passwords, guides; no "a hook must be run").
-* Length (release .4): 450-900 words (`STORY_LENGTH`), aim 450-750; the worker aims at about 600 and never asks for
-  filler.
-* Release .4: the hook and the cover hook name the complete product ("Drupal" also for Drupal core; otherwise
-  `STYLE_HEADLINE`; an unusable cover hook falls back to the product and its attack type). Frozen identifiers
-  (`SA-CORE-YYYY-NNN`, `VATES-SA-YYYY-NNN`, "user 1"; regenerated by `story_input.identifiers` and compared with the
-  frozen ledger, `INPUT_CHANGED`) may stand in fact paragraphs: masked for the numeric / atom scans and bound to their
-  location when the paragraph cites the proving fragment. A Xen Orchestra "before A (stable) and B (latest)" row is two
-  rows. "vendor" no longer marks a name.
-* Scenario call (release .4): plan -> draft -> **scenario** -> verify. The draft writes no scenario; a separate short
-  call ("tell a short realistic story, 6-7 sentences, second person", at most one "You check..." sentence) gets only
-  the attack type, the system type, the mapped effect phrases and two or three key facts, with the owner's drupal-v2
-  scenario (cleaned of unmapped consequences) as the example. The call uses the job's parameters (the contract requires
-  the same parameters for every call, so temperature stays 0.3). It is recorded once as stage / role `scenario`; once
-  the primary model made it, a later primary failure ends the job retryably (no fallback: the contract accepts a
-  scenario call only as the accepted model's successful call).
-* Owner review before pilot 5 (same release .4):
-  * With a version table, code writes the first `what_to_do` step: the first `UPDATE_STEPS` wording that the contract
-    citation accepts on the advisory's version passage, e.g. "Install the latest version (see the table below)". The
-    last paragraph is the bare `{{affected_table}}`. The model neither drafts nor rewrites these two paragraphs, no
-    prose names a version, and a vendor step that only says "apply the fixed release" is folded into the code step.
-  * A guide title is written as the source writes it, in double quotation marks, e.g. "Your Drupal site got hacked.
-    Now what?". Typography restores a lower-case retelling, and `STYLE_GUIDE_TITLE` is sent to repair but never blocks.
-    The capital "Your" is read by the contract scanner as a name, so it goes out as an `UNKNOWN_NAME` warning accepted
-    by the contract's warning predicate. This happens even without `soft_unknown_names`.
-  * Copying (`SOURCE_COPIED`): fact-ledger names, entity names, the product, common terms, approved terms and
-    `TECH_TERMS` keep a run going but count as no word. Copied sentences are returned as written, placeholders
-    included, so the local trim can drop them.
-  * Few facts: the mechanism grows (`StoryPlan.mechanism_words`). A second `how_attack_works` explainer is added: the
-    first explains how the attacked part normally works, the second walks through the attack step by step from the
-    frozen mechanism sentences and attack steps.
-  * A scenario that passes the contract's scenario filter, as it would be submitted, is locked: verify, repair, the
-    style checks and the local trim leave it alone. Only typography touches it: comma lists are joined with "and", and
-    a sentence ending on "and." is cut. The scenario prompt lists safe words for the forbidden action roots (open ->
-    unlocked, left unlocked).
-  * The effect phrases are the plainest of the two wordings that each `scenario-policy` pattern accepts, e.g. "take
-    over your site and adjust your site settings and see your site data". The contract accepts no other words for a
-    consequence.
-* Last polish before pilot 5 (prompts and typography only, no new checks):
-  * The headline is short: the product plus the core of the news, at most 80 characters, e.g. "Xen Orchestra
-    authentication bypass gives admin privilege". It must not copy the source sentence. The contract citation still
-    needs half of its words from one source sentence, so the owner's freer wording ("... hands attackers admin
-    control") fails on the real Xen advisory.
-  * Fact paragraphs do not name the CVE id as the place of the flaw: typography rewrites "in {{cve}}" to
-    "in Xen Orchestra ({{cve}})", but only when the contract citation still passes (`cve_location`).
-  * The cover hook names the system as the thing taken over (site, server, hosts), never its users.
-  * "nightmare" is no longer melodrama. Explicit excess (dread, horror, panic, a sinking heart, a cold sweat) still is.
-* Release c2-story-20261214.5 (contract d331fae8, VPS 775ae222; c2-facts/12, c2-scenario/4):
-  * The scenario call runs with temperature 0.7 (`SCENARIO_TEMPERATURE`) and records it on that call. Every other call
-    and the top-level provenance keep the job parameters.
-  * Consequences in the story's own words: for each chosen consequence the model picks one wording from
-    `EFFECT_CHOICES`. Every wording is one of the verb + object combinations of the c2-scenario/4 patterns, and tests
-    check each one. The contract still accepts no other words for a consequence.
-  * "open" is allowed as a state ("the installer was left wide open") and is no longer swapped. "look through" and
-    "browse" are now action roots, so they appear only inside a consequence wording.
-  * Backup model: if the primary fails the verify call after the scenario call, the backup replays plan, draft,
-    scenario and verify, and both attempts are kept in order. That uses all eight calls, so no repair is left. A
-    failed scenario call cannot be recorded, so that job fails and may be retried.
-  * Cited guide titles: the contract masks the opening "Your" / "First" of a title quoted verbatim from its source,
-    so no `UNKNOWN_NAME` warning is sent for it. Any other quotation mark in a fact paragraph is `ACTIVE_CONTENT`, so
-    typography drops it (`strip_quotes`). Only a Your / First title keeps its quotes.
-* Scenario (`what_this_means`, release c2-story-20261214.2 onward): Gemma writes its own "Imagine you..." text from
-  the mapped effect phrases of `scenario-policy.json` (the consequence is its own sentence of the story, any subject
-  + "could" + the phrases); the opening comes from the news (the frozen attack steps), the reader's system type from
-  the sources (website / virtualization / mail / cloud / server), and stock scenes (morning, laptop, coffee, inbox,
-  email) are refused (`SCENARIO_STOCK_OPENING`); it is submitted as `provenance.scenario.path = model`. Only after
-  two failed scenario repairs (two repair calls) does the contract composer text go out as `template_fallback`, with
-  the codes and SHA256 of the rejected texts. `story_scenario` accepts only `"model"` (the default).
-* `"soft_unknown_names": true` sends `warnings` in the contract format (`{field, word, rule: UNKNOWN_NAME, level}`):
-  a new term is `warn`, a release / owner-approved term `known`; recognised entities (frozen names, the release entity
-  list, company markers / suffixes, popular product aliases) stay blocking.
-* Editorial checks of the worker: the hook names the product; a sentence of any fact field (hook and cover line
-  included) that retells a source sentence with versions must not just delete the numbers (`VERSION_OMITTED`): where
-  the unit allows `{{affected_table}}` / `{{fixed_versions}}` it carries the placeholder, everywhere else (hook, cover
-  line, units without a version placeholder) it keeps the limit in words - "older builds", "builds before the fix",
-  "unpatched versions" (owner 21.12 after live #237: a headline that reads as if every build were affected does not
-  pass; d394ec8 had limited the rule to what_to_do and is superseded). A copy behind a `VERSION_OMITTED` is shown to the
-  repair too (one finding per field hid it in #237). Typography of the headline and the cover line: a capitalised word
-  right in front of the product ("Older Xen Orchestra builds", "Exposed Xen Orchestra console" - contract UNKNOWN_NAME)
-  becomes "Older builds of Xen Orchestra" / "Exposed console of Xen Orchestra"; the cover line may drop the product
-  ("Older builds let attackers control hosts") to stay within 60 characters with its marker; the noun comes from the
-  model's text or the versioned source sentence, never invented. If the last repair leaves a failing hook or cover line,
-  the most recent earlier version the model wrote in this run that passes every check is restored (diagnostics
-  `headline_restored`). The hook length check counts its source marker (110 with it). For a versioned hook unit the
-  repair gets one checked example each for the hook ("Older versions of <product> could allow ... to ...", the source
-  verb kept for the citation) and for the cover line (product-free, within 60 characters with the marker). Real #236 /
-  #237 runs (21.12): the cover line keeps parentheses ("Email Security Gateway (ESG)"); in fact paragraphs
-  "Upgrade <product> ..." (the contract reads "Upgrade MiCollab" as one unknown name) becomes "Upgrade your
-  <product> <noun|to> ..." and "Upgrade <product> and earlier [versions]" is rebuilt as "Upgrade earlier <product>
-  versions" (never "your <product> and earlier"; another tail is left to the repair), each variant also passing the
-  citation, and a sentence after a closing `{{placeholder}}` moves in front of it - both only when the paragraph
-  fails `UNKNOWN_NAME` and the variant passes; repair hints name both, and release names such as HF1 in what_to_do
-  become "the hotfix" / "the fixed release". Exact repeated sentences are
-  removed; one
-  paragraph per distinct source passage. Since the owner's review of drupal-v3 (each: repair first, then the offending
-  sentences are dropped locally, nothing is added):
-  * `UNSUPPORTED_TECHNICAL_DETAIL`: every explainer (since the review of xen-v4) may name protocols, commands, tables,
-    files, flags, passwords, keys, signatures, disks, tools, counts or speeds only when a source uses the word;
-    otherwise the section gets shorter. `what_it_is` has at most two paragraphs; the mechanism explainer may not
-    explain the component again (`STYLE_REPEATED_EXPLANATION`).
-  * The cover hook is cut at whole phrases only (no repeated word, no trailing article / preposition / auxiliary);
-    an unusable hook falls back to the product and its attack type ("Xen Orchestra login bypass").
-  * `UNKNOWN_RESTATES_FACT`: an unknown that turns a fact a source states into a question is dropped whole.
-  * `SOURCE_COPIED` (nine or more words in a row from the source; one short quotation in quotation marks is allowed),
-    `DANGLING_REFERENCE` ("following that advisory" without saying what it was).
-  * Retelling a fact sentence (before the real-flow week): the draft and both repair hints carry one rule with both
-    limits (`RETELL`: at least half of the words from ONE source sentence, never nine in a row, never two source
-    sentences joined, one short quotation per story). The repair details name, per sentence, the source sentence it
-    retells and either the copied run or the words that source does not use. A sentence still copied after the repairs
-    is dropped by the local trim (up to 8 passes, one finding per field each).
-  * Scenario: `SCENARIO_PATCH_SENTENCE` (stock "could depend on / could remain unclear" sentences),
-    `SCENARIO_MELODRAMA`, `SCENARIO_BARE_EXPLOITED` ("attackers are already exploiting it" outside the story); these
-    never count as failed scenario repairs for the template fallback; the scenario ends with a full stop.
-  * `STYLE_FILLER` (claims without a fact, e.g. "many governments rely on it"), `STYLE_PRODUCT_NAME` (an explainer
-    that calls the product by a frozen name readers do not use, e.g. "Core" for Drupal core: the contract lets
-    explainers name only `story_support.product`, so they describe it in plain words), `TABLE_OUTSIDE_ACTIONS` (the
-    version table only in what_to_do; its sentence goes last in the paragraph, with no full stop after it).
-* Release c2-story-validation-20261218.8 (contract c50c5078, VPS 483dfa9e): the worker writes `document.cover_line`,
-  the short line the VPS compositor puts on the cover, e.g. "Exposed installer lets attackers take over sites".
-  * It is a fact field like the hook: it retells the hook's source sentence (half of its words from that sentence),
-    carries its own source marker, attribution and fact bindings at `/cover_line`, and passes every hook check
-    (prose, atoms, citation, `{{affected_table}}` forbidden). The product name is optional.
-  * At most 60 code points with the marker and after rendering, one line, no ellipsis, no `<` / `>`. The model is
-    asked for at most 54 characters (`COVER_LINE_ASK`), with a made-up example about another product
-    (`COVER_LINE_EXAMPLE`, "Hidden debug page lets outsiders reset printers"): the first prompt used the
-    Drupal line and the model copied it word for word. A longer or broken line is `COVER_LINE_LENGTH` /
-    `COVER_LINE_TEXT` and goes to repair; the worker never cuts it, and a line still too long after the repairs
-    fails the job like any other field.
-  * It does not count towards the article length. `diagnostics.cover_line` shows the visible line.
-  * Found in the offline run: a description paragraph that retells "... are already protected from known attack
-    vectors" passed the field checks but failed the contract's `field_evidence` rule (the `already ... attack`
-    pattern needs the exploitation claim). The worker now runs that rule per field (`EXPLOITATION_WORDING`): repair
-    first, then only that sentence is dropped locally; the vendor's own "exploited in the wild" sentence stays.
-* Release c2-story-validation-20261219.9 (contract f1b5743d, VPS bb8d49ab; automatic assessment c2-auto-import/1 is
-  server-only, the wire is unchanged):
-  * `scope.target.cve` may be null for a non-CVE topic. The worker then binds no vendor bulletin id, collects no CVE
-    origins (as the VPS story-input.php); the worker-local KEV guard refuses a CISA KEV source (`KEV_CVE_MISMATCH`).
-  * Auto-assessed marker for the owner only: the VPS scopes an automatic job's evidence as `source_reported`, a manual
-    plan's as `human_reviewed`. A job with no `human_reviewed` fragment outside CyberDat context gets the line
-    "Оценка темы: автоматическая" in the draft-ready Telegram message, `assessment` in the claim answer and an
-    auto-assessed count in `stats --day` and the evening summary. Never used for any decision.
-* `"wake_status": true` (default false) adds `wake: {enabled}` to every `/status` (WAKE-WATCH c2-wake/1, 2.3 and 2.4)
-  from the state of the task "CyberDat C2 wake", and `c2worker wake enable|disable` then sends one `/status` through
-  `serve`. Switch it on only with a VPS that has release .2 (0ae0f88d or later): an older VPS refuses the field.
-* Calls: plan, draft, scenario, verify, then at most 2 `repair` calls (role `repair`), all in the provenance. If a field still
-  fails, code may only drop that field's failing sentences (`diagnostics.local_trims`). The result is submitted only
-  after the contract's own full-document validator and provenance rule pass.
-
-
-## How the attack works, as cards (owner 26.12)
-
-`cards.py`, `cards_prompt.txt`, `cards_investigation_prompt.txt`. The story is finished before this step starts; its main prompt, its
-length and its fact checks are unchanged. One small call, the last of the job (stage `repair`, scope `/how_attack_works`), cuts the
-paragraph on the attack into steps and writes one line for "what the software does wrong" and one for "what the attacker gains".
-
-* Three or four separate steps that stand in FACTS: `how_attack_works` is that many items with a `title`, the last one is the gain.
-  What only the paragraph says (a condition) stays behind them as text.
-* Fewer: the paragraph stays, `attack_result` holds the one line for the red box. No gain in FACTS: the paragraph alone.
-* Every sentence passes the checks of the section (`explained`) and those of the worker (`fine`): a step of an attacker rests on
-  a fact, "could" stays, also in the title, "their own code" only where a source says code. What fails is not used.
-* `flaw_line` and `attack_result` also feed "In 30 seconds" of the page. They do not count for the length.
-* No room for the call, a timeout or a bad answer: the article goes out as it was.
-* An investigation keeps its sentences word for word: the model only says where a card begins and gives it a title.
-  `in_short` holds up to three phrases the second look has already read.
-
-## The writer / document 8 (config `"story_writer": "simple"`, protocol 2.5)
+## The writer / document 8 (protocol 2.5)
 
 One way for a vulnerability and for an investigation; only the source differs. Only the local model and code, nothing else.
 `c2worker/writer.py` is the way from the job to the page, `writer_model.py` the talk with the model, `writer_page.py` the shape of
@@ -604,196 +415,30 @@ the page, `pagefacts.py` the facts made by code, `writer.txt` holds every prompt
   verify, submit, illustrate, notify), later and later after an error. It never claims.
 * The owner gets a message when the third lease of a job is lost, because the VPS gives it to nobody again.
 
-## Protocol 2.5 / document 6 (bulletin groups, config `"protocol": "2.5"`)
+## Protocol 2.5: one vendor bulletin or one investigation (config `"protocol": "2.5"`)
 
-Contract `feat/writer-final` @ 9dc549f (release `c2-bulletin-identity-20261226.13`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
-pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one article.
+Contract `feat/writer-final` @ 9dc549f (release `c2-bulletin-identity-20261226.13`; files `schemas/content-agent-c2/v2.5/`, pinned in `contract-pin.json`). A job is one vendor bulletin with
+1-8 CVEs of one product or one product family, or one investigation of a listed publisher (`c2-investigation/2`). The article is
+document 8.
 
-* Wire: every body `.../2.5`, capabilities `protocols ["2.5"]`, `c2-facts/14`, document 6. One protocol per process:
-  a 2.5 worker never claims a 2.4 job and an old 2.4 worker never claims a 2.5 job (profile `no_worker_downgrade`).
-  Keep `"protocol": "2.4"` until the VPS serves 2.5; a 2.5 worker against a 2.4-only VPS is refused at `/status`.
-* Job check (`story_check.validate_job25`): v2.5 job schema, then the contract's group predicates
-  (`group_reference.validate_group`: `UNSUPPORTED_PROTOCOL`, `TARGET_MISMATCH`, `SOURCE_ORIGIN_INVALID`), then the
-  2.4 story checks on the contract's legacy view. Anything else (for example a 2.4 job) is `INVALID_SCHEMA`, never a
-  crash, and is reported as `WORKER_INPUT_UNREADABLE` (next section).
-* Claim (contract 0f575e1): `worker_version` = the build that runs (`c2worker/build.py`: the commit SHA; with
-  uncommitted worker or contract files `<sha>.d<hash>`; without git `src-<hash>`; computed once per process) and
-  `capabilities.extensions: ["group_cve_facts"]`. Only protocol 2.5 and only the claim carry them.
-* Per-CVE facts (`c2worker/cvefacts.py`, GROUP-CVE-FACTS.md): `brief.per_cve_facts` / `brief.group_headline_facts` are
-  used where the VPS has a value; `null` means it found none, and that one value is read from the evidence as before; a
-  job without the two fields works as before. `cwe` decides the vulnerability type of a CVE; `cvss` whether the frozen
-  score may be shown; `kev` which catalogue record the exploitation
-  paragraph retells (one of a CVE the VPS confirms as listed); one `fixed_version` for all CVEs changes the group prompt rule; the records must match
-  `covered_cves` in order (`TARGET_MISMATCH`). `version_scope` decides the version limit of the hook and the cover line:
-  a headline without it is `VERSION_OMITTED` whatever sentence it retells. The contract refuses every dotted version
-  in prose (`VERSION_IN_PROSE`), so the literal ("10.3 (10.3.0.18) and earlier") cannot be written there: an open scope
-  ("... and earlier", "before ...") reads "older versions of <product>", a closed branch ("9.4.x") "affected versions
-  of <product>" (never "older"). The literal rows appear in the version table the server renders.
-* Document: `covered_cves` is copied by code from `brief.covered_cves` (sorted, primary first). The local result check
-  refuses a missing, extra, reordered or duplicated CVE (`TARGET_MISMATCH`) before the contract validator and the
-  VPS presubmit run.
-* Prose: the 2.4 rules stand. No CVE ids, versions or numbers in model text: the server renders the CVE list, the
-  vendor rows (component, vulnerable, fixed: one row per channel, never merged) and keyed metrics from
-  `story_support`. The contract also refuses a count in the hook or cover line ("7 vulnerabilities" =
-  `NUMERIC_IN_PROSE`), so the group prompt rule asks for the product and "the vulnerabilities" in words.
-* Vulnerability types (owner review of #236, 22.12: every CVE was told as command injection although the CWEs were
-  426, 89, 78, 798, 1188). `c2worker/vulntypes.py` maps each CVE to the CWE of its own NVD / KEV record
-  (cve_metadata) and each CWE to a type (table of common CWEs; others are not judged). Plan: `{{cve}}` (the server
-  renders the primary CVE) only in a paragraph whose unit is about the primary CVE - never in a paragraph about
-  another CVE of the group (the #236 mechanism paragraphs about CWE-78 CVEs carried it and so read "command injection
-  (<the CWE-89 CVE>)"); how_attack_works takes the frozen mechanism passages grouped by type (one paragraph per type,
-  at most two), leaving out a passage whose own wording names another type than its CVE's CWE (the advisory called a
-  CWE-1188 CVE "command injection"); what_happened gets one description paragraph from the CVE's own NVD / KEV
-  record for every type no description tells yet (primary first, at most three). Each unit shows the model its
-  `vulnerability_type`; the group rule asks for every flaw by its own type and no type in sentences about all of them.
-  Single-CVE stories keep their plan and prompt.
-* Integrity checks of the worker (every story; repaired by the model, then the offending sentences are dropped
-  locally): `VULN_TYPE_MISMATCH` (a type phrase the CWE of the field's CVEs - its unit's, and the primary's with
-  `{{cve}}` - does not have; explainers and the scenario may use any type of the group), `VULN_TYPE_MERGED` (group:
-  "all / these ... flaws" with a type where the field speaks for several types), `TEXT_TRUNCATED` (a paragraph that
-  does not end with . ! ? - "particularly a'"; a colon before a closing placeholder is complete),
-  `PARAGRAPH_REPEATED` (half or more of a paragraph's sentences repeat an earlier paragraph, word for word or with
-  80 % word overlap; a wholly repeated fact paragraph is removed), `SECTION_NO_ANTECEDENT` (the first sentence of the
-  hook or of a section starts with "this / it / they ..." or "the flaw / issue ..." before any flaw was named).
-* Local repairs (owner 23.12; every story, 2.4 and 2.5). The contract allows two repair calls and no model call after
-  them (`REPAIR_LIMIT`), so a unit cannot be asked a third time; the worker repairs the two most frequent findings
-  itself at every assembly, from the evidence and the model's own sentence:
-  `VERSION_OMITTED` - the hook gets the scoped headline (`scoped_hook`: "Older builds of <product> ..."), the cover line
-  the scoped headline without the product or `scoped_line`, a what_happened / how_attack_works sentence "Older builds of
-  <product> ...", "... in older builds" or "In older builds, ..." (the noun of the unit's versioned source sentence;
-  what_to_do is left to the model); `SOURCE_COPIED` - the copied run broken by word order and small words only ("the
-  privileges of the web service" -> "the web service's privileges", "A, B, and C" -> "C, B, and A", "could allow an
-  attacker to" -> "could let an attacker", "due to" -> "because of", "execute" -> "run", a serial-comma list after a
-  modal / "attacker to" / "allowing" reversed); `CITATION_UNSUPPORTED` in a fact paragraph (the other side of the
-  copy rule) - the model's synonym back to the source's word, only where the unit's source has it ("run" -> "execute",
-  "rights" -> "privileges", "could let X" -> "could allow X to"), then the version limit if the sentence needs one; a
-  long headline drops "unauthenticated / remote / arbitrary" before "Older builds of" is put in front. A candidate must pass the rule
-  and the field's contract citation and atoms, and is kept only when the field loses the finding (or has fewer failing
-  sentences, which the trim then drops) and no other finding appears. Listed in `diagnostics.local_fixes`. No rule is
-  relaxed. The trim never drops the last sentence that names a group paragraph's vulnerability type: the type sentence
-  in the words of the unit's source ("MiCollab has an SQL injection vulnerability."; "Older versions of ..." only when
-  that source limits versions) goes in front, or the finding stays. Length: the background explainers are sized on
-  0.6 of the fact paragraphs' source words (`RETELL_SHARE`; a retelling has about that share), so a story with few
-  facts (#237) asks for longer explainers; the few-facts mode and the mechanism size are unchanged.
-* A sentence that points back ("They do this by ...", "This lets ...", "By stopping these threats ...") is never left
-  without the sentence before it (owner 23.12, live #237). When a trim drops that one, the pointing words are replaced
-  by what they stood for ("Attackers can ...", "The flaw lets ...") if the result passes the field's own checks,
-  otherwise both sentences go. `SECTION_NO_ANTECEDENT` is repaired the same way at every assembly. It also covers a what_happened that
-  opens on the exploitation of a flaw nobody told yet ("If the exploit succeeds, ..."): one sentence from the hook's
-  source sentence (who can do what in which versions) goes in front. When no sentence of that first paragraph survives,
-  an earlier version from the same run or that one sentence takes its place (`diagnostics.description_restored`). A later group paragraph that opens so gets its own type sentence in
-  front (`diagnostics.flaw_named`). A hook that still fails after the repairs and has no passing earlier version is
-  replaced by a headline in the words of its source sentence (`diagnostics.headline_restored`).
-* `STORY_LENGTH` below the minimum after the trims (owner 23.12, live #237: asked to correct one sentence, the model
-  returned a fragment of the paragraph). The repair now asks for the complete paragraph, the draft names the words the
-  explainer check refuses, and "scans" / "the system shell" become "checks" / "the operating system" where no source
-  uses them. When the length is the only finding left, the worker takes back the model's own earlier versions of an
-  explainer from the same run (draft, verify, repair): first a longer version without its refused sentences, then a
-  removed background paragraph, then single sentences at the place they had. Every check runs on the result
-  (`diagnostics.length_restored`); the worker writes no text of its own.
-* `HEADLINE_NO_VERB` (owner 23.12: "Older builds of Email Security Gateway (ESG) remote command execution flaw"
-  passed): the hook and the cover line need a verb - an auxiliary or modal, a headline verb, or a word that is also a
-  noun ("bypass", "access", "control", "leak" ...) only finite ("bypasses") or bare between a plural subject and its
-  object ("consoles leak passwords"); "authentication bypass" and "remote access flaw" are no verb, and "allow execute
-  commands" is no sentence (nobody acts). Repaired locally
-  like VERSION_OMITTED from the headline's own words ("<subject> <thing> flaw" -> "<subject> has a <thing> flaw" /
-  "<subject> allows <thing>"), else the scoped headline / cover line of the hook sentence; otherwise the repair call
-  gets the hint and an example.
-* The vendor (owner 24.12: #237 is about Barracuda, its headline said only "Email Security Gateway (ESG)";
-  `vendorname.py`). The full name is `scope.target.vendor` + the product ("Mitel MiCollab"); it is not doubled when the
-  product names its vendor ("Drupal core", "Microsoft Exchange Server"), and a job without a vendor has none. A short vendor
-  ("Barracuda" for "Barracuda Networks") is used only where a frozen source writes it in front of the product. The
-  headline and the first mention in the text carry the full name, later mentions the product alone.
-  `HEADLINE_NO_VENDOR` and `VENDOR_FIRST_MENTION` block; both are repaired locally at every assembly. A headline over
-  100 characters loses qualifiers ("unauthenticated", "remote", "arbitrary", a trailing "through ..."), never the vendor.
-  Which form is written is the contract's decision (its name check is run on each, `diagnostics.vendor_name`):
-  1. "<vendor> <product>" - allowed when the ledger holds the whole name ("Mitel MiCollab");
-  2. "Barracuda Networks' Email Security Gateway (ESG)" - the two frozen names kept apart, when it does not;
-  3. no form when the ledger lacks the vendor too: nothing is demanded and `vendor_name.used` is null.
-
-  A company name never goes out as an UNKNOWN_NAME warning (STORY-v4 excludes companies; the predicate alone would let
-  "Barracuda" pass). The contract allows no vendor in an explainer (`EXPLAINER_FACT`), so what_it_is, which comes first,
-  says "the affected system" and the first fact paragraph names the product in full. When the trims took that sentence,
-  one from the hook's source goes in front (`diagnostics.flaw_named`). The last fallback of a headline names the frozen
-  attack type where the source sentence speaks of it ("... allow remote command execution").
-
-  What contract 0f575e1 refuses (Python and the VPS PHP d699415 agree) and Codex would have to change (the first
-  arrives with the job and is used at once; the other two need a contract import):
-  - "Barracuda Email Security Gateway (ESG)": `UNKNOWN_NAME`. The ledger freezes the literal "<vendor> <product>" only for
-    the complete vendor string; it should also freeze "<leading words of the vendor> <product>" where an official source
-    of the job writes exactly that (KEV and the vendor bulletin do), as a product name with its locations;
-  - the headline without "(ESG)": `STYLE_HEADLINE` wants the complete product. AUTO-IDENTITY already treats a trailing
-    acronym made of the product's initials as the same product; the headline rule should accept that form;
-  - "Mitel MiCollab" in what_it_is: solved in rules /4 (the full product name is masked in every kind of text).
-* Telegram draft message: `CVE (n): <every covered CVE>`.
-* Source registry: 2.5 checks source origins against `c2-source-domains/5` (`identity/source-domains.json`, 78 official
-  vendor bulletin entries). Jobs frozen under `/4` stay readable: every id and role of `/4` is still in `/5`. 2.4 keeps
-  `c2-source-domains/2` (fix 9097d5d after live #236).
-* Product family (24.12): `bulletin_group.product_family {literal, members}` when one bulletin of one vendor covers several
-  products ("iOS and iPadOS"). The target product is the joint name; the group predicate wants every member named in the
-  bulletin fragment. The article treats the joint name as one product.
-* Story rules `c2-story-derivation/7` (24.12, `v2.5/story-rules.json`): a snapshot with `derivation_policy` freezes its
-  description and action passages in `article_support`; no phrase list decides. `Contract.use(snapshot)` switches the rules
-  per job, so older jobs keep `/1`. CISA KEV may carry the action (`fix`), `attack_details` is a new open question. A source
-  with `cna_record` is the vendor's own record of the CVE Program (`identity/cna-owners.json`); any other CNA is refused.
-* `how_to_check_support` may be empty: the article then gives no check instead of an invented one.
-* The month and year that close the title of another advisory ("... Release: September 2026") are dropped from a
-  what_to_do step, because prose may not carry a digit (`release_names`).
-
-### One prompt, one story under `c2-story-derivation/7` (owner task of 25.12)
-
-`story_prompt.txt` (the prompt), `usefulstory.py` (outline, facts, run), `storyrules.py` (sentence checks), `repeats.py` (earlier
-articles). Jobs without `derivation_policy` keep the old pipeline in `story.py`.
-
-* The model writes the whole story in one call: `headline`, `what_it_is`, `what_happened`, `how_attack_works`, `scene`. The prompt
-  is the file; the code only puts in the product, `FACTS`, `MUST_SAY` and `ALREADY_USED`: the people and workplaces of the last
-  twenty drafts, accepted or not, without "small" or "regional" (the model copied them), and how the last five explanations began.
-  The parts are written in the order in which the prompt names them. At most 450 words without the data (a test counts them).
-* `FACTS` are sentences of the official texts about this flaw, word for word (`fact_lines`): no sentences about the fix, nothing with
-  names of functions, nothing written for the authors of the code. `MUST_SAY` are those with a condition of the attack
-  (`must_say`): a setting, a role, a part of the product, a user who takes part, a default protection.
-* Code writes the sentences the contract builds from frozen facts (`group_reference.code_lines`): the fix with the table, every step
-  of the vendor as a quotation with its exact settings, conditions, chronology, the CISA deadline. In a bulletin with several
-  exploited flaws the model tells the lead flaw, the others stand there in the words of CISA.
-* Calls: `plan` (only the words on the picture and spare headlines), `draft` (the story), `verify` (a verdict for every sentence
-  against the numbered facts, `JUDGE`; it writes nothing). When something is wrong, `repair` sends the same prompt again with the
-  last version and the mistakes, and a second `repair` looks at the result: two rounds at most (contract `repairs.calls` 4). A part
-  nobody objected to stays as it was. A sentence the word comparison refuses comes back with the words FACTS do not have
-  (`not_in_facts`), never with the line of the bulletin beside it: that was an invitation to copy it.
-* Then only local steps: the other versions of this run, a paragraph or a scene without its wrong sentences, the beginning of a
-  sentence whose end says too much, the words of CISA for `what_happened`. More than 900 words: the story gives way, never a step of
-  the vendor. No scene of 80 words that passes: the job fails.
-* Fact checks: `DOUBTED` (the second look), `LEFT_OUT`, `CLAIM_UNSUPPORTED`, `HEDGE_DROPPED`, `CONDITION_DROPPED`, `ACCESS_CONTRADICTED`,
-  `EXAGGERATED`, `SCENE_GUESS` ("nobody notices", "you would find a file"), `SCENE_SAFE_CLAIM`, `SCENE_PRECONDITION`, `NUMBER_WORD`, and
-  `SCENE_CERTAIN` (a consequence told as if it had happened), `LIMIT_DROPPED` (code that runs only in a sandbox, or that lies on the
-  server already), a foothold, a compromise, more rights or a crash without a source, and the contract's own. The contract also compares every sentence of the explanation about the attacker with the official texts.
-  Its table of everyday words (`same_words`) lets plain words stand for the terms of a bulletin. Not about facts but kept:
-  `BULLETIN_WORDS` (asked for, never a reason to refuse), `SCENE_SAME_PLACE`, `SAID_TWICE`, `SENTENCE_REPEATED`, `SOURCE_COPIED`, advice in the wrong place, names from the code.
-* Fewer than 300 words (owner 25.12): `flags: ["SHORT_ON_FACTS"]`, no filling. Below 200 words the job fails.
-* No article without "How the attack works" (MiCollab): when no version of that part has a sentence that can stay, the next round is
-  asked to write it anew; if it stays empty, the job ends with `MECHANISM_MISSING`. The VPS gives it one more attempt, then a person
-  sees the reason. The message about a refused name now says which word it is; "called" makes the check read what follows as a name.
-* Repeats: `%LOCALAPPDATA%\CyberDat\content-c2\told-sentences.jsonl` holds hashes of the sentences of accepted results, the
-  person, the workplace and the first words of the explanation of every draft, and the CVEs. A sentence of an article about another CVE is an error.
-
-### Investigations of a publisher (`c2-investigation/2`, owner task of 25.12)
-
-`investigation.py` (reading, facts, run), `investigation_prompt.txt` (the prompt above with another description of the parts). The
-contract is INVESTIGATIONS.md; the checks are its reference `investigation_reference.py`, loaded as it is (`Contract.iref`).
-
-* `plan`: one article tells one attack. The report as a whole first: what it is (a guide, an advert, research and overviews without a
-  complete attack are refused, `NO_MAIN_ATTACK`) and which attacks it tells; then whose every sentence is; code takes the complete
-  attack with the most sentences. Only these sentences go on: read in parts of about 700 words, every one found looked at again with
-  its heading and what stands before it (`BIND`), the dates of this attack, the choice of the facts, the words on the picture. The
-  model returns numbers, code copies the sentences. Too few facts: `INVESTIGATION_FACTS_MISSING`. The first line names the publisher and the day only; a date in the text needs a fact with it in the same sense.
-* `draft`: the story in one call, then what to do and what is not known in a second one.
-* `verify`: every sentence with the numbers of its facts, then the same sentences piece by piece (`COMPARE`). The contract's checks
-  run on exactly these facts.
-* `repair`: three rounds at most; the hint names the word, the number or the piece that is wrong, and the facts nobody has told yet
-  while the story is short. Words of the trade (`JARGON`) are asked for, never a reason to refuse.
-* At the end a sentence that still fails goes, a headline is asked for alone when none passed. 60 calls at most, about a minute.
-* The claim sends `extensions: [group_cve_facts, vendor_investigation]`. A plugin before release .8 refuses that once with HTTP 400; the
-  worker then asks without the new word until it is restarted (`claim_extension_unknown` in the log).
+* Wire: every body `.../2.5`, capabilities `protocols ["2.5"]`, `c2-facts/14`. One protocol per process: a 2.5 worker never claims a
+  job of another protocol (profile `no_worker_downgrade`).
+* Job check (`story_check.validate_job25`): the v2.5 job schema, the hashes, then the contract's own predicates:
+  `group_reference.validate_group` or `investigation_reference.validate_input` (`UNSUPPORTED_PROTOCOL`, `TARGET_MISMATCH`,
+  `SOURCE_ORIGIN_INVALID`). A job the VPS has frozen under its hash is not refused because this side would have cut a row of a table
+  or named a term differently. What does not pass is reported as `WORKER_INPUT_UNREADABLE` (next section).
+* Result check (`story_check.validate_result25`): schema, hashes, size, credentials, and `page_reference.validate_document`:
+  `covered_cves` are exactly the ones of the job, in their order; the sources are those of the job; no text is a link or a script.
+* Claim: `worker_version` is the build that runs (`c2worker/build.py`: the commit SHA; with uncommitted worker or contract files
+  `<sha>.d<hash>`; without git `src-<hash>`), and `capabilities.extensions: ["group_cve_facts", "vendor_investigation"]`. A plugin before
+  release .8 refuses the second word with HTTP 400; the same claim is then asked without it.
+* Source registry: `c2-source-domains/5` (`identity/source-domains.json`). Jobs frozen under `/4` stay readable.
+* Telegram: the draft message names every covered CVE, or the publisher of an investigation. A job with no `human_reviewed`
+  fragment outside CyberDat context gets the line "Оценка темы: автоматическая", and `stats --day` counts it. Never used for any decision.
+* `"wake_status": true` (default false) adds `wake: {enabled}` to every `/status` (WAKE-WATCH c2-wake/1) from the state of the task
+  "CyberDat C2 wake", and `c2worker wake enable|disable` then sends one `/status` through `serve`.
+* The writer before 26.12.2026 (documents 5 to 7) is gone; its config keys `story_writer` and `story_scenario` are accepted and have no
+  effect. It is in the git history up to the commit before its removal.
 
 ## Input this worker cannot read (2.5: `WORKER_INPUT_UNREADABLE`)
 

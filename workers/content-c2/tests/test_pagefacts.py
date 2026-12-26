@@ -6,7 +6,7 @@ import group_fixtures as G
 from c2worker.pagefacts import Facts, day
 from c2worker.story_contract import Contract
 
-GREF = Contract(group=True).gref
+GREF = Contract().gref
 
 
 def facts(units=(), table=None, sources=(), cve='CVE-2026-12345'):

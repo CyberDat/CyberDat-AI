@@ -21,7 +21,7 @@ from c2worker.transport import InputUnreadable, Transport, TransportError
 from c2worker.validate import Invalid
 from c2worker.worker import INPUT_UNREADABLE, Worker
 
-C25 = Contract(group=True)
+C25 = Contract()
 S25 = Schemas(revision='2.5')
 CONTROL = {'mode': 'running', 'poll_after_seconds': 45, 'stop_after_current': False}
 
@@ -139,7 +139,7 @@ class UnreadableInput(unittest.TestCase):
         return wire, r
 
     def test_input_outside_the_schema(self):
-        job = job_of(G.group_input(7, C25))
+        job = job_of(G.group_input(7))
         job['input']['brief']['per_cve_facts'][0]['new_field'] = 1
         job['input_sha256'] = sha256_jcs(job['input'])
         wire, r = self.check_reported(job)
@@ -148,18 +148,18 @@ class UnreadableInput(unittest.TestCase):
         self.assertNotEqual(first['claim_id'], second['claim_id'])
 
     def test_input_without_evidence(self):
-        job = job_of(G.group_input(7, C25))
+        job = job_of(G.group_input(7))
         del job['input']['evidence_snapshot']
         self.check_reported(job)
 
     def test_input_that_fails_a_contract_predicate(self):
-        job = job_of(G.group_input(7, C25))
+        job = job_of(G.group_input(7))
         job['input']['evidence_sha256'] = 'f' * 64
         job['input_sha256'] = sha256_jcs(job['input'])
         self.check_reported(job)
 
     def test_a_refused_or_crashing_check(self):
-        job = job_of(G.group_input(1, C25))
+        job = job_of(G.group_input(1))
         for boom, reason in ((Invalid('SOURCE_ORIGIN_INVALID'), 'SOURCE_ORIGIN_INVALID'),
                              (KeyError('x'), 'CHECK_CRASHED_KeyError')):
             with self.subTest(reason=reason), mock.patch.object(story_check, 'validate_job25', side_effect=boom):
@@ -168,7 +168,7 @@ class UnreadableInput(unittest.TestCase):
                 self.assertEqual((kind, body['failure']['code'], w.last_invalid_code), ('fail', INPUT_UNREADABLE, reason))
 
     def test_a_refusal_of_a_readable_input_keeps_its_code(self):
-        job = job_of(G.group_input(1, C25))
+        job = job_of(G.group_input(1))
         for code in ('KEV_CVE_MISMATCH', 'EVIDENCE_INSUFFICIENT'):
             with self.subTest(code=code), mock.patch.object(story_check, 'validate_job25', side_effect=Invalid(code)):
                 w = make_worker(Wire25())
@@ -180,7 +180,7 @@ class UnreadableInput(unittest.TestCase):
         """The lease envelope itself is broken: a transport error, no invented identity."""
         for change in (lambda j: j['lease'].pop('lease_token'), lambda j: j['input'].pop('job_id'),
                        lambda j: j.update(input_sha256='x')):
-            job = live(job_of(G.group_input(1, C25)))
+            job = live(job_of(G.group_input(1)))
             change(job)
             with self.assertRaises(TransportError) as e:
                 make_worker(Wire25([job])).claim()
@@ -189,7 +189,7 @@ class UnreadableInput(unittest.TestCase):
     def test_the_saved_fail_is_resent_unchanged(self):
         wire = Wire25()
         w = make_worker(wire)
-        body = w._fail_body(w.identity_of(live(job_of(G.group_input(1, C25)))), INPUT_UNREADABLE, 'claim', False)
+        body = w._fail_body(w.identity_of(live(job_of(G.group_input(1)))), INPUT_UNREADABLE, 'claim', False)
         w.store.put_pending('fail', body)
         w.build = 'b' * 40                                       # a newer build after a restart: the claim's build stays
         w.flush_pending()
@@ -197,7 +197,7 @@ class UnreadableInput(unittest.TestCase):
 
     def test_contract_vectors(self):
         w = make_worker(Wire25())
-        body = w._fail_body(w.identity_of(live(job_of(G.group_input(1, C25)))), INPUT_UNREADABLE, 'claim', False)
+        body = w._fail_body(w.identity_of(live(job_of(G.group_input(1)))), INPUT_UNREADABLE, 'claim', False)
         cases = json.loads(Path(S25.dir, 'examples.worker-input.json').read_text(encoding='utf-8'))['cases']
         for case in cases:
             b = copy.deepcopy(body)

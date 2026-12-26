@@ -1,7 +1,7 @@
 """Daily job statistics for the week of real flow (`python -m c2worker stats --day [YYYY-MM-DD]`, evening Telegram).
 
 serve appends one line per finished step to job-stats.jsonl in the data directory (StepRunner.run_step -> record):
-times, job id, attempt, statuses, codes, model names and the scenario path only. Never evidence, article text, titles,
+times, job id, attempt, statuses, codes, and model names only. Never evidence, article text, titles,
 tokens or secrets. Lines older than KEEP_DAYS are dropped when a new claim is written.
 
 Events (key 'ev'):
@@ -95,7 +95,7 @@ def event(name, status, out, extra=None):
         return {'ev': 'generate', 'job': job, 'attempt': attempt, 'status': out.get('status'),
                 'ms': extra.get('ms', out.get('duration_ms')), 'model': model,
                 'backup': bool(model) and model != MAIN_MODEL, 'fallback_reason': out.get('fallback_reason'),
-                'scenario_path': extra.get('scenario_path'), 'code': out.get('code'), 'stage': out.get('stage'),
+                'code': out.get('code'), 'stage': out.get('stage'),
                 'rules': extra.get('rules') or []}
     if name == 'verify':
         pre = out.get('precheck') or {}
@@ -176,7 +176,7 @@ def _mmss(ms):
 
 def summary(rows, day, localtime=time.localtime):
     att = attempts(rows, day, localtime)
-    s = {'day': day, 'claimed': len(att), 'outcomes': {}, 'refusals': [], 'scenario': {}, 'backup': [],
+    s = {'day': day, 'claimed': len(att), 'outcomes': {}, 'refusals': [], 'backup': [],
          'generation_ms': [], 'total_s': [], 'repairs': 0, 'jobs': [], 'auto': 0}
     for (job, attempt), a in sorted(att.items(), key=lambda kv: kv[1]['claim']['at']):
         o = outcome(a)
@@ -184,8 +184,6 @@ def summary(rows, day, localtime=time.localtime):
         s['auto'] += auto
         s['outcomes'][o] = s['outcomes'].get(o, 0) + 1
         g, v, d = a.get('generate') or {}, a.get('verify') or {}, a.get('done') or {}
-        if g.get('scenario_path'):
-            s['scenario'][g['scenario_path']] = s['scenario'].get(g['scenario_path'], 0) + 1
         if g.get('backup'):
             s['backup'].append({'job': job, 'attempt': attempt, 'model': g.get('model'), 'why': g.get('fallback_reason')})
         if g.get('ms'):
@@ -204,7 +202,7 @@ def summary(rows, day, localtime=time.localtime):
         s['jobs'].append({'job': job, 'attempt': attempt, 'outcome': o, 'code': code,
                           'claimed': time.strftime('%H:%M', localtime(a['claim']['at'])),
                           'generation': _mmss(g.get('ms')) if g.get('ms') else None,
-                          'model': g.get('model'), 'scenario': g.get('scenario_path'), 'auto': auto})
+                          'model': g.get('model'), 'auto': auto})
     return s
 
 
@@ -258,7 +256,6 @@ def report(s):
         lines.append('  отклонено #%s a%s: %s%s%s%s' % (
             r['job'], r['attempt'], r['code'] or '?', ' (VPS %s)' % r['server_code'] if r['server_code'] else '',
             ', этап ' + r['stage'] if r['stage'] else '', '; правила: ' + r['detail'] if r['detail'] else ''))
-    lines.append('путь сценария: ' + (', '.join('%s %d' % kv for kv in sorted(s['scenario'].items())) or '—'))
     lines.append('резервная модель: %d из %d генераций%s' % (
         len(s['backup']), len(s['generation_ms']),
         ''.join(' [#%s a%s %s: %s]' % (b['job'], b['attempt'], b['model'], b['why'] or '?') for b in s['backup'])))
@@ -290,8 +287,6 @@ def telegram_text(s):
         codes[r['code'] or '?'] = codes.get(r['code'] or '?', 0) + 1
     if codes:
         lines.append('коды отказов: ' + ', '.join('%s×%d' % kv for kv in sorted(codes.items())))
-    if s['scenario']:
-        lines.append('сценарий: ' + ', '.join('%s %d' % kv for kv in sorted(s['scenario'].items())))
     if s['generation_ms']:
         lines.append('генерация: ' + _stats_line(s['generation_ms'], _mmss))
     lines.append('резервная модель: %d' % len(s['backup']))

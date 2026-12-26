@@ -27,7 +27,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import STORY_PROTOCOLS, article, daystats, story, story_check, watchdog
+from . import article, daystats, story_check, watchdog
 from .jsonutil import JSONRejected, loads_strict, sha256_jcs
 from .storage import StorageError
 from .transport import SYSTEM_ERROR, ApiError, AuthFailure, TransportError
@@ -48,8 +48,6 @@ HOLD_CODE = 'VPS_VALIDATE_UNAVAILABLE'
 CHECKS_PAGE = ['schema', 'input_hash', 'document/8 (page_reference)', 'provenance', 'credentials', 'five checks as marks']
 CHECKS_23 = ['schema', 'input_hash', 'facts c2-facts/7', 'caps c2-caps/2', 'document/4', 'context c2-context/2',
              'citations', 'style c2-style/2', 'provenance', 'credentials', 'active_content']
-CHECKS_24 = ['schema', 'input_hash', 'facts c2-facts/12', 'document/5', 'story_reference (contract validate_document)',
-             'worker editorial', 'provenance', 'credentials', 'active_content', 'vps validate']   # validate gave no verdict: nothing is sent (pilot 5: no complete without a verdict)
 WARM_MODEL = MODELS[0]              # the main model is loaded before a job is claimed (fallback is not kept in memory)
 WARM_BACKUP = MODELS[1]             # tried before the claim only when the main model cannot be loaded (17.12, #18)
 NUM_CTX = 16384                     # common.schema.json generation parameters: num_ctx const (warm-up = job calls)
@@ -195,12 +193,9 @@ EXPLAIN = {
     'GENERATION_ERROR': 'внутренняя ошибка worker при генерации; на VPS ничего не отправлено, задание остаётся взятым — повтор шага generate продолжит с последнего ответа модели',
     'INTERNAL_ERROR': 'внутренняя ошибка worker; задание остаётся взятым, worker повторит шаг сам через 2 минуты',
     'KEV_CVE_MISMATCH': 'запись CISA KEV в задании относится не к целевому CVE (или не привязана к CVE); статья не генерируется, отказ LOCAL_FACT_CHECK_FAILED',
-    'NO_MAIN_ATTACK': 'отчёт вендора не рассказывает целиком ни одной атаки: это руководство, реклама, обзор или исследование без жертв. Одна статья рассказывает одну атаку; задание ждёт человека',
-    'INVESTIGATION_FACTS_MISSING': 'в отчёте вендора мало фактов о главной атаке: кого атаковали и что сделали; задание ждёт человека',
-    'MECHANISM_MISSING': 'в статье не осталось раздела «How the attack works»: ни одна его фраза не прошла проверку. VPS один раз даст заданию повторить попытку, после второго отказа задание ждёт человека',
     'ILLUSTRATION_ERROR': 'картинки не нарисованы (ComfyUI / FLUX); черновик уже на VPS, повтор шага illustrate нарисует заново',
     'NO_DRAFT': 'нет принятого черновика для иллюстраций',
-    'VPS_UNSUPPORTED_PROTOCOL': 'VPS не предлагает настроенный протокол (2.3: c2-facts/7, document/4; 2.4: c2-facts/12, document/5) с c2-context/2 (релиз c2-context/2@2026-12-12.1) и профилем картинок (426 или другой набор версий); worker ничего не берёт, пока на VPS не установлена версия того же контракта',
+    'VPS_UNSUPPORTED_PROTOCOL': 'VPS не предлагает настроенный протокол (2.3: c2-facts/7, document/4; 2.5: c2-facts/14, document/8) с c2-context/2 (релиз c2-context/2@2026-12-12.1) и профилем картинок (426 или другой набор версий); worker ничего не берёт, пока на VPS не установлена версия того же контракта',
 }
 
 
@@ -292,7 +287,7 @@ class StepRunner:
         self.closing = False                # set just before the HTTP server shuts down: every step refused
         self.inflight = 0                   # steps being answered right now
         self.last_step = None               # when the last step was answered (monotonic); None: none in this process
-        self.gen_stats = None               # daily statistics of the last generation (daystats: ms, scenario path, rule codes)
+        self.gen_stats = None               # daily statistics of the last generation (daystats: ms, rule codes)
         self._inflight_lock = threading.Lock()
 
     # ---------------------------------------------------------------- stop flag
@@ -606,7 +601,7 @@ class StepRunner:
     def _record_generation(self, rec, out, ms):
         if out[0] == 'generated':
             doc, prov, diag = out[1]
-            self.gen_stats = {'ms': ms, 'scenario_path': (diag.get('scenario') or {}).get('path'), 'rules': []}
+            self.gen_stats = {'ms': ms, 'rules': []}
             rec['generated'] = {'doc': doc, 'prov': prov, 'diag': json.loads(json.dumps(diag)),
                                 'assembly': getattr(self.w, 'last_assembly', None)}
             rec['generation'] = dict({'status': 'generated', 'duration_ms': ms, 'model': prov['model'],
@@ -624,8 +619,7 @@ class StepRunner:
             detail = fail.detail if fail is not None else {}
             calls = detail.get('calls', [])
             diag = detail.get('diagnostics', {})
-            self.gen_stats = {'ms': ms, 'scenario_path': (diag.get('scenario') or {}).get('path'),
-                              'rules': daystats._rule_codes(diag.get('final'))}
+            self.gen_stats = {'ms': ms, 'rules': daystats._rule_codes(diag.get('final'))}
             rec['generation'] = {'status': 'failed', 'duration_ms': ms, 'code': body['failure']['code'],
                                  'stage': body['failure']['stage'], 'model': calls[-1]['model'] if calls else None,
                                  'calls': len(calls), 'codes_after_draft': _codes(diag.get('after_draft')),
@@ -662,7 +656,7 @@ class StepRunner:
                 req = self.w._fail_body(Worker.identity_of(job), 'LOCAL_FACT_CHECK_FAILED', 'submitting', False)
         if route == 'complete':
             v = {'verdict': 'PASS', 'code': None, 'stage': 'verify', 'fact_bindings': len(req['result']['document'].get('fact_bindings') or req['result']['document'].get('attributions') or []),
-                 'ledger_facts': len(ledger), 'checks': CHECKS_PAGE if story_check.is_page(req['result']['document']) else CHECKS_24 if 'hook' in req['result']['document'] else CHECKS_23}
+                 'ledger_facts': len(ledger), 'checks': CHECKS_PAGE if story_check.is_page(req['result']['document']) else CHECKS_23}
         elif route == 'hold':
             v = {'verdict': 'HOLD', 'code': HOLD_CODE, 'stage': 'vps_precheck', 'ledger_facts': len(ledger)}
         else:
@@ -681,10 +675,9 @@ class StepRunner:
         """VPS validate of the final document before submit. Returns (complete body or None, summary).
 
         * valid: the body goes to submit as it is.
-        * 422 refusal: the refused final result is kept locally (rejected/, 7 days) and repaired without a model call
-          (2.3: the attribution named by field + claim + role is removed; 2.4: the refused fact paragraph loses the
-          sentences that carry a bound fact), then the full local check and validate run again; at most MAX_REPAIRS
-          times, then an ordinary failure.
+        * 422 refusal: the refused final result is kept locally (rejected/, 7 days). Document 8 is judged by the same code
+          on both sides: a refusal is one. 2.3: the attribution named by field + claim + role is removed without a model
+          call, then the full local check and validate run again; at most MAX_REPAIRS times, then an ordinary failure.
         * no content verdict (SYSTEM_ERROR, 5xx, 429, 404, unreachable): validate is called again (VALIDATE_TRIES in
           all, never again after SYSTEM_ERROR); still none -> state 'unavailable': nothing is submitted (pilot 5)."""
         job = rec['job']
@@ -723,24 +716,15 @@ class StepRunner:
             self.w.keep_refused(job, 'vps_validate', vio, req['result'])
             if len(repairs) >= MAX_REPAIRS:
                 return None, out
-            if self.w.protocol in STORY_PROTOCOLS:
-                if not vio['field'] or story_check.is_page(req['result']['document']) or story_check.is_investigation(job['input']):      # an investigation is judged by the same code on both sides: a refusal is one
-                    return None, out
-                result = req['result']
-                doc = story.vps_trim(job, self.w.contract(), result['document'], vio['field'], result.get('warnings') or ())
-                if doc is None:
-                    return None, dict(out, why='no_local_trim')
-                d = {'field': vio['field'], 'code': vio['code'], 'trim': 'sentences'}
-            else:
-                if not (vio['field'] and vio['claim'] and vio['role']) or not g.get('assembly'):
-                    return None, out
-                d = {'field': vio['field'], 'claim': vio['claim'], 'role': vio['role']}
-                if d in deny:
-                    return None, dict(out, why='same_refusal_after_repair')
-                deny.append(d)
-                doc = article.reassemble(job, self.w.contexts, self.w.caps, self.w.scanner, g['assembly'], deny)
-                if doc is None:
-                    return None, dict(out, why='section_invalid_without_attribution')
+            if not (vio['field'] and vio['claim'] and vio['role']) or not g.get('assembly'):      # document 8 always
+                return None, out
+            d = {'field': vio['field'], 'claim': vio['claim'], 'role': vio['role']}
+            if d in deny:
+                return None, dict(out, why='same_refusal_after_repair')
+            deny.append(d)
+            doc = article.reassemble(job, self.w.contexts, self.w.caps, self.w.scanner, g['assembly'], deny)
+            if doc is None:
+                return None, dict(out, why='section_invalid_without_attribution')
             route, req2 = self.w.local_checks(job, Worker.identity_of(job), doc, g['prov'], g['diag'])
             if route != 'complete':
                 return None, dict(out, why='local_check_failed_after_repair', local_code=req2['failure']['code'])
@@ -859,7 +843,7 @@ class StepRunner:
         snap = inp.get('evidence_snapshot') or {}
         if story_check.is_investigation(inp):             # no product and no vendor in the topic: the names the picture must not write
             names = [*(topic.get('names') or []), snap['sources'][0]['publisher']['name']]
-            topic = {'product': title_of(d['doc']) if story_check.is_page(d['doc']) else d['doc']['cover']['hook'], 'vendor': ''}
+            topic = {'product': title_of(d['doc']), 'vendor': ''}
         ctx = [(s.get('context_provenance') or {}).get('key') for s in snap.get('sources') or []
                if s.get('role') == 'cyberdat_context']
         try:

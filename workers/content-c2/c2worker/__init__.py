@@ -26,16 +26,12 @@ ALT_POLICY = 'c2-alt/1'
 PROMPT_TEMPLATE_REVISION = 'c2-prompts/2'
 CONTRACT_COMMIT = '3363b7a5d34d79a0183a57846478bafe4429897f'
 
-# Wire profiles. 2.3 / document 4 is the default; 2.4 / document 5 (contract release c2-story-20261215.6, contract
-# commit f1b5743d, validator c2-story-validation-20261219.9, news_story) is selected with the config key protocol = "2.4". One profile per worker process.
+# Wire profiles. 2.3 / document 4 is the default; 2.5 is selected with the config key protocol = "2.5". One profile per worker process.
 WIRE = {'2.3': {'protocol': '2.3', 'facts_policy': 'c2-facts/7', 'document_revision': '4'},
-        '2.4': {'protocol': '2.4', 'facts_policy': 'c2-facts/12', 'document_revision': '5'},
         '2.5': {'protocol': '2.5', 'facts_policy': 'c2-facts/14', 'document_revision': '6'}}
-STORY_RELEASE_ID = 'c2-story-20261215.6'
 # protocol 2.5 / document 6 / c2-facts/14 (contract 9dc549f, release c2-bulletin-identity-20261226.13): the 2.4 story
 # profile plus one bulletin group (covered_cves 1-8, bulletin_group c2-bulletin-group/1); config protocol = "2.5"
 GROUP_RELEASE_ID = 'c2-bulletin-identity-20261226.13'
-STORY_PROTOCOLS = ('2.4', '2.5')
 
 # historical protocol 2.2 / document 3 (immutable contract vectors only)
 LEGACY = {'protocol': '2.2', 'facts': 'c2-facts/6', 'context': 'c2-context/1', 'document': '3', 'style': 'c2-style/1',
