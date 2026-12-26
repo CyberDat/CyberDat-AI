@@ -244,7 +244,7 @@ class Finishes(Base):
             for _ in range(4):
                 base = self.s.runner.last_step
                 for wait in (*range(120, 1000, 60),):
-                    self.now[0] = base + wait
+                    self.now[0] = base + wait + 0.01      # not on the limit: base + 240 - base is 239.99... on a computer started 15 minutes ago
                     if f.tick():
                         waits.append(wait)
                         break
