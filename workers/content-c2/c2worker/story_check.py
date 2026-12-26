@@ -50,9 +50,11 @@ def topic_keys(inp):
     return [inp['evidence_snapshot']['topic']['subject_key']] if is_investigation(inp) else []
 
 
-def validate_job25(job, schemas, contract):
+def validate_job25(job, schemas, contract, page=False):
     """Protocol 2.5: a job of another protocol fails the v2.5 job schema (INVALID_SCHEMA; the claim of this worker only
-    asks for 2.5, so the VPS never hands it a 2.4 job); then the group predicates and the inherited story checks."""
+    asks for 2.5, so the VPS never hands it a 2.4 job); then the group predicates and the inherited story checks. page: the
+    job is for document 8, which does not rest on the support units of a story; a job the VPS has frozen under its hash is
+    not refused because this side would have cut a table row differently (26.12: 14 of 126 real jobs, all of Microsoft)."""
     inp = _envelope(job, schemas)
     need(job.get('protocol') == WIRE25['protocol'], 'UNSUPPORTED_PROTOCOL')
     if is_investigation(inp):
@@ -65,6 +67,8 @@ def validate_job25(job, schemas, contract):
         contract.validate_group(inp)
     except ValueError as e:
         raise Invalid(str(e))
+    if page:
+        return True
     cvefacts.check(inp)
     return _story_input(contract.legacy(inp), contract)
 

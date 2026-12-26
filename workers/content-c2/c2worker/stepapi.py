@@ -11,8 +11,9 @@ can be repeated after a failure without a duplicate:
   * claim while a job is held returns that job (no second claim);
   * generate / verify after they finished return the saved summary; a repeat while generate runs waits for that run;
   * submit / fail resend the saved request byte-identically (same submission_id / failure_id) until an ack.
-After a restart of this process: a job with a saved result continues (the heartbeat resumes while the server lease is
-live); a job without a result is not regenerated (same rule as the run mode) and the server lease is left to expire.
+After a restart of this process a job goes on while its server lease is live: the heartbeat resumes, a saved result is
+sent, and an unfinished article continues behind the last answer of the model (storage.answers). When the lease is gone
+the next claim of the same input does the same. Work nobody asks for any more is finished by Finisher (below).
 Responses carry a summary only: status, duration, job id, attempt, model, fact counts and codes. Never evidence or text.
 """
 import hashlib
@@ -32,7 +33,7 @@ from .storage import StorageError
 from .transport import SYSTEM_ERROR, ApiError, AuthFailure, TransportError
 from . import telegram
 from .illustrations import UploadFailed
-from .worker import INPUT_UNREADABLE, MODELS, Heartbeat, Stop, Worker, _LeaseLost
+from .worker import DEFINITIVE_STALE, INPUT_UNREADABLE, MODELS, Heartbeat, Stop, Worker, _LeaseLost
 
 log = logging.getLogger('c2worker.step')
 LIVE = ('claimed', 'generating', 'generated', 'checked', 'submitting')
@@ -56,6 +57,7 @@ BACKUP_WARM_FRESH = 600             # a backup-only warm-up lets claims through 
 CLAIM_WARM_WAIT = 45                # claim waits this long for a running warm-up (the n8n claim node times out at 60 s)
 
 
+ATTEMPTS = 3                        # limits.json of the VPS: leases of one job before a person has to look
 CLAIM_PAUSE_FILE = 'claim-pause.json'   # in the data directory: a held claim-stage refusal stops new claims
 CLAIM_HOLD_CODES = ('LOCAL_SCHEMA_FAILED', 'MODEL_UNAVAILABLE')   # claim-stage refusals that are infrastructure faults
 STOP_FILE = 'serve.stop'            # in the data directory: written by `c2worker serve-stop` from any session
@@ -178,7 +180,7 @@ EXPLAIN = {
     'FAIL_CODE_MISMATCH': 'код отказа не совпадает с кодом проверки',
     'ALREADY_SENT_OTHER': 'по заданию уже отправлен другой итог',
     'JOB_CLOSED': 'задание уже закрыто',
-    'LEASE_LOST': 'аренда задания потеряна, работа отброшена; VPS сам вернёт задание в очередь',
+    'LEASE_LOST': 'аренда задания потеряна (сеть, сон или перезагрузка); ответы модели сохранены: VPS вернёт задание в очередь, следующий запуск продолжит с того же места',
     'LEASE_ABANDONED_AFTER_RESTART': 'worker перезапускался во время генерации; повторно не генерирует, ждёт, пока VPS снимет аренду (до 3 мин), затем запустите сценарий снова',
     'SERVER_LEASE_ACTIVE': 'на VPS ещё действует аренда этого worker; запустите позже',
     'PENDING_SUBMISSION': 'есть неотправленный результат; запустите сценарий снова, он будет отправлен тем же запросом',
@@ -190,7 +192,8 @@ EXPLAIN = {
     'HOST_OR_ORIGIN_REFUSED': 'запрос не с разрешённого адреса',
     'MODEL_WARMING': 'основная модель ещё загружается в видеопамять; задание не взято — запустите сценарий через минуту',
     'MODEL_WARMUP_FAILED': 'Ollama не загрузила основную модель (и резервную тоже) после повторов; задание не взято, попытка не потрачена — проверьте Ollama (ollama ps, server.log) и запустите сценарий снова',
-    'GENERATION_ERROR': 'внутренняя ошибка worker при генерации; на VPS ничего не отправлено, задание остаётся взятым — повтор шага generate начнёт генерацию заново',
+    'GENERATION_ERROR': 'внутренняя ошибка worker при генерации; на VPS ничего не отправлено, задание остаётся взятым — повтор шага generate продолжит с последнего ответа модели',
+    'INTERNAL_ERROR': 'внутренняя ошибка worker; задание остаётся взятым, worker повторит шаг сам через 2 минуты',
     'KEV_CVE_MISMATCH': 'запись CISA KEV в задании относится не к целевому CVE (или не привязана к CVE); статья не генерируется, отказ LOCAL_FACT_CHECK_FAILED',
     'NO_MAIN_ATTACK': 'отчёт вендора не рассказывает целиком ни одной атаки: это руководство, реклама, обзор или исследование без жертв. Одна статья рассказывает одну атаку; задание ждёт человека',
     'INVESTIGATION_FACTS_MISSING': 'в отчёте вендора мало фактов о главной атаке: кого атаковали и что сделали; задание ждёт человека',
@@ -288,6 +291,7 @@ class StepRunner:
         self.stopping = None                # the stop request (STOP_FILE) once seen: no new claim
         self.closing = False                # set just before the HTTP server shuts down: every step refused
         self.inflight = 0                   # steps being answered right now
+        self.last_step = None               # when the last step was answered (monotonic); None: none in this process
         self.gen_stats = None               # daily statistics of the last generation (daystats: ms, scenario path, rule codes)
         self._inflight_lock = threading.Lock()
 
@@ -388,6 +392,12 @@ class StepRunner:
         rec['lost_reason'] = reason
         self._save(rec)
         self.w.event('work_discarded', reason=reason)
+        base = self._base(rec)
+        if base['attempt'] >= ATTEMPTS and self.notifier is not None and self.notifier.chat_id is not None:      # the VPS gives it to nobody again: the owner has to know
+            try:
+                self.notifier.send(telegram.failure_message(base['job_id'], 'LEASE_LOST', 'worker', 'needs_human_review', self.queue_link))
+            except telegram.TelegramError as e:
+                self.w.event('notify_failed', job_id=base['job_id'], code=e.code)
         raise StepError(409, 'LEASE_LOST', {'why': reason})
 
     def _check_lease(self, rec):
@@ -426,12 +436,10 @@ class StepRunner:
             rec['state'], rec['lost_reason'] = 'lost', 'LEASE_GONE_AFTER_RESTART'
             self.store.clear_active()
             self._save(rec)
-        elif rec['state'] in ('claimed', 'generating'):
-            # no saved result: never regenerate after a restart; the server recovers the lease when it expires
-            rec['state'] = 'abandoned'
-            self._save(rec)
-            self.w.event('restart_without_result', job_id=rec['job']['input']['job_id'])
         else:
+            if rec['state'] == 'generating':
+                rec['state'] = 'claimed'                 # generate starts again and finds the answers given so far
+                self._save(rec)
             ident = Worker.identity_of(rec['job'])
             self.hb = Heartbeat(self.w, ident, lease['expires_at'], self.w.heartbeat_interval)
             self.hb.start()
@@ -442,6 +450,7 @@ class StepRunner:
         rec = self.store.step()
         live = rec is not None and rec['state'] in LIVE
         r = self.w.status(rec['job']['input']['job_id'] if live else None)
+        self.halted = None                               # the key is accepted and the clock is right
         out = {'status': 'ok', 'mode': r['control']['mode'], 'poll_after_seconds': r['control']['poll_after_seconds'],
                'server_lease_job_id': (r['current_lease'] or {}).get('job_id'), 'clock_skew_seconds': round(self.w.skew, 1),
                'local_job': self._base(rec) if rec else None, 'pending_submission': self.store.pending() is not None,
@@ -479,6 +488,7 @@ class StepRunner:
                 raise StepError(503, 'MODEL_WARMING', {'model': WARM_MODEL})
             raise StepError(503, 'MODEL_WARMUP_FAILED', {'model': WARM_MODEL, 'outcome': (self.warm_result or (None, None))[1],
                                                          'tried': [WARM_MODEL, WARM_BACKUP]})
+        self.store.check_free_space()                    # a job that cannot be saved is not taken
         job = self.w.claim()
         if job is None:
             return {'status': 'no_job', 'reason': self.w.control['mode'] if self.w.control['mode'] != 'running' else 'queue_empty',
@@ -495,7 +505,7 @@ class StepRunner:
         if outcome is not None:
             code = outcome[1]['failure']['code']
             reason = getattr(self.w, 'last_invalid_code', None)
-            if code in CLAIM_HOLD_CODES:
+            if code in CLAIM_HOLD_CODES and outcome[0] == 'fail':      # a hold: Ollama did not answer just now, the next claim loads the model first
                 # owner 20.12 (#236): a job this worker cannot read by its own schema/contract, or cannot run with its
                 # local models, is an infrastructure fault, not an article problem. A fail would put it into
                 # needs_human_review; instead nothing is sent (the lease expires and the VPS gives the job back to the
@@ -504,7 +514,7 @@ class StepRunner:
                 pause_claims(self.store.root, job['input']['job_id'], reason or code, self.w.clock())
                 self.w.event('claim_held', code=code, reason=reason)
             rec.update(state='checked', verdict='HOLD' if outcome[0] == 'hold' else 'FAIL', code=code, outcome=list(outcome),
-                       claim_hold=outcome[0] == 'hold',
+                       claim_hold=claims_paused(self.store.root) is not None,
                        verify={'verdict': 'FAIL', 'code': code, 'stage': 'claim', 'reason': reason})
             self._save(rec)
         return dict(self._claim_summary(rec), status='claimed', repeated=False)
@@ -689,6 +699,8 @@ class StepRunner:
             except AuthFailure:
                 raise
             except ApiError as e:
+                if e.code in DEFINITIVE_STALE:           # the job is not ours any more: that is an answer
+                    self._lose(rec, e.code)
                 if e.code == SYSTEM_ERROR:
                     reason, final = 'SYSTEM_ERROR (HTTP %s)' % e.status, True
                 elif e.status != 422:
@@ -771,8 +783,8 @@ class StepRunner:
             hb, self.hb = self.hb, None
             ack = self.w.finish_job(ident, hb, tuple(rec['outcome']))
         else:
-            if self.store.pending() is None:
-                return self._done(rec, route, {'disposition': 'acknowledged_before_restart'}, repeated=True)
+            if self.store.pending() is None:             # killed before the request was saved or after its ack: the same request again, the VPS knows it by its id
+                self.store.put_pending(*rec['outcome'])
             ack = self.w.flush_pending()
             if self.store.pending() is None:
                 self.store.clear_active()
@@ -813,7 +825,7 @@ class StepRunner:
             doc = rec['outcome'][1]['result']['document']
             # kept (encrypted) for the illustrate step: the accepted document version and its JCS hash
             rec['draft'] = {'doc': doc, 'document_sha256': sha256_jcs(doc), 'version': ack['version']}
-        rec.update(state='done', ack=summary)
+        rec.update(state='done', ack=summary, done_at=int(self.w.clock()))
         rec.pop('outcome', None)
         self._save(rec)
         return dict(summary, status='sent', repeated=repeated, **self._base(rec))
@@ -933,7 +945,7 @@ class StepRunner:
         except StorageError:
             rec = None
         detail = detail if isinstance(detail, dict) else {}
-        reason = detail.get('reason') if code in ('GENERATION_ERROR', 'ILLUSTRATION_ERROR') else None   # only the worker's own error_reason()
+        reason = detail.get('reason') if code in ('GENERATION_ERROR', 'ILLUSTRATION_ERROR', 'INTERNAL_ERROR') else None   # only the worker's own error_reason()
         self.last_error = {'step': name, 'code': code, 'http': detail.get('http'), 'reason': reason,
                            'job_id': rec['job']['input']['job_id'] if rec else None, 'at': self.w.clock(), 'notified': False}
 
@@ -990,6 +1002,8 @@ class StepRunner:
                 raise StepError(503, 'WORKER_STOPPING', {'mode': (self.stopping or {}).get('mode')})
             if name == 'claim' and self.check_stop():
                 raise StepError(503, 'WORKER_STOPPING', {'mode': self.stopping['mode'], 'why': 'stop requested: no new job'})
+            if name == 'claim':
+                self.halted = None                       # asked again: a wrong clock or key stops it anew in status()
             if self.halted and name not in ('status',) + self.NOTIFY_STEPS:
                 raise StepError(503, 'WORKER_HALTED', {'why': self.halted})
             if self.needs_startup and name not in self.NOTIFY_STEPS:
@@ -1016,9 +1030,13 @@ class StepRunner:
         except Stop as e:
             self.halted = e.reason
             status, out = 503, {'status': 'error', 'error': {'code': 'WORKER_STOPPED', 'detail': {'why': e.reason}}}
+        except Exception as e:  # noqa: BLE001 - a defect in a step: the job stays held, the answer says where it was
+            log.exception('step %s', name)
+            status, out = 500, {'status': 'error', 'error': {'code': 'INTERNAL_ERROR', 'detail': {'reason': error_reason(e)}}}
         finally:
             with self._inflight_lock:
                 self.inflight -= 1
+            self.last_step = time.monotonic()
         if status != 200:
             if name not in self.NOTIFY_STEPS:
                 self._remember_error(name, out['error']['code'], out['error']['detail'])
@@ -1031,6 +1049,63 @@ class StepRunner:
             daystats.record(watch_root, name, status, out, extra)
         log.info('step %s -> %s %s %s', name, status, out.get('status'), (out.get('error') or {}).get('code', ''))
         return status, out
+
+
+class Finisher(threading.Thread):
+    """Held work nobody asks for any more goes on by itself: n8n ended its run with an error, or this process was started
+    again in the middle of a job. It asks for the same steps as n8n, one at a time. It never claims: a new job, and one
+    whose lease was lost, comes with the next run of n8n."""
+    QUIET = 120                         # seconds without a step before it takes over (n8n leaves no gap between two steps)
+    LONGEST = 900
+    LATE = 6 * 3600                     # pictures and the message still make sense this long after the draft
+
+    def __init__(self, runner, interval=15, monotonic=time.monotonic):
+        super().__init__(daemon=True)
+        self.r, self.interval, self.monotonic = runner, interval, monotonic
+        self.failed, self.tried = 0, None
+
+    def next_step(self):
+        if self.r.needs_startup or self.r.halted:
+            return 'status'
+        rec = self.r.store.step()
+        if rec is None:
+            return None
+        if rec['state'] in LIVE:
+            return {'claimed': 'generate', 'generating': 'generate', 'generated': 'verify'}.get(rec['state']) or \
+                ('submit' if rec['outcome'][0] == 'complete' else 'fail')
+        if rec['state'] != 'done' or rec.get('notified') or self.r.w.clock() - rec.get('done_at', 0) > self.LATE:
+            return None
+        if rec['ack']['route'] == 'complete' and rec.get('draft') and 'illustrations' not in rec and self.r.illustrator is not None:
+            return 'illustrate'
+        return 'notify' if self.r.notifier is not None and self.r.notifier.chat_id is not None else None
+
+    def tick(self):
+        """The name of the step it has done, or None."""
+        r = self.r
+        if r.inflight or r.closing or r.check_stop() and r.stopping['mode'] == 'now':
+            return None
+        mine = self.tried is not None and self.tried == r.last_step      # the last step was its own: the next one follows at once
+        wait = 0 if mine and not self.failed else min(self.QUIET * 2 ** self.failed, self.LONGEST)
+        if r.last_step is not None and self.monotonic() - r.last_step < wait:
+            return None
+        name = self.next_step()
+        if name is None:
+            self.failed = 0
+            return None
+        rec = r.store.step()
+        r.w.event('finisher', step=name)
+        status, _out = r.run_step(name, {'job_id': rec['job']['input']['job_id']} if rec is not None and name != 'status' else {})
+        self.failed = 0 if status == 200 else self.failed + 1
+        self.tried = r.last_step
+        return name
+
+    def run(self):
+        while True:
+            time.sleep(self.interval)
+            try:
+                self.tick()
+            except Exception:  # noqa: BLE001 - it only helps; whatever happens, the next round comes
+                log.exception('finisher')
 
 
 class StepServer:

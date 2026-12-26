@@ -166,15 +166,36 @@ class Ollama:
                 meta = dict(meta, duration_ms=int((self.monotonic() - t0) * 1000), load_retries=tries)
             return parsed, raw, meta
 
+    def say(self, model, messages, options, schema=None, timeout_s=90, cancel=None, logprobs=0):
+        """One question, one try: (the answer as text, meta). meta['first'] = {word: log probability} of the first word
+        when logprobs is given. Whether and when to ask again is up to the caller (writer.py)."""
+        body = {'model': model, 'messages': messages, 'stream': True, 'think': False, 'keep_alive': self.keep_alive, 'options': options}
+        body.update(({'format': schema} if schema else {}), **({'logprobs': True, 'top_logprobs': logprobs} if logprobs else {}))
+        raw, meta = self._stream(body, timeout_s, cancel or threading.Event())
+        self._told(model, True)
+        return raw, meta
+
     def _chat_once(self, model, messages, parameters, schema, timeout_s, cancel):
         body = {'model': model, 'messages': messages, 'stream': True, 'format': schema, 'think': False,
                 'keep_alive': self.keep_alive,
                 'options': {'num_ctx': parameters['num_ctx'], 'temperature': parameters['temperature'],
                             'num_predict': parameters['max_output_tokens']}}
+        raw, meta = self._stream(body, timeout_s, cancel)
+        try:
+            parsed = json.loads(raw)
+        except ValueError:
+            raise CallFailed('invalid_json', meta['duration_ms'], raw, meta)
+        if meta['done_reason'] == 'length':
+            raise CallFailed('invalid_json', meta['duration_ms'], raw, meta)
+        return parsed, raw, meta
+
+    def _stream(self, body, timeout_s, cancel):
+        """(text, meta) of one streamed answer. CallFailed for everything that is not a whole answer: no connection, an
+        HTTP error, silence, a line that is no JSON, an end without the last line."""
         t0 = self.monotonic()
         deadline = t0 + timeout_s
         conn = http.client.HTTPConnection(HOST, self.port, timeout=max(timeout_s, 0.1))   # first answer: whole budget
-        content, final = [], None
+        content, final, first = [], None, None
         got_data = False
 
         def elapsed():
@@ -201,11 +222,13 @@ class Ollama:
                 remaining = deadline - self.monotonic()
                 if remaining <= 0:
                     raise CallFailed('timeout', elapsed())
-                if sock is not None:
+                try:
                     sock.settimeout(min(self.chunk_timeout, remaining) if got_data else remaining)
+                except (OSError, AttributeError):        # handed over to the answer ("Connection: close"): the budget of the call holds
+                    pass
                 try:
                     chunk = resp.read1(65536) if hasattr(resp, 'read1') else resp.read(65536)
-                except (TimeoutError, OSError):
+                except (TimeoutError, OSError, http.client.HTTPException):      # HTTPException: the answer broke off in the middle
                     raise CallFailed('timeout' if late() else 'unavailable', elapsed())
                 if not chunk:
                     break
@@ -215,10 +238,16 @@ class Ollama:
                     line, buf = buf.split(b'\n', 1)
                     if not line.strip():
                         continue
-                    msg = json.loads(line)
-                    if 'error' in msg:
+                    try:
+                        msg = json.loads(line)
+                    except ValueError:
+                        msg = None
+                    if not isinstance(msg, dict) or 'error' in msg:
                         raise CallFailed('unavailable', elapsed())
-                    content.append((msg.get('message') or {}).get('content') or '')
+                    said = msg.get('message')
+                    content.append(str((said.get('content') if isinstance(said, dict) else '') or ''))
+                    if first is None and isinstance(msg.get('logprobs'), list) and msg['logprobs'] and isinstance(msg['logprobs'][0], dict):
+                        first = {x['token']: x['logprob'] for x in msg['logprobs'][0].get('top_logprobs') or [] if isinstance(x, dict) and 'token' in x}
                     if msg.get('done'):
                         final = msg
             if self.monotonic() > deadline:
@@ -229,13 +258,7 @@ class Ollama:
         raw = ''.join(content)
         if final is None:
             raise CallFailed('unavailable', duration)
-        meta = {'duration_ms': duration, 'done_reason': final.get('done_reason'),
+        meta = {'duration_ms': duration, 'done_reason': final.get('done_reason'), 'first': first,
                 'input_tokens': final.get('prompt_eval_count'), 'output_tokens': final.get('eval_count'),
-                'load_ms': int(final.get('load_duration', 0) / 1e6), 'total_ms_ollama': int(final.get('total_duration', 0) / 1e6)}
-        try:
-            parsed = json.loads(raw)
-        except ValueError:
-            raise CallFailed('invalid_json', duration, raw, meta)
-        if final.get('done_reason') == 'length':
-            raise CallFailed('invalid_json', duration, raw, meta)
-        return parsed, raw, meta
+                'load_ms': int((final.get('load_duration') or 0) / 1e6), 'total_ms_ollama': int((final.get('total_duration') or 0) / 1e6)}
+        return raw, meta

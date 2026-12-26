@@ -172,6 +172,32 @@ class Store:
         if self.spool_file.exists():
             self.spool_file.unlink()
 
+    def set_pending_aside(self):
+        """A request the server refuses for its form: kept for the owner, out of the way of the next jobs."""
+        if self.spool_file.exists():
+            os.replace(self.spool_file, self.root / 'spool' / ('refused-%d.bin' % int(self.clock())))
+
+    # ---------------------------------------------------------------- answers of the model for a job that is not finished
+    # Everything the model has said about an input stays here until the server has acknowledged the result. Whatever
+    # stops the work - a lost lease, a crash, a reboot - the next attempt at the same input goes on behind the last answer.
+    def _answers_file(self, input_sha256):
+        if not re.fullmatch(r'(?:sha256:)?[a-f0-9]{64}', input_sha256):
+            raise StorageError('ANSWERS_KEY')
+        return self.root / 'spool' / ('answers-%s.bin' % input_sha256[-64:][:32])
+
+    def answers(self, input_sha256):
+        try:
+            got = self._read(self._answers_file(input_sha256), _ENTROPY_SPOOL)
+        except StorageError:                             # damaged: the answers are asked for again
+            got = None
+        return got if isinstance(got, dict) else {}
+
+    def put_answers(self, input_sha256, answers):
+        self._write(self._answers_file(input_sha256), answers, _ENTROPY_SPOOL)
+
+    def drop_answers(self, input_sha256):
+        self._answers_file(input_sha256).unlink(missing_ok=True)
+
     def put_active(self, record):
         self._write(self.active_file, record, _ENTROPY_SPOOL)
 
@@ -259,6 +285,10 @@ class Store:
         """Delete journal records whose creation time (from the name) is 30 days old or more. Returns count."""
         now = self.clock()
         removed = 0
+        for p in [*Path(self.root, 'spool').glob('answers-*.bin'), *Path(self.root, 'spool').glob('refused-*.bin')]:
+            if now - p.stat().st_mtime >= RETENTION_SECONDS:
+                p.unlink()
+                removed += 1
         for p in Path(self.root, 'journal').iterdir():
             m = _JOURNAL_NAME.fullmatch(p.name)
             if m and now - int(m[1]) >= RETENTION_SECONDS:

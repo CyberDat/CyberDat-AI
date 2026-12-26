@@ -42,6 +42,8 @@ def wire_stage(stage):
     return stage if stage in WIRE_STAGES else 'verify'
 LOCAL_CHECK_TRUE = validate.LOCAL_CHECKS
 SUBMIT_RESERVE = 45  # seconds kept before attempt_deadline for local checks and delivery
+CLAIM_AGAIN = 4             # new claims behind one the server refused because of the job, not because of this worker
+MODEL_PAUSES = (3, 5, 10, 15, 15)      # seconds between two questions to an Ollama that does not answer after a claim
 
 
 class Stop(Exception):
@@ -85,7 +87,7 @@ class Heartbeat(threading.Thread):
             try:
                 r = self.w.transport.call('heartbeat', body, budget_seconds=max(1, self.expires_local - self.w.clock() - 2))
             except (ApiError, TransportError) as e:
-                if isinstance(e, TransportError) and self.w.clock() < self.expires_local - 5:
+                if (isinstance(e, TransportError) or e.status == 429 or e.status >= 500) and self.w.clock() < self.expires_local - 5:
                     continue  # try again on the next tick while the lease is still valid
                 self._abort(getattr(e, 'code', 'HEARTBEAT'), auth=isinstance(e, AuthFailure))
                 return
@@ -212,7 +214,7 @@ class Worker:
                 pass
 
     def server_to_local(self, utc):
-        return parse_utc(utc) - self.skew
+        return parse_utc(utc) + self.skew                # skew: this clock minus the clock of the server
 
     def observe_control(self, control):
         if control != self.control:
@@ -269,9 +271,25 @@ class Worker:
         return r
 
     def claim(self):
+        """One job, or None. A claim without an answer is asked again under the same claim_id, so a lost answer costs
+        nothing. A claim the server has closed meanwhile, or a job it set aside while it was asked (a damaged input),
+        is followed by a new one at once: one bad job does not stop the others."""
+        for left in range(CLAIM_AGAIN, -1, -1):
+            try:
+                return self._claim()
+            except AuthFailure:
+                raise
+            except ApiError as e:
+                self.claim_id = None                     # answered: the next question is a new one
+                if not left or e.status not in (404, 409, 422) or e.code in ('ACTIVE_JOB_EXISTS', 'KEY_EXPIRING', 'MODEL_NOT_ALLOWED'):
+                    raise
+                self.event('claim_again', code=e.code)
+
+    def _claim(self):
         if self.claim_id is None:
             self.claim_id = rid()
             self._claim_request_id = rid()
+            self.extensions = list(CLAIM_EXTENSIONS)
         body = {'schema': 'cyberdat-content-claim-request/' + self.protocol, 'protocol': self.protocol, 'request_id': self._claim_request_id,
                 'claim_id': self.claim_id, 'capabilities': self.capabilities()}
         if self.protocol == '2.5':
@@ -328,6 +346,10 @@ class Worker:
                 self.store.clear_pending()
                 self.event('server_system_error', route=route, code=e.code)
                 return {'sent_route': 'none', 'system_error': True, 'server_code': e.code}
+            if e.status in (400, 413, 415) or e.status == 422 and route == 'fail':
+                self.store.set_pending_aside()
+                self.event('pending_set_aside', route=route, code=e.code, http=e.status)
+                return {'discarded': e.code}
             if e.status == 422 and route == 'complete':
                 # the server rejected content the worker accepted: never resend it; report a bounded fail instead
                 self.store.clear_pending()
@@ -344,6 +366,7 @@ class Worker:
                 return ack
             raise
         self.store.clear_pending()
+        self.store.drop_answers(body['identity']['input_sha256'])      # finished: the next time this input comes, it is written anew
         self.event('ack', route=route, idempotent=ack.get('idempotent'), version=ack.get('version'),
                    disposition=ack.get('disposition'))
         return ack
@@ -381,7 +404,7 @@ class Worker:
             if self.unreadable:
                 raise validate.Invalid(self.unreadable)
             if self.protocol == '2.5':
-                story_check.validate_job25(job, self.schemas, self.contract())
+                story_check.validate_job25(job, self.schemas, self.contract(), self.story_writer == 'simple')
             elif self.protocol == '2.4':
                 story_check.validate_job24(job, self.schemas, self.contract())
             else:
@@ -399,12 +422,29 @@ class Worker:
             self.last_invalid_code = 'CHECK_CRASHED_' + type(e).__name__
             self.event('job_invalid', code=self.last_invalid_code)
             return ('fail', self._fail_body(identity, INPUT_UNREADABLE, 'claim', False))
+        for pause in (*MODEL_PAUSES, None):
+            try:
+                have = self.ollama.digests()
+                break
+            except Exception as e:  # noqa: BLE001 - Ollama is away for a moment: the job waits, it is not given back at once
+                self.event('model_list_unavailable', code=type(e).__name__)
+                if pause is None:
+                    return ('hold', self._fail_body(identity, 'MODEL_UNAVAILABLE', 'plan', True))
+                self.sleep(pause)
         try:
-            validate.check_local_digests(job, self.ollama.digests())
-        except (validate.Invalid, Exception) as e:
-            self.event('model_digest_mismatch', code=getattr(e, 'code', 'MODEL_UNAVAILABLE'))
+            validate.check_local_digests(job, have)
+        except validate.Invalid as e:
+            self.event('model_digest_mismatch', code=e.code)
             return ('fail', self._fail_body(identity, 'MODEL_UNAVAILABLE', 'plan', False))
         return None
+
+    def ollama_version(self):
+        """The version for the provenance; the last one known while Ollama does not answer."""
+        try:
+            self._ollama_version = self.ollama.version()
+        except Exception as e:  # noqa: BLE001
+            self.event('model_version_unavailable', code=type(e).__name__)
+        return getattr(self, '_ollama_version', 'unknown')
 
     def generate(self, job, identity, hb):
         """plan -> draft -> verify. Returns ('generated', (doc, provenance, diagnostics)) or a ('fail', body) outcome.
@@ -413,7 +453,7 @@ class Worker:
         deadline_mono = self.monotonic() + (deadline_local - self.clock())
         if self.protocol == '2.5' and self.story_writer == 'simple':
             from .writer import Pipeline as Writer
-            pipe = Writer(self.ollama, self.store, self.contract(), WORKER_VERSION, self.ollama.version(), clock=self.clock, monotonic=self.monotonic)
+            pipe = Writer(self.ollama, self.store, self.contract(), WORKER_VERSION, self.ollama_version(), clock=self.clock, monotonic=self.monotonic)
         elif self.protocol in STORY_PROTOCOLS:
             from .story import StoryPipeline
             pipe = StoryPipeline(self.ollama, self.store, self.contract(), WORKER_VERSION, self.ollama.version(),

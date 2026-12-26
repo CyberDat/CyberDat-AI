@@ -4,7 +4,8 @@
 * no proxy from the environment, no redirects (3xx = transport failure), Accept-Encoding identity
 * Basic (worker-only account) + X-CyberDat-Worker-Token from the Windows vault, never logged
 * one request at a time (lock), <= 20 requests/min client-side budget, 3 transport attempts x 20 s,
-  429/503 obey Retry-After (also > 60 s), same body + request_id on retries
+  429/503 obey Retry-After: up to MAX_WAIT it is waited for, a longer one is told to the caller, who comes back later;
+  same body + request_id on retries
 * responses: size <= 256000, strict JSON, schema of the route, request_id echo, protocol header
 * status: the VPS must offer exactly the configured wire profile (2.3 / c2-facts/7 / document 4, or 2.4 / c2-facts/12 /
   document 5) with c2-context/2 (release c2-context/2@2026-12-12.1 and
@@ -47,6 +48,7 @@ IMAGE_UPLOAD_SECONDS = 30
 RENDITIONS = ('hero', 'social')
 STAGING_ORIGIN = 'https://staging.cyberdat.eu'
 MAX_BODY = 65000
+MAX_WAIT = 60                      # seconds a call may sleep between two tries
 MAX_RESPONSE = 256000
 AUTH_CODES = {'AUTH_REQUIRED', 'WORKER_FORBIDDEN', 'KEY_EXPIRED', 'KEY_REVOKED'}
 
@@ -263,61 +265,69 @@ class Transport:
     def _send(self, method, route, raw, content_type, extra_headers, ok_statuses, accept, budget_seconds, gate=None,
               status_out=None, timeout=None, policy=ILLUSTRATIONS_POLICY):
         deadline = None if budget_seconds is None else self.monotonic() + budget_seconds
-        with self._lock:
-            last = 'TRANSPORT'
-            for attempt in range(self.max_attempts):
-                self._rate_gate()
-                if gate is not None:
-                    self._route_gate(*gate)
-                headers = {
-                    'Content-Type': content_type, 'Accept': 'application/json',
-                    'Accept-Encoding': 'identity', 'X-CyberDat-Protocol': self.protocol,
-                    'X-CyberDat-Worker-Id': self.worker_id, 'X-CyberDat-Key-Id': self.key_id,
-                    'X-CyberDat-Worker-Token': self._token.reveal(), 'Authorization': self._basic,
-                    'X-CyberDat-Illustrations-Policy': policy, 'User-Agent': 'cyberdat-c2-worker'}
-                headers.update(extra_headers)
-                req = urllib.request.Request(self.origin + PREFIX + '/' + route, data=raw, method=method, headers=headers)
-                try:
-                    with self.opener.open(req, timeout=timeout or self.timeout) as resp:
-                        status, headers, data = resp.status, resp.headers, resp.read(MAX_RESPONSE + 1)
-                except urllib.error.HTTPError as e:
-                    status, headers = e.code, e.headers
-                    try:
-                        data = e.read(MAX_RESPONSE + 1)
-                    except Exception:
-                        data = b''
-                except TransportError:
-                    raise
-                except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, ssl.SSLError):
-                    last = 'TRANSPORT'
-                    if attempt + 1 < self.max_attempts:
-                        self._wait(2 ** (attempt + 1), deadline)
+        last = 'TRANSPORT'
+        for attempt in range(self.max_attempts):
+            more = attempt + 1 < self.max_attempts
+            with self._lock:                             # one request at a time; a pause between two tries leaves the way free for the heartbeat
+                status, answer, data = self._once(method, route, raw, content_type, extra_headers, gate, timeout, policy)
+            if status is None:
+                last = 'TRANSPORT'
+                if more:
+                    self._wait(2 ** (attempt + 1), deadline)
+                continue
+            if 300 <= status < 400:
+                raise TransportError('REDIRECT_REFUSED')
+            if status in ok_statuses:
+                if status_out is not None:
+                    status_out['status'] = status
+                return accept(answer, data)
+            code, retry_after, diag = self._error(status, answer, data)
+            if code == SYSTEM_ERROR:
+                raise ApiError(status, code, None)
+            if status in (429, 503):
+                last = code
+                wait = 2 ** (attempt + 1) if retry_after is None else retry_after
+                if more and wait <= MAX_WAIT:
+                    self._wait(wait, deadline)
                     continue
-                if 300 <= status < 400:
-                    raise TransportError('REDIRECT_REFUSED')
-                if status in ok_statuses:
-                    if status_out is not None:
-                        status_out['status'] = status
-                    return accept(headers, data)
-                code, retry_after, diag = self._error(status, headers, data)
-                if code == SYSTEM_ERROR:
-                    raise ApiError(status, code, None)
-                if status in (429, 503):
-                    last = code
-                    if attempt + 1 < self.max_attempts and retry_after is not None:
-                        self._wait(retry_after, deadline)
-                        continue
-                    raise ApiError(status, code, retry_after)
-                if status in (502, 504) or (status >= 500 and code == 'HTTP_%d' % status):
-                    last = code
-                    if attempt + 1 < self.max_attempts:
-                        self._wait(2 ** (attempt + 1), deadline)
-                        continue
-                    raise TransportError(code)
-                if status in (401, 403) and (code in AUTH_CODES or code.startswith('HTTP_')):
-                    raise AuthFailure(status, code)
-                raise ApiError(status, code, retry_after, **diag)
-            raise TransportError(last)
+                raise ApiError(status, code, retry_after)
+            if status in (502, 504) or (status >= 500 and code == 'HTTP_%d' % status):
+                last = code
+                if more:
+                    self._wait(2 ** (attempt + 1), deadline)
+                    continue
+                raise TransportError(code)
+            if status in (401, 403) and (code in AUTH_CODES or code.startswith('HTTP_')):
+                raise AuthFailure(status, code)
+            raise ApiError(status, code, retry_after, **diag)
+        raise TransportError(last)
+
+    def _once(self, method, route, raw, content_type, extra_headers, gate, timeout, policy):
+        """(status, headers, body) of one try; (None, None, None) when there was no whole answer."""
+        self._rate_gate()
+        if gate is not None:
+            self._route_gate(*gate)
+        headers = {
+            'Content-Type': content_type, 'Accept': 'application/json',
+            'Accept-Encoding': 'identity', 'X-CyberDat-Protocol': self.protocol,
+            'X-CyberDat-Worker-Id': self.worker_id, 'X-CyberDat-Key-Id': self.key_id,
+            'X-CyberDat-Worker-Token': self._token.reveal(), 'Authorization': self._basic,
+            'X-CyberDat-Illustrations-Policy': policy, 'User-Agent': 'cyberdat-c2-worker'}
+        headers.update(extra_headers)
+        req = urllib.request.Request(self.origin + PREFIX + '/' + route, data=raw, method=method, headers=headers)
+        try:
+            with self.opener.open(req, timeout=timeout or self.timeout) as resp:
+                return resp.status, resp.headers, resp.read(MAX_RESPONSE + 1)
+        except urllib.error.HTTPError as e:
+            try:
+                data = e.read(MAX_RESPONSE + 1)
+            except Exception:
+                data = b''
+            return e.code, e.headers, data
+        except TransportError:
+            raise
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, ssl.SSLError):
+            return None, None, None
 
     def _wait(self, seconds, deadline):
         if deadline is not None and self.monotonic() + seconds > deadline:

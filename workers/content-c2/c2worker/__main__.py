@@ -36,7 +36,7 @@ from .schemas import Schemas
 from .storage import Store, StorageError
 from . import checklevels, rejects
 from .transport import ApiError, AuthFailure, Transport, TransportError, check_origin
-from .stepapi import MAX_REPAIRS, StepRunner, StepServer, clear_stop, read_stop, request_stop, selfcheck_at_start
+from .stepapi import MAX_REPAIRS, Finisher, StepRunner, StepServer, clear_stop, read_stop, request_stop, selfcheck_at_start
 from .telegram import Telegram, TelegramError, queue_url
 from .vault import Secret, VaultError, WindowsVault
 from .worker import MODELS, Stop, Worker
@@ -422,24 +422,13 @@ def cmd_serve(a):
     print('VPS pre-submit check: on (validate of the final document, up to %d repairs; no verdict -> nothing is sent)' % MAX_REPAIRS)
     try:
         runner.startup()
-    except ApiError as e:
-        if e.code != 'UNSUPPORTED_PROTOCOL':
-            print('STOPPED: ' + refused(e, c.get('protocol', PROTOCOL)))
-            return 2
-        # the VPS is not on this contract yet: keep the local step API up so that n8n gets a clear error (and Telegram
-        # via notify_error); nothing is claimed; startup is retried before the next VPS step
+    except (Stop, ApiError, TransportError) as e:
+        # the VPS does not answer, is not on this contract yet, refuses the key, or this clock is wrong (at power-on the
+        # network and the time come later than this program): keep the local step API up so that n8n gets a clear error
+        # (and Telegram via notify_error); nothing is claimed; startup is tried again before the next VPS step
         runner.needs_startup = True
-        print('WAITING: ' + refused(e, c.get('protocol', PROTOCOL)))
-    except Stop as e:
-        print('STOPPED: ' + e.reason)
-        return 2
-    except AuthFailure as e:
-        print('STOPPED: credential problem %s; pending result kept; operator action required' % e.code)
-        return 2
-    except ApiError as e:
-        print('STOPPED: ' + refused(e, c.get('protocol', PROTOCOL)))
-        return 2
-    except (TransportError, StorageError) as e:
+        print('WAITING: ' + (refused(e, c.get('protocol', PROTOCOL)) if isinstance(e, ApiError) else e.reason if isinstance(e, Stop) else e.code))
+    except StorageError as e:
         print('STOPPED: ' + e.code)
         return 2
     tup = getattr(w, 'status_tuple', None)
@@ -471,6 +460,7 @@ def cmd_serve(a):
     try:
         server.serve(block=False)
         server.watch_stop()
+        Finisher(runner).start()
         while server.thread.is_alive():                  # ends when watch_stop shuts the HTTP server down
             _time.sleep(0.5)
     except KeyboardInterrupt:

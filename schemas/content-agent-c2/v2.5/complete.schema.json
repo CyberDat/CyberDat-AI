@@ -82,7 +82,10 @@
           "additionalProperties": false,
           "properties": {
             "policy": {
-              "const": "c2-facts/14"
+              "enum": [
+                "c2-facts/14",
+                "c2-page/1"
+              ]
             },
             "schema_valid": {
               "const": true

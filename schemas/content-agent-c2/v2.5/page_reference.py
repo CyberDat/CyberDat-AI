@@ -82,8 +82,11 @@ class Source:
     def __init__(self, text):
         self.text = re.sub(r'\s+', ' ', text)
         found, rest = _dates(self.text)
-        self.dates = {d for d, _x in found}
+        self.dates = {d for d, _x in found} | {(None, MONTHS[m[1].lower()[:3]], None) for m in re.finditer(r'\b' + M, self.text, re.I) if m[1][0].isupper()}      # "a September attack"
         self.versions = {m[1].lower() for m in re.finditer(VERSION, self.text)}
+        for v in list(self.versions):                       # the branch of a release, 8.2 of 8.2.14, is a name everybody uses for it
+            part = re.match(r'\d+(?:\.\d+)+', v)[0].split('.')
+            self.versions |= {'.'.join(part[:n]) for n in range(2, len(part) + 1)}
         self.counts = {v for v, _x in _numbers(re.sub(VERSION, ' ', re.sub(r'\bCVE-\d+-\d+', ' ', rest))) if not isinstance(v, tuple) and not 1900 <= v < 2100}      # no year, no CVE
         self.numbers = self.counts | {int(x) for x in re.findall(r'\d+', self.text) if len(x) < 13}
         ids = set(re.findall(r'\bCVE-\d{4}-\d{4,}\b', self.text.upper()))
@@ -151,7 +154,7 @@ def check(doc, source):
             for v, x in _numbers(rest, not scene):       # the person and the workplace of the scene are made up: "two printers" is no claim
                 if not src.has_number(v, x):
                     say('number', x)
-            for w in dict.fromkeys(_names(re.sub(VERSION, lambda m: ' ' * len(m[0]), s), titled)):
+            for w in dict.fromkeys([] if scene else _names(re.sub(VERSION, lambda m: ' ' * len(m[0]), s), titled)):
                 if not src.has_name(w):
                     say('name', w)
             for q in (a or b for a, b in re.findall(QUOTE, s)):
@@ -203,21 +206,17 @@ def validate_document(result, inp):
     _need(doc['schema'] == CODE_NAME and doc.get('covered_cves') == inp['brief'].get('covered_cves'), 'TARGET_MISMATCH')
     _need(doc['source_ids'] == [s['id'] for s in snap['sources']], 'CITATION_UNKNOWN')
     _need(len(doc['steps']) in (0, 3, 4) and not (doc['steps'] and (doc['attack'] or doc['attacker_gets'])), 'INVALID_SCHEMA')
-    _need(not any(re.search(ACTIVE, t, re.I) for _p, t in fields(doc) + [('', m[k]) for m in doc['marks'] for k in ('text', 'why')]), 'ACTIVE_CONTENT')
+    code = [doc['update'], *doc['conditions'], *(v for r in doc['extra_rows'] for v in r.values())]      # written by the code of the worker from the typed facts
+    _need(not any(re.search(ACTIVE, t, re.I) for t in [t for _p, t in fields(doc)] + code + [m[k] for m in doc['marks'] for k in ('text', 'why')]), 'ACTIVE_CONTENT')
     return 'PASS'
 
 
 def provenance(p, generation):
-    """'PASS' or ValueError: the journalist, then the editor, each asked twice at most, both by the first model of the job."""
-    model, calls, known, order = generation['allowed_models'][0], p['calls'], True, {'draft': 0, 'verify': 1}
-    ok = lambda x: _need(x, 'INVALID_PROVENANCE')      # noqa: E731
-    ok(p['parameters'] == generation['parameters'] and p['model'] == model['name'] and p['model_digest'] == model['digest'] and p['fallback_reason'] is None and 2 <= len(calls) <= min(4, generation['max_calls']))
-    for i, c in enumerate(calls):
-        ok(c['index'] == i + 1 and c['role'] == c['stage'] and c['stage'] in order and (not i or order[c['stage']] >= order[calls[i - 1]['stage']]) and c['model'] == p['model'] and c['model_digest'] == p['model_digest'] and c['parameters'] == generation['parameters'])
-        ok(sum(x['stage'] == c['stage'] for x in calls) <= 2 and (c['outcome'] == 'ok' or c['outcome'] in ('invalid_json', 'timeout') and (c['stage'] == 'verify' or i + 1 < len(calls) and calls[i + 1]['stage'] == 'draft')))
-        known = known and c['tokens']['input'] is not None
-        ok(c['tokens']['input'] is None or c['tokens']['input'] <= generation['parameters']['num_ctx'] and c['tokens']['output'] <= generation['parameters']['max_output_tokens'])
-    ok({c['stage'] for c in calls} == set(order) and sum(c['duration_ms'] for c in calls) <= p['duration_ms'] + 1000)
-    total = {'input': sum(c['tokens']['input'] for c in calls), 'output': sum(c['tokens']['output'] for c in calls), 'unavailable_reason': None} if known else {'input': None, 'output': None, 'unavailable_reason': 'not_reported'}
-    ok(p['tokens'] == total)
+    """'PASS' or ValueError. Who wrote and who checked: one line for each with the sums of all its answers, both by the first
+    model of the job. The time is the time of the model; an article that was interrupted is completed when its last check is."""
+    ok, model, calls = lambda x: _need(x, 'INVALID_PROVENANCE'), generation['allowed_models'][0], p['calls']      # noqa: E731
+    ok(p['model'] == model['name'] and p['model_digest'] == model['digest'] and p['fallback_reason'] is None and [c['stage'] for c in calls] in (['draft'], ['draft', 'verify']))
+    ok(p['started_at'] <= p['completed_at'] and sum(c['duration_ms'] for c in calls) <= p['duration_ms'] + 1000)
+    known = all(c['tokens']['input'] is not None for c in calls)
+    ok(p['tokens'] == {**{k: sum(c['tokens'][k] for c in calls) if known else None for k in ('input', 'output')}, 'unavailable_reason': None if known else 'not_reported'})
     return 'PASS'

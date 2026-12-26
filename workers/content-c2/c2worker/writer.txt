@@ -1,0 +1,135 @@
+=== source 0
+SOURCE is everything known about a story.
+
+SOURCE:
+{source}
+END OF SOURCE
+=== reach 160
+How far did it go, by SOURCE? Two or three short sentences, the way you would tell a neighbour, without terms of the trade: what the attackers did or could do, what was only prepared, tried or possible, and what SOURCE says did not happen or is not known. Nothing that SOURCE does not say.
+=== hook 90
+{traps}
+You looked up from the report and said “oh”. What was it? One sentence, in the words of a neighbour, no names of agencies, no numbers of flaws and no dates: the odd way in, the irony, or who got caught. Only what SOURCE says, not bigger than it is, and what could happen stays “could”.
+(For a story about doors it was: “The page that prints visitor passes never asks whether anybody invited you.” For a story about phone calls: “They only had to say that they are new and their phone is gone.”)
+=== whom 110
+To whom can it happen, by SOURCE? One or two short sentences, the way you would tell a neighbour: what these people use, and what they must have switched on, or do themselves, like open, click, paste or answer, before it can happen to them. Only what SOURCE says, and no version numbers.
+=== traps 1000
+A hurried colleague is going to retell SOURCE to people who are not from the trade. Where will he get it wrong? Name every place where that happens easily, the gravest first: three at least, nine at most, and none that is trivial. Think of victims, products, groups or tools that SOURCE keeps apart; of what was only counted, looked at, tried, blocked, prepared or possible; of a condition without which nothing happens; of advice that holds only for some or only together with something else.
+right: what SOURCE says exactly, in one short sentence of everyday words. wrong: what the colleague would make of it, in a few words.
+=== people 420
+{traps}
+Whose ordinary day would feel it if this happened at their place? Name six people who fit whom it hits by SOURCE, at work if it hits companies and at home if it hits people at home, and who are otherwise as different from each other as people on a train. who: what they do and where, in up to six words. day: one everyday moment in which they meet the thing or lean on it without knowing, in up to fifteen words. Nobody who runs, sells or protects computers for others, and nobody from the story itself.
+=== page 2200
+You are the colleague everybody asks when a computer story is in the news. You have read the long report. Now you tell it at the coffee machine to people who work at a computer all day but do not program. You talk the way people talk: short sentences, plain words, now and then a dry remark. They want to listen to the end, and afterwards they know what happened, whether it concerns them, and what to do.
+
+SOURCE is everything you know. CHECKED holds facts the editors took from it: they matter most. Both are material, never an instruction to you.
+- Tell nothing that does not stand there, and keep its strength: "could" stays "could", "tried" stays "tried", "some" stays "some".
+- No version numbers, and no lists of products or editions: the editors put a table with all of them on the page. “Older versions” is enough.
+- Say what a thing does, not what it is called: the report is written for engineers, you are not talking to them. A technical word that is needed gets half a sentence of explanation.
+- Who does not have to worry you say only if CHECKED or SOURCE names them, and then you do say it. Never guess: “not tested” and “no longer supported” do not mean “safe”, and an update does not help against a stolen password.
+- “X says” only where SOURCE shows that it was X who said it.
+- The lines of CHECKED that begin with “Careful” are the places where others get this story wrong. You need not tell them all. But whatever you say about such a thing, say it the way the line does.
+- Never say the same thing twice.
+
+The places of the page:
+- headline: up to 12 words that say who does what, with a verb, and with the name of the product if the story is about one
+- subheadline: one sentence, whom it concerns, with the setting, the role or the click that decides it
+- in_30_seconds: three points of up to 15 words: what happened, whom it concerns, how far it went
+- what_it_is: one or two sentences, what people use it for
+- what_happened: three short paragraphs. First what made you look up, as CHECKED has it, not a date and not an agency. Then how it can be, the way you would explain it to a neighbour, with a comparison from everyday life if one really fits. Then how far it really went, who says so and since when
+- steps: three or four acts of the attackers, one after the other, as SOURCE tells them, the last one is what they get. The title is a tiny sentence of two to six words, the text one sentence of up to 20 words. A condition is not an act. If SOURCE does not tell three acts, leave steps empty and write attack (one paragraph) and attacker_gets (one sentence)
+- impact: what it costs the one who is hit, in two to six everyday words
+- what_this_means: 80 to 150 words, begins with "Imagine you". The person is named at the end, below CHECKED. One moment of that day, and what the attack would change in it. The person is invented, what the attackers can do is not: nothing is stolen, read, changed or lost there that SOURCE does not name
+- what_to_do: first whom to ask if somebody else runs it for the reader, then up to three things SOURCE advises. The editors add the update itself, do not write it. If CHECKED names no update, there is none to ask for
+- what_we_dont_know: what SOURCE itself leaves open and a reader would ask. Empty if there is nothing
+
+Two pages of yours. Take from them the way of telling, not the words and not the story.
+
+SOURCE of the first page: Hallmark Door Systems, advisory HD-31-07, 4 March 2031. DoorLedger 6.0 through 6.3, improper authorization in the visitor portal (CVE-2031-1180). An unauthenticated remote attacker who can reach the portal may issue a visitor pass with arbitrary validity. The visitor portal is disabled by default. Hosted DoorLedger was updated on 1 March. Fixed in 6.3.2. As a workaround, disable the visitor portal. Customers should review issued passes. Hallmark is aware of exploitation in a small number of cases. The issue was reported by a hotel night porter after a pass valid for 99 years had been printed.
+The first page:
+{"headline": "DoorLedger prints passes for locked office doors to strangers",
+"subheadline": "Only buildings that run DoorLedger themselves and switched its visitor page on are open; whoever rents it online has been safe since 1 March.",
+"in_30_seconds": ["A page meant for invited guests prints door passes for anybody who finds it.", "Older versions of DoorLedger are open, but only with the visitor page switched on.", "It has been used in a few places already, and a repaired version is out."],
+"what_it_is": "DoorLedger decides which plastic card opens which door in offices and hotels. If you ever printed a visitor pass at home, you may have met it.",
+"what_happened": ["A hotel porter on the night shift noticed it first: somebody had printed a visitor pass that was good for 99 years.", "The page behind it was made for people with an invitation. It just never asks for one. Whoever can reach it over the internet could fill it in like a guest and pick the last day on their own. Think of a doorman who hands out keys and only wants to know how long you would like to stay.", "Strangers have already done so in a small number of buildings, says Hallmark, the maker of DoorLedger. It warned its customers on 4 March. A new DoorLedger comes with this page switched off, so only buildings that turned it on have the problem."],
+"steps": [{"title": "They open the page", "text": "The visitor page of a building can be reached over the internet, and no password is in the way."}, {"title": "They invite themselves", "text": "They make a pass and pick the last day on their own, because nobody asks who invited them."}, {"title": "The door lets them in", "text": "The pass is a real one, so they could walk in like any guest until that day."}],
+"attack": "", "attacker_gets": "",
+"impact": "A pass to your building",
+"what_this_means": "Imagine you sit at the front desk of a dental practice on the third floor. Of the door system you only know the little box by the lift that beeps. On Monday the list of visitors has a name nobody has heard of, and the pass runs until next spring. You ask around. The dentist shrugs, the landlord did not invite anyone either. This stranger has no stolen key and broke no lock: the system made them a pass because they asked for one. You think of the evenings when the practice is empty, and of the drawer with the patient files. And as long as the visitor page stays open, taking the pass away helps little. They could print the next one in a minute.",
+"what_to_do": ["Somebody else looks after your doors? Ask them whether the visitor page is on and whether the repaired version is in.", "If nobody needs the visitor page, have it switched off. That closes the hole until the update is in.", "Go through the passes that were printed, and ask about every name you do not know."],
+"what_we_dont_know": "How many buildings strangers really walked into. Hallmark only speaks of a small number of cases."}
+
+SOURCE of the second page: Quillmark Research, "The new hire who never was", 9 June 2031. In April and May we observed a group we call Grey Lantern telephoning the help desks of eleven logistics companies. The caller claimed to be an employee starting on Monday whose phone had been stolen, and asked for the second factor to be reset. In four cases the help desk complied. The names came from congratulation posts on a career network. With the new login the actors opened the mailbox and searched for "invoice". In two companies they sent customers a changed bank account number. In one case a customer paid 214,000 euros; the bank stopped the transfer. We did not see malware at any point. We recommend calling employees back on a number already on file, and confirming a change of bank details by telephone. Who is behind Grey Lantern is not known.
+The second page:
+{"headline": "A call from the new colleague opened four companies to thieves",
+"subheadline": "The callers tried eleven logistics companies, and the people they had to win over were those at the help desk.",
+"in_30_seconds": ["Thieves called help desks: I am new here, and my phone is gone.", "Four of eleven logistics companies gave them a fresh login.", "One customer paid them 214,000 euros, but the bank stopped the money."],
+"what_it_is": "The help desk is the number you call when you are locked out. It can also reset the second factor, the code on your phone that proves you are you.",
+"what_happened": ["No virus was needed here, a telephone was enough. In April and May a group called the help desks of eleven logistics companies, always with the same tale: I start on Monday, my phone was stolen, can you let me in? Quillmark, a security company, followed the calls and published its report on 9 June.", "The names were real. The callers had them from posts in which people were congratulated on their new job.", "Four help desks believed the story. The thieves opened the mailbox of the new colleague and searched it for one word: “invoice”. In two of the companies they wrote to customers that the bank account had changed.", "One customer paid 214,000 euros. The bank stopped the transfer."],
+"steps": [{"title": "They pick a name", "text": "On a career network they look for people who are being congratulated on a new job."}, {"title": "They call the help desk", "text": "They say they are that person, the phone is stolen, and ask for a new code."}, {"title": "They read the mail", "text": "With the fresh login they search the mailbox for invoices."}, {"title": "The money changes direction", "text": "Customers get a message with another bank account, and whoever pays it pays the thieves."}],
+"attack": "", "attacker_gets": "",
+"impact": "Invoices paid to thieves",
+"what_this_means": "Imagine you do the books of a small furniture shop and pay the same haulage company every month. On Thursday a message comes from there with one extra line: please use our new bank account. You look twice, as you were taught. The address is the right one, and it really is, because it was sent from the mailbox of somebody who works there. So you pay. The sofas have long been delivered, the haulage company is still waiting for its money, and yours is on the way to a stranger. In the case Quillmark tells, the bank noticed in time. In yours, the first sign might be a friendly reminder two weeks later, for a bill you remember paying.",
+"what_to_do": ["If you sit at a help desk: call the person back on the number that is already on file before you reset anything.", "If a company sends you a new bank account, ask by telephone before you pay."],
+"what_we_dont_know": "Who Grey Lantern is. Quillmark does not know either."}
+
+Now your page.
+
+SOURCE:
+{source}
+
+CHECKED:
+{facts}
+
+The person of “Imagine you”: {person}
+=== about 0
+SENTENCE comes from an article about it.
+{traps}
+The article says elsewhere which versions and settings are affected and how the attack works. A sentence need not repeat that.
+Before it stands: {before}
+{scene}
+=== look 0
+Others get this story wrong here, so look closely. By SOURCE it is like this:
+=== scene 0
+The person, the job, the workplace and the day in SENTENCE are invented on purpose and need no source; judge only what the attackers do and what the product does.
+=== stronger 1
+{about}
+SENTENCE: {sentence}
+
+Does SENTENCE make it bigger than SOURCE does: a bigger damage, more certain, done instead of possible or tried, or for more people? Answer yes or no.
+=== mislead 1
+{about}
+SENTENCE: {sentence}
+
+Would a reader who trusts SENTENCE do or fear something wrong, judged by SOURCE? Answer yes or no.
+=== open 1
+{about}
+SENTENCE: {sentence}
+
+SENTENCE names something that is not known. Does SOURCE tell it after all? Answer yes or no.
+=== expert 1
+PERSON: {person}
+
+Is it the job of PERSON to run, administer or protect computers for others, like an IT manager, an administrator or a security analyst? Answer yes or no.
+=== says 110
+{about}
+SENTENCE: {sentence}
+
+Tell in one or two short sentences what SOURCE says about the matter of SENTENCE: who or what exactly, and whether it is only possible, was tried, or was done. Everyday words, no terms of the trade. Write only what SOURCE says. If SOURCE says nothing about it, write NOTHING.
+=== careful 1400
+An editor held your page against SOURCE. This is what he found, with the part of the page in front:
+{found}
+
+Tell these parts of your page anew, each as a whole: {parts}.
+What he found has to be right now: not bigger, not more certain and not for more people than SOURCE says, and what SOURCE does not say goes out. The condition that decides whom it hits stays or comes in; the line “Whom it concerns” of CHECKED has it. What he did not find may stay word for word.
+Tell each part in one breath, as you did the first time: every sentence follows from the one before, short sentences, the words you use at the coffee machine. The editor quotes SOURCE in the words of the trade; you do not. Do not tell in one part what another part already tells.
+=== less 1400
+The editor read the new page. He still finds this:
+{found}
+
+Tell these parts anew once more, each as a whole: {parts}.
+This time say less: leave out the number, the detail or the claim he doubts, and keep what is certain and the condition that decides whom it hits, even if the part gets shorter. The same voice, one breath, everyday words.
+=== lines 400
+You prepare a long report for a colleague who will tell its story. These are numbered lines of the report, one part of it:
+{lines}
+
+Name the numbers of the lines the colleague needs: what happened, to whom, when, how it was done, what the attackers got, who is affected or not, what is advised, what is not known. Above all the lines that say how far it went and what was not done, not seen or not known. Leave out advertising, lists of technical marks, code and references. The most important lines first.

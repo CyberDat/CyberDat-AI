@@ -167,14 +167,17 @@ class StepFailures(unittest.TestCase):
         self.env.mock.jobs.clear()
         self.assertEqual(self.s('claim')[1]['reason'], 'queue_empty')
 
-    def test_revoked_key_halts_until_restart(self):
+    def test_revoked_key_is_asked_again_with_the_next_claim(self):
         self.make()
         self.env.mock.revoked = True
         st, c = self.s('claim')
         self.assertEqual((st, c['error']['code']), (502, 'VPS_KEY_REVOKED'))
         self.assertTrue(c['message'].startswith('VPS_KEY_REVOKED: VPS отказал в доступе (403)'))
-        st, c = self.s('claim')
+        st, c = self.s('generate', job_id=1)
         self.assertEqual((st, c['error']['code'], c['error']['detail']['why']), (503, 'WORKER_HALTED', 'AUTH_KEY_REVOKED'))
+        self.assertEqual(self.s('claim')[1]['error']['code'], 'VPS_KEY_REVOKED')
+        self.env.mock.revoked = False                    # the owner has put it right: no restart needed
+        self.assertEqual(self.s('claim')[1]['status'], 'claimed')
 
     def test_edge_401(self):
         self.make()
@@ -212,20 +215,33 @@ class StepFailures(unittest.TestCase):
         finally:
             s2.close()
 
-    def test_restart_without_result_is_not_regenerated(self):
+    def test_restart_without_result_goes_on(self):
         self.make()
         self.s('claim')
         self.s.runner.hb.stop()             # crash during generation: no saved result
         self.s.server.shutdown()
         s2 = Steps(self.env, store=self.env.store)
         try:
+            s2.runner.startup()             # the lease is still ours: the same attempt goes on
+            c = s2('claim')[1]
+            self.assertEqual((c['repeated'], c['attempt']), (True, 1))
+            g = s2('generate', job_id=1)[1]
+            self.assertEqual((g['status'], g['attempt']), ('generated', 1))
+        finally:
+            s2.close()
+
+    def test_restart_after_the_lease_ended_claims_again(self):
+        self.make()
+        self.s('claim')
+        self.s.runner.hb.stop()
+        self.s.server.shutdown()
+        self.env.mock.jobs[1]['lease']['expires'] = self.env.mock.now() - 1   # the server lease (180 s) expired
+        self.env.mock._recover()
+        self.env.mock.jobs[1]['next_attempt_at'] = 0
+        s2 = Steps(self.env, store=self.env.store)
+        try:
             s2.runner.startup()
-            self.assertEqual(s2('generate', job_id=1)[1]['error']['code'], 'LEASE_ABANDONED_AFTER_RESTART')
-            self.assertEqual(s2('claim')[1]['error']['code'], 'LEASE_ABANDONED_AFTER_RESTART')
-            self.assertEqual(self.env.ollama.calls, [])
-            self.env.mock.jobs[1]['lease']['expires'] = self.env.mock.now() - 1   # the server lease (180 s) expired
-            self.env.mock._recover()
-            self.env.mock.jobs[1]['next_attempt_at'] = 0
+            self.assertEqual(s2('generate', job_id=1)[1]['error']['code'], 'JOB_CLOSED')
             st, c = s2('claim')
             self.assertEqual((st, c['status'], c['job_id'], c['attempt']), (200, 'claimed', 1, 2))
         finally:
@@ -527,11 +543,11 @@ class Notify(unittest.TestCase):
         self.assertIn('VPS отказал в доступе (403)', text)
         self.assertIn('admin.php?page=cyberdat-content', text)
         self.assertEqual(self.s('notify_error')[1]['status'], 'already_sent')          # same run, no second message
-        self.assertEqual(self.s('claim')[1]['error']['code'], 'WORKER_HALTED')          # next scheduled run
+        self.assertEqual(self.s('claim')[1]['error']['code'], 'VPS_KEY_REVOKED')        # next scheduled run
+        self.assertEqual(self.s('notify_error')[1]['status'], 'suppressed_repeat')
+        self.assertEqual(self.s('verify', job_id=1)[1]['error']['code'], 'WORKER_HALTED')
         self.assertEqual(self.s('notify_error')[1]['status'], 'sent')                  # halted: notify still allowed
         self.assertIn('Код: WORKER_HALTED', self.tg.sent[1]['text'])
-        self.s('claim')                                                                # and again 30 min later
-        self.assertEqual(self.s('notify_error')[1]['status'], 'suppressed_repeat')
         self.assertEqual(len(self.tg.sent), 2)
         self.s.runner.w.clock = lambda t=time.time() + 6 * 3600 + 5: t                 # 6 h later it is sent again
         self.s('claim')

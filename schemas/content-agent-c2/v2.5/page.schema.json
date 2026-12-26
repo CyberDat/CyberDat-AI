@@ -109,7 +109,7 @@
         },
         "what_to_do": {
           "type": "array",
-          "maxItems": 5,
+          "maxItems": 4,
           "items": {
             "type": "string",
             "maxLength": 1500,
@@ -151,7 +151,8 @@
                   "LONG",
                   "NO_ATTACK",
                   "SHORT_ON_FACTS",
-                  "NO_EDITOR"
+                  "NO_ANSWER",
+                  "LONG_SOURCE"
                 ]
               },
               "place": {
@@ -177,6 +178,53 @@
               "why"
             ]
           }
+        },
+        "update": {
+          "type": "string",
+          "maxLength": 4000,
+          "pattern": "^[^\\x00-\\x1F\\x7F]*$"
+        },
+        "conditions": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "string",
+            "maxLength": 2000,
+            "pattern": "^[^\\x00-\\x1F\\x7F]*$",
+            "minLength": 1
+          }
+        },
+        "extra_rows": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "component": {
+                "type": "string",
+                "maxLength": 400,
+                "pattern": "^[^\\x00-\\x1F\\x7F]*$",
+                "minLength": 1
+              },
+              "vulnerable": {
+                "type": "string",
+                "maxLength": 1500,
+                "pattern": "^[^\\x00-\\x1F\\x7F]*$",
+                "minLength": 1
+              },
+              "fixed": {
+                "type": "string",
+                "maxLength": 1500,
+                "pattern": "^[^\\x00-\\x1F\\x7F]*$"
+              }
+            },
+            "required": [
+              "component",
+              "vulnerable",
+              "fixed"
+            ]
+          }
         }
       },
       "required": [
@@ -195,6 +243,9 @@
         "what_this_means",
         "what_to_do",
         "unknowns",
+        "update",
+        "conditions",
+        "extra_rows",
         "source_ids",
         "marks"
       ]
@@ -220,11 +271,8 @@
           "type": "string",
           "pattern": "^sha256:[a-f0-9]{64}$"
         },
-        "parameters": {
-          "$ref": "common.schema.json#/$defs/parameters"
-        },
         "prompt_template_revision": {
-          "const": "c2-journalist/1"
+          "const": "c2-pages/1"
         },
         "started_at": {
           "$ref": "common.schema.json#/$defs/utc"
@@ -242,43 +290,51 @@
         },
         "calls": {
           "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
           "items": {
             "type": "object",
             "additionalProperties": false,
             "properties": {
-              "index": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 4
-              },
               "stage": {
                 "enum": [
                   "draft",
                   "verify"
                 ]
               },
-              "model": {
-                "$ref": "common.schema.json#/$defs/model"
-              },
-              "model_digest": {
-                "type": "string",
-                "pattern": "^sha256:[a-f0-9]{64}$"
+              "answers": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5000
               },
               "parameters": {
-                "$ref": "common.schema.json#/$defs/parameters"
-              },
-              "outcome": {
-                "enum": [
-                  "ok",
-                  "timeout",
-                  "unavailable",
-                  "invalid_json"
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "num_ctx": {
+                    "const": 16384
+                  },
+                  "temperature": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.7
+                  },
+                  "max_output_tokens": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4096
+                  }
+                },
+                "required": [
+                  "num_ctx",
+                  "temperature",
+                  "max_output_tokens"
                 ]
               },
               "duration_ms": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 90000
+                "maximum": 840000
               },
               "tokens": {
                 "type": "object",
@@ -289,7 +345,7 @@
                       {
                         "type": "integer",
                         "minimum": 0,
-                        "maximum": 1000000
+                        "maximum": 100000000
                       },
                       {
                         "type": "null"
@@ -301,7 +357,7 @@
                       {
                         "type": "integer",
                         "minimum": 0,
-                        "maximum": 1000000
+                        "maximum": 100000000
                       },
                       {
                         "type": "null"
@@ -354,28 +410,16 @@
                     }
                   }
                 ]
-              },
-              "role": {
-                "enum": [
-                  "draft",
-                  "verify"
-                ]
               }
             },
             "required": [
-              "index",
               "stage",
-              "model",
-              "model_digest",
+              "answers",
               "parameters",
-              "outcome",
               "duration_ms",
-              "tokens",
-              "role"
+              "tokens"
             ]
-          },
-          "minItems": 2,
-          "maxItems": 4
+          }
         },
         "tokens": {
           "type": "object",
@@ -386,7 +430,7 @@
                 {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 1000000
+                  "maximum": 100000000
                 },
                 {
                   "type": "null"
@@ -398,7 +442,7 @@
                 {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 1000000
+                  "maximum": 100000000
                 },
                 {
                   "type": "null"
@@ -458,7 +502,6 @@
         "ollama_version",
         "model",
         "model_digest",
-        "parameters",
         "prompt_template_revision",
         "started_at",
         "completed_at",

@@ -277,7 +277,7 @@ class Transport429(unittest.TestCase):
         finally:
             env.close()
 
-    def test_503_long_retry_after_is_obeyed(self):
+    def test_503_long_retry_after_is_told_to_the_caller(self):
         env = Env()
         try:
             orig = env.mock._error
@@ -290,8 +290,9 @@ class Transport429(unittest.TestCase):
                 return st, h, b
             env.mock._error = long_retry
             env.mock.inject = [('status', 503)]
-            env.worker.status()
-            self.assertIn(600, env.sleeps)
+            with self.assertRaises(ApiError) as cm:      # nobody sleeps ten minutes inside a call
+                env.worker.status()
+            self.assertEqual((cm.exception.status, cm.exception.retry_after, 600 in env.sleeps), (503, 600, False))
         finally:
             env.close()
 

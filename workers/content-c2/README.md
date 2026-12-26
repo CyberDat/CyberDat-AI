@@ -41,7 +41,8 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `c2worker/montage.py` | screens per STYLE.md section 3: chroma-key panels found, at most 4, harmless code-rendered demo screens rotated per article (nmap, Wireshark packet list, Metasploit banner and help only, Kali uname / ls, nginx access-log tail, htop; a deck seeded by the article seed, no repeat until all six are used; only 198.51.100.x / 203.0.113.x, no logos, no real hosts), glass finish; unreliable panels (hidden corners) become dark panels, a green patch inside an already filled screen is not a second screen; no green left |
 | `c2worker/images.py` | letterbox bars trimmed, export hero 1600x900 + social 1200x630 (WEBP, metadata-free) and `check()` mirroring the reference (signature, structural chunks only, single frame, hash, size, lossless re-encode within the negotiated profile cap: 1.5 MiB for /1, 2 MiB for /2) |
 | `c2worker/illustrations.py` | upload step: prepare -> PUT (sha256, token header) -> commit -> status; token rotation by idempotent re-prepare, new batch (max 3) on expiry / slot conflict from the same local files; never selects or approves |
-| `c2worker/storage.py`, `vault.py` | owner-only ACL, DPAPI-encrypted spool and 30-day journal, Windows Credential Manager (read only) |
+| `c2worker/writer.py`, `writer_model.py`, `writer_page.py`, `pagefacts.py`, `writer.txt` | the writer of document 8: briefing, drafts, check, parts told anew; the talk with the model; the shape of the page; facts by code; all its prompts |
+| `c2worker/storage.py`, `vault.py` | owner-only ACL, DPAPI-encrypted spool (requests, the held job, answers of the model) and 30-day journal, Windows Credential Manager (read only) |
 | `c2mock/server.py` | local mock of the VPS routes (127.0.0.1) for tests |
 | `tests/` | v3.1: 66 schema + 143 policy vectors, image profiles /1 and /2 (negotiation, fallback, echo, batch binding), realistic-v2 (style choice, prompt bans, person rule, plate space, no montage, upsampler switch), both 2.3 cycles, the illustration cycle, release / admission negatives, illustrations (scenes, VRAM order, montage, export, uploader against the mock, step); v2.2 schema + policy vectors, both 2.2 cycles, context negatives, historical 2.1 vectors (incl. 290 facts vectors), full cycle against the mock, resilience, step API (`python -X utf8 -B -m unittest discover -s tests`) |
 | `e2e/` | synthetic v2.1 cards (five base, five long-name) and the end-to-end runner with real Ollama: `run_e2e.py <out> [base\|facts4\|spec.json] [frozen-input.json ...]`; a local card spec (for example pilot evidence plus synthetic bulletin fixtures) builds news_explained / news_brief jobs (outputs only outside the repository) |
@@ -124,9 +125,9 @@ leave the worker. Requests with a browser `Origin` or another `Host` are refused
 | `notify_error` | n8n error branch: Telegram message with the step and code of the last step error this process recorded (nothing from the request is used); generic `NO_WORKER_CODE` without one | same step+code+job at most once in 6 h |
 
 Responses are summaries (status, duration, job id, attempt, model, fact counts, rule codes), never evidence or article
-text. A restart of `serve` resumes a job that already has a result (heartbeat resumes while the server lease is live);
-a job without a result is not regenerated: `claim` answers `LEASE_ABANDONED_AFTER_RESTART` until the server lease
-expires. A 401/403 from the VPS halts the step mode (`WORKER_HALTED`) until the operator restarts it; the spool is kept.
+text. A restart of `serve` goes on with a held job while its lease is live, also in the middle of an article (section "After a
+fault the work goes on"). A 401/403 from the VPS or a wrong clock halts the step mode (`WORKER_HALTED`); every claim asks the VPS
+again, so nothing has to be restarted once it is put right. The spool is kept.
 Run either `run` or `serve`, not both at once (they share the spool and the worker identity).
 
 ## VPS pre-submit check (always on since pilot 5)
@@ -549,29 +550,63 @@ paragraph on the attack into steps and writes one line for "what the software do
 * An investigation keeps its sentences word for word: the model only says where a card begins and gives it a title.
   `in_short` holds up to three phrases the second look has already read.
 
-## The simple writer / document 8 (config `"story_writer": "simple"`, protocol 2.5)
+## The writer / document 8 (config `"story_writer": "simple"`, protocol 2.5)
 
-`c2worker/writer.py`, prompts `journalist_prompt.txt` and `editor_prompt.txt` (frozen, a test holds their SHA-256). The same way
-for a vulnerability and for an investigation; only the source differs. **Off by default** (`"old"`): in the comparison of
-26.12.2026 it made more serious errors than the old writer (21 against 11 in 85 articles), although readers preferred it (50
-against 34). Needs the plugin of release .12.
+One way for a vulnerability and for an investigation; only the source differs. Only the local model and code, nothing else.
+`c2worker/writer.py` is the way from the job to the page, `writer_model.py` the talk with the model, `writer_page.py` the shape of
+the page, `pagefacts.py` the facts made by code, `writer.txt` holds every prompt (frozen, a test holds the SHA-256).
 
-* Two calls, each a new session: the journalist writes the whole article for the places of the page, the editor compares every
-  sentence with the source. A sure correction is put into its place once; a sentence the article does not have is passed over.
-* Before and after the editor the code compares five things with the source (`v2.5/page_reference.py`, data in
-  `page-checks.json`): numbers, versions, dates, names, text taken over word for word. A sentence with an invented number,
-  version, date or name goes; the headline stays and is marked. Fewer than three cards become a paragraph and the red box.
-* Marks for the editor of the site (`document.marks`): `UNSURE`, `REMOVED`, `COPIED`, `QUOTE`, `LONG`, `NO_ATTACK`,
-  `SHORT_ON_FACTS` (under 300 words), `NO_EDITOR`, and the five things in a headline. Nothing is cut, no draft is thrown away.
-* A job fails only when the model gave no valid JSON twice (`INVALID_MODEL_JSON`), did not load (hold, as before), or the source
-  is empty (`WORKER_INPUT_UNREADABLE`).
-* The JSON schema allows only “ ” inside a text: a straight quotation mark ended the string and cut the sentence off.
-* Three fields of a CISA entry are left out of the source text: the standing order to US agencies, its deadline, and "Unknown"
-  for ransomware.
+1. **Facts by code** (`pagefacts.py`): the update for every branch, what the vendor wants on top, versions without a fix, the
+   deadline of CISA, whom to ask when there is no fix, and the vendor's own words on who is affected. They go onto the page as
+   they are and to the writer as `CHECKED`. No model is asked for them.
+2. **Briefing**: before the first word the model answers what a good reporter asks: how far did it go, whom does it concern, what
+   makes one look up, and *where would a hurried colleague get it wrong*. The last one is worth most: on known records it names
+   nearly every condition and every mix-up that earlier writers got wrong. The writer hears the answers as facts it has to keep to.
+   What the check takes for wrong is left out. The model also names six people whose day the thing touches; code takes those the
+   last pages did not have, and nobody whose job is computers.
+3. **Drafts**: the whole page in one breath, after two finished pages of invented stories that show how it is told. Three times,
+   each time with another person in the scene.
+4. **Check**: a yes/no question holds every sentence against the source, in a session of its own that does not know who wrote it
+   but has the briefing beside the sentence; the probability of the first word is the answer. A version number counts as a doubt:
+   who is affected by version is told by the table alone, which code makes. Code remarks what a reader notices first: a headline
+   without its product, a story that opens like a bulletin or like the last ones, a sentence that says again what another one
+   says, a text too long for its place. Every part of the page comes from the draft where the least was found.
+5. **Careful**: the writer hears what was found and what the source says instead, and tells those parts anew as a whole, so that
+   one sentence still follows from the other. A new part is taken only when the check finds less in it. Twice, and a third time
+   for a grave doubt. What is doubted after that is a mark `UNSURE` with the words of the source beside it.
+6. **Code** compares five things with the source (`v2.5/page_reference.py`, data in `page-checks.json`): numbers, versions, dates,
+   names, text taken over word for word. A sentence with an invented one goes, the headline stays and is marked.
+
+* About two minutes for a page (some 170 short answers); `total_generation_seconds` of the job is the limit.
+* Marks for the editor of the site (`document.marks`): `UNSURE`, `REMOVED`, `COPIED`, `QUOTE`, `LONG`, `NO_ATTACK`, `SHORT_ON_FACTS`
+  (under 300 words), `LONG_SOURCE`, and the five things in a headline. Nothing is cut, no draft is thrown away.
+* A source that does not fit into the context of the model is read in pieces: the model names the lines the story needs, the
+  lines stay as the source has them, the draft is marked `LONG_SOURCE`. Ollama would cut it off without a word.
+* The provenance has one line for the drafts and one for the checks, with the sums of their answers. The journal on this PC keeps
+  every answer, what was found and what the writer made of it.
+* A job fails only when three answers in a row were no page (`INVALID_MODEL_JSON`, the VPS gives it again) or the source is empty
+  (`WORKER_INPUT_UNREADABLE`).
+
+## After a fault the work goes on
+
+* **Every answer of the model is kept** (`spool/answers-<input>.bin`, encrypted) until the VPS has acknowledged the result. After
+  a lost lease, a crash, sleep or a reboot the next attempt at the same input goes on behind the last answer; a finished page is
+  there at once. The same answers can never become two drafts: they end with the acknowledgement, and a rewrite the owner
+  wants starts from nothing.
+* **Ollama** gone, silent or breaking off in the middle: the writer asks again after 2, 4, 8 … 30 seconds as long as the job has
+  time. Rubbish is asked again twice, then the draft goes on without it.
+* **The VPS** answers 429 or 5xx: a heartbeat goes on while the lease is valid; a pause of more than 60 seconds is told to the
+  caller and not slept. A claim whose answer was lost is asked again under the same id. A job the VPS has set aside, or a
+  request it cannot read (`spool/refused-*.bin`), does not stop the next one.
+* **After a restart** of `serve` a held job goes on in the same attempt while its lease is live. `serve` starts without the VPS,
+  with a wrong clock or a refused key and asks again with every claim.
+* **`Finisher`** (stepapi.py): when no step came for two minutes, it does the remaining steps of a held job itself (generate,
+  verify, submit, illustrate, notify), later and later after an error. It never claims.
+* The owner gets a message when the third lease of a job is lost, because the VPS gives it to nobody again.
 
 ## Protocol 2.5 / document 6 (bulletin groups, config `"protocol": "2.5"`)
 
-Contract `feat/simple-writer` @ 77341b6 (release `c2-bulletin-identity-20261226.12`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
+Contract `feat/writer-final` @ 9dc549f (release `c2-bulletin-identity-20261226.13`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
 pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one article.
 
 * Wire: every body `.../2.5`, capabilities `protocols ["2.5"]`, `c2-facts/14`, document 6. One protocol per process:
@@ -775,7 +810,9 @@ protocols and for local models that cannot run.
 ## Claim-stage refusal = infrastructure fault (hold + claim pause)
 
 Owner 20.12 (#236): a job the worker cannot read by its own schema or contract (`LOCAL_SCHEMA_FAILED` at claim) or
-cannot run with its local models (`MODEL_UNAVAILABLE`, model digests) is not an article problem. The worker sends
+cannot run with its local models (`MODEL_UNAVAILABLE`: another model file than the job allows) is not an article problem. (An
+Ollama that only does not answer right after the claim is waited for up to 48 seconds; then the job is held too, but claims go
+on.) The worker sends
 **no fail** (a fail puts the job into needs_human_review): the claim outcome becomes a hold, the n8n fail step ends
 with `route: system_error, disposition: not_sent`, the heartbeat stops and the lease expires, so the VPS gives the job
 back to the queue (counting one expired attempt; a worker cannot refund an attempt in contract 2.5). At the same time

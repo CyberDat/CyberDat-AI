@@ -482,8 +482,8 @@ class Wire(unittest.TestCase):
         w.capabilities, w.event, w.observe_control = (lambda: {}), (lambda *a, **k: None), (lambda c: None)
         for _twice in range(2):
             w.claim()
-        self.assertEqual([b['capabilities']['extensions'] for b in w.transport.bodies], [CLAIM_EXTENSIONS, OLD_EXTENSIONS, OLD_EXTENSIONS])
-        self.assertEqual(len({b['claim_id'] for b in w.transport.bodies}), 3)
+        self.assertEqual([b['capabilities']['extensions'] for b in w.transport.bodies], [CLAIM_EXTENSIONS, OLD_EXTENSIONS] * 2)      # asked anew every time: one refusal does not switch investigations off
+        self.assertEqual(len({b['claim_id'] for b in w.transport.bodies}), 4)
 
 
 if __name__ == '__main__':

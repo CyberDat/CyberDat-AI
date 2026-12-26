@@ -76,6 +76,9 @@ class ReplayOllama:
 
 
 class Journal:
+    def drop_answers(self, input_sha256):
+        pass
+
     def __init__(self):
         self.recs = []
 
@@ -94,7 +97,7 @@ class ContractImport(unittest.TestCase):
         self.assertEqual(C.versions['release'], 'c2-story-20261215.6')
         self.assertEqual((C.versions['protocol'], C.versions['document'], C.versions['facts_policy']), ('2.4', '5', 'c2-facts/12'))
         self.assertEqual(S24.revision, '2.4')                   # pinned: Schemas() verifies every v2.4 file hash
-        self.assertEqual(json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())['contract_commit'][:8], '77341b67')
+        self.assertEqual(json.loads(Path(h.ROOT, 'c2worker', 'contract-pin.json').read_text())['contract_commit'][:8], '9dc549f9')
         self.assertEqual(C.validation_release, 'c2-story-validation-20261219.9')   # release .9 validator (nullable target cve), same snapshot format
 
     def test_example_cycle_is_a_valid_job(self):
@@ -1517,6 +1520,9 @@ class FailStageOnWire(unittest.TestCase):
         sent, saved = [], []
 
         class Store:
+            def drop_answers(self, input_sha256):
+                pass
+
             def pending(self):
                 return {'route': 'fail', 'body': old}
 

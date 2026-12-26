@@ -1,0 +1,495 @@
+"""What the code itself puts on the page of document 8 (owner 26.12): the update, the rows of the version table the server does
+not have, and the conditions that decide whether a reader is affected. Everything comes from the frozen, typed units of the job;
+no model is asked. An investigation has none of it.
+
+  update()       the first item of "What to do": the release with the fix for every branch, a patch the vendor wants on top, what
+                 it adds to the update, the deadline of CISA; without a fix whom to ask
+  table()        rows without a fix, and all rows when the server left its table out because one of them has no fix
+  conditions()   settings, roles, parts of the product and versions that decide it, word for word
+  told()         the facts the writer hears before the first word
+
+A row is {component, vulnerable, fixed}; fixed is '' where the vendor names no release with the fix. gref is the contract's
+group_reference.py, which reads the typed units; its rules (gref.R) are data of the contract."""
+import re
+
+MONTHS = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')
+CISA = 'CISA, the US agency for cyber security,'
+CVE = re.compile(r'CVE-\d{4}-\d+')
+SMALL = {
+    'that', 'this', 'with', 'from', 'when', 'then', 'they', 'them', 'their', 'there', 'these', 'those', 'have', 'does', 'into', 'such',
+    'than', 'what', 'which', 'will', 'would', 'could', 'might', 'your', 'also', 'only', 'very', 'even', 'more', 'most', 'some', 'like',
+    'just', 'because', 'while', 'where', 'without', 'being', 'been', 'were', 'about', 'after', 'before', 'other', 'another', 'each',
+    'every', 'many', 'much', 'happens', 'means', 'called', 'usually', 'often', 'instead', 'simply',
+}
+
+
+def pattern(*parts):
+    return re.compile('|'.join(parts), re.I)
+
+
+# Names of variables, functions and files: a sentence that holds one is no sentence for a reader.
+CODEY = re.compile(r'(?<![\w/])/[a-z]\w*|\b\w+\.\w+\.[a-z]\w*|\w\(\)|`|\b[a-z]+\["')
+# Sentences of an advisory that say nothing about the flaw: notes, severity, support, thanks, recommendations.
+SKIP = pattern(
+    r'^\W*(?:note\b|users? (?:are|is|should|who)\b|customers? (?:are|should|who)\b|if (?:exploitation|you)\b|yes\b|no\b|reported by\b|'
+    r'discovered by\b|this (?:issue|vulnerability|flaw)s? (?:only )?affects\b|(?:for|see) (?:more|additional|further)\b)',
+    r'\bseverity\b.{0,40}\b(?:is|rated)\b', r'\bend[- ]of[- ](?:technical )?support\b', r'\bsecurity impact rating\b',
+    r'\bscore indicates\b', r'\bindividually evaluated\b', r'\brecommends?\b', r'\badvised\b', r'\bimpacted products?\b', r'\bin notes\b',
+    r'\bversions? may also be affected\b', r'\bdoes not (?:impact|affect)\b', r'\bexists within\b', r'\bno impact on\b',
+    r'\bimpacts? (?:on|to) (?:the )?confidentiality\b', r'\bwill now fail\b', r'\?$')
+# What the attack leads to, and that a sentence is about the attack at all.
+EFFECT = pattern(
+    r'\bsuccessful(?:ly)?\b[^.]{0,20}\bexploit',
+    r'\b(?:could|can|may|might) (?:allow|enable|let|lead|result|cause|gain|view|read|access|expose|obtain|execute|run)\b',
+    r'\ballow(?:s|ing)\b', r'\b(?:leads?|leading) to\b', r'\bresult(?:s|ing) in\b', r'\bimpact:')
+ABOUT = pattern(r'\b(?:attackers?|exploit(?:s|ed|ing|ation)?|vulnerab\w*|malicious|unauthenticated|discloses?|hash(?:es)?)\b')
+# Sentences about the advisory, not about the flaw: scores, credits, updates, advice.
+NOISE = pattern(
+    r'\bCVSS\b', r'\bmetrics\b', r'\bcustomer action\b', r'\bonly products\b', r'\bknown to be affected\b', r'\bthis tool\b', r'\bform to\b',
+    r'\bseverity\b', r'\bfollowing products\b', r'\bproducts are affected\b', r'\bbecame aware\b', r'\bis aware\b', r'\bknown exploited\b',
+    r'\badvisor(?:y|ies)\b', r'\bexploited in the wild\b', r'\breported by\b', r'\bcredit', r'\bwas (?:found|discovered)\b',
+    r'\bproof[- ]of[- ]concept\b', r'\bpublicly (?:disclosed|available)\b', r'\bat the time\b', r'\brelease notes\b', r'\bwe recommend\b',
+    r'\bhas been identified\b.*\bCVE-', r'\bupdates? (?:is|are|has|have)\b', r'\bindicators? of compromise\b', r'\bfollowing example\b',
+    r'\bworkarounds?\b', r'\bindividually evaluated\b',
+    r'^(?:protect|restrict|disable|use|apply|install|upgrade|update|monitor|prevent|ensure|review|change|limit|block|do not|enable|contact)\b')
+# The words of a commit message.
+PATCH = pattern(
+    r"\b(?:we|let's|let us|this commit|this patch|before commit|with a repro|the splat|propagate|bring the|introduced by|was missed|"
+    r"this adjustment)\b")
+# What has to be set up, or whom the attacker needs: such a sentence of the sources may not get lost.
+LIMIT = pattern(
+    r'\b(?:residing|already present|already installed) (?:on|in)\b',
+    r'\bonly (?:present|exploitable|possible|vulnerable|affected|when|if|in|on)\b',
+    r'\b(?:if|when|where|unless|provided that)\b[^.]{0,160}\b(?:configured|provisioned|enabled|disabled|deployed|installed|running|relies|'
+    r'behind|exposed|in use|available|occurs|assigned|automatically|incomplete)\b',
+    r'\bbehind an?\b', r'\bunder (?:the )?(?:default|certain|specific|some) (?:configurations?|conditions?|circumstances)\b',
+    r'\bdepends on\b', r'\b(?:exploitation|attack) (?:requires|needs)\b', r'\b(?:with|has|have) (?:at least )?the \w+ role\b',
+    r'\bdefault\b[^.]{0,60}\b(?:blocks?|prevents?|protects?|stops?)\b', r'\bknowledge of a\b', r'\bwith administrative privileges\b',
+    r'\bmust (?:send|open|visit|click|convince)\b',
+    r'\b(?:applications?|servers?|systems?|sites?|devices?|installations?|deployments?|instances?)\b.{0,60}?\bthat '
+    r'(?:allows?|permits?|uses?|enables?|has|have)\b',
+    r'\bwith (?:network|local|physical|administrative) access to\b', r'\bwhen (?:viewed|opened|visited)\b')
+# Where the condition begins inside such a sentence.
+WHERE = pattern(
+    r'\b(?:residing|only|if|when|where|unless|behind|under|with|depends on|requires|must|knowledge of|'
+    r'that (?:allows?|permits?|uses?|enables?))\b')
+# What to do about the flaw and that it is exploited stands in other parts of the page.
+ELSEWHERE = pattern(
+    r'\bfixed in\b', r'\b(?:recommended|cannot|unable) (?:to )?upgrade\b', r'\bactively exploited\b',
+    r'^(?:to (?:determine|check|see|verify)|note)\b')
+ATTACKER_NEEDS = pattern(r'^(?:According to [^,]{2,40}, )?an attacker (?:reaches|has to|needs)\b')
+ADVICE = pattern(r'^to (?:determine|check|see|verify)\b', r'\bupdates?\b', r'\bupgrad\w+\b', r'\brecommend\w*\b', r'^\W*unsupported\b')
+
+
+# ---------------------------------------------------------------- small helpers for texts
+def day(iso):
+    """"2026-10-14T..." as a reader says it."""
+    m = re.match(r'(\d{4})-(\d{2})-(\d{2})', iso or '')
+    return '%d %s %s' % (int(m[3]), MONTHS[int(m[2]) - 1], m[1]) if m else ''
+
+
+def stems(text):
+    """The words that mean something, by their first five letters."""
+    return {w[:5] for w in re.findall(r'[a-z]+', text.lower()) if len(w) > 3 and w not in SMALL}
+
+
+def split(text):
+    return [x for x in re.split(r'(?<=[.!?])\s+', (text or '').strip()) if x]
+
+
+def clean(text):
+    """Source text without catalog typography: quotation marks, "(see URL in Notes)", "product(s)"."""
+    t = re.sub(r'\s*\(see URLs? in Notes\)', '', text or '')
+    t = re.sub(r'["“”]', '', t).replace('product(s)', 'products')
+    t = re.sub(r'\s+', ' ', t).strip()
+    return t if not t or t[-1] in '.!?' else t + '.'
+
+
+def flat(text):
+    return re.sub(r'\W+', ' ', text).lower().strip()
+
+
+def numbers(version):
+    """"8.2.14" to be compared: [8, 2, 14]."""
+    return [int(x) for x in version.split('.') if x]
+
+
+class Facts:
+    def __init__(self, inp, gref):
+        self.g, self.snap, self.brief = gref, inp['evidence_snapshot'], inp['brief']
+        self.known = 'article_support' in self.snap      # an investigation has no typed units
+        if not self.known:
+            return
+        self.art, target = self.snap['article_support'], self.snap['scope']['target']
+        self.steps = self.art.get('step_support') or []  # the typed units: record, unfixed, fix, builds, affected, condition, unaffected, done
+        self.vendor, self.name = target['vendor'], gref.full_name(self.snap)
+        self.by_id = {s['id']: s for s in self.snap['sources']}
+        self.lines = {x['key']: x['options'][0] for x in gref.code_lines(self.snap)}
+        self.many = [cve for cve, _score, _date, _id in gref.flaws(self.snap)]      # several exploited flaws, the one to begin with first
+        self.lead = self.many[0] if self.many else (self.snap['story_support']['facts'].get('cve') or '').upper()
+
+    def texts(self, *kinds):
+        return [self.g.step_text(u['text']) for kind in kinds for u in self.steps if u['kind'] == kind]
+
+    def server_rows(self):
+        """The version table the server prints itself."""
+        return self.snap['story_support']['facts'].get('affected_table') or []
+
+    # ------------------------------------------------------------------ the table
+    def rows(self):
+        """[(kind of the unit, row)] of the vendor's record."""
+        line_of_record = (r'^([^:\n]{2,160}): affected(?: (.+?)(?:; fixed in (.+?))?|'
+                          r'; the release with the fix is in a list of the vendor: (\S+?))\.?$')
+        out = []
+        for unit in self.steps:
+            for line in unit['text'].split('\n') if unit['kind'] in ('record', 'unfixed') else ():
+                m = re.match(line_of_record, line.strip())
+                if m:
+                    fixed = m[3] or ('see ' + m[4] if m[4] else '')
+                    out.append((unit['kind'], {'component': m[1], 'vulnerable': m[2] or 'affected', 'fixed': fixed}))
+        return out
+
+    def table(self):
+        """The rows the page shows besides the ones the server has: those without a fix, or all of them when the server has none."""
+        if not self.known:
+            return []
+        have = self.server_rows()
+        if have:
+            shown = {(r['component'], r['vulnerable']) for r in have}
+            return [r for kind, r in self.rows() if kind == 'unfixed' and (r['component'], r['vulnerable']) not in shown][:20]
+        out = [r for kind, r in self.rows() if kind == 'record']
+        for row in out:
+            row['fixed'] = row['fixed'] or self.fix_from_advice(row['vulnerable'])
+        full = [r for r in out if r['fixed']]
+        if not out or full and self.g.rows_contradict(full, ()):
+            return []                                    # the vendor's texts disagree: no table
+        return out[:40]
+
+    def fix_from_advice(self, vulnerable):
+        """The record names no fix, the advice of the vendor may do so for the same branch."""
+        last = re.findall(r'\d+(?:\.\d+)+', vulnerable)
+        if not last:
+            return ''
+        branch = last[-1].split('.')[:2]
+        for version in re.findall(r'(?<![\w.])\d+(?:\.\d+)+(?![\w.]*-)', '\n'.join(self.texts('fix'))):
+            if version.split('.')[:2] == branch and numbers(version) >= numbers(last[-1]):
+                return version
+        return ''
+
+    # ------------------------------------------------------------------ what the writer hears
+    def kev(self, field):
+        """[(source, CVEs, value)] of a field of the entries CISA has for these flaws."""
+        def values(source, name):
+            key = 'cisa_original.%s#' % name
+            return [f['text'].strip() for f in source['fragments'] if key in (f.get('locator') or '') + '#']
+        out = []
+        for source in self.snap['sources']:
+            if source['role'] == 'cisa_kev':
+                cves = [c.upper() for x in values(source, 'cveID') for c in CVE.findall(x.upper())]
+                out += [(source, cves, value) for value in values(source, field)]
+        return out
+
+    def told(self):
+        """What the writer hears before the first word, one line each: it matters most and may not come out wrong."""
+        if not self.known:
+            source = self.snap['sources'][0]
+            when = day(source.get('published_at')) or 'an unknown day'
+            return ['The report is by %s and came out on %s. When all this happened stands in SOURCE.' % (source['publisher']['name'], when)]
+        listed = {}                                      # day -> the CVEs CISA put on its list then
+        for source, cves, _value in self.kev('cveID'):
+            box = listed.setdefault(day(source.get('published_at')), [])
+            box += [c for c in cves if c not in box]
+        news = 'For the last paragraph of the story: on %s %s put %s on its list of flaws that attackers already use.'
+        out = [news % (when, CISA, self.g.listed(cves)) for when, cves in listed.items() if when and cves]
+        out += [self.lines[key] for key in ('ransomware', 'conditions') if key in self.lines]
+        for line in self.must_tell():
+            is_table = line.startswith('Affected versions: ')
+            out.append(('The table on the page, made by the editors: ' if is_table else 'This decides who is affected: ') + line)
+        out += ['Not affected or already protected: ' + ' '.join(x.split())[:420] for x in self.texts('unaffected', 'done')][:4]
+        if self.update():
+            out.append('The update, which the editors add themselves: ' + self.update()[:500])
+        return out
+
+    # ------------------------------------------------------------------ the update
+    def update(self):
+        """The first item of "What to do". '' for an investigation."""
+        if not self.known:
+            return ''
+        fix = self.fix()
+        if not fix:
+            return self.lines.get('ask', '')
+        due = sorted(value for _source, cves, value in self.kev('dueDate') if self.lead in cves and day(value))
+        deadline = ['US federal agencies have to do this by %s.' % day(due[-1])] if due else []
+        return ' '.join([fix] + deadline + self.notes())
+
+    def fix(self):
+        """How to close the hole, or '' when no official text names a fix."""
+        have = self.server_rows()
+        rows = have + (self.table() or ([] if have else [r for kind, r in self.rows() if kind == 'unfixed']))
+        kinds = {'article': [], 'later': [], 'list': [], 'release': [], 'words': [], 'none': []}
+        for row in rows:
+            kinds[self.kind_of_fix(row['fixed'])].append(row)
+        releases = list(dict.fromkeys(r['fixed'] for r in kinds['release']))
+        out = [x for x in (self.to_the_release(kinds['release'], releases), self.vendor_on_fix(bool(releases))) if x]
+        if not out and 'source_fix' not in self.lines:
+            out += self.to_what_is_not_affected()
+        if 'source_fix' in self.lines and (releases or not out):
+            out.append(self.lines['source_fix'])
+        if not out and not releases:
+            out += [self.lines[key] for key in ('builds', 'look_up') if key in self.lines][:1]
+        if out or kinds['later'] or kinds['words'] or kinds['article']:
+            out += self.other_rows(rows, kinds, bool(out))
+        return ' '.join(out)
+
+    def notes(self):
+        """What the vendor adds to its update, word for word: a fix that came twice, what stops working after it."""
+        first_two = [' '.join(split(' '.join(text.split()))[:2]) for text in self.texts('note')[:2]]
+        return ['%s adds: “%s”' % (self.vendor, re.sub(r'^\W+', '', clean(x))) for x in first_two if x]
+
+    def kind_of_fix(self, fixed):
+        """What stands in the column of the fix: a KB article, an announcement, a list of the vendor, a release, words, nothing."""
+        if re.fullmatch(r'KB\d{5,}', fixed):
+            return 'article'
+        if re.search(self.g.R['upcoming']['pattern'], fixed, re.I):
+            return 'later'
+        if fixed.startswith('see '):
+            return 'list'
+        if re.search(r'\d', fixed):
+            return 'release'
+        return 'words' if fixed else 'none'
+
+    def with_article(self, fixed):
+        """"16.0.5556.1005 (KB5002880) or ..." where the vendor names the article of a build."""
+        builds = ', '.join(self.g.fixed_builds(u['text']) for u in self.steps if u['kind'] == 'builds')
+        article = dict(re.findall(r'([\d.]+) \((?:hotpatch )?(KB\d+)\)', builds))
+        versions = [v + (' (%s)' % article[v] if v in article else '') for v in fixed.split(', ')]
+        return ' or '.join(', '.join(versions).rsplit(', ', 1))
+
+    def to_the_release(self, rows, releases):
+        """One release for all, one per branch, one per component, or the table."""
+        if not releases:
+            return ''
+        if all(re.fullmatch(r'[\d.]+', x) for x in releases):
+            releases = sorted(releases, key=numbers)
+        if len(releases) == 1:
+            return 'Update %s to %s%s.' % (self.name, self.with_article(releases[0]), '' if ', ' in releases[0] else ' or later')
+        components = list(dict.fromkeys(r['component'] for r in rows))
+        same_for_all = len({frozenset(r['fixed'] for r in rows if r['component'] == c) for c in components}) == 1
+        if len(releases) <= 8 and same_for_all:
+            return 'Update %s to the fixed release of your branch: %s.' % (self.name, self.with_article(', '.join(releases)))
+        if len(rows) > 8:
+            return 'Install the update for your version: the table above names the fixed release for each one.'
+
+        def branch_of(row):                              # "14.1 before 72.61": the branch is not in the number
+            m = re.match(r'^(\d+(?:\.\d+)?)(.*) before ' + re.escape(row['fixed']) + '$', row['vulnerable'])
+            return row['component'] + (' ' + m[1] + m[2] if m and not row['fixed'].startswith(m[1]) else '')
+        for_release = {x: list(dict.fromkeys(branch_of(r) for r in rows if r['fixed'] == x)) for x in releases}
+        each = ['%s to %s' % (self.g.listed(for_release[x]), self.with_article(x)) for x in releases]
+        return 'Update to the fixed release: %s.' % '; '.join(each)
+
+    def to_what_is_not_affected(self):
+        """The record names releases that are free of the flaw, and no fix."""
+        free_line = r'(?m)^[^:\n]*?((?:\d+(?:\.\d+)+\w*(?:\.\d+)*(?:, )?)+): not affected\.?$'
+        free = [m[1] for u in self.steps if u['kind'] == 'record' for m in re.finditer(free_line, u['text'])]
+        if not free:
+            return []
+        return ['Update %s to a release that %s lists as not affected: %s.' % (self.name, self.vendor, self.with_article(free[0]))]
+
+    def other_rows(self, rows, kinds, told):
+        """The rows whose fix is not simply a release: a list, an article, an announcement, words of the vendor, nothing."""
+        one_component = len({r['component'] for r in rows}) == 1 and any(r['fixed'] for r in rows)
+
+        def what(row):
+            if one_component:
+                return ('' if re.match(r'\d', row['vulnerable']) else 'versions ') + row['vulnerable']
+            component = re.sub(r' (\d+(?:\.\d+)+)$', lambda m: '' if row['vulnerable'].startswith(m[1]) else m[0], row['component'])
+            return '%s %s' % (component, row['vulnerable'])
+
+        def announced(row):
+            return re.sub(self.g.R['upcoming']['pattern'] + r'\s*', '', row['fixed'], flags=re.I) or 'it'
+        out = ['For %s see %s.' % (r['component'], r['fixed'][4:]) for r in kinds['list'][:4]]
+        out += ['%s: see %s of %s.' % (what(r), r['fixed'], self.vendor) for r in kinds['article'][:4]]
+        out += ['The fix for %s is not out yet: %s has only announced %s.' % (what(r), self.vendor, announced(r)) for r in kinds['later'][:4]]
+        out += ['For %s %s says: “%s”.' % (what(r), self.vendor, r['fixed'].rstrip('.')) for r in kinds['words'][:4]]
+        if kinds['none'] and (told or out):
+            few = len(kinds['none']) <= 4
+            none = '; '.join(what(r) for r in kinds['none']) if few else 'the versions marked in the table above'
+            out.append('The sources name no fixed release for %s.' % none)
+        if 'disagree' in self.lines:
+            out.append(self.lines['disagree'])
+        return out
+
+    def vendor_on_fix(self, listed):
+        """What the vendor's advice adds: without releases of ours all of it, else only a patch or a step that comes on top."""
+        elsewhere = 'Update %s. %s has released updates; its advisory says where the fixed releases are listed.' % (self.name, self.vendor)
+        for text in self.texts('fix'):
+            if re.search(self.g.R['steps']['boilerplate'], text, re.I):
+                if not listed:
+                    return elsewhere
+                continue
+            rows = [re.sub(r'^\s*(?:[-*•]|>=|fixed in )\s*', '', x, flags=re.I).strip().rstrip('.') for x in text.split('\n') if x.strip()]
+            if all((not re.search(r'[a-z]{3,}$|[!?]$', x) or len(x.split()) <= 7) and len(x.split()) <= 12 for x in rows):
+                rows = [x for x in rows if re.search(r'\d', x) and 'master' not in x]      # a list of releases
+                if not listed and rows:
+                    return 'Update %s to the fixed release of your branch: %s.' % (self.name, '; '.join(rows))
+                continue
+            sentences = split(' '.join(text.split('\n')))
+            sentences = [re.sub(r'^(?:No|Yes), ', '', x) for x in sentences if not x.endswith('?') and '[…]' not in x]
+            if listed:
+                on_top = r'\b(?:patch|hot ?fix)\b|\bmust then\b|\balso (?:apply|install)\b|\bmanually\b'
+                sentences = [x for x in sentences if re.search(on_top, x, re.I)]
+            sentences = [x for x in sentences if re.search(r'\d|\bpatch|\bsecurity update|\bhot ?fix', x, re.I)][:3]
+            if sentences:
+                return '%s%s says: “%s”' % ('' if listed else 'Update %s. ' % self.name, self.vendor, ' '.join(sentences))
+        return elsewhere if self.texts('fix') and not listed else ''
+
+    # ------------------------------------------------------------------ who is affected
+    def sentences(self, fragment):
+        """The sentences of a passage a reader can use: whole, in words, about the flaw."""
+        whole = re.sub(r'(?<=[^\n]{55})[ ]*\n[ ]*(?=[a-z(])(?!if )', ' ', fragment['text'])      # a line broken in the middle of a sentence
+        lines = [x for x in (y.strip() for y in whole.split('\n')) if x]
+        text = ' '.join(x if x[-1] in '.!?:' else x + '.' for x in lines)
+        out = []
+        for x in (clean(y) for y in split(clean(text))):
+            if len(re.findall(r'[^\W\d_]{2,}', x)) < 5 or SKIP.search(x) or self.g.fix_statement(x) is not None:
+                continue
+            if '://' not in x and not re.search(self.g.R['advice']['pattern'], x, re.I):
+                out.append(x)
+        return out
+
+    def plain(self, sentences):
+        """Without names of variables and functions."""
+        return [x for x in sentences if self.g.code_name(x, self.snap) is None and not CODEY.search(x) and not PATCH.search(x)]
+
+    def is_about_another(self, text):
+        return bool(self.many and set(CVE.findall(text.upper())) - {self.lead})
+
+    def own_record(self, source):
+        """The vendor's record of the flaw the story begins with."""
+        return (source.get('cna_record') or {}).get('cve') == self.lead
+
+    def vendor_says(self):
+        """Everything the vendor and NVD say about this flaw, the attack and its effect, wherever it stands."""
+        out = []
+
+        def near(a, b):
+            x, y = stems(a), stems(b)
+            return len(x & y) >= 0.6 * max(min(len(x), len(y)), 1)
+        for source in sorted(self.snap['sources'], key=lambda s: s['role'] == 'nvd'):
+            if source['role'] not in ('vendor_advisory', 'nvd') or source['content_truncated'] is not False:
+                continue
+            for f in source['fragments']:
+                if f['kind'] == 'cve_metadata' or '#template=' in f['locator'] or '#subject' in f['locator']:
+                    continue
+                names_it = source['role'] != 'nvd' and self.lead in f['text'].upper()
+                if self.many and not names_it and not self.own_record(source):
+                    continue
+                for x in self.plain(self.sentences(f)):
+                    useful = (EFFECT.search(x) or ABOUT.search(x)) and not NOISE.search(x) and not self.is_about_another(x)
+                    if useful and len(x.split()) <= 60 and not any(near(x, y) for y in out):
+                        out.append(x)
+        return out
+
+    def catalog(self):
+        """What CISA says about the flaws in its catalog, the flaw the story begins with first."""
+        out = []
+        for source in self.snap['sources']:
+            if source['role'] != 'cisa_kev' or source['content_truncated'] is not False:
+                continue
+            f = next((f for f in source['fragments'] if self.g.R['kev_description_locator'] in f['locator']), None)
+            if f is not None and re.search(r'[a-z]{3}.*\s.*[a-z]{3}', f['text']) and len(f['text']) >= 40:
+                out.append((source, f))
+        listed = {r['cve_id'].upper() for r in self.brief.get('per_cve_facts') or [] if r['kev']['listed'] is True}
+
+        def named(source):
+            return set(CVE.findall(' '.join([source['title']] + [f['text'] for f in source['fragments']]).upper()))
+        return sorted(out, key=lambda x: (self.lead not in named(x[0]), not listed & named(x[0])))
+
+    def passages(self):
+        """The sentences of the passages the server chose for the attack and for the story."""
+        out, chosen = [], []
+        for kind in ('attack_step_support', 'paragraph_support'):
+            chosen += [(u['source_id'], f) for u in self.art[kind] for f in u['fragment_ids']]
+        for source_id, fragment_id in dict.fromkeys(chosen):
+            source = self.by_id[source_id]
+            f = next(f for f in source['fragments'] if f['id'] == fragment_id)
+            if source['role'] == 'cisa_kev' or self.many and self.lead not in f['text'].upper() and not self.own_record(source):
+                continue                                 # the mechanism of another flaw would be read as the one of this flaw
+            exploited = self.g.R['statements']['vendor_exploitation']
+            sentences = [x for x in self.sentences(f) if not re.search(exploited, x, re.I) or re.search(r'\b(?:could|can|may|might)\b', x)]
+            sentences = self.plain(sentences)
+            if re.search(self.g.R['steps']['change_log'], f['text'], re.I):
+                sentences = [x for x in sentences if re.search(r'\b(?:users?|attackers?|unprivileged|remote|local)\b', x, re.I)]
+            out += sentences
+        return out
+
+    def official(self):
+        """What the official texts say about this flaw, sentence by sentence: CISA, the typed units, the passages on the attack."""
+        catalog, says = self.catalog(), self.vendor_says()
+        first = (self.sentences(catalog[0][1]) or [clean(catalog[0][1]['text'])])[:4] if catalog else says[:1]
+        said = self.passages()
+        said += [x for x in says if x not in said]
+        own = [u for u in self.art['attack_step_support']
+               if not self.many or self.lead in u['text'].upper() or self.own_record(self.by_id[u['source_id']])]
+        attack = split(' '.join(' '.join(u['text'].split()) for u in own[:2])[:1100])
+        attack = [x for x in attack if not NOISE.search(x) and not self.is_about_another(x)]
+        units = [u for kind in ('affected', 'condition', 'unaffected') for u in self.steps if u['kind'] == kind]
+        units = [u for u in units if u['kind'] != 'unaffected' or not re.search(r'Not affected$', u['text'])]
+        units = [' '.join(self.g.step_text(u['text']).split())[:600] for u in units]
+        parts = [self.lines['parts']] if 'parts' in self.lines else []
+        code = [self.lines[key] for key in ('conditions', 'spread') if key in self.lines]
+        return first + parts + units + said + attack + code
+
+    def limits(self):
+        """The conditions of the attack, word for word: a setting, a role, a part of the product, a user who takes part."""
+        option_names = r'(?:,? (?:using|with|via|and|together with|or|the|flags?))* \b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b'
+        facts = []
+        for x in self.official():
+            x = re.sub(option_names, '', ' '.join(x.split()))
+            x = re.sub(r'\bwith the non-default setting\b', 'with a certain non-default setting', x)
+            if self.g.fix_statement(x) is not None or ELSEWHERE.search(x):
+                continue
+            mine = stems(x)
+            same = [y for y in facts if x in y or mine and len(mine & stems(y)) >= 0.8 * len(mine)]
+            told = same and (not LIMIT.search(x) or any(LIMIT.search(y) for y in same))
+            if len(x.split()) > 4 and not told and sum(map(len, facts)) < 4200:
+                facts.append(x[:600])
+        out = [x for x in facts[:16] if LIMIT.search(x) and not ATTACKER_NEEDS.search(x) and not ADVICE.search(x)]
+
+        def condition(x):
+            at = WHERE.search(x)
+            return stems(x[at.start():] if at else x)
+
+        def told_by(i, j):
+            """The condition of sentence i stands in sentence j, which tells more or comes first."""
+            a, b = condition(out[i]), condition(out[j])
+            return len(a & stems(out[j])) >= 0.8 * len(a) and (len(b) > len(a) or len(b) == len(a) and j < i)
+        return [x for i, x in enumerate(out) if not any(j != i and told_by(i, j) for j in range(len(out)))][:5]
+
+    def versions(self):
+        """Who is affected by version, in one line, or '': the vendor's own words, or a table that is short enough to be told."""
+        rows = self.server_rows() + self.table()
+        if len(rows) > 4:
+            return ''
+        if rows:
+            return 'Affected versions: %s.' % '; '.join('%s %s' % (r['component'], r['vulnerable']) for r in rows)
+        for text in self.texts('affected'):
+            if len(text) <= 600 and not LIMIT.search(text):
+                return '%s names as affected: “%s”' % (self.vendor, '; '.join(text.split('\n')))
+        return ''
+
+    def must_tell(self):
+        """The lines that decide whether a reader is affected."""
+        return [x for x in [self.versions(), *self.limits()] if x] if self.known else []
+
+    def conditions(self):
+        """The grey line below the table: who says it, word for word. Versions only when there is no table."""
+        if not self.known:
+            return []
+        out = [self.versions()] if self.versions().startswith(self.vendor) else []
+        vendor_first = sorted(self.snap['sources'], key=lambda s: s['role'] != 'vendor_advisory')
+        for x in self.limits():
+            source = next((s for s in vendor_first if flat(x) in flat(' '.join(f['text'] for f in s['fragments']))), None)
+            who = {'cisa_kev': 'CISA', 'nvd': 'NVD'}.get(source['role'], self.vendor) if source else ''
+            out.append('%s: “%s”' % (who, x) if who else x)
+        return out
