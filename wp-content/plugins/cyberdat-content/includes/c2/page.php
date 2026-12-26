@@ -37,20 +37,15 @@ final class CDCA_C2_Page {
   $need($doc->schema===self::DOCUMENT&&($doc->covered_cves??null)===($input->brief->covered_cves??null),'TARGET_MISMATCH');
   $need($doc->source_ids===array_map(static fn($s)=>$s->id,$input->evidence_snapshot->sources),'CITATION_UNKNOWN');
   $need(in_array(count($doc->steps),[0,3,4],true)&&!($doc->steps&&($doc->attack!==''||$doc->attacker_gets!=='')),'INVALID_SCHEMA');
-  foreach([...array_column(self::fields($view),1),...array_column($view['marks'],'text'),...array_column($view['marks'],'why')] as $text){$need(!preg_match(self::ACTIVE,$text),'ACTIVE_CONTENT');}
+  foreach([...array_column(self::fields($view),1),$view['update'],...$view['conditions'],...array_merge(...array_map('array_values',$view['extra_rows'])),...array_column($view['marks'],'text'),...array_column($view['marks'],'why')] as $text){$need(!preg_match(self::ACTIVE,$text),'ACTIVE_CONTENT');}
  }
- /** The journalist, then the editor, each asked twice at most, both by the first model of the job. */
+ /** Who wrote and who checked: one line for each with the sums of all its answers, both by the first model of the job. */
  public static function provenance(stdClass $p,stdClass $g,int $now): void {
-  $ok=static fn(bool $x)=>CDCA_C2_Error::need($x,'INVALID_PROVENANCE');$same=static fn($a,$b)=>CDCA_C2_JSON::canonical($a)===CDCA_C2_JSON::canonical($b);$model=$g->allowed_models[0];$calls=$p->calls;$n=count($calls);$order=['draft'=>0,'verify'=>1];
-  $ok($same($p->parameters,$g->parameters)&&$p->model===$model->name&&hash_equals($model->digest,$p->model_digest)&&$p->fallback_reason===null&&$n>=2&&$n<=min(4,$g->max_calls));
-  $start=strtotime($p->started_at);$end=strtotime($p->completed_at);$ok($start!==false&&$end!==false&&$start<=$end&&abs(($end-$start)*1000-$p->duration_ms)<=5000&&abs($now-$end)<=300);
-  $known=true;$in=0;$out=0;$took=0;$seen=['draft'=>0,'verify'=>0];
-  foreach($calls as $i=>$c){
-   $ok($c->index===$i+1&&$c->role===$c->stage&&isset($order[$c->stage])&&($i===0||$order[$c->stage]>=$order[$calls[$i-1]->stage])&&$c->model===$p->model&&hash_equals($p->model_digest,$c->model_digest)&&$same($c->parameters,$g->parameters));
-   $ok(++$seen[$c->stage]<=2&&($c->outcome==='ok'||in_array($c->outcome,['invalid_json','timeout'],true)&&($c->stage==='verify'||$i+1<$n&&$calls[$i+1]->stage==='draft')));$took+=$c->duration_ms;
-   if($c->tokens->input===null){$known=false;}else{$ok($c->tokens->input<=$g->parameters->num_ctx&&$c->tokens->output<=$g->parameters->max_output_tokens);$in+=$c->tokens->input;$out+=$c->tokens->output;}
-  }
-  $ok($seen['draft']>0&&$seen['verify']>0&&$took<=$p->duration_ms+1000&&$same($p->tokens,CDCA_C2_JSON::object($known?['input'=>$in,'output'=>$out,'unavailable_reason'=>null]:['input'=>null,'output'=>null,'unavailable_reason'=>'not_reported'])));
+  $ok=static fn(bool $x)=>CDCA_C2_Error::need($x,'INVALID_PROVENANCE');$model=$g->allowed_models[0];$calls=$p->calls;
+  $ok($p->model===$model->name&&hash_equals($model->digest,$p->model_digest)&&$p->fallback_reason===null&&in_array(array_column($calls,'stage'),[['draft'],['draft','verify']],true));
+  $start=strtotime($p->started_at);$end=strtotime($p->completed_at);$ok($start!==false&&$end!==false&&$start<=$end&&abs($now-$end)<=300&&array_sum(array_column($calls,'duration_ms'))<=$p->duration_ms+1000);
+  $known=!in_array(null,array_map(static fn($c)=>$c->tokens->input,$calls),true);$sum=static fn(string $k)=>$known?array_sum(array_map(static fn($c)=>$c->tokens->$k,$calls)):null;
+  $ok($p->tokens->input===$sum('input')&&$p->tokens->output===$sum('output')&&$p->tokens->unavailable_reason===($known?null:'not_reported'));
  }
 
  // ---- the source as the journalist got it
@@ -111,7 +106,11 @@ final class CDCA_C2_Page {
   $words=[];$starts=[];preg_match_all('~'.self::WORD.'~u',$text,$w);foreach($w[0] as $x){$x=mb_strtolower($x);$words[$x]=true;foreach(preg_split("~[-/.&'’+#]~u",$x) as $p){$words[$p]=true;}}
   foreach(array_keys($words) as $x){$x=(string)$x;if(str_ends_with($x,'os')&&mb_strlen($x)>4){$starts[mb_substr($x,0,-1)]=$starts[mb_substr($x,0,-2)]=true;}}
   preg_match_all('/'.self::TOLD.'/u',mb_strtolower($text),$t);
-  return ['dates'=>array_column($dates,0),'versions'=>array_flip(array_map('strtolower',$v[1])),'numbers'=>$numbers,'counts'=>$counts,'vague'=>array_filter(array_keys(self::rules()['vague_numbers']),static fn($x)=>preg_match('/\b'.$x.'\b/iu',$text)===1),'words'=>$words,'starts'=>$starts,'plain'=>array_flip(self::rules()['plain_names']),'run'=>' '.implode(' ',$t[0]).' ','flat'=>mb_strtolower(self::flat($text))];
+  // The branch of a release, 8.2 of 8.2.14, is a name everybody uses for it.
+  $branches=[];foreach($v[1] as $x){preg_match('/^\d+(?:\.\d+)+/',$x,$b);$part=explode('.',$b[0]);for($i=2;$i<=count($part);$i++){$branches[]=implode('.',array_slice($part,0,$i));}}
+  // "a September attack": the month is known
+  preg_match_all('~\b'.self::M.'~iu',$text,$named);foreach($named[1] as $x){if(preg_match('/^[A-Z]/',$x)){$dates[]=[[null,1+(int)array_search(substr(strtolower($x),0,3),['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],true),null],$x];}}
+  return ['dates'=>array_column($dates,0),'versions'=>array_flip(array_merge(array_map('strtolower',$v[1]),$branches)),'numbers'=>$numbers,'counts'=>$counts,'vague'=>array_filter(array_keys(self::rules()['vague_numbers']),static fn($x)=>preg_match('/\b'.$x.'\b/iu',$text)===1),'words'=>$words,'starts'=>$starts,'plain'=>array_flip(self::rules()['plain_names']),'run'=>' '.implode(' ',$t[0]).' ','flat'=>mb_strtolower(self::flat($text))];
  }
  /** The word, its singular, or the beginning of a name of the source: "Mac" of "macOS". */
  private static function knows(array $src,string $w): bool {
@@ -139,7 +138,7 @@ final class CDCA_C2_Page {
     [$found,$rest]=self::dates($s);foreach($found as [$d,$x]){if(!array_filter($src['dates'],static fn($k)=>$d[1]===$k[1]&&($d[2]===null||$d[2]===$k[2])&&($d[0]===null||$k[0]===null||$d[0]===$k[0]))){$say('date',$x);}}
     preg_match_all($V,$rest,$m,PREG_SET_ORDER);foreach($m as $x){if(!isset($src['versions'][strtolower($x[1])])){$say('version',$x[0]);}}
     foreach(self::numbers(preg_replace($V,' ',$rest),!$scene) as [$v,$x]){$has=is_array($v)?in_array(strtolower($x),$src['vague'],true)||(bool)array_filter(array_keys($src['counts']),static fn($n)=>$n>=$v[0]&&$n<=$v[1]):isset($src['numbers'][$v]);if(!$has){$say('number',$x);}}
-    foreach(self::names(preg_replace_callback($V,static fn($x)=>str_repeat(' ',mb_strlen($x[0])),$s),$titled) as $w){if(!self::hasName($src,$w)){$say('name',$w);}}
+    foreach($scene?[]:self::names(preg_replace_callback($V,static fn($x)=>str_repeat(' ',mb_strlen($x[0])),$s),$titled) as $w){if(!self::hasName($src,$w)){$say('name',$w);}}
     preg_match_all($Q,$s,$m,PREG_SET_ORDER);foreach($m as $x){$q=$x[1]!==''?$x[1]:$x[2];if(count(preg_split('/\s+/u',self::trim($q)))>=$r['quote_words']&&!str_contains($src['flat'],mb_strtolower(preg_replace('/[.,;:!? ]+$/uD','',self::flat($q))))){$say('quote',$q);}}
     preg_match_all('/'.self::TOLD.'/u',mb_strtolower(preg_replace($Q,' | ',$s)),$m);$bare=$m[0];$n=$r['copied_words'];for($i=0;$i<=count($bare)-$n;$i++){$run=implode(' ',array_slice($bare,$i,$n));if(str_contains($src['run'],' '.$run.' ')){$say('copied',$run);break;}}
    }

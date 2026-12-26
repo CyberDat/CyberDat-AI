@@ -28,7 +28,7 @@ final class CDCA_C2_API {
             }
             if(in_array($protocol,['2.3','2.4','2.5'],true)&&isset($body->capabilities)){CDCA_C2_Error::need(in_array('c2-context/2',$body->capabilities->context_revisions??[],true)&&in_array($protocol==='2.5'?'6':($protocol==='2.4'?'5':'4'),$body->capabilities->document_revisions??[],true)&&in_array($this->store->imagePolicy,$body->capabilities->illustrations_policies??[],true),'UNSUPPORTED_PROTOCOL');}
             if($protocol==='2.2'&&isset($body->capabilities)){CDCA_C2_Error::need(in_array('c2-context/1',$body->capabilities->context_revisions??[],true)&&in_array('3',$body->capabilities->document_revisions??[],true),'UNSUPPORTED_PROTOCOL');}
-            if(isset($body->result->local_checks->policy)){CDCA_C2_Error::need($body->result->local_checks->policy===$policy,'UNSUPPORTED_PROTOCOL');}
+            if(isset($body->result->local_checks->policy)){CDCA_C2_Error::need($body->result->local_checks->policy===($protocol==='2.5'&&CDCA_C2_Page::is($body->result->document??null)?CDCA_C2_Page::POLICY:$policy),'UNSUPPORTED_PROTOCOL');}
             $this->store->schema->validate($action.'.schema.json#/$defs/request',$body);
             $validated=true;
             $answer=$this->store->runAuthenticated($worker,$key,$token,function($k)use($action,$worker,$body,$id,$protocol){$answer=match($action){

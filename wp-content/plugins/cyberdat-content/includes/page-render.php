@@ -7,14 +7,14 @@ function cdca_page_investigation(array $snapshot): ?array {
 }
 /** What the editor of the site should look at, never shown to a reader: [code, place, sentence, why]. */
 function cdca_page_marks(array $doc,array $snapshot): array {
- $say=['UNSURE'=>'The second reader is not sure','REMOVED'=>'Taken out: not in the source','LONG'=>'Longer than its place','NO_ATTACK'=>'Nothing on how the attack works','SHORT_ON_FACTS'=>'Short: the sources hold few facts','NO_EDITOR'=>'The second reader gave no answer',
+ $say=['UNSURE'=>'Compare with the source','REMOVED'=>'Taken out: not in the source','LONG'=>'Longer than its place','NO_ATTACK'=>'Nothing on how the attack works','SHORT_ON_FACTS'=>'Short: the sources hold few facts','NO_ANSWER'=>'A part is missing: the model gave no usable answer','LONG_SOURCE'=>'Long source, read in pieces',
   'NUMBER'=>'Number not in the source','VERSION'=>'Version not in the source','DATE'=>'Date not in the source','NAME'=>'Name not in the source','COPIED'=>'Word for word from the source','QUOTE'=>'Not the exact words of the source'];$out=[];
  foreach($doc['marks']??[] as $m){if(in_array($m['code'],['NUMBER','VERSION','DATE','NAME','COPIED','QUOTE'],true)){continue;}$out[]=['label'=>$say[$m['code']]??$m['code']]+$m;}
  foreach(CDCA_C2_Page::check($doc,CDCA_C2_Page::source($snapshot)) as $f){$code=strtoupper($f['kind']);$out[]=['code'=>$code,'label'=>$say[$code],'place'=>$f['place'],'text'=>$f['sentence'],'why'=>$f['what']];}
  return $out;
 }
 function cdca_page_render(array $doc,array $snapshot,array $options=[]): string {
- $e='cdca_article_escape';$support=$snapshot['story_support']??[];$facts=(array)($support['facts']??[]);if(isset($doc['covered_cves'])){$facts['cve']=$doc['covered_cves'];}
+ $e='cdca_article_escape';$support=$snapshot['story_support']??[];$facts=cdca_page_facts($doc,$snapshot);
  $inv=cdca_page_investigation($snapshot);$kev=cdca_story_has_kev($snapshot);$approved=!empty($options['reviewed'])||!empty($options['editor_approved']);$marks=$approved?[]:cdca_page_marks($doc,$snapshot);
  $prefix='c2-story-'.substr(hash('sha256',json_encode([$options['id']??'review',$doc])),0,12);
  $text=static function(string $t,string $place)use($e,$marks): string {
@@ -36,10 +36,12 @@ function cdca_page_render(array $doc,array $snapshot,array $options=[]): string 
  if($doc['steps']){$h.='<section><h2>How the attack works</h2><ol class="cdca-article-steps">';foreach($doc['steps'] as $i=>$p){$h.='<li><span class="cdca-article-step-label">Step '.($i+1).'</span><h3>'.$text($p['title'],'steps/'.$i.'/title').'</h3><p>'.$text($p['text'],'steps/'.$i.'/text').'</p></li>';}$h.='</ol></section>';}
  elseif($doc['attack']!==''||$doc['attacker_gets']!==''){$h.='<section><h2>How the attack works</h2>'.($doc['attack']!==''?$paras([$doc['attack']],'attack'):'').($doc['attacker_gets']!==''?'<div class="cdca-article-gain"><h3>What the attacker gets</h3><p>'.$text($doc['attacker_gets'],'attacker_gets').'</p></div>':'').'</section>';}
  if($doc['what_this_means']!==''){$h.='<section><h2>What this means</h2>'.$paras([$doc['what_this_means']],'what_this_means').'</section>';}
- $rows=is_array($facts['affected_table']??null)?$facts['affected_table']:[];
+ $rows=$facts['affected_table'];$grey=$doc['conditions']?'<p class="cdca-article-note">What decides whether you are affected. '.implode(' ',array_map(static fn($t)=>$text($t,'conditions'),$doc['conditions'])).'</p>':'';
  if($rows){$vendor=(string)($snapshot['scope']['target']['vendor']??'');$h.='<section><h2>Who is affected</h2><div class="cdca-article-table-wrap" role="region" aria-label="Affected and fixed versions" tabindex="0"><table><thead><tr><th>Component</th><th>Vulnerable</th><th>Fixed</th></tr></thead><tbody>';
-  foreach($rows as $row){$h.='<tr>';foreach(['component','vulnerable','fixed'] as $k){$h.='<td class="cdca-article-'.$k.'">'.$e($row[$k]).'</td>';}$h.='</tr>';}$h.='</tbody></table></div>'.($vendor!==''?'<p class="cdca-article-note">Source: '.$e($vendor).'</p>':'').'</section>';}
- if($doc['what_to_do']){$h.='<section><h2>What to do</h2><ul class="cdca-article-todo">';foreach($doc['what_to_do'] as $i=>$t){$h.='<li><span class="cdca-article-checkbox" aria-hidden="true"></span><div><p>'.$text($t,'what_to_do/'.$i).'</p></div></li>';}$h.='</ul></section>';}
+  foreach($rows as $row){$h.='<tr>';foreach(['component','vulnerable','fixed'] as $k){$h.='<td class="cdca-article-'.($k==='fixed'&&$row[$k]===''?'none">No fix named':$k.'">'.$e($row[$k])).'</td>';}$h.='</tr>';}$h.='</tbody></table></div>'.($vendor!==''?'<p class="cdca-article-note">Source: '.$e($vendor).'</p>':'').$grey.'</section>';}
+ elseif($grey!==''){$h.='<section><h2>Who is affected</h2>'.$grey.'</section>';}
+ $todo=array_merge($doc['update']!==''?['update'=>$doc['update']]:[],$doc['what_to_do']);
+ if($todo){$h.='<section><h2>What to do</h2><ul class="cdca-article-todo">';foreach($todo as $i=>$t){$h.='<li><span class="cdca-article-checkbox" aria-hidden="true"></span><div><p>'.$text($t,$i==='update'?'update':'what_to_do/'.$i).'</p></div></li>';}$h.='</ul></section>';}
  if($doc['unknowns']!==''){$h.='<section class="cdca-article-unknowns"><h2>'.$e("What we don't know").'</h2>'.$paras([$doc['unknowns']],'unknowns').'</section>';}
  $h.='<section class="cdca-article-sources"><h2>Sources</h2><ol>';$seen=[];
  foreach($snapshot['sources']??[] as $s){if(!in_array($s['id'],$doc['source_ids'],true)){continue;}$url=cdca_source_page($s['url']??'');$p=is_string($url)&&$url!==''?parse_url($url):false;$own=($s['role']??'')==='cyberdat_context';
@@ -54,15 +56,21 @@ function cdca_page_render(array $doc,array $snapshot,array $options=[]): string 
   if($about){$h.='<section class="cdca-article-about"><h2>About '.$e($support['product']??'the product').'</h2>';foreach(array_keys($about) as $t){$h.='<p>'.$e($t).'</p>';}$h.='</section>';}$h.='</aside>';}
  return $h.'</div></article>';
 }
+/** The frozen facts with the rows the worker read from the vendor's record: versions without a fix, or the whole table. */
+function cdca_page_facts(array $doc,array $snapshot): array {
+ $facts=(array)($snapshot['story_support']['facts']??[]);if(isset($doc['covered_cves'])){$facts['cve']=$doc['covered_cves'];}
+ $facts['affected_table']=array_merge(is_array($facts['affected_table']??null)?$facts['affected_table']:[],$doc['extra_rows']??[]);
+ if(empty($facts['fixed_versions'])){$facts['fixed_versions']=array_values(array_unique(array_filter(array_column($doc['extra_rows']??[],'fixed'),static fn($v)=>$v!==''&&!str_starts_with($v,'see '))));}
+ return $facts;
+}
 /** What the code knows for the line below the headline: that CISA confirms the attacks, and that there is a fix. */
 function cdca_page_state(array $doc,array $snapshot,array $facts): string {
  $hit=cdca_story_exploited($snapshot,$doc['covered_cves']??[]);return trim(($hit?'CISA confirms attacks on '.cdca_story_listed($hit,' and ').'.':'').(!empty($facts['fixed_versions'])?' Fixed versions are out.':''));
 }
 /** The cover reads the old names. Its line has 60 characters at most: the headline, or the product and the impact. */
 function cdca_page_cover(array $doc,array $snapshot): array {
- $s=$snapshot['story_support']??[];$facts=(array)($s['facts']??[]);$inv=cdca_page_investigation($snapshot);$product=(string)($s['product']??'');$line=$doc['headline'];
+ $s=$snapshot['story_support']??[];$facts=cdca_page_facts($doc,$snapshot);$inv=cdca_page_investigation($snapshot);$product=(string)($s['product']??'');$line=$doc['headline'];
  if(mb_strlen($line)>60){$line=$product!==''&&$doc['impact']!==''?$product.': '.mb_strtolower(mb_substr($doc['impact'],0,1)).mb_substr($doc['impact'],1):$doc['impact'];}if(mb_strlen($line)>60){$line=$doc['impact'];}
- $facts['affected_table']=is_array($facts['affected_table']??null)?$facts['affected_table']:[];
- return ['_story_profile'=>true,'schema'=>'cyberdat-content-document/4','headline_hook'=>$doc['headline'],'dek'=>$doc['subheadline'],'cover_line'=>$line,'affected_table'=>$facts['affected_table'],'how_to_check'=>[],'related_cve'=>array_values(array_filter([$facts['cve']??null])),
-  'key_facts'=>$inv?['cve'=>null,'product'=>'Investigation by '.$inv['publisher'],'fixed_in'=>[],'cwe'=>[],'status'=>'reported','impact'=>'']:['cve'=>$facts['cve']??null,'product'=>$product,'fixed_in'=>array_values(array_unique(array_column($facts['affected_table'],'fixed'))),'cwe'=>$facts['cwe']??[],'status'=>cdca_story_has_kev($snapshot)?'known_exploited':'reported','impact'=>implode(' / ',$s['attack_types']??[])]]+$doc;
+ return ['_story_profile'=>true,'schema'=>'cyberdat-content-document/4','headline_hook'=>$doc['headline'],'dek'=>$doc['subheadline'],'cover_line'=>$line,'affected_table'=>$facts['affected_table'],'how_to_check'=>[],'related_cve'=>array_values(array_filter([$s['facts']['cve']??null])),
+  'key_facts'=>$inv?['cve'=>null,'product'=>'Investigation by '.$inv['publisher'],'fixed_in'=>[],'cwe'=>[],'status'=>'reported','impact'=>'']:['cve'=>$s['facts']['cve']??null,'product'=>$product,'fixed_in'=>array_values(array_unique(array_filter(array_column($facts['affected_table'],'fixed')))),'cwe'=>$facts['cwe']??[],'status'=>cdca_story_has_kev($snapshot)?'known_exploited':'reported','impact'=>implode(' / ',$s['attack_types']??[])]]+$doc;
 }

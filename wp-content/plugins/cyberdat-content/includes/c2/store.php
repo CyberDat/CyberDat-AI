@@ -253,7 +253,11 @@ class CDCA_C2_Store extends CDCA_Store {
         $brief='cyberdat-content-worker-brief/'.$this->schema->protocol();$briefs=$this->schema->protocol()==='2.5'&&in_array(CDCA_C2_Investigation::EXTENSION,$request->capabilities->extensions??[],true)?[$brief,CDCA_C2_Investigation::BRIEF]:[$brief,$brief];
         $eligible=$this->row($this->db->prepare("SELECT j.id FROM {$this->p}jobs j JOIN {$this->p}c2_jobs m ON m.job_id=j.id JOIN {$this->p}c2_snapshots s ON s.job_id=m.job_id AND s.revision=m.snapshot_revision WHERE JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(s.input_json) THEN s.input_json ELSE '{}' END,'$.brief.schema')) IN (%s,%s) AND j.is_test=0 AND j.status='queued' AND j.attempts<%d AND j.next_attempt<=%d AND j.revision=m.parent_revision AND m.blocked='' {$compat} ORDER BY j.id LIMIT 1 FOR UPDATE",$briefs[0],$briefs[1],CDCA_C2_Limits::get('attempts'),$this->now()));
         if(!$eligible){$this->saveReceipt($worker,'claim',$request->claim_id,$body,CDCA_C2_JSON::object(['job_id'=>0]),0,60);return CDCA_C2_JSON::object(['control'=>$this->control(),'job'=>null]);}
-        $id=(int)$eligible['id'];$j=$this->read($id,true);$m=$this->meta($id);if($this->schema->protocol()==='2.5'&&CDCA_C2_Investigation::is($this->input($m))){$profile='';}if($profile!==''){$m=$this->groupVariant($id,$m);}
+        $id=(int)$eligible['id'];$j=$this->read($id,true);$m=$this->meta($id);
+        // A stored input that cannot be read, or not be given its variant, is set aside like one the checks below refuse: it may not stop the jobs behind it.
+        $aside=function(CDCA_C2_Error $e)use($id):CDCA_C2_Error {$this->update('c2_jobs',['blocked'=>$e->getMessage()],['job_id'=>$id]);$this->write($id,['last_error'=>'c2_needs_human_review','updated'=>$this->now()]);$this->event($id,'c2_input_blocked','queued','queued','system:'.$e->getMessage());return $e;};
+        try{if($this->schema->protocol()==='2.5'&&CDCA_C2_Investigation::is($this->input($m))){$profile='';}if($profile!==''){$m=$this->groupVariant($id,$m);}}
+        catch(Throwable $e){if($e instanceof CDCA_Error||$e instanceof CDCA_C2_Error&&$e->retryable){throw $e;}return $aside($e instanceof CDCA_C2_Error?$e:new CDCA_C2_Error('INPUT_CHANGED'));}
         try{$this->fresh($j,$m);}catch(CDCA_C2_Error $e){$this->update('c2_jobs',['blocked'=>$e->getMessage()],['job_id'=>$id]);return $e;}
         try{
             $in=$this->input($m);$this->schema->validate('job.schema.json#/properties/input',$in);
@@ -261,7 +265,7 @@ class CDCA_C2_Store extends CDCA_Store {
             else{(new CDCA_C2_Snapshot($this->schema,$this->facts))->validate($in->evidence_snapshot,defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&PHP_SAPI==='cli');}
         }catch(CDCA_C2_Error $e){
             // Commit the block/audit without allocating a lease, incrementing attempts or returning invalid evidence.
-            $this->update('c2_jobs',['blocked'=>$e->getMessage()],['job_id'=>$id]);$this->write($id,['last_error'=>'c2_needs_human_review','updated'=>$this->now()]);$this->event($id,'c2_input_blocked','queued','queued','system:'.$e->getMessage());return $e;
+            return $aside($e);
         }
         CDCA_C2_Error::need(in_array($in->brief->schema??'',$briefs,true)&&($in->evidence_snapshot->facts_policy??'')===($this->schema->factsPolicy()),'INPUT_CHANGED');
         CDCA_C2_Error::need($in->brief->gate->generation_allowed===true,'EVIDENCE_INSUFFICIENT');

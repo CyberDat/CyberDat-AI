@@ -24,7 +24,7 @@ def text(data):
     return data if b'\0' in data else data.replace(b'\r\n', b'\n')
 
 
-base = git('rev-parse', '2200898').decode().strip()
+base = git('rev-parse', '0ef52b5').decode().strip()
 old = {}
 for line in git('ls-tree', '-r', base, PLUGIN + '/').decode().splitlines():
     meta, path = line.split('\t')
@@ -33,7 +33,7 @@ paths = git('ls-files', '--cached', '--others', '--exclude-standard', PLUGIN).de
 new = {p[len(PLUGIN) + 1:]: sha(text((ROOT / p).read_bytes())) for p in paths}
 assert not set(old) - set(new), 'a removed file is not supported'
 files = [{'path': p, 'before': old.get(p), 'after': new[p]} for p in sorted(new) if old.get(p) != new[p]]
-out = json.dumps({'package': 'c2-simple-writer-20261226.12', 'base': base, 'plugin': PLUGIN, 'files': files, 'unchanged': [{'path': p, 'sha256': new[p]} for p in sorted(new) if old.get(p) == new[p]]}, indent=1) + '\n'
+out = json.dumps({'package': 'c2-writer-final-20261226.13', 'base': base, 'plugin': PLUGIN, 'files': files, 'unchanged': [{'path': p, 'sha256': new[p]} for p in sorted(new) if old.get(p) == new[p]]}, indent=1) + '\n'
 target = HERE / 'manifest.json'
 if '--check' in sys.argv:
     assert target.read_text(encoding='utf-8') == out, 'manifest.json is stale'

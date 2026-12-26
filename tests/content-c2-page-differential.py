@@ -10,12 +10,13 @@ def python(v):
  except ValueError as e:return str(e)
 def add(name,v,want):cases.append((name,v,want))
 # the five checks, sentence by sentence
-S='Acme Router 8.2.1 fixes the hole. On 3 October 2026 Acme warned that the group COPPER KITE broke into 41 offices and stole passwords. Mallory Labs wrote: "nobody had to open a message or click a link". Version 22.8R2.6 is not hit. The company runs macOS and TLS. CVE-2026-1001 and CVE-2026-1002 are the two holes. Dozens of schools were hit.'
-for text,kinds in [('Acme says COPPER KITE broke into 41 offices.',[]),('Acme says COPPER KITE broke into 42 offices.',['number']),('Two holes let them in.',[]),('Nine holes let them in.',['number']),('Acme Router 8.2.1 is safe, and so is 22.8R2.6.',[]),('Acme Router 8.2.2 is safe.',['version']),('It began in October 2026.',[]),('It began on 4 October 2026.',['date']),('It began in November.',['date']),
+S='Acme Router 8.2.1 fixes the hole. On 3 October 2026 Acme warned that the group COPPER KITE broke into 41 offices and stole passwords. Mallory Labs wrote: "nobody had to open a message or click a link". Version 22.8R2.6 is not hit. The company runs macOS and TLS. CVE-2026-1001 and CVE-2026-1002 are the two holes. Dozens of schools were hit. In a September raid they came back.'
+for text,kinds in [('Acme says COPPER KITE broke into 41 offices.',[]),('Acme says COPPER KITE broke into 42 offices.',['number']),('Two holes let them in.',[]),('Nine holes let them in.',['number']),('Acme Router 8.2.1 is safe, and so is 22.8R2.6.',[]),('Acme Router 8.2.2 is safe.',['version']),('It began in October 2026.',[]),('It began on 4 October 2026.',['date']),('It began in November.',['date']),('They came back in September 2026.',[]),('They came back on 3 September.',['date']),
  ('The attackers used Mimikatz.',['name']),('The router was hit by Iron Gate.',['name','name']),('Dozens of schools were hit.',[]),('Hundreds of schools were hit.',['number']),('Your Mac runs a macOS-based program.',[]),('They broke TLS (Transport Layer Security).',[]),('They wrote “nobody had to open a message or click a link”.',[]),('They wrote “nobody ever had to open a message”.',['quote']),
- ('It said that the group copper kite broke into 41 offices and stole passwords.',['copied']),('In 2026 the flaw was used.',[]),('In 2024 the flaw was used.',['number']),('A 9.8 score.',['version']),('One attacker, a first step.',[])]:
+ ('It said that the group copper kite broke into 41 offices and stole passwords.',['copied']),('In 2026 the flaw was used.',[]),('In 2024 the flaw was used.',['number']),('A 9.8 score.',['version']),('Branch 8.2 is hit, and so is 22.8.',[]),('Branch 8.3 is hit.',['version']),('One attacker, a first step.',[])]:
  add(text,{'document':{'what_happened':[text]},'source':S},kinds)
 add('a title in big letters names nobody',{'document':{'steps':[{'title':'The Silent Loader','text':'It waits.'},{'title':'Exploit the Flaw','text':'It runs.'},{'title':'Attacker uses Mimikatz','text':'It steals.'}]},'source':S},['name'])
+add('the scene may name its places',{'document':{'what_this_means':'Imagine you work for Miller and Sons in Singapore, on 4 October 2026, with release 8.2.2.'},'source':S},['date','version'])
 add('the scene may count its people',{'document':{'what_this_means':'Imagine you share an office with two colleagues and 7 printers.'},'source':S},['number'])
 # the source as the journalist got it, and the synthetic articles
 for name,v,inp in [('group',E['group'],G),('investigation',E['investigation'],I)]:
@@ -28,17 +29,17 @@ def text(place,value):
  def change(d):d[place]=[value,*d[place][1:]] if isinstance(d[place],list) else value
  return change
 for v in ['Read <script>alert(1)</script>','See https://example.org/x now.','[here](x)','javascript:alert(1)','<img src=x>']:doc('active '+v,text('what_happened',v),'ACTIVE_CONTENT')
-doc('smaller than',text('what_happened','Every release < 6.9.2 is hit.'),'PASS');doc('active mark',lambda d:d['marks'][0].update(why='<b>x</b>'),'ACTIVE_CONTENT')
+doc('active update',lambda d:d.update(update='See https://example.org/x'),'ACTIVE_CONTENT');doc('active row',lambda d:d['extra_rows'][0].update(fixed='<a>'),'ACTIVE_CONTENT');doc('smaller than',text('what_happened','Every release < 6.9.2 is hit.'),'PASS');doc('active mark',lambda d:d['marks'][0].update(why='<b>x</b>'),'ACTIVE_CONTENT')
 doc('foreign CVE',lambda d:d.update(covered_cves=['CVE-2026-99999']),'TARGET_MISMATCH');doc('no CVE',lambda d:d.pop('covered_cves'),'TARGET_MISMATCH');doc('foreign source',lambda d:d.update(source_ids=['S9']),'CITATION_UNKNOWN');doc('investigation of a flaw',lambda d:d.update(covered_cves=['CVE-2026-1']),'TARGET_MISMATCH','investigation',I)
 doc('two cards',lambda d:d.update(steps=d['steps'][:2]),'INVALID_SCHEMA');doc('cards and a red box',lambda d:d.update(attacker_gets='Everything.'),'INVALID_SCHEMA')
 doc('wrong number is no refusal',text('what_happened','It hit 77 offices of Nobody Inc.'),'PASS');doc('too long is no refusal',text('headline','word '*40),'PASS')
 def prov(name,change,want):
  p=copy.deepcopy(E['group']['provenance']);change(p);add(name,{'provenance':p,'generation':G['generation'],'now':1798275612},want)
 bad='INVALID_PROVENANCE'
-def again(p):p['calls'].insert(0,dict(p['calls'][0],outcome='invalid_json',tokens={'input':None,'output':None,'unavailable_reason':'not_reported'},duration_ms=0));[c.update(index=i+1) for i,c in enumerate(p['calls'])];p.update(tokens={'input':None,'output':None,'unavailable_reason':'not_reported'})
-prov('asked twice',again,'PASS');prov('asked three times',lambda p:(again(p),again(p)),bad);prov('another model',lambda p:p.update(model='qwen3.8:27b'),bad);prov('no editor',lambda p:p['calls'].pop(),bad);prov('sum of tokens',lambda p:p['tokens'].update(input=1),bad);prov('editor first',lambda p:p['calls'].reverse(),bad)
-prov('longer than the job',lambda p:p.update(duration_ms=3000),bad)
-prov('editor without an answer',lambda p:(p['calls'][1].update(outcome='timeout',tokens={'input':None,'output':None,'unavailable_reason':'not_reported'}),p.update(tokens={'input':None,'output':None,'unavailable_reason':'not_reported'})),'PASS')
+def silent(p):
+ none={'input':None,'output':None,'unavailable_reason':'not_reported'};p['calls'][1].update(tokens=none);p.update(tokens=none)
+prov('nobody checked',lambda p:(p['calls'].pop(),p.update(tokens=p['calls'][0]['tokens'])),'PASS');prov('tokens not reported',silent,'PASS');prov('another model',lambda p:p.update(model='qwen3.8:27b'),bad);prov('another file of the model',lambda p:p.update(model_digest='sha256:'+'0'*64),bad)
+prov('sum of tokens',lambda p:p['tokens'].update(input=1),bad);prov('checked first',lambda p:p['calls'].reverse(),bad);prov('written twice',lambda p:p['calls'][1].update(stage='draft'),bad);prov('longer than the job',lambda p:p.update(duration_ms=3000),bad);prov('ended before it began',lambda p:p.update(started_at='2026-12-26T09:00:13Z'),bad)
 out=subprocess.run(['php',str(R/'tests/content-c2-page-bridge.php')],input=''.join(json.dumps(v,ensure_ascii=False)+'\n' for _n,v,_w in cases),capture_output=True,text=True,encoding='utf-8');assert out.returncode==0,out.stderr[-2000:]
 errors=[];lines=out.stdout.splitlines();assert len(lines)==len(cases)
 for (name,v,want),line in zip(cases,lines):

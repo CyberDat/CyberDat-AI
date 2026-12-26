@@ -13,7 +13,7 @@ final class CDCA_C2_Bulletin_Text {
  private const HEADINGS=['h1','h2','h3','h4','h5','h6','dt','summary','caption'];
  private const BLOCKS=['h1','h2','h3','h4','h5','h6','p','li','pre','tr','dt','dd','blockquote','div','section','article','main','table','ul','ol','dl','tbody','thead','header','figure','details','summary','caption','body'];
  private const MAX_PARTS=30;private const MAX_SELECTED=14000;private const MAX_PART=6000;
- private const USEFUL='~\b(?:summary|overview|description|details?|impact|affect|vulnerab|solution|resolution|remediat|mitigat|workaround|fix|patch|recommend|action|exploit|background|issue|update|upgrade|versions?)~iu';
+ private const USEFUL='~\b(?:summary|overview|description|details?|impact|affect|vulnerab|solution|resolution|remediat|mitigat|workaround|fix|patch|recommend|action|exploit|background|issue|update|upgrade|versions?|compromis|indicators?|source$)~iu'; // how to see whether it was used, and who found it: 3 and 7 of 54 real pages (26.12)
  // Sections that carry no evidence of their own; the CVE itself is always kept by the identity line.
  private const ASIDE='~^(?:credits?|acknowledge?ments?|timeline|history|revisions?|references?|related|cve ids?|releases|weakness(?:es)?|severity|about|legal|contact|share|tags?|categories|newsletter|feedback|download|virtual patch|obtaining|support)\b~iu';
  private const GENERAL='~\b(?:update|upgrade|install|apply|recommend\w*|mitigat\w*|workaround)\b|\b(?:these|all)\b[^.]*\bvulnerabilit\w+\b[^.]*\b(?:fixed|resolved|addressed|patched)\b~iu';
@@ -154,7 +154,7 @@ final class CDCA_C2_Bulletin_Text {
   if($only){foreach($doc['document']['notes']??[] as $i=>$n){if(!in_array($n['category']??'',['summary','description','details','general','faq'],true)){continue;}$add($plain($n['title']??'Note'),"/document/notes/$i/title",'h3');$add($plain($n['text']??''),"/document/notes/$i/text",'p');}}
   foreach($doc['vulnerabilities'] as $i=>$v){$cve=strtoupper((string)($v['cve']??''));if(!in_array($cve,$allowed,true)){continue;}self::need(!isset($found[$cve]));$found[$cve]=true;$p="/vulnerabilities/$i";
    $add($cve.' '.$plain($v['title']??$title),$p.'/title','h3');foreach($v['notes']??[] as $j=>$n){$label=$plain($n['title']??'');$text=$plain($n['text']??'');if(($n['category']??'')==='legal_disclaimer'||preg_match('~^(?:assigning cna|affected product comprehensiveness|customer action required)$~iu',$label)){continue;}$add($label!==''?$label.' '.$text:$text,"$p/notes/$j/text",'p');}
-   $seen=[];foreach($v['remediations']??[] as $j=>$r){$text=$plain($r['details']??'');if(!in_array($r['category']??'',['vendor_fix','workaround','mitigation'],true)||$text===''||isset($seen[$text])||count($seen)>=6){continue;}$seen[$text]=true;$add($text,"$p/remediations/$j/details",'p');}}
+   $seen=[];foreach($v['remediations']??[] as $j=>$r){$text=$plain($r['details']??'');if(!in_array($r['category']??'',['vendor_fix','workaround','mitigation'],true)||$text===''||isset($seen[$text])||count($seen)>=30){continue;}$seen[$text]=true;$add($text,"$p/remediations/$j/details",'p');}}
   self::need(count($found)===count($allowed));$text=$title."\n".implode("\n",array_column($rows,'text'));self::need(mb_strlen($text)>=100&&self::names($text,$target));
   $out=self::select(array_merge([['text'=>$title,'locator'=>'CSAF:/document/title','tag'=>'h1']],$rows),$target,$allowed,$title,'CSAF:/document');$out['extraction']['source']='official-csaf';$out['extraction']['affected_rows']=self::flatRows($out['parts'],$target);return ['text'=>$text]+$out;
  }

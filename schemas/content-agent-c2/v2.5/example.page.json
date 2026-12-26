@@ -43,7 +43,6 @@
       "impact": "Control of managed hosts",
       "what_this_means": "Imagine you keep the books of a dentist. Your files live on a virtual machine that somebody else looks after with this console. If a stranger got into the console, the stranger could reach that machine too.",
       "what_to_do": [
-        "Install release 6.9.2 on the stable channel or 6.10.1 on the latest one.",
         "Let only the management network reach the console."
       ],
       "unknowns": "The sources do not say who is behind the attacks.",
@@ -61,6 +60,17 @@
           "why": ""
         }
       ],
+      "update": "Update Vates Xen Orchestra to the fixed release of your branch: 6.9.2 or 6.10.1.",
+      "conditions": [
+        "Vates: “An exposed console can give attackers control of managed hosts.”"
+      ],
+      "extra_rows": [
+        {
+          "component": "Xen Orchestra (old)",
+          "vulnerable": "5.0 through 5.9",
+          "fixed": ""
+        }
+      ],
       "source_ids": [
         "S1",
         "S2",
@@ -72,60 +82,47 @@
     "provenance": {
       "calls": [
         {
-          "duration_ms": 6000,
-          "index": 1,
-          "model": "gemma4:31b",
-          "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
-          "outcome": "ok",
-          "parameters": {
-            "max_output_tokens": 2048,
-            "num_ctx": 16384,
-            "temperature": 0.3
-          },
           "stage": "draft",
-          "tokens": {
-            "input": 3000,
-            "output": 700,
-            "unavailable_reason": null
+          "answers": 10,
+          "parameters": {
+            "num_ctx": 16384,
+            "temperature": 0.7,
+            "max_output_tokens": 520
           },
-          "role": "draft"
+          "duration_ms": 9000,
+          "tokens": {
+            "input": 48000,
+            "output": 900,
+            "unavailable_reason": null
+          }
         },
         {
-          "duration_ms": 6000,
-          "index": 2,
-          "model": "gemma4:31b",
-          "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
-          "outcome": "ok",
-          "parameters": {
-            "max_output_tokens": 2048,
-            "num_ctx": 16384,
-            "temperature": 0.3
-          },
           "stage": "verify",
-          "tokens": {
-            "input": 3000,
-            "output": 700,
-            "unavailable_reason": null
+          "answers": 70,
+          "parameters": {
+            "num_ctx": 16384,
+            "temperature": 0,
+            "max_output_tokens": 120
           },
-          "role": "verify"
+          "duration_ms": 30000,
+          "tokens": {
+            "input": 320000,
+            "output": 400,
+            "unavailable_reason": null
+          }
         }
       ],
       "completed_at": "2026-12-26T09:00:12Z",
-      "duration_ms": 12000,
+      "duration_ms": 39000,
       "fallback_reason": null,
       "model": "gemma4:31b",
       "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
       "ollama_version": "synthetic",
-      "parameters": {
-        "max_output_tokens": 2048,
-        "num_ctx": 16384,
-        "temperature": 0.3
-      },
-      "prompt_template_revision": "c2-journalist/1",
+      "prompt_template_revision": "c2-pages/1",
       "started_at": "2026-12-26T09:00:00Z",
       "tokens": {
-        "input": 6000,
-        "output": 1400,
+        "input": 368000,
+        "output": 1300,
         "unavailable_reason": null
       },
       "worker_version": "synthetic-2.0"
@@ -166,6 +163,9 @@
       "what_to_do": [],
       "unknowns": "The report does not say how the attackers got the password.",
       "marks": [],
+      "update": "",
+      "conditions": [],
+      "extra_rows": [],
       "source_ids": [
         "S1"
       ]
@@ -175,59 +175,46 @@
       "ollama_version": "0.40.23",
       "model": "gemma4:31b",
       "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
-      "parameters": {
-        "num_ctx": 16384,
-        "temperature": 0.3,
-        "max_output_tokens": 4096
-      },
-      "prompt_template_revision": "c2-journalist/1",
+      "prompt_template_revision": "c2-pages/1",
       "started_at": "2026-12-26T09:00:00Z",
       "completed_at": "2026-12-26T09:00:12Z",
-      "duration_ms": 12000,
+      "duration_ms": 39000,
       "fallback_reason": null,
       "calls": [
         {
-          "index": 1,
           "stage": "draft",
-          "model": "gemma4:31b",
-          "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+          "answers": 10,
           "parameters": {
             "num_ctx": 16384,
-            "temperature": 0.3,
-            "max_output_tokens": 4096
+            "temperature": 0.7,
+            "max_output_tokens": 520
           },
-          "role": "draft",
-          "outcome": "ok",
-          "duration_ms": 6000,
+          "duration_ms": 9000,
           "tokens": {
-            "input": 3000,
-            "output": 700,
+            "input": 48000,
+            "output": 900,
             "unavailable_reason": null
           }
         },
         {
-          "index": 2,
           "stage": "verify",
-          "model": "gemma4:31b",
-          "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
+          "answers": 70,
           "parameters": {
             "num_ctx": 16384,
-            "temperature": 0.3,
-            "max_output_tokens": 4096
+            "temperature": 0,
+            "max_output_tokens": 120
           },
-          "role": "verify",
-          "outcome": "ok",
-          "duration_ms": 6000,
+          "duration_ms": 30000,
           "tokens": {
-            "input": 3000,
-            "output": 700,
+            "input": 320000,
+            "output": 400,
             "unavailable_reason": null
           }
         }
       ],
       "tokens": {
-        "input": 6000,
-        "output": 1400,
+        "input": 368000,
+        "output": 1300,
         "unavailable_reason": null
       }
     },

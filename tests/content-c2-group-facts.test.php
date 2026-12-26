@@ -28,6 +28,10 @@ try{
  ok('derived-hash-bound',CDCA_C2_JSON::hash($job->input)===$job->input_sha256);
  $replayVariant=$s->db->get_var("SELECT input_json FROM {$prefix}c2_variants WHERE job_id=201");ok('variant-stored-immutable',is_string($replayVariant)&&$replayVariant===CDCA_C2_JSON::canonical($job->input));
  $probe=rejectInput($job,'9097d5d');$submit=(object)['schema'=>'cyberdat-content-validate-request/2.5','protocol'=>'2.5','request_id'=>$uuid(),'submission_id'=>$uuid(),'identity'=>$probe->identity,'result'=>unserialize(serialize($f->result))];$submit->result->input_sha256=$job->input_sha256;$checked=requestStory('validate',$submit);ok('enriched-full-document-validate',$checked['status']===200);
+ // Document 8, the page, goes through the same doors: its checks have a policy of their own.
+ $page=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/v2.5/example.page.json'))->group;$page->input_sha256=$job->input_sha256;$page->evidence_sha256=$job->input->evidence_sha256;$page->provenance->started_at=$page->provenance->completed_at=gmdate('Y-m-d\TH:i:s\Z',$now);
+ $submit=(object)['schema'=>'cyberdat-content-validate-request/2.5','protocol'=>'2.5','request_id'=>$uuid(),'submission_id'=>$uuid(),'identity'=>$probe->identity,'result'=>$page];$checked=requestStory('validate',$submit);ok('page-document-validate',$checked['status']===200&&$checked['body']->valid===true);
+ $wrong=unserialize(serialize($submit));$wrong->request_id=$uuid();$wrong->result->local_checks->policy='c2-facts/14';ok('page-document-with-the-policy-of-another',requestStory('validate',$wrong)['status']===426);
  $fail=rejectInput($job,'9097d5d');
  $vectors=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/v2.5/examples.worker-input.json'));
  foreach($vectors->cases as $v){$body=unserialize(serialize($fail));foreach($v->patch as $k=>$val){if($val===null){unset($body->failure->$k);}else{$body->failure->$k=$val;}}$valid=true;try{$schema->validate('fail.schema.json#/$defs/request',$body);}catch(CDCA_C2_Error $e){$valid=false;}ok('schema-'.$v->id,$valid===$v->valid);}
@@ -59,5 +63,11 @@ try{
  $now+=86401;ok('day-boundary-does-not-release-hold',takeInput('9097d60',true)===null);
  $s->operatorMode('paused');$s->operatorRebuild($id,static function($next)use($input){$copy=unserialize(serialize($input));$copy->revision=$next['revision'];return ['input'=>$copy,'legacy_brief_hash'=>hash('sha256','input-brief'),'fixture'=>true];},'synthetic-owner-reviewed-hold');$s->operatorMode('running');
  $now+=61;$job=takeInput('9097d60',true);$o=requestStory('fail',rejectInput($job,'9097d60'));ok('rolling-day-excludes-old-rejections',$o['status']===200&&$o['body']->disposition==='worker_incompatible'&&$o['body']->attempts_used===0);
+ // A damaged stored input is set aside for a person with the first claim that meets it; the job behind it comes with the next one.
+ foreach([301,302] as $n){$copy=unserialize(serialize($input));$copy->job_id=$n;$db->insert($prefix.'jobs',['id'=>$n,'job_key'=>hash('sha256','damaged-'.$n),'topic_id'=>hash('sha256','damaged-topic-'.$n),'source_hash'=>hash('sha256','damaged-source-'.$n),'brief'=>'{}','template'=>'news','status'=>'queued','is_test'=>0,'revision'=>$copy->revision,'created'=>$now-900+$n,'updated'=>$now]);$s->freeze($n,$copy,hash('sha256','damaged-brief-'.$n),'synthetic-owner',true);}
+ $db->query("UPDATE {$prefix}c2_snapshots SET input_json=REPLACE(input_json,'\"evidence_snapshot\"','\"evidence_snapshut\"') WHERE job_id=301");
+ $now+=61;$refused='';try{takeInput('9097d60',true);}catch(RuntimeException $e){$refused=$e->getMessage();}
+ ok('damaged-input-is-refused-once',str_contains($refused,'INPUT_CHANGED')&&$db->get_var("SELECT blocked FROM {$prefix}c2_jobs WHERE job_id=301")==='INPUT_CHANGED'&&$s->read(301)['last_error']==='c2_needs_human_review'&&(int)$s->read(301)['attempts']===0);
+ $now+=61;$job=takeInput('9097d60',true);ok('the-job-behind-it-comes-next',$job!==null&&$job->input->job_id===302);
  echo json_encode(['pass'=>count($checks),'total'=>count($checks),'checks'=>$checks]),"\n";
 }finally{if(isset($wakeRoot)){foreach(glob($wakeRoot.'/{*,.*}',GLOB_BRACE) as $file){if(is_file($file)){unlink($file);}}rmdir($wakeRoot);}foreach(array_reverse($tables) as $t){$db->query('DROP TABLE IF EXISTS '.$prefix.$t);}}

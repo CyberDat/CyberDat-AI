@@ -1,6 +1,6 @@
 # Simple writer: installation package of the theme, the plugin and the worker
 
-For Codex. Release `c2-simple-writer-20261226.12`, on top of the theme `4a5d8c0`, the plugin `2200898` and the worker `6591277`
+For Codex. Release `c2-writer-final-20261226.13`, on top of the theme `4a5d8c0`, the plugin `0ef52b5` and the worker `6591277`
 (`c2-drafts-20261225.10`). It takes the place of `c2-article-page-20261226.11` and `theme-article-page-20261226`: those two are not
 installed on their own. **The installation itself needs the owner's word.** Everything was prepared and tested locally; nothing
 is installed anywhere.
@@ -17,7 +17,7 @@ What is new:
 | Part | In the archive | Live now | After the installation |
 |---|---|---|---|
 | Theme `cyberdat` | `theme/` (its own package, unpacked) | `4a5d8c0` (1.5.0) | 1.6.0, `theme` in `RELEASE.json` |
-| Plugin `cyberdat-content` | `wp-content/plugins/cyberdat-content/` (changed files only) | `2200898` | `plugin_commit` in `RELEASE.json` |
+| Plugin `cyberdat-content` | `wp-content/plugins/cyberdat-content/` (changed files only) | `0ef52b5` | `plugin_commit` in `RELEASE.json` |
 | Worker (owner's PC) | `worker/c2-worker.bundle` | `6591277` | `worker_commit` in `RELEASE.json` |
 
 No database migration, no new option on the server, no change of the network gate, Research, units, main or production.
@@ -59,7 +59,7 @@ python3 package.py apply --plugins /path/to/wp-content/plugins --backup /path/to
 python3 verify.py plugin --plugins /path/to/wp-content/plugins
 ```
 
-`check` stops when any file differs from `2200898`. Do not force it: compare that file first. Reload PHP-FPM if OPcache does
+`check` stops when any file differs from `0ef52b5`. Do not force it: compare that file first. Reload PHP-FPM if OPcache does
 not check timestamps. Write down the line `contract ...`.
 
 ### 3. Worker (owner's PC, PowerShell)

@@ -1,6 +1,6 @@
 {
- "package": "c2-simple-writer-20261226.12",
- "base": "2200898810bc05f4f82110d152af07f0867b3d96",
+ "package": "c2-writer-final-20261226.13",
+ "base": "0ef52b56a5bb24cbcc2fcf38264caa0f69a9115e",
  "plugin": "wp-content/plugins/cyberdat-content",
  "files": [
   {
@@ -14,9 +14,19 @@
    "after": "1d36655ac36885289ab8274468bdadddbcc73184b9d0949ff4bdaa35b8976e88"
   },
   {
+   "path": "includes/c2/api.php",
+   "before": "b7d923412d83c770dc147ced5f6f0d755f58db97afe035028f96d4baf12984d5",
+   "after": "eaa3eccd314bcb0449f1ebcfe5918fe84b196714e7487501228cb47908c64ef3"
+  },
+  {
    "path": "includes/c2/bootstrap.php",
    "before": "fe35281de27ee20922087040faa3b851b4c61fb9266e65439c4549bb0af3d3d4",
    "after": "b241475668eea1595304a41d456e49b4ca9407954825e0814632d057dd1681da"
+  },
+  {
+   "path": "includes/c2/bulletin-text.php",
+   "before": "9efbddaba13cb4492482a0a1ddb861dd6d814afe130f705221baba5965333127",
+   "after": "b620156d12d7585379cfa4c845337405bf300761265caa3ade7c1a7e51c4e7a1"
   },
   {
    "path": "includes/c2/image-store.php",
@@ -31,12 +41,17 @@
   {
    "path": "includes/c2/page.php",
    "before": null,
-   "after": "727dc2dc472074cc54d7f478a81596d51b20309c351b99af7748d7ca07a61195"
+   "after": "6dd6277adc39ea89fd574dd98fbb70cc764dba6eca5e9932065cd615be349ee3"
   },
   {
    "path": "includes/c2/result.php",
    "before": "dc6f833696cd551cae1b37bf319561ccde960f10d949c2e649177108aea486cd",
    "after": "2a165f0d3de8b743ab648e8f272214b84804731762690349e840c13f11cc7d01"
+  },
+  {
+   "path": "includes/c2/store.php",
+   "before": "e90f60c8a235c11144ecab3c03f48dfe51582d11fc224e2a1d50335c73f14bb8",
+   "after": "9cd01eb9572c4e524d0d4d18028cac0771ec14e7c0f35f635aac5d1fd3dff91b"
   },
   {
    "path": "includes/c2/story-rules.php",
@@ -66,7 +81,7 @@
   {
    "path": "includes/page-render.php",
    "before": null,
-   "after": "ccca83f4830b8a0f718e79a82a97957c04401663f81bb877904c7264ca07f572"
+   "after": "d36aabc72b731a516943c7c4abc3742a89e962ebecefb07b81f6943aab39fb96"
   },
   {
    "path": "includes/preview.php",
@@ -99,6 +114,11 @@
    "after": "4bc15f3309c3c94b595358bbc78c2503a40d9d6137f274b8f3bb7da7a7670c4b"
   },
   {
+   "path": "resources/c2/group/complete.schema.json",
+   "before": "c6f4f2281aec51ef694cd1aa8a48d4926c24c78a5422304ba9ac7c1ba4ca8330",
+   "after": "ef51807f5486655b5a0d8d9fb099d6a4b4b9710c70ce875c601e30ed5d02f7d2"
+  },
+  {
    "path": "resources/c2/group/document.schema.json",
    "before": "51ecf84e8b447a1c5482bd8fe31e4148481dd5c0160be0c2a757c3a0c9fd586c",
    "after": "f6a5081ec0ac5b6d8fbf912bfa49646d281a54f202cb1f89d47ba705f417ed26"
@@ -116,7 +136,7 @@
   {
    "path": "resources/c2/group/manifest.json",
    "before": "da68f12092a3c4e4fa469ef55ad6eec475417c9d93d36e1fa382e14651c281e5",
-   "after": "af09d1bfe4f4cbc24438456d26eb3190a12c141911adc6b4f58730672ab25dae"
+   "after": "e80e79c2b33e808026f273b737dd4a66eb9f2c4dea0edcb7b199438c7176b527"
   },
   {
    "path": "resources/c2/group/page-checks.json",
@@ -126,12 +146,12 @@
   {
    "path": "resources/c2/group/page.schema.json",
    "before": null,
-   "after": "f47ddd44efa09a0e4ccc2fd501bb26e2d05e1d56231ca679824231a031489522"
+   "after": "edd395250aef2d3ee06db28d9c054a203fadc58d96090b9ac3242cd39e22fea6"
   },
   {
    "path": "resources/c2/group/profile.json",
    "before": "1cd1e91299d5060acf8b6f8abb35dd51e7e1d2c1939d2f54a1bb3cd64aed05f4",
-   "after": "a2543f2b9b99a7289291f0d90d19752b71f301665447b5911005c46a84cba95a"
+   "after": "b0e1ca8718725d5e62fc0cfe75a1b7ce86962acfad88137dbfea17101a6d468d"
   },
   {
    "path": "resources/c2/group/result.schema.json",
@@ -144,9 +164,14 @@
    "after": "a518d2ded828ec290099721cf059a8edb2b7dc9620957d453c3a71ab0e61a87a"
   },
   {
+   "path": "resources/c2/group/validate.schema.json",
+   "before": "a00700af9d72715a7c11028c66cda1accaac9508e772feae405c13ebed2e0933",
+   "after": "162de16a5dfb162c5517cb8fe5c1e35a00d5bc603dfbb7bc7873d3d3605cf324"
+  },
+  {
    "path": "resources/c2/identity/manifest.json",
    "before": "3bb348903626bc167a92f966b5c0f55a977028da1a533fa66d26644ec04b3a7a",
-   "after": "4d081d9e030f9a0d46cfa6ed842a64165f7871cc670f253283e23dc7a6c6377b"
+   "after": "2e320c91a8405572aa896a4a2d24862a5b10c838c5a906442f1f1b91379c5850"
   },
   {
    "path": "resources/c2/v31/manifest.json",
@@ -193,10 +218,6 @@
    "sha256": "07987bfb7cd8933a6c9423fc71351e04c03f867bf57f0c896a9c30115682c1af"
   },
   {
-   "path": "includes/c2/api.php",
-   "sha256": "b7d923412d83c770dc147ced5f6f0d755f58db97afe035028f96d4baf12984d5"
-  },
-  {
    "path": "includes/c2/article-context.php",
    "sha256": "14defd443de2013f23a7cb68b8c37999a5648a66ba9b57945f895a32a6c814b8"
   },
@@ -214,7 +235,7 @@
   },
   {
    "path": "includes/c2/auto-admin.php",
-   "sha256": "4666a4b41c866e691a7e46a554258a61a0aa936f0fbcb2e7f3d4984065ca2bd2"
+   "sha256": "c2e740eee46a7b7c3ada24fefffac27374acea24dec17cc7eeb1653ae98cc8ae"
   },
   {
    "path": "includes/c2/auto-assess.php",
@@ -235,10 +256,6 @@
   {
    "path": "includes/c2/auto-trace.php",
    "sha256": "152a85b1a49f0bf358ffe2a905faf59412cd46fbf0e0c4ef023b196b72ddf349"
-  },
-  {
-   "path": "includes/c2/bulletin-text.php",
-   "sha256": "9efbddaba13cb4492482a0a1ddb861dd6d814afe130f705221baba5965333127"
   },
   {
    "path": "includes/c2/canary.php",
@@ -399,10 +416,6 @@
   {
    "path": "includes/c2/source-text.php",
    "sha256": "3645de20b7fd31953a157cfe5bf0a717411d641a323a1463f1fd44e10f18d6fb"
-  },
-  {
-   "path": "includes/c2/store.php",
-   "sha256": "e90f60c8a235c11144ecab3c03f48dfe51582d11fc224e2a1d50335c73f14bb8"
   },
   {
    "path": "includes/c2/story-derivation.php",
@@ -589,10 +602,6 @@
    "sha256": "c25fe648bc7cc6fc975c0ff4cba078298fdba51173aae5993789b52403ecc260"
   },
   {
-   "path": "resources/c2/group/complete.schema.json",
-   "sha256": "c6f4f2281aec51ef694cd1aa8a48d4926c24c78a5422304ba9ac7c1ba4ca8330"
-  },
-  {
    "path": "resources/c2/group/context.schema.json",
    "sha256": "5a22d8bf897b18d42b1e527d3dbe16673d0a99e58871adce453c3d3b64359c16"
   },
@@ -659,10 +668,6 @@
   {
    "path": "resources/c2/group/topic.schema.json",
    "sha256": "2b8b64794aa52d4eb93e263b5cecf83b96cfe64e0276862ea795aa5a25f333c3"
-  },
-  {
-   "path": "resources/c2/group/validate.schema.json",
-   "sha256": "a00700af9d72715a7c11028c66cda1accaac9508e772feae405c13ebed2e0933"
   },
   {
    "path": "resources/c2/group/worker-input-policy.json",
