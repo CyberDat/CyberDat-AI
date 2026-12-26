@@ -4,7 +4,8 @@
   build.py manifest [--check]     every theme file that differs from BASE, with the SHA-256 of both versions (LF as in git)
   build.py zip --out FILE.zip     the archive, from the committed files only; the same commit gives the same archive
 
-The installer is ../theme-redesign/theme_package.py, the archive carries a copy beside the manifest.
+The installer theme_package.py is the one of ../theme-redesign. It reads the manifest beside it, so it stands here as well: the
+package can be installed from the archive and from a checkout of this commit.
 """
 import argparse
 import hashlib
@@ -55,6 +56,7 @@ def main():
             assert (HERE / 'manifest.json').read_text(encoding='utf-8').replace('\r\n', '\n') == text, 'manifest.json is stale'
         else:
             (HERE / 'manifest.json').write_bytes(text.encode())
+        assert (HERE / 'theme_package.py').read_bytes() == (HERE.parent / 'theme-redesign/theme_package.py').read_bytes(), 'another installer'
         print('%d files' % len(json.loads(text)['files']))
         return 0
     if git('status', '--porcelain', '--untracked-files=no').strip() or o.out is None or o.out.exists():
@@ -63,8 +65,7 @@ def main():
     show = lambda p: git('show', 'HEAD:' + p)                                                                     # noqa: E731
     here = HERE.relative_to(ROOT).as_posix()
     m = json.loads(show(here + '/manifest.json'))
-    files = {here + '/' + n: show(here + '/' + n) for n in ('README.md', 'manifest.json')}
-    files[here + '/theme_package.py'] = show('deploy/theme-redesign/theme_package.py')
+    files = {here + '/' + n: show(here + '/' + n) for n in ('README.md', 'manifest.json', 'theme_package.py')}
     for f in m['files']:
         files[THEME + '/' + f['path']] = show(THEME + '/' + f['path'])
         assert sha(files[THEME + '/' + f['path']]) == f['sha256'], f['path']

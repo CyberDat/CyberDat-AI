@@ -2,7 +2,7 @@
 
 For Codex. Theme 1.6.0, on top of the installed theme `4a5d8c0` (1.5.0). **The installation needs the owner's word.** Prepared and
 tested locally only. Theme files only: no plugin, database, option, menu or URL changes. Install it **before** the package of the
-plugin and the worker (`c2-article-page-20261226.11.zip`): the new article page uses its styles and fonts. Until then the old
+plugin and the worker (`c2-writer-style-20261226.14`): the new article page uses its styles and fonts. Until then the old
 article page works with the new styles.
 
 What changes:
@@ -16,6 +16,15 @@ What changes:
 `manifest.json`: 20 files, each with the SHA-256 of the installed and of the new version. Two of them came with the content
 plugin's theme module and are part of this package now: `assets/css/article-v3.css`, `single-c2-article.php`; `inc/article-v3.php`
 stays as it is.
+
+## Get it: straight from GitHub, no archive needed
+
+```sh
+git init -q theme-src && cd theme-src
+git fetch -q --depth 1 https://github.com/CyberDat/CyberDat-AI.git <theme commit, 40 characters>
+git -c core.autocrlf=false checkout -q FETCH_HEAD
+git rev-parse HEAD                      # the same 40 characters: git has checked every file
+```
 
 ## Install
 
