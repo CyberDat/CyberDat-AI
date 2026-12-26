@@ -9,10 +9,6 @@ function cyberdat_theme_navigation_link( $url, $label ) {
 function cyberdat_theme_primary_fallback() {
 	echo '<ul class="primary-menu">';
 	cyberdat_theme_navigation_link( home_url( '/' ), __( 'Home', 'cyberdat' ) );
-	$topics = get_page_by_path( 'topics' );
-	if ( $topics && 'publish' === $topics->post_status ) {
-		cyberdat_theme_navigation_link( get_permalink( $topics ), __( 'Topics', 'cyberdat' ) );
-	}
 	$formats = array(
 		'news' => __( 'News', 'cyberdat' ), 'analysis' => __( 'Analysis', 'cyberdat' ),
 		'guides' => __( 'Guides', 'cyberdat' ), 'learning' => __( 'Learning', 'cyberdat' ),

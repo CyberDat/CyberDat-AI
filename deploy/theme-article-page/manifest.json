@@ -1,0 +1,151 @@
+{
+ "package": "theme-article-page-20261226",
+ "theme": "wp-content/themes/cyberdat",
+ "base_commit": "4a5d8c0405076be4b5e63b58469920965c261abd",
+ "functions_line": "require_once __DIR__ . '/inc/redesign.php';",
+ "module": {
+  "files": []
+ },
+ "files": [
+  {
+   "path": "assets/css/ai-news.css",
+   "status": "modified",
+   "base_sha256": "44f27dbc0e682b5c2a0a0f684000fa94b0f9a1643cd6beb9b5f3af0866e0336d",
+   "sha256": "87cd3cb509fb41c9a3bc69f9f2d08620ba482b230a6e30fc546bbaff0f521c5c",
+   "text": true
+  },
+  {
+   "path": "assets/css/article-v3.css",
+   "status": "modified",
+   "base_sha256": "0cb53d2761ea6432643baf56a1f786cc95c17de12aa33a8ca033d2e8a83804b2",
+   "sha256": "8e161844d28ebce2c47ef317feee057c0f1b7165264823bb3a5979d97e751d92",
+   "text": true
+  },
+  {
+   "path": "assets/css/design.css",
+   "status": "modified",
+   "base_sha256": "a26c499dfab3e5f2d3a0389da09a03808924908d8c2f2d5e06ef9828c12135a5",
+   "sha256": "72ea9ff4347a09ba828f110141546acc1b5626dc3ce991c8ac41d24254ba326e",
+   "text": true
+  },
+  {
+   "path": "assets/css/editor.css",
+   "status": "modified",
+   "base_sha256": "7280197c3f1d13e1d4120a08f15e780bbbb21b7ac0b86e94e00f8994227f6b57",
+   "sha256": "ba4c1b13fe0b246b4329cfd3b8d7f0ace21cf06fd22a86008775510b7ac46d62",
+   "text": true
+  },
+  {
+   "path": "assets/css/home.css",
+   "status": "modified",
+   "base_sha256": "fda3f79bb0bbd48a28b1d15e64f8e517c63bef4fa56bc197f733ec6ce5612ab2",
+   "sha256": "4a524a8a3f274f7006b352ea26c8eb3e2f78982eda22ecced776240563ff191b",
+   "text": true
+  },
+  {
+   "path": "assets/css/tool-card.css",
+   "status": "modified",
+   "base_sha256": "4e37af15e9b9c826de4363aeb45b5ad55f76f6b16a0ccbee0d18e2d236d9950e",
+   "sha256": "f86639377f1eedce70c9cad32adca0722cd76637885fd009a9df7ec2f66d19a1",
+   "text": true
+  },
+  {
+   "path": "assets/css/tools-hub.css",
+   "status": "modified",
+   "base_sha256": "f05d1d330076ce5d80f72d650ad289d8cc5c9793ada21e94b0d4fc1305d13315",
+   "sha256": "eacbab964d8846b39b57923d274c4cbc197808ed1028f866975b594aea46c47d",
+   "text": true
+  },
+  {
+   "path": "assets/fonts/LICENSE-JetBrainsMono-OFL-1.1.txt",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "b2fe5e8987594e9ffd1d2ca52a2f5d73eb8335243893c5d6254b5ad69269591d",
+   "text": true
+  },
+  {
+   "path": "assets/fonts/LICENSE-SpaceGrotesk-OFL-1.1.txt",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "c6dec685825f73b18c20926fddc65e8315642e12986f15db0699170940a09efc",
+   "text": true
+  },
+  {
+   "path": "assets/fonts/README.md",
+   "status": "modified",
+   "base_sha256": "7a4ea14f96c456670215225b3994626ae2b34c4c18975a25ee0536cd67ed1a1f",
+   "sha256": "71306010b3bd722ac1cf9db43a71cbb1faaf3afdec60e8aad823ff106cff9f55",
+   "text": true
+  },
+  {
+   "path": "assets/fonts/jetbrains-mono-latin-wght.woff2",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "38527cb7ea3e3bfacb82d501ddb9e28439a2236d8116199232f51eda63b7a03e",
+   "text": false
+  },
+  {
+   "path": "assets/fonts/space-grotesk-latin-wght.woff2",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "1a98524bf95ca770a45f35b9649f7460c5b500cfeee4c340a72bb04610d5dbd1",
+   "text": false
+  },
+  {
+   "path": "inc/components.php",
+   "status": "modified",
+   "base_sha256": "b5990491cdd4f44b9fca11c890a5015aeecac4ae772e8eaa579030877c633255",
+   "sha256": "cd6af5117e0a21777aa41edb52cabcae077c0e54d649371f3a3fcba4e1319d02",
+   "text": true
+  },
+  {
+   "path": "inc/home-signals.php",
+   "status": "modified",
+   "base_sha256": "e9833754ffe15aeed4939506622e350ff0c4705badb9f7d2c7660dea29687805",
+   "sha256": "1c2496fdcb667a7be69c61f11179356b4aecd6884123a3635ac10e6967d09a8a",
+   "text": true
+  },
+  {
+   "path": "inc/navigation.php",
+   "status": "modified",
+   "base_sha256": "1908ceb01286a7aeef4a398e2b7c3df803c9a42433142c0239724b792dd1d182",
+   "sha256": "9f78b16b42b5f7ecd2b801a7bf77f4d99c6af9ef99c1e864d164729ae2d89ee0",
+   "text": true
+  },
+  {
+   "path": "inc/site-links.php",
+   "status": "modified",
+   "base_sha256": "0e4eaa109bded9658d7ab0d096ca0b5daf2cbd08329deba31df2a230705e5e76",
+   "sha256": "b18fbd5a3350d9e7e4a5a062ffba90d8bd135a553f5815509cb86b2efac37121",
+   "text": true
+  },
+  {
+   "path": "single-c2-article.php",
+   "status": "modified",
+   "base_sha256": "e74fbf365d008dceacfc55b6f3d387c9956ed9537ee80c445b226d8e652ecf1a",
+   "sha256": "aab1f8f9ceb9945260c0000c10c37fc922826734959452a23764bac545b9f38e",
+   "text": true
+  },
+  {
+   "path": "style.css",
+   "status": "modified",
+   "base_sha256": "7f62334985a19708f51fcf18e0ddf66f528f5a8bb5333d67e9d0724e81189e1e",
+   "sha256": "4c2ff6f258bb61176a26e4cf6a4a6dacfc19b22b8448389854f82e10e5601d5a",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/hero.php",
+   "status": "modified",
+   "base_sha256": "f56bd0d0466f687c5b996c88c0509116da7532085a1931a3bce128c0fe770718",
+   "sha256": "ca2993cbddb895fc7c7f23584c2ab70fb979cab3796315fbc8a7dc4d2ce5b8b5",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/threat-pulse.php",
+   "status": "modified",
+   "base_sha256": "a25a3802276baae5d39576a9ea543f126b9587620a227dae945c7e69b715f019",
+   "sha256": "0ff1eb8f25c96e3a8e6034411e1c421256912552d49461c886b0d38d87bcc00e",
+   "text": true
+  }
+ ]
+}

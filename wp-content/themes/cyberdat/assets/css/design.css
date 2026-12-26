@@ -9,6 +9,7 @@ body, button, input, select, textarea { font-family: var(--cd-font); }
 	--cd-line: #24405c;
 	--cd-panel: linear-gradient(145deg, #142c46ba, #091a2b 65%, #123047a8);
 	--cd-alert: #ff9a8d;
+	--cd-heading: #a9e6ea;
 	--cd-ok: #70f3cb;
 	--cd-shadow: inset 0 1px 0 #a6bdd514;
 	--cd-radius: 1.1rem;
@@ -17,6 +18,8 @@ body, button, input, select, textarea { font-family: var(--cd-font); }
 }
 html { scroll-padding-top: 5.5rem; }
 body { font-size: 1rem; line-height: 1.6; }
+/* Headings: one colour, letters at their natural distance, not too heavy. Links are cyan and underlined, or white in a list. */
+:is(h1, h2, h3, h4, h5, h6) { color: var(--cd-heading); font-weight: 600; letter-spacing: normal; }
 
 /* Header */
 .site-header { position: sticky; top: 0; z-index: 50; background: #07111ff2; border-bottom: 1px solid var(--cd-line); }
@@ -90,8 +93,8 @@ body { font-size: 1rem; line-height: 1.6; }
 .cd-button--quiet:hover { border-color: var(--cd-accent); }
 .cd-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem 1rem; margin-bottom: 1rem; }
 .cd-section-head h2 { margin: 0; font-size: clamp(1.375rem, 2.6vw, 1.75rem); }
-.cd-section-head a, .cd-panel__more a { display: inline-block; padding-block: .6rem; font-size: .875rem; text-decoration: none; }
-:is(.cd-section-head, .cd-panel__more) a:hover { text-decoration: underline; }
+.cd-section-head a, .cd-panel__more a { display: inline-block; padding-block: .6rem; font-size: .875rem; text-decoration: underline; text-decoration-color: #00d9f580; text-underline-offset: .25em; }
+:is(.cd-section-head, .cd-panel__more) a:hover { text-decoration-color: currentcolor; }
 .cd-empty { padding: 1.25rem; border: 1px dashed var(--cd-line); border-radius: .75rem; color: var(--cd-muted); font-size: .9375rem; }
 .cd-empty p { margin: 0; }
 .cd-empty__title { color: var(--cd-text); font-weight: 600; }
@@ -99,14 +102,14 @@ body { font-size: 1rem; line-height: 1.6; }
 /* Panels, covers, cards */
 .cd-panel, .cd-card { min-width: 0; border: 1px solid var(--cd-line); border-radius: var(--cd-radius); background: var(--cd-panel); box-shadow: var(--cd-shadow); }
 .cd-panel { padding: 1.125rem; }
-.cd-panel > h2 { margin: 0 0 .5rem; font-size: 1.125rem; letter-spacing: -.01em; }
+.cd-panel > h2 { margin: 0 0 .5rem; font-size: 1.125rem; }
 .cd-panel__more { margin: 0; }
 .cd-cover { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--cd-surface); }
 .cd-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cd-cover--empty { background: radial-gradient(60% 90% at 80% 0, #00d9f524, transparent), repeating-linear-gradient(0deg, #00d9f50f 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, #00d9f50f 0 1px, transparent 1px 16px), var(--cd-surface); }
 .cd-card { position: relative; display: flex; flex-direction: column; overflow: hidden; }
 .cd-card__body { display: flex; flex: 1; flex-direction: column; gap: .6rem; padding: 1rem 1.1rem 1.1rem; }
-.cd-card__title { margin: 0; font-size: 1.125rem; line-height: 1.3; letter-spacing: -.015em; }
+.cd-card__title { margin: 0; font-size: 1.125rem; line-height: 1.3; }
 .cd-card__title a { color: inherit; text-decoration: none; }
 .cd-card__title a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .cd-card__title a:focus-visible { outline: none; }
@@ -115,7 +118,7 @@ body { font-size: 1rem; line-height: 1.6; }
 .cd-card .cd-meta { margin-top: auto; }
 @media (hover: hover) {
 	.cd-card:hover { border-color: #00d9f599; }
-	.cd-card:hover .cd-card__title a { color: var(--cd-accent); }
+	.cd-card:hover .cd-card__title a { color: var(--cd-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
 	.cd-card { transition: border-color .15s; }
@@ -217,7 +220,9 @@ body { font-size: 1rem; line-height: 1.6; }
 .single-post .site-header { background: #07111ff2; }
 .single-post .header-layout { max-width: none; }
 .cd-article { font-family: var(--cd-font); } /* Inter with its fitted fallback: the text keeps its lines while the font loads */
-.cd-article .cdca-article-main { display: block; }
+.cd-article { padding-top: 0; }
+@media (max-width: 639px) { .cd-article { padding-inline: 6px; } }
+.cd-article .cdca-article-main { display: block; color: var(--cd-a-soft); line-height: 1.7; }
 .cd-article .cdca-article-main > :first-child { margin-top: 0; }
 .cd-article .cdca-article-main > :last-child { margin-bottom: 0; }
 .cd-article .cdca-article-main p { white-space: normal; }
@@ -241,6 +246,7 @@ body { font-size: 1rem; line-height: 1.6; }
 }
 
 /* Tool pages: the workspace frame follows the palette; the tools themselves are unchanged. */
+:is(.tools-catalog-heading h1, .tools-roadmap-card h2) { letter-spacing: normal; }
 .cyberdat-tool-workspace { background: #0a1828; border-color: var(--cd-line); border-radius: var(--cd-radius); }
 
 /* A tool shows its form when its script is ready. Until then its notes stay invisible instead of jumping down; if the

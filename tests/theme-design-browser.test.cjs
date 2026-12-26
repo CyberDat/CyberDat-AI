@@ -136,7 +136,7 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
     check(true, 'ordinary post and C2 article: same cover, columns, fonts and text from 390 to 1920 px');
     page = await open('/c2-story/');
     const facts = (await page.locator('.cdca-article-facts dt').allTextContents()).join();
-    check(facts === 'CVE,CWE,CVSS,Fixed in,Product' && await page.locator('.cdca-article-hero.has-image img').evaluate(i => i.complete && i.naturalWidth > 0), 'C2 article with cover and facts: ' + facts);
+    check(facts === 'CVE,Status,Product,Impact,Fixed in,Weakness' && await page.locator('.cdca-article-hero.has-image img').evaluate(i => i.complete && i.naturalWidth > 0), 'C2 article with cover and facts: ' + facts);
     page = await open('/c2-group/');
     check(await page.evaluate(() => document.body.classList.contains('c2-article-v3')) && (await page.locator('.cdca-article-facts dd').first().textContent()).split(' · ').length === 2, 'a group story (document/6) has the same page and names both CVEs');
   }
@@ -156,13 +156,27 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
   check(new Set(both).size === both.length && (await page.locator('h1').textContent()).trim() === 'News', 'sections: lead and stream, second page only the stream, no story twice');
   check(!(await page.locator('.cd-card__excerpt').allTextContents()).some(t => /not reviewed|CISA KEVCyber/.test(t)), 'teasers show the text of a story, not its labels');
 
+  // Headings: one colour, letters at their natural distance, not heavier than 600; a link in the text looks different.
+  for (const url of ['/', '/news/', '/tools/', '/threat-intelligence/', '/ai-news/']) {
+    page = await open(url);
+    const wrong = await page.locator('main :is(h1, h2):not(.ai-label)').evaluateAll(all => all.map(h => { const s = getComputedStyle(h.querySelector('a') || h); return [h.textContent.trim().slice(0, 40), s.color, s.letterSpacing, +s.fontWeight]; }).filter(([, color, gap, weight]) => color !== 'rgb(169, 230, 234)' || gap !== 'normal' || weight > 600));
+    assert.deepEqual(wrong, [], 'headings of ' + url);
+  }
+  page = await open('/');
+  check(await page.locator('.cd-section-head a').first().evaluate(a => { const s = getComputedStyle(a); return s.color !== 'rgb(169, 230, 234)' && s.textDecorationLine === 'underline'; }), 'headings in one colour, links differ from them');
+
+  // Threat signals: the product, then the danger; what CISA lists is on top; no bare CVE number.
+  const signals = await page.locator('.cd-signal').evaluateAll(all => all.map(x => ({ exploited: x.classList.contains('is-exploited'), title: x.querySelector('a').textContent, danger: x.querySelector('.cd-signal__danger')?.textContent || '' })));
+  if (STATE !== 'empty') check(signals[0].exploited && signals.findLastIndex(x => x.exploited) < signals.findIndex(x => !x.exploited) && signals.filter(x => x.exploited).every(x => x.danger) && !signals.some(x => /CVE-\d/.test(x.title)) && !/CVE-\d/.test(await page.locator('.tp-signal a').first().textContent()), 'signals: CISA first, product and danger, no CVE without a product');
+
   // Font, current section, legal links.
   page = await open('/');
   await page.evaluate(() => document.fonts.ready);
   check(await page.evaluate(() => document.fonts.check('16px Inter') && [...document.fonts].some(f => f.family.replace(/"/g, '') === 'Inter' && f.status === 'loaded')), 'Inter is loaded');
   check(await page.evaluate(base => performance.getEntriesByType('resource').filter(r => /font|woff/.test(r.name)).every(r => r.name.startsWith(base)), BASE), 'the font comes from the site itself');
   const current = async url => (await open(url)).locator('.primary-menu [aria-current]').evaluateAll(a => a.map(x => x.textContent.trim() + ' ' + x.getAttribute('aria-current')));
-  for (const [url, expected] of [['/', 'Home page'], ['/news/', 'News page'], [story, 'News true'], ['/tools/', 'Tools page'], ['/tools/log-anonymizer/', 'Tools true'], ['/threat-intelligence/', 'Threat Intelligence page'], ['/topics/ai-security/', 'Topics true']]) assert.deepEqual(await current(url), [expected], url);
+  for (const [url, expected] of [['/', 'Home page'], ['/news/', 'News page'], [story, 'News true'], ['/tools/', 'Tools page'], ['/tools/log-anonymizer/', 'Tools true'], ['/threat-intelligence/', 'Threat Intelligence page']]) assert.deepEqual(await current(url), [expected], url);
+  assert.deepEqual(await current('/topics/ai-security/'), [], 'Topics is not in the menu');
   assert.deepEqual(await current('/?s=test'), []);
   check(true, 'the menu marks the page or its section, and nothing on a search');
   const legal = await page.locator('.footer-legal a').evaluateAll(a => a.map(x => [x.textContent, x.href]));

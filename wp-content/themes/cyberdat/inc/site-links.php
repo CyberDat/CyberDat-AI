@@ -26,17 +26,34 @@ function cyberdat_footer_pages() {
 	return $links;
 }
 
-/** [path => aria-current value]: "page" for the page itself, "true" for the section it belongs to. */
+/**
+ * What a link points to, so that two spellings of one address are equal: "id:12" for ?page_id=12 or ?p=12, else the path with
+ * the query that chooses a list (?cat=3). The front page is "" however it is linked, and nothing else is.
+ */
+function cyberdat_link_key( $url ) {
+	$parts = wp_parse_url( html_entity_decode( (string) $url, ENT_QUOTES, 'UTF-8' ) );
+	wp_parse_str( $parts['query'] ?? '', $query );
+	$id = absint( $query['page_id'] ?? $query['p'] ?? 0 );
+	if ( $id ) { return 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_on_front' ) === $id ? '' : 'id:' . $id; }
+	$path = untrailingslashit( $parts['path'] ?? '' );
+	$home = untrailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) );
+	$list = array_filter( array_diff_key( $query, array_flip( array( 'paged', 'page', 'utm_source', 'utm_medium', 'utm_campaign' ) ) ), 'is_string' );
+	ksort( $list );
+	return ( $path === $home ? '' : $path ) . ( $list ? '?' . http_build_query( $list ) : '' );
+}
+
+/** [cyberdat_link_key() => aria-current value]: "page" for the page itself, "true" for the section it belongs to. */
 function cyberdat_current_paths() {
 	$paths = array();
-	$add   = static function ( $url, $value ) use ( &$paths ) {
-		if ( is_string( $url ) && '' !== $url ) { $paths[ untrailingslashit( (string) wp_parse_url( $url, PHP_URL_PATH ) ) ] = $value; }
+	$add   = static function ( $url, $value, $id = 0 ) use ( &$paths ) {
+		if ( is_string( $url ) && '' !== $url ) { $paths[ cyberdat_link_key( $url ) ] = $value; }
+		if ( $id ) { $paths[ 'id:' . $id ] = $value; }
 	};
 	if ( is_front_page() ) {
 		$add( home_url( '/' ), 'page' );
 	} elseif ( is_page() ) {
-		foreach ( get_post_ancestors( get_queried_object_id() ) as $parent ) { $add( get_permalink( $parent ), 'true' ); }
-		$add( get_permalink( get_queried_object_id() ), 'page' );
+		foreach ( get_post_ancestors( get_queried_object_id() ) as $parent ) { $add( get_permalink( $parent ), 'true', $parent ); }
+		$add( get_permalink( get_queried_object_id() ), 'page', get_queried_object_id() );
 	} elseif ( is_singular( 'post' ) ) {
 		$formats = get_the_terms( get_queried_object_id(), 'editorial_format' );
 		foreach ( is_array( $formats ) ? $formats : array() as $term ) { $add( get_term_link( $term ), 'true' ); }
@@ -46,6 +63,7 @@ function cyberdat_current_paths() {
 		if ( is_category() ) { $add( home_url( '/topics/' ), 'true' ); }
 		$add( get_term_link( get_queried_object() ), is_paged() ? 'true' : 'page' );
 	}
+	if ( ! is_front_page() ) { unset( $paths[''] ); } // the front page is current only on the front page
 	return $paths;
 }
 
@@ -55,10 +73,11 @@ function cyberdat_mark_current( $html ) {
 	$tags  = new WP_HTML_Tag_Processor( $html );
 	$host  = wp_parse_url( home_url(), PHP_URL_HOST );
 	while ( $tags->next_tag( 'a' ) ) {
-		$url  = wp_parse_url( (string) $tags->get_attribute( 'href' ) );
-		$path = untrailingslashit( $url['path'] ?? '' );
-		if ( is_array( $url ) && ( $url['host'] ?? $host ) === $host && isset( $paths[ $path ] ) && ! isset( $url['fragment'] ) ) {
-			$tags->set_attribute( 'aria-current', $paths[ $path ] );
+		$href = (string) $tags->get_attribute( 'href' );
+		$url  = wp_parse_url( $href );
+		$key  = cyberdat_link_key( $href );
+		if ( is_array( $url ) && ( $url['host'] ?? $host ) === $host && isset( $paths[ $key ] ) && ! isset( $url['fragment'] ) ) {
+			$tags->set_attribute( 'aria-current', $paths[ $key ] );
 		} elseif ( null !== $tags->get_attribute( 'aria-current' ) ) {
 			$tags->remove_attribute( 'aria-current' );
 		}

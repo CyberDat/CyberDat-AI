@@ -5,10 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const root = path.join(__dirname, '..'), dir = path.join(root, 'wp-content/plugins/cyberdat-ai-news');
-for (const build of ['deploy/ai-news', 'deploy/theme-redesign']) {
+for (const build of ['deploy/ai-news']) { // the theme files: tests/article-page.test.cjs
   const r = spawnSync(process.execPath, [path.join(root, build, 'build-manifest.cjs'), '--check'], { encoding: 'utf8' });
-  // The theme manifest compares with an old commit, which a shallow checkout does not have.
-  if (build === 'deploy/theme-redesign' && /bad object|unknown revision|bad revision/.test(r.stderr)) { console.log('SKIP: ' + build + ' needs the full history'); continue; }
   assert.equal(r.status, 0, build + ': ' + r.stderr); console.log(build + ' ' + r.stdout.trim());
 }
 const php = fs.readdirSync(dir, { recursive: true }).filter(f => f.endsWith('.php')).map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');

@@ -3,7 +3,7 @@
 .tools-command-hub .cyberdat-tool-breadcrumbs { margin-block: 0 .5rem; color: var(--cd-muted); font-size: .8125rem; }
 .tools-hero { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 1rem; margin-block: 1.25rem 1.5rem; }
 .tools-hero .eyebrow { margin: 0 0 .75rem; color: var(--cd-muted); font: 600 .875rem/1.4 var(--cd-font); letter-spacing: 0; }
-.tools-command-hub .tools-hero h1 { margin: 0; font-size: clamp(2.1rem, 5vw, 3.25rem); line-height: 1.06; letter-spacing: -.03em; }
+.tools-command-hub .tools-hero h1 { margin: 0; font-size: clamp(2.1rem, 5vw, 3.25rem); line-height: 1.06; }
 .tools-hero h1 span { color: var(--cd-accent); }
 .tools-hero-description { max-width: 56ch; margin: 1rem 0 0; color: var(--cd-muted); }
 .tools-hero-label { display: flex; align-items: center; gap: .5rem; margin: 1rem 0 0; color: var(--cd-text); font-size: .875rem; }
@@ -21,7 +21,7 @@
 .tools-catalog-count::before { content: ""; display: inline-block; margin-inline-end: .5rem; }
 .tools-command-hub .tools-deck { margin-block: 0 2.25rem; }
 .tools-deck-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem 1.5rem; margin-bottom: 1rem; }
-.tools-command-hub .tools-deck-heading h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.015em; }
+.tools-command-hub .tools-deck-heading h2 { margin: 0; font-size: 1.25rem; }
 .tools-deck-heading p { margin: 0; color: var(--cd-muted); font-size: .875rem; }
 .tools-command-hub .tools-hub-note { display: flex; gap: .75rem; margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--cd-line); border-radius: .75rem; color: var(--cd-muted); font-size: .875rem; }
 .tools-hub-note > span { color: var(--cd-accent); }

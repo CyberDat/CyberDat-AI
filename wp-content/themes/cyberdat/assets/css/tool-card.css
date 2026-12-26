@@ -24,8 +24,8 @@
 .tools-card-visual > svg:not(.tool-art) { fill: none; stroke: var(--cd-accent); stroke-width: 1; }
 .tools-card-visual figcaption { position: absolute; inset: auto 1rem 0; color: var(--cd-muted); font: .6875rem/1.4 var(--cd-font); }
 .tools-card-copy { display: flex; flex: 1; flex-direction: column; padding: .9rem 1rem 1rem; }
-.tools-roadmap-card h3 { margin: 0; font-size: 1.1875rem; line-height: 1.3; letter-spacing: -.015em; }
-.tools-card-link { color: var(--cd-text); text-decoration: none; }
+.tools-roadmap-card h3 { margin: 0; font-size: 1.1875rem; line-height: 1.3; }
+.tools-card-link { color: inherit; text-decoration: none; }
 .tools-card-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .tools-card-link:focus-visible { outline: none; }
 .tools-roadmap-card:focus-within { outline: 2px solid var(--cd-accent); outline-offset: 3px; }

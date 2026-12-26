@@ -1,5 +1,6 @@
 /*
- * The approved C2 article module (feat/content-agent-c2-identity-flow @ d699415) stays as it is and out of the package.
+ * Every theme file is the one of the two packages: theme-redesign (installed) and theme-article-page on top of it; the article
+ * page has its fonts on this server and its styles stay in one file.
  * node tests/article-page.test.cjs   (needs php for the unit test of inc/article.php; without it that part is skipped)
  */
 'use strict';
@@ -9,15 +10,32 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const root = path.join(__dirname, '..'), theme = path.join(root, 'wp-content/themes/cyberdat');
-const read = f => fs.readFileSync(path.join(theme, f), 'utf8').replace(/\r\n/g, '\n');
-const manifest = JSON.parse(fs.readFileSync(path.join(root, 'deploy/theme-redesign/manifest.json'), 'utf8'));
-
-assert.deepEqual(manifest.module.files.map(f => f.path), ['assets/css/article-v3.css', 'inc/article-v3.php', 'single-c2-article.php']);
-for (const f of manifest.module.files) {
-  assert.equal(crypto.createHash('sha256').update(read(f.path)).digest('hex'), f.sha256, f.path + ' is the approved file');
-  assert.ok(!manifest.files.some(x => x.path === f.path), f.path + ' is not in the package');
+const text = f => fs.readFileSync(path.join(theme, f), 'utf8').replace(/\r\n/g, '\n');
+const read = text;
+const manifest = name => JSON.parse(fs.readFileSync(path.join(root, 'deploy', name, 'manifest.json'), 'utf8'));
+const old = manifest('theme-redesign'), page = manifest('theme-article-page');
+const want = new Map([...old.module.files, ...old.files].map(f => [f.path, f]));
+for (const f of page.files) {
+  if (want.has(f.path)) assert.equal(f.base_sha256, want.get(f.path).sha256, f.path + ' builds on the installed file');
+  want.set(f.path, f);
 }
-console.log('PASS: the three module files equal d699415 and are never installed by the package');
+for (const f of want.values()) {
+  const data = /\.(woff2|png|webp|ico|jpe?g)$/.test(f.path) ? fs.readFileSync(path.join(theme, f.path)) : text(f.path);
+  assert.equal(crypto.createHash('sha256').update(data).digest('hex'), f.sha256, f.path + ' is the file of its package');
+}
+console.log('PASS: ' + want.size + ' theme files are those of the packages, ' + page.files.length + ' of them of the article page');
+
+const article = read('assets/css/article-v3.css');
+for (const name of ['Space Grotesk', 'JetBrains Mono']) assert.match(article, new RegExp('font-family: "' + name + '"; src: url\\("\\.\\./fonts/'), name + ' is served from the theme');
+assert.ok(!/https?:\/\/(?!www\.w3\.org\/2000\/svg)/.test(article), 'no address of another server');
+assert.match(read('assets/css/design.css'), /--cd-heading: #a9e6ea;[\s\S]*:is\(h1, h2, h3, h4, h5, h6\) \{ color: var\(--cd-heading\); font-weight: 600; letter-spacing: normal; \}/);
+for (const file of ['design.css', 'home.css', 'tool-card.css', 'tools-hub.css', 'ai-news.css', 'home-pulse.css']) {
+  for (const [, selectors, rules] of read('assets/css/' + file).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (/\bh[1-6]\b|__title/.test(selectors)) assert.ok(!/letter-spacing:\s*-/.test(rules), file + ' squeezes a heading: ' + selectors.trim());
+  }
+}
+assert.ok(!/topics/i.test(read('inc/navigation.php')), 'Topics does not come back into the menu');
+console.log('PASS: fonts of this server, one heading colour, no squeezed letters, no Topics in the menu');
 
 for (const file of ['design.css', 'home.css', 'tool-card.css']) {
   const css = read('assets/css/' + file).replace(/\/\*[\s\S]*?\*\//g, '');

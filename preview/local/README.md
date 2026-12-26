@@ -16,9 +16,12 @@ docker compose down -v                                  # removes everything
   the official snapshot in `preview/kev`, the NVD and advisory rows are synthetic and say so in their titles.
 * `mu-plugin.php` hands that projection to the theme and stands in for three plugin functions that staging has and this
   repository does not. `wp option update cd_local_state empty` switches to "no data", `stale` ages the KEV copy.
-* `fetch-c2.sh` (run it before `setup.sh`) copies the content plugin and its public synthetic examples of `d699415` into
+* `fetch-c2.sh` (run it before `setup.sh`) copies the content plugin and its public synthetic examples of `ccbcc36` into
   `c2/` (not in git). `/c2-story/` and `/c2-group/` are then rendered by the plugin's own `cdca_article_render()` through
   `single-c2-article.php`. The score 9.8 of the first one is taken from the text of its synthetic source.
+* A draft of this PC: put `{"document": …, "snapshot": …}` as `c2/drafts/NAME.json` (not in git, never commit one), with its cover as
+  `NAME.webp`, then `wp eval-file /preview/local/seed-drafts.php` makes `/draft-NAME/`; `?approved=1` shows it as an approved article.
+* `wp eval-file tests/theme-menu.test.php` checks the marked menu item, also for links written as `?page_id=N`.
 * `wp eval-file /preview/local/section.php N` shows exactly N stories in Learning and in the topic Basics, `all` restores.
 * AI News: `node preview/local/fetch-ai-news.cjs <prototype output directory>` copies the five prototype stories and covers into
   `ai-news/` (not in git); `setup.sh` activates the plugin and publishes them. `wp eval-file /preview/local/ai-news-test.php`

@@ -74,7 +74,7 @@ function cyberdat_cover( $post, $args = array() ) {
 /** Running text of a stored story: without headings, and for a C2 article only its sections (no badge, facts or sources). */
 function cyberdat_story_text( $story ) {
 	$html = $story->post_content;
-	if ( preg_match( '~<div class="cdca-article-main">(.*?)(?:<section class="cdca-article-(?:unknowns|sources)"|$)~s', $html, $main ) ) { $html = preg_replace( '~<sup\b[^>]*>.*?</sup>~s', '', $main[1] ); }
+	if ( preg_match( '~<div class="cdca-article-main">(.*?)(?:<section class="cdca-article-(?:unknowns|sources)"|$)~s', $html, $main ) ) { $html = preg_replace( array( '~<sup\b[^>]*>.*?</sup>~s', '~<span class="cdca-article-step-label">.*?</span>~s', '~<table\b.*?</table>~s' ), '', $main[1] ); }
 	$html = preg_replace( array( '~<h[1-6][^>]*>.*?</h[1-6]>~s', '~</(?:p|div|li|td|th|section)>~' ), ' ', excerpt_remove_blocks( $html ) );
 	return trim( preg_replace( '/\s+/u', ' ', html_entity_decode( wp_strip_all_tags( strip_shortcodes( $html ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) );
 }

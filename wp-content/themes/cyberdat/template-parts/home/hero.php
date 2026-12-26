@@ -28,7 +28,7 @@ $intel     = get_page_by_path( 'threat-intelligence' );
 		<?php if ( $signals ) : ?>
 			<ol class="cd-signals">
 				<?php foreach ( $signals as $row ) : $external = 'story' !== $row['kind']; ?>
-					<li class="cd-signal<?php echo ( $row['exploited'] ? ' is-exploited' : '' ) . ( $row['first'] ? '' : ' is-extra' ); ?>"><div><span class="cd-signal__label"><?php echo esc_html( $row['label'] ); ?></span><a href="<?php echo esc_url( $row['url'] ); ?>"<?php echo $external ? ' rel="noopener noreferrer"' : ''; ?>><?php echo esc_html( $row['title'] ); ?></a></div><time datetime="<?php echo esc_attr( gmdate( 'Y-m-d', $row['time'] ) ); ?>"><?php echo esc_html( gmdate( 'M j', $row['time'] ) ); ?></time></li>
+					<li class="cd-signal<?php echo ( $row['exploited'] ? ' is-exploited' : '' ) . ( $row['first'] ? '' : ' is-extra' ); ?>"><div><span class="cd-signal__label"><?php echo esc_html( $row['label'] ); ?></span><a href="<?php echo esc_url( $row['url'] ); ?>"<?php echo $external ? ' rel="noopener noreferrer"' : ''; ?>><?php echo esc_html( $row['title'] ); ?></a><?php if ( '' !== $row['danger'] ) : ?><span class="cd-signal__danger"><?php echo esc_html( $row['danger'] ); ?></span><?php endif; ?></div><time datetime="<?php echo esc_attr( gmdate( 'Y-m-d', $row['time'] ) ); ?>"><?php echo esc_html( gmdate( 'M j', $row['time'] ) ); ?></time></li>
 				<?php endforeach; ?>
 			</ol>
 		<?php else : cyberdat_empty( __( 'No signals right now.', 'cyberdat' ), __( 'Verified source data is unavailable. Nothing is estimated in its place.', 'cyberdat' ) ); endif; ?>

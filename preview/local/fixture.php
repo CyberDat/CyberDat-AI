@@ -15,7 +15,7 @@ $n = 0;
 foreach ( $per_day as $i => $count ) {
 	for ( $k = 0; $k < $count; $k++ ) {
 		$score = $scores[ $n % 10 ];
-		$rows[] = array( 'source' => 'nvd', 'source_id' => sprintf( 'CVE-2026-9%05d', ++$n ), 'canonical_url' => 'https://nvd.nist.gov/', 'published' => gmdate( 'Y-m-d', $now - ( 13 - $i ) * 86400 ) . ' 0' . ( $k % 6 ) . ':00:00', 'source_updated' => null, 'title' => 'Test record: synthetic NVD entry ' . $n, 'summary' => 'Synthetic.', 'assessment' => null === $score ? null : array( 'version' => '3.1', 'score' => $score ), 'cve_ids' => array(), 'kev_confirmed' => 0 );
+		$rows[] = array( 'source' => 'nvd', 'source_id' => sprintf( 'CVE-2026-9%05d', ++$n ), 'canonical_url' => 'https://nvd.nist.gov/', 'published' => gmdate( 'Y-m-d', $now - ( 13 - $i ) * 86400 ) . ' 0' . ( $k % 6 ) . ':00:00', 'source_updated' => null, 'title' => sprintf( 'CVE-2026-9%05d', $n ), 'summary' => array( 'Test record. An issue was found that has no product in its text.', 'Example Router before 7.1 allows remote attackers to restart the device via a crafted request. Test record.', 'A vulnerability in the web console of Example Mail Server could allow an unauthenticated, remote attacker to read messages. Test record.', 'The Example Forms plugin for WordPress is vulnerable to SQL injection in all versions up to 2.3. Test record.' )[ $n % 4 ], 'assessment' => null === $score ? null : array( 'version' => '3.1', 'score' => $score ), 'cve_ids' => array(), 'kev_confirmed' => 0 );
 	}
 }
 foreach ( array( 'cisa-advisories', 'cert-eu', 'msrc' ) as $s => $source ) {

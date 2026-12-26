@@ -5,6 +5,6 @@ $article=cyberdat_article_v3_data();
 if($article===null){wp_die('Preview unavailable.','Preview',['response'=>404]);}
 get_header();
 echo '<div class="content-column--article-v3">';
-echo cdca_article_render($article['document'],$article['snapshot'],['id'=>$article['id'],'hero'=>$article['hero']??null,'editor_approved'=>$article['editor_approved']??false]);
+echo cdca_article_render($article['document'],$article['snapshot'],['id'=>$article['id'],'hero'=>$article['hero']??null,'editor_approved'=>$article['editor_approved']??false,'date'=>get_the_date('j M Y')]);
 echo '</div>';
 get_footer();

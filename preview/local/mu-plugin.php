@@ -40,7 +40,12 @@ function cyberdat_research_nvd_view( $id, $now = null ) { return null; }
  * only the queue behind cdca_preview_article_data() is replaced, by the public synthetic examples of the contract.
  */
 function cd_local_c2( $name ) {
-	$file = '/preview/local/c2/schemas/content-agent-c2/' . array( 'story' => 'v2.4/example.story.json', 'group' => 'v2.5/example.group.json' )[ $name ];
+	$known = array( 'story' => 'v2.4/example.story.json', 'group' => 'v2.5/example.group.json' );
+	if ( ! isset( $known[ $name ] ) ) { // c2/drafts/NAME.json (not in git): {"document", "snapshot"} of a draft of this PC, seed-drafts.php makes its page
+		$file = '/preview/local/c2/drafts/' . sanitize_key( $name ) . '.json';
+		return is_file( $file ) ? json_decode( file_get_contents( $file ), true ) : null;
+	}
+	$file = '/preview/local/c2/schemas/content-agent-c2/' . $known[ $name ];
 	$data = is_file( $file ) ? json_decode( file_get_contents( $file ), true ) : null;
 	if ( ! $data ) { return null; }
 	$out = array( 'document' => $data['result']['document'], 'snapshot' => $data['input']['evidence_snapshot'] );
@@ -56,13 +61,15 @@ if ( is_dir( '/preview/local/c2/wp-content' ) ) {
 	function cdca_preview_article_data( $id ) {
 		$name = get_post_meta( $id, '_cd_local_c2', true );
 		$data = $name ? cd_local_c2( $name ) : null;
-		return $data ? $data + array( 'id' => 'local-' . $name, 'hero' => array( 'url' => '/wp-admin/admin-ajax.php?action=cd_local_hero&post=' . (int) $id, 'alt' => 'AI-generated illustration' ) ) : null;
+		return $data ? $data + array( 'id' => 'local-' . $name, 'editor_approved' => isset( $_GET['approved'] ), 'hero' => array( 'url' => '/wp-admin/admin-ajax.php?action=cd_local_hero&post=' . (int) $id, 'alt' => 'AI-generated illustration' ) ) : null;
 	}
 	// The renderer accepts an HTTPS image or the private image endpoint; this is the local endpoint.
 	$cd_hero = static function () {
 		$file = get_attached_file( get_post_thumbnail_id( (int) ( $_GET['post'] ?? 0 ) ) );
+		$own  = '/preview/local/c2/drafts/' . sanitize_key( (string) get_post_meta( (int) ( $_GET['post'] ?? 0 ), '_cd_local_c2', true ) ) . '.webp'; // the cover made for this draft
+		if ( is_file( $own ) ) { $file = $own; }
 		if ( ! $file ) { status_header( 404 ); exit; }
-		header( 'Content-Type: image/jpeg' );
+		header( 'Content-Type: ' . ( str_ends_with( $file, '.webp' ) ? 'image/webp' : 'image/jpeg' ) );
 		readfile( $file );
 		exit;
 	};
