@@ -388,7 +388,8 @@ the page, `pagefacts.py` the facts made by code, `writer.txt` holds every prompt
 6. **Code** compares five things with the source (`v2.5/page_reference.py`, data in `page-checks.json`): numbers, versions, dates,
    names, text taken over word for word. A sentence with an invented one goes, the headline stays and is marked.
 
-* About two minutes for a page (some 170 short answers); `total_generation_seconds` of the job is the limit.
+* About 75 seconds for a page when nobody else uses the graphics card (some 130 short answers); `total_generation_seconds` of the job
+  is the limit.
 * Marks for the editor of the site (`document.marks`): `UNSURE`, `REMOVED`, `COPIED`, `QUOTE`, `LONG`, `NO_ATTACK`, `SHORT_ON_FACTS`
   (under 300 words), `LONG_SOURCE`, and the five things in a headline. Nothing is cut, no draft is thrown away.
 * A source that does not fit into the context of the model is read in pieces: the model names the lines the story needs, the
