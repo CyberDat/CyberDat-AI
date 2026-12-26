@@ -1,0 +1,40 @@
+name: Research shelves integration
+on:
+  push:
+    branches: [feat/research-shelves-20261226]
+  pull_request:
+    paths: ['wp-content/plugins/cyberdat-research/**', 'tests/research-shelves*', 'tests/support/shelf-*']
+permissions:
+  contents: read
+jobs:
+  storage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: shelf-test-only
+          MARIADB_DATABASE: shelf_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 10s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: PHP mysqli and isolated archive test client
+        run: |
+          php -m | grep -q mysqli || (sudo apt-get update -qq && sudo apt-get install -y php-mysql)
+          sudo install -d -m 0755 /opt/cyberdat-tools/archive-lifecycle-tests-shelves-ci
+          sudo install -m 0644 tests/support/shelf-archive-client.php /opt/cyberdat-tools/archive-lifecycle-tests-shelves-ci/client.php
+      - name: Planner and real DB archive/restore/flow/protection/replay tests
+        env:
+          SHELF_DB_HOST: 127.0.0.1
+          SHELF_DB_USER: root
+          SHELF_DB_PASSWORD: shelf-test-only
+          SHELF_DB_NAME: shelf_test
+        run: |
+          php tests/research-shelves.php
+          php tests/research-shelves-db.php

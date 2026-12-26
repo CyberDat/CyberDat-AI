@@ -1,7 +1,7 @@
 <?php
 defined('ABSPATH') || exit;
 class CDRA_Store {
- public $metrics=[];private $other_batch_source=null;private $other_keep_ids=[];public $other_backup_dir='/var/lib/cyberdat-staging/research/other-retention';private $nvd_batch=false;private $advisory_batch_source=null;public $advisory_backup_dir='/var/lib/cyberdat-staging/research/advisory-retention';public $retention_backup_dir='/var/lib/cyberdat-staging/research/nvd-retention';
+ public $metrics=[];private $other_batch_source=null;private $other_keep_ids=[];private $other_new_ids=[];public $other_backup_dir='/var/lib/cyberdat-staging/research/other-retention';private $nvd_batch=false;private $advisory_batch_source=null;public $advisory_backup_dir='/var/lib/cyberdat-staging/research/advisory-retention';public $retention_backup_dir='/var/lib/cyberdat-staging/research/nvd-retention';
  public $db;public $prefix;
  public function __construct(){global $wpdb;$this->db=$wpdb;$this->prefix=$wpdb->prefix.'cdra_';}
  public static function install(){
@@ -118,15 +118,16 @@ class CDRA_Store {
   $this->query($this->db->prepare("DELETE FROM {$this->prefix}cves WHERE item_id=%d",$id));
   foreach($record['cve_ids'] as $cve){$this->query($this->db->prepare("INSERT INTO {$this->prefix}cves (item_id,cve) VALUES (%d,%s)",$id,$cve));}
   $this->metric($source,!$old?'inserted':($changed?'updated':'unchanged'));
-  if($this->other_batch_source===$source){$this->other_keep_ids[$id]=true;}
+  if($this->other_batch_source===$source){$this->other_keep_ids[$id]=true;if(!$old){$this->other_new_ids[$id]=true;}}
   return $id;
  }
  public function advisory_retention_active($source){return $this->advisory_batch_source===$source;}
  public function other_retention_active($source){return $this->other_batch_source===$source;}
  public function other_retention_keep_ids(){return array_keys($this->other_keep_ids);}
+ public function other_retention_new_ids(){return array_keys($this->other_new_ids);}
  public function other_transaction($source,$callback){
   cdra_other_source_capacity($source);cdra_need($this->other_batch_source===null,'other_retention_nested');
-  return $this->transaction(function()use($source,$callback){$this->other_batch_source=$source;$this->other_keep_ids=[];try{$result=$callback();$evicted=cdra_other_prune($this,$source);if($evicted){$h=$this->get('health:'.$source,[]);if(isset($h['last_success'])){$h['last_run_stats']['evicted']=($h['last_run_stats']['evicted']??0)+$evicted;$this->put('health:'.$source,$h);}}return $result;}finally{$this->other_batch_source=null;$this->other_keep_ids=[];}});
+  return cdra_shelf_selection_lock($this,function()use($source,$callback){return $this->transaction(function()use($source,$callback){$this->other_batch_source=$source;$this->other_keep_ids=[];$this->other_new_ids=[];try{$this->db->get_col($this->db->prepare("SELECT id FROM {$this->prefix}items WHERE source=%s ORDER BY id FOR UPDATE",$source));cdra_need(!$this->db->last_error,'shelf_lock');$this->db->get_col($this->db->prepare("SELECT d.item_id FROM {$this->prefix}discovery d JOIN {$this->prefix}items i ON i.id=d.item_id WHERE i.source=%s ORDER BY d.item_id FOR UPDATE",$source));cdra_need(!$this->db->last_error,'shelf_lock');cdra_shelf_replay($this,$source);$result=$callback();$evicted=cdra_other_prune($this,$source);if($evicted){$h=$this->get('health:'.$source,[]);if(isset($h['last_success'])){$h['last_run_stats']['evicted']=($h['last_run_stats']['evicted']??0)+$evicted;$this->put('health:'.$source,$h);}}return $result;}finally{$this->other_batch_source=null;$this->other_keep_ids=[];$this->other_new_ids=[];}});});
  }
  public function advisory_complete_batch($source,$rows,$callback){
   cdra_advisory_capacity($source);cdra_need(is_array($rows)&&count($rows)>0&&count($rows)<=300,'advisory_batch');$ids=[];
@@ -162,6 +163,7 @@ class CDRA_Store {
  }
 }
 
+require_once __DIR__.'/shelves.php';
 require_once __DIR__.'/other-retention.php';
 require_once __DIR__.'/crossref-retention.php';
 

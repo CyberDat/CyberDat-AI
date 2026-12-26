@@ -4,6 +4,12 @@ Last updated: 2026-11-21
 Repository: CyberDat/CyberDat-AI
 Current stage: **BOM/ATLAS masking review fixes1.0.2 prepared and regression-tested; no installation in this task. Prior closed-staging1.2 installation remains the last recorded accepted deployment; legacy export-policy gaps remain.**
 
+## Research source shelves — 2026-12-26
+
+Prepared on `feat/research-shelves-20261226` from `b34b52e`. The NVD shrinking-page fix is retained unchanged; cancelled `da17ba2` is excluded. Non-NVD normal shelves total 11400 records plus 600 reserved overflow records **inside the unchanged 12000 cap**. NVD remains 10000 with its existing retention rules. Each source also has its own logical-byte budget; no borrowing. Retirement archives are checksum-checked and restored into temporary tables before removal. Manual decisions, C2 dependencies (including historical snapshots) and existing active KEV entries are protected. Links/shared CVEs affect order only. Protected-capacity overflow is visible in Source Registry, logged once per episode; arrivals beyond reserve are archived for bounded automatic replay. Crossref unprotected entries expire after 12 calendar months.
+
+This section records the source implementation, not a deployment claim. Private installation evidence, backup locations, real counts and source/checkpoint/performance observations belong in the operator report. Production, main, theme, Content Agent, its network gate, jobs/decisions/slots and publication settings are outside this change. See [RESEARCH-SHELVES.md](RESEARCH-SHELVES.md).
+
 ## BOM/ATLAS masking follow-up —2026-11-21
 
 Local only; GitHub publication pending owner clarification. Four owner-requested review corrections implemented in two engines plus asset constants: redact invalid hash before clipping, Unicode attached long tokens, BOM URL paths, ATLAS query/userinfo with bounded assignment keys. New32/32 and prior20/20 export checks PASS; BOM/ATLAS engines+corpora, Unicode and PHP checks PASS; one targeted3-browser matrix6/6 PASS, Firefox no interception/network completeness UNVERIFIED. The pre-existing BOM held-out19/20 remains unchanged. No tool rule catalogue, ATLAS dataset/license, other tool, staging/WordPress, agent, SQL, systemd, SEO or main change. No full D14. Source/package publication only; any future install needs a separate owner decision. See deploy/tools-release-1.2/masking-review-20261121/README.md.

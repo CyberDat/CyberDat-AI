@@ -24,7 +24,7 @@ class CDRA_Service {
   if($response['status']===304){cdra_need($previous!==null,'kev_304_without_cache');$this->success('kev',$response,false);return;}
   $data=cdra_kev($response['body']);
   if($previous){cdra_need(cdra_time($data['catalog']['dateReleased'])>=cdra_time($previous['dateReleased']),'kev_catalog_rollback');if($previous['dateReleased']===$data['catalog']['dateReleased']){cdra_need(cdra_hash($previous)===cdra_hash($data['catalog']),'kev_changed_without_version');}}
-  $this->store->transaction(function()use($data,$response){$this->store->query("UPDATE {$this->store->prefix}items SET active=0 WHERE source='kev'");foreach($data['rows'] as $record){$this->store->upsert($record);}$this->store->put('kev_catalog',$data['catalog']);$this->success('kev',$response);});
+  $this->store->other_transaction('kev',function()use($data,$response){$this->store->query("UPDATE {$this->store->prefix}items SET active=0 WHERE source='kev'");foreach($data['rows'] as $record){$this->store->upsert($record);}$this->store->put('kev_catalog',$data['catalog']);$this->success('kev',$response);});
   $this->store->reprioritize();
  }
  public function feeds($source){

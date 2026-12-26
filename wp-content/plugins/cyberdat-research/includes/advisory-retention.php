@@ -1,7 +1,7 @@
 <?php
-/** Same-source bounded advisory retention; NVD/KEV and the shared budgets remain unchanged. */
+/** Legacy advisory archive reader; pruning delegates to the common source-shelf policy. */
 defined('ABSPATH') || exit;
-function cdra_advisory_capacity($source){cdra_need(in_array($source,['cisa-advisories','msrc'],true),'advisory_source');return 500;}
+function cdra_advisory_capacity($source){cdra_need(in_array($source,['cisa-advisories','msrc'],true),'advisory_source');return cdra_shelf_policy($source)['records'];}
 function cdra_advisory_retirement_backup($s,$ids,$source){
  $dir=$s->advisory_backup_dir;
  cdra_need(is_dir($dir)&&!is_link($dir)&&realpath($dir)===$dir&&(fileperms($dir)&0077)===0,'advisory_backup_directory');
@@ -41,22 +41,4 @@ function cdra_advisory_retirement_backup($s,$ids,$source){
  $proof=['file'=>$name,'sha256'=>$file_hash,'rows'=>$counts,'restore_verified'=>true];cdra_archive_complete($archive_guard,$path,$proof);return $proof;
 }
 
-function cdra_advisory_prune($s,$source,$incoming){
- $cap=cdra_advisory_capacity($source);$excess=max(0,$s->count($source)-$cap,$s->other_count()-cdra_other_capacity());if(!$excess){return 0;}
- cdra_need($s->advisory_retention_active($source)&&$excess<=300,'advisory_retention_context');
- $where=["i.source=%s","i.editorial_status='new'","i.manual_priority IS NULL","i.approved_hash IS NULL"];$args=[$source];
- if($incoming){$where[]='i.source_id NOT IN ('.implode(',',array_fill(0,count($incoming),'%s')).')';$args=array_merge($args,$incoming);}
- foreach(['events','discovery','categories','discovery_audit'] as $table){
-  $exists=$s->db->get_var($s->db->prepare('SHOW TABLES LIKE %s',$s->db->esc_like($s->prefix.$table)));
-  if($table==='events'||$exists){$where[]="NOT EXISTS (SELECT 1 FROM {$s->prefix}$table r WHERE r.item_id=i.id)";}
- }
- $jobs=$s->db->prefix.'cdca_jobs';if($s->db->get_var($s->db->prepare('SHOW TABLES LIKE %s',$s->db->esc_like($jobs)))){$where[]="NOT EXISTS (SELECT 1 FROM $jobs r WHERE r.research_item=i.id)";}
- $sql="SELECT i.id,i.source_id,i.published FROM {$s->prefix}items i WHERE ".implode(' AND ',$where)." ORDER BY i.published ASC,i.source_id ASC,i.id ASC LIMIT ".(int)$excess.' FOR UPDATE';
- $victims=$s->db->get_results($s->db->prepare($sql,...$args),ARRAY_A);cdra_need(!$s->db->last_error&&count($victims)===$excess,'advisory_retention_protected_capacity');
- $ids=array_map(static fn($r)=>(int)$r['id'],$victims);$proof=cdra_advisory_retirement_backup($s,$ids,$source);$in=implode(',',$ids);
- foreach(['aliases','cves'] as $table){$s->query("DELETE FROM {$s->prefix}$table WHERE item_id IN ($in)");}
- cdra_need($s->query($s->db->prepare("DELETE FROM {$s->prefix}items WHERE source=%s AND id IN ($in)",$source))===$excess,'advisory_retention_delete');
- cdra_need($s->count($source)<=$cap&&$s->other_count()<=cdra_other_capacity(),'advisory_retention_count');
- $old=$s->get('retention:'.$source,[]);$s->put('retention:'.$source,['limit'=>$cap,'at'=>time(),'last_evicted'=>$excess,'evicted_total'=>($old['evicted_total']??0)+$excess,'rule'=>'same-source oldest publication then source ID; incoming/editorial/referenced records protected','backup'=>$proof]);
- for($i=0;$i<$excess;$i++){$s->metric($source,'evicted');}return $excess;
-}
+function cdra_advisory_prune($s,$source,$incoming){cdra_advisory_capacity($source);return cdra_shelf_prune($s,$source,$s->other_retention_keep_ids());}

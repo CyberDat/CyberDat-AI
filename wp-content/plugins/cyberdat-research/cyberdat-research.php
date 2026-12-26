@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CyberDat Research Agent
  * Description: Staging-only official threat intelligence ingestion and human editorial queue. No LLM or publication.
- * Version: 0.8.3.4
+ * Version: 0.8.3.5
  * Requires at least: 6.7
  * Requires PHP: 8.0
  * Text Domain: cyberdat-research

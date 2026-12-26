@@ -1,0 +1,266 @@
+{
+  "kev": {
+    "records": 3000,
+    "kb": 48000,
+    "overflow_records": 50,
+    "overflow_kb": 6400
+  },
+  "cisa-advisories": {
+    "records": 1000,
+    "kb": 32000,
+    "overflow_records": 50,
+    "overflow_kb": 6400
+  },
+  "cert-eu": {
+    "records": 1000,
+    "kb": 32000,
+    "overflow_records": 50,
+    "overflow_kb": 6400
+  },
+  "msrc": {
+    "records": 1000,
+    "kb": 32000,
+    "overflow_records": 50,
+    "overflow_kb": 6400
+  },
+  "ms-security": {
+    "records": 110,
+    "kb": 1760,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "ms-defender": {
+    "records": 25,
+    "kb": 400,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "ms-research": {
+    "records": 25,
+    "kb": 400,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "project-zero": {
+    "records": 110,
+    "kb": 1760,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "mandiant": {
+    "records": 75,
+    "kb": 1200,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "google-security": {
+    "records": 75,
+    "kb": 1200,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "talos": {
+    "records": 75,
+    "kb": 1200,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "cisco-advisories": {
+    "records": 110,
+    "kb": 1760,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "unit42": {
+    "records": 110,
+    "kb": 1760,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "crowdstrike": {
+    "records": 75,
+    "kb": 1200,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "sentinelone": {
+    "records": 75,
+    "kb": 1200,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "eset": {
+    "records": 75,
+    "kb": 1200,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "sophos": {
+    "records": 75,
+    "kb": 1200,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "fortinet": {
+    "records": 25,
+    "kb": 400,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "elastic": {
+    "records": 75,
+    "kb": 1200,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "trailofbits": {
+    "records": 75,
+    "kb": 1200,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "enisa": {
+    "records": 25,
+    "kb": 400,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "ncsc": {
+    "records": 75,
+    "kb": 1200,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "bsi": {
+    "records": 110,
+    "kb": 1760,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "bleepingcomputer": {
+    "records": 300,
+    "kb": 4800,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "hackernews": {
+    "records": 300,
+    "kb": 4800,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "darkreading": {
+    "records": 300,
+    "kb": 4800,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "securityweek": {
+    "records": 300,
+    "kb": 4800,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "therecord": {
+    "records": 300,
+    "kb": 4800,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "owasp-genai": {
+    "records": 75,
+    "kb": 1200,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "mitre-atlas": {
+    "records": 25,
+    "kb": 400,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "deepmind": {
+    "records": 25,
+    "kb": 400,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "nvidia": {
+    "records": 25,
+    "kb": 400,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "sans-isc": {
+    "records": 75,
+    "kb": 1200,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "portswigger": {
+    "records": 75,
+    "kb": 1200,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "github-security": {
+    "records": 25,
+    "kb": 400,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "arxiv": {
+    "records": 1000,
+    "kb": 16000,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "crossref": {
+    "records": 1000,
+    "kb": 16000,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "openalex": {
+    "records": 25,
+    "kb": 400,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "semantic-scholar": {
+    "records": 25,
+    "kb": 400,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "usenix": {
+    "records": 25,
+    "kb": 400,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "ieee-sp": {
+    "records": 25,
+    "kb": 400,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "acm-ccs": {
+    "records": 25,
+    "kb": 400,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "ndss": {
+    "records": 25,
+    "kb": 400,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  },
+  "raid": {
+    "records": 25,
+    "kb": 400,
+    "overflow_records": 10,
+    "overflow_kb": 1280
+  }
+}
