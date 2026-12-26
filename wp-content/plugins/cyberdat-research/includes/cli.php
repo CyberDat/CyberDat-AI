@@ -1,9 +1,9 @@
 <?php
 defined('ABSPATH') || exit;
 /** Fair due-time selection; interval/backoff ownership remains in CDRA_Service. */
-function cdra_dispatch_due_source($store,$now=null){
+function cdra_dispatch_due_source($store,$now=null,$include_nvd=true){
  $now=$now??time();$due=[];
- foreach(cdra_sources()+cdra_discovery_registry() as $id=>$spec){
+ foreach(cdra_sources()+cdra_discovery_registry() as $id=>$spec){if(!$include_nvd&&$id==='nvd'){continue;}
   $legacy=isset(cdra_sources()[$id]);if(!$legacy&&!cdra_discovery_enabled($id,$store)){continue;}
   $h=$store->get('health:'.$id,[]);if($legacy&&empty($h['last_success'])){continue;}
   if($legacy&&!empty($h['last_error'])&&($h['failures']??0)>=6){continue;}
@@ -38,6 +38,14 @@ class CDRA_CLI {
   }
   // Healthy jobs can be overdue when a timer fires just before next_due.
   // Select by oldest due time so NVD continuation cannot indefinitely crowd out feeds.
+  if($s->get('nvd_dual')){
+   // One normal-source slot and one NVD slot per tick. Sequential under the same lock.
+   $start=microtime(true);$all=[];$errors=[];$other=cdra_dispatch_due_source($s,null,false);
+   if($other!==null){$r=(new CDRA_Service($s))->sync($other,false,$scheduled);$all[]=['source'=>$other,'result'=>$r];$errors=array_merge($errors,$r['errors']);}
+   $h=$s->get('health:nvd',[]);
+   if(($h['next_due']??0)<=time()&&microtime(true)-$start<40){$r=(new CDRA_Service($s))->sync('nvd',false,$scheduled);$all[]=['source'=>'nvd','result'=>$r];$errors=array_merge($errors,$r['errors']);}
+   WP_CLI::line(cdra_json(['dispatch_schema'=>2,'sequential'=>true,'operations'=>$all,'elapsed_ms'=>(int)round((microtime(true)-$start)*1000)]));if($errors){WP_CLI::halt(1);}return;
+  }
   $source=cdra_dispatch_due_source($s);
   if($source!==null){$result=(new CDRA_Service($s))->sync($source,false,$scheduled);$result['dispatch_source']=$source;WP_CLI::line(cdra_json($result));if($result['errors']){WP_CLI::halt(1);}return;}
   $request=$s->get('backfill');if($request&&$request['status']==='active'&&($request['next_due']??0)<=time()){

@@ -30,23 +30,26 @@ function cdra_kev($body){
  return ['rows'=>$rows,'catalog'=>['catalogVersion'=>$raw['catalogVersion'],'dateReleased'=>$raw['dateReleased'],'count'=>count($catalog),'vulnerabilities'=>$catalog]];
 }
 function cdra_nvd_page($body,$query){
+ require_once __DIR__.'/nvd-applicability.php';
  try{$raw=json_decode($body,true,64,JSON_THROW_ON_ERROR);}catch(Throwable $e){throw new CDRA_Error('nvd_json');}
  cdra_need(is_array($raw)&&($raw['format']??'')==='NVD_CVE'&&($raw['version']??'')==='2.0','nvd_envelope');
  foreach(['totalResults','resultsPerPage','startIndex'] as $key){cdra_need(isset($raw[$key])&&is_int($raw[$key])&&$raw[$key]>=0,'nvd_pagination');}
- cdra_need($raw['startIndex']===(int)($query['startIndex']??0)&&$raw['resultsPerPage']<=min(cdra_nvd_page_cap($query),(int)($query['resultsPerPage']??200))&&$raw['totalResults']<=1000000&&is_array($raw['vulnerabilities']??null)&&array_is_list($raw['vulnerabilities'])&&count($raw['vulnerabilities'])<=min(cdra_nvd_page_cap($query),(int)($query['resultsPerPage']??200)),'nvd_pagination');
+ cdra_need($raw['startIndex']===(int)($query['startIndex']??0)&&$raw['resultsPerPage']<=min((function_exists('cdra_nvd_page_cap')?cdra_nvd_page_cap($query):50),(int)($query['resultsPerPage']??200))&&$raw['totalResults']<=1000000&&is_array($raw['vulnerabilities']??null)&&array_is_list($raw['vulnerabilities'])&&count($raw['vulnerabilities'])<=min((function_exists('cdra_nvd_page_cap')?cdra_nvd_page_cap($query):50),(int)($query['resultsPerPage']??200)),'nvd_pagination');
  cdra_need(count($raw['vulnerabilities'])+$raw['startIndex']<=$raw['totalResults']&&($raw['vulnerabilities']||$raw['totalResults']===0),'nvd_partial_page');
- $rows=[];$seen=[];
- foreach($raw['vulnerabilities'] as $wrapper){
+ $rows=[];$seen=[];$rawObjects=str_contains($body,'configurations')?json_decode($body,false,64,JSON_THROW_ON_ERROR):null;
+ foreach($raw['vulnerabilities'] as $nvdIndex=>$wrapper){
   $cve=$wrapper['cve']??[];$id=$cve['id']??'';cdra_need(cdra_nvd_id($id)&&!isset($seen[$id]),'nvd_duplicate');$seen[$id]=true;
   foreach(['published','lastModified'] as $field){cdra_need(cdra_time($cve[$field]??null)<=time()+300,'nvd_future_date');}
   if(isset($query['lastModStartDate'])){cdra_need(cdra_time($cve['lastModified'])>=cdra_time($query['lastModStartDate'])&&cdra_time($cve['lastModified'])<=cdra_time($query['lastModEndDate']),'nvd_window');}
   if(isset($query['cveIds'])){cdra_need(in_array($id,explode(',',$query['cveIds']),true),'nvd_id_mismatch');}
+  if(isset($query['pubStartDate'])){cdra_need(cdra_time($cve['published'])>=cdra_time($query['pubStartDate'])&&cdra_time($cve['published'])<=cdra_time($query['pubEndDate']),'nvd_window');}
   $one=['version'=>'2.0','totalResults'=>1,'startIndex'=>0,'vulnerabilities'=>[$wrapper]];
   $rejected=($cve['vulnStatus']??'')==='Rejected';
   $parsed=$rejected?['description'=>'NVD record rejected.','assessment'=>null]:cdra_nvd_parse(cdra_json($one),$id);
   cdra_need(!is_wp_error($parsed),'nvd_cvss_schema');
   $item=cdra_base('nvd',$id,'https://nvd.nist.gov/vuln/detail/'.$id,$id,$parsed['description'],$cve['published'],$cve['lastModified'],[$id]);
   $item['assessment']=$parsed['assessment'];$item['vuln_status']=$cve['vulnStatus']??'Unknown';
+  if(!$rejected&&$rawObjects!==null){$applicability=cdra_nvd_applicability($rawObjects->vulnerabilities[$nvdIndex]->cve);if($applicability!==null){$item['nvd_applicability']=$applicability;}}
   if(!$rejected){foreach(($cve['metrics']??[]) as $kind=>$metrics){if(!in_array($kind,['cvssMetricV40','cvssMetricV31','cvssMetricV30','cvssMetricV2'],true)){continue;}foreach($metrics as $metric){$single=$one;$single['vulnerabilities'][0]['cve']['metrics']=[$kind=>[$metric]];$a=cdra_nvd_parse(cdra_json($single),$id);cdra_need(!is_wp_error($a)&&$a['assessment'],'nvd_cvss_schema');$assessment=$a['assessment'];$assessment['source_severity']=$metric['cvssData']['baseSeverity']??($metric['baseSeverity']??null);if($assessment['version']!=='2.0'&&$assessment['source_severity']==='NONE'){$assessment['severity']='None';}$selected=$item['assessment'];if($selected&&$assessment['version']===$selected['version']&&$assessment['source']===$selected['source']&&$assessment['type']===$selected['type']&&$assessment['vector']===$selected['vector']&&$assessment['score']===$selected['score']){$item['assessment']=$assessment;}$item['assessments'][]=$assessment;}}}
   usort($item['assessments'],static fn($a,$b)=>strcmp(cdra_json($a),cdra_json($b)));
   foreach(($cve['weaknesses']??[]) as $weakness){foreach(($weakness['description']??[]) as $d){if(is_string($d['value']??null)&&preg_match('/^CWE-\d+$/D',$d['value'])){$item['cwe'][]=$d['value'];}}}$item['cwe']=array_values(array_unique($item['cwe']));sort($item['cwe']);

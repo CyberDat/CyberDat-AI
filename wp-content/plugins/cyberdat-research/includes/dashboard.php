@@ -15,6 +15,7 @@ function cyberdat_research_data(){
 function cyberdat_research_source($source,$now=null){
  $now=$now??time();$data=cyberdat_research_data();$h=$data['sources'][$source]??[];$last=$source==='nvd'?($data['nvd_last_incremental_success']??0):($h['last_success']??0);$fresh=cdra_sources()[$source]['fresh'];
  $interrupted=($h['job']??'')==='Running'&&$now-($h['last_attempt']??0)>180;
+ if($source==='nvd'&&!empty($h['nvd_streams'])){$lanes=$h['nvd_streams']['lanes'];$last=min((int)($lanes['fresh_modified']['last_completed']['at']??0),(int)($lanes['fresh_published']['last_completed']['at']??0));}
  $h['status']=!empty($h['last_error'])||$interrupted||!empty($data['fallback'])?'Sync Error':($last&&$now-$last<=$fresh?'Fresh':'Stale');
  return $h;
 }
@@ -38,7 +39,8 @@ function cyberdat_research_status_html(){
  echo '<p>'.esc_html($name.' · '.$h['status'].' · '.__('Last Successful Sync','cyberdat-research').': '.($success?gmdate('Y-m-d H:i:s',(int)$success).' UTC':__('Never','cyberdat-research'))).' · '.esc_html(__('Last received','cyberdat-research').': '.(!empty($h['last_received'])?gmdate('Y-m-d H:i:s',(int)$h['last_received']).' UTC':'—')).'</p>';
  }
  $catalog=$data['kev']['catalog']??null;if($catalog){echo '<p>'.esc_html('CISA source catalog: '.$catalog['catalogVersion'].' · '.$catalog['dateReleased']).'</p>';}
- echo '<p>'.esc_html(sprintf(__('Indexed CVEs: %1$d · NVD/KEV matches displayed: %2$d. Partial data: this is not the entire NVD.','cyberdat-research'),$data['indexed_cves'],count($data['nvd']))).'</p>';
+ echo '<p>'.esc_html(sprintf(__('Indexed CVEs: %1$d · NVD/KEV matches displayed: %2$d. Rolling NVD index: at most 10,000 CVEs retained by publication date. Counts, trends and CVSS cover retained records only; this is not the entire NVD. KEV membership is retained independently.','cyberdat-research'),$data['indexed_cves'],count($data['nvd']))).'</p>';
+ $streams=$data['sources']['nvd']['nvd_streams']['lanes']??[];foreach($streams as $lane=>$state){$label=['backlog'=>'Backlog modified-date coverage','fresh_modified'=>'Fresh modified-date coverage','fresh_published'=>'Fresh publication-date coverage'][$lane]??$lane;$at=$state['checkpoint']??null;echo '<p data-nvd-stream="'.esc_attr($lane).'">'.esc_html($label.': '.($at?gmdate('Y-m-d H:i:s',$at).' UTC':'not completed').' · '.($state['error']?:'no current error')).'</p>';}
  $window=$data['nvd_window']??null;$completed=$data['nvd_last_completed_window']??null;
  $progress=$window?('In Progress · '.cdra_nvd_window_label($window).' · '.$window['start'].' → '.$window['end']):($completed?('Complete · verified '.(int)$completed['verified_results'].' results · '.$completed['start'].' → '.$completed['end']):'Not yet completed');
  echo '<p data-nvd-completeness>'.esc_html('NVD Window: '.$progress.'. Fresh describes request age, not completeness. Historical NVD remains partial.').'</p>';

@@ -1,7 +1,7 @@
 <?php
 defined('ABSPATH') || exit;
 class CDRA_Store {
- public $metrics=[];
+ public $metrics=[];private $other_batch_source=null;private $other_keep_ids=[];public $other_backup_dir='/var/lib/cyberdat-staging/research/other-retention';private $nvd_batch=false;private $advisory_batch_source=null;public $advisory_backup_dir='/var/lib/cyberdat-staging/research/advisory-retention';public $retention_backup_dir='/var/lib/cyberdat-staging/research/nvd-retention';
  public $db;public $prefix;
  public function __construct(){global $wpdb;$this->db=$wpdb;$this->prefix=$wpdb->prefix.'cdra_';}
  public static function install(){
@@ -89,12 +89,15 @@ class CDRA_Store {
  public function put($key,$value){$this->query($this->db->prepare("INSERT INTO {$this->prefix}state (state_key,payload) VALUES (%s,%s) ON DUPLICATE KEY UPDATE payload=VALUES(payload)",$key,cdra_json($value)));}
  public function mutate($key,$callback){return $this->transaction(function()use($key,$callback){$this->query($this->db->prepare("INSERT IGNORE INTO {$this->prefix}state (state_key,payload) VALUES (%s,%s)",$key,'[]'));$text=$this->db->get_var($this->db->prepare("SELECT payload FROM {$this->prefix}state WHERE state_key=%s FOR UPDATE",$key));$value=$callback(json_decode($text,true,64,JSON_THROW_ON_ERROR));$this->put($key,$value);return $value;});}
  public function count($source=null){return (int)$this->db->get_var($source?$this->db->prepare("SELECT COUNT(*) FROM {$this->prefix}items WHERE source=%s",$source):"SELECT COUNT(*) FROM {$this->prefix}items");}
+ public function other_count(){$n=$this->db->get_var("SELECT COUNT(*) FROM {$this->prefix}items WHERE source<>'nvd'");cdra_need(!$this->db->last_error&&$n!==null,'database_read');return (int)$n;}
  public function kev($cves){if(!$cves){return false;}$in=implode(',',array_fill(0,count($cves),'%s'));return (bool)$this->db->get_var($this->db->prepare("SELECT 1 FROM {$this->prefix}cves c JOIN {$this->prefix}items i ON i.id=c.item_id WHERE i.source='kev' AND i.active=1 AND c.cve IN ($in) LIMIT 1",...$cves));}
  public function upsert($record){
   $source=$record['source'];$identity=hash('sha256',$record['source_id']);$url=hash('sha256',$record['canonical_url']);
+  if($source==='nvd'){$existing=$this->db->get_results($this->db->prepare("SELECT * FROM {$this->prefix}items WHERE source='nvd' AND source_key=%s FOR UPDATE",$identity),ARRAY_A);}else{
   $existing=$this->db->get_results($this->db->prepare("SELECT * FROM {$this->prefix}items WHERE source=%s AND (id IN (SELECT item_id FROM {$this->prefix}aliases WHERE source=%s AND source_key=%s) OR url_key=%s) FOR UPDATE",$source,$source,$identity,$url),ARRAY_A);
+  }cdra_need(!$this->db->last_error,'database_read');
   cdra_need(count($existing)<=1,'ambiguous_identity');$old=$existing[0]??null;
-  if(!$old){cdra_need($this->count()<12000&&($source!=='nvd'||$this->count('nvd')<10000),'storage_capacity');}
+  if(!$old){$available=$source==='nvd'?($this->nvd_batch||$this->count('nvd')<cdra_nvd_capacity()):($this->advisory_batch_source===$source||$this->other_batch_source===$source||$this->other_count()<cdra_other_capacity());cdra_need($available,'storage_capacity');}
   if($old&&$source==='kev'){$previous_record=json_decode($old['payload'],true,64,JSON_THROW_ON_ERROR);if(cdra_hash($previous_record['cisa_original'])===cdra_hash($record['cisa_original'])){$record['source_updated']=$previous_record['source_updated'];$record['source_updated_basis']=$previous_record['source_updated_basis'];}else{$record['source_updated']=$record['catalog_release'];$record['source_updated_basis']='catalog release containing an observed item change; exact item modification time unavailable';}}
   $text=cdra_json($record);cdra_need(strlen($text)<=131072,'item_size');$hash_record=$record;unset($hash_record['catalog_release']);$hash=cdra_hash($hash_record);
 
@@ -115,10 +118,35 @@ class CDRA_Store {
   $this->query($this->db->prepare("DELETE FROM {$this->prefix}cves WHERE item_id=%d",$id));
   foreach($record['cve_ids'] as $cve){$this->query($this->db->prepare("INSERT INTO {$this->prefix}cves (item_id,cve) VALUES (%d,%s)",$id,$cve));}
   $this->metric($source,!$old?'inserted':($changed?'updated':'unchanged'));
+  if($this->other_batch_source===$source){$this->other_keep_ids[$id]=true;}
   return $id;
  }
+ public function advisory_retention_active($source){return $this->advisory_batch_source===$source;}
+ public function other_retention_active($source){return $this->other_batch_source===$source;}
+ public function other_retention_keep_ids(){return array_keys($this->other_keep_ids);}
+ public function other_transaction($source,$callback){
+  cdra_other_source_capacity($source);cdra_need($this->other_batch_source===null,'other_retention_nested');
+  return $this->transaction(function()use($source,$callback){$this->other_batch_source=$source;$this->other_keep_ids=[];try{$result=$callback();$evicted=cdra_other_prune($this,$source);if($evicted){$h=$this->get('health:'.$source,[]);if(isset($h['last_success'])){$h['last_run_stats']['evicted']=($h['last_run_stats']['evicted']??0)+$evicted;$this->put('health:'.$source,$h);}}return $result;}finally{$this->other_batch_source=null;$this->other_keep_ids=[];}});
+ }
+ public function advisory_complete_batch($source,$rows,$callback){
+  cdra_advisory_capacity($source);cdra_need(is_array($rows)&&count($rows)>0&&count($rows)<=300,'advisory_batch');$ids=[];
+  foreach($rows as $r){cdra_need(($r['source']??'')===$source&&is_string($r['source_id']??null)&&!isset($ids[$r['source_id']]),'advisory_batch_identity');$ids[$r['source_id']]=true;}
+  return $this->other_transaction($source,function()use($rows,$callback){foreach($rows as $r){$this->upsert($r);}return $callback();});
+ }
+ public function nvd_retention_active(){return $this->nvd_batch;}
+ public function nvd_complete_batch($page,$callback){
+  cdra_need(!$this->nvd_batch&&($page['index']??null)===0&&isset($page['rows'],$page['count'],$page['total'])&&$page['count']===$page['total']&&$page['count']===count($page['rows'])&&$page['count']<=2000,'nvd_incomplete_retention');
+  $ids=[];foreach($page['rows'] as $r){cdra_need(($r['source']??'')==='nvd'&&cdra_nvd_id($r['source_id']??'')&&($r['cve_ids']??[])===[$r['source_id']]&&!isset($ids[$r['source_id']]),'nvd_retention_identity');$ids[$r['source_id']]=true;}
+  cdra_need($this->count('nvd')<=cdra_nvd_capacity(),'nvd_retention_baseline');
+  return $this->transaction(function()use($page,$callback){$this->nvd_batch=true;try{foreach($page['rows'] as $r){$this->upsert($r);}cdra_nvd_prune($this);return $callback();}finally{$this->nvd_batch=false;}});
+ }
+ public function clear_nvd_stage($lane){cdra_need(in_array($lane,['backlog','fresh_modified','fresh_published'],true),'nvd_lane');$this->query($this->db->prepare("DELETE FROM {$this->prefix}state WHERE state_key LIKE %s",$this->db->esc_like('nvd_stage:'.$lane.':').'%'));}
+ public function nvd_certified_rows($pages){
+  cdra_need(!$this->nvd_batch,'nvd_nested_batch');$this->nvd_batch=true;$seen=[];
+  try{foreach($pages as $rows){cdra_need(is_array($rows)&&count($rows)<=2000,'nvd_page_capacity');foreach($rows as $row){$id=$row['source_id']??'';cdra_need(($row['source']??'')==='nvd'&&cdra_nvd_id($id)&&($row['cve_ids']??[])===[$id]&&!isset($seen[$id]),'nvd_retention_identity');$seen[$id]=true;cdra_need(count($seen)<=5000,'nvd_range_capacity');$this->upsert($row);}}cdra_nvd_prune($this);}finally{$this->nvd_batch=false;}
+ }
  public function reprioritize(){
-  for($offset=0;$offset<12000;$offset+=100){$rows=$this->db->get_results($this->db->prepare("SELECT id,payload,changed FROM {$this->prefix}items ORDER BY id LIMIT 100 OFFSET %d",$offset),ARRAY_A);if(!$rows){break;}
+  for($offset=0;$offset<cdra_read_capacity();$offset+=100){$rows=$this->db->get_results($this->db->prepare("SELECT id,payload,changed FROM {$this->prefix}items ORDER BY id LIMIT 100 OFFSET %d",$offset),ARRAY_A);if(!$rows){break;}
    foreach($rows as $row){$r=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);$p=(!empty($r['stream'])?'cdra_discovery_priority':'cdra_priority')($r,$this->kev($r['cve_ids']),(bool)$row['changed']);$this->query($this->db->prepare("UPDATE {$this->prefix}items SET priority=%d,reasons=%s,kev_confirmed=%d WHERE id=%d",$p['score'],cdra_json($p),$this->kev($r['cve_ids'])?1:0,$row['id']));}
   }
  }
@@ -133,3 +161,8 @@ class CDRA_Store {
   });
  }
 }
+
+require_once __DIR__.'/other-retention.php';
+require_once __DIR__.'/crossref-retention.php';
+
+require_once __DIR__.'/archive-lifecycle.php';

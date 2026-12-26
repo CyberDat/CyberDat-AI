@@ -1,6 +1,7 @@
 <?php
 /** Finite time-range coverage: no reliance on offsets across a changing result set. */
 defined('ABSPATH') || exit;
+function cdra_nvd_continuation_due($now=null){$now=$now??time();return (intdiv($now,300)+1)*300;}
 function cdra_nvd_split_range($range){
  [$start,$end]=$range;cdra_need($end-$start>1,'nvd_dense_slice');$mid=$start+intdiv($end-$start,2);
  // NVD bounds are inclusive; overlap at the midpoint avoids fractional-second gaps.
@@ -34,11 +35,14 @@ function cdra_nvd_progress($service,$backfill=false){
   try{[$page,$response]=$service->page($query);}catch(CDRA_Error $e){
    if($e->getMessage()!=='response_size'){throw $e;}if($end-$start<=1){throw new CDRA_Error('nvd_dense_response_size',0,$e->diagnostic);}
    array_shift($proof['pending']);$proof['pending']=array_merge(cdra_nvd_split_range($range),$proof['pending']);$proof['probes']++;$window['time_proof']=$proof;$s->put($key,$window);
-   $health=$s->get('health:nvd',[]);$health['job']='Idle';$health['next_due']=time()+300;$health['last_progress']='split_response_size';$s->put('health:nvd',$health);return;
+   $health=$s->get('health:nvd',[]);$health['job']=empty($health['last_error'])?'Idle':'Failed';$health['next_due']=empty($health['last_error'])?cdra_nvd_continuation_due():max((int)($health['next_due']??0),time()+300);$health['last_progress']='split_response_size';$s->put('health:nvd',$health);return;
   }
   if($end-$start<=1&&$page['count']!==$page['total']){throw new CDRA_Error('nvd_dense_slice',0,['kind'=>'dense_slice','http_status'=>$response['status'],'curl_errno'=>0,'total_results'=>$page['total'],'returned'=>$page['count']]);}
-  $done=false;$s->transaction(function()use($s,$page,$response,$range,&$proof,&$window,&$done,$key,$cpkey,$backfill,$service){
-   foreach($page['rows'] as $record){$s->upsert($record);}
+  // An incomplete response only subdivides coverage. It cannot replace or retire index rows.
+  if($page['index']!==0||$page['count']!==$page['total']){
+   $s->transaction(function()use($s,$range,&$proof,&$window,$key){array_shift($proof['pending']);$proof['pending']=array_merge(cdra_nvd_split_range($range),$proof['pending']);$proof['probes']++;$window['time_proof']=$proof;$s->put($key,$window);$h=$s->get('health:nvd',[]);$h['job']=empty($h['last_error'])?'Idle':'Failed';$h['last_checked']=time();$h['last_progress']='split_partial_response';$h['last_run_outcome']='coverage_subdivided';$h['next_due']=empty($h['last_error'])?cdra_nvd_continuation_due():max((int)($h['next_due']??0),time()+300);$s->put('health:nvd',$h);});continue;
+  }
+  $done=false;$s->nvd_complete_batch($page,function()use($s,$page,$response,$range,&$proof,&$window,&$done,$key,$cpkey,$backfill,$service){
    $proof['probes']++;array_shift($proof['pending']);
    if($page['index']===0&&$page['count']===$page['total']){
     $ids=array_column($page['rows'],'source_id');$proof['segments'][]=['start'=>$range[0],'end'=>$range[1],'count'=>$page['count'],'total'=>$page['total'],'ids'=>$ids,'ids_hash'=>hash('sha256',implode("\n",$ids)),'verified_at'=>time()];$proof['covered_until']=$range[1];
@@ -52,7 +56,7 @@ function cdra_nvd_progress($service,$backfill=false){
     $window['completion_basis']='contiguous inclusive time slices, each returned completely in one API response; not an API snapshot';
     $s->put($cpkey,max((int)$s->get($cpkey,0),cdra_time($window['end'])));$s->put($key,null);$s->put($backfill?'nvd_last_completed_backfill':'nvd_last_completed_window',$window);
    }else{$s->put($key,$window);}
-   if(!$backfill){$s->put('nvd_origin',$s->get('nvd_origin',$window['start']));$service->success('nvd',$response);$s->put('nvd_last_incremental_success',time());$h=$s->get('health:nvd');$h['catchup_pending']=$done&&cdra_time($window['end'])<time()-600;if(!$done||$h['catchup_pending']){$h['next_due']=time()+300;}$s->put('health:nvd',$h);}
+   if(!$backfill){$s->put('nvd_origin',$s->get('nvd_origin',$window['start']));$service->success('nvd',$response);$s->put('nvd_last_incremental_success',time());$h=$s->get('health:nvd');$h['catchup_pending']=$done&&cdra_time($window['end'])<time()-600;if(!$done||$h['catchup_pending']){$h['next_due']=cdra_nvd_continuation_due();}$s->put('health:nvd',$h);}
    else{$request=$s->get('backfill');$request['last_success']=time();$request['next_due']=time()+7200;if($done&&cdra_time($window['end'])>=$request['end']){$request['status']='complete';}$s->put('backfill',$request);}
   });
   if($done||$page['count']>200){break;} // At most one larger dense response is processed per run.
