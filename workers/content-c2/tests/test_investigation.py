@@ -231,24 +231,44 @@ class OneAttack(unittest.TestCase):
 
 
 class Date(unittest.TestCase):
-    def test_the_first_line_names_the_publisher_the_day_and_the_events(self):
-        doc, _p, _d = run()
-        self.assertEqual(doc['what_happened'][0]['text'], "This investigation is by Fernwood Labs and was published on 15 October 2026. It describes events between early October 2026 and 7 October 2026. [1]")
-        self.assertEqual(doc['investigation']['url'], 'https://reports.fernwood-labs.org/2026/paper-lantern-ledgerdesk/')
-
-    def test_without_a_date_of_this_attack_the_article_says_so(self):
-        for whose in ('other', 'report', 'statistic'):
+    def test_the_first_line_names_the_publisher_and_the_day_and_no_period(self):
+        for whose in ('this', 'other', 'report', 'statistic'):
             doc, _p, diag = run(Fake(whose=whose))
             self.assertIsNotNone(doc, diag)
-            self.assertEqual((doc['investigation']['event'], doc['investigation']['event_facts']), (None, []))
-            self.assertTrue(doc['what_happened'][0]['text'].endswith('Fernwood Labs does not say when this attack began. [1]'))
+            self.assertEqual(doc['what_happened'][0]['text'], 'This investigation is by Fernwood Labs and was published on 15 October 2026. [1]')
+            self.assertNotIn('event', doc['investigation'])
+            self.assertEqual(any(f['role'] == 'when' for f in doc['facts']), whose == 'this')      # the writer gets the dated sentences themselves
+        self.assertEqual(doc['investigation']['url'], 'https://reports.fernwood-labs.org/2026/paper-lantern-ledgerdesk/')
 
-    def test_dates_as_reports_write_them(self):
+    def test_a_date_keeps_the_sense_of_its_fact(self):
         at = '2026-12-14T00:00:00Z'
-        self.assertEqual(R.event_told(['The analysts looked at a November 27 incident.'], at), ['of 27 November 2026'])
-        self.assertEqual(R.event_told(['Beginning in 2024 the team investigated a string of break-ins.'], at), ['since 2024'])
-        self.assertIn('from October 2026', R.event_told(['The website has existed since May 2025, the program came in October 2026.'], at))
+        for sentence, fact, good in (
+                ('They sent letters in September.', 'The team looked at a September attack with letters.', True),
+                ('The attack began in September.', 'The team looked at a September attack with letters.', False),
+                ('The first ad ran on October 16.', 'The first ad was discovered on October 16, 2026.', True),
+                ('The campaign ran on October 16.', 'The campaign has been running since October 16, 2026.', False),
+                ('The campaign began on October 16.', 'The campaign has been running since October 16, 2026.', True),
+                ('They looked at a case from late November.', 'They looked at a November 27 incident.', True),
+                ('They sent letters from November 27.', 'They sent letters on November 27.', False),
+                ('It lasted until October 16.', 'It was first seen on October 16, 2026.', False),
+                ('Between October 10 and October 16 they sent letters.', 'Between October 10 and October 16, 2026, they sent letters.', True),
+                ('Between October 10 and October 17 they sent letters.', 'Between October 10 and October 16, 2026, they sent letters. On October 17 they stopped.', False),
+                ('Since early 2026 they sent letters.', 'Since at least February 2026 they sent letters.', True),
+                ('In October 2025 they sent letters.', 'On October 16 they sent letters.', False),
+                ('It was noticed in late September.', 'At the end of September it was noticed.', True)):
+            self.assertEqual(R.date_code(sentence, [fact], at) == 'PASS', good, (sentence, fact))
         self.assertEqual(R.dates('On December 20, 2026 they came.', at), [])          # after the report
+
+    def test_a_total_only_where_the_report_has_one(self):
+        part = 'On October 17 the sweep began. A total of 399 requests was issued.'
+        for sentence, fact, good in (
+                ('In total, they sent 399 requests.', part, False),
+                ('They sent a total of 399 requests.', part, False),
+                ('In this sweep they sent 399 requests.', part, True),
+                ('In total, more than a thousand devices were hit.', 'In total, the attack hit more than a thousand devices.', True),
+                ('Overall, they stole 40 files.', 'In total, the attack hit 1,200 devices. They stole 40 files.', False),
+                ('The computer showed a total system crash.', 'It shows a blue screen.', True)):
+            self.assertEqual(R.total_code(sentence, [fact], F['input']['evidence_snapshot']['sources'][0]['publisher']) == 'PASS', good, (sentence, fact))
 
 
 class Truth(unittest.TestCase):

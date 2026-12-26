@@ -206,11 +206,6 @@
     },
     "left_out": [
      "COPPER KITE fake invoice attack"
-    ],
-    "event": "between early October 2026 and 7 October 2026",
-    "event_facts": [
-     "F5",
-     "F6"
     ]
    },
    "what_it_is": [
@@ -222,7 +217,7 @@
    "what_happened": [
     {
      "kind": "notice",
-     "text": "This investigation is by Fernwood Labs and was published on 15 October 2026. It describes events between early October 2026 and 7 October 2026. [1]"
+     "text": "This investigation is by Fernwood Labs and was published on 15 October 2026. [1]"
     },
     {
      "kind": "fact",

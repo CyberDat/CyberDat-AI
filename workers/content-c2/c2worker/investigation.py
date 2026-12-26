@@ -321,6 +321,8 @@ HINTS = {'invented': 'FACTS do not say this: tell what they say at this point, o
          'UNKNOWN_NAME': 'has a name FACTS do not have: leave it out.', 'SOURCE_COPIED': 'copied word for word from the report: say it in your own words.', 'NUMBER_NOT_IN_FACTS': 'has a number FACTS do not have.',
          'NUMBER_OF_SOMETHING_ELSE': 'FACTS have this number, but for something else: say of what.', 'NUMBER_ROUNDED': 'FACTS say "about", "more than" or "up to" with this number, or say it without: keep it as it is there.',
          'TARGET_AS_STOLEN': 'FACTS only say that the attackers wanted, searched for or targeted this: say that, not that it was taken or broken into.', 'ATTEMPT_AS_DONE': 'FACTS only say that this was tried, targeted or wanted, not that it worked: say exactly that (no "victims", "stole", "demanded").', 'OTHER_ATTACK': 'is about another attack: leave it out.', 'NOT_SEEN': 'the investigators did not see this happen: say what the program is built to do ("is designed to ...", "could ..."), or leave it out.',
+         'DATE_NOT_IN_FACTS': 'FACTS do not have this date in this sense. The start of something, its end, one day and one part of the attack are different things: tell the date exactly as FACTS do, or leave it out.',
+         'TOTAL_NOT_IN_FACTS': 'FACTS do not call this number the total of the attack: leave out "in total", "a total of" or "overall" and say which part of the attack or which days it counts, as FACTS do.',
          'NOT_DONE': 'the report does not say that this happened: it was tried, wanted, possible, or is only a function of the program. Tell it so.', 'OTHER_PROGRAM': 'FACTS say this about {program}, not about the program the text is speaking of here: name {program} in this sentence, or leave it out.',
          'SCENE_TIME': 'tells how long something took: no time spans in the scene.',
          'CERTAINTY_CHANGED': 'FACTS are more or less certain here: keep their "likely", "may", "low confidence", or their plain statement.',
@@ -575,7 +577,7 @@ class Run:
         return max((ref._size(v) for v, noun, _a in ref._numbers(ref.without_voices(u['text'], self.publisher)) if any(ref.group_of(x) in (0, 1, 2) for x in noun[:2])), default=0)
 
     def when(self):
-        """The first and the last date of this attack, out of sentences about it; [] when the report tells none."""
+        """The sentences with the first and the last date of this attack; [] when the report tells none. What the dates mean stands in them."""
         ref, rows, published = self.ref, self.rows, self.src['published_at']
         dated = [i for i in self.mine if ref.dates(rows[i]['text'], published) and not ref.STATISTIC.search(rows[i]['text'])][:30]
         value = {'dates': []}
@@ -594,19 +596,10 @@ class Run:
                 said = {d[1] for d in ref.dates('on ' + re.sub(r'^(?:in|on|since|from|by) ', '', x['date'], flags=re.I), published)}
                 day[i] = [d for d in ref.dates(rows[i]['text'], published) if d[1] in said] or ref.dates(rows[i]['text'], published)
         chosen = [min(mine, key=lambda i: day[i][0][0]), max(mine, key=lambda i: day[i][-1][0])] if mine else []
-        self.event = None
-        if len(chosen) == 2:
-            a, b = day[chosen[0]][0], day[chosen[1]][-1]
-            line = 'between %s and %s' % (a[1], b[1])
-            if chosen[0] == chosen[1] or b[0] <= a[0] or line not in ref.event_told([rows[i]['text'] for i in chosen], published):
-                chosen.pop()
-            else:
-                self.event = line
+        if chosen and (chosen[0] == chosen[1] or day[chosen[1]][-1][0] <= day[chosen[0]][0][0]):
+            chosen.pop()
         if len(chosen) == 1 and len(day[chosen[0]]) == 1 and LATEST.search(rows[chosen[0]]['text']):
             chosen = []                                  # the last time it was seen is not when it happened
-        if len(chosen) == 1:
-            told, a, b = ref.event_told([rows[chosen[0]]['text']], published), day[chosen[0]][0], day[chosen[0]][-1]
-            self.event = next((x for x in told if x == 'between %s and %s' % (a[1], b[1]) or x.endswith(' ' + a[1]) and not x.startswith('between')), told[0])
         self.diag['dated'] = [[x['whose'], x['about'], rows[dated[x['n'] - 1]]['text']] for x in value['dates'] if 0 < x['n'] <= len(dated)]
         return chosen
 
@@ -1078,12 +1071,10 @@ class Run:
 
     def document(self):
         ref, snap = self.ref, self.snap
-        dated = [f for f in self.facts if f['role'] == 'when']
-        event = self.event if dated else None
         doc = {'schema': ref.DOCUMENT, 'format': 'news_story', 'language': 'en', 'topic_type': 'investigation', 'hook': self.texts['headline'] + ' [1]', 'cover_line': self.cover_line() + ' [1]',
-               'investigation': {'publisher': self.name, 'title': self.src['title'], 'url': self.src['url'], 'published_at': self.src['published_at'], 'attack': self.attack, 'left_out': self.left_out[:8], 'event': event, 'event_facts': [f['id'] for f in dated]}}
+               'investigation': {'publisher': self.name, 'title': self.src['title'], 'url': self.src['url'], 'published_at': self.src['published_at'], 'attack': self.attack, 'left_out': self.left_out[:8]}}
         doc.update({s: [] for s in ref.SECTIONS})
-        doc['what_happened'].append({'kind': 'notice', 'text': ref.event_line(snap, event) + ' [1]'})
+        doc['what_happened'].append({'kind': 'notice', 'text': ref.origin_line(snap) + ' [1]'})
         for part, sec in SECTION.items():
             if part == 'scene':
                 doc[sec].append({'kind': 'scene', 'text': self.texts.get('scene') or ''})

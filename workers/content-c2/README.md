@@ -534,7 +534,7 @@ default until the owner switches.
 
 ## Protocol 2.5 / document 6 (bulletin groups, config `"protocol": "2.5"`)
 
-Contract `feat/c2-investigations-one-attack` @ bf2255c (release `c2-bulletin-identity-20261225.9`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
+Contract `feat/c2-investigations-dates` @ 912260d (release `c2-bulletin-identity-20261225.10`; the wire is unchanged since 0f575e1; files `schemas/content-agent-c2/v2.5/`,
 pinned in `contract-pin.json`). One vendor bulletin, one product, 1-8 CVEs, one article.
 
 * Wire: every body `.../2.5`, capabilities `protocols ["2.5"]`, `c2-facts/14`, document 6. One protocol per process:
@@ -713,7 +713,7 @@ contract is INVESTIGATIONS.md; the checks are its reference `investigation_refer
   complete attack are refused, `NO_MAIN_ATTACK`) and which attacks it tells; then whose every sentence is; code takes the complete
   attack with the most sentences. Only these sentences go on: read in parts of about 700 words, every one found looked at again with
   its heading and what stands before it (`BIND`), the dates of this attack, the choice of the facts, the words on the picture. The
-  model returns numbers, code copies the sentences. Too few facts: `INVESTIGATION_FACTS_MISSING`. No date: the first line says so.
+  model returns numbers, code copies the sentences. Too few facts: `INVESTIGATION_FACTS_MISSING`. The first line names the publisher and the day only; a date in the text needs a fact with it in the same sense.
 * `draft`: the story in one call, then what to do and what is not known in a second one.
 * `verify`: every sentence with the numbers of its facts, then the same sentences piece by piece (`COMPARE`). The contract's checks
   run on exactly these facts.

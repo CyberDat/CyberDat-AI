@@ -560,30 +560,6 @@
                 "minLength": 2,
                 "maxLength": 160
               }
-            },
-            "event": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 6,
-                  "maxLength": 80
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "event_facts": {
-              "type": "array",
-              "minItems": 0,
-              "maxItems": 2,
-              "items": {
-                "type": "string",
-                "minLength": 2,
-                "maxLength": 4,
-                "pattern": "^F[1-9][0-9]{0,2}$"
-              },
-              "uniqueItems": true
             }
           },
           "required": [
@@ -592,9 +568,7 @@
             "url",
             "published_at",
             "attack",
-            "left_out",
-            "event",
-            "event_facts"
+            "left_out"
           ]
         },
         "what_it_is": {

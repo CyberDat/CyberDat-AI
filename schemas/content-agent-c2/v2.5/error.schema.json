@@ -131,6 +131,8 @@
             "NO_MAIN_ATTACK",
             "OTHER_ATTACK",
             "ATTEMPT_AS_DONE",
+            "DATE_NOT_IN_FACTS",
+            "TOTAL_NOT_IN_FACTS",
             "NOT_ATTRIBUTED",
             "TARGET_AS_STOLEN",
             "CERTAINTY_CHANGED",
