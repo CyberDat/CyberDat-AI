@@ -8,7 +8,7 @@ import importlib.util
 import json
 from pathlib import Path
 
-GROUP_RELEASE = 'c2-bulletin-identity-20261226.13'
+GROUP_RELEASE = 'c2-bulletin-identity-20261226.14'
 GROUP_PROTOCOL = '2.5'
 GROUP_POLICY = 'c2-bulletin-group/1'
 GROUP_SOURCE_POLICY = 'c2-source-domains/5'

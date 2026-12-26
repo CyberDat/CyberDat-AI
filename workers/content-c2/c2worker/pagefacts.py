@@ -13,7 +13,6 @@ group_reference.py, which reads the typed units; its rules (gref.R) are data of 
 import re
 
 MONTHS = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')
-CISA = 'CISA, the US agency for cyber security,'
 CVE = re.compile(r'CVE-\d{4}-\d+')
 SMALL = {
     'that', 'this', 'with', 'from', 'when', 'then', 'they', 'them', 'their', 'there', 'these', 'those', 'have', 'does', 'into', 'such',
@@ -77,6 +76,8 @@ WHERE = pattern(
 ELSEWHERE = pattern(
     r'\bfixed in\b', r'\b(?:recommended|cannot|unable) (?:to )?upgrade\b', r'\bactively exploited\b',
     r'^(?:to (?:determine|check|see|verify)|note)\b')
+# A sentence of the vendor about installing its update.
+ON_UPDATE = pattern(r'\b(?:upgrad|updat|hot ?fix|patched|resolved in|addressed in|fixed in|not running)\w*')
 ATTACKER_NEEDS = pattern(r'^(?:According to [^,]{2,40}, )?an attacker (?:reaches|has to|needs)\b')
 ADVICE = pattern(r'^to (?:determine|check|see|verify)\b', r'\bupdates?\b', r'\bupgrad\w+\b', r'\brecommend\w*\b', r'^\W*unsupported\b')
 
@@ -166,15 +167,29 @@ class Facts:
         return out[:40]
 
     def fix_from_advice(self, vulnerable):
-        """The record names no fix, the advice of the vendor may do so for the same branch."""
+        """The record names no fix, the advice of the vendor may do so for the same branch, or a sentence of its advisory about
+        the update."""
         last = re.findall(r'\d+(?:\.\d+)+', vulnerable)
         if not last:
             return ''
-        branch = last[-1].split('.')[:2]
-        for version in re.findall(r'(?<![\w.])\d+(?:\.\d+)+(?![\w.]*-)', '\n'.join(self.texts('fix'))):
-            if version.split('.')[:2] == branch and numbers(version) >= numbers(last[-1]):
-                return version
-        return ''
+
+        def later(text):
+            """The releases of this branch in a text, not older than the last one that is open."""
+            found = re.findall(r'(?<![\w.])\d+(?:\.\d+)+(?![\w.]*-)', text)
+            return [v for v in found if v.split('.')[:2] == last[-1].split('.')[:2] and numbers(v) >= numbers(last[-1])]
+        advised = later('\n'.join(self.texts('fix')))
+        if not advised and ',' not in vulnerable:        # one range: a release behind it, in a sentence about the update
+            advised = [v for text in self.on_update() for v in later(text) if v != last[-1]]
+        return advised[0] if advised else ''
+
+    def on_update(self):
+        """What the advisory of the vendor says about installing the update, sentence by sentence."""
+        out = []
+        for source in self.snap['sources']:
+            if source['role'] == 'vendor_advisory':
+                lines = [x for f in source['fragments'] for x in f['text'].split('\n')]
+                out += [x for line in lines for x in split(line) if ON_UPDATE.search(x)]
+        return out
 
     # ------------------------------------------------------------------ what the writer hears
     def kev(self, field):
@@ -199,8 +214,8 @@ class Facts:
         for source, cves, _value in self.kev('cveID'):
             box = listed.setdefault(day(source.get('published_at')), [])
             box += [c for c in cves if c not in box]
-        news = 'For the last paragraph of the story: on %s %s put %s on its list of flaws that attackers already use.'
-        out = [news % (when, CISA, self.g.listed(cves)) for when, cves in listed.items() if when and cves]
+        news = 'For the last paragraph of the story: on %s CISA added %s to its catalog of Known Exploited Vulnerabilities (KEV).'
+        out = [news % (when, self.g.listed(cves)) for when, cves in listed.items() if when and cves]
         out += [self.lines[key] for key in ('ransomware', 'conditions') if key in self.lines]
         for line in self.must_tell():
             is_table = line.startswith('Affected versions: ')
@@ -238,8 +253,25 @@ class Facts:
         if not out and not releases:
             out += [self.lines[key] for key in ('builds', 'look_up') if key in self.lines][:1]
         if out or kinds['later'] or kinds['words'] or kinds['article']:
-            out += self.other_rows(rows, kinds, bool(out))
+            out += self.other_rows(rows, kinds, bool(re.search(r'\d', ' '.join(out))))
         return ' '.join(out)
+
+    def no_advice(self):
+        """The line of "What to do" when nobody advises anything."""
+        who = self.vendor if self.known else self.snap['sources'][0]['publisher']['name']
+        return '%s gives no advice in this report.' % who
+
+    def shown_table(self):
+        """The table as the page prints it. Where the vendor has an update and names no release, the reader is sent to its advisory:
+        "no fix" beside "install the update" would contradict it."""
+        rows = self.table()
+        if rows and not self.server_rows() and not any(r['fixed'] for r in rows) and self.vendor_on_fix(False):
+            return [dict(r, fixed='see the advisory of ' + self.vendor) for r in rows]
+        return rows
+
+    def shows_versions(self):
+        """The page says by itself which versions are affected: in its table or below it."""
+        return self.known and bool(self.server_rows() or self.table() or self.versions())
 
     def notes(self):
         """What the vendor adds to its update, word for word: a fix that came twice, what stops working after it."""
@@ -295,8 +327,9 @@ class Facts:
             return []
         return ['Update %s to a release that %s lists as not affected: %s.' % (self.name, self.vendor, self.with_article(free[0]))]
 
-    def other_rows(self, rows, kinds, told):
-        """The rows whose fix is not simply a release: a list, an article, an announcement, words of the vendor, nothing."""
+    def other_rows(self, rows, kinds, named):
+        """The rows whose fix is not simply a release: a list, an article, an announcement, words of the vendor, nothing. That a
+        row has none is told only when a release is named for others: beside "install the update" it would contradict it."""
         one_component = len({r['component'] for r in rows}) == 1 and any(r['fixed'] for r in rows)
 
         def what(row):
@@ -311,7 +344,7 @@ class Facts:
         out += ['%s: see %s of %s.' % (what(r), r['fixed'], self.vendor) for r in kinds['article'][:4]]
         out += ['The fix for %s is not out yet: %s has only announced %s.' % (what(r), self.vendor, announced(r)) for r in kinds['later'][:4]]
         out += ['For %s %s says: “%s”.' % (what(r), self.vendor, r['fixed'].rstrip('.')) for r in kinds['words'][:4]]
-        if kinds['none'] and (told or out):
+        if kinds['none'] and (named or any(re.search(r'\d', x) for x in out)):
             few = len(kinds['none']) <= 4
             none = '; '.join(what(r) for r in kinds['none']) if few else 'the versions marked in the table above'
             out.append('The sources name no fixed release for %s.' % none)

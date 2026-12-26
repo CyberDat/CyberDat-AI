@@ -28,6 +28,11 @@ def kev(due='2026-12-28'):
             'fragments': [say('cveID', 'CVE-2026-12345'), say('dueDate', due)]}
 
 
+def advisory(text):
+    return {'id': 'S8', 'role': 'vendor_advisory', 'title': 'Central', 'publisher': 'Vates', 'published_at': '2026-12-07T00:00:00Z', 'content_truncated': False,
+            'fragments': [{'id': 'A1', 'kind': 'text', 'text': text, 'locator': '/a'}]}
+
+
 class Update(unittest.TestCase):
     def test_one_release_and_one_for_every_branch(self):
         self.assertRegex(facts(table=[('Router', 'before 8.1', '8.1')]).update(), r'^Update .*Xen Orchestra to 8\.1 or later\.')
@@ -38,6 +43,25 @@ class Update(unittest.TestCase):
         f = facts([('unfixed', 'Router: affected 6.0 through 6.9.')], [('Router', '8.0 before 8.0.4', '8.0.4')])
         self.assertEqual(f.table(), [{'component': 'Router', 'vulnerable': '6.0 through 6.9', 'fixed': ''}])
         self.assertIn('The sources name no fixed release for', f.update())
+
+    def test_a_release_only_the_advisory_names(self):
+        def fixed(record, text):
+            f = facts([('record', record)], [], [advisory(text)])
+            return f.table()[0]['fixed'], f.update()
+        release, update = fixed('Central: affected through 2026.3.', 'All instances not running 2026.3.1 are affected. The user guide is version 2026.3.9.')
+        self.assertEqual((release, 'to 2026.3.1 or later.' in update, 'no fixed release' in update), ('2026.3.1', True, False))
+        for record, text in (('Central: affected through 2026.3.', 'Upgrade from 2026.3 today.'), ('Central: affected through 2026.3.', 'Upgrade to 2027.1.4 today.'),
+                             ('Central: affected through 2026.3.', 'We shipped 2026.3.1 in May.'), ('Central: affected 2025.4, 2026.3.', 'Upgrade to 2026.3.1 today.')):
+            with self.subTest(text):
+                self.assertEqual(fixed(record, text)[0], '')
+
+    def test_no_fix_does_not_stand_beside_install_the_update(self):
+        f = facts([('record', 'Central: affected through 2026.3.'), ('fix', 'Install the security update for Central.')], [])
+        self.assertEqual((f.table()[0]['fixed'], f.shown_table()[0]['fixed']), ('', 'see the advisory of Vates'))
+        self.assertIn('Vates has released updates', f.update())
+        self.assertNotIn('no fixed release', f.update())
+        f = facts([('record', 'Central: affected through 2026.3.')], [])      # and without an update the table says so
+        self.assertEqual(f.shown_table()[0]['fixed'], '')
 
     def test_a_patch_the_vendor_wants_on_top(self):
         f = facts([('fix', 'Upgrade to release 10.3. Then customers must apply the patch 10.3.18 manually.')], [('Router', 'before 10.3', '10.3')])
@@ -67,13 +91,19 @@ class Told(unittest.TestCase):
     def test_who_does_not_have_to_worry_and_what_cisa_says(self):
         said = facts([('unaffected', 'Hosted customers do not need to do anything.')], sources=[kev()]).told()
         self.assertIn('Not affected or already protected: Hosted customers do not need to do anything.', said)
-        self.assertEqual(said[0], 'For the last paragraph of the story: on 7 December 2026 CISA, the US agency for cyber security, put CVE-2026-12345 on its list of flaws that attackers already use.')
+        self.assertEqual(said[0], 'For the last paragraph of the story: on 7 December 2026 CISA added CVE-2026-12345 to its catalog of Known Exploited Vulnerabilities (KEV).')
+
+    def test_who_shows_the_versions(self):
+        self.assertTrue(facts(table=[('Router', 'before 8.1', '8.1')]).shows_versions())
+        self.assertTrue(facts([('affected', 'Router 8.0 and older')], []).shows_versions())      # below the table, in the words of the vendor
+        self.assertFalse(facts(table=[]).shows_versions())
 
     def test_a_day(self):
         self.assertEqual((day('2026-12-07T10:00:00Z'), day('2026-02-28'), day(None), day('soon')), ('7 December 2026', '28 February 2026', '', ''))
 
     def test_an_investigation_has_none_of_it(self):
         f = Facts({'brief': {}, 'evidence_snapshot': {'sources': [{'publisher': {'name': 'Fernwood Labs'}, 'published_at': '2026-10-12T00:00:00Z'}]}}, GREF)
+        self.assertEqual((f.no_advice(), f.shown_table(), f.shows_versions()), ('Fernwood Labs gives no advice in this report.', [], False))
         self.assertEqual((f.update(), f.table(), f.conditions(), f.told()), ('', [], [], ['The report is by Fernwood Labs and came out on 12 October 2026. When all this happened stands in SOURCE.']))
 
 

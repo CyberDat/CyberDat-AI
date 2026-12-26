@@ -363,35 +363,43 @@ once per window, and "ПК снова на связи в HH:MM" at the next call
 
 ## The writer / document 8 (protocol 2.5)
 
-One way for a vulnerability and for an investigation; only the source differs. Only the local model and code, nothing else.
+Written for a junior or a student of IT security: the real term for every technique, flaw and tool, the one the source uses, no
+pictures from everyday life, no invented people. One way for a vulnerability and for an investigation; only the source differs.
+Only the local model and code, nothing else.
 `c2worker/writer.py` is the way from the job to the page, `writer_model.py` the talk with the model, `writer_page.py` the shape of
 the page, `pagefacts.py` the facts made by code, `writer.txt` holds every prompt (frozen, a test holds the SHA-256).
 
 1. **Facts by code** (`pagefacts.py`): the update for every branch, what the vendor wants on top, versions without a fix, the
    deadline of CISA, whom to ask when there is no fix, and the vendor's own words on who is affected. They go onto the page as
-   they are and to the writer as `CHECKED`. No model is asked for them.
-2. **Briefing**: before the first word the model answers what a good reporter asks: how far did it go, whom does it concern, what
-   makes one look up, and *where would a hurried colleague get it wrong*. The last one is worth most: on known records it names
-   nearly every condition and every mix-up that earlier writers got wrong. The writer hears the answers as facts it has to keep to.
-   What the check takes for wrong is left out. The model also names six people whose day the thing touches; code takes those the
-   last pages did not have, and nobody whose job is computers.
-3. **Drafts**: the whole page in one breath, after two finished pages of invented stories that show how it is told. Three times,
-   each time with another person in the scene.
+   they are and to the writer as `CHECKED`. No model is asked for them. A release the record does not name but a sentence of the
+   advisory about the update does is taken from there. Where nobody advises anything, the page says so in one line.
+2. **Briefing**: before the first word the model answers what a good reporter asks: how far did it go, who is affected, and *where
+   would a hurried colleague get it wrong*. The last one is worth most: on known records it names nearly every condition and every
+   mix-up that earlier writers got wrong. Of five openings it takes the one that makes a reader go on, among those the check holds
+   for true. It names up to three terms a junior does not know, each with an explanation of up to ten words. And it copies the
+   advice of the source word for word: code looks every passage up, and a source that has advice is asked for it three times before
+   the draft gets a mark. The writer hears the answers as facts it has to keep to. What the check takes for wrong is left out.
+3. **Drafts**: the whole page in one breath, after two finished pages of invented stories that show how it is told. Three times.
 4. **Check**: a yes/no question holds every sentence against the source, in a session of its own that does not know who wrote it
-   but has the briefing beside the sentence; the probability of the first word is the answer. A version number counts as a doubt:
-   who is affected by version is told by the table alone, which code makes. Code remarks what a reader notices first: a headline
-   without its product, a story that opens like a bulletin or like the last ones, a sentence that says again what another one
-   says, a text too long for its place. Every part of the page comes from the draft where the least was found.
+   but has the briefing beside the sentence; the probability of the first word is the answer. It notices a wrong term as well (27 of
+   27 exchanged ones). When the page has a table of versions, a version number in the text counts as a doubt: who is affected is
+   told by the table, which code makes. Two more questions find a sentence that only repeats the story, and an order to the reader
+   outside of "What to do". Code remarks what a reader notices first: a headline without its product, a story that opens like a
+   bulletin or like the last ones, a sentence of the source, a rare term without its explanation, a text too long for its place.
+   Every part of the page comes from the draft where the least was found.
 5. **Careful**: the writer hears what was found and what the source says instead, and tells those parts anew as a whole, so that
    one sentence still follows from the other. A new part is taken only when the check finds less in it. Twice, and a third time
    for a grave doubt. What is doubted after that is a mark `UNSURE` with the words of the source beside it.
 6. **Code** compares five things with the source (`v2.5/page_reference.py`, data in `page-checks.json`): numbers, versions, dates,
-   names, text taken over word for word. A sentence with an invented one goes, the headline stays and is marked.
+   names, text taken over word for word. A sentence with an invented one goes, the headline stays and is marked. An item of "What to
+   do" has the number of its line of advice; without one it goes. They are hackers in the headline and attackers in the text. An
+   explanation the writer forgot is put in behind the first use of its term, and one he wrote twice stands once.
 
 * About 75 seconds for a page when nobody else uses the graphics card (some 130 short answers); `total_generation_seconds` of the job
   is the limit.
-* Marks for the editor of the site (`document.marks`): `UNSURE`, `REMOVED`, `COPIED`, `QUOTE`, `LONG`, `NO_ATTACK`, `SHORT_ON_FACTS`
-  (under 300 words), `LONG_SOURCE`, and the five things in a headline. Nothing is cut, no draft is thrown away.
+* Marks for the editor of the site (`document.marks`): `UNSURE`, `REMOVED`, `COPIED`, `QUOTE`, `LONG`, `NO_ATTACK`, `NO_ANSWER` (the
+  source may give advice the writer did not find), `SHORT_ON_FACTS` (under 300 words: the source has no more, nothing is padded),
+  `LONG_SOURCE`, and the five things in a headline. Nothing is cut, no draft is thrown away.
 * A source that does not fit into the context of the model is read in pieces: the model names the lines the story needs, the
   lines stay as the source has them, the draft is marked `LONG_SOURCE`. Ollama would cut it off without a word.
 * The provenance has one line for the drafts and one for the checks, with the sums of their answers. The journal on this PC keeps
@@ -418,7 +426,7 @@ the page, `pagefacts.py` the facts made by code, `writer.txt` holds every prompt
 
 ## Protocol 2.5: one vendor bulletin or one investigation (config `"protocol": "2.5"`)
 
-Contract `feat/writer-final` @ 9dc549f (release `c2-bulletin-identity-20261226.13`; files `schemas/content-agent-c2/v2.5/`, pinned in `contract-pin.json`). A job is one vendor bulletin with
+Contract `feat/writer-style` @ 83ee57b (release `c2-bulletin-identity-20261226.14`; files `schemas/content-agent-c2/v2.5/`, pinned in `contract-pin.json`). A job is one vendor bulletin with
 1-8 CVEs of one product or one product family, or one investigation of a listed publisher (`c2-investigation/2`). The article is
 document 8.
 

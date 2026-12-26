@@ -65,7 +65,7 @@ def group_result(job):
     return r
 
 
-# contract 9dc549f (24.12): several products of one vendor in one bulletin. The joint name has the length of the example's
+# contract 83ee57b (24.12): several products of one vendor in one bulletin. The joint name has the length of the example's
 # product name, so every ledger offset holds.
 FAMILY = ('Quos and Qups', ['Quos', 'Qups'])
 

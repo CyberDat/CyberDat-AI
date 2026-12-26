@@ -9,5 +9,5 @@
   "copied_words": 12,
   "quote_words": 4,
   "abbreviations": ["U.S.", "U.K.", "E.U.", "e.g.", "i.e.", "etc.", "vs.", "No.", "Inc.", "Corp.", "Ltd.", "Co.", "Dr.", "Mr.", "Ms.", "St.", "a.m.", "p.m.", "Jan.", "Feb.", "Aug.", "Sept.", "Oct.", "Nov.", "Dec."],
-  "sizes": {"headline": 12, "subheadline": 30, "in_short": 15, "what_it_is": 60, "what_happened": 220, "steps_title": 6, "steps_text": 20, "attack": 110, "attacker_gets": 30, "impact": 6, "what_this_means": 150, "what_to_do": 20, "unknowns": 60}
+  "sizes": {"headline": 12, "subheadline": 30, "in_short": 15, "what_it_is": 60, "what_happened": 220, "steps_title": 6, "steps_text": 20, "attack": 110, "attacker_gets": 30, "impact": 6, "what_this_means": 80, "what_to_do": 30, "unknowns": 60}
 }

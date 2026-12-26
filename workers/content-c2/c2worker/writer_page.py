@@ -21,6 +21,8 @@ LABELS = {
     'unknowns': "what we don't know",
 }
 LISTS = ('in_short', 'what_happened', 'steps', 'what_to_do')
+# "What to do" comes with the number of the line of advice every item retells: these are kept beside the texts.
+ADVICE = 'advice'
 # What is told, chosen and told anew as one piece: the field of the writer's answer that names it, and its places.
 PARTS = {
     'headline': ('headline',),
@@ -31,7 +33,7 @@ PARTS = {
     'steps': ('steps', 'attack', 'attacker_gets'),
     'impact': ('impact',),
     'what_this_means': ('what_this_means',),
-    'what_to_do': ('what_to_do',),
+    'what_to_do': ('what_to_do', ADVICE),
     'what_we_dont_know': ('unknowns',),
 }
 IN_DOCUMENT = {'in_30_seconds': 'in_short', 'what_we_dont_know': 'unknowns'}      # fields of the answer with another name there
@@ -51,6 +53,7 @@ def some(item, least, most):
 TEXT = {'type': 'string', 'pattern': r'^([^"\\\n]|\\\\)*$'}
 TOLD = {'type': 'string', 'pattern': r'^([^"\\\n]|\\\\)*[.!?”]$'}
 TOLD_OR_EMPTY = {'type': 'string', 'pattern': r'^(([^"\\\n]|\\\\)*[.!?”])?$'}
+NUMBER = {'type': 'integer'}
 FIELDS = {
     'headline': TEXT,
     'subheadline': TOLD,
@@ -62,7 +65,7 @@ FIELDS = {
     'attacker_gets': TOLD_OR_EMPTY,
     'impact': TEXT,
     'what_this_means': TOLD,
-    'what_to_do': some(TOLD, 0, 4),
+    'what_to_do': some(shape_of(advice=NUMBER, text=TOLD), 0, 4),
     'what_we_dont_know': TOLD_OR_EMPTY,
 }
 PAGE = shape_of(**FIELDS)
@@ -90,7 +93,7 @@ def read(text, shape):
             for x in value:
                 if not isinstance(x, kinds[want['items']['type']]):
                     return None
-                if isinstance(x, dict) and any(not isinstance(x.get(n), str) for n in want['items']['properties']):
+                if isinstance(x, dict) and any(not isinstance(x.get(n), kinds[p['type']]) for n, p in want['items']['properties'].items()):
                     return None
         return answer
     except (ValueError, TypeError, KeyError, AttributeError):
@@ -119,14 +122,39 @@ def document(answer, before=None):
     doc = json.loads(json.dumps(before)) if before else {}
     for field, value in answer.items():
         doc[IN_DOCUMENT.get(field, field)] = value
+    if 'what_to_do' in answer:
+        told = {x['advice']: x['text'] for x in reversed(answer['what_to_do']) if clean(x['text'])}      # one item for a line, the first
+        doc['what_to_do'], doc[ADVICE] = list(told.values())[::-1], list(told)[::-1]
     doc['steps'] = [{'title': x['title'].rstrip('. '), 'text': x['text']} for x in doc['steps']]
     doc['headline'], doc['impact'] = doc['headline'].rstrip('. '), doc['impact'].rstrip('. ')
-    return tidy(doc)
+    return in_house_words(tidy(doc))
 
 
 def answer(doc):
     """The document as the writer would have sent it."""
-    return {field: doc[IN_DOCUMENT.get(field, field)] for field in FIELDS}
+    out = {field: doc[IN_DOCUMENT.get(field, field)] for field in FIELDS}
+    out['what_to_do'] = [{'advice': n, 'text': text} for n, text in zip(doc[ADVICE], doc['what_to_do'])]
+    return out
+
+
+def in_house_words(doc):
+    """The words of this site for the other side: hackers in the headline, attackers in the text."""
+    def say(text, word, instead):
+        article = {'hacker': 'a', 'attacker': 'an'}
+        for a, b in ((word, instead), (word.capitalize(), instead.capitalize())):
+            text = re.sub(r'\b([Aa])n? %s\b' % a, lambda m: '%s%s %s' % (m[1], article[instead][1:], b), text)      # noqa: B023
+            text = re.sub(r'\b%s(s?)\b' % a, r'%s\1' % b, text)
+        return text
+    doc['headline'] = say(doc['headline'], 'attacker', 'hacker')
+    for place in LABELS:
+        value = doc[place]
+        if place == 'headline':
+            continue
+        if place not in LISTS:
+            doc[place] = say(value, 'hacker', 'attacker')
+        else:
+            doc[place] = [{k: say(t, 'hacker', 'attacker') for k, t in x.items()} if isinstance(x, dict) else say(x, 'hacker', 'attacker') for x in value]
+    return doc
 
 
 def tidy(doc):
@@ -172,6 +200,11 @@ def alike(a, b, least=3, share=0.75):
 def nothing_new(a, b):
     """Every word of a that means something stands in b."""
     return bool(stems(a)) and stems(a) <= stems(b) or alike(a, b)
+
+
+def same(a, b):
+    """Two texts of the same words, whatever their order and their capital letters."""
+    return set(re.findall(r'\w{2,}', a.lower())) == set(re.findall(r'\w{2,}', b.lower()))
 
 
 def words(text):

@@ -12,38 +12,38 @@
         "CVE-2026-12345",
         "CVE-2026-12346"
       ],
-      "headline": "Xen Orchestra flaw could let attackers take control of hosts",
-      "subheadline": "Anyone who runs the Xen Orchestra console with an old release is at risk.",
+      "headline": "Hackers can bypass authentication in Xen Orchestra",
+      "subheadline": "At risk are old Xen Orchestra releases whose console an attacker can reach over the network.",
       "in_short": [
-        "An open console could hand over every managed host.",
+        "An authentication bypass in the console leads to every managed host.",
         "The attacker needs no account.",
         "Releases 6.9.2 and 6.10.1 fix it."
       ],
-      "what_it_is": "Xen Orchestra is a web console. Administrators use it to run virtual machines and take backups.",
+      "what_it_is": "Xen Orchestra is a web-based management console. Administrators use it to run virtual machines and take backups.",
       "what_happened": [
-        "The console should ask who is there before it does anything. A badly formed request gets past that question.",
+        "An exposed Xen Orchestra console can hand its managed hosts to somebody without an account. The authorization check (the test of what a request may do) accepts malformed input.",
         "CISA lists CVE-2026-12345 as used in attacks."
       ],
       "steps": [
         {
-          "title": "Send a request",
-          "text": "The attacker sends a badly formed request to the console, without an account."
+          "title": "Attackers reach the console",
+          "text": "An unauthenticated request gets to the console over the network."
         },
         {
-          "title": "Slip past the check",
-          "text": "The check of the console accepts the request."
+          "title": "Attackers bypass authentication",
+          "text": "The authorization check accepts the malformed input."
         },
         {
-          "title": "Attacker gets the hosts",
-          "text": "The attacker could control every host the console manages."
+          "title": "Attackers control the hosts",
+          "text": "The accepted request gives control of the managed hosts."
         }
       ],
       "attack": "",
       "attacker_gets": "",
       "impact": "Control of managed hosts",
-      "what_this_means": "Imagine you keep the books of a dentist. Your files live on a virtual machine that somebody else looks after with this console. If a stranger got into the console, the stranger could reach that machine too.",
+      "what_this_means": "Whoever controls the console controls every host and VM it manages, so the damage does not end at the console. Administrators whose console can be reached from outside the management network have to act first.",
       "what_to_do": [
-        "Let only the management network reach the console."
+        "Restrict console access to a management network."
       ],
       "unknowns": "The sources do not say who is behind the attacks.",
       "marks": [
@@ -118,7 +118,7 @@
       "model": "gemma4:31b",
       "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
       "ollama_version": "synthetic",
-      "prompt_template_revision": "c2-pages/1",
+      "prompt_template_revision": "c2-pages/2",
       "started_at": "2026-12-26T09:00:00Z",
       "tokens": {
         "input": 368000,
@@ -143,24 +143,27 @@
       "schema": "cyberdat-content-document/8",
       "language": "en",
       "format": "news_story",
-      "headline": "Attackers hid a program in an update for bookkeepers",
-      "subheadline": "Small accounting offices that use LedgerDesk were hit.",
+      "headline": "Hackers hide malware in a LedgerDesk update for accounting offices",
+      "subheadline": "Accounting offices were hit if they started LedgerDesk between October 2, 2026 and October 6, 2026.",
       "in_short": [
-        "A changed update reached about 340 accounting offices.",
-        "It installed itself, nobody had to click.",
-        "The attackers used a valid password."
+        "A supply chain attack reached about 340 accounting offices.",
+        "The updater installed the changed file automatically, nobody had to click.",
+        "The attackers signed in with a valid password."
       ],
       "what_it_is": "LedgerDesk is a program for bookkeeping and payroll.",
       "what_happened": [
-        "Fernwood Labs looked into a break-in at an accounting office in Lisbon. The way in was an update of a program the office trusted.",
-        "The changed file was handed out between October 2, 2026 and October 6, 2026."
+        "The updater of LedgerDesk brought malware to about 340 accounting offices. It checked only the name of the update file, not who had made it.",
+        "Fernwood Labs investigated a break-in at an accounting office in Lisbon and tracks the attackers as PAPER LANTERN."
       ],
       "steps": [],
-      "attack": "The attackers signed in to the download server with a valid password. They put their own program into one update file.",
-      "attacker_gets": "The attackers got their program onto the computers of the offices.",
-      "impact": "Computers of offices infected",
-      "what_this_means": "Imagine you do the payroll of a small bakery chain. You start your program in the morning and it updates itself, as it always does. This time the update carries a second program, and you notice nothing.",
-      "what_to_do": [],
+      "attack": "The attackers had a valid administrator password for the download server. They replaced one update file with a copy that contained their malware.",
+      "attacker_gets": "The malware ran on more than 1,200 computers and sent 86 address books to the attackers.",
+      "impact": "Malware through a trusted update",
+      "what_this_means": "The malware also searched for payroll lists and saved passwords of the tax portal. Offices that ran LedgerDesk in that week have to look first.",
+      "what_to_do": [
+        "Install the clean update and restart every computer.",
+        "Change the password of the tax portal, but not on a computer that had the changed update."
+      ],
       "unknowns": "The report does not say how the attackers got the password.",
       "marks": [],
       "update": "",
@@ -175,7 +178,7 @@
       "ollama_version": "0.40.23",
       "model": "gemma4:31b",
       "model_digest": "sha256:8b57bf6cb131ca2d6e9598ef3bd7457ee9c46d11a74e0c1e6c2333e57bcc7212",
-      "prompt_template_revision": "c2-pages/1",
+      "prompt_template_revision": "c2-pages/2",
       "started_at": "2026-12-26T09:00:00Z",
       "completed_at": "2026-12-26T09:00:12Z",
       "duration_ms": 39000,
