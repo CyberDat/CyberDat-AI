@@ -304,12 +304,13 @@ class Refused(ValueError):
 def bare(text):return re.sub(r'\s*\[1\]','',text).strip()
 def fields(doc):
  """[(field, kind, text)] of everything a reader sees in the article."""
- return [('/hook','fact',doc['hook']),('/cover_line','fact',doc['cover_line'])]+[('/%s/%d/text'%(s,i),p['kind'],p['text']) for s in SECTIONS for i,p in enumerate(doc[s])]
+ return [('/hook','fact',doc['hook']),('/cover_line','fact',doc['cover_line'])]+[('/%s/%d/text'%(s,i),p['kind'],p['text']) for s in SECTIONS for i,p in enumerate(doc[s])]+[('/in_short/%d'%i,'fact',t) for i,t in enumerate(doc.get('in_short',[]))]+([('/attack_result','fact',doc['attack_result'])] if 'attack_result' in doc else [])
 def told(field,kind,text):
  """The sentences of a field that rest on facts. The line about the publisher and the date is written by code."""
  if kind=='notice':return []
- return [bare(text)] if field in ('/hook','/cover_line') else sentences(bare(text))
-def story_words(doc):return sum(len(words(bare(t))) for f,_k,t in fields(doc) if f!='/cover_line')
+ return [bare(text)] if field in ('/hook','/cover_line') or field.startswith('/in_short/') else sentences(bare(text))
+SHORT=('cover_line','in_short','attack_result')      # what the page repeats in short
+def story_words(doc):return sum(len(words(bare(t))) for f,_k,t in fields(doc) if f.split('/')[1] not in SHORT)
 def subject_key(url):return 'investigation:'+hashlib.sha256(url.encode()).hexdigest()[:40]
 def validate_input(input,publishers=None):
  """publishers: the list of the owner's setting; None compares with nothing but the frozen entry."""
@@ -347,8 +348,8 @@ def provenance(p,g):
  models={m['name']:m['digest'] for m in g['allowed_models']};calls=p['calls'];known=True;ti=to=dur=0;order={'plan':0,'draft':1,'verify':2,'repair':3};last=0
  ok(3<=len(calls)<=g['max_calls'] and p['parameters']==g['parameters'] and p['model']==g['allowed_models'][0]['name'] and p['fallback_reason'] is None and p['scenario']=={'path':'model','repair_failures':[]})
  for i,c in enumerate(calls):
-  ok(c['index']==i+1 and c['role']==c['stage'] and 'scope' not in c and c['stage'] in order and order[c['stage']]>=last and c['model']==p['model'] and c['model_digest']==p['model_digest']==models[p['model']] and c['parameters']==g['parameters']);last=order[c['stage']];dur+=c['duration_ms']
-  ok(c['outcome']=='ok' or c['outcome']=='invalid_json' and i+1<len(calls) and calls[i+1]['stage']==c['stage'])
+  ok(c['index']==i+1 and c['role']==c['stage'] and ('scope' not in c or c['scope']=='/how_attack_works' and c['stage']=='repair' and i+1==len(calls)) and c['stage'] in order and order[c['stage']]>=last and c['model']==p['model'] and c['model_digest']==p['model_digest']==models[p['model']] and c['parameters']==g['parameters']);last=order[c['stage']];dur+=c['duration_ms']
+  ok(c['outcome']=='ok' or 'scope' in c or c['outcome']=='invalid_json' and i+1<len(calls) and calls[i+1]['stage']==c['stage'])
   if c['tokens']['input'] is None:known=False
   else:ok(c['tokens']['input']<=g['parameters']['num_ctx'] and c['tokens']['output']<=g['parameters']['max_output_tokens']);ti+=c['tokens']['input'];to+=c['tokens']['output']
  ok({'plan','draft','verify'}<={c['stage'] for c in calls} and dur<=p['duration_ms']+1000 and p['tokens']==({'input':ti,'output':to,'unavailable_reason':None} if known else {'input':None,'output':None,'unavailable_reason':'not_reported'}))
@@ -376,10 +377,15 @@ def validate_document(result,input):
   for i,s in enumerate(told(field,kind,text)):
    ids=bind.get((field,i),[]);count.add((field,i));mine=[fact_text(facts[x]) for x in ids]
    code=sentence_code(s,mine,snap,'scene' if kind=='scene' else 'advice' if sec=='what_to_do' else 'fact',cache);ok(code=='PASS',code,field)
-   if kind=='fact' and sec not in ('hook','cover_line'):loose+=not mine;bound+=1
-   if sec=='hook':ok(bool(mine),'CLAIM_UNSUPPORTED',field)
+   if kind=='fact' and sec not in ('hook',*SHORT):loose+=not mine;bound+=1
+   if sec in ('hook','in_short','attack_result'):ok(bool(mine),'CLAIM_UNSUPPORTED',field)
    if sec=='what_to_do' and mine:ok(any(facts[x]['role']=='advice' for x in ids),'CLAIM_UNSUPPORTED',field)
  ok(set(bind)<=count,'ATTRIBUTION_FIELD','/attributions');ok(loose<=D['unbound_most']*bound,'CLAIM_UNSUPPORTED','/attributions')
+ # the part on the attack as three or four cards: the same sentences, each group under a title of its own words
+ cards=[p for p in doc['how_attack_works'] if 'title' in p];ok(not cards or D['cards'][0]<=len(cards)<=D['cards'][1] and cards==doc['how_attack_works'][:len(cards)] and 'attack_result' not in doc,'INVALID_SCHEMA','/how_attack_works')
+ for i,p in enumerate(cards):
+  field='/how_attack_works/%d/'%i;mine=[fact_text(facts[x]) for x in dict.fromkeys(x for j in range(len(told(field+'text','fact',p['text']))) for x in bind.get((field+'text',j),[]))];title=set(stems(p['title']))
+  code='CITATION_SYNTAX' if '[' in p['title'] else 'CLAIM_UNSUPPORTED' if not mine or len(title&set(stems(p['text'])))*2<len(title) else sentence_code(p['title'],mine,snap,'fact',cache);ok(code=='PASS',code,field+'title')
  for s in ('what_happened','how_attack_works','what_to_do','unknowns'):ok(not doc[s] or any((p['kind']=='fact' or s=='what_to_do') and voiced(p['text'],pub) for p in doc[s]),'NOT_ATTRIBUTED','/'+s)
  scene=doc['what_this_means'];n=len(words(scene[0]['text']));ok(len(scene)==1 and re.search(D['opening'],scene[0]['text']),'SCENARIO_TEXT_UNSUPPORTED','/what_this_means');ok(D['scene_words'][0]<=n<=D['scene_words'][1],'SCENARIO_LENGTH','/what_this_means')
  ok(D['headline'][0]<=len(bare(doc['hook']))<=D['headline'][1],'STYLE_HEADLINE','/hook');ok(len(doc['cover_line'])<=D['cover_line'] and not re.search(r'\d',bare(doc['cover_line'])),'FIELD_TEXT_INVALID','/cover_line')

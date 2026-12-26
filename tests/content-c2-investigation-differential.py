@@ -43,6 +43,21 @@ for name,change,want in [('line-changed',D(lambda d:d['what_happened'][0].update
  ('cover-number',D(lambda d:d.update(cover_line='They took 86 books [1]')),None),('cover-hook-name',D(lambda d:d['cover'].update(hook='Attack on the Borland office')),'FIELD_TEXT_INVALID'),('long-headline',D(lambda d:d.update(hook='Attackers '*12+'[1]')),None),('no-marker',D(lambda d:d['how_attack_works'][0].update(text=d['how_attack_works'][0]['text'][:-4])),'CITATION_SYNTAX'),
  ('nobody-says-it',D(lambda d:[p.update(text=p['text'].replace('Fernwood Labs','The laboratory')) for p in d['how_attack_works']]),None),
  ('report-changed',lambda d,i:i['evidence_snapshot']['sources'][0]['fragments'][0].update(text='x'),'INPUT_CHANGED'),('second-source',lambda d,i:i['evidence_snapshot']['sources'].append(copy.deepcopy(i['evidence_snapshot']['sources'][0])),'SOURCE_ORIGIN_INVALID'),('other-address',lambda d,i:i['evidence_snapshot']['sources'][0]['publisher'].update(article_prefix='https://elsewhere.org/'),'SOURCE_URL_DENIED'),('hidden-cve',lambda d,i:i['evidence_snapshot']['topic'].update(mentioned_cves=['CVE-2026-1']),'INPUT_CHANGED')]:add(name,change,want)
+# the part on the attack as cards: the same sentences under titles
+def split_attack(n=3,titles=None,result=None,short=None,**more):
+ def change(d,_i):
+  old=[(s,next((a['fact_ids'] for a in d['attributions'] if (a['field'],a['sentence'])==('/how_attack_works/%d/text'%i,j)),[])) for i,p in enumerate(d['how_attack_works']) for j,s in enumerate(I.sentences(I.bare(p['text'])))]
+  d['attributions']=[a for a in d['attributions'] if not a['field'].startswith('/how_attack_works/')];d['how_attack_works']=[];size=max(1,len(old)//n)
+  for i in range(n+(len(old)>n*size)):
+   part=old[i*size:(i+1)*size] if i<n else old[n*size:];one={'kind':'fact','text':' '.join(s for s,_f in part)+' [1]'};d['how_attack_works'].append(dict({'title':(titles or {}).get(i,' '.join(I.words(part[0][0])[:5]))},**one) if i<n and titles is not False else one)
+   d['attributions']+=[{'field':'/how_attack_works/%d/text'%i,'sentence':j,'fact_ids':f} for j,(_s,f) in enumerate(part) if f]
+  if result is not None:d['attack_result']=old[result][0]+' [1]';d['attributions']+=[{'field':'/attack_result','sentence':0,'fact_ids':old[result][1]}] if old[result][1] else []
+  if short is not None:d['in_short']=[t for t,_p in short];d['attributions']+=[{'field':'/in_short/%d'%i,'sentence':0,'fact_ids':[fact(p)]} for i,(_t,p) in enumerate(short) if p]
+  d.update(more)
+ return change
+LINES=[('Attackers stole 86 address books [1]','86 address books'),('They opened the tax portal on October 7 [1]','tax portal on October 7')]
+for name,change,want in [('cards',split_attack(),None),('cards-four',split_attack(4),None),('cards-two',split_attack(2),'INVALID_SCHEMA'),('cards-foreign-title',split_attack(titles={1:'Aliens landed quietly'}),'CLAIM_UNSUPPORTED'),('cards-title-with-a-mark',split_attack(titles={0:'The attackers came [1]'}),'CITATION_SYNTAX'),('cards-and-result',split_attack(result=1),'INVALID_SCHEMA'),
+ ('result-line',split_attack(titles=False,result=1),None),('in-short',split_attack(titles=False,short=LINES),'PASS'),('in-short-unbound',split_attack(titles=False,short=[LINES[0],(LINES[1][0],None)]),None),('in-short-more-stolen',split_attack(titles=False,short=[('Attackers stole 87 address books [1]','86 address books'),LINES[1]]),'NUMBER_NOT_IN_FACTS'),('in-short-no-mark',split_attack(titles=False,short=[('Attackers stole 86 address books','86 address books'),LINES[1]]),'CITATION_SYNTAX')]:add(name,change,want)
 SWAPS=[('attackers','hackers'),(' stole ',' took '),('Fernwood Labs','The laboratory'),('About ',''),('more than ','almost '),(' and ',' and probably '),('LedgerDesk','LedgerPro'),(' the ',' our '),('.',', it is believed.')]
 for a,b in SWAPS:
  for s in ('hook','what_happened','how_attack_works','what_this_means','what_to_do','unknowns'):

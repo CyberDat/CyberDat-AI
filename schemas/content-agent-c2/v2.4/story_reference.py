@@ -170,6 +170,8 @@ def validate_document(result,input):
   if type(value) is not str or not 1<=len(value)<=V['cover_line']['max_length']:raise ValueError('INVALID_SCHEMA')
   if not re.sub(r'[ \t\r\n\v\f]+','',value) or re.search(r'[\r\n<>]|…|\.{3}',value):raise ValueError('FIELD_TEXT_INVALID')
   fields['/cover_line']={'kind':'fact','text':value}
+ if RULES is None and [k for k in ('flaw_line','attack_result') if k in doc]+[p for p in doc['how_attack_works'] if 'title' in p]:raise ValueError('INVALID_SCHEMA')
+ cards=RULES['card_fields'](doc) if RULES is not None else {}
  if isinstance(doc['what_this_means'],list)==(RULES is None):raise ValueError('INVALID_SCHEMA')
  if RULES is not None and [i for i,p in enumerate(doc['what_this_means']) if p['kind']=='scene']!=[0]:raise ValueError('SCENARIO_TEXT_UNSUPPORTED')
  for section,code in (RULES['document']['required_sections'] if RULES is not None else {}).items():
@@ -178,6 +180,7 @@ def validate_document(result,input):
   if section=='what_this_means' and RULES is None:fields['/'+section+'/text']=doc[section]
   else:
    for i,p in enumerate(doc[section]):fields[f'/{section}/{i}/text']=p
+ fields.update(cards)
  fields['/cover/hook']={'kind':'explainer','text':doc['cover']['hook']}
  for i,t in enumerate(doc['cover']['scene_lines']):fields[f'/cover/scene_lines/{i}']={'kind':'explainer','text':t}
  def need(ok,code):
@@ -204,13 +207,13 @@ def validate_document(result,input):
      a,b=hit.span();identifiers.append((a,b,item['id']));plain=plain[:a]+' '*(b-a)+plain[b:]
   if field in ('/hook','/cover_line'):need('{{affected_table}}' not in t,'FIELD_TEXT_INVALID')
   need(not any(bad in norm(t) for bad in V['banned']),'STYLE_EMPTY_PHRASE')
-  total+=0 if field=='/cover_line' or field.startswith('/cover/') else len(words(t))
+  total+=0 if field in ('/cover_line','/flaw_line','/attack_result') or field.startswith('/cover/') else len(words(t))
   if RULES is not None:
    # Profile rules: who says what, directive names, and the sentences built from frozen facts.
    own=[a for a in doc['attributions'] if a['field']==field];code=RULES['text'](field,v['kind'],t,own,numbers,sources,snap);need(code in ('PASS','NOTICE'),code)
    if code=='NOTICE':need(not [b for b in doc['fact_bindings'] if b['field']==field],'UNBOUND_FACT');continue
    plain=RULES['mask'](plain,own,sources,snap)
-  told=RULES is not None and v['kind']=='explainer' and field.startswith('/how_attack_works/')
+  told=RULES is not None and v['kind']=='explainer' and (field.startswith('/how_attack_works/') or field in cards)
   code=prose(plain,'scenario' if v['kind']=='scene' or told else v['kind'],support['product'],terms,entities);need(code=='PASS',code)
   safe_text(t,v['kind'])
   if v['kind']=='scenario':
@@ -231,7 +234,7 @@ def validate_document(result,input):
     if w['field']==field:masked=re.sub(r'(?<!\w)'+re.escape(w['word'])+r'(?!\w)',lambda m:' '*len(m[0]),masked)
    try:atoms.text_check(masked,[f for f in scan_ledger if f['kind']=='name'])
    except atoms.Rejected as e:raise ValueError(e.code)
-   need(not told or not [a for a in doc['attributions'] if a['field']==field],'EXPLAINER_FACT');code=RULES['explained' if told else 'scene'](t,snap);need(code=='PASS',code);continue
+   need(not told or not [a for a in doc['attributions'] if a['field']==field],'EXPLAINER_FACT');code='PASS' if field.endswith('/title') else RULES['explained' if told else 'scene'](t,snap);need(code=='PASS',code);continue      # a title is compared with its card (card_rules)
   attrs=[a for a in doc['attributions'] if a['field']==field];masked=plain
   for w in warnings:
    if w['field']==field:masked=re.sub(r'(?<!\w)'+re.escape(w['word'])+r'(?!\w)',lambda m:' '*len(m[0]),masked)
@@ -307,6 +310,7 @@ def validate_document(result,input):
  for b in doc['fact_bindings']:need(fields.get(b['field'],{}).get('kind')=='fact','UNBOUND_FACT')
  if RULES is not None:
   gap=RULES['told'](doc,snap);need(gap is None,gap)
+  code=RULES['card_rules'](doc,snap);need(code=='PASS',code)
  need(not support['facts']['fixed_versions'] or any('{{fixed_versions}}' in p['text'] or '{{affected_table}}' in p['text'] for p in doc['what_to_do']),'FIX_VERSIONS_MISSING')
  for hook in [doc['hook'],doc['cover']['hook']]:
   short=[rule('cover_name',lambda z:z)(support['product'])] if hook is doc['cover']['hook'] else []
@@ -322,7 +326,7 @@ def validate_document(result,input):
 def provenance(p,g,cover_repairs=0,most_repairs=2):
  def need(ok,code='INVALID_PROVENANCE'):
   if not ok:raise ValueError(code)
- calls=p['calls'];cover=[c for c in calls if c.get('scope')=='/cover_line'];need(len(cover)<=cover_repairs and all(c['stage']=='repair' and c is calls[-1] for c in cover),'REPAIR_LIMIT');repairs=[c for c in calls if c['stage']=='repair' and c not in cover];need(len(repairs)<=most_repairs,'REPAIR_LIMIT');need(p['scenario']['path']=='model' or (len(repairs)==2 and len(p['scenario']['repair_failures'])==2));base=[];seen=False;models={m['name']:m for m in g['allowed_models']};duration=0;ti=0;to=0;known=True
+ calls=p['calls'];cover=[c for c in calls if 'scope' in c];need(len(cover)<=cover_repairs and all(c['stage']=='repair' and c is calls[-1] for c in cover),'REPAIR_LIMIT');repairs=[c for c in calls if c['stage']=='repair' and c not in cover];need(len(repairs)<=most_repairs,'REPAIR_LIMIT');need(p['scenario']['path']=='model' or (len(repairs)==2 and len(p['scenario']['repair_failures'])==2));base=[];seen=False;models={m['name']:m for m in g['allowed_models']};duration=0;ti=0;to=0;known=True
  for i,c in enumerate(calls):
   need(c['index']==i+1 and c['role']==c['stage']);need(c['model'] in models and c['model_digest']==models[c['model']]['digest'] and c['parameters']==(dict(g['parameters'],temperature=c['parameters']['temperature']) if c['stage']=='scenario' and 0<=c['parameters']['temperature']<=0.7 else g['parameters']));duration+=c['duration_ms']
   if c['tokens']['input'] is None:known=False

@@ -226,7 +226,10 @@
                     ]
                   },
                   "scope": {
-                    "const": "/cover_line"
+                    "enum": [
+                      "/cover_line",
+                      "/how_attack_works"
+                    ]
                   }
                 },
                 "required": [

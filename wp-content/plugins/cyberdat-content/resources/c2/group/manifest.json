@@ -1,5 +1,5 @@
 {
-  "release": "c2-bulletin-identity-20261225.10",
+  "release": "c2-bulletin-identity-20261226.11",
   "contract_commit": "pending-owner-review",
   "files": [
     {
@@ -32,7 +32,7 @@
     },
     {
       "path": "document.schema.json",
-      "sha256": "51ecf84e8b447a1c5482bd8fe31e4148481dd5c0160be0c2a757c3a0c9fd586c"
+      "sha256": "f6a5081ec0ac5b6d8fbf912bfa49646d281a54f202cb1f89d47ba705f417ed26"
     },
     {
       "path": "error.schema.json",
@@ -76,11 +76,11 @@
     },
     {
       "path": "investigation-policy.json",
-      "sha256": "00d9d179bfdb7d4b120f2f2bb855bfe467320bb5e677a05abb611b15c84cba18"
+      "sha256": "891a2da5d685bb792c85b9067e6d846780e4dd7968b46a61720502c3a2a88289"
     },
     {
       "path": "investigation.schema.json",
-      "sha256": "df2b2962bd0f9ad2972931682fe55de181a42b863672088d4b0ea086f914197d"
+      "sha256": "3f61322508d56b78aa140864e26362a092cfd483e0e4ddb3db79f5dba9aeac10"
     },
     {
       "path": "job.schema.json",
@@ -88,11 +88,11 @@
     },
     {
       "path": "profile.json",
-      "sha256": "1cd1e91299d5060acf8b6f8abb35dd51e7e1d2c1939d2f54a1bb3cd64aed05f4"
+      "sha256": "34938926ae19bb4e0bd1dfcdeec21e8e9170df8c6710ac1fefe4fcb931a53c38"
     },
     {
       "path": "result.schema.json",
-      "sha256": "9ba8dfe08909f3895349a5ba04a1b27848fb2e8cdf52fcf7328a85b39f185fa0"
+      "sha256": "7607c4aa57aadcb5d3562167d901414478b535333e062650cd9ad13b44d20da2"
     },
     {
       "path": "snapshot.schema.json",
@@ -108,7 +108,7 @@
     },
     {
       "path": "story-rules.json",
-      "sha256": "6db35cba2f8cc1fe97d021ca952c96b05d77823b91a8552ebb89fb0382c9edbd"
+      "sha256": "a518d2ded828ec290099721cf059a8edb2b7dc9620957d453c3a71ab0e61a87a"
     },
     {
       "path": "story-support.schema.json",

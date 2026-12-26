@@ -259,9 +259,11 @@ final class CDCA_C2_Investigation {
 
  // ---- the article
  /** [[field, kind, text]] of everything a reader sees in the article. */
- public static function fields(stdClass $doc): array {$out=[['/hook','fact',$doc->hook],['/cover_line','fact',$doc->cover_line]];foreach(self::SECTIONS as $s){foreach($doc->{$s} as $i=>$p){$out[]=['/'.$s.'/'.$i.'/text',$p->kind,$p->text];}}return $out;}
- private static function told(string $field,string $kind,string $text): array {return $kind==='notice'?[]:(in_array($field,['/hook','/cover_line'],true)?[self::bare($text)]:self::sentences(self::bare($text)));}
- public static function storyWords(stdClass $doc): int {$n=0;foreach(self::fields($doc) as [$f,,$t]){if($f!=='/cover_line'){$n+=count(self::words(self::bare($t)));}}return $n;}
+ public static function fields(stdClass $doc): array {$out=[['/hook','fact',$doc->hook],['/cover_line','fact',$doc->cover_line]];foreach(self::SECTIONS as $s){foreach($doc->{$s} as $i=>$p){$out[]=['/'.$s.'/'.$i.'/text',$p->kind,$p->text];}}foreach($doc->in_short??[] as $i=>$t){$out[]=['/in_short/'.$i,'fact',$t];}if(property_exists($doc,'attack_result')){$out[]=['/attack_result','fact',$doc->attack_result];}return $out;}
+ /** What the page repeats in short. */
+ private const SHORT=['cover_line','in_short','attack_result'];
+ private static function told(string $field,string $kind,string $text): array {return $kind==='notice'?[]:(in_array($field,['/hook','/cover_line'],true)||str_starts_with($field,'/in_short/')?[self::bare($text)]:self::sentences(self::bare($text)));}
+ public static function storyWords(stdClass $doc): int {$n=0;foreach(self::fields($doc) as [$f,,$t]){if(!in_array(explode('/',$f)[1],self::SHORT,true)){$n+=count(self::words(self::bare($t)));}}return $n;}
  private static function facts(stdClass $doc,stdClass $snap): void {
   $p=self::p()['facts'];$blocks=[];foreach($snap->sources[0]->fragments as $i=>$b){$blocks[$b->id]=[$i,$b];}$ok=static fn(bool $x,string $code='FACT_NOT_IN_EVIDENCE')=>self::need($x,$code,'/facts');$order=array_flip($p['roles']);$last=0;$texts=[];$story=[];
   foreach($doc->facts as $i=>$f){$ok($f->id==='F'.($i+1)&&$order[$f->role]>=$last);$last=$order[$f->role];$text=self::factText($f);$end=$blocks[$f->parts[count($f->parts)-1]->fragment_id][1]->heading??'';$ok($f->role==='advice'||!self::advises($end,$text));$at=null;
@@ -280,8 +282,8 @@ final class CDCA_C2_Investigation {
   $calls=$p->calls;$n=count($calls);$ok($n>=3&&$n<=$g->max_calls&&$same($p->parameters,$g->parameters)&&$p->model===$g->allowed_models[0]->name&&$p->fallback_reason===null&&$p->scenario->path==='model'&&$p->scenario->repair_failures===[]);
   $start=strtotime($p->started_at);$end=strtotime($p->completed_at);$ok($start!==false&&$end!==false&&$start<=$end&&abs(($end-$start)*1000-$p->duration_ms)<=5000&&abs($now-$end)<=300);
   $known=true;$in=0;$out=0;$took=0;$last=0;$seen=[];
-  foreach($calls as $i=>$c){$ok($c->index===$i+1&&$c->role===$c->stage&&!isset($c->scope)&&isset($order[$c->stage])&&$order[$c->stage]>=$last&&$c->model===$p->model&&hash_equals($p->model_digest,$c->model_digest)&&hash_equals($models[$p->model],$c->model_digest)&&$same($c->parameters,$g->parameters));$last=$order[$c->stage];$seen[$c->stage]=true;$took+=$c->duration_ms;
-   $ok($c->outcome==='ok'||$c->outcome==='invalid_json'&&$i+1<$n&&$calls[$i+1]->stage===$c->stage);
+  foreach($calls as $i=>$c){$ok($c->index===$i+1&&$c->role===$c->stage&&(!isset($c->scope)||$c->scope==='/how_attack_works'&&$c->stage==='repair'&&$i+1===$n)&&isset($order[$c->stage])&&$order[$c->stage]>=$last&&$c->model===$p->model&&hash_equals($p->model_digest,$c->model_digest)&&hash_equals($models[$p->model],$c->model_digest)&&$same($c->parameters,$g->parameters));$last=$order[$c->stage];$seen[$c->stage]=true;$took+=$c->duration_ms;
+   $ok($c->outcome==='ok'||isset($c->scope)||$c->outcome==='invalid_json'&&$i+1<$n&&$calls[$i+1]->stage===$c->stage);
    if($c->tokens->input===null){$known=false;}else{$ok($c->tokens->input<=$g->parameters->num_ctx&&$c->tokens->output<=$g->parameters->max_output_tokens);$in+=$c->tokens->input;$out+=$c->tokens->output;}}
   $ok(isset($seen['plan'],$seen['draft'],$seen['verify'])&&$took<=$p->duration_ms+1000&&$same($p->tokens,CDCA_C2_JSON::object($known?['input'=>$in,'output'=>$out,'unavailable_reason'=>null]:['input'=>null,'output'=>null,'unavailable_reason'=>'not_reported'])));
  }
@@ -301,10 +303,14 @@ final class CDCA_C2_Investigation {
    self::need($kind==='fact'?substr_count($text,'[')===1&&str_ends_with($text,' [1]'):!str_contains($text,'['),'CITATION_SYNTAX',$field);
    foreach(self::told($field,$kind,$text) as $i=>$s){$key=$field.'#'.$i;$seen[$key]=true;$ids=$bind[$key]??[];$mine=array_map(static fn($x)=>self::factText($facts[$x]),$ids);
     $code=self::sentenceCode($s,$mine,$snap,$kind==='scene'?'scene':($sec==='what_to_do'?'advice':'fact'),$known);self::need($code==='PASS',$code,$field);
-    if($kind==='fact'&&!in_array($sec,['hook','cover_line'],true)){++$bound;if(!$mine){++$loose;}}
-    if($sec==='hook'){self::need((bool)$mine,'CLAIM_UNSUPPORTED',$field);}
+    if($kind==='fact'&&$sec!=='hook'&&!in_array($sec,self::SHORT,true)){++$bound;if(!$mine){++$loose;}}
+    if(in_array($sec,['hook','in_short','attack_result'],true)){self::need((bool)$mine,'CLAIM_UNSUPPORTED',$field);}
     if($sec==='what_to_do'&&$mine){self::need((bool)array_filter($ids,static fn($x)=>$facts[$x]->role==='advice'),'CLAIM_UNSUPPORTED',$field);}}}
   self::need(!array_diff_key($bind,$seen),'ATTRIBUTION_FIELD','/attributions');self::need($loose<=$D['unbound_most']*$bound,'CLAIM_UNSUPPORTED','/attributions');
+  // the part on the attack as three or four cards: the same sentences, each group under a title of its own words
+  $items=$doc->how_attack_works;$cards=array_values(array_filter($items,static fn($p)=>property_exists($p,'title')));$n=count($cards);self::need(!$cards||$n>=$D['cards'][0]&&$n<=$D['cards'][1]&&$cards===array_slice($items,0,$n)&&!property_exists($doc,'attack_result'),'INVALID_SCHEMA','/how_attack_works');
+  foreach($cards as $i=>$p){$at='/how_attack_works/'.$i.'/';$ids=[];foreach(self::told($at.'text','fact',$p->text) as $j=>$_){foreach($bind[$at.'text#'.$j]??[] as $x){$ids[$x]=true;}}$mine=array_map(static fn($x)=>self::factText($facts[$x]),array_keys($ids));$title=array_unique(self::stems($p->title));
+   $code=str_contains($p->title,'[')?'CITATION_SYNTAX':(!$mine||count(array_intersect($title,self::stems($p->text)))*2<count($title)?'CLAIM_UNSUPPORTED':self::sentenceCode($p->title,$mine,$snap,'fact',$known));self::need($code==='PASS',$code,$at.'title');}
   foreach(['what_happened','how_attack_works','what_to_do','unknowns'] as $s){self::need(!$doc->{$s}||(bool)array_filter($doc->{$s},static fn($p)=>($p->kind==='fact'||$s==='what_to_do')&&self::voiced($p->text,$pub)),'NOT_ATTRIBUTED','/'.$s);}
   $scene=$doc->what_this_means;$n=count(self::words($scene[0]->text));self::need(count($scene)===1&&preg_match('~'.$D['opening'].'~u',$scene[0]->text)===1,'SCENARIO_TEXT_UNSUPPORTED','/what_this_means');self::need($n>=$D['scene_words'][0]&&$n<=$D['scene_words'][1],'SCENARIO_LENGTH','/what_this_means');
   $n=mb_strlen(self::bare($doc->hook));self::need($n>=$D['headline'][0]&&$n<=$D['headline'][1],'STYLE_HEADLINE','/hook');self::need(mb_strlen($doc->cover_line)<=$D['cover_line']&&!preg_match('/\d/u',self::bare($doc->cover_line)),'FIELD_TEXT_INVALID','/cover_line');

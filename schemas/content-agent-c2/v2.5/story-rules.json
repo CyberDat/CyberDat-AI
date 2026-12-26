@@ -511,7 +511,7 @@
     "vendor_exploitation_denied": "\\b(?:not|no|never|unaware|could|may|might|can|successful)\\b"
   },
   "cover_repair": {
-    "scope": "/cover_line",
+    "rule": "One last call for a single part, named in its scope: the line on the picture, or the paragraph on the attack as cards. Whatever comes of it, the article stands without it.",
     "calls": 1
   },
   "repairs": {
@@ -1567,6 +1567,33 @@
       "access": ",?\\s*(?:(?:even|all|and) )?\\b(?:without|needs? (?:no|neither)|(?:do|does|did|would)(?: not|n['’]t) (?:even )?(?:need|have))\\b[^.,;]*\\b(?:accounts?|passwords?|usernames?|log(?:ging)? ?in|logins?|credentials?|help)\\b[^.,;]*",
       "open": "\\bunauthenticated\\b|\\bIt needs no account\\b|\\bwithout (?:authentication|logging in)\\b"
     }
+  },
+  "cards": {
+    "rule": "How the attack works: when the sources hold three or four separate steps, the section is that many cards (every item has a title, the last card is what the attacker gains) and, behind them, what no card tells. Otherwise the paragraph stays, and attack_result says in one sentence what the attacker gains; when no source says it, there is none. flaw_line says in one sentence what the software does wrong. All of them pass the checks of a paragraph of this section. The first word and at least half of the words of a title stand in its card or in an official text, those of neutral aside, and what the card only calls possible is only possible in its title.",
+    "steps": [
+      3,
+      4
+    ],
+    "hedge": "\\b(?:could|may|might|potentially|possibly|possible|perhaps|would)\\b",
+    "neutral": [
+      "attacker",
+      "attackers",
+      "software",
+      "system",
+      "stranger",
+      "user",
+      "device",
+      "app",
+      "server",
+      "flaw",
+      "fails",
+      "gets",
+      "takes",
+      "makes",
+      "does",
+      "happens",
+      "step"
+    ]
   },
   "chronology": {
     "rule": "The day the vendor published its CVE record against the day CISA listed the flaw.",

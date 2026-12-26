@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-WORKER_BASE = '2a15dd606333b07db112d75813de663a0cd8bf00'
+WORKER_BASE = '6591277d02dcb910c079bd40ed8e09e94576643b'
 OWN = ['README.md', 'INVESTIGATION-ADDRESSES.md', 'package.py', 'manifest.json', 'egress_patch.py', 'verify.py']
 EXTRA = ['ops/content-c2/staging_egress_patch.py', 'schemas/content-agent-c2/identity/source-domains.json',
          'schemas/content-agent-c2/v2.5/investigation-policy.json']
@@ -57,7 +57,7 @@ def main():
     files['SHA256SUMS'] = ''.join('%s  %s\n' % (hashlib.sha256(files[p]).hexdigest(), p) for p in sorted(files)).encode()
     with zipfile.ZipFile(o.out, 'w', zipfile.ZIP_DEFLATED) as z:
         for p in sorted(files):
-            z.writestr(zipfile.ZipInfo(m['package'] + '/' + p, (2026, 12, 24, 0, 0, 0)), files[p], zipfile.ZIP_DEFLATED)
+            z.writestr(zipfile.ZipInfo(m['package'] + '/' + p, (2026, 12, 26, 0, 0, 0)), files[p], zipfile.ZIP_DEFLATED)
     print('%s\n%d files, sha256 %s' % (o.out, len(files), hashlib.sha256(o.out.read_bytes()).hexdigest()))
     return 0
 

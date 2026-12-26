@@ -126,8 +126,8 @@ $done=$send('complete',$result());if($done['status']!==200){throw new RuntimeExc
 
 // ---- what the reader sees
 $doc=json_decode($db->get_var("SELECT document FROM {$prefix}versions WHERE job_id=$id"),true);$html=cdca_article_render($doc,json_decode(CDCA_C2_JSON::canonical($input->evidence_snapshot),true),['id'=>'test']);
-ok('whose-investigation-and-the-link',str_contains($html,'Investigation by Fernwood Labs, published on 15 October 2026')&&substr_count($html,'href="https://reports.fernwood-labs.org/2026/paper-lantern-ledgerdesk/"')===2&&str_contains($html,'Vendor investigation'));
-ok('no-product-row-no-cve',!str_contains($html,'<dt>CVE</dt>')&&!str_contains($html,'<dt>Product</dt>')&&!str_contains($html,'<dt>Events</dt>')&&str_contains($html,'How the attack works'));
+ok('whose-investigation-and-the-link',str_contains($html,'Investigation by Fernwood Labs, published on 15 October 2026')&&substr_count($html,'href="https://reports.fernwood-labs.org/2026/paper-lantern-ledgerdesk/"')===2&&str_contains($html,'Attack investigation'));
+ok('no-product-row-no-cve',!str_contains($html,'<dt>CVE</dt>')&&!str_contains($html,'<dt>Product</dt>')&&!str_contains($html,'<dt>Events</dt>')&&str_contains($html,'How the attack works')&&!str_contains($html,'<table')&&!str_contains($html,'Who is affected'));
 $view=cdca_story_cover_document($doc,json_decode(CDCA_C2_JSON::canonical($input->evidence_snapshot),true));ok('cover-names-the-publisher',$view['key_facts']['product']==='Investigation by Fernwood Labs'&&$view['key_facts']['cve']===null);
 
 // ---- the owner's page

@@ -288,6 +288,19 @@ final class CDCA_C2_Story_Rules {
   if(self::statementMismatch($text,(string)$snap->scope->target->vendor,self::statementActors($snap))!==null){return 'ATTRIBUTION_ROLE';}
   return $kind==='fact'&&self::directiveDistorted($text,$attrs,$sources)?'ATTRIBUTION_ROLE':'PASS';
  }
+ /** PASS when the first word and at least half of the words of a title stand in its card or in an official text, and it is as careful as the card. */
+ public static function cardTitle(string $title,string $text,stdClass $snap):string {
+  $t=$snap->scope->target;$names=$t->vendor.' '.$t->product.' '.$snap->story_support->product;$free=self::wordsOf($names)+array_fill_keys(self::data()['cards']['neutral'],true);$mine=self::wordsOf($title,$free);$pool=self::wordsOf($text);
+  foreach($snap->sources as $src){if($src->role==='cyberdat_context'||$src->content_truncated!==false){continue;}foreach($src->fragments as $f){if($f->kind!=='cve_metadata'){$pool+=self::wordsOf($f->text);}}}
+  if(count(array_intersect_key($mine,$pool))*2<count($mine)||array_diff_key(self::wordsOf(CDCA_C2_Story::words($title)[0]??'',$free),$pool)){return 'EXPLAINER_FACT';}
+  return !self::hit(self::data()['cards']['hedge'],$title)&&self::hedgeDropped('An attacker '.$title.'.',[$text],$names,1)!==null?'HEDGE_DROPPED':'PASS';
+ }
+ /** The cards stand first, three or four of them, or there is none; their sentences pass the checks of the section, the titles cardTitle(). */
+ public static function cards(stdClass $doc,stdClass $snap):void {
+  $items=$doc->how_attack_works;$cards=array_values(array_filter($items,static fn($p)=>property_exists($p,'title')));if(!$cards){return;}[$low,$high]=self::data()['cards']['steps'];$n=count($cards);
+  if($n<$low||$n>$high||$cards!==array_slice($items,0,$n)||array_filter($cards,static fn($p)=>$p->kind!=='explainer')||property_exists($doc,'attack_result')){throw new CDCA_C2_Error('INVALID_SCHEMA','/how_attack_works');}
+  foreach($cards as $i=>$p){$code=self::cardTitle($p->title,$p->text,$snap);if($code!=='PASS'){throw new CDCA_C2_Error($code,'/how_attack_works/'.$i.'/title');}}
+ }
  /** What the frozen facts tell the reader to do is in the story: the code of the first gap, or null. */
  public static function gap(stdClass $doc,stdClass $snap):?string {
   foreach(self::codeLines($snap) as $l){if(str_starts_with($l['key'],'context_')){continue;}$told=false;foreach($doc->{$l['section']} as $p){$told=$told||in_array(self::bare($p->text),$l['options'],true);}if(!$told){return $l['key']==='fix'?'FIX_VERSIONS_MISSING':'ACTION_STEP_MISSING';}}return null;

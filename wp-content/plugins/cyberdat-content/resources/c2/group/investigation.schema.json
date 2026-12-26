@@ -492,6 +492,21 @@
           "minLength": 5,
           "maxLength": 60
         },
+        "in_short": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "attack_result": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
         "investigation": {
           "type": "object",
           "additionalProperties": false,
@@ -630,6 +645,11 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 70
+              },
               "kind": {
                 "enum": [
                   "fact"
@@ -743,7 +763,7 @@
                 "type": "string",
                 "minLength": 5,
                 "maxLength": 40,
-                "pattern": "^/(?:hook|cover_line|[a-z_]+/[0-9]/text)$"
+                "pattern": "^/(?:hook|cover_line|attack_result|in_short/[0-9]|[a-z_]+/[0-9]/text)$"
               },
               "sentence": {
                 "type": "integer",
@@ -1195,7 +1215,10 @@
                 ]
               },
               "scope": {
-                "const": "/cover_line"
+                "enum": [
+                  "/cover_line",
+                  "/how_attack_works"
+                ]
               }
             },
             "required": [
