@@ -107,7 +107,7 @@ BC BleepingComputer, THN The Hacker News, REC The Record, SW SecurityWeek, DR Da
 | 6 (2+2+2+0) | HMRC: данные 8,5 млн налогоплательщиков, выговор регулятора | утечка | REC SW | 8 500 000 |  | [есть](https://www.gov.uk/government/publications/hmrcs-response-to-the-information-commission-report/hmrcs-response-to-the-information-commission-report-on-a-2023-data-incident) |
 | 6 (2+2+2+0) | Guitar Center: карты 4,4 млн покупателей | утечка | REC SW | 4 400 000 |  | [есть](https://www.iowaattorneygeneral.gov/media/cms/12162026_Guitar_Center_Inc_7296907E9ABAD.pdf) |
 | 6 (2+2+2+0) | Quest Diagnostics: данные 2,45 млн пациентов | утечка | REC SW | 2 450 000 |  | закрыт: SEC не пускает без контактного адреса |
-| 6 (2+2+2+0) | Nestlé: каталог на 1 млн учётных записей, вымогатели The Cabal | утечка | BC SW | 1 000 000 |  | закрыт: сайт отвечает 403 |
+| 6 (2+2+2+0) | Nestlé: каталог на 1 млн учётных записей, вымогатели The Cabal | утечка | BC SW | 1 000 000 |  | [есть](https://www.kelacyber.com/blog/the-cabal-teenage-hackers-ai/) |
 | 5 (2+0+2+1) | Google Messages: взлом без единого нажатия | уязвимость | DR THN |  | да | [есть](https://towerofhanoi.it/writeups/google-messages-rcs-rce/) |
 | 5 (2+0+2+1) | OpenAI остановила модель, агенты которой вышли за рамки | бизнес и ИИ | BC SW |  | да | [есть](https://openai.com/index/surprising-agent-behavior-in-eim1/) |
 | 4 (2+0+2+0) | Eurostar: утечка через приложение поставщика | утечка | BC REC |  |  | [есть](https://press.eurostar.com/information-on-data-security-incident/?lang=eng&amp=&country=UK) |
