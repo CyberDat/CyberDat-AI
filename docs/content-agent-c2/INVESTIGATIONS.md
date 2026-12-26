@@ -93,10 +93,11 @@ one, or a publication.
 The prompt is the one of the vulnerability articles; only the description of the parts differs (`investigation_prompt.txt`). 450 to
 900 words, below that `SHORT_ON_FACTS`, scene of 80 to 150 words, the same sections. Code writes the first line:
 
-> This investigation is by Microsoft and was published on 14 December 2026. It describes events from early December 2026.
+> This investigation is by Microsoft and was published on 14 December 2026.
 
-Without a date of this attack the line says so: "Microsoft does not say when this attack began." A date counts only from a sentence about
-this attack, never from a statistic. The page shows the publisher, the date and a link to the
+It says nothing about when the attack happened: code does not work out a period. The writer gets the dated sentences of the report as
+facts. A date in the text needs a fact with the same date in the same sense: a start, an end, one day or month, the two ends of one
+period. The page shows the publisher, the date and a link to the
 original above the text and in the sources.
 
 Every sentence names the facts it rests on (`attributions`). Worker and server compare it with exactly these facts:
@@ -107,6 +108,8 @@ Every sentence names the facts it rests on (`attributions`). Worker and server c
 | `ATTEMPT_AS_DONE` | "victims", "stole", "demanded", "encrypted" where the report only says tried, targeted or wanted |
 | `CERTAINTY_CHANGED` | a "likely", "may", "low confidence" or "assesses" that is dropped, exchanged or added |
 | `NUMBER_NOT_IN_FACTS`, `NUMBER_OF_SOMETHING_ELSE`, `NUMBER_ROUNDED` | a number the facts do not have, have for something else, or have with "about", "more than" |
+| `DATE_NOT_IN_FACTS` | a date the facts do not have, or have in another sense: "since October 12" told as "on October 12", half of a period |
+| `TOTAL_NOT_IN_FACTS` | "in total", "a total of", "overall" where the report does not call this number the overall one |
 | `NOT_ATTRIBUTED` | who the attackers are without who says so; a part that never names the publisher |
 | `CLAIM_UNSUPPORTED` | a statement about the attack without a fact, a group nobody mentioned, a motive the report does not have |
 | `UNKNOWN_NAME`, `CODE_NAME_IN_PROSE`, `SOURCE_COPIED`, `OUR_VOICE` | foreign names, files and functions, fourteen words in a row, "we" |

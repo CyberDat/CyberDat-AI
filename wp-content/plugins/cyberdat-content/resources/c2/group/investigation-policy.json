@@ -556,11 +556,10 @@
     "most": 28,
     "part_most": 900
   },
-  "event": {
-    "rule": "The first and, when it is another one, the last date of this attack, each literal in a frozen sentence about it. Without one the article says that the publisher does not tell when it began. Code writes the line.",
-    "line": "This investigation is by {publisher} and was published on {published}. It describes events {event}.",
-    "months_most": 60,
-    "no_date": "This investigation is by {publisher} and was published on {published}. {publisher} does not say when this attack began."
+  "line": "This investigation is by {publisher} and was published on {published}.",
+  "dates": {
+    "rule": "Code writes only whose investigation it is and when it was published. A date of the attack stands in the text only when a fact has it, in the same sense: a start, an end, one day or month, or the two ends of one period. A period out of two facts is none. \"In total\" and \"overall\" need a fact that calls its number the overall one; \"a total of\" in the middle of a report does not.",
+    "months_most": 60
   },
   "no_advice": "{publisher} names no steps for readers in this report.",
   "story": {
@@ -964,7 +963,6 @@
     "advice_told": "^(?:\\W*(?:organi[sz]ations?|defenders?|users?|companies|administrators?|teams?|developers?|customers?|everyone|you) (?:should|must|can|need to)\\b)|\\brecommends?\\b|\\bshould (?:be|also|not|never|check|treat|assume|review|consider|ensure|monitor|block|reset)\\b|^\\W*(?:[\\w ,&'-]{3,70}: )?(?:instead, |also, |finally, |then, )?(?:strictly |proactively |regularly |continuously )?(?:maintain|implement|deploy|enforce|use|utili[sz]e|leverage|ensure|limit|require|restrict|enable|configure|monitor|review|audit|rotate|block|disable|consider|avoid|apply|establish|adopt|treat|isolate|verify|validate|replace|remove|update|mandate|check|make sure|educate|train|do not|don['’]t|never|always|keep|prioriti[sz]e|identify|search|look for|hunt|inspect|assess|develop|conduct|create|integrate|set up|turn on|harden|segment|revoke|reset|investigate|scan|patch|upgrade|contact|report|define|collect|alert|subscribe)\\b(?! (?:Point|by|of)\\b)(?![^.]*\\b(?:was|were|had|did|has|have been)\\b)",
     "negated": "\\b(?:no|not|never|neither|nor|without|nothing|none)\\b|n['’]t\\b",
     "not_known": "\\b(?:unable to (?:confirm|determine|say|tell)|could not (?:confirm|determine|establish|find)|(?:is|are|remains?) (?:still )?(?:unclear|unknown|unconfirmed)|unclear (?:if|whether|how|who|what)|not (?:yet )?(?:known|clear|confirmed)|(?:have|has|did|do|does|was|were|is|are)(?: not|n['’]t)(?: yet)? (?:observed?|seen?|find|found|know|identif\\w+|confirm\\w*|establish\\w*|prove)|no (?:evidence|indication|proof|sign)|low(?:er)? confidence|moderate confidence|must (?:\\w+ ){0,3}establish|not enough evidence|not by itself|alone do not)\\b",
-    "event_before": "\\bby the time\\b|\\b(?:initiated|began|started|opened) (?:our|an|the|its|this) (?:\\w+ )?investigation\\b",
     "pitch": "(?:lets?|helps?|enabl(?:es?|ing)|provid(?:es?|ing)|offers?|delivers?|protects?|gives?|allows?|detects? and|blocks|can (?:detect|block|prevent|stop|help|protect)|customers (?:can|are protected|have access|receive|should))",
     "pitch_own": "\\bour (?:\\w+ )?(?:platform|products?|solutions?|customers?|services?|portal)\\b|\\b(?:request a demo|free trial|contact us|learn more|read more|get in touch)\\b",
     "attempt": "\\b(?:attempt\\w*|tried|tries|trying|sought|seek\\w*|unsuccessful\\w*|fail(?:s|ed|ing)? to|spray\\w*|target(?:s|ed|ing)?|lur(?:e|es|ed|ing)|aim(?:s|ed|ing)?|goals?|in an effort|hoped|wanted|intended|planned|blocked|prevented|thwarted|contained before)\\b",
@@ -972,7 +970,19 @@
     "demand_told": "\\b(?:demanded|extorted|blackmailed|threatened to (?:publish|leak|release|sell|expose))\\b",
     "demand_done": "\\b(?:demanded|extorted|blackmailed|threatened to|demands? (?:a |an |the )?(?:payment|ransom|money|bitcoin)|(?:sent|left|received|issued|delivered|dropped|posted) (?:\\w+ ){0,5}?(?:ransom|extortion|demand)\\w*|(?:ransom|extortion) (?:notes?|emails?|messages?|letters?|demands?) (?:was|were|said|asked|gave|of|arrived|came))\\b",
     "damage_told": "\\b(?:encrypted|wiped|destroyed|deleted|paid (?:the |a )?(?:ransom|attackers|criminals|group)|knocked offline)\\b",
-    "name_number": "\\b(?:Microsoft|Office|Windows|Server|Exchange|Dynamics|SQL|iOS|iPadOS|macOS|Android|Python|Java|PHP|Chrome|Firefox|Unit|Operation) $"
+    "name_number": "\\b(?:Microsoft|Office|Windows|Server|Exchange|Dynamics|SQL|iOS|iPadOS|macOS|Android|Python|Java|PHP|Chrome|Firefox|Unit|Operation) $",
+    "date_since": "\\b(?:since|starting|beginning|from|after|as early as|back to)\\s+(?:(?:in|on|at|around|about|the|a|an|least)\\s+){0,4}$",
+    "date_of": "\\b(?:incident|case|attack|intrusion|break-in|breach|sample|version|post|report)s?\\s+from\\s+(?:(?:in|on|at|around|about|the|a|an|least)\\s+){0,4}$",
+    "date_until": "\\b(?:until|till|through|up to|by|before|ending|no later than|as (?:late|recently) as)\\s+(?:(?:in|on|at|around|about|the|a|an|least)\\s+){0,4}$",
+    "date_between": "\\b(?:between|from)\\s+(?:(?:in|on|at|around|about|the|a|an|least)\\s+){0,4}$",
+    "date_and": "^,?\\s*(?:and|to|through|until|till|[–—-])\\s*(?:(?:in|on|the|at|least|about|around)\\s+)*$",
+    "date_to": "^,?\\s*(?:to|through|until|till|[–—-])\\s",
+    "date_first": "\\b(?:began|begun|begins?|started|starts?|launched|first\\s+\\w+)\\b[^,;.:]{0,50}$",
+    "date_first_after": "^,?\\s(?:[\\w’'-]+\\s){0,6}(?:began|begun|started|launched|first)\\b",
+    "date_last": "\\b(?:ended|ends|stopped|last\\s+(?:seen|\\w+ed))\\b[^,;.:]{0,50}$",
+    "date_last_after": "^,?\\s(?:[\\w’'-]+\\s){0,6}(?:ended|stopped|last\\s+(?:seen|\\w+ed))\\b",
+    "total_told": "\\b(?:in total|a total of|the total|total number|totall?(?:ing|ed)|overall|altogether|in all(?=[,.;]|$)|all told|cumulative(?:ly)?)\\b",
+    "total_known": "\\b(?:in total|total number|overall|altogether|in all(?=[,.;]|$)|all told|cumulative(?:ly)?)\\b"
   },
   "attack": {
     "rule": "One article tells one attack. Every fact of the story belongs to it (attack); facts of the other attacks of the report stay out of the text and the scene (left_out names them). One group with several tricks is one attack when the publisher tells it so.",

@@ -4,8 +4,8 @@ defined('ABSPATH') || exit;
 require_once __DIR__.'/investigation-source.php';
 /**
  * c2-investigation/2 (owner 25.12): a publisher's own investigation, one source, no CVE, no KEV, no table of versions.
- * The same checks as v2.5/investigation_reference.py: literal facts of one attack, its date told or said to be missing, and every sentence
- * compared with exactly the facts it names: numbers with what they count, targets not as loot, attempts not as successes, the publisher's
+ * The same checks as v2.5/investigation_reference.py: literal facts of one attack, and every sentence compared with
+ * exactly the facts it names: dates in the same sense, numbers with what they count, a total only where the report has one, targets not as loot, attempts not as successes, the publisher's
  * certainty neither stronger nor weaker, who found it.
  */
 final class CDCA_C2_Investigation {
@@ -45,7 +45,7 @@ final class CDCA_C2_Investigation {
  public static function dateText(string $iso): string {return (int)substr($iso,8,2).' '.self::t('months')[(int)substr($iso,5,2)-1].' '.substr($iso,0,4);}
  /** [[months, day], told, since] in order; dates after the report or long before it are none. */
  public static function dates(string $text,string $published): array {
-  $now=(int)substr($published,0,4)*12+(int)substr($published,5,2)-1;$today=(int)substr($published,8,2);$most=self::p()['event']['months_most'];$out=[];$M='('.implode('|',self::t('months')).')';
+  $now=(int)substr($published,0,4)*12+(int)substr($published,5,2)-1;$today=(int)substr($published,8,2);$most=self::p()['dates']['months_most'];$out=[];$M='('.implode('|',self::t('months')).')';
   $add=static function(int $month,string $year,string $told,bool $since,int $day=0)use(&$out,$now,$most,$today):void {$m=(int)$year*12+$month-1;if($now-$m>=0&&$now-$m<=$most&&!($m===$now&&$day>$today)){$out[$m.'|'.$day.'|'.$told.'|'.(int)$since]=[[$m,$day],$told,$since];}};
   $each=static function(string $pattern,callable $f)use(&$text):void {preg_match_all($pattern,$text,$rows,PREG_SET_ORDER|PREG_OFFSET_CAPTURE|PREG_UNMATCHED_AS_NULL);$cuts=[];foreach($rows as $r){$f(array_map(static fn($x)=>$x[0],$r));$cuts[]=[$r[0][1],strlen($r[0][0])];}foreach($cuts as [$a,$n]){$text=substr($text,0,$a).str_repeat(' ',$n).substr($text,$a+$n);}};
   $each('/\b(?:between|from) '.$M.'(?: (20\d\d))? (?:and|to|through|until) '.$M.' (20\d\d)\b/iu',static function($m)use($add):void {[,$a,$y,$b,$z]=$m;$a=ucfirst(strtolower($a));$b=ucfirst(strtolower($b));$add(self::month($a),$y??$z,$a.' '.($y??$z),false);$add(self::month($b),$z,$b.' '.$z,false);});
@@ -61,14 +61,53 @@ final class CDCA_C2_Investigation {
    $add($n,(string)$year,($when!==null&&$when!==''?strtolower($when).' ':($day!==null&&$day!==''?$day.' ':'')).$month.' '.$year,$since!==null&&$since!=='',(int)$day);});
   $out=array_values($out);usort($out,static fn($a,$b)=>$a[0]<=>$b[0]?:strcmp($a[1],$b[1])?:(int)$a[2]<=>(int)$b[2]);return $out;
  }
- /** The ends the line about the events may have, the usual one first: from one fact or from the first and the last one. */
- public static function eventTold(array $facts,string $published): array {
-  $rows=array_map(static fn($f)=>self::dates($f,$published),$facts);if(!$rows||in_array([],$rows,true)){return [];}
-  if(count($rows)===1){$first=$rows[0][0];$last=end($rows[0]);if(count($rows[0])===1&&self::hit('event_before',array_values($facts)[0])){return ['before '.$first[1]];}$one=static fn($d)=>$d[2]?'since '.$d[1]:($d[0][1]?'of ':'from ').$d[1];return array_values(array_unique(array_merge($first[2]||($last[0]<=>$first[0])<=0?[]:['between '.$first[1].' and '.$last[1]],array_map($one,$rows[0]))));}
-  $out=[];foreach($rows[0] as $x){foreach(array_reverse($rows[1]) as $y){if(($y[0]<=>$x[0])>0){$out[]='between '.$x[1].' and '.$y[1];}}}return array_values(array_unique($out));
+ private const PART=['early'=>1,'beginning of'=>1,'start of'=>1,'mid'=>2,'middle of'=>2,'late'=>3,'end of'=>3];
+ /** [[year, month, day, part, senses]] of the dates a text names, each in the sense it has there: 'at' one day or month, 'start', 'end', 'from' and 'to' the ends of one period. 0: the text does not tell it. */
+ public static function moments(string $text,string $published): array {
+  $months=self::t('months');$M='('.implode('|',$months).')';$parts='((?i:early|mid|late|beginning of|start of|middle of|end of))';
+  $text=preg_replace_callback('/\b(20\d\d)-(0[1-9]|1[0-2])-([0-3]\d)\b/u',static fn($m)=>(int)$m[3].' '.$months[(int)$m[2]-1].' '.$m[1],$text);
+  $text=preg_replace_callback('/\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)t?\.?(?= \d)/u',static fn($m)=>array_values(array_filter($months,static fn($x)=>str_starts_with($x,$m[1])))[0],$text);
+  $text=preg_replace('/\b'.$M.' (\d{1,2})( to | and | through | until |\s?[–—-]\s?)(\d{1,2})(?=[,.;)]|$| 20\d\d)/uD','$1 $2$3$1 $4',$text);      // "October 10-16, 2026"
+  $text=preg_replace('/\b(\d{1,2})( to | and |\s?[–—-]\s?)(\d{1,2}) '.$M.'\b/u','$1 $4$2$3 $4',$text);
+  $rows=[];$flags=PREG_SET_ORDER|PREG_OFFSET_CAPTURE|PREG_UNMATCHED_AS_NULL;$part=static fn($x)=>$x===null?0:self::PART[strtolower($x)];
+  preg_match_all('/(?:\b'.$parts.'[ -])?(?:\b(\d{1,2})(?:st|nd|rd|th)? (?:of )?)?\b'.$M.'\b(?:[ -](\d{1,2})(?:st|nd|rd|th)?(?!\d|[.,:]\d))?(?:,? (?:of )?(20\d\d)\b)?/u',$text,$all,$flags);
+  foreach($all as $m){$at=$m[0][1];$v=array_map(static fn($x)=>$x[0],$m)+[null,null,null,null,null,null];$day=(int)($v[2]??$v[4]??0);
+   if($day>31||$v[3]==='May'&&!$day&&$v[5]===null&&$v[1]===null&&!preg_match('/\b(?:in|on|since|by|until|till|through|from|between|and|to|of|a|the|last|this|during|before|after)\s$/iuD',substr($text,0,$at))){continue;}
+   $rows[]=[$at,$at+strlen($v[0]),(int)$v[5],self::month($v[3]),$day,$part($v[1])];}
+  $taken=$rows;preg_match_all('/(?:\b'.$parts.'[ -]|(?<=\s)|^)(20\d\d)\b(?![\w-]|[.,]\d)/u',$text,$all,$flags);
+  foreach($all as $m){$at=$m[2][1];if(array_filter($taken,static fn($x)=>$x[0]<=$at&&$at<$x[1])||$m[1][0]===null&&!preg_match('/\b(?:in|since|during|throughout|until|till|by|from|before|after|between|and|to|through|of|spring|summer|autumn|fall|winter)\s$/iuD',substr($text,0,$at))){continue;}
+   $rows[]=[$m[0][1],$m[0][1]+strlen($m[0][0]),(int)$m[2][0],0,0,$part($m[1][0])];}
+  sort($rows);$out=[];$first=false;$now=[(int)substr($published,5,2),(int)substr($published,8,2)];
+  foreach($rows as $i=>[$a,$b,$year,$month,$day,$p]){$before=substr($text,0,$a);$after=substr($text,$b);$gap=isset($rows[$i+1])?substr($text,$b,max(0,$rows[$i+1][0]-$b)):'';$joined=$gap!==''&&self::hit('date_and',$gap);
+   if(!$year&&$joined){$year=$rows[$i+1][2];}if(!$year){$year=(int)substr($published,0,4)-(([$month,$day?:1]<=>$now)<=0?0:1);}
+   if($first){$senses=['to'];$first=false;}elseif($joined&&(self::hit('date_between',$before)||self::hit('date_to',$gap))){$senses=['from'];$first=true;}
+   elseif(self::hit('date_since',$before)&&!self::hit('date_of',$before)){$senses=['start'];}elseif(self::hit('date_until',$before)){$senses=['end'];}
+   else{$senses=['at'];if(self::hit('date_last',$before)||self::hit('date_last_after',$after)){$senses[]='end';}if(self::hit('date_first',$before)||self::hit('date_first_after',$after)){$senses[]='start';}}
+   $out[]=[$year,$month,$day,$p,$senses];}
+  return $out;
  }
- /** Without a date of this attack the line says so. */
- public static function eventLine(stdClass $snap,?string $event): string {$s=$snap->sources[0];return strtr(self::p()['event'][$event===null?'no_date':'line'],['{publisher}'=>$s->publisher->name,'{published}'=>self::dateText($s->published_at),'{event}'=>$event??'']);}
+ /** The date of a sentence is that of a fact, told as exactly or less exactly. */
+ private static function within(array $said,array $known): bool {
+  [$y,$m,$d,$p]=$said;[$ky,$km,$kd,$kp]=$known;if($y!==$ky||$m&&$m!==$km||$d&&$d!==$kd){return false;}
+  return !$p||$p===$kp&&$m===$km||$kd&&$m&&$p===min(3,intdiv($kd-1,10)+1)||$km&&!$m&&$p===intdiv($km-1,4)+1;
+ }
+ /** A date of the attack comes from a fact, in the same sense: the start of something is not the day it happened, one period not the whole time. */
+ private static function dateCode(string $sentence,array $facts,string $published): string {
+  $said=self::moments($sentence,$published);if(!$said){return 'PASS';}$known=array_map(static fn($f)=>self::moments($f,$published),array_values($facts));
+  foreach($said as $x){$sense=array_values(array_intersect(['start','end','from','to','at'],$x[4]))[0];
+   foreach($known as $rows){foreach($rows as $i=>$k){if(in_array($sense,$k[4],true)&&self::within($x,$k)){continue 3;}
+    if($sense==='at'&&$x[1]&&!$x[2]&&$k[4]===['from']&&($rows[$i+1][4]??[])===['to']&&self::within($x,$k)&&self::within($x,$rows[$i+1])){continue 3;}}}      // "in October" for "between October 10 and October 16"
+   return 'DATE_NOT_IN_FACTS';}
+  return 'PASS';
+ }
+ /** "In total" only when a fact calls this number the overall one. */
+ private static function totalCode(string $sentence,array $facts,stdClass $pub): string {
+  if(!self::hit('total_told',$sentence)){return 'PASS';}$values=static fn($x)=>array_column(self::numbers(self::withoutVoices($x,$pub)),0);$mine=$values($sentence);
+  foreach($facts as $f){foreach(self::sentences($f) as $x){if(self::hit('total_known',$x)&&(!$mine||array_intersect($mine,$values($x)))){return 'PASS';}}}
+  return 'TOTAL_NOT_IN_FACTS';
+ }
+ /** Whose investigation it is and when it was published. */
+ public static function originLine(stdClass $snap): string {$s=$snap->sources[0];return strtr(self::p()['line'],['{publisher}'=>$s->publisher->name,'{published}'=>self::dateText($s->published_at)]);}
  public static function noAdvice(stdClass $snap): string {return str_replace('{publisher}',$snap->sources[0]->publisher->name,self::p()['no_advice']);}
 
  // ---- one sentence against its facts
@@ -185,8 +224,9 @@ final class CDCA_C2_Investigation {
   if(self::copied($sentence,$line,self::p()['story']['copied_words'])){return 'SOURCE_COPIED';}
   foreach(self::t('motives') as [,$r]){if(preg_match('~'.$r.'~iu',$sentence)&&!preg_match('~'.$r.'~iu',$src)){return 'CLAIM_UNSUPPORTED';}}
   $numbers=self::numbers(self::withoutVoices($sentence,$pub),$src);
-  if(!$facts){if($numbers&&$kind!=='scene'){return 'NUMBER_NOT_IN_FACTS';}return self::hit('event_told',$sentence)||self::hit('theft_told',$sentence)||$kind!=='scene'&&self::voiced($sentence,$pub)?'CLAIM_UNSUPPORTED':'PASS';}
+  if(!$facts){if(self::moments($sentence,$snap->sources[0]->published_at)){return 'DATE_NOT_IN_FACTS';}if($numbers&&$kind!=='scene'){return 'NUMBER_NOT_IN_FACTS';}return self::hit('event_told',$sentence)||self::hit('theft_told',$sentence)||$kind!=='scene'&&self::voiced($sentence,$pub)?'CLAIM_UNSUPPORTED':'PASS';}
   if($kind!=='scene'){$code=self::numberCode($sentence,$facts,$pub,$src);if($code!=='PASS'){return $code;}}
+  $code=self::dateCode($sentence,$facts,$snap->sources[0]->published_at);if($code==='PASS'){$code=self::totalCode($sentence,$facts,$pub);}if($code!=='PASS'){return $code;}
   $told=$kind==='advice'&&$any('at_risk',$facts)?preg_replace(self::rx('stolen_things'),' ',$sentence):$sentence;$denied=self::hit('negated',$sentence)&&$any('negated',$facts);if(!$denied&&self::hit('theft_told',$told)&&!$any('theft_done',$facts)){return 'TARGET_AS_STOLEN';}
   if($kind==='fact'&&self::hit('breach_told',$sentence)){$have=array_unique(array_column($numbers,0));$vague=self::t('vague');
    $single=array_merge(...array_map([self::class,'sentences'],array_values($facts)));$counted=array_filter($single,static function($f)use($have,$vague,$pub){foreach(self::numbers(self::withoutVoices($f,$pub)) as [$v]){if(in_array($v,$have,true)){return true;}foreach($have as $w){if(isset($vague[$w])&&self::size($v)>=$vague[$w]){return true;}}}return false;});
@@ -250,10 +290,8 @@ final class CDCA_C2_Investigation {
   self::need($doc->schema===self::DOCUMENT&&$doc->topic_type==='investigation'&&$inv->publisher===$pub->name&&$inv->title===$src->title&&$inv->url===$src->url&&$inv->published_at===$src->published_at,'TARGET_MISMATCH','/investigation');
   self::facts($doc,$snap);$facts=[];foreach($doc->facts as $f){$facts[$f->id]=$f;}
   foreach($D['required_sections'] as $s=>$code){self::need((bool)$doc->{$s},$code,'/'.$s);}
-  // who found it, when it was published and when it happened: written by code, never left out
-  $when=array_map(static fn($x)=>$facts[$x]??null,$inv->event_facts);$dated=array_filter($facts,static fn($f)=>$f->role==='when');
-  self::need(count($when)===count($dated)&&!in_array(null,$when,true)&&!array_filter($when,static fn($f)=>$f->role!=='when')&&($when?in_array($inv->event,self::eventTold(array_map([self::class,'factText'],$when),$src->published_at),true):$inv->event===null),'EVENT_DATE_MISSING','/investigation/event');
-  $first=$doc->what_happened[0];self::need($first->kind==='notice'&&$first->text===self::eventLine($snap,$inv->event).' [1]','EVENT_DATE_MISSING','/what_happened/0/text');
+  // who found it and when it was published: written by code, never left out
+  $first=$doc->what_happened[0];self::need($first->kind==='notice'&&$first->text===self::originLine($snap).' [1]','NOT_ATTRIBUTED','/what_happened/0/text');
   $used=[];foreach($doc->facts as $f){foreach($f->parts as $q){$used[$q->fragment_id]=true;}}$ids=array_values(array_filter(array_map(static fn($b)=>$b->id,$src->fragments),static fn($id)=>isset($used[$id])));
   self::need(count($doc->sources)===1&&$doc->sources[0]->number===1&&$doc->sources[0]->source_id===$src->id&&$doc->sources[0]->fragment_ids===$ids,'CITATION_NUMBERING','/sources');
   $bind=[];foreach($doc->attributions as $a){$key=$a->field.'#'.$a->sentence;self::need(!isset($bind[$key])&&$a->fact_ids&&count(array_unique($a->fact_ids))===count($a->fact_ids)&&!array_diff($a->fact_ids,array_keys($facts)),'CITATION_UNBOUND',$a->field);$bind[$key]=$a->fact_ids;}

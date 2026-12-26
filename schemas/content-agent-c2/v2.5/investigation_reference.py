@@ -1,14 +1,14 @@
 """Reference checks of c2-investigation/2 (owner 25.12): a publisher's own investigation, one source, no CVE, no KEV, no table of versions.
 
 validate_input: the frozen report belongs to a publisher of the list, nothing in it was changed after the freeze.
-validate_document: the facts are literal and all of one attack, its date is told or said to be missing, and every sentence says what its
-facts say: numbers with what they count, targets not as loot, attempts not as successes, the publisher's certainty neither stronger nor
+validate_document: the facts are literal and all of one attack, and every sentence says what its facts say: dates in the same sense,
+numbers with what they count, a total only where the report has one, targets not as loot, attempts not as successes, the publisher's certainty neither stronger nor
 weaker, who found it, no names of another attack."""
 import datetime,hashlib,json,re
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 P=json.loads((HERE/'investigation-policy.json').read_text(encoding='utf-8'))
-T,F,E,D,A=P['text'],P['facts'],P['event'],P['story'],P['attack']
+T,F,D,A=P['text'],P['facts'],P['story'],P['attack']
 BRIEF,SNAPSHOT,DOCUMENT='cyberdat-content-investigation-brief/1','cyberdat-content-investigation-snapshot/1','cyberdat-content-document/7'
 SECTIONS=['what_it_is','what_happened','how_attack_works','what_this_means','what_to_do','unknowns']
 SMALL=set(T['small'])
@@ -47,7 +47,7 @@ def dates(text,published):
  at=datetime.date.fromisoformat(published[:10]);now=at.year*12+at.month-1;out=[]
  def add(month,year,told,since,day=0):
   m=int(year)*12+month-1
-  if 0<=now-m<=E['months_most'] and not (m==now and day>at.day):out.append(((m,day),told,since))
+  if 0<=now-m<=P['dates']['months_most'] and not (m==now and day>at.day):out.append(((m,day),told,since))
  def cut(m):return text[:m.start()]+' '*(m.end()-m.start())+text[m.end():]
  for m in re.finditer(r'\b(?:between|from) '+_M+r'(?: (20\d\d))? (?:and|to|through|until) '+_M+r' (20\d\d)\b',text,re.I):
   a,y,b,z=m.groups();a,b=a.capitalize(),b.capitalize();add(T['months'].index(a)+1,y or z,'%s %s'%(a,y or z),False);add(T['months'].index(b)+1,z,'%s %s'%(b,z),False);text=cut(m)
@@ -69,18 +69,58 @@ def dates(text,published):
   if not lead_ and not day or day and int(day)>31:continue      # "a November 27 incident", but no "May" without a day or a word before it
   n=T['months'].index(month)+1;year=at.year if (n,int(day or 1))<=(at.month,at.day) else at.year-1;add(n,str(year),((when.lower()+' ') if when else day+' ' if day else '')+month+' '+str(year),bool(since),int(day or 0))
  return sorted(set(out))
-def event_told(facts,published):
- """The ends the line about the events may have, the usual one first: from one fact or from the first and the last one. A fact can have a date of something else beside that of the attack."""
- rows=[dates(f,published) for f in facts]
- if not rows or not all(rows):return []
- one=lambda d:'since '+d[1] if d[2] else ('of ' if d[0][1] else 'from ')+d[1]
- if len(rows)==1:
-  first,last=rows[0][0],rows[0][-1]
-  if len(rows[0])==1 and RX['event_before'].search(facts[0]):return ['before '+first[1]]      # "By the time we initiated our investigation in April 2026 ..."
-  return list(dict.fromkeys(([] if first[2] or last[0]<=first[0] else ['between %s and %s'%(first[1],last[1])])+[one(d) for d in rows[0]]))
- a=[(x,y) for x in rows[0] for y in reversed(rows[1]) if y[0]>x[0]];return list(dict.fromkeys('between %s and %s'%(x[1],y[1]) for x,y in a))
-def event_line(snapshot,event):
- s=snapshot['sources'][0];return (E['no_date'] if event is None else E['line']).replace('{publisher}',s['publisher']['name']).replace('{published}',date_text(s['published_at'])).replace('{event}',event or '')
+_MON='('+'|'.join(T['months'])+')'
+_PART={'early':1,'beginning of':1,'start of':1,'mid':2,'middle of':2,'late':3,'end of':3}
+_PARTS=r'(?:\b((?i:early|mid|late|beginning of|start of|middle of|end of))[ -])?'
+def moments(text,published):
+ """[(year, month, day, part, senses)] of the dates a text names, each in the sense it has there: 'at' one day or month, 'start', 'end', 'from' and 'to' the ends of one period. Month, day and part are 0 when the text does not tell them."""
+ at=datetime.date.fromisoformat(published[:10]);months=T['months']
+ text=re.sub(r'\b(20\d\d)-(0[1-9]|1[0-2])-([0-3]\d)\b',lambda m:'%d %s %s'%(int(m[3]),months[int(m[2])-1],m[1]),text)
+ text=re.sub(r'\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)t?\.?(?= \d)',lambda m:next(x for x in months if x.startswith(m[1])),text)
+ text=re.sub(r'\b'+_MON+r' (\d{1,2})( to | and | through | until |\s?[–—-]\s?)(\d{1,2})(?=[,.;)]|$| 20\d\d)',r'\1 \2\3\1 \4',text)      # "October 10-16, 2026"
+ text=re.sub(r'\b(\d{1,2})( to | and |\s?[–—-]\s?)(\d{1,2}) '+_MON+r'\b',r'\1 \4\2\3 \4',text)
+ rows=[]
+ for m in re.finditer(_PARTS+r'(?:\b(\d{1,2})(?:st|nd|rd|th)? (?:of )?)?\b'+_MON+r'\b(?:[ -](\d{1,2})(?:st|nd|rd|th)?(?!\d|[.,:]\d))?(?:,? (?:of )?(20\d\d)\b)?',text):
+  part,day,month,after,year=m.groups();day=int(day or after or 0)
+  if day>31 or month=='May' and not day and not year and not part and not re.search(r"\b(?:in|on|since|by|until|till|through|from|between|and|to|of|a|the|last|this|during|before|after)\s$",text[:m.start()],re.I):continue
+  rows.append([m.start(),m.end(),int(year or 0),months.index(month)+1,day,_PART[part.lower()] if part else 0])
+ for m in re.finditer(r'(?:\b((?i:early|mid|late|beginning of|start of|middle of|end of))[ -]|(?<=\s)|^)(20\d\d)\b(?![\w-]|[.,]\d)',text):
+  if any(a<=m.start(2)<b for a,b,*_ in rows) or not m[1] and not re.search(r'\b(?:in|since|during|throughout|until|till|by|from|before|after|between|and|to|through|of|spring|summer|autumn|fall|winter)\s$',text[:m.start(2)],re.I):continue
+  rows.append([m.start(),m.end(),int(m[2]),0,0,_PART[m[1].lower()] if m[1] else 0])
+ rows.sort();out=[];first=False
+ for i,(a,b,year,month,day,part) in enumerate(rows):
+  before,after=text[:a],text[b:];gap=text[b:rows[i+1][0]] if i+1<len(rows) else '';joined=bool(gap and RX['date_and'].search(gap))
+  if not year and joined:year=rows[i+1][2]
+  if not year:year=at.year if (month,day or 1)<=(at.month,at.day) else at.year-1      # a report leaves out the year when it is the present one
+  if first:senses,first={'to'},False
+  elif joined and (RX['date_between'].search(before) or RX['date_to'].search(gap)):senses,first={'from'},True
+  elif RX['date_since'].search(before) and not RX['date_of'].search(before):senses={'start'}      # "an incident from November 27" is one of that day
+  elif RX['date_until'].search(before):senses={'end'}
+  else:senses={'at'}|({'start'} if RX['date_first'].search(before) or RX['date_first_after'].search(after) else set())|({'end'} if RX['date_last'].search(before) or RX['date_last_after'].search(after) else set())
+  out.append((year,month,day,part,sorted(senses)))
+ return out
+def _within(said,known):
+ """The date of a sentence is that of a fact, told as exactly or less exactly."""
+ (y,m,d,p,_s),(ky,km,kd,kp,_k)=said,known
+ if y!=ky or m and m!=km or d and d!=kd:return False
+ return not p or p==kp and m==km or bool(kd and m and p==min(3,(kd-1)//10+1)) or bool(km and not m and p==(km-1)//4+1)
+def date_code(sentence,facts,published):
+ """A date of the attack comes from a fact, in the same sense: the start of something is not the day it happened, one period not the whole time."""
+ known=[moments(f,published) for f in facts]
+ for x in moments(sentence,published):
+  sense=next(k for k in ('start','end','from','to','at') if k in x[4])
+  if any(sense in k[4] and _within(x,k) for rows in known for k in rows):continue
+  if sense=='at' and x[1] and not x[2] and any(a[4]==['from'] and b[4]==['to'] and _within(x,a) and _within(x,b) for rows in known for a,b in zip(rows,rows[1:])):continue      # "in October" for "between October 10 and October 16"
+  return 'DATE_NOT_IN_FACTS'
+ return 'PASS'
+def total_code(sentence,facts,publisher):
+ """"In total" only when a fact calls this number the overall one."""
+ if not RX['total_told'].search(sentence):return 'PASS'
+ mine={v for v,_n,_a in _numbers(without_voices(sentence,publisher))}
+ if any(RX['total_known'].search(x) and (not mine or mine&{v for v,_n,_a in _numbers(without_voices(x,publisher))}) for f in facts for x in sentences(f)):return 'PASS'
+ return 'TOTAL_NOT_IN_FACTS'
+def origin_line(snapshot):
+ s=snapshot['sources'][0];return P['line'].replace('{publisher}',s['publisher']['name']).replace('{published}',date_text(s['published_at']))
 def no_advice(snapshot):return P['no_advice'].replace('{publisher}',snapshot['sources'][0]['publisher']['name'])
 def advises(heading,text):
  """What the publisher tells people to do is no deed of the attackers."""
@@ -230,10 +270,13 @@ def sentence_code(sentence,facts,snapshot,kind='fact',cache=None):
  if copied(sentence,line,D['copied_words']):return 'SOURCE_COPIED'
  if any(m.search(sentence) and not m.search(src) for m in MOTIVES):return 'CLAIM_UNSUPPORTED'
  if not facts:
+  if moments(sentence,s['published_at']):return 'DATE_NOT_IN_FACTS'
   if _numbers(without_voices(sentence,pub),src) and kind!='scene':return 'NUMBER_NOT_IN_FACTS'
   if RX['event_told'].search(sentence) or RX['theft_told'].search(sentence) or kind!='scene' and voiced(sentence,pub):return 'CLAIM_UNSUPPORTED'
   return 'PASS'
  code=number_code(sentence,facts,pub,src) if kind!='scene' else 'PASS'
+ if code=='PASS':code=date_code(sentence,facts,s['published_at'])
+ if code=='PASS':code=total_code(sentence,facts,pub)
  if code!='PASS':return code
  told_=RX['stolen_things'].sub(' ',sentence) if kind=='advice' and any(RX['at_risk'].search(f) for f in facts) else sentence
  denied=RX['negated'].search(sentence) and any(RX['negated'].search(f) for f in facts)      # "no evidence that identity cards were stolen"
@@ -318,10 +361,8 @@ def validate_document(result,input):
  inv=doc['investigation'];ok(doc['schema']==DOCUMENT and doc['topic_type']=='investigation' and {k:inv[k] for k in ('publisher','title','url','published_at')}=={'publisher':pub['name'],'title':src['title'],'url':src['url'],'published_at':src['published_at']},'TARGET_MISMATCH','/investigation')
  validate_facts(doc,snap);facts={f['id']:f for f in doc['facts']}
  for s,code in D['required_sections'].items():ok(doc[s],code,'/'+s)
- # who found it, when it was published and when it happened: written by code, never left out
- when=[facts.get(x) for x in inv['event_facts']];dated=[f for f in doc['facts'] if f['role']=='when']
- ok(len(when)==len(dated) and all(f and f['role']=='when' for f in when) and (inv['event'] is None if not when else inv['event'] in event_told([fact_text(f) for f in when],src['published_at'])),'EVENT_DATE_MISSING','/investigation/event')
- first=doc['what_happened'][0];ok(first=={'kind':'notice','text':event_line(snap,inv['event'])+' [1]'},'EVENT_DATE_MISSING','/what_happened/0/text')
+ # who found it and when it was published: written by code, never left out
+ first=doc['what_happened'][0];ok(first=={'kind':'notice','text':origin_line(snap)+' [1]'},'NOT_ATTRIBUTED','/what_happened/0/text')
  used=[p['fragment_id'] for f in doc['facts'] for p in f['parts']];ok(doc['sources']==[{'number':1,'source_id':src['id'],'fragment_ids':[f['id'] for f in src['fragments'] if f['id'] in used]}],'CITATION_NUMBERING','/sources')
  rows=fields(doc);bind={}
  for a in doc['attributions']:

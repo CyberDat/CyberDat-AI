@@ -1,5 +1,5 @@
 {
- "package": "c2-drafts-20261225.9",
+ "package": "c2-drafts-20261225.10",
  "base": "d699415cb8fe1a3db64cc2a0d358d55172130e8b",
  "plugin": "wp-content/plugins/cyberdat-content",
  "files": [
@@ -126,7 +126,7 @@
   {
    "path": "includes/c2/investigation.php",
    "before": null,
-   "after": "3784c9381940e30352b6f9ed5493bd3fa363e60fcc1fffe5543036766f336401"
+   "after": "c7c0698eb5749962d9be2eac2dbe82966ab0520781a8dfaf9fd120e0e0d89b50"
   },
   {
    "path": "includes/c2/result.php",
@@ -226,7 +226,7 @@
   {
    "path": "includes/story-render.php",
    "before": "c366e5c16e1470872ad94469c37268565d0205e093a27bfb3a3ba89ce3171063",
-   "after": "bfa1979262b25b6a8285ac0fa749f25a1268d8e74accfd33e959244486aa9f75"
+   "after": "8aa8cac45ae057d645f5e88c0bce4cee1f653ab179bd6819b69193fd3f623dd4"
   },
   {
    "path": "resources/c2/group/article-support.schema.json",
@@ -246,7 +246,7 @@
   {
    "path": "resources/c2/group/error.schema.json",
    "before": "4a094a71f48aab536648700af91cd4dcd2e51b7144b24a44976d51dc968d7420",
-   "after": "9c2421ce9af1dd02d097acd0a0b28447dc187c05086e6822e2b95d6e3d1af3f4"
+   "after": "90d76d26746c1c5a86c5001f6423be65334ad51dd8e434496adfc571f244224b"
   },
   {
    "path": "resources/c2/group/evidence.schema.json",
@@ -261,12 +261,12 @@
   {
    "path": "resources/c2/group/investigation-policy.json",
    "before": null,
-   "after": "7849ebba19dea3311384db420cf523a7af658972621396cc74f7c3cc8a9cc4ce"
+   "after": "00d9d179bfdb7d4b120f2f2bb855bfe467320bb5e677a05abb611b15c84cba18"
   },
   {
    "path": "resources/c2/group/investigation.schema.json",
    "before": null,
-   "after": "16da9c2f80ea58e710e041c6a9e8fafa47af5c31974763e89ed15eb45e581fef"
+   "after": "df2b2962bd0f9ad2972931682fe55de181a42b863672088d4b0ea086f914197d"
   },
   {
    "path": "resources/c2/group/job.schema.json",
@@ -276,12 +276,12 @@
   {
    "path": "resources/c2/group/manifest.json",
    "before": "248ce34e96da349632aaf787f676d55bd6dc6de0c6d1a48802d04b88a1b14918",
-   "after": "bbfdd121ba19fa1c5d50d5169045b30627cab1c0c039e23278128aed07a694ff"
+   "after": "da68f12092a3c4e4fa469ef55ad6eec475417c9d93d36e1fa382e14651c281e5"
   },
   {
    "path": "resources/c2/group/profile.json",
    "before": "67fe1febebad9aa9d250ea387cab2a30e1d60b0f684fd76cfc3b3b68f108c6c0",
-   "after": "e57c39a3ad9db6f9adee188ccc547d6f662160538b7a271db774a8cd24f281e2"
+   "after": "1cd1e91299d5060acf8b6f8abb35dd51e7e1d2c1939d2f54a1bb3cd64aed05f4"
   },
   {
    "path": "resources/c2/group/result.schema.json",
@@ -316,7 +316,7 @@
   {
    "path": "resources/c2/identity/manifest.json",
    "before": "14248e5d5dc6813f6f8075bc9b094baa208897def183d044f2f45a69a9e47068",
-   "after": "ba9fa1ba123d62cac70af257fbb83fa7ad250361c34bd9f13d78ee8d50156134"
+   "after": "3bb348903626bc167a92f966b5c0f55a977028da1a533fa66d26644ec04b3a7a"
   },
   {
    "path": "resources/c2/identity/policy.json",
@@ -331,12 +331,12 @@
   {
    "path": "resources/c2/v31/manifest.json",
    "before": "1621f19103b7c1812f260d0f7f9122d574d2dc9536ec33dc80f8a99593817e36",
-   "after": "92508c8484ed8cb1a2147c67e682e835e2a4f1274d284ff4a31aefaa78a3ec2b"
+   "after": "021a0f2df11825cfa8a57d2b2311e4f658386dbc4fc588997ec2adbadce98a9c"
   },
   {
    "path": "resources/c2/v31/runtime-policy.json",
    "before": "c9168fec9a3b32c154ebeeade1e188193eb3c627a76fd243035ebf8f1166cda1",
-   "after": "845b39052ddf2242b4d494c7d804affcae57197a2d1cbfa47aa22749da8be460"
+   "after": "9133fcb93c8e63910d08c0d232aed9976fe42e9ff637b408de6fd83f52738aee"
   }
  ],
  "unchanged": [

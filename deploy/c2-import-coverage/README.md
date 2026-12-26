@@ -1,15 +1,17 @@
 # C2 stories: one installation package
 
-For Codex. It brings the plugin, the worker and the network gate to release `c2-drafts-20261225.9` in one go. The owner approved
+For Codex. It brings the plugin, the worker and the network gate to release `c2-drafts-20261225.10` in one go. The owner approved
 the address list in [SOURCE-DOMAINS-5.md](../../docs/content-agent-c2/SOURCE-DOMAINS-5.md) on 24 December 2026. **The
 installation itself still needs the owner's word.** Everything was prepared and tested locally; nothing is installed anywhere.
 
-It takes the place of `c2-drafts-20261225.8`, `.7`, `.6` and `c2-drafts-20261224.5`, which stay as spares. New in `.8`: articles about
+It takes the place of `c2-drafts-20261225.9`, `.8`, `.7`, `.6` and `c2-drafts-20261224.5`, which stay as spares. New in `.8`: articles about
 vulnerabilities from 300 words, no article without "How the attack works", and the second stream
 [investigations](../../docs/content-agent-c2/INVESTIGATIONS.md), **switched off**. New in `.9`, investigations only: one article tells one
-attack, 25 publishers instead of five, a stricter selection of posts. The articles about vulnerabilities are the same as in `.8`. Install one of them, never parts of two: the plugin and the worker of one package belong together.
+attack, 25 publishers instead of five, a stricter selection of posts. New in `.10`, investigations only: the first line
+names the publisher and the day of publication and no period of the attack; a date or a total stands in the text only as the report has it.
+The articles about vulnerabilities are the same as in `.8`. Install one of them, never parts of two: the plugin and the worker of one package belong together.
 
-The archive `c2-drafts-20261225.9.zip` holds all parts. `RELEASE.json` in it names the exact commits, `SHA256SUMS` every file.
+The archive `c2-drafts-20261225.10.zip` holds all parts. `RELEASE.json` in it names the exact commits, `SHA256SUMS` every file.
 
 | Part | In the archive | Live now | After the installation |
 |---|---|---|---|
