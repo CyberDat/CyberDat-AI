@@ -23,16 +23,6 @@ function cyberdat_ai_news_url() {
 	return cyberdat_ai_news_active() && cdan_lead() ? (string) get_post_type_archive_link( 'ai_news' ) : '';
 }
 
-/** Menu item after News, without a database change and only while the section has stories. */
-function cyberdat_ai_news_menu_item( $items, $args ) {
-	$url = 'primary' === ( $args->theme_location ?? '' ) ? cyberdat_ai_news_url() : '';
-	if ( ! $url || str_contains( $items, wp_parse_url( $url, PHP_URL_PATH ) . '"' ) ) { return $items; }
-	$item  = '<li class="menu-item cyberdat-ai-news-menu-item"><a href="' . esc_url( $url ) . '">' . esc_html__( 'AI News', 'cyberdat' ) . '</a></li>';
-	$after = preg_match( '~<li\b[^>]*>\s*<a\b[^>]*href="[^"]*/news/"[^>]*>.*?</a>\s*</li>~s', $items, $news, PREG_OFFSET_CAPTURE ) ? $news[0][1] + strlen( $news[0][0] ) : strlen( $items );
-	return substr( $items, 0, $after ) . $item . substr( $items, $after );
-}
-add_filter( 'wp_nav_menu_items', 'cyberdat_ai_news_menu_item', 11, 2 );
-
 /** Time of day for today, the date for anything older. */
 function cyberdat_ai_news_time( $post ) {
 	return get_the_date( 'Y-m-d', $post ) === wp_date( 'Y-m-d' ) ? get_the_date( 'H:i', $post ) : get_the_date( 'M j', $post );

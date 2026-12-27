@@ -33,6 +33,7 @@ if(!function_exists('rest_url')){function rest_url($p=''){return 'https://stagin
 if(!function_exists('cdra_source_response_at')){function cdra_source_response_at($d,$s){return (int)($d['source_health'][$s]['last_success']??0);}}
 if(!function_exists('cdra_coverage_label')){function cdra_coverage_label($d,$s){return '';}}
 function get_template_part($part,$name=null,$args=[]){require __DIR__.'/../wp-content/themes/cyberdat/'.$part.'.php';}
+require __DIR__.'/lib/theme-stubs.php';
 $GLOBALS['model']=$m;$_GET=[];ob_start();require __DIR__.'/../wp-content/themes/cyberdat/template-parts/home/threat-dashboard.php';$html=ob_get_clean();
 check(substr_count($html,'data-kpi=')===6,'six real source-labelled KPI cards rendered');
 check(str_contains($html,'data-threat-dashboard="2.0"')&&str_contains($html,'Security Advisories')&&str_contains($html,'CVSS Not Available'),'new Dashboard and genuine missing-data presentation rendered');

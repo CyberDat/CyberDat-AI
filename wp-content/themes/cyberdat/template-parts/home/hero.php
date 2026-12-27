@@ -3,8 +3,7 @@
 defined( 'ABSPATH' ) || exit;
 $story     = $args['story'] ?? null;
 $kev       = $story ? cyberdat_story_kev( $story ) : '';
-$data      = cyberdat_home_projection();
-$signals   = cyberdat_home_signals();
+$signals   = cyberdat_live_feed_rows();
 $intel     = get_page_by_path( 'threat-intelligence' );
 ?>
 <p class="cd-tagline"><?php esc_html_e( 'Understand the threat. Stay ahead of it.', 'cyberdat' ); ?></p>
@@ -22,17 +21,10 @@ $intel     = get_page_by_path( 'threat-intelligence' );
 	<?php else : ?>
 		<div class="cd-panel home-lead"><h1><?php esc_html_e( 'Cybersecurity news, explained', 'cyberdat' ); ?></h1><?php cyberdat_empty( __( 'No published stories yet.', 'cyberdat' ), __( 'The first story will appear here.', 'cyberdat' ) ); ?></div>
 	<?php endif; ?>
-	<section class="cd-panel home-signals" aria-labelledby="signals-heading">
-		<div class="home-signals__head"><h2 id="signals-heading"><?php esc_html_e( 'Threat signals', 'cyberdat' ); ?></h2>
-			<?php if ( $data ) : ?><p><?php esc_html_e( 'Data as of', 'cyberdat' ); ?> <time datetime="<?php echo esc_attr( gmdate( DATE_W3C, (int) $data['generated_at'] ) ); ?>"><?php echo esc_html( gmdate( 'M j, H:i', (int) $data['generated_at'] ) . ' UTC' ); ?></time></p><?php endif; ?></div>
-		<?php if ( $signals ) : ?>
-			<ol class="cd-signals">
-				<?php foreach ( $signals as $row ) : $external = 'story' !== $row['kind']; ?>
-					<li class="cd-signal<?php echo ( $row['exploited'] ? ' is-exploited' : '' ) . ( $row['first'] ? '' : ' is-extra' ); ?>"><div><span class="cd-signal__label"><?php echo esc_html( $row['label'] ); ?></span><a href="<?php echo esc_url( $row['url'] ); ?>"<?php echo $external ? ' rel="noopener noreferrer"' : ''; ?>><?php echo esc_html( $row['title'] ); ?></a><?php if ( '' !== $row['danger'] ) : ?><span class="cd-signal__danger"><?php echo esc_html( $row['danger'] ); ?></span><?php endif; ?></div><time datetime="<?php echo esc_attr( gmdate( 'Y-m-d', $row['time'] ) ); ?>"><?php echo esc_html( gmdate( 'M j', $row['time'] ) ); ?></time></li>
-				<?php endforeach; ?>
-			</ol>
-		<?php else : cyberdat_empty( __( 'No signals right now.', 'cyberdat' ), __( 'Verified source data is unavailable. Nothing is estimated in its place.', 'cyberdat' ) ); endif; ?>
-		<?php if ( $signals && ! $data ) : ?><p class="home-signals__note"><?php esc_html_e( 'CISA, NVD and advisory data is unavailable at the moment.', 'cyberdat' ); ?></p><?php endif; ?>
+	<section class="cd-panel home-signals" aria-labelledby="signals-heading" data-live-scope>
+		<div class="home-signals__head"><h2 id="signals-heading"><?php esc_html_e( 'LIVE · threat feed', 'cyberdat' ); ?></h2>
+			<?php if ( $signals ) : $fresh = cyberdat_live_feed_fresh(); ?><p><button type="button" class="home-signals__pause" data-live-pause data-label-pause="<?php esc_attr_e( 'Pause', 'cyberdat' ); ?>" data-label-play="<?php esc_attr_e( 'Play', 'cyberdat' ); ?>" hidden><?php esc_html_e( 'Pause', 'cyberdat' ); ?></button> <span class="home-signals__state<?php echo $fresh ? '' : ' is-late'; ?>" data-live-state data-fresh="<?php esc_attr_e( 'updating', 'cyberdat' ); ?>" data-late="<?php esc_attr_e( 'delayed', 'cyberdat' ); ?>"><?php echo $fresh ? esc_html__( 'updating', 'cyberdat' ) : esc_html__( 'delayed', 'cyberdat' ); ?></span></p><?php endif; ?></div>
+		<?php if ( $signals ) : cyberdat_live_feed_list( $signals, 6, __( 'Records of official sources, newest first', 'cyberdat' ) ); else : cyberdat_empty( __( 'No signals right now.', 'cyberdat' ), __( 'Verified source data is unavailable. Nothing is estimated in its place.', 'cyberdat' ) ); endif; ?>
 		<?php if ( $intel && 'publish' === $intel->post_status ) : ?><p class="cd-panel__more"><a href="<?php echo esc_url( cyberdat_intelligence_url() ); ?>"><?php esc_html_e( 'All signals in Threat Intelligence', 'cyberdat' ); ?> <span aria-hidden="true">→</span></a></p><?php endif; ?>
 	</section>
 </div>

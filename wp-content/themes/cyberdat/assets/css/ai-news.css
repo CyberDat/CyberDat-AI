@@ -2,7 +2,6 @@
 .ai-news { --ai: #b49cff; --ai-panel: #0a1430; --ai-line: #1d2f52; }
 .ai-label { margin: 0; color: var(--ai); font: 600 .75rem/1.6 var(--cd-mono); letter-spacing: .14em; text-transform: uppercase; }
 .ai-label a { display: inline-block; padding-block: .25rem; color: inherit; }
-.site-header .primary-menu .cyberdat-ai-news-menu-item [aria-current] { box-shadow: inset 0 -2px var(--ai); }
 .ai-news .cd-section-head { align-items: baseline; }
 
 /* Head and topics */

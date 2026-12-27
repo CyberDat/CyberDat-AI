@@ -7,7 +7,7 @@
 const assert = require('assert/strict');
 const fs = require('fs');
 const { chromium } = require(process.env.PLAYWRIGHT);
-const BASE = 'http://127.0.0.1:8096';
+const BASE = process.env.BASE || 'http://127.0.0.1:8096';
 const FULL = process.env.STATE === 'full';
 let passed = 0;
 const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: ' + name); };
@@ -18,7 +18,7 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options })).newPage();
     page.problems = []; page.foreign = [];
     page.on('pageerror', e => page.problems.push(e.message));
-    page.on('request', r => { if (!/^(http:\/\/127\.0\.0\.1:8096\/|data:|blob:)/.test(r.url())) page.foreign.push(r.url()); });
+    page.on('request', r => { if (!r.url().startsWith(BASE + '/') && !/^(data|blob):/.test(r.url())) page.foreign.push(r.url()); });
     page.status = (await page.goto(BASE + url)).status();
     return page;
   };
@@ -30,7 +30,7 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
   check(page.status === 200 && page.problems.length === 0 && page.foreign.length === 0, 'the section opens without errors or foreign requests');
   check(await count(page, 'h1') === 1 && await count(page, '.ai-lead') === 1 && await count(page, '.ai-radar tbody tr') > 0, 'lead story and release radar');
   const menu = await page.locator('.primary-menu a').evaluateAll(a => a.map(x => x.textContent.trim() + (x.getAttribute('aria-current') || '')));
-  check(menu.indexOf('AI Newspage') === menu.indexOf('News') + 1, 'AI News stands after News in the menu and is current');
+  check(menu.includes('Newstrue') && !menu.some(x => x.startsWith('AI News')), 'AI is a topic of News: the menu marks News and has no item of its own');
   const topics = await page.locator('.ai-topics a').evaluateAll(a => a.map(x => x.href));
   for (const href of topics) { const p = await open(href.replace(BASE, '')); assert.ok(p.status === 200 && await count(p, '[data-post-id]') > 0, href); assert.equal(await p.locator('.ai-topics [aria-current="page"]').count(), 1); await p.context().close(); }
   check(topics.length > 1, 'every topic shown has stories: ' + (topics.length - 1));
@@ -67,7 +67,9 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
     check((await page.locator('.ai-article__main h2').allTextContents()).join() === 'The short version,Sources' && await count(page, '.ai-contents') === 0, 'a card shows no empty sections');
     check(await count(await open('/?s=Ergo'), '[data-post-id]') > 0, 'the search finds AI News');
     const other = await open('/news/');
-    check(!(await other.locator('main a').evaluateAll(a => a.some(x => x.pathname.startsWith('/ai-news/')))), 'cyber news stay without AI News');
+    check(await other.locator('.nl-tabs a[href$="/ai-news/"]').count() === 1, 'the tab AI of News leads here');
+    const cyber = await open('/news/cybersecurity/');
+    check(!(await cyber.locator('main :is(.nl-slide, .nl-tile) a').evaluateAll(a => a.some(x => x.pathname.startsWith('/ai-news/')))), 'Cybersecurity stays without AI News');
   }
 
   const pages = ['/ai-news/', story, '/ai-news/topic/hardware/', ...(FULL ? ['/ai-news/page/2/'] : ['/ai-news/ep-ai-omnibus/', '/ai-news/mit-algopilot/', '/ai-news/gemini-caching/', '/ai-news/blaize-x600m/'])];

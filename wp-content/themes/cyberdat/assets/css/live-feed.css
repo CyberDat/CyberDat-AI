@@ -1,0 +1,24 @@
+/* The live list of official records: Live wire on News and the feed on the home page. A row has a fixed height, so nothing moves around it. */
+.cd-live { --row: 70px; height: calc(var(--rows, 5) * var(--row)); margin: 0; padding: 0; overflow: hidden auto; list-style: none; scrollbar-width: thin; }
+.cd-live.is-moving { overflow: hidden; }
+.cd-live__row { box-sizing: border-box; height: var(--row); border-top: 1px solid #ffffff24; --dot: #00d9f5; }
+.cd-live__row[hidden] { display: none; }
+.cd-live__row.is-exploited { --dot: #ff6b5a; }
+.cd-live__row.is-advisory { --dot: #70f3cb; }
+.cd-live__row a { box-sizing: border-box; display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 0 12px; height: 100%; align-content: center; color: #f2f7ff; text-decoration: none; }
+.cd-live__row a:hover .cd-live__text { color: #8eeefb; }
+.cd-live__row a:focus-visible { outline: 2px solid var(--cd-accent); outline-offset: -2px; border-radius: 6px; }
+.cd-live__dot { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 8px var(--dot); }
+.cd-live__text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 15px; line-height: 1.35; }
+.cd-live__text b { font-weight: 600; }
+.cd-live__row time { color: var(--cd-muted); font: 12px/1.7 "JetBrains Mono", var(--cd-mono); white-space: nowrap; }
+.cd-live__row small { grid-column: 2 / -1; overflow: hidden; color: var(--cd-muted); font: 12px/1.6 "JetBrains Mono", var(--cd-mono); text-overflow: ellipsis; white-space: nowrap; }
+@keyframes cd-live-in { from { opacity: 0; transform: translateY(-14px); background: #00d9f533; } }
+@keyframes cd-live-down { from { transform: translateY(calc(-1 * var(--row))); } }
+@keyframes cd-live-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+	.cd-live__row.is-in { animation: cd-live-in .55s cubic-bezier(.2, .7, .2, 1); }
+	.cd-live__row.is-down { animation: cd-live-down .55s cubic-bezier(.2, .7, .2, 1); }
+	.cd-live__row.is-fade { animation: cd-live-fade .6s ease; }
+}
+.is-still .cd-live__row { animation-play-state: paused; }

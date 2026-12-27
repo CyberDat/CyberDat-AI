@@ -1,0 +1,179 @@
+{
+ "package": "news-live-20261227",
+ "base_commit": "6011d9d0c8ba9609a397ef06054102f4eeb2668b",
+ "files": [
+  {
+   "path": "wp-content/plugins/cyberdat-threat-analytics/cyberdat-threat-analytics.php",
+   "base_sha256": "943f19a46664ac3c1bed37f81f131d8ef83ffd804f803989bccaa227a468c683",
+   "sha256": "e464ea118c8a39456e968e038b0193c4dcf2d864df707c5e6c130f87ffe8794f"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-threat-analytics/query.php",
+   "base_sha256": "6b5bffca1e6c00bad9a12f4c734394ea0578d95e0591e3f3177f2a7b8ad7ad70",
+   "sha256": "993295fa34ad891d5e19f68d3296d5351f5e6964a3173e68cd94d3cdb64d9b32"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/ai-news.css",
+   "base_sha256": "87cd3cb509fb41c9a3bc69f9f2d08620ba482b230a6e30fc546bbaff0f521c5c",
+   "sha256": "1b37eec90e05e8b9949b3f902557d41bf4091d9f680153ff9c0f7f73df777754"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/article-v3.css",
+   "base_sha256": "8e161844d28ebce2c47ef317feee057c0f1b7165264823bb3a5979d97e751d92",
+   "sha256": "5af1778ff25e24f46775666bb0e29862aca99c7b8cabadc666f94dfccc2131a0"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/home.css",
+   "base_sha256": "4a524a8a3f274f7006b352ea26c8eb3e2f78982eda22ecced776240563ff191b",
+   "sha256": "88fd120e131873b3d6299d7f74cd24c6c49d7d37f8d9b51782704c3bdaee9edf"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/live-feed.css",
+   "base_sha256": null,
+   "sha256": "bf75e59b36316c68d6468a03ac3e296152a12314e84e1697da53a160c0cc5fcc"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/news.css",
+   "base_sha256": null,
+   "sha256": "43c3e83ee26045e1d00ff4f793eebfca4ab41a73196187e537305a67abaa17a5"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/records.css",
+   "base_sha256": null,
+   "sha256": "159e4e799e078f389dab6e6304319b30d466b278ed0ec50af64e5703fbaa99b5"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/intelligence-live.js",
+   "base_sha256": "046c6e0eb20269a465b01076b878bd77b4b2b1f6f6c7f0a78b2e094bbeab13d3",
+   "sha256": "dabf55c28b6083558968071df72e006c89e28dc3260be212ac0497b55e947fb4"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/live-feed.js",
+   "base_sha256": null,
+   "sha256": "25821bf4e18784496dd737313ac3e758f55a183803a17b30a28655b1cda83a1f"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/news.js",
+   "base_sha256": null,
+   "sha256": "aa7c88d43832f7cd3d3954df5a74bf587def5845d3228da7045186a3387b80c1"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/threat-analytics.js",
+   "base_sha256": "cff984516cad272356cc4d0750efb9b53be897b8a1c6c39946df2b1e2862919e",
+   "sha256": "6a746c00a87648aa5626062e2801b55ba9738e9b647e790218f5906a4063d724"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/threat-pulse.js",
+   "base_sha256": "8460a44132774d2b7400b16ef0ebdded18eeafd34526dc356bac342406c2cbf6",
+   "sha256": "27b12b20b5989770012280fcaec048026be5e062c3f3d5881b34d93e2c1cafe3"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/ai-news.php",
+   "base_sha256": "862d99eec22549a85e55ce7cb0d2fa34d110f25b2b268982499f69b41cc18af6",
+   "sha256": "b355d482a0f3dc36bac611b4bede6f957eb1db6ab0af35ec325018eb567d166b"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/home-signals.php",
+   "base_sha256": "1c2496fdcb667a7be69c61f11179356b4aecd6884123a3635ac10e6967d09a8a",
+   "sha256": "70b8ef795958cc9b4e39955836e4d19a4c891cc783af1f46a943394e053f883e"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/live-feed.php",
+   "base_sha256": null,
+   "sha256": "2a8c0bc4c0bb9271131f443df668dc0979ecc0ab64cbde03648cfb70c16028e3"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/navigation.php",
+   "base_sha256": "9f78b16b42b5f7ecd2b801a7bf77f4d99c6af9ef99c1e864d164729ae2d89ee0",
+   "sha256": "39c2512cf0d12a734824562cbcd8d243db77face6b2a1c99101e8fa07c5937c0"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/news.php",
+   "base_sha256": null,
+   "sha256": "9bc53b25854dabd69cb8d631519e58a182393178133308e02653c84883061a1f"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/records.php",
+   "base_sha256": null,
+   "sha256": "4c4bbcdd052592b5a56f7808372b2445bb2fcf0ec7957939a8907126025155e7"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/redesign.php",
+   "base_sha256": "dd3c0814bcba655420164a70747cc14a00a4b34f0a1effabe934be0dfdbc4dcb",
+   "sha256": "bfb57a80ee160e3c2ab807840c4b7d40dac61368e6b0a74cc95db9643dadf913"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/site-links.php",
+   "base_sha256": "b18fbd5a3350d9e7e4a5a062ffba90d8bd135a553f5815509cb86b2efac37121",
+   "sha256": "17caa7862badc999d6b6fae8a83bfa3a246824d39728a97ac7d71894b04d6cf5"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/style.css",
+   "base_sha256": "4c2ff6f258bb61176a26e4cf6a4a6dacfc19b22b8448389854f82e10e5601d5a",
+   "sha256": "bccbc3b1f08eb9557e31437faa2083138c1238dce0de0abdfe5fde4280c0bd09"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/taxonomy-editorial_format-news.php",
+   "base_sha256": null,
+   "sha256": "fbbbaf61b93e8dc9cc77a408f28d934b02a2ddf7b7aa4492b1dd92164a987a5f"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/components/records-dialog.php",
+   "base_sha256": null,
+   "sha256": "d20e0276775e442d724875b362ac669a756d02e967a4ff5b1dd1a978e932a5bd"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/home/activity.php",
+   "base_sha256": "0ec6c951e881076243527c41ffa91ac751f1beb8757b842609b2a01a96bc1b65",
+   "sha256": "b26bd010f54e3e843712eb562c4c4f274e6c2bb31547fc451b91e45f9d7f29cc"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/home/hero.php",
+   "base_sha256": "ca2993cbddb895fc7c7f23584c2ab70fb979cab3796315fbc8a7dc4d2ce5b8b5",
+   "sha256": "9e49d8e687915f0facb01e800e7d00e0cc04defc30abae15ec3d8f3739ad3a7f"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/home/intelligence-charts.php",
+   "base_sha256": "777cd3025961bbb46e784bd31523c1ff9131a6a7110ac909fad1e50506c8937b",
+   "sha256": "8b5605bab0dae8e940b2bed08873463f601aa7582fcab56acd448df53f940851"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/home/threat-dashboard.php",
+   "base_sha256": "e7f9418268111afcfcbe27ab0ecd196d9ca8f9969da6ea04154e2937fa924062",
+   "sha256": "89cc370d742e52eae6a376e5023be1cc38ec0db08ed923e2c25b231859959976"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/home/threat-pulse.php",
+   "base_sha256": "0ff1eb8f25c96e3a8e6034411e1c421256912552d49461c886b0d38d87bcc00e",
+   "sha256": "eb50b63bc48f498f10565c871f20ba80998eeacf5f936990f18d629cd243f271"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/news/hero.php",
+   "base_sha256": null,
+   "sha256": "ecbdf349f253934247b3cb1c4908b5904a5a8788c3924becd39f0151570beb50"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/news/tiles.php",
+   "base_sha256": null,
+   "sha256": "4d0c91c134c3fcea9fe233808a3e0524a6dc15d6924cc710d06bda516d3e5dbe"
+  }
+ ],
+ "untouched": [
+  {
+   "path": "wp-content/themes/cyberdat/header.php",
+   "sha256": "a80b59082e3be16200fe5aa7ff5537decc66dac9d029a1567a15737edd29f4a7"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/footer.php",
+   "sha256": "9148acf3dbdb33f3c0fde4cc434aa7679f4318f5c3c6f84cad74f63987ba008f"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/components/logo.php",
+   "sha256": "8c0e39bdf9486a2fa13b3c453f04b73c0966a3a31cefff5c4da941f94d1a1f1d"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/design.css",
+   "sha256": "72ea9ff4347a09ba828f110141546acc1b5626dc3ce991c8ac41d24254ba326e"
+  }
+ ]
+}

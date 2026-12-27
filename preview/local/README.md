@@ -27,3 +27,9 @@ docker compose down -v                                  # removes everything
   `ai-news/` (not in git); `setup.sh` activates the plugin and publishes them. `wp eval-file /preview/local/ai-news-test.php`
   checks the plugin, `ai-news-states.php full` adds synthetic stories for the blocks that need more data, `clean` removes them.
 * `covers/` (not in git) may hold `*.jpeg` test covers; without them the posts show the empty cover.
+* A second stand beside the first: `export CD_LOCAL_NAME=cyberdat-news-live CD_LOCAL_PORT=8097 CD_LOCAL_NOW=today` before the commands above.
+  `CD_LOCAL_NOW=today` moves the days of the fixture so that the newest record is of today.
+* `analytics-db.php` (run by `setup.sh`) fills the tables of the Research plugin from the same fixture, so that the records window and
+  its counts come from the plugin's real queries.
+* `wp eval-file /preview/local/news-states.php N` shows News with exactly N synthetic stories (`N long`, `N nocover`), `all` restores.
+* `tests/news-live-browser.test.cjs` checks News, the live lists and the figures on the stand.

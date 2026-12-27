@@ -1,5 +1,5 @@
 /*
- * Every theme file is the one of the two packages: theme-redesign (installed) and theme-article-page on top of it; the article
+ * Every theme file is the one of its package: theme-redesign, theme-article-page on top of it, then news-live; the article
  * page has its fonts on this server and its styles stay in one file.
  * node tests/article-page.test.cjs   (needs php for the unit test of inc/article.php; without it that part is skipped)
  */
@@ -18,6 +18,13 @@ const want = new Map([...old.module.files, ...old.files].map(f => [f.path, f]));
 for (const f of page.files) {
   if (want.has(f.path)) assert.equal(f.base_sha256, want.get(f.path).sha256, f.path + ' builds on the installed file');
   want.set(f.path, f);
+}
+// The News package is the next layer; tests/news-live.test.cjs checks all of its files.
+const NAME = 'wp-content/themes/cyberdat/';
+for (const f of manifest('news-live').files.filter(f => f.path.startsWith(NAME))) {
+  const file = f.path.slice(NAME.length);
+  if (want.has(file)) assert.equal(f.base_sha256, want.get(file).sha256, file + ' builds on the installed file');
+  want.set(file, { path: file, sha256: f.sha256 });
 }
 for (const f of want.values()) {
   const data = /\.(woff2|png|webp|ico|jpe?g)$/.test(f.path) ? fs.readFileSync(path.join(theme, f.path)) : text(f.path);

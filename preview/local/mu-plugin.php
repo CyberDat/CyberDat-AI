@@ -7,12 +7,23 @@ function cd_local_fixture() {
 	static $data = null;
 	return $data ??= json_decode( (string) @file_get_contents( WP_CONTENT_DIR . '/uploads/cd-local-fixture.json' ), true );
 }
-function cyberdat_research_dashboard() { return 'empty' === get_option( 'cd_local_state' ) ? null : ( cd_local_fixture()['dashboard'] ?? null ); }
-function cdta_periods( $d = null ) { return $d ? cd_local_fixture()['periods'] : null; }
-function cdra_sources() {
-	$names = array( 'kev' => 'CISA KEV', 'nvd' => 'NIST NVD', 'cisa-advisories' => 'CISA Cybersecurity Advisories', 'cert-eu' => 'CERT-EU Security Advisories', 'msrc' => 'Microsoft Security Response Center' );
-	return array_map( static function ( $name ) { return array( 'name' => $name, 'fresh' => 28800, 'hosts' => array() ); }, $names );
+/** The projection from the tables of analytics-db.php, read as the Research plugin reads it. */
+function cyberdat_research_dashboard() {
+	global $wpdb;
+	if ( 'empty' === get_option( 'cd_local_state' ) ) { return null; }
+	$text = $wpdb->get_var( "SELECT payload FROM {$wpdb->prefix}cdra_state WHERE state_key = 'dashboard_v1'" );
+	$data = $text ? json_decode( $text, true ) : null;
+	return $data ? $data + array( '_revision' => hash( 'sha256', $text ) ) : null;
 }
+function cdra_sources() {
+	$names = array( 'kev' => array( 'CISA KEV', 'www.cisa.gov' ), 'nvd' => array( 'NIST NVD', 'nvd.nist.gov' ), 'cisa-advisories' => array( 'CISA Cybersecurity Advisories', 'www.cisa.gov' ), 'cert-eu' => array( 'CERT-EU Security Advisories', 'cert.europa.eu' ), 'msrc' => array( 'Microsoft Security Response Center', 'msrc.microsoft.com' ) );
+	return array_map( static function ( $row ) { return array( 'name' => $row[0], 'fresh' => 28800, 'hosts' => array( $row[1] ) ); }, $names );
+}
+/** The drill-down plugin itself; only its check for the staging server is answered for this stand, and the login of the web server is named. */
+$_SERVER['REMOTE_USER'] = 'local';
+$cd_analytics = file_get_contents( '/plugins/cyberdat-threat-analytics/cyberdat-threat-analytics.php' );
+$cd_analytics = preg_replace( '~function cdta_staging\(\)\{.*?\}\n~s', "function cdta_staging(){return true;}\n", str_replace( array( "\r\n", '__DIR__' ), array( "\n", "'/plugins/cyberdat-threat-analytics'" ), $cd_analytics ), 1, $cd_found );
+if ( 1 === $cd_found ) { eval( substr( $cd_analytics, 5 ) ); }
 // Installed on staging, not in this repository.
 function cdra_source_response_at( $d, $source ) { return (int) ( $d['source_health'][ $source ]['last_success'] ?? 0 ); }
 function cdra_coverage_label( $d, $source ) { return ''; }

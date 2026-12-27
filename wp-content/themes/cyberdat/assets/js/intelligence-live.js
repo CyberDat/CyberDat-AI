@@ -2,12 +2,17 @@
 (() => {
  'use strict';
  const interval = 60000;
+ // "Updated 5 min ago" in the words of cyberdat_feed_time().
+ const ago = (time, now) => { const age = Math.max(0, now - time); if (age < 60) return 'just now'; if (age < 3600) return Math.floor(age / 60) + ' min ago'; if (age < 86400) return Math.floor(age / 3600) + ' h ago'; return new Date(time * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
+ const times = () => { for (const node of document.querySelectorAll('[data-ago]')) { const text = ago(Number(node.dataset.ago), Date.now() / 1000); if (node.textContent !== text) node.textContent = text; } };
+ times(); setInterval(() => { if (!document.hidden) times(); }, 30000); document.addEventListener('cyberdat:intelligence-updated', times);
  const filterKeys = ['ti_source','ti_kind','ti_severity'];
  const readFilters = root => Object.fromEntries(filterKeys.map(key=>[key,root.querySelector('[name="'+key+'"]')?.value || 'all']));
  const capture = root => ({
   pulse: root.querySelector('[data-pulse-period][aria-pressed=true]')?.dataset.pulsePeriod,
   filters: ['ti_source','ti_kind','ti_severity'].map(key=>[key,root.querySelector('[name="'+key+'"]')?.value]),
   charts: [...root.querySelectorAll('[data-chart-line]')].map(n => [n.dataset.chartLine, n.dataset.activePeriod || '30']),
+  details: [...root.querySelectorAll('details')].map(n => n.open),
   focus: root.contains(document.activeElement) ? document.activeElement.id : ''
  });
  const restore = (root, state) => {
@@ -17,6 +22,7 @@
    const chart = [...root.querySelectorAll('[data-chart-line]')].find(n => n.dataset.chartLine === id);
    if (chart) [...chart.querySelectorAll('[data-period]')].find(n => n.dataset.period === days)?.click();
   }
+  const details = [...root.querySelectorAll('details')];if (details.length === state.details.length) details.forEach((n, i) => { n.open = state.details[i]; });
   if (state.focus) [...root.querySelectorAll('[id]')].find(n => n.id === state.focus)?.focus({preventScroll:true});
  };
  for (const initial of document.querySelectorAll('[data-intelligence-live]')) {
@@ -24,7 +30,7 @@
   let appliedFilters=readFilters(root),feedFeedback=root.querySelector('[data-feed-status]')?.textContent || '';
   let endpoint;try{endpoint=new URL(root.dataset.liveEndpoint,location.href);}catch(_){continue;}
   if(endpoint.origin!==location.origin||!['overview','pulse'].includes(root.dataset.intelligenceLive))continue;
-  const modalOpen=()=>!!root.querySelector('dialog[open]');
+  const modalOpen=()=>!!document.querySelector('dialog[open]');
   const status=text=>{const target=root.querySelector('[data-live-status]');if(target)target.textContent=text;};
   const feedStatus=text=>{feedFeedback=text;const target=root.querySelector('[data-feed-status]');if(target)target.textContent=text;};
   const showResults=()=>{

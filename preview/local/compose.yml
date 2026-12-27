@@ -1,4 +1,4 @@
-name: cyberdat-theme-local
+name: ${CD_LOCAL_NAME:-cyberdat-theme-local}
 services:
   db:
     image: mariadb:11.8.6
@@ -17,12 +17,14 @@ services:
     restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }
-    ports: ["127.0.0.1:8096:80"]
+    ports: ["127.0.0.1:${CD_LOCAL_PORT:-8096}:80"]
     environment: &wp-env
       WORDPRESS_DB_HOST: db
       WORDPRESS_DB_NAME: wordpress
       WORDPRESS_DB_USER: wordpress
       WORDPRESS_DB_PASSWORD: ${CD_LOCAL_PASSWORD:?set CD_LOCAL_PASSWORD}
+      CD_LOCAL_PORT: ${CD_LOCAL_PORT:-8096}
+      CD_LOCAL_NOW: ${CD_LOCAL_NOW:-}
       WORDPRESS_CONFIG_EXTRA: |
         define('WP_ENVIRONMENT_TYPE', 'local');
         define('CYBERDAT_PLAYGROUND', true);
@@ -30,8 +32,8 @@ services:
         define('DISABLE_WP_CRON', true);
         define('AUTOMATIC_UPDATER_DISABLED', true);
         define('DISALLOW_FILE_EDIT', true);
-        define('WP_HOME', 'http://127.0.0.1:8096');
-        define('WP_SITEURL', 'http://127.0.0.1:8096');
+        define('WP_HOME', 'http://127.0.0.1:${CD_LOCAL_PORT:-8096}');
+        define('WP_SITEURL', 'http://127.0.0.1:${CD_LOCAL_PORT:-8096}');
     volumes:
       - wp:/var/www/html
       - ../../wp-content/themes/cyberdat:/var/www/html/wp-content/themes/cyberdat:ro

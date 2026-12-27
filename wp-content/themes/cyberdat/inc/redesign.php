@@ -12,6 +12,9 @@ require_once __DIR__ . '/exposure.php';
 require_once __DIR__ . '/tool-previews.php';
 require_once __DIR__ . '/site-links.php';
 require_once __DIR__ . '/ai-news.php';
+require_once __DIR__ . '/live-feed.php';
+require_once __DIR__ . '/news.php';
+require_once __DIR__ . '/records.php';
 
 function cyberdat_design_is_home() {
 	return is_front_page() && cyberdat_home_preview_allowed();
@@ -39,6 +42,7 @@ function cyberdat_design_assets() {
 		wp_dequeue_style( 'cyberdat-threat-geo' );
 		wp_dequeue_style( 'cyberdat-threat-dashboard' );
 		cyberdat_design_script( 'cyberdat-exposure', '/assets/js/exposure.js' );
+		cyberdat_live_feed_assets();
 	}
 	if ( $home || is_page_template( 'page-templates/tools.php' ) ) {
 		cyberdat_design_style( 'cyberdat-tool-card', '/assets/css/tool-card.css', array( 'cyberdat-design' ) );

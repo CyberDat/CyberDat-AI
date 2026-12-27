@@ -94,56 +94,6 @@ function cyberdat_home_pulse_signal( $feed, $now ) {
 	return cyberdat_pulse_signal( $rows, $now );
 }
 
-/**
- * The signals of the home page: what CISA lists as exploited first, then the newest. $per_kind of every kind, so that one
- * busy source cannot push the others out. Of the many new CVEs only those rated Critical or High, or listed in KEV, and only
- * when their text names the product and says what the flaw is good for: every word stands in the source.
- * Row: kind, label, title (the product, or the title of an advisory or story), danger, url, time, exploited, first (the newest
- * of its kind: a phone shows only these).
- */
-function cyberdat_home_signals( $per_kind = 2 ) {
-	$data  = cyberdat_home_projection();
-	$names = function_exists( 'cdra_sources' ) ? cdra_sources() : array();
-	$rows  = array();
-	foreach ( $data['feed'] ?? array() as $item ) {
-		$time = strtotime( ( $item['published'] ?? '' ) . ' UTC' );
-		if ( ! $time || $time > $data['generated_at'] || empty( $item['title'] ) || ! preg_match( '~^https://~i', $item['url'] ?? '' ) ) { continue; }
-		$source = $item['source'];
-		$listed = 'kev' === $source || ! empty( $item['kev'] );
-		if ( 'nvd' === $source && ! $listed && ! in_array( $item['severity'], array( 'Critical', 'High' ), true ) ) { continue; }
-		$text = cyberdat_signal_text( $item );
-		if ( ! $text ) { continue; }
-		list( $title, $danger ) = $text;
-		$kind = 'kev' === $source ? 'kev' : ( 'nvd' === $source ? 'cve' : 'advisory' );
-		if ( 'kev' === $kind ) {
-			$label = __( 'Added to CISA KEV', 'cyberdat' );
-		} elseif ( 'cve' === $kind ) {
-			/* translators: %s: CVSS severity, for example Critical. */
-			$label = sprintf( __( 'New CVE · %s', 'cyberdat' ), $item['severity'] );
-		} else {
-			$label = $names[ $source ]['name'] ?? __( 'Advisory', 'cyberdat' );
-		}
-		$rows[] = array( 'kind' => $kind, 'label' => $label, 'title' => $title, 'danger' => $danger, 'url' => $item['url'], 'time' => $time, 'exploited' => $listed );
-	}
-	foreach ( cyberdat_stories( $per_kind ) as $story ) {
-		$rows[] = array( 'kind' => 'story', 'label' => __( 'Published on CyberDat', 'cyberdat' ), 'title' => get_the_title( $story ), 'danger' => '', 'url' => get_permalink( $story ), 'time' => (int) get_post_time( 'U', true, $story ), 'exploited' => false );
-	}
-	usort( $rows, static function ( $a, $b ) {
-		return ( $b['exploited'] <=> $a['exploited'] ) ?: ( $b['time'] <=> $a['time'] ) ?: strcmp( $a['url'], $b['url'] );
-	} );
-	$out  = array();
-	$used = array();
-	$seen = array();
-	foreach ( $rows as $row ) {
-		if ( isset( $seen[ $row['kind'] . $row['title'] . $row['danger'] ] ) ) { continue; } // the same product with the same danger is one line
-		$seen[ $row['kind'] . $row['title'] . $row['danger'] ] = true;
-		$used[ $row['kind'] ] = ( $used[ $row['kind'] ] ?? 0 ) + 1;
-		$row['first'] = 1 === $used[ $row['kind'] ];
-		if ( $used[ $row['kind'] ] <= $per_kind ) { $out[] = $row; }
-	}
-	return $out;
-}
-
 /** The last $days of the projection's two daily series, [date => [nvd, kev]]; null without a complete window. */
 function cyberdat_home_timeline( $days = 14 ) {
 	$series = cyberdat_home_projection()['chart_series'] ?? array();

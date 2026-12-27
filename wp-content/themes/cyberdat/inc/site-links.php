@@ -58,7 +58,9 @@ function cyberdat_current_paths() {
 		$formats = get_the_terms( get_queried_object_id(), 'editorial_format' );
 		foreach ( is_array( $formats ) ? $formats : array() as $term ) { $add( get_term_link( $term ), 'true' ); }
 	} elseif ( function_exists( 'cyberdat_is_ai_news' ) && cyberdat_is_ai_news() ) {
-		$add( get_post_type_archive_link( 'ai_news' ), is_post_type_archive( 'ai_news' ) && ! is_paged() ? 'page' : 'true' );
+		$add( home_url( '/news/' ), 'true' ); // AI is a topic of News.
+	} elseif ( cyberdat_news_request() ) {
+		$add( home_url( '/news/' ), is_paged() || cyberdat_news_is_topic() ? 'true' : 'page' );
 	} elseif ( is_category() || is_tax() ) {
 		if ( is_category() ) { $add( home_url( '/topics/' ), 'true' ); }
 		$add( get_term_link( get_queried_object() ), is_paged() ? 'true' : 'page' );

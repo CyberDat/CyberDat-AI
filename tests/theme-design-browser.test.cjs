@@ -8,7 +8,7 @@
 const assert = require('assert/strict');
 const fs = require('fs');
 const { chromium } = require(process.env.PLAYWRIGHT);
-const BASE = 'http://127.0.0.1:8096';
+const BASE = process.env.BASE || 'http://127.0.0.1:8096';
 const STATE = process.env.STATE || 'full';
 let passed = 0;
 const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: ' + name); };
@@ -23,7 +23,7 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
     await page.goto(BASE + url);
     return page;
   };
-  const story = await (await open('/news/')).locator('.cd-card__title a').first().getAttribute('href').then(h => h.replace(BASE, ''));
+  const story = await (await open('/news/')).locator('.nl-slide h2 a').first().getAttribute('href').then(h => h.replace(BASE, ''));
   const pages = ['/', '/tools/', story, '/news/', '/?s=test', '/no-such-page/', '/tools/log-anonymizer/', '/threat-intelligence/', '/topics/', '/topics/ai-security/', '/news/page/2/'];
   const c2 = (await (await open('/')).request.get(BASE + '/c2-story/')).status() === 200; // needs preview/local/fetch-c2.sh
   if (c2) pages.splice(3, 0, '/c2-story/', '/c2-group/');
@@ -52,7 +52,7 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
     check(page.url() === BASE + '/' && !/exchange|frobnicator|19868|11\.4\.9/i.test(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]) + document.cookie)), 'nothing typed is put in the address or stored');
     if (STATE === 'stale') { text = await ask('exchange'); check(text.includes('not updated recently'), 'an old catalogue copy is named as such'); }
     check(!page.problems.length, 'home without script errors');
-    check(await page.locator('.cd-signal.is-exploited').count() === 2 && await page.locator('.cd-bars i').count() === 14, 'signals and fourteen days from the projection');
+    check(await page.locator('.home-signals .cd-live__row').count() > 2 && await page.locator('.cd-bars i').count() === 14, 'signals and fourteen days from the projection');
   } else {
     const page = await open('/');
     const text = await page.locator('main').innerText();
@@ -141,33 +141,28 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
     check(await page.evaluate(() => document.body.classList.contains('c2-article-v3')) && (await page.locator('.cdca-article-facts dd').first().textContent()).split(' · ').length === 2, 'a group story (document/6) has the same page and names both CVEs');
   }
 
-  // Sections: five stories as in The Briefing, then the stream; later pages only the stream; every row is full.
+  // Sections: five stories as in The Briefing, then the stream; every row is full. News: tests/news-live-browser.test.cjs.
   const section = p => p.evaluate(() => { const full = g => { const gap = parseFloat(getComputedStyle(g).columnGap) || 0, G = g.getBoundingClientRect(); return Math.abs([...g.children].reduce((n, x) => { const r = x.getBoundingClientRect(); return n + (r.width + gap) * (r.height + gap); }, 0) / ((G.width + gap) * (G.height + gap)) - 1) < .01; }; return { lead: document.querySelectorAll('.cd-bento > *').length, feed: document.querySelectorAll('.cd-feed > *').length, full: [...document.querySelectorAll('.cd-bento, .cd-feed')].every(full) }; });
   for (const width of [390, 768, 1280]) {
     const viewport = { width, height: 900 };
-    assert.deepEqual(await section(await open('/news/', { viewport })), { lead: 5, feed: 5, full: true }, 'news at ' + width);
-    const second = await section(await open('/news/page/2/', { viewport }));
-    assert.ok(second.lead === 0 && second.feed > 0 && second.full, 'second page at ' + width);
     assert.deepEqual(await section(await open('/topics/', { viewport })), { lead: 5, feed: 9, full: true }, 'topics at ' + width);
   }
-  page = await open('/news/');
-  const ids = p => p.locator('[data-post-id]').evaluateAll(a => a.map(x => x.dataset.postId));
-  const both = [...await ids(page), ...await ids(await open('/news/page/2/'))];
-  check(new Set(both).size === both.length && (await page.locator('h1').textContent()).trim() === 'News', 'sections: lead and stream, second page only the stream, no story twice');
+  page = await open('/topics/');
   check(!(await page.locator('.cd-card__excerpt').allTextContents()).some(t => /not reviewed|CISA KEVCyber/.test(t)), 'teasers show the text of a story, not its labels');
 
+  // The big story of News has the size and colour of its own approved design.
   // Headings: one colour, letters at their natural distance, not heavier than 600; a link in the text looks different.
   for (const url of ['/', '/news/', '/tools/', '/threat-intelligence/', '/ai-news/']) {
     page = await open(url);
-    const wrong = await page.locator('main :is(h1, h2):not(.ai-label)').evaluateAll(all => all.map(h => { const s = getComputedStyle(h.querySelector('a') || h); return [h.textContent.trim().slice(0, 40), s.color, s.letterSpacing, +s.fontWeight]; }).filter(([, color, gap, weight]) => color !== 'rgb(169, 230, 234)' || gap !== 'normal' || weight > 600));
+    const wrong = await page.locator('main :is(h1, h2):not(.ai-label, .nl-slide h2)').evaluateAll(all => all.map(h => { const s = getComputedStyle(h.querySelector('a') || h); return [h.textContent.trim().slice(0, 40), s.color, s.letterSpacing, +s.fontWeight]; }).filter(([, color, gap, weight]) => color !== 'rgb(169, 230, 234)' || gap !== 'normal' || weight > 600));
     assert.deepEqual(wrong, [], 'headings of ' + url);
   }
   page = await open('/');
   check(await page.locator('.cd-section-head a').first().evaluate(a => { const s = getComputedStyle(a); return s.color !== 'rgb(169, 230, 234)' && s.textDecorationLine === 'underline'; }), 'headings in one colour, links differ from them');
 
-  // Threat signals: the product, then the danger; what CISA lists is on top; no bare CVE number.
-  const signals = await page.locator('.cd-signal').evaluateAll(all => all.map(x => ({ exploited: x.classList.contains('is-exploited'), title: x.querySelector('a').textContent, danger: x.querySelector('.cd-signal__danger')?.textContent || '' })));
-  if (STATE !== 'empty') check(signals[0].exploited && signals.findLastIndex(x => x.exploited) < signals.findIndex(x => !x.exploited) && signals.filter(x => x.exploited).every(x => x.danger) && !signals.some(x => /CVE-\d/.test(x.title)) && !/CVE-\d/.test(await page.locator('.tp-signal a').first().textContent()), 'signals: CISA first, product and danger, no CVE without a product');
+  // The live feed: the product and the danger, no bare CVE number, the newest record on top.
+  const signals = await page.locator('.home-signals .cd-live__row').evaluateAll(all => all.map(x => ({ title: x.querySelector('b').textContent, time: Number(x.querySelector('time').dataset.time) })));
+  check(signals.length && !signals.some(x => /^CVE-\d/.test(x.title)) && signals.every((x, i) => !i || x.time <= signals[i - 1].time) && !/CVE-\d/.test(await page.locator('.tp-signal a').first().textContent()), 'live feed: newest first, no CVE number as a headline');
 
   // Font, current section, legal links.
   page = await open('/');
@@ -184,7 +179,7 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
   check(legal.map(l => l[0]).join() === (process.env.LEGAL || 'Impressum,Privacy,Editorial policy,AI disclosure'), 'footer links only to pages that exist');
   const phone = await open('/', { viewport: { width: 390, height: 844 }, isMobile: true });
   const height = await phone.evaluate(() => document.documentElement.scrollHeight);
-  check(height <= 4800 && await phone.locator('.cd-signal:visible').count() === 4 && await phone.locator('.cd-signal.is-exploited:visible').count() === 1, 'the phone page is short (' + height + ' px) and keeps four signals, a KEV one among them');
+  check(height <= 4800 && await phone.locator('.home-signals .cd-live__row:visible').count() === 3, 'the phone page is short (' + height + ' px) and shows three records of the feed');
 
   // No JavaScript: everything readable.
   page = await open('/', { javaScriptEnabled: false, viewport: { width: 390, height: 844 } });

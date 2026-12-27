@@ -6,7 +6,7 @@ function cdta_filters($input){
  $allowed=['group','value','date','days','q','sort','page','per_page','revision'];cdta_need(!array_diff(array_keys($input),$allowed));
  $defaults=['group'=>'severity','value'=>'Critical','date'=>'','days'=>'all','q'=>'','sort'=>'date_desc','page'=>1,'per_page'=>20,'revision'=>''];$q=array_merge($defaults,$input);
  foreach($q as $key=>$value){cdta_need(is_string($value)||is_int($value));$q[$key]=(string)$value;}
- $groups=['severity'=>['Critical','High','Medium','Low','None','Unrated'],'overlap'=>['shared','kev_only','nvd_only'],'ransomware'=>['known','not_known'],'advisory'=>['cisa-advisories','cert-eu','msrc'],'day'=>['kev','nvd'],'period'=>['critical','nvd','kev','ransomware']];
+ $groups=['all'=>['kev','nvd','advisories'],'severity'=>['Critical','High','Medium','Low','None','Unrated'],'overlap'=>['shared','kev_only','nvd_only'],'ransomware'=>['known','not_known'],'advisory'=>['cisa-advisories','cert-eu','msrc'],'day'=>['kev','nvd'],'period'=>['critical','nvd','kev','ransomware']];
  cdta_need(isset($groups[$q['group']])&&in_array($q['value'],$groups[$q['group']],true));cdta_need(in_array($q['days'],['all','7','30','90'],true));
  cdta_need(in_array($q['sort'],['date_desc','date_asc','severity_desc','cvss_desc'],true)&&preg_match('/^[A-Za-z0-9-]{0,32}$/D',$q['q']));
  cdta_need(preg_match('/^[1-9][0-9]{0,2}$/D',$q['page'])&&((int)$q['page'])<=600&&preg_match('/^[1-9][0-9]?$/D',$q['per_page'])&&((int)$q['per_page'])<=50);
@@ -22,7 +22,8 @@ function cdta_bounds($d,$days){$end=strtotime($d['reference_day'].' UTC');return
 function cdta_where($q,$d,$p,$db){
  $where=['i.active=1'];$params=[];$g=$q['group'];$v=$q['value'];$source='nvd';$score=cdta_score();
  $shared="EXISTS (SELECT 1 FROM {$p}cves a JOIN {$p}cves b ON b.cve=a.cve JOIN {$p}items k ON k.id=b.item_id WHERE a.item_id=i.id AND k.source='kev' AND k.active=1)";
- if($g==='severity'){$where[]="i.source='nvd'";$where[]=cdta_band($score).'=%s';$params[]=$v;}
+ if($g==='all'){if($v==='advisories'){$source='cisa-advisories';$where[]="i.source IN ('cisa-advisories','cert-eu','msrc')";}else{$source=$v;$where[]='i.source=%s';$params[]=$v;}}
+ elseif($g==='severity'){$where[]="i.source='nvd'";$where[]=cdta_band($score).'=%s';$params[]=$v;}
  elseif($g==='overlap'){
   if($v==='kev_only'){$source='kev';$where[]="i.source='kev'";$where[]="NOT EXISTS (SELECT 1 FROM {$p}cves a JOIN {$p}cves b ON b.cve=a.cve JOIN {$p}items n ON n.id=b.item_id WHERE a.item_id=i.id AND n.source='nvd' AND n.active=1)";}
   else{$where[]="i.source='nvd'";$where[]=($v==='nvd_only'?'NOT ':'').$shared;}

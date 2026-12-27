@@ -77,6 +77,19 @@
 .cdca-article :is(.cdca-article-vulnerable, .cdca-article-fixed) { font-family: var(--cd-a-mono); font-size: clamp(.8125rem, 2.6vw, .9375rem); }
 .cdca-article-vulnerable { color: var(--cd-a-bad); }
 .cdca-article-fixed { color: var(--cd-a-good); }
+/* On a phone a row becomes a card: the component on top, below it both versions side by side, each in full. The hidden header row stays for screen readers. */
+@media (max-width: 40rem) {
+	.cdca-article-table-wrap { overflow: visible; }
+	.cdca-article-table-wrap thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+	.cdca-article-table-wrap :is(table, tbody) { display: block; }
+	.cdca-article-table-wrap tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; padding: 14px; border-bottom: 1px solid var(--cd-a-line); }
+	.cdca-article-table-wrap tr:last-child { border-bottom: 0; }
+	.cdca-article-table-wrap td { display: block; min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+	.cdca-article-table-wrap td:first-child { grid-column: 1 / -1; font-weight: 600; }
+	.cdca-article-table-wrap td:nth-child(n + 2)::before { display: block; color: var(--cd-a-dim); font: 600 .75rem/1.6 var(--cd-a-mono); content: "Vulnerable"; }
+	.cdca-article-table-wrap td:nth-child(3)::before { content: "Fixed"; }
+	.cdca-article-table-wrap td:nth-child(n + 2) { font-size: .8125rem; }
+}
 .cdca-article .cdca-article-note { margin: 12px 0 0; color: var(--cd-a-dim); font-size: .875rem; }
 
 /* What to do */
