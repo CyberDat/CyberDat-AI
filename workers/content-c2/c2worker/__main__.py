@@ -321,7 +321,7 @@ def build_worker(c):
     if c.get('wake_status', False):
         w.wake_state = wake_task_enabled
     try:
-        rejects.RejectStore(w.store.root).cleanup()       # rejected drafts are kept 7 days
+        rejects.RejectStore(w.store.root, lab=w.store.lab).cleanup()       # kept 7 days here, then in the archive
     except OSError:
         pass
     return w, None
@@ -837,6 +837,21 @@ def cmd_stats(a):
     return 0
 
 
+def cmd_lab(a):
+    """How much the archive holds; with --collect, first what the worker has now and the old material."""
+    from . import lab, lab_collect
+    from .storage import default_data_dir
+    root = Path(a.dir) if a.dir else lab.default_dir(default_data_dir())
+    if a.collect:
+        for line in lab_collect.collect(root, a.records or default_data_dir(), a.material, a.sealed, a.serve_log, a.live_repo):
+            print(line)
+    if not root.exists():
+        print('Архива ещё нет: %s' % root)
+        return 1
+    print(lab.report(root))
+    return 0
+
+
 def cmd_step_secret(a):
     c = load_config(a.config)
     target = c['vault'].get('step_api')
@@ -912,6 +927,14 @@ def main(argv=None):
     pg.add_argument('action', choices=('off', 'on', 'status'))
     pg.add_argument('--config', required=True)
     pg.add_argument('--reason')
+    pl = sub.add_parser('lab', help='the archive for a model of our own: how much there is, how much space it takes')
+    pl.add_argument('--dir', help='another archive folder than the one of the owner')
+    pl.add_argument('--collect', action='store_true', help='first copy the current records (read only) and the old material')
+    pl.add_argument('--records', help='folder of the worker or a copy of it')
+    pl.add_argument('--material', action='append', default=[], help='old material: a folder or a file (repeat)')
+    pl.add_argument('--sealed', action='append', default=[], help='sealed material: only its path is noted, it is not opened')
+    pl.add_argument('--serve-log', help='log with the starts of serve, to find the writer version of old records')
+    pl.add_argument('--live-repo', help='checkout the worker runs from')
     pc = sub.add_parser('claims', help='status | resume: the pause after a job this worker could not read')
     pc.add_argument('action', choices=('status', 'resume'))
     pc.add_argument('--config', required=True)
@@ -932,7 +955,7 @@ def main(argv=None):
             'telegram-test': cmd_telegram_test, 'install': cmd_install, 'watchdog': cmd_watchdog,
             'schedule': cmd_schedule, 'check-stats': cmd_check_stats, 'wake': cmd_wake, 'session': cmd_session,
             'reboot-weekly': cmd_reboot_weekly, 'boot-report': cmd_boot_report, 'serve-stop': cmd_serve_stop, 'stats': cmd_stats,
-            'sleep-guard': cmd_sleep_guard, 'claims': cmd_claims}[a.cmd](a) or 0
+            'sleep-guard': cmd_sleep_guard, 'claims': cmd_claims, 'lab': cmd_lab}[a.cmd](a) or 0
 
 
 if __name__ == '__main__':

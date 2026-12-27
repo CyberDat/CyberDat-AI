@@ -272,7 +272,7 @@ class RejectRecords(unittest.TestCase):
     def setUp(self):
         self.store = h.make_store()
         self.now = [1_797_200_000.0]
-        self.rs = rejects.RejectStore(self.store.root, clock=lambda: self.now[0])
+        self.rs = rejects.RejectStore(self.store.root, clock=lambda: self.now[0], lab=self.store.lab)
 
     def test_saved_privately_and_deleted_after_7_days(self):
         p = self.rs.save(16, 1, 'submitting', 'LOCAL_SCHEMA_FAILED',

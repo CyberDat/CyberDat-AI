@@ -169,8 +169,8 @@ class Worker:
         if root is None:
             return None
         try:
-            return rejects.RejectStore(root, self.clock).save(jid, att, stage, vio.get('code') or 'VPS_REFUSED', [prob],
-                                                              result.get('document'), {'result': result, 'vps': vio})
+            return rejects.RejectStore(root, self.clock, getattr(self.store, 'lab', None)).save(jid, att, stage, vio.get('code') or 'VPS_REFUSED', [prob],
+                                                              result.get('document'), {'result': result, 'vps': vio, 'input_sha256': ident['input_sha256']})
         except (OSError, TypeError, ValueError) as e:
             log.warning('refused result not saved: %s', type(e).__name__)
             return None
@@ -185,7 +185,8 @@ class Worker:
         if root is None:
             return None
         try:
-            path = rejects.RejectStore(root, self.clock).save(jid, att, stage, code, problems, document) if document is not None else None
+            path = rejects.RejectStore(root, self.clock, getattr(self.store, 'lab', None)).save(
+                jid, att, stage, code, problems, document, {'input_sha256': job['input_sha256']}) if document is not None else None
         except OSError as e:
             log.warning('rejected draft not saved: %s', type(e).__name__)
             path = None

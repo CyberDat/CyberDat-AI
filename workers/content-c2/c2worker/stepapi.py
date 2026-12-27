@@ -161,6 +161,24 @@ def keep_job_copy(store, job, event=None):
         if event is not None:
             event('job_copy_failed', code=type(e).__name__)
 
+
+def keep_result(store, rec, summary, event=None):
+    """How a job ended, in the private journal as <t>-<job>-a<n>-c0-result.bin: the article as it was sent, or the failure.
+    The step record that holds it is replaced by the next claim. Never fails the step."""
+    try:
+        _route, body = rec['outcome']
+        result, inp = body.get('result') or {}, rec['job']['input']
+        prov = result.get('provenance') or {}
+        store.journal(inp['job_id'], rec['job']['lease']['attempt'], 0, 'result',
+                      {'job_id': inp['job_id'], 'input_sha256': rec['job']['input_sha256'], 'stage': 'result',
+                       'route': summary['route'], 'version': summary['version'], 'server_state': summary['server_state'],
+                       'server_code': summary['server_code'], 'model': prov.get('model'), 'provenance': prov or None,
+                       'document': result.get('document'), 'failure': body.get('failure')})
+    except Exception as e:  # noqa: BLE001
+        if event is not None:
+            event('result_copy_failed', code=type(e).__name__)
+
+
 class StepError(Exception):
     def __init__(self, http_status, code, detail=None):
         super().__init__(code)
@@ -809,6 +827,8 @@ class StepRunner:
             doc = rec['outcome'][1]['result']['document']
             # kept (encrypted) for the illustrate step: the accepted document version and its JCS hash
             rec['draft'] = {'doc': doc, 'document_sha256': sha256_jcs(doc), 'version': ack['version']}
+        if rec.get('outcome'):
+            keep_result(self.store, rec, summary, self.w.event)
         rec.update(state='done', ack=summary, done_at=int(self.w.clock()))
         rec.pop('outcome', None)
         self._save(rec)

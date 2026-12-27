@@ -6,6 +6,7 @@ Layout under the data directory (default %LOCALAPPDATA%\\CyberDat\\content-c2):
   spool/step.bin      step mode only: the claimed job, its generated result and the prepared outcome (encrypted)
   journal/<created_unix>-<job>-a<attempt>-c<index>-<stage>.bin   prompts + raw model responses (encrypted), local only
 The journal creation time is part of the file name and of the encrypted record; copying or retrying never refreshes it.
+A record goes to the archive of the owner (lab.py) before it is deleted; without its copy there it is not deleted.
 """
 import csv
 import errno
@@ -17,7 +18,8 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import vault
+from . import build, vault
+from .lab import Lab
 from .repeats import Beginnings
 
 RETENTION_SECONDS = 30 * 86400
@@ -139,6 +141,7 @@ class Store:
             Path(self.root, sub).mkdir(exist_ok=True)
         self.spool_file = self.root / 'spool' / 'pending.bin'
         self.active_file = self.root / 'spool' / 'active.bin'
+        self.lab = Lab(self.root, self.read_journal_file, self.acl)
 
     def check_free_space(self):
         import shutil
@@ -275,26 +278,30 @@ class Store:
     def journal(self, job_id, attempt, index, stage, record):
         created = int(self.clock())
         name = '%010d-%d-a%d-c%d-%s.bin' % (created, job_id, attempt, index, stage)
-        self._write(self.root / 'journal' / name, dict(record, created_at=created), _ENTROPY_JOURNAL)
+        self._write(self.root / 'journal' / name, dict(record, created_at=created, worker_version=build.build_id()), _ENTROPY_JOURNAL)
         return name
 
     def read_journal(self, name):
-        return self._read(self.root / 'journal' / name, _ENTROPY_JOURNAL)
+        return self.read_journal_file(self.root / 'journal' / name)
+
+    def read_journal_file(self, path):
+        return self._read(path, _ENTROPY_JOURNAL)
 
     def cleanup_journal(self):
-        """Delete journal records whose creation time (from the name) is 30 days old or more. Returns count."""
+        """Journal records whose creation time (from the name) is 30 days old or more go to the archive, then they are
+        deleted. Returns the number deleted."""
         now = self.clock()
+        spool, journal = Path(self.root, 'spool'), Path(self.root, 'journal')
+        expired = [('spool', p, lambda p: self._read(p, _ENTROPY_SPOOL)) for name in ('answers-*.bin', 'refused-*.bin')
+                   for p in spool.glob(name) if now - p.stat().st_mtime >= RETENTION_SECONDS]
         removed = 0
-        for p in [*Path(self.root, 'spool').glob('answers-*.bin'), *Path(self.root, 'spool').glob('refused-*.bin')]:
-            if now - p.stat().st_mtime >= RETENTION_SECONDS:
-                p.unlink()
-                removed += 1
-        for p in Path(self.root, 'journal').iterdir():
+        for p in sorted(journal.iterdir()):
             m = _JOURNAL_NAME.fullmatch(p.name)
             if m and now - int(m[1]) >= RETENTION_SECONDS:
-                p.unlink()
-                removed += 1
+                expired.append(('journal', p, self.read_journal_file))
             elif p.name.startswith('.tmp-'):
                 p.unlink()
                 removed += 1
-        return removed
+        # the claimed inputs last: the labels of the other records are read from them
+        expired.sort(key=lambda e: e[1].name.endswith('-c0-job.bin'))
+        return removed + self.lab.let_go(expired)
