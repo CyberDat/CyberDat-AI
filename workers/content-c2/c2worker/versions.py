@@ -411,10 +411,18 @@ class Table:
         ranges = [Range(r['vulnerable']) for r in self.rows]
         self.more = [self.fix_lines[v] if len(self.fix_lines[v].split()) <= 6 else v for v in named
                      if key(v) not in used and not any(r.holds(v) or key(v) in r.keys for r in ranges)]
-        self.rows = self.together(self.rows)
+        self.rows = self.each_its_branch(self.together(self.rows))
         for row in self.rows:
             row['vulnerable'] = short(row['vulnerable'])
         return self.rows
+
+    @staticmethod
+    def each_its_branch(rows):
+        """"before 7.24.2" beside "before 7.23.4" would call 7.23.4 affected, the release with the fix: each row says that it speaks of its branch."""
+        def no_start(row):
+            cell = Range(row['vulnerable'])
+            return cell.open and len(cell.all) == 1 and row['vulnerable'].startswith('before ')
+        return [dict(r, vulnerable=r['vulnerable'] + ' in this branch') if no_start(r) and sum(no_start(x) and flat(x['component']) == flat(r['component']) for x in rows) > 1 else r for r in rows]
 
     @staticmethod
     def together(rows):

@@ -117,6 +117,12 @@ class ByCode(unittest.TestCase):
         t.by_code()
         self.assertEqual(cells(t), [('Norvane Gate', 'before 6.3.4', '6.3.4')])
 
+    def test_two_fixed_releases_do_not_call_each_other_affected(self):
+        said = 'We fixed the hole in Norvane Gate 7.24.2, 7.23.4 and 6.49.21.'
+        t = table(said, [], [said])
+        t.by_code()
+        self.assertEqual(cells(t), [('Norvane Gate', 'before %s in this branch' % v, v) for v in ('7.24.2', '7.23.4', '6.49.21')])
+
     def test_no_version_at_all(self):
         t = table('Norvane Gate has a hole.', [], [])
         t.by_code()
