@@ -14,7 +14,7 @@ $intel     = get_page_by_path( 'threat-intelligence' );
 			<div class="cd-card__body">
 				<p class="cd-badges"><?php $kev ? cyberdat_badge( /* translators: %s: CVE id. */ sprintf( __( 'Top threat · %s is in CISA KEV', 'cyberdat' ), $kev ), 'alert' ) : cyberdat_badge( __( 'Top story', 'cyberdat' ) ); ?></p>
 				<h1 class="cd-card__title"><a href="<?php echo esc_url( get_permalink( $story ) ); ?>"><?php echo esc_html( get_the_title( $story ) ); ?></a></h1>
-				<p class="cd-card__excerpt"><?php echo esc_html( wp_trim_words( wp_strip_all_tags( strip_shortcodes( get_the_excerpt( $story ) ) ), 34 ) ); ?></p>
+				<p class="cd-card__excerpt"><?php echo esc_html( cyberdat_teaser( $story, 34 ) ); ?></p>
 				<p class="home-lead__actions"><span class="cd-button" aria-hidden="true"><?php esc_html_e( 'Read the story', 'cyberdat' ); ?></span><a class="cd-button cd-button--quiet" href="#am-i-affected"><?php esc_html_e( 'Am I affected?', 'cyberdat' ); ?></a></p>
 			</div>
 		</article>

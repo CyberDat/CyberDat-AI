@@ -40,9 +40,10 @@
     const card=el('article',undefined,'ta-record'), heading=el('h3');const link=el('a',record.title||record.id);let target;try{target=new URL(record.url);}catch(_){continue;}if(target.protocol!=='https:')continue;
     link.href=target.href;link.rel='noopener noreferrer';heading.append(link);card.append(heading);
     if(record.id?.startsWith('CVE-'))card.append(el('p',record.id,'ta-cve'));
-    const metric=record.score===null?'Unrated':record.severity+' · CVSS '+record.cvss_version+' · '+record.score;
-    card.append(el('p',metric+' · '+record.source_name,'ta-meta'));
-    card.append(el('p',record.date_added?'CISA dateAdded: '+record.date_added+' UTC':'Published: '+record.published+' UTC','ta-meta'));
+    // CISA lists a flaw as exploited and gives no score: nothing is missing there.
+    const metric=record.score!==null?record.severity+' · CVSS '+record.cvss_version+' · '+record.score+' · ':record.source==='kev'?'':'Unrated · ';
+    card.append(el('p',metric+record.source_name,'ta-meta'));
+    card.append(el('p',record.date_added?'Added to CISA KEV: '+new Date(record.date_added+'T00:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):'Published: '+record.published+' UTC','ta-meta'));
     if(record.description)card.append(el('p',record.description));list.append(card);
    }
    dialog.querySelector('[data-ta-page-label]').textContent='Page '+(pages?page:0)+' / '+pages;pagesUI(false);

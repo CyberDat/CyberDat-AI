@@ -1,12 +1,13 @@
 /* [data-live-feed]: a list of real records in time order, newest first. A window of a few rows walks from the older records up
    to the newest, so each new row comes in at the top and the order never breaks. New records are fetched every minute.
+   The first step comes three seconds after the page: a few rows back, and the newest come in again one after another.
    The block stands still with Pause, with reduced motion, off screen, in a hidden tab and under the pointer or the focus. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else factory().start(root.document);
 })(typeof self === 'undefined' ? this : self, () => {
   'use strict';
-  const STEP = 4000, POLL = 60000, HOLD = 2;
+  const STEP = 4000, POLL = 60000, HOLD = 2, FIRST = 3000, BACK = 3;
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   /** The same words as cyberdat_feed_time(): a source that names only a day never gets an hour. */
@@ -56,7 +57,7 @@
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     const phone = matchMedia('(max-width: 640px)');
     const state = scope.querySelector('[data-live-state]');
-    let top = 0, wait = HOLD, seen = true, busy = false, waiting = null;
+    let top = 0, wait = 0, started = false, seen = true, busy = false, waiting = null;
     const visible = () => (phone.matches ? Math.min(3, Number(list.dataset.visible)) : Number(list.dataset.visible)) || 5;
     const paused = () => scope.classList.contains('is-paused');
     const times = () => { const now = Date.now() / 1000; for (const time of list.querySelectorAll('time[data-time]')) { const text = ago(Number(time.dataset.time), 'dated' in time.dataset, now); if (time.textContent !== text) time.textContent = text; } };
@@ -92,6 +93,8 @@
       if (list.matches(':hover') || list.contains(doc.activeElement)) return;
       if (wait > 0) { wait -= 1; return; }
       const to = next(top, list.children.length, visible());
+      if (!started && to.jump) to.top = Math.min(BACK, to.top); // the newest are back soon
+      started = true;
       if (to.top === top && !to.jump) return;
       top = to.top;
       if (top === 0) wait = HOLD;
@@ -118,7 +121,7 @@
     if ('IntersectionObserver' in window) new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; }).observe(list);
     still.addEventListener('change', () => show());
     phone.addEventListener('change', () => show());
-    setInterval(tick, STEP);
+    setTimeout(() => { tick(); setInterval(tick, STEP); }, FIRST);
     setInterval(() => { if (!doc.hidden) times(); }, 30000);
     setInterval(poll, POLL);
     doc.addEventListener('visibilitychange', () => { if (!doc.hidden) { times(); poll(); } });

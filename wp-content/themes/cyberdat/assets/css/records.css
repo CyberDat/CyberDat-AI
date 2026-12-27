@@ -28,5 +28,8 @@
 .ta-switch[hidden] { display: none; }
 .ta-switch button { min-height: 44px; padding: 0 1rem; border: 1px solid #365c69; border-radius: 99px; background: none; color: #e4f0f6; font: 600 .875rem/1.4 var(--cd-font); cursor: pointer; }
 .ta-switch [aria-pressed="true"] { border-color: #00d9f5; background: #00d9f5; color: #03232c; }
+.ta-more summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--cd-accent); font-size: .8125rem; cursor: pointer; }
+.ta-more summary::after { content: "+"; margin-inline-start: .4rem; }
+.ta-more[open] summary::after { content: "–"; }
 .home .ta-dialog { font-size: 1rem; }
 @media (prefers-reduced-motion: reduce) { .cd-figure i { transition: none; } }

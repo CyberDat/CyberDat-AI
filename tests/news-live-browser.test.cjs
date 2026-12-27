@@ -171,6 +171,85 @@ const same = (got, want, name) => { assert.deepEqual(got, want, name); passed++;
       // A refresh of the open page keeps what the reader opened.
       same(p.problems, [], 'Threat Intelligence without script errors');
     },
+    async start() {
+      for (const [url, width] of [['/', 1440], ['/', 390], ['/news/', 1440], ['/news/', 390]]) {
+        const p = await open(url, { viewport: { width, height: width < 700 ? 844 : 1000 } });
+        const list = p.locator('.cd-live').first();
+        await list.evaluate(x => scrollTo(0, x.getBoundingClientRect().top + scrollY - 200));
+        const height = await list.evaluate(x => x.offsetHeight), first = (await rows(p))[0][1];
+        await p.waitForFunction(id => { const row = [...document.querySelectorAll('.cd-live__row')].find(x => !x.hidden); return row && row.dataset.id !== id; }, first, { timeout: 4500 });
+        const ms = await p.evaluate(() => performance.now() - performance.getEntriesByType('navigation')[0].loadEventEnd);
+        assert.ok(ms <= 4000, url + ' ' + width + ': ' + Math.round(ms) + ' ms');
+        await p.waitForFunction(id => [...document.querySelectorAll('.cd-live__row')].find(x => !x.hidden).dataset.id === id, first, { timeout: 14000 });
+        const now = await rows(p);
+        assert.ok(now.every((r, i) => !i || r[0] <= now[i - 1][0]) && await list.evaluate(x => x.offsetHeight) === height);
+        check(true, `${url} at ${width}: the list moves ${(ms / 1000).toFixed(1)} s after load, the newest are back at the top soon, order and height stay`);
+        await p.context().close();
+      }
+    },
+    async words() {
+      const p = await open('/');
+      const title = (await p.locator('.home-lead h1').innerText()).trim(), text = (await p.locator('.home-lead .cd-card__excerpt').innerText()).trim();
+      check(text.length > 40 && !text.startsWith(title), 'the text of the lead story does not repeat its headline');
+      const loaded = () => p.waitForFunction(() => document.querySelector('.ta-record') && /matching records/.test(document.querySelector('[data-ta-status]').textContent));
+      await p.locator('[data-pulse-period="90"]').click();
+      await p.locator('[data-pulse-kpi=kev] .cd-figure').click(); await loaded();
+      const records = await p.locator('.ta-results').innerText();
+      check(!/Unrated|dateAdded/.test(records) && /Added to CISA KEV: [A-Z][a-z]{2} \d{1,2}, \d{4}/.test(records), 'KEV records: no score is claimed missing, the date is in words');
+      check(!(await p.locator('.ta-scope').isVisible()), 'the note about the partial index waits under Details');
+      await p.locator('.ta-more summary').click();
+      check(await p.locator('.ta-scope').isVisible(), 'and opens there');
+      await p.keyboard.press('Escape');
+      await p.locator('[data-pulse-kpi=critical] .cd-figure').click(); await loaded();
+      check(/CVSS/.test(await p.locator('.ta-results').innerText()), 'NVD records keep their score');
+    },
+    async refresh() {
+      // An older revision on the page: the next check gets the block anew from live.php of the plugin.
+      for (const [url, view, figure] of [['/', 'pulse', '[data-pulse-kpi=nvd]'], ['/threat-intelligence/', 'overview', '[data-kpi=kev]']]) for (const width of [1440, 390]) {
+        const p = await open(url, { viewport: { width, height: 844 }, hasTouch: width < 700 }, page => page.clock.install());
+        const block = p.locator(`[data-intelligence-live="${view}"]`), before = await block.getAttribute('data-live-revision');
+        assert.match(before, /^[a-f0-9]{64}$/);
+        await block.evaluate(x => { x.dataset.liveRevision = '0'.repeat(64); x.dataset.old = '1'; });
+        await block.locator('details summary').first().click();
+        const answer = p.waitForResponse(r => r.url().includes('/cyberdat-analytics/v1/live?view=' + view));
+        await p.clock.runFor(61000);
+        const data = await (await answer).json();
+        assert.ok(data.changed && data.revision === before && data.html.includes('data-drill-group'), 'live.php sends the block with its figures');
+        await p.waitForFunction(v => !document.querySelector(`[data-intelligence-live="${v}"]`).dataset.old, view);
+        assert.equal(await block.getAttribute('data-live-revision'), before);
+        assert.ok(await block.locator('details').first().evaluate(x => x.open), 'what was open stays open');
+        const card = p.locator(figure), want = Number(await card.getAttribute('data-value'));
+        await card.locator('.cd-figure').click();
+        await p.waitForFunction(() => /matching records/.test(document.querySelector('[data-ta-status]').textContent));
+        assert.equal(Number((await p.locator('[data-ta-status]').innerText()).match(/^([\d,]+)/)[1].replace(/,/g, '')), want);
+        same(p.problems, [], `${view} at ${width}: refreshed through live.php, the figures still open their list`);
+        await p.context().close();
+      }
+    },
+    async map() {
+      for (const width of [1440, 390]) {
+        const p = await open('/threat-intelligence/', { viewport: { width, height: 844 }, hasTouch: width < 700 });
+        const map = p.locator('[data-threat-map]');
+        if (!(await map.locator('[data-cdtm-top] button').count())) { console.log('SKIP: the stand has no data for the map'); return; }
+        await map.scrollIntoViewIfNeeded();
+        if (width > 640) await p.waitForFunction(() => document.querySelectorAll('[data-cdtm-map] path').length > 150);
+        await p.waitForFunction(() => { const all = [...document.querySelectorAll('[data-cdtm-top] img.cdtm-flag')]; all.forEach(i => { i.loading = 'eager'; }); return all.length > 5 && all.every(i => i.complete && i.naturalWidth); });
+        const second = map.locator('[data-cdtm-tab]').nth(1);
+        await second.click();
+        assert.equal(await second.getAttribute('aria-selected'), 'true');
+        await map.locator('[data-cdtm-period="30d"]').click();
+        await map.locator('[data-cdtm-top] button').first().click();
+        const country = await map.locator('[data-cdtm-country]').innerText();
+        assert.ok(!/Select a country/.test(country) && await map.locator('[data-cdtm-country] img.cdtm-flag').count() === 1);
+        await p.locator('[data-kpi=critical] .cd-figure').click();
+        await p.waitForFunction(() => /matching records/.test(document.querySelector('[data-ta-status]').textContent));
+        await p.keyboard.press('Escape');
+        assert.equal(await map.locator('[data-cdtm-country]').innerText(), country);
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+        same(p.problems, [], `the map at ${width}: layers, periods, flags and a country work beside the figures`);
+        await p.context().close();
+      }
+    },
   };
   const only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(parts);
   const results = await Promise.allSettled(only.map(name => parts[name]().catch(e => { throw Error(name + ': ' + e.message); })));

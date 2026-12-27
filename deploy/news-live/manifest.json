@@ -1,11 +1,14 @@
 {
  "package": "news-live-20261227",
- "base_commit": "6011d9d0c8ba9609a397ef06054102f4eeb2668b",
+ "base_commits": [
+  "165c7e436faed55b00ea26c53f8453bb9b6a6849",
+  "1c4b6caecc9da2cb2b2858091be586672ae41928"
+ ],
  "files": [
   {
    "path": "wp-content/plugins/cyberdat-threat-analytics/cyberdat-threat-analytics.php",
-   "base_sha256": "943f19a46664ac3c1bed37f81f131d8ef83ffd804f803989bccaa227a468c683",
-   "sha256": "e464ea118c8a39456e968e038b0193c4dcf2d864df707c5e6c130f87ffe8794f"
+   "base_sha256": "604054210c4b029ef4a75de41626824b72f6fee1f85ac9a2cf5601de4ce0f9a3",
+   "sha256": "4819c9a1427c895478c6127463dd3a9e6a10ea10a17ab654a726a1b560530e89"
   },
   {
    "path": "wp-content/plugins/cyberdat-threat-analytics/query.php",
@@ -40,7 +43,7 @@
   {
    "path": "wp-content/themes/cyberdat/assets/css/records.css",
    "base_sha256": null,
-   "sha256": "159e4e799e078f389dab6e6304319b30d466b278ed0ec50af64e5703fbaa99b5"
+   "sha256": "c6cabb825e767a0b4d58a918717c9575fa6005a0468895b3b8dbd2fdb3b7b70e"
   },
   {
    "path": "wp-content/themes/cyberdat/assets/js/intelligence-live.js",
@@ -50,7 +53,7 @@
   {
    "path": "wp-content/themes/cyberdat/assets/js/live-feed.js",
    "base_sha256": null,
-   "sha256": "25821bf4e18784496dd737313ac3e758f55a183803a17b30a28655b1cda83a1f"
+   "sha256": "b258d9188a2bc27a5f04793a5bc00413ffed169d2105f857a9466b20773fda67"
   },
   {
    "path": "wp-content/themes/cyberdat/assets/js/news.js",
@@ -60,7 +63,7 @@
   {
    "path": "wp-content/themes/cyberdat/assets/js/threat-analytics.js",
    "base_sha256": "cff984516cad272356cc4d0750efb9b53be897b8a1c6c39946df2b1e2862919e",
-   "sha256": "6a746c00a87648aa5626062e2801b55ba9738e9b647e790218f5906a4063d724"
+   "sha256": "96e54a22cb2b6507eb6749da7a64200ce4ab35933e97306658763e17d350f3f8"
   },
   {
    "path": "wp-content/themes/cyberdat/assets/js/threat-pulse.js",
@@ -120,7 +123,7 @@
   {
    "path": "wp-content/themes/cyberdat/template-parts/components/records-dialog.php",
    "base_sha256": null,
-   "sha256": "d20e0276775e442d724875b362ac669a756d02e967a4ff5b1dd1a978e932a5bd"
+   "sha256": "e728faf428926015a33a9d94c3a5dc5f4e2e2186b77a54c7172c8b998d83d2ad"
   },
   {
    "path": "wp-content/themes/cyberdat/template-parts/home/activity.php",
@@ -130,7 +133,7 @@
   {
    "path": "wp-content/themes/cyberdat/template-parts/home/hero.php",
    "base_sha256": "ca2993cbddb895fc7c7f23584c2ab70fb979cab3796315fbc8a7dc4d2ce5b8b5",
-   "sha256": "9e49d8e687915f0facb01e800e7d00e0cc04defc30abae15ec3d8f3739ad3a7f"
+   "sha256": "d525733f285a4077482fdad74c393bd4b99b56dff3ad1f46023054279acffdf9"
   },
   {
    "path": "wp-content/themes/cyberdat/template-parts/home/intelligence-charts.php",
@@ -174,6 +177,10 @@
   {
    "path": "wp-content/themes/cyberdat/assets/css/design.css",
    "sha256": "72ea9ff4347a09ba828f110141546acc1b5626dc3ce991c8ac41d24254ba326e"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-threat-analytics/live.php",
+   "sha256": "3ca1c5365a668fe0c29b7ba8d8aa610a8435e3b60f0ed90b36077df65f8f96ef"
   }
  ]
 }

@@ -27,7 +27,12 @@ for (const f of manifest('news-live').files.filter(f => f.path.startsWith(NAME))
   want.set(file, { path: file, sha256: f.sha256 });
 }
 for (const f of want.values()) {
-  const data = /\.(woff2|png|webp|ico|jpe?g)$/.test(f.path) ? fs.readFileSync(path.join(theme, f.path)) : text(f.path);
+  let data = /\.(woff2|png|webp|ico|jpe?g)$/.test(f.path) ? fs.readFileSync(path.join(theme, f.path)) : text(f.path);
+  if (f.path === 'functions.php') { // the threat map (1c4b6ca) adds exactly this one line, the rest is the file of the package
+    const line = "require_once __DIR__ . '/inc/threat-map.php';\n";
+    assert.equal(data.split(line).length, 2, 'functions.php loads the threat map once');
+    data = data.replace(line, '');
+  }
   assert.equal(crypto.createHash('sha256').update(data).digest('hex'), f.sha256, f.path + ' is the file of its package');
 }
 console.log('PASS: ' + want.size + ' theme files are those of the packages, ' + page.files.length + ' of them of the article page');

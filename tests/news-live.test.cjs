@@ -33,6 +33,8 @@ const doc = { createElement: tag => ({ tag, dataset: {}, children: [], setAttrib
 const a = row(doc, good).children[0];
 assert.ok(a.children[1].children[0].textContent === '<b>x</b>' && a.href === good.url && a.children[2].dateTime === '2026-12-27T12:00:00Z');
 assert.equal(row(doc, { ...good, dated: true }).children[0].children[2].dateTime, '2026-12-27');
+assert.ok(manifest.untouched.some(x => x.path === 'wp-content/plugins/cyberdat-threat-analytics/live.php'), 'live.php of staging stays as it is');
+assert.ok(!manifest.files.some(x => /threat-map|flags|maps\/|\/tools\/|tool-|owasp|functions\.php/.test(x.path)), 'map, flags and tools are not part of the package');
 for (const f of ['live-feed.js', 'news.js', 'threat-analytics.js']) assert.ok(!/innerHTML|insertAdjacentHTML|document\.write/.test(text(theme + 'assets/js/' + f)), f + ' inserts text only');
 console.log('PASS: times, the walk of the window, rejected records, text only');
 
@@ -44,17 +46,20 @@ const php = f => {
 };
 ['theme-news.test.php', 'theme-signals.test.php', 'analytics-query.test.php', 'threat-pulse.test.php', 'threat-page.test.php', 'threat-dashboard.test.php'].forEach(php);
 
-// Installation and rollback on a copy. The originals come from git; a shallow checkout does not have them.
+// Installation and rollback on a copy of the server state: theme 6011d9d, plugin 2.1.1, threat map and tools (base_commits). A shallow
+// checkout does not have these commits.
 const python = [process.env.PYTHON, 'python3', 'python'].filter(Boolean).find(p => /^Python 3/.test(spawnSync(p, ['--version'], { encoding: 'utf8' }).stdout || ''));
-const old = f => { const r = spawnSync('git', ['-C', root, 'show', manifest.base_commit + ':' + f], { maxBuffer: 1 << 26 }); return r.status ? null : r.stdout; };
-if (!python || !old(theme + 'style.css')) console.log('SKIP: installation on a copy needs python3 and the base commit');
+const git = (...a) => { const r = spawnSync('git', ['-C', root, ...a], { maxBuffer: 1 << 26 }); return r.status ? null : r.stdout; };
+const tree = String(git('merge-tree', '--write-tree', ...manifest.base_commits) || '').trim();
+const old = f => git('show', tree + ':' + f);
+if (!python || !/^[0-9a-f]{40}$/.test(tree)) console.log('SKIP: installation on a copy needs python3 and the base commits');
 else {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cd-news-')), site = path.join(dir, 'site'), backup = path.join(dir, 'backup');
   const put = (f, data) => { fs.mkdirSync(path.dirname(path.join(site, f)), { recursive: true }); fs.writeFileSync(path.join(site, f), data); };
   const all = () => fs.readdirSync(site, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map(e => { const p = path.join(e.parentPath || e.path, e.name); return path.relative(site, p) + ' ' + sha(fs.readFileSync(p)); }).sort();
   const run = (command, ...more) => spawnSync(python, [path.join(root, 'deploy/news-live/news_package.py'), command, '--site', site, ...more], { encoding: 'utf8' });
   try {
-    for (const f of [...manifest.files.filter(x => x.base_sha256), ...manifest.untouched, { path: theme + 'functions.php' }]) put(f.path, old(f.path));
+    for (const f of [...manifest.files.filter(x => x.base_sha256), ...manifest.untouched, ...['functions.php', 'inc/threat-map.php', 'template-parts/threat-map.php'].map(f => ({ path: theme + f }))]) put(f.path, old(f.path));
     const before = all();
     assert.equal(run('check').status, 0);
     let r = run('apply', '--backup', backup);
