@@ -35,7 +35,7 @@ No database migration, no new option on the server, no change of the network gat
 | `package.py` | check, install and roll back the plugin files |
 | `verify.py` | check every part after the installation |
 | `manifest.json` | SHA-256 of every plugin file before and after |
-| `bundle.py`, `build_manifest.py` | developer tools: the spare archive, the manifest |
+| `bundle.py` | developer tool: the spare archive |
 
 ## Before you start
 

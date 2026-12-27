@@ -1,13 +1,25 @@
-"""Installation package of the import coverage release: manifest, apply and rollback on a synthetic plugin, and the staging gate."""
-import hashlib,importlib.util,json,pathlib,subprocess,tempfile
+"""Installation packages of the plugin: manifests, apply and rollback on a synthetic plugin, and the staging gate."""
+import atexit,hashlib,importlib.util,io,json,pathlib,shutil,subprocess,tarfile,tempfile
 R=pathlib.Path(__file__).resolve().parents[1];D=R/'deploy/c2-import-coverage';n=0
 def ok(v,label):
  global n;n+=1;assert v,label
 def load(name):
  spec=importlib.util.spec_from_file_location(name,D/(name+'.py'));m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
 P,G=load('package'),load('egress_patch');sha=lambda b:hashlib.sha256(b).hexdigest();text=lambda b:b if b'\0' in b else b.replace(b'\r\n',b'\n')
-m=json.loads((D/'manifest.json').read_text());root=R/m['plugin']
+m=json.loads((D/'manifest.json').read_text())
+# That release is installed and closed: its manifest is held against its own commit, the working tree has gone on.
+RELEASE='a0799a89b8198d860765c11755b596fc9bdd6d19';tree=pathlib.Path(tempfile.mkdtemp());atexit.register(shutil.rmtree,tree,True)
+tarfile.open(fileobj=io.BytesIO(subprocess.run(['git','-C',str(R),'-c','core.autocrlf=false','archive',RELEASE,m['plugin']],capture_output=True,check=True).stdout)).extractall(tree,filter='data');root=tree/m['plugin']
 for path,want in {**{f['path']:f['sha256'] for f in m['unchanged']},**{f['path']:f['after'] for f in m['files']}}.items():ok(sha(text((root/path).read_bytes()))==want,'manifest is stale: '+path)
+# The package after it changes the plugin only, from exactly that release to exactly the working tree.
+q=json.loads((R/'deploy/queue-edit/manifest.json').read_text());now=R/q['plugin'];ok(q['base']==RELEASE and q['plugin']==m['plugin'],'the base of the package is the installed release')
+for f in q['files']:ok(f['before']==(sha((root/f['path']).read_bytes()) if (root/f['path']).exists() else None) and f['after']==sha(text((now/f['path']).read_bytes())),'queue-edit manifest is stale: '+f['path'])
+for f in q['unchanged']:ok(f['sha256']==sha((root/f['path']).read_bytes())==sha(text((now/f['path']).read_bytes())),'queue-edit manifest is stale: '+f['path'])
+with tempfile.TemporaryDirectory() as tmp:
+ T=pathlib.Path(tmp);shutil.copytree(root,T/'plugins/cyberdat-content');(T/'plugins/cyberdat-content/vendor').mkdir();(T/'plugins/cyberdat-content/vendor/x').write_bytes(b'x')
+ snap=lambda:{p.relative_to(T/'plugins').as_posix():p.read_bytes() for p in (T/'plugins').rglob('*') if p.is_file()};before=snap()
+ def tool(cmd,*more):r=subprocess.run([__import__('sys').executable,str(R/'deploy/queue-edit/package.py'),cmd,'--plugins',str(T/'plugins'),*more],capture_output=True,text=True);return r.returncode,r.stdout
+ b=['--backup',str(T/'backup')];ok(tool('check')==(0,'base\n'),'the release is the base');ok(tool('apply',*b)[0]==0 and tool('check')==(0,'installed\n'),'installed');ok(tool('rollback',*b)[0]==0 and snap()==before,'the rollback gives every byte back');ok(tool('apply','--backup',str(T/'second'))[0]==0,'and it installs again')
 ok((D/'INVESTIGATION-ADDRESSES.md').read_text(encoding='utf-8')==G.listing(),'INVESTIGATION-ADDRESSES.md is stale: egress_patch.py list')
 ok(not [f for f in m['files'] if not f['path'].startswith(('includes/','resources/c2/'))],'only code and contract files change')
 

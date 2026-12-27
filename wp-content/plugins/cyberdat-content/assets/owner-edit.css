@@ -1,0 +1,34 @@
+/* The owner's corrections in the queue, and the queue on a phone. */
+.cdca-own{cursor:pointer;border-radius:4px;outline:1px dashed transparent;outline-offset:3px;transition:background-color .15s,outline-color .15s}
+.cdca-own:hover,.cdca-own:focus-visible{outline-color:#2271b1;background:rgba(34,113,177,.12)}
+.cdca-own.is-changed{background:rgba(0,163,42,.16);outline-color:#00a32a}
+.cdca-own[hidden],.cdca-owner-bar[hidden],.cdca-owner-reason[hidden],.cdca-owner-error[hidden]{display:none!important}
+.cdca-owner-box{display:block;box-sizing:border-box;width:100%;margin:6px 0;padding:12px;border:2px solid #2271b1;border-radius:8px;background:#fff;color:#1d2327;font:400 16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:0;text-transform:none}
+.cdca-owner-box label{display:block;margin:0 0 6px;font-weight:600;font-size:14px;color:#1d2327}
+.cdca-owner-box textarea{display:block;box-sizing:border-box;width:100%;min-height:52px;margin:0;padding:10px;border:1px solid #8c8f94;border-radius:6px;background:#fff;color:#1d2327;font:inherit;overflow:hidden;resize:vertical}
+.cdca-owner-size{display:block;margin:6px 0;font-size:13px;color:#50575e}
+.cdca-owner-buttons{display:flex;flex-wrap:wrap;gap:10px}
+.cdca-owner-buttons .button,.cdca-owner-restore .button,form[data-cdca-decision-form] .button{min-height:44px;padding:4px 18px;font-size:15px}
+.cdca-owner-hint,.cdca-owner-note{max-width:1180px;margin:12px 0;padding:10px 14px;border-left:4px solid #2271b1;background:#f0f6fc;color:#1d2327;font-size:14px}
+.cdca-owner-bar{position:fixed;z-index:9990;right:16px;bottom:16px;box-sizing:border-box;width:min(440px,calc(100vw - 32px));padding:14px 16px;border:1px solid #2271b1;border-radius:10px;background:#fff;color:#1d2327;box-shadow:0 8px 30px rgba(0,0,0,.28)}
+.cdca-owner-bar p{margin:0 0 8px}.cdca-owner-count{font-weight:600;font-size:15px}
+.cdca-owner-bar .cdca-owner-error{padding:8px 10px;border-left:4px solid #d63638;background:#fcf0f1}
+.cdca-owner-ai{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.cdca-owner-restore{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}
+.cdca-owner-changes{margin:12px 0}.cdca-owner-changes dt{margin-top:12px;font-weight:600}.cdca-owner-changes dd{margin:4px 0;overflow-wrap:anywhere}
+.cdca-owner-changes del{background:#fcf0f1;color:#8a2424;text-decoration:none}.cdca-owner-changes ins{background:#edfaef;color:#005c12;text-decoration:none}
+.cdca-owner-reason{box-sizing:border-box;min-width:0;max-width:560px;margin:14px 0;padding:12px 14px;border:1px solid #8c8f94;border-radius:8px}
+.cdca-owner-reason legend{padding:0 6px;font-weight:600;font-size:15px}
+.cdca-owner-reason label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.cdca-owner-reason .cdca-owner-words{display:block;padding-top:8px}.cdca-owner-reason textarea{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:10px;font-size:16px}
+form[data-cdca-decision-form] select{min-height:44px;font-size:16px;max-width:100%}
+@media(max-width:782px){
+ body.cdca-owner-editing #wpbody-content{padding-bottom:200px}
+ body.cdca-owner-writing .cdca-owner-bar{display:none}/* the text has the screen and the keyboard for itself */
+ .cdca-owner-box{scroll-margin:70px 0 16px}
+ .cdca-owner-bar .cdca-owner-buttons{flex-wrap:nowrap}.cdca-owner-bar .cdca-owner-buttons .button{padding:4px 10px}
+ .cdca-owner-bar{right:0;bottom:0;width:100%;border-width:1px 0 0;border-radius:12px 12px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+ .cdca-owner-buttons .button,.cdca-owner-restore .button,form[data-cdca-decision-form] .button{flex:1 1 auto;min-height:48px}
+ .cdca-owner-ai input[type=checkbox],.cdca-owner-reason input[type=radio]{flex:none;width:24px;height:24px;margin:0}
+ form[data-cdca-decision-form] select,form[data-cdca-decision-form] .cdca-decision-save{display:block;width:100%;margin:8px 0}
+}

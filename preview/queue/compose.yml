@@ -1,0 +1,47 @@
+# The Content Queue on this PC: http://127.0.0.1:8099/wp-admin/admin.php?page=cyberdat-content (README.md)
+name: cyberdat-queue-edit
+services:
+  db:
+    image: mariadb:11.8.6
+    restart: unless-stopped
+    environment: { MARIADB_DATABASE: wordpress, MARIADB_USER: wordpress, MARIADB_PASSWORD: "${CD_LOCAL_PASSWORD:?}", MARIADB_RANDOM_ROOT_PASSWORD: "1" }
+    volumes: [db:/var/lib/mysql]
+    healthcheck: { test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"], interval: 3s, retries: 40 }
+  web: &wp
+    image: wordpress:php8.3-apache
+    entrypoint: [sh, -c, "ln -sf /usr/local/bin/php /usr/bin/php; exec docker-entrypoint.sh apache2-foreground"] # the picture check calls /usr/bin/php
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["127.0.0.1:8099:80"]
+    environment: &env
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: "${CD_LOCAL_PASSWORD:?}"
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_ENVIRONMENT_TYPE', 'local');
+        define('CYBERDAT_PLAYGROUND', true);
+        define('CDCA_C2_CONFIG', '/etc/cyberdat-staging/content-c2.json');
+        define('WP_HTTP_BLOCK_EXTERNAL', true);
+        define('DISABLE_WP_CRON', true);
+        define('AUTOMATIC_UPDATER_DISABLED', true);
+        define('DISALLOW_FILE_EDIT', true);
+        define('WP_HOME', 'http://127.0.0.1:8099');
+        define('WP_SITEURL', 'http://127.0.0.1:8099');
+    volumes:
+      - wp:/var/www/html
+      - c2:/var/lib/cyberdat-staging
+      - ${QUEUE_PLUGINS:?}:/var/www/html/wp-content/plugins
+      - ../../wp-content/themes/cyberdat:/var/www/html/wp-content/themes/cyberdat:ro
+      - ./stand.php:/var/www/html/wp-content/mu-plugins/cyberdat-queue-stand.php:ro
+      - ../../:/repo:ro
+  cli:
+    <<: *wp
+    image: wordpress:cli-php8.3
+    entrypoint: [docker-entrypoint.sh]
+    ports: []
+    user: "33:33"
+    restart: "no"
+    profiles: [cli]
+    environment: *env
+volumes: { wp: , c2: , db: }

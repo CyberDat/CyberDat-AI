@@ -1,7 +1,7 @@
 name: Content C2 isolated acceptance
 on:
   push:
-    branches: [feat/writer-style, fix/c2-gate-current, feat/writer-final, feat/simple-writer, feat/article-page, feat/c2-investigations-dates, feat/c2-investigations-one-attack, feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import, feat/content-agent-c2-identity-flow, fix/c2-import-coverage, fix/c2-draft-accuracy, fix/c2-draft-useful, fix/c2-draft-final, fix/c2-one-prompt, fix/c2-one-prompt-2, feat/c2-vendor-investigations]
+    branches: [feat/queue-edit, feat/writer-style, fix/c2-gate-current, feat/writer-final, feat/simple-writer, feat/article-page, feat/c2-investigations-dates, feat/c2-investigations-one-attack, feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import, feat/content-agent-c2-identity-flow, fix/c2-import-coverage, fix/c2-draft-accuracy, fix/c2-draft-useful, fix/c2-draft-final, fix/c2-one-prompt, fix/c2-one-prompt-2, feat/c2-vendor-investigations]
   workflow_dispatch:
 permissions:
   contents: read
@@ -65,7 +65,7 @@ jobs:
           php tests/content-c2-cna.test.php
           python tests/content-c2-source-registry.test.py
           python tests/content-c2-import-coverage-package.test.py
-          python deploy/c2-import-coverage/build_manifest.py --check
+          python deploy/queue-edit/build_manifest.py --check
           python tests/content-c2-auto-contract.test.py
           python tests/content-c2-auto-differential.py
           php tests/content-c2-auto-cli.test.php
@@ -140,6 +140,7 @@ jobs:
           php tests/content-c2-bulletin-freeze.test.php
           php tests/content-c2-templates.test.php
           CDCA_C2_EDITOR_HTML=/tmp/c2-v31-ui/decisions.html php tests/content-c2-editor.test.php
+          CDCA_OWNER_EDIT_DIR=/tmp/owner-ui php tests/content-c2-owner-edit.test.php
           php tests/content-c2-wp-preview.test.php
           php tests/content-publication-wp.test.php
           php tests/content-c2-story-wp.test.php
@@ -164,6 +165,7 @@ jobs:
           PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" ARTICLE_SCREENSHOT_DIR="$RUNNER_TEMP/c2-v31-screenshots" node tests/article-v31-browser.test.cjs
           PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" node tests/content-c2-review-forms.test.cjs
           PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" node tests/content-c2-decisions.test.cjs
+          PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" CDCA_OWNER_EDIT_DIR=/tmp/owner-ui OWNER_EDIT_SCREENSHOT_DIR="$RUNNER_TEMP/c2-v31-screenshots/owner-edit" node tests/content-c2-owner-edit.test.cjs
           PLAYWRIGHT_MODULE="$PWD/tests/article-v3-browser/node_modules/playwright" node tests/content-c2-review-versions.test.cjs
       - name: Publication schedule and mobile owner review
         run: |

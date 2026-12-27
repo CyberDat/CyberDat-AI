@@ -7,8 +7,8 @@ function cdca_page_investigation(array $snapshot): ?array {
 }
 /** What the editor of the site should look at, never shown to a reader: [code, place, sentence, why]. */
 function cdca_page_marks(array $doc,array $snapshot): array {
- $say=['UNSURE'=>'Compare with the source','REMOVED'=>'Taken out: not in the source','LONG'=>'Longer than its place','NO_ATTACK'=>'Nothing on how the attack works','SHORT_ON_FACTS'=>'Short: the sources hold few facts','NO_ANSWER'=>'A part is missing: the model gave no usable answer','LONG_SOURCE'=>'Long source, read in pieces',
-  'NUMBER'=>'Number not in the source','VERSION'=>'Version not in the source','DATE'=>'Date not in the source','NAME'=>'Name not in the source','COPIED'=>'Word for word from the source','QUOTE'=>'Not the exact words of the source'];$out=[];
+ $say=['UNSURE'=>'Сверьте с источником','REMOVED'=>'Убрано: этого нет в источнике','LONG'=>'Длиннее своего места','NO_ATTACK'=>'Ничего о том, как идёт атака','SHORT_ON_FACTS'=>'Коротко: в источниках мало фактов','NO_ANSWER'=>'Не хватает части: модель не дала годного ответа','LONG_SOURCE'=>'Длинный источник, прочитан по частям',
+  'NUMBER'=>'Числа нет в источнике','VERSION'=>'Версии нет в источнике','DATE'=>'Даты нет в источнике','NAME'=>'Имени нет в источнике','COPIED'=>'Слово в слово из источника','QUOTE'=>'Цитата не совпадает с источником'];$out=[];
  foreach($doc['marks']??[] as $m){if(in_array($m['code'],['NUMBER','VERSION','DATE','NAME','COPIED','QUOTE'],true)){continue;}$out[]=['label'=>$say[$m['code']]??$m['code']]+$m;}
  foreach(CDCA_C2_Page::check($doc,CDCA_C2_Page::source($snapshot)) as $f){$code=strtoupper($f['kind']);$out[]=['code'=>$code,'label'=>$say[$code],'place'=>$f['place'],'text'=>$f['sentence'],'why'=>$f['what']];}
  return $out;
@@ -17,9 +17,11 @@ function cdca_page_render(array $doc,array $snapshot,array $options=[]): string 
  $e='cdca_article_escape';$support=$snapshot['story_support']??[];$facts=cdca_page_facts($doc,$snapshot);
  $inv=cdca_page_investigation($snapshot);$kev=cdca_story_has_kev($snapshot);$approved=!empty($options['reviewed'])||!empty($options['editor_approved']);$marks=$approved?[]:cdca_page_marks($doc,$snapshot);
  $prefix='c2-story-'.substr(hash('sha256',json_encode([$options['id']??'review',$doc])),0,12);
- $text=static function(string $t,string $place)use($e,$marks): string {
+ // In the queue the owner corrects a text by pressing it: only the texts of the journalist get this frame.
+ $own=!empty($options['edit'])?array_flip(array_column(CDCA_C2_Page::fields($doc),0)):[];$press=static fn(string $h,string $place)=>isset($own[$place])?'<span class="cdca-own" data-cdca-own="'.$e($place).'" role="button" tabindex="0">'.$h.'</span>':$h;
+ $text=static function(string $t,string $place)use($e,$marks,$press): string {
   $h=$e($t);foreach($marks as $m){if($m['place']!==''&&$m['place']!==$place||$m['text']===''||in_array($m['code'],['LONG','REMOVED'],true)){continue;}$s=$e($m['text']);if(str_contains($h,$s)&&!str_contains($h,'>'.$s.'</mark>')){$h=str_replace($s,'<mark class="cdca-term-warning" style="background:#fff1a8;color:#352900">'.$s.'</mark>',$h);}}
-  return preg_replace('/`([^`<>\n]{1,160})`/u','<code>$1</code>',$h);
+  return $press(preg_replace('/`([^`<>\n]{1,160})`/u','<code>$1</code>',$h),$place);
  };
  $paras=static function(array $ps,string $place)use($text): string {$h='';foreach($ps as $i=>$p){$h.='<div class="cdca-story-paragraph"><p>'.$text($p,$place===''?'':(count($ps)>1||$place==='what_happened'?$place.'/'.$i:$place)).'</p></div>';}return $h;};
  $words=0;foreach(CDCA_C2_Page::fields($doc) as [,$t]){$words+=count(preg_split('/\s+/u',trim($t)));}
@@ -29,7 +31,7 @@ function cdca_page_render(array $doc,array $snapshot,array $options=[]): string 
  $day=is_string($options['date']??null)?trim($options['date']):'';$h.='<p class="cdca-article-review">CyberDat Editorial · '.($approved?'Reviewed by a human editor':'AI-assisted draft — not reviewed').($day!==''?' · '.$e($day):'').'</p></header>';
  $hero=$options['hero']??null;$h.=cdca_article_hero_safe($hero)?'<figure class="cdca-article-hero has-image"><img src="'.$e($hero['url']).'" width="1600" height="900" alt="'.$e($hero['alt']??'AI-generated illustration').'"><figcaption>Illustration: AI-generated</figcaption></figure>':'<div class="cdca-article-hero is-placeholder"><span>Image will be added</span></div>';
  $h.='<div class="cdca-article-grid"><div class="cdca-article-main">';
- if($marks){$h.='<section class="cdca-article-marks" style="padding:16px 20px;border-radius:12px;background:#fff1a8;color:#352900"><h2 style="margin:0 0 8px;color:#352900;font-size:1rem">For the editor, not shown to readers</h2><ul>';foreach($marks as $m){$h.='<li>'.$e($m['label']).($m['text']!==''?': '.$e($m['text']):'').($m['why']!==''?' ('.$e($m['why']).')':'').'</li>';}$h.='</ul></section>';}
+ if($marks){$h.='<section class="cdca-article-marks" style="padding:16px 20px;border-radius:12px;background:#fff1a8;color:#352900"><h2 style="margin:0 0 8px;color:#352900;font-size:1rem">Для редактора, читателям не видно</h2><ul>';foreach($marks as $m){$h.='<li>'.$e($m['label']).($m['text']!==''?': '.$e($m['text']):'').($m['why']!==''?' ('.$e($m['why']).')':'').'</li>';}$h.='</ul></section>';}
  if($doc['in_short']){$h.='<section class="cdca-article-tldr"><h2>In 30 seconds</h2><ul>';foreach($doc['in_short'] as $i=>$t){$h.='<li>'.$text($t,'in_short/'.$i).'</li>';}$h.='</ul></section>';}
  if($doc['what_it_is']!==''){$h.='<section><h2>What it is</h2>'.$paras([$doc['what_it_is']],'what_it_is').'</section>';}
  if($doc['what_happened']){$h.='<section><h2>What happened</h2>'.$paras($doc['what_happened'],'what_happened').'</section>';}
@@ -50,7 +52,7 @@ function cdca_page_render(array $doc,array $snapshot,array $options=[]): string 
   $h.='<li>'.($safe?'<a href="'.$e($url).'" rel="noopener noreferrer">'.$e($title).'</a>':$e($title)).($note!==''?'<span> — '.$e($note).'</span>':'').'</li>';}
  $h.='</ol></section></div>';
  $box=$inv?['Investigation by'=>$inv['publisher'],'Published'=>cdca_story_day($inv['published_at'])]:array_merge(cdca_story_key_facts($doc,$snapshot,$facts));$side='';
- foreach(array_filter($box,static fn($v)=>$v!=='') as $label=>$value){$side.='<div><dt>'.$label.'</dt><dd class="cdca-article-fact-'.strtolower(str_replace(' ','_',$label)).'">'.$e($value).'</dd></div>';}
+ foreach(array_filter($box,static fn($v)=>$v!=='') as $label=>$value){$side.='<div><dt>'.$label.'</dt><dd class="cdca-article-fact-'.strtolower(str_replace(' ','_',$label)).'">'.($label==='Impact'&&$value===$doc['impact']?$press($e($value),'impact'):$e($value)).'</dd></div>';}
  $about=[];foreach($snapshot['sources']??[] as $s){if(($s['role']??'')==='cyberdat_context'){foreach($s['fragments']??[] as $f){if(($s['context_provenance']['field_map'][$f['id']]??'')==='about'){$about[$f['text']]=true;}}}}
  if($side!==''||$about){$h.='<aside class="cdca-article-sidebar" aria-label="Key facts and product context">'.($side!==''?'<section class="cdca-article-facts"><h2 class="screen-reader-text">Key facts</h2><dl>'.$side.'</dl></section>':'');
   if($about){$h.='<section class="cdca-article-about"><h2>About '.$e($support['product']??'the product').'</h2>';foreach(array_keys($about) as $t){$h.='<p>'.$e($t).'</p>';}$h.='</section>';}$h.='</aside>';}
@@ -68,9 +70,11 @@ function cdca_page_state(array $doc,array $snapshot,array $facts): string {
  $hit=cdca_story_exploited($snapshot,$doc['covered_cves']??[]);return trim(($hit?'CISA confirms attacks on '.cdca_story_listed($hit,' and ').'.':'').(!empty($facts['fixed_versions'])?' Fixed versions are out.':''));
 }
 /** The cover reads the old names. Its line has 60 characters at most: the headline, or the product and the impact. */
-function cdca_page_cover(array $doc,array $snapshot): array {
+function cdca_page_cover(array $doc,array $snapshot): array {return cdca_page_cover_reads($doc,$snapshot)+$doc;}
+/** Only what the cover reads: if this is the same, the picture is the same. */
+function cdca_page_cover_reads(array $doc,array $snapshot): array {
  $s=$snapshot['story_support']??[];$facts=cdca_page_facts($doc,$snapshot);$inv=cdca_page_investigation($snapshot);$product=(string)($s['product']??'');$line=$doc['headline'];
  if(mb_strlen($line)>60){$line=$product!==''&&$doc['impact']!==''?$product.': '.mb_strtolower(mb_substr($doc['impact'],0,1)).mb_substr($doc['impact'],1):$doc['impact'];}if(mb_strlen($line)>60){$line=$doc['impact'];}
  return ['_story_profile'=>true,'schema'=>'cyberdat-content-document/4','headline_hook'=>$doc['headline'],'dek'=>$doc['subheadline'],'cover_line'=>$line,'affected_table'=>$facts['affected_table'],'how_to_check'=>[],'related_cve'=>array_values(array_filter([$s['facts']['cve']??null])),
-  'key_facts'=>$inv?['cve'=>null,'product'=>'Investigation by '.$inv['publisher'],'fixed_in'=>[],'cwe'=>[],'status'=>'reported','impact'=>'']:['cve'=>$s['facts']['cve']??null,'product'=>$product,'fixed_in'=>array_values(array_unique(array_filter(array_column($facts['affected_table'],'fixed')))),'cwe'=>$facts['cwe']??[],'status'=>cdca_story_has_kev($snapshot)?'known_exploited':'reported','impact'=>implode(' / ',$s['attack_types']??[])]]+$doc;
+  'key_facts'=>$inv?['cve'=>null,'product'=>'Investigation by '.$inv['publisher'],'fixed_in'=>[],'cwe'=>[],'status'=>'reported','impact'=>'']:['cve'=>$s['facts']['cve']??null,'product'=>$product,'fixed_in'=>array_values(array_unique(array_filter(array_column($facts['affected_table'],'fixed')))),'cwe'=>$facts['cwe']??[],'status'=>cdca_story_has_kev($snapshot)?'known_exploited':'reported','impact'=>implode(' / ',$s['attack_types']??[])]];
 }

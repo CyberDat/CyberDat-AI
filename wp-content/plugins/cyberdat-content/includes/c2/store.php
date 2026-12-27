@@ -269,7 +269,7 @@ class CDCA_C2_Store extends CDCA_Store {
         }
         CDCA_C2_Error::need(in_array($in->brief->schema??'',$briefs,true)&&($in->evidence_snapshot->facts_policy??'')===($this->schema->factsPolicy()),'INPUT_CHANGED');
         CDCA_C2_Error::need($in->brief->gate->generation_allowed===true,'EVIDENCE_INSUFFICIENT');
-        if(count($this->rows($this->db->prepare("SELECT id FROM {$this->p}versions WHERE job_id=%d LIMIT 11",$id)))>=CDCA_C2_Limits::get('versions')){$this->update('c2_jobs',['blocked'=>'CAPACITY_UNAVAILABLE'],['job_id'=>$id]);return new CDCA_C2_Error('CAPACITY_UNAVAILABLE');}
+        if(count($this->workerVersions($id))>=CDCA_C2_Limits::get('versions')){$this->update('c2_jobs',['blocked'=>'CAPACITY_UNAVAILABLE'],['job_id'=>$id]);return new CDCA_C2_Error('CAPACITY_UNAVAILABLE');}
         $lease=call_user_func($this->uuid);$attempt=(int)$j['attempts']+1;$revision=(int)$j['revision']+1;
         $pj=$j;$pj['worker_id']=$worker;$pj['attempts']=$attempt;$pj['lease_until']=$this->now()+CDCA_C2_Limits::get('lease_seconds');$pm=$m;$pm['lease_id']=$lease;$pm['claim_id']=$request->claim_id;$pm['started']=$this->now();$pm['deadline']=$this->now()+CDCA_C2_Limits::get('attempt_deadline_seconds');
         if(strlen(CDCA_C2_JSON::canonical($this->wireJob($pj,$pm)))>CDCA_C2_Limits::get('job_bytes')){$this->update('c2_jobs',['blocked'=>'JOB_TOO_LARGE'],['job_id'=>$id]);$this->event($id,'c2_input_blocked','queued','queued','system');return new CDCA_C2_Error('JOB_TOO_LARGE');}
@@ -344,13 +344,15 @@ class CDCA_C2_Store extends CDCA_Store {
     public function completeV2(string $worker,stdClass $r): stdClass {
         $body=CDCA_C2_JSON::object(['identity'=>$r->identity,'result'=>$r->result]);$old=$this->receipt($worker,'complete',$r->submission_id,$body);if($old){$old->idempotent=true;return $old;}
         [$j,$m,$input,$checks]=$this->checkedSubmission($worker,$r);
-        $id=(int)$j['id'];$row=$this->row($this->db->prepare("SELECT MAX(version) AS n FROM {$this->p}versions WHERE job_id=%d",$id));$version=1+(int)($row['n']??0);CDCA_C2_Error::need($version<=CDCA_C2_Limits::get('versions'),'CAPACITY_UNAVAILABLE');
+        $id=(int)$j['id'];$row=$this->row($this->db->prepare("SELECT MAX(version) AS n FROM {$this->p}versions WHERE job_id=%d",$id));$version=1+(int)($row['n']??0);
+        // The worker is told the number among its own versions, never above the ten of the contract; CDCA_C2_Images::prepare() translates it back.
+        $own=1+count($this->workerVersions($id));CDCA_C2_Error::need($own<=CDCA_C2_Limits::get('versions'),'CAPACITY_UNAVAILABLE');
         $quality=CDCA_C2_JSON::object(['schema'=>'cyberdat-content-quality/'.$this->schema->protocol(),'input_sha256'=>$m['input_hash'],'evidence_sha256'=>$input->evidence_sha256,'provenance'=>$r->result->provenance,'local_checks'=>$r->result->local_checks,'server_checks'=>$checks,'truth_verified'=>false,'human_review_required'=>true]);
         if(in_array($this->schema->protocol(),['2.4','2.5'],true)){$quality->warnings=$r->result->warnings??[];$terms=array_map([CDCA_C2_Story::class,'norm'],array_merge(CDCA_C2_Story::data('story-policy')['common_terms'],$input->evidence_snapshot->story_support->approved_terms??[]));foreach($quality->warnings as $w){if(in_array(CDCA_C2_Story::norm($w->word),$terms,true)){$w->level='known';}}}
         if(in_array($this->schema->protocol(),['2.3','2.4','2.5'],true)){$quality->worker_id=$worker;$quality->key_id=$this->identity['key'];}
         $this->insert('versions',['job_id'=>$id,'version'=>$version,'submission'=>hash('sha256',$worker.':'.$id.':'.$r->submission_id),'document_hash'=>CDCA_C2_JSON::hash($r->result->document),'document'=>CDCA_C2_JSON::canonical($r->result->document),'quality'=>CDCA_C2_JSON::canonical($quality),'is_mock'=>0,'created'=>$this->now()]);
         $this->write($id,['status'=>'draft_ready','lease_until'=>0,'lease_hash'=>'','revision'=>(int)$j['revision']+1,'updated'=>$this->now()]);$this->update('c2_attempts',['closed'=>$this->now(),'outcome'=>'accepted'],['lease_id'=>$m['lease_id']]);$this->event($id,'c2_draft_saved','processing','draft_ready',$worker);
-        $ack=CDCA_C2_JSON::object(['job_id'=>$id,'submission_id'=>$r->submission_id,'version'=>$version,'result_sha256'=>CDCA_C2_JSON::hash($r->result),'state'=>'draft_ready','idempotent'=>false,'server_checks'=>$checks]);$this->saveReceipt($worker,'complete',$r->submission_id,$body,$ack,$id,null);return $ack;
+        $ack=CDCA_C2_JSON::object(['job_id'=>$id,'submission_id'=>$r->submission_id,'version'=>$own,'result_sha256'=>CDCA_C2_JSON::hash($r->result),'state'=>'draft_ready','idempotent'=>false,'server_checks'=>$checks]);$this->saveReceipt($worker,'complete',$r->submission_id,$body,$ack,$id,null);return $ack;
     }
     /** An authenticated active lease only; invalid content and worker-reported errors cannot call this path. */
     public function systemFailureV2(string $worker,stdClass $identity,string $reason): void {
@@ -383,6 +385,8 @@ class CDCA_C2_Store extends CDCA_Store {
     public function imageInfrastructureFailureV2(string $worker,string $key,?array $context,string $reason): void {
         if($context===null){return;}$id=(int)$context['job_id'];$j=$this->read($id,true);
         $v=$this->row($this->db->prepare("SELECT version,quality FROM {$this->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 1 FOR UPDATE",$id));$q=$v?json_decode($v['quality'],true):[];
+        // The owner corrected the text meanwhile: the pictures still belong to the version of the worker.
+        if(isset($q['owner_version']['images'])){$v=$this->row($this->db->prepare("SELECT version,quality FROM {$this->p}versions WHERE job_id=%d AND version=%d",$id,$q['owner_version']['images']['version']));$q=$v?json_decode($v['quality'],true):[];}
         CDCA_C2_Error::need(in_array($j['status'],['draft_ready','in_review'],true)&&$v&&(int)$v['version']===(int)$context['draft_version']&&($q['worker_id']??null)===$worker&&($q['key_id']??null)===$key,'WORKER_FORBIDDEN');
         $reason=in_array($reason,['IMAGE_STORAGE_UNAVAILABLE','IMAGE_SANITIZER_UNAVAILABLE'],true)?$reason:'IMAGE_STORAGE_UNAVAILABLE';$code='image_system_error:'.$reason;
         if($j['last_error']!==$code){$this->write($id,['last_error'=>$code]);$this->event($id,'c2_image_system_error',$j['status'],$j['status'],'system:'.$reason);}

@@ -33,10 +33,10 @@ $z=cdca_article_render(['extra_rows'=>[['component'=>'A','vulnerable'=>'1.0','fi
 $ok('checks',substr_count($h,'cdca-article-checkbox')===2&&preg_match('~<ul class="cdca-article-todo"><li><span[^>]*></span><div><p>Update Vates Xen Orchestra to~',$h)===1);
 $ok('key-facts',str_contains($h,'<dt>Impact</dt><dd class="cdca-article-fact-impact">Control of managed hosts</dd>')&&str_contains($h,'<dt>CVE</dt>')&&str_contains($h,'<dt>Status</dt>')&&str_contains($h,'<dt>Fixed in</dt>')&&str_contains($h,'<dt>Weakness</dt>'));
 $ok('sources-without-words-of-ours',substr_count(explode('<h2>Sources</h2>',$h)[1],'<li>')===count($snap['sources'])&&!stripos($h,'approved product context'));
-$ok('marks-are-for-the-editor',!str_contains($h,'cdca-article-marks')&&!str_contains($h,'cdca-term-warning')&&!str_contains($h,'few facts')&&!str_contains($h,'not sure'));
+$ok('marks-are-for-the-editor',!str_contains($h,'cdca-article-marks')&&!str_contains($h,'cdca-term-warning')&&!str_contains($h,'мало фактов')&&!str_contains($h,'not sure'));
 foreach([['editor_approved'=>true],['reviewed'=>true]] as $o){$ok('no-mark-for-a-reader',!str_contains($page(['what_happened'=>['It hit 77 firms.']],$o),'cdca-article-marks'));}
 $h=$page(['what_happened'=>['It hit 77 firms.']]);
-$ok('the-editor-sees-the-marks',str_contains($h,'For the editor, not shown to readers')&&str_contains($h,'Compare with the source: The attacker needs no account.')&&str_contains($h,'Short: the sources hold few facts')&&str_contains($h,'Number not in the source: It hit 77 firms. (77)')&&substr_count($h,'<mark class="cdca-term-warning"')===2);
+$ok('the-editor-sees-the-marks',str_contains($h,'Для редактора, читателям не видно')&&str_contains($h,'Сверьте с источником: The attacker needs no account.')&&str_contains($h,'Коротко: в источниках мало фактов')&&str_contains($h,'Числа нет в источнике: It hit 77 firms. (77)')&&substr_count($h,'<mark class="cdca-term-warning"')===2);
 $box=['steps'=>[],'attack'=>'The console does not ask who is there.','attacker_gets'=>'The attacker could control every host.'];$h=$page($box,['editor_approved'=>true]);
 $ok('red-box',!str_contains($h,'cdca-article-steps')&&str_contains($h,'who is there.</p></div><div class="cdca-article-gain"><h3>What the attacker gets</h3><p>The attacker could control every host.</p></div></section>'));
 $bare=$snap;$bare['story_support']=['product'=>'Gateway','attack_types'=>[],'facts'=>['cve'=>'CVE-2026-12345','cwe'=>[],'fixed_versions'=>[],'affected_table'=>[]]];foreach($bare['sources'] as &$s){$s['role']='nvd';}unset($s);

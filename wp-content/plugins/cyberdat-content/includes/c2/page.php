@@ -32,12 +32,14 @@ final class CDCA_C2_Page {
   self::provenance($r->provenance,$input->generation,$now);self::document($r->document,$input);
   return CDCA_C2_JSON::object(['policy'=>self::POLICY,'schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
  }
+ /** Tags, links and scripts have no place in a text. */
+ public static function active(string $text): bool {return preg_match(self::ACTIVE,$text)===1;}
  public static function document(stdClass $doc,stdClass $input): void {
   $view=json_decode(CDCA_C2_JSON::canonical($doc),true);$need=CDCA_C2_Error::need(...);
   $need($doc->schema===self::DOCUMENT&&($doc->covered_cves??null)===($input->brief->covered_cves??null),'TARGET_MISMATCH');
   $need($doc->source_ids===array_map(static fn($s)=>$s->id,$input->evidence_snapshot->sources),'CITATION_UNKNOWN');
   $need(in_array(count($doc->steps),[0,3,4],true)&&!($doc->steps&&($doc->attack!==''||$doc->attacker_gets!=='')),'INVALID_SCHEMA');
-  foreach([...array_column(self::fields($view),1),$view['update'],...$view['conditions'],...array_merge(...array_map('array_values',$view['extra_rows'])),...array_column($view['marks'],'text'),...array_column($view['marks'],'why')] as $text){$need(!preg_match(self::ACTIVE,$text),'ACTIVE_CONTENT');}
+  foreach([...array_column(self::fields($view),1),$view['update'],...$view['conditions'],...array_merge(...array_map('array_values',$view['extra_rows'])),...array_column($view['marks'],'text'),...array_column($view['marks'],'why')] as $text){$need(!self::active($text),'ACTIVE_CONTENT');}
  }
  /** Who wrote and who checked: one line for each with the sums of all its answers, both by the first model of the job. */
  public static function provenance(stdClass $p,stdClass $g,int $now): void {

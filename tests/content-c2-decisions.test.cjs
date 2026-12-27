@@ -12,7 +12,8 @@ const {chromium,firefox,webkit}=require(process.env.PLAYWRIGHT_MODULE||'./articl
    assert.equal(await select.inputValue(),'');assert.equal(await button.isDisabled(),true);
    for(const status of ['queued','rejected']){
     await select.selectOption(status);assert.equal(await button.isEnabled(),true);
-    page.once('dialog',async d=>{assert.equal(d.message(),'Отправить на переписывание? Текущая версия останется в истории');await d.dismiss();});await button.click();assert.equal(await page.evaluate(()=>window.saved.length),count);
+    const reason=form.locator('.cdca-owner-reason');if(await reason.isVisible()){await button.click();assert.equal(await page.evaluate(()=>window.saved.length),count);await reason.locator('input[value=facts]').check();}
+    page.once('dialog',async d=>{assert.equal(d.message(),status==='rejected'?'Отклонить статью? Её версии останутся в истории':'Отправить на переписывание? Текущая версия останется в истории');await d.dismiss();});await button.click();assert.equal(await page.evaluate(()=>window.saved.length),count);
     page.once('dialog',async d=>{await d.accept();});await button.click();count++;assert.equal(await page.evaluate(()=>window.saved.length),count);assert.equal((await page.evaluate(()=>window.saved.at(-1))).confirm_rewrite,'1');
     await select.selectOption('');assert.equal(await button.isDisabled(),true);assert.equal(await form.locator('input[name=confirm_rewrite]').inputValue(),'');
    }

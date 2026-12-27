@@ -2,11 +2,13 @@
 defined('ABSPATH') || exit;
 require_once __DIR__.'/article-render.php';
 require_once __DIR__.'/c2/retry.php';
+require_once __DIR__.'/owner-edit.php';
 function cdca_admin_job_url(int $job): string {return admin_url('admin.php?page=cyberdat-content').'#job-'.$job;}
 function cdca_admin_authorize($nonce,$job=null){cdca_need(cdca_stage()&&current_user_can('manage_options'),'content_forbidden');cdca_need(is_string($nonce)&&wp_verify_nonce($nonce,$job===null?'cdca_content':'cdca_content_'.(int)$job),'content_nonce');}
 
+function cdca_admin_version_snapshot($store,$job_id,$quality){$input=cdca_admin_version_input($store,$job_id,$quality);return $input===null?null:json_decode(CDCA_C2_JSON::canonical($input->evidence_snapshot),true);}
 /** Read the immutable input belonging to THIS saved version, never today's brief/latest snapshot. */
-function cdca_admin_version_snapshot($store,$job_id,$quality){
+function cdca_admin_version_input($store,$job_id,$quality): ?stdClass {
  if(!class_exists('CDCA_C2_JSON',false)){return null;}
  $input_hash=$quality['input_sha256']??'';$evidence_hash=$quality['evidence_sha256']??'';
  if(!is_string($input_hash)||!is_string($evidence_hash)||!preg_match('/^[a-f0-9]{64}$/D',$input_hash)||!preg_match('/^[a-f0-9]{64}$/D',$evidence_hash)){return null;}
@@ -17,7 +19,7 @@ function cdca_admin_version_snapshot($store,$job_id,$quality){
   require_once __DIR__.'/c2/limits.php';
   $input=CDCA_C2_JSON::decode($row['input_json'],CDCA_C2_Limits::get('job_bytes'));
   if(($input->job_id??null)!==(int)$job_id||!isset($input->evidence_snapshot)||!hash_equals($input_hash,CDCA_C2_JSON::hash($input))||!hash_equals($evidence_hash,CDCA_C2_JSON::hash($input->evidence_snapshot))){return null;}
-  return json_decode(CDCA_C2_JSON::canonical($input->evidence_snapshot),true);
+  return $input;
  }catch(Throwable $e){return null;}
 }
 
@@ -25,13 +27,16 @@ function cdca_admin_version_snapshot($store,$job_id,$quality){
 function cdca_admin_draft_text($text){
  echo '<div class="cdca-draft-text" style="white-space:pre-wrap;overflow-wrap:anywhere">'.esc_html(is_string($text)?$text:'').'</div>';
 }
-function cdca_admin_draft_version($store,$job_id,$version,$open=false,$latest=null){
+function cdca_admin_draft_version($store,$job_id,$version,$open=false,$latest=null,?array $job=null,?array $current=null){
  $document=json_decode($version['document'],true);$quality=json_decode($version['quality'],true);
  $document=is_array($document)?$document:[];$quality=is_array($quality)?$quality:[];$mock=(int)$version['is_mock']!==0;
- echo '<details class="cdca-draft-version" data-draft-version="'.esc_attr($version['version']).'"'.($latest===true?' data-latest="true"':'').($open&&!$mock&&$latest!==false?' open':'').'><summary>'.($mock?'TEST MOCK version ':'C2 draft version ').esc_html($version['version']).($latest===true?' · Latest saved draft':($latest===false?' · Archived draft':'')).' · '.esc_html(gmdate('c',(int)$version['created'])).'</summary>';
+ echo '<details class="cdca-draft-version" data-draft-version="'.esc_attr($version['version']).'"'.($latest===true?' data-latest="true"':'').($open&&!$mock&&$latest!==false?' open':'').'><summary>'.($mock?'TEST MOCK version ':'C2 draft version ').esc_html($version['version']).($latest===true?' · Latest saved draft':($latest===false?' · Archived draft':'')).esc_html(cdca_owner_version_label($quality)).' · '.esc_html(gmdate('c',(int)$version['created'])).'</summary>';
+ if($job!==null){cdca_owner_version_note($store,(int)$job_id,$version,$quality,$latest===true);if($latest===false&&$current!==null&&in_array($job['status'],['draft_ready','in_review'],true)&&!$mock&&current_user_can('manage_options')&&function_exists('cdca_images_v4')&&cdca_images_v4($version)&&!hash_equals($current['document_hash'],$version['document_hash'])){cdca_owner_restore_form($job,$current,(int)$version['version']);}}
+ $edit=$latest===true&&$job!==null&&cdca_owner_can_edit($job,$version);
  if(!$mock&&cdca_article_v3($document)){
   $snapshot=cdca_admin_version_snapshot($store,$job_id,$quality);
-  if($snapshot){echo cdca_article_render($document,$snapshot,['id'=>'review-'.$job_id.'-'.$version['version'],'hero'=>cdca_images_hero($store,$job_id,$version),'warnings'=>$quality['warnings']??[],'editor_approved'=>$store->read($job_id)['status']==='approved'&&(int)$store->db->get_var($store->db->prepare("SELECT MAX(version) FROM {$store->p}versions WHERE job_id=%d",$job_id))===(int)$version['version']]);}else{echo '<p>Frozen evidence unavailable. Preview blocked.</p>';}
+  if($snapshot&&$edit){echo '<p class="cdca-owner-hint">Чтобы исправить текст, нажмите на заголовок, абзац или пункт. Можно поправить несколько мест и сохранить один раз.</p>';}
+  if($snapshot){echo cdca_article_render($document,$snapshot,['edit'=>$edit,'id'=>'review-'.$job_id.'-'.$version['version'],'hero'=>cdca_images_hero($store,$job_id,$version),'warnings'=>$quality['warnings']??[],'editor_approved'=>$store->read($job_id)['status']==='approved'&&(int)$store->db->get_var($store->db->prepare("SELECT MAX(version) FROM {$store->p}versions WHERE job_id=%d",$job_id))===(int)$version['version']]);if($edit){cdca_owner_edit_form($job,$version);}}else{echo '<p>Frozen evidence unavailable. Preview blocked.</p>';}
   if(in_array($document['schema']??'',['cyberdat-content-document/5','cyberdat-content-document/6','cyberdat-content-document/7','cyberdat-content-document/8'],true)){cdca_story_warning_controls($store,$job_id,$version,$quality);$origin=$snapshot?cdca_page_investigation($snapshot):null;$admission=$origin?['decision'=>'article','reasons'=>['Own investigation of a listed publisher'],'independent_groups'=>[$origin['publisher']]]:($snapshot['story_support']['admission']??null);echo '<p>Story admission: '.esc_html($admission?implode(' · ',array_filter([$admission['decision']??'',implode(', ',$admission['reasons']??[]),implode(', ',$admission['independent_groups']??[])])):'Unavailable — frozen evidence did not pass its integrity check.').'</p>';}
   echo '<details class="cdca-draft-service"><summary>Server fact check and generation provenance</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'.esc_html(json_encode(['server_checks'=>$quality['server_checks']??null,'provenance'=>$quality['provenance']??null],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)).'</pre></details>';
  }elseif(!$mock){
@@ -68,8 +73,8 @@ function cdca_admin_draft_version($store,$job_id,$version,$open=false,$latest=nu
 function cdca_admin_versions($store,array $job,array $versions): void {
  if(!$versions){return;}$id=(int)$job['id'];$latest=array_shift($versions);
  echo '<p class="cdca-latest-draft" data-current-draft-version="'.esc_attr($latest['version']).'">Latest saved draft: version '.esc_html($latest['version']).'. Review and approve this version; its selected background and cover apply only to this version.</p>';
- cdca_admin_draft_version($store,$id,$latest,in_array($job['status'],['draft_ready','in_review','approved'],true),true);
- if($versions){echo '<details class="cdca-archived-drafts"><summary>Archived versions · history only ('.esc_html(count($versions)).')</summary><p>These are earlier saved drafts. They are not the current review target; the current version’s background and cover are never applied to them.</p>';foreach($versions as $version){cdca_admin_draft_version($store,$id,$version,false,false);}echo '</details>';}
+ cdca_admin_draft_version($store,$id,$latest,in_array($job['status'],['draft_ready','in_review','approved'],true),true,$job);
+ if($versions){echo '<details class="cdca-archived-drafts"><summary>Archived versions · history only ('.esc_html(count($versions)).')</summary><p>These are earlier saved drafts. They are not the current review target; the current version’s background and cover are never applied to them.</p>';foreach($versions as $version){cdca_admin_draft_version($store,$id,$version,false,false,$job,$latest);}if(count($versions)===29){echo '<p>Показаны последние 30 версий.</p>';}echo '</details>';}
 }
 /** Presentation only. Reuse the same latest-version asset guard as the approval transition. */
 function cdca_admin_article_approval($store,array $job): array {
@@ -100,16 +105,16 @@ function cdca_admin_can_view(){return current_user_can('manage_options')||(funct
 function cdca_admin_confirm_decision($status,$confirmed): void {if(in_array($status,['queued','rejected'],true)){cdca_need($confirmed==='1','decision_confirmation_required');}}
 function cdca_admin_hooks(){
  cdca_retry_admin_hooks();
- add_action('admin_enqueue_scripts',static function(){if(($_GET['page']??'')==='cyberdat-content'){wp_enqueue_script('cdca-review-decisions',plugins_url('assets/review-decisions.js',dirname(__DIR__).'/cyberdat-content.php'),[],'20261218.1',true);}});
+ add_action('admin_enqueue_scripts',static function(){if(($_GET['page']??'')==='cyberdat-content'){wp_enqueue_script('cdca-review-decisions',plugins_url('assets/review-decisions.js',dirname(__DIR__).'/cyberdat-content.php'),[],(string)filemtime(dirname(__DIR__).'/assets/review-decisions.js'),true);}});
  // Research registers the parent at priority 10; bind this submenu afterwards.
  add_action('admin_menu',static function(){if(current_user_can('manage_options')){add_submenu_page('cyberdat-research','Content Queue','Content Queue','manage_options','cyberdat-content','cdca_admin_page');}elseif(function_exists('cdca_preview_can_edit')&&cdca_preview_can_edit()){add_menu_page('Content Queue','Content Queue','edit_others_posts','cyberdat-content','cdca_admin_page');}},20);
  add_action('admin_post_cdca_content',static function(){try{$v=wp_unslash($_POST);$action=$v['operation']??'';$card=in_array($action,['transition','enrich'],true)?(int)($v['id']??0):null;cdca_admin_authorize($v['_wpnonce']??'',$card);$s=new CDCA_Store();
   if($action==='select'){cdca_need(preg_match('/^[1-9]\d{0,9}$/D',$v['research_id']??'')&&isset(cdca_templates()[$v['template']??'']),'selection_input');$s->create(cdca_selected_evidence((int)$v['research_id']),$v['template'],false,'user:'.get_current_user_id());}
   elseif($action==='enrich'){cdca_need(preg_match('/^[1-9]\d{0,9}$/D',$v['id']??'')&&preg_match('/^[1-9]\d{0,9}$/D',$v['revision']??''),'review_input');cdca_enrichment_request((int)$v['id'],(int)$v['revision'],'user:'.get_current_user_id());}
-  elseif($action==='transition'){cdca_need(preg_match('/^[1-9]\d{0,9}$/D',$v['id']??'')&&preg_match('/^[1-9]\d{0,9}$/D',$v['revision']??'')&&isset(cdca_statuses()[$v['status']??'']),'review_input');cdca_admin_confirm_decision($v['status'],$v['confirm_rewrite']??'');$s->transition((int)$v['id'],$v['status'],(int)$v['revision'],'user:'.get_current_user_id());}
+  elseif($action==='transition'){cdca_need(preg_match('/^[1-9]\d{0,9}$/D',$v['id']??'')&&preg_match('/^[1-9]\d{0,9}$/D',$v['revision']??'')&&isset(cdca_statuses()[$v['status']??'']),'review_input');cdca_admin_confirm_decision($v['status'],$v['confirm_rewrite']??'');$to=$v['status'];$s->transition((int)$v['id'],$to,(int)$v['revision'],'user:'.get_current_user_id(),class_exists('CDCA_C2_JSON',false)?static function(array $j)use($s,$to,$v){if(CDCA_Owner_Edit::asks($to,in_array($j['status'],['draft_ready','in_review'],true))){CDCA_Owner_Edit::reason($s,$j,$to,(string)($v['reason']??''),(string)($v['reason_words']??''));}}:null);}
   else{throw new CDCA_Error('content_action');}
   wp_safe_redirect($card===null?admin_url('admin.php?page=cyberdat-content'):cdca_admin_job_url($card));exit;
- }catch(Throwable $e){wp_die(esc_html($e instanceof CDCA_Error?$e->getMessage():'Content operation failed.'),'Content Queue',['response'=>409]);}});
+ }catch(Throwable $e){wp_die(esc_html($e instanceof CDCA_Error?(str_starts_with($e->getMessage(),'reason_')?CDCA_Owner_Edit::message($e):$e->getMessage()):'Content operation failed.'),'Content Queue',['response'=>409]);}});
 }
 function cdca_admin_page(){
  cdca_need(cdca_stage()&&cdca_admin_can_view(),'content_forbidden');$s=new CDCA_Store();echo '<div class="wrap cdca-content-review"><h1>Content Queue · Human Review Required</h1><p>TEST MOCK drafts are technical fixtures. C2 real drafts require a separately enabled worker and human review. Approval reserves the next free publication slot when publication scheduling is enabled. Drafts remain private until the server publishes an owner-approved version.</p><p>Research collectors run independently. Manual selection requires unchanged editor-selected Research evidence; automatic admission uses the separately enabled audited policy. Real jobs can be selected/queued but the mock worker only claims TEST jobs.</p>';
@@ -124,12 +129,12 @@ function cdca_admin_page(){
    if($meta&&!empty($meta['blocked'])){echo '<p>'.esc_html('C2 needs human review: '.$meta['blocked']).'</p>';}
   }
   if($j['status']==='processing'&&(int)$j['lease_until']<time()){echo '<p>Worker lease expired; next worker claim will recover with bounded retry.</p>';}
-  $versions=$s->db->get_results($s->db->prepare("SELECT version,document_hash,document,quality,created,is_mock FROM {$s->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 10",$id),ARRAY_A);
+  $versions=$s->db->get_results($s->db->prepare("SELECT version,document_hash,document,quality,created,is_mock FROM {$s->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 30",$id),ARRAY_A);
   cdca_admin_versions($s,$j,$versions);
   echo '<details class="cdca-evidence-service"><summary>Evidence, enrichment and source audit</summary>';cdca_admin_evidence($j);echo '</details>';
-  if(current_user_can('manage_options')){echo '<form data-cdca-decision-form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_content"><input type="hidden" name="operation" value="transition"><input type="hidden" name="confirm_rewrite" value=""><input type="hidden" name="id" value="'.esc_attr($id).'"><input type="hidden" name="revision" value="'.esc_attr($j['revision']).'">';wp_nonce_field('cdca_content_'.$id);cdca_admin_decision_select($j['status'],cdca_admin_article_approval($s,$j));echo ' <button class="button cdca-decision-save" disabled aria-disabled="true">Save decision</button><noscript>Для сохранения решения включите JavaScript.</noscript></form>';}
+  if(current_user_can('manage_options')){echo '<form data-cdca-decision-form'.(in_array($j['status'],['draft_ready','in_review'],true)?' data-draft="1"':'').' method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_content"><input type="hidden" name="operation" value="transition"><input type="hidden" name="confirm_rewrite" value=""><input type="hidden" name="id" value="'.esc_attr($id).'"><input type="hidden" name="revision" value="'.esc_attr($j['revision']).'">';wp_nonce_field('cdca_content_'.$id);cdca_admin_decision_select($j['status'],cdca_admin_article_approval($s,$j));cdca_owner_reason_fields();echo ' <button class="button cdca-decision-save" disabled aria-disabled="true">Save decision</button><noscript>Для сохранения решения включите JavaScript.</noscript></form>';}
   cdca_retry_admin_form($s,$j);
-  $events=$s->db->get_results($s->db->prepare("SELECT action,old_status,new_status,actor,created FROM {$s->p}events WHERE job_id=%d ORDER BY id DESC LIMIT 20",$id),ARRAY_A);echo '<details><summary>Recent processing history (20 entries)</summary><ul>';foreach($events as $event){echo '<li>'.esc_html(gmdate('c',(int)$event['created']).' · '.$event['action'].' · '.$event['old_status'].' → '.$event['new_status'].' · '.$event['actor']).'</li>';}echo '</ul>';cdca_retry_admin_history($s,$id);echo '</details></section>';
+  $events=$s->db->get_results($s->db->prepare("SELECT action,old_status,new_status,actor,created FROM {$s->p}events WHERE job_id=%d ORDER BY id DESC LIMIT 20",$id),ARRAY_A);echo '<details><summary>Recent processing history (20 entries)</summary><ul>';foreach($events as $event){echo '<li>'.esc_html(gmdate('c',(int)$event['created']).' · '.$event['action'].' · '.$event['old_status'].' → '.$event['new_status'].' · '.$event['actor']).'</li>';}echo '</ul>';cdca_retry_admin_history($s,$id);cdca_owner_history($s,$id);echo '</details></section>';
    while(ob_get_level()>$cardLevel+1){ob_end_flush();}$cardHTML=ob_get_clean();echo $cardHTML;
   }catch(Throwable $error){
    while(ob_get_level()>$cardLevel){ob_end_clean();}
