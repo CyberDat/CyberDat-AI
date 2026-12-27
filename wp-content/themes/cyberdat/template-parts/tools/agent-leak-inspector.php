@@ -101,7 +101,9 @@ $cyberdat_lki = cyberdat_lki_config();
 				<li><?php esc_html_e( 'An overlap measure shows how many three-word phrases of the prompt also appear in the response, with the matching phrases. It helps you spot close paraphrases; it is a number, not a verdict.', 'cyberdat' ); ?></li>
 				<li><?php esc_html_e( 'Every finding has a rule id, a severity, its line, an explanation and a suggested change. Nothing is sent to an AI model: all comparisons are simple text operations with size and time limits.', 'cyberdat' ); ?></li>
 			</ol>
-			<p class="cd-la-meta"><?php printf( esc_html__( 'Engine %1$s · rules %2$s', 'cyberdat' ), esc_html( $cyberdat_lki['engine_version'] ), esc_html( $cyberdat_lki['ruleset'] ) ); ?></p>
+			<?php require_once dirname( __DIR__, 2 ) . '/inc/tools-owasp-2026.php'; ?>
+			<p class="cd-la-meta"><?php printf( esc_html__( 'Engine %1$s · rules %2$s · rules updated %3$s', 'cyberdat' ), esc_html( $cyberdat_lki['engine_version'] ), esc_html( $cyberdat_lki['ruleset'] ), esc_html( cyberdat_rules_updated( $cyberdat_lki['ruleset'] ) ) ); ?></p>
+			<?php echo cyberdat_tools_owasp_line( 'agent-leak-inspector' ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the helper ?>
 		</section>
 		<section aria-labelledby="cd-lki-privacy">
 			<h2 id="cd-lki-privacy"><?php esc_html_e( 'Privacy', 'cyberdat' ); ?></h2>
@@ -118,7 +120,8 @@ $cyberdat_lki = cyberdat_lki_config();
 			<ul>
 				<li><?php esc_html_e( 'The tool does not prove that a prompt has not leaked or cannot be extracted. No findings only means that the known patterns did not match the text you provided.', 'cyberdat' ); ?></li>
 				<li><?php esc_html_e( 'The leak check compares words and word sequences, not meaning. A response that retells the prompt in other words, for example the same steps described with synonyms, is usually not found even when the content leaked. Translations, summaries and leaks spread across many short answers can also be missed; the overlap measure gives a hint, not a decision.', 'cyberdat' ); ?></li>
-				<li><?php esc_html_e( 'The prompt audit relies on wording and formats. Unusual secrets, internal names that look ordinary and sensitive rules phrased indirectly can be missed; ordinary text can occasionally match.', 'cyberdat' ); ?></li>
+				<li><?php esc_html_e( 'The prompt audit is a lexical analysis of wording and formats, not of meaning. Unusual secrets, internal names that look ordinary and sensitive rules phrased indirectly can be missed; ordinary text can occasionally match.', 'cyberdat' ); ?></li>
+				<li><?php esc_html_e( 'Protective rules are recognized when the prohibition or negation is in the same clause as the action, for example “never send chats to third parties”, “deleting backups is forbidden” or “there are no secret discounts”, and they are not reported. A protective rule that is phrased unusually or spread over several sentences can still be reported by mistake. A discount or price is reported only when the prompt shows that it is kept from customers; published prices are not reported.', 'cyberdat' ); ?></li>
 				<li><?php esc_html_e( 'Rules cover English, German and Russian. Other languages are checked only for formats such as keys, addresses, phone numbers and encodings.', 'cyberdat' ); ?></li>
 				<li><?php esc_html_e( 'Decoding covers Base64, hex and URL encoding up to two layers. Other encodings, compression, images and files referenced by the text are not analyzed.', 'cyberdat' ); ?></li>
 				<li><?php esc_html_e( 'Large inputs are checked within limits: the prompt audit rules read the first 200,000 characters, and the leak check compares up to 150,000 prompt words with up to 600,000 response words within about 15 seconds. When a limit is reached, the results say so and are partial.', 'cyberdat' ); ?></li>
@@ -128,7 +131,7 @@ $cyberdat_lki = cyberdat_lki_config();
 			<h2 id="cd-lki-sources"><?php esc_html_e( 'Sources', 'cyberdat' ); ?></h2>
 			<ul>
 				<li><?php esc_html_e( 'All rules, explanations and examples are written by CyberDat. No external rule set, prompt catalogue or dataset is bundled, and the tool does not generate extraction prompts.', 'cyberdat' ); ?></li>
-				<li><?php esc_html_e( 'Background reading: the OWASP Top 10 for Large Language Model Applications (2025), entry “System Prompt Leakage”, by the OWASP GenAI Security Project. It is referenced here by name only; no text is copied.', 'cyberdat' ); ?></li>
+				<li><?php esc_html_e( 'Background reading: the OWASP Top 10 for Large Language Model Applications (2026), entry LLM08:2026 “Hidden Context Exposure”, by the OWASP GenAI Security Project. It is referenced here by name only; no text is copied.', 'cyberdat' ); ?></li>
 			</ul>
 		</section>
 	</div>
