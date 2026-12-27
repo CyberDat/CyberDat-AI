@@ -173,7 +173,7 @@ class Writer:
             self.facts.read_table(self.table)
             for note in self.facts.doubts_on_table:
                 self.mark('UNSURE', 'extra_rows', '', 'no fixed version in the table for ' + note)
-            if not self.facts.read_bulletin() and any(not r['fixed'] for r in self.facts.shown_table()):
+            if not self.facts.read_bulletin() and not self.facts.texts('withdrawn') and any(not r['fixed'] for r in self.facts.shown_table()):
                 self.mark('UNSURE', 'extra_rows', '', 'the job holds only the CVE record, no bulletin of %s: a fixed version may be named there' % self.facts.vendor)
         told = '\n'.join(self.facts.told())
         self.source = self.fit(whole, CONTEXT - ROOM - BRIEFING - tokens(self.prompts['page'][1] + told))
