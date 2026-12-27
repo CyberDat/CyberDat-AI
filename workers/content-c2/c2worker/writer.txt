@@ -4,6 +4,21 @@ SOURCE is everything known about a story.
 SOURCE:
 {source}
 END OF SOURCE
+=== table 2000
+These are the official texts on {cve} in {product}: the bulletin of the vendor first if there is one, then the CVE record.
+
+TEXTS:
+{texts}
+END OF TEXTS
+
+Make the table “Who is affected” from TEXTS: one row for every affected branch of every affected product. A branch is a line of releases with fixes of its own, like 8.1 and 8.2.
+component: the product or the part of it the versions belong to, with the name TEXTS use and without a version.
+vulnerable: the affected versions of this branch, copied from TEXTS with their “before”, “through” or “and earlier”. If TEXTS only say in which release it is fixed, write “before” and that release.
+fixed: the release that closes the hole in this branch of this component, copied from TEXTS, the version alone. Leave it empty if TEXTS name none for this very branch: a release of another branch, a source code branch and words like “latest version” are no fixed release for it.
+Every affected branch stands there once. If the bulletin and the CVE record write the same versions differently, take the bulletin. What TEXTS call not affected does not belong here.
+(“Fixed versions: Norvane Gate 6.3.4, Norvane Gate 7.1. Affected versions: Norvane Gate 6.0 through 6.3.3, Norvane Gate 5.x, Norvane Relay before 2.2” gives the rows Norvane Gate | 6.0 through 6.3.3 | 6.3.4 and Norvane Gate | 5.x | and Norvane Relay | before 2.2 | 2.2. Norvane Gate 7.1 has no row, because nothing of 7 is affected.){wrong}
+=== table_wrong 0
+Your last table did not pass: {why}. Copy every version as TEXTS have it.
 === reach 160
 How far did it go, by SOURCE? Two or three short sentences, with the terms SOURCE uses: what the attackers did or could do, what was only prepared, tried or possible, and what SOURCE says did not happen or is not known. Nothing that SOURCE does not say.
 === at_risk 110
@@ -12,6 +27,8 @@ Who is at risk, by SOURCE: which organizations or people, with which systems or 
 Name no setting and no state this time: SOURCE does not say that one decides it.
 === needs 90
 What does an attacker need for it, by SOURCE? One short sentence that begins with “An attacker needs” or “A user has to”: the way in (over the network, on the machine itself, an interface that has to be within reach), an account or a role, an action of a user. If SOURCE says that no account or no action is needed, say that as well. Nothing that SOURCE does not say. If SOURCE says nothing about it, write NOTHING.
+=== gets 90
+What do the attackers get or can they do in the end, once it has worked, by SOURCE? One short sentence that begins with “The attackers get”, “The attackers can” or “The attackers could”, with the terms of SOURCE. Nothing bigger than SOURCE says. If SOURCE does not say it, write NOTHING.
 === traps 1000
 A hurried colleague is going to write a short news story about SOURCE. Where will he get it wrong? Name every place where that happens easily, the gravest first: three at least, nine at most, and none that is trivial. Think of victims, products, groups or tools that SOURCE keeps apart; of a flaw class or a technique taken for another one; of what was only counted, looked at, tried, blocked, prepared or possible; of a condition without which nothing happens; of advice that holds only for some or only together with something else.
 right: what SOURCE says exactly, in one short sentence with its terms. wrong: what the colleague would make of it, in a few words.
@@ -75,7 +92,7 @@ The places of the page:
 - in_30_seconds: three points of up to 15 words: what happened or can happen, who is at risk (never the attacker) and who is not, how far it went
 - what_it_is: one or two sentences: what the attacked product does and where it is used, or what the technique of the story is
 - what_happened: two or three short paragraphs. First the point CHECKED begins with, and the detail that makes it real; not a date and not an agency. Then how the flaw or the attack works, in the order it runs: what should have happened, what happens instead, what the attackers make of it. Then how far it really went, who says so, since when, and whether the hole is closed. If SOURCE knows no more than that the hole is used, say only that
-- steps: three or four acts of the attackers, one after the other, as SOURCE tells them, the last one is what they get. The title says who does what with the term, in two to six words: “Attackers bypass authentication”. The text is one sentence of up to 20 words that tells how. A condition is not an act. If SOURCE does not tell three acts, leave steps empty and write attack (one paragraph) and attacker_gets (one sentence)
+- steps: {cards}
 - impact: the technical impact with its term, in two to six words: “Remote code execution as root”
 - what_this_means: two to four sentences. First what the attackers can do next with what they get, by SOURCE. Then for whom it is urgent: those at risk, with the setting that leaves them open. No advice here, no invented people and no scene
 - what_to_do: one item for every line of ADVICE that helps the reader, up to four, each with the number of its line. Say it in your own words and with its terms; for whom, for which product and under which condition it holds stays in. Nothing that does not stand in ADVICE, and an empty list if there is none
@@ -98,7 +115,6 @@ The first page:
 "what_it_is": "GateLedger issues and checks door badges in offices and hotels. Through its guest API a website orders a badge before the visit.",
 "what_happened": ["GateLedger decides who gets through a door, but its guest API does not check who is asking. Whoever can reach it can create a valid badge. The night porter of a hotel found one in the log that was valid for 99 years.", "Every request to the guest API carries a JWT (a signed token that says who the caller is). The server should verify the signature and does not. A token with the algorithm “none” has no signature at all, and it passes. That is an improper verification of a cryptographic signature (CWE-347), and here it ends in an authentication bypass.", "CISA added the flaw to its catalog of Known Exploited Vulnerabilities (KEV) on 11 March 2031. Norvane has released an update."],
 "steps": [{"title": "Attackers forge a JWT", "text": "They set the algorithm to “none”, so the token needs no signature."}, {"title": "Attackers bypass authentication", "text": "The guest API accepts the token without verifying it."}, {"title": "Attackers create a badge", "text": "They choose how long it is valid, and the door controllers accept it."}],
-"attack": "", "attacker_gets": "",
 "impact": "Authentication bypass, forged door badges",
 "what_this_means": "With a forged badge the attackers open doors until it expires or is revoked, and the update does not take it back. It is urgent for organizations that run GateLedger themselves and have switched on the guest API.",
 "what_to_do": [{"advice": 1, "text": "Disable the guest API as a workaround."}, {"advice": 2, "text": "Revoke every badge you cannot attribute to a visitor."}],
@@ -117,7 +133,6 @@ The second page:
 "what_it_is": "Vishing is phishing by telephone. Here the target was the help desk, which can reset the MFA of an employee.",
 "what_happened": ["Grey Lantern broke into four logistics companies without any malware: the help desks reset the MFA for them.", "The group found its names by OSINT (research in public sources): posts on a career network that congratulate people on a new job. Then it called the help desk. The caller claimed to start on Monday, said the phone was stolen and asked for an MFA reset. With the new credentials the attackers logged in to the mailbox, hid replies with inbox rules and searched for “invoice”.", "Eleven companies got such a call in April and May, four complied. In two of them it ended in business email compromise: customers received a changed bank account number, and one of them paid. Quillmark published its report on 9 June."],
 "steps": [{"title": "Attackers collect names by OSINT", "text": "Posts on a career network show who starts a new job and where."}, {"title": "Attackers vish the help desk", "text": "They pose as that employee, report the phone stolen and ask for an MFA reset."}, {"title": "Attackers take over the mailbox", "text": "They log in, hide replies with inbox rules and search for invoices."}, {"title": "Attackers redirect payments", "text": "Customers receive a changed bank account number from a real mailbox."}],
-"attack": "", "attacker_gets": "",
 "impact": "Account takeover, invoice fraud",
 "what_this_means": "From a mailbox taken over this way the attackers write to customers as a real employee, and the inbox rules keep the answers out of sight. It is urgent for every company whose help desk resets the MFA on a phone call alone.",
 "what_to_do": [{"advice": 1, "text": "Call the employee back on a number already on file before every MFA reset."}, {"advice": 2, "text": "Alert on new inbox rules that appear after a reset."}],
@@ -133,6 +148,18 @@ CHECKED:
 
 ADVICE, word for word from SOURCE:
 {advice}
+=== cards 0
+three cards, or four if SOURCE tells four acts, one after the other: how the attack runs. If SOURCE tells what the attackers do step by step, the cards are these acts. If SOURCE is short, they are these three: how the attackers get to the product and what they need for it, over the network or on the machine itself, with or without an account (the line “What the attacker needs” of CHECKED); what they do with the flaw; what they get. The last card is always what they get in the end (the line “What the attackers get” of CHECKED). The title says who does what with the term, in two to six words: “Attackers bypass authentication”. The text is one sentence of up to 20 words that tells how, and nothing SOURCE does not say. Every card says something new: none says again what another card says, and none takes over a sentence of what_happened. (Of a source that only says “GateLedger contains a path traversal that allows an authenticated attacker to read arbitrary files over the network” the cards are: “Attackers log in to GateLedger”: They reach it over the network and need an account. “Attackers abuse a path traversal”: They ask GateLedger for a file outside the folder it should stay in. “Attackers read arbitrary files”: They can read files GateLedger should not hand out.)
+=== cards_alone 600
+A news story about SOURCE for juniors in IT security has the part “How the attack works”. It needs {cards}
+
+CHECKED:
+{facts}
+
+what_happened of the story, which the reader has just read:
+{story}
+
+Write only the cards.
 === again 1
 TEXT: {before}
 

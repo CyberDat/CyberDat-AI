@@ -36,8 +36,14 @@ def advisory(text):
 class Update(unittest.TestCase):
     def test_one_release_and_one_for_every_branch(self):
         self.assertRegex(facts(table=[('Router', 'before 8.1', '8.1')]).update(), r'^Update .*Xen Orchestra to 8\.1 or later\.')
-        self.assertRegex(facts(table=[('Router', '8.0 before 8.0.4', '8.0.4'), ('Router', '7.1 before 7.1.9', '7.1.9')]).update(), r'to the fixed release of your branch: 7\.1\.9 or 8\.0\.4\.')
-        self.assertIn('Switch to 3.2; Router to 8.1', facts(table=[('Router', 'before 8.1', '8.1'), ('Switch', 'before 3.2', '3.2')]).update())
+        self.assertRegex(facts(table=[('Router', '8.0 before 8.0.4', '8.0.4'), ('Router', '7.1 before 7.1.9', '7.1.9')]).update(), r'^Update Router to the fixed release of your branch: the table above names it\.')
+        self.assertIn('Update Router and Switch to the fixed release', facts(table=[('Router', 'before 8.1', '8.1'), ('Switch', 'before 3.2', '3.2')]).update())
+        many = facts(table=[('Part %s' % x, 'before 3.%d' % i, '3.%d' % i) for i, x in enumerate('ABCD', 1)]).update()
+        self.assertTrue(many.startswith('Install the update for your version: the table above names the fixed release for each one.'), many)
+
+    def test_a_product_without_a_fix_is_not_told_to_update(self):
+        f = facts([('unfixed', 'Router: affected 6.0 through 6.9.')], [('Switch', '3.0 before 3.2', '3.2'), ('Switch', '4.0 before 4.1', '4.1')])
+        self.assertTrue(f.update().startswith('Update Switch to the fixed release of your branch'), f.update())
 
     def test_a_version_without_a_fix_is_named(self):
         f = facts([('unfixed', 'Router: affected 6.0 through 6.9.')], [('Router', '8.0 before 8.0.4', '8.0.4')])
@@ -69,12 +75,23 @@ class Update(unittest.TestCase):
         self.assertIn('apply the patch 10.3.18 manually', f.update())
 
     def test_without_a_fix_the_reader_knows_whom_to_ask(self):
-        f = facts(table=[])
-        f.lines = {'ask': 'The official texts name no release with the fix. Ask Vates whether there is an update.'}
-        self.assertEqual(f.update(), f.lines['ask'])
+        def ask(*sources):
+            f = facts([('record', 'Central: affected through 2026.3.')], [], sources)
+            f.snap['sources'] = [s for s in f.snap['sources'] if s['role'] != 'vendor_advisory' or s in sources]
+            f.lines = {'ask': 'x'}
+            return f.update()
+        record = dict(advisory('Central: affected through 2026.3.'), cna_record={'x': 1})
+        self.assertEqual(ask(advisory('Central through 2026.3 is affected.'), record),
+                         'The official texts name no release with the fix. Compare your version with the table above and ask Vates whether there is an update.')
+        for sources in ([record], [record, dict(advisory('Central'), content_truncated=True)]):      # nobody has read the bulletin
+            self.assertEqual(ask(*sources), 'The CVE record of CVE-2026-12345 names no fixed version. Check the security bulletin of Vates for it, and compare your version with the table above.')
+
+    def test_a_vendor_that_will_not_fix_it(self):
+        f = facts([('record', 'Central: affected through 1.4.'), ('withdrawn', 'We do not expect to fix this in Central 1.x. It is old.')], [])
+        self.assertTrue(f.update().startswith('Do not wait for a fix. Vates says: “We do not expect to fix this in Central 1.x.”'), f.update())
 
     def test_the_deadline_of_cisa(self):
-        self.assertTrue(facts(table=[('Router', 'before 8.1', '8.1')], sources=[kev()]).update().endswith(' US federal agencies have to do this by 28 December 2026.'))
+        self.assertTrue(facts(table=[('Router', 'before 8.1', '8.1')], sources=[kev()]).update().endswith(' CISA set 28 December 2026 as the deadline for US federal agencies.'))
         self.assertNotIn('federal', facts(table=[('Router', 'before 8.1', '8.1')], sources=[kev()], cve='CVE-2026-12346').update())
         self.assertNotIn('federal', facts(table=[('Router', 'before 8.1', '8.1')], sources=[kev('soon')]).update())
 
@@ -95,8 +112,15 @@ class Told(unittest.TestCase):
 
     def test_who_shows_the_versions(self):
         self.assertTrue(facts(table=[('Router', 'before 8.1', '8.1')]).shows_versions())
-        self.assertTrue(facts([('affected', 'Router 8.0 and older')], []).shows_versions())      # below the table, in the words of the vendor
-        self.assertFalse(facts(table=[]).shows_versions())
+        self.assertEqual(facts([('affected', 'Router 8.0 and older')], []).table(), [{'component': 'Router', 'vulnerable': '8.0 and older', 'fixed': ''}])
+        self.assertTrue(facts([('affected', 'Router 8.0 and older')], []).shows_versions())
+        self.assertTrue(facts([('affected', 'Router 8.0 and older')], []).tells_versions('Release 8.0 is affected.'))
+        self.assertFalse(facts([('affected', 'Router 8.0 and older')], []).tells_versions('It began on day 8.'))
+
+    def test_a_sheet_of_versions_never_gets_into_the_text(self):
+        sheet = 'Router 6.0.1, 6.0.2, 6.0.3, 6.0.4 and 6.0.5 are affected.'
+        f = facts([('affected', 'Router 6.0.1 through 6.0.5'), ('condition', sheet), ('note', sheet), ('fix', 'Upgrade to one of 6.0.6, 6.1.7 or 7.0.8 today.')], [])
+        self.assertEqual([x for x in [f.update(), *f.conditions()] if '6.0.2' in x or '6.1.7' in x], [])
 
     def test_a_day(self):
         self.assertEqual((day('2026-12-07T10:00:00Z'), day('2026-02-28'), day(None), day('soon')), ('7 December 2026', '28 February 2026', '', ''))

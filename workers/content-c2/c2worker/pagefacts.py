@@ -1,16 +1,20 @@
 """What the code itself puts on the page of document 8 (owner 26.12): the update, the rows of the version table the server does
-not have, and the conditions that decide whether a reader is affected. Everything comes from the frozen, typed units of the job;
-no model is asked. An investigation has none of it.
+not have, and the conditions that decide whether a reader is affected. Everything comes from the frozen, typed units of the job.
+Only where the server has no table, or one without a fix, the model reads the texts of the vendor and versions.py holds its rows
+against them (owner 27.12). An investigation has none of it.
 
   update()       the first item of "What to do": the release with the fix for every branch, a patch the vendor wants on top, what
                  it adds to the update, the deadline of CISA; without a fix whom to ask
-  table()        rows without a fix, and all rows when the server left its table out because one of them has no fix
+  read_table()   the rows the server does not have: every article on a vulnerability has a table
+  table()        these rows
   conditions()   settings, roles, parts of the product and versions that decide it, word for word
   told()         the facts the writer hears before the first word
 
 A row is {component, vulnerable, fixed}; fixed is '' where the vendor names no release with the fix. gref is the contract's
 group_reference.py, which reads the typed units; its rules (gref.R) are data of the contract."""
 import re
+
+from .versions import LINE, MANY, Range, Table, releases, rows_of, same_branch
 
 MONTHS = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')
 CVE = re.compile(r'CVE-\d{4}-\d+')
@@ -128,6 +132,7 @@ class Facts:
         self.lines = {x['key']: x['options'][0] for x in gref.code_lines(self.snap)}
         self.many = [cve for cve, _score, _date, _id in gref.flaws(self.snap)]      # several exploited flaws, the one to begin with first
         self.lead = self.many[0] if self.many else (self.snap['story_support']['facts'].get('cve') or '').upper()
+        self.extra, self.more, self.doubts_on_table = None, [], []
 
     def texts(self, *kinds):
         return [self.g.step_text(u['text']) for kind in kinds for u in self.steps if u['kind'] == kind]
@@ -152,19 +157,76 @@ class Facts:
 
     def table(self):
         """The rows the page shows besides the ones the server has: those without a fix, or all of them when the server has none."""
-        if not self.known:
-            return []
+        if self.known and self.extra is None:
+            self.read_table()
+        return self.extra if self.known else []
+
+    def read_table(self, ask=None):
+        """Finds the rows the server does not have. ask(table, ids of the sources) lets the model fill the table.
+        A table of the server in which nothing is missing stays as it is, and the model is not asked."""
+        self.extra, self.more, self.doubts_on_table = [], [], []
         have = self.server_rows()
+        rows = self.rows()
         if have:
-            shown = {(r['component'], r['vulnerable']) for r in have}
-            return [r for kind, r in self.rows() if kind == 'unfixed' and (r['component'], r['vulnerable']) not in shown][:20]
-        out = [r for kind, r in self.rows() if kind == 'record']
-        for row in out:
-            row['fixed'] = row['fixed'] or self.fix_from_advice(row['vulnerable'])
-        full = [r for r in out if r['fixed']]
-        if not out or full and self.g.rows_contradict(full, ()):
-            return []                                    # the vendor's texts disagree: no table
-        return out[:40]
+            shown, whole = {(r['component'], r['vulnerable']) for r in have}, [Range(r['vulnerable']) for r in have if 'all versions' in r['vulnerable']]
+            branches = [r.all[0] + '.' for r in whole if r.all]
+            known = [r for kind, r in rows if kind == 'unfixed' and (r['component'], r['vulnerable']) not in shown
+                     and not any(Range(r['vulnerable']).high and Range(r['vulnerable']).high.startswith(b) for b in branches)][:20]
+            if not known:
+                return
+        else:
+            known = [r for kind, r in rows if kind == 'record'] or self.lines_of_record()
+            for row in known:
+                cell = Range(row['vulnerable'])
+                if not (cell.listed and any(not same_branch(cell.high, v) for v in cell.all)):      # one release does not fix three branches
+                    row['fixed'] = row['fixed'] or self.fix_from_advice(row['vulnerable'])
+        sources = self.vendor_texts()
+        bulletins = [s for s in sources if s['role'] == 'vendor_advisory' and not s.get('cna_record')]
+        ids = {s['id'] for s in bulletins}
+        lines = [x for u in self.steps if u['kind'] == 'fix' and u['source_id'] in ids for x in u['text'].split('\n')]
+        fixed_there = [v for x in lines for v, _a, _b in releases(x)[:1 if ' train' in x else None]]
+        affected_there = [u for u in self.steps if u['kind'] == 'affected' and u['source_id'] in ids and releases(u['text'])]
+        listed = [r for u in affected_there or [u for u in self.steps if u['kind'] == 'affected'] for r in rows_of(self.g.step_text(u['text']))]
+        if not have:
+            if known and not affected_there and any(Range(r['vulnerable']).holds(v) for r in known for v in fixed_there):
+                known, listed, sources = [], [], bulletins      # the record calls affected what the bulletin calls fixed: the bulletin counts
+            elif known and all(r['fixed'] for r in known) and not self.g.rows_contradict(known, ()):
+                self.extra = known[:40]
+                return
+            elif affected_there:
+                known = []                               # the list of the bulletin comes before the one of the record
+        texts = [(s['id'] in ids, '\n'.join(f['text'] for f in s['fragments'])) for s in sources]
+        table = Table(texts, known, listed or known, self.texts('fix'), self.name)
+        if ask and all(len(Range(r['vulnerable']).all) <= MANY for r in table.listed):      # a sheet of single releases is read by code
+            ask(table, [s['id'] for s in sources])
+        if have or not table.rows:                       # beside rows of the server only its missing ones are of interest
+            table.by_code()
+        self.extra, self.more = table.finish()[:40], table.more
+        self.doubts_on_table = table.notes
+
+    def vendor_texts(self):
+        """The texts that may say which versions are affected, the bulletin of the vendor first, then its CVE record, then NVD."""
+        found = [s for s in self.snap['sources'] if s['role'] in ('vendor_advisory', 'nvd')]
+        return sorted(found, key=lambda s: (s['role'] == 'nvd', bool(s.get('cna_record'))))
+
+    def lines_of_record(self):
+        """The rows of a record that came without its typed unit."""
+        out = []
+        for source in self.vendor_texts():
+            for line in (x.strip() for f in source['fragments'] for x in f['text'].split('\n')) if source.get('cna_record') else ():
+                m = LINE.match(line)
+                if not m:
+                    continue
+                same = next((r for r in out if r['component'] == m[1] and not m[3] and not r['fixed'] and r['vulnerable'].count(',') > 5), None)
+                if same:                                 # a list too long for one line
+                    same['vulnerable'] += ', ' + m[2]
+                else:
+                    out.append({'component': m[1], 'vulnerable': m[2] or 'affected', 'fixed': m[3] or ''})
+        return out
+
+    def read_bulletin(self):
+        """Whether the job holds the security bulletin of the vendor, whole, and not only its CVE record."""
+        return any(s['role'] == 'vendor_advisory' and not s.get('cna_record') and s['content_truncated'] is False for s in self.snap['sources'])
 
     def fix_from_advice(self, vulnerable):
         """The record names no fix, the advice of the vendor may do so for the same branch, or a sentence of its advisory about
@@ -232,15 +294,21 @@ class Facts:
             return ''
         fix = self.fix()
         if not fix:
-            return self.lines.get('ask', '')
+            never = [split(x)[0] for x in self.texts('withdrawn')[:1]]      # the vendor has said that there will be none
+            return 'Do not wait for a fix. %s says: “%s”' % (self.vendor, never[0].strip()) if never else self.whom_to_ask() if 'ask' in self.lines else ''
         due = sorted(value for _source, cves, value in self.kev('dueDate') if self.lead in cves and day(value))
-        deadline = ['US federal agencies have to do this by %s.' % day(due[-1])] if due else []
+        deadline = ['CISA set %s as the deadline for US federal agencies.' % day(due[-1])] if due else []
         return ' '.join([fix] + deadline + self.notes())
+
+    def whom_to_ask(self):
+        """No release with the fix is known. That the vendor names none may be said only by somebody who has read its bulletin."""
+        if self.read_bulletin():
+            return 'The official texts name no release with the fix. Compare your version with the table above and ask %s whether there is an update.' % self.vendor
+        return 'The CVE record of %s names no fixed version. Check the security bulletin of %s for it, and compare your version with the table above.' % (self.lead, self.vendor)
 
     def fix(self):
         """How to close the hole, or '' when no official text names a fix."""
-        have = self.server_rows()
-        rows = have + (self.table() or ([] if have else [r for kind, r in self.rows() if kind == 'unfixed']))
+        rows = self.server_rows() + self.table()
         kinds = {'article': [], 'later': [], 'list': [], 'release': [], 'words': [], 'none': []}
         for row in rows:
             kinds[self.kind_of_fix(row['fixed'])].append(row)
@@ -253,7 +321,11 @@ class Facts:
         if not out and not releases:
             out += [self.lines[key] for key in ('builds', 'look_up') if key in self.lines][:1]
         if out or kinds['later'] or kinds['words'] or kinds['article']:
-            out += self.other_rows(rows, kinds, bool(re.search(r'\d', ' '.join(out))))
+            out += self.other_rows(rows, kinds, bool(releases))
+        if self.more:
+            many = len(self.more) > 1
+            out.append('%s also names %s as fixed.' % (self.vendor, self.g.listed(self.more)) if len(self.more) < 4 else
+                       'The advisory of %s names more fixed releases.' % self.vendor if many else '')
         return ' '.join(out)
 
     def who(self):
@@ -278,11 +350,18 @@ class Facts:
 
     def shows_versions(self):
         """The page says by itself which versions are affected: in its table or below it."""
-        return self.known and bool(self.server_rows() or self.table() or self.versions())
+        return self.known
+
+    def tells_versions(self, sentence):
+        """The sentence says again what the table says: a version of one of its cells."""
+        cells = ' '.join(' '.join(r.values()) for r in self.server_rows() + self.table())
+        named = {v.lower() for v, _a, _b in releases(cells) if '.' in v}
+        return any(v.lower() in named for v, _a, _b in releases(sentence))
 
     def notes(self):
         """What the vendor adds to its update, word for word: a fix that came twice, what stops working after it."""
         first_two = [' '.join(split(' '.join(text.split()))[:2]) for text in self.texts('note')[:2]]
+        first_two = [x for x in first_two if not self.is_sheet(x)]
         return ['%s adds: “%s”' % (self.vendor, re.sub(r'^\W+', '', clean(x))) for x in first_two if x]
 
     def kind_of_fix(self, fixed):
@@ -297,34 +376,38 @@ class Facts:
             return 'release'
         return 'words' if fixed else 'none'
 
-    def with_article(self, fixed):
-        """"16.0.5556.1005 (KB5002880) or ..." where the vendor names the article of a build."""
+    @staticmethod
+    def is_sheet(text):
+        """A sentence that lists releases: that is what the table is for."""
+        return len(releases(text)) > 2
+
+    def articles(self, rows):
+        """The KB articles behind the releases of these rows, where the vendor names them."""
         builds = ', '.join(self.g.fixed_builds(u['text']) for u in self.steps if u['kind'] == 'builds')
         article = dict(re.findall(r'([\d.]+) \((?:hotpatch )?(KB\d+)\)', builds))
-        versions = [v + (' (%s)' % article[v] if v in article else '') for v in fixed.split(', ')]
-        return ' or '.join(', '.join(versions).rsplit(', ', 1))
+        out = {}
+        for row in rows:
+            for v in row['fixed'].split(', '):
+                if v in article:
+                    out.setdefault(article[v], []).append(row['component'])
+        return out
 
     def to_the_release(self, rows, releases):
-        """One release for all, one per branch, one per component, or the table."""
+        """The one release, or the table above: it names the release of every branch, and nobody reads a list twice."""
         if not releases:
             return ''
-        if all(re.fullmatch(r'[\d.]+', x) for x in releases):
-            releases = sorted(releases, key=numbers)
-        if len(releases) == 1:
-            return 'Update %s to %s%s.' % (self.name, self.with_article(releases[0]), '' if ', ' in releases[0] else ' or later')
-        components = list(dict.fromkeys(r['component'] for r in rows))
-        same_for_all = len({frozenset(r['fixed'] for r in rows if r['component'] == c) for c in components}) == 1
-        if len(releases) <= 8 and same_for_all:
-            return 'Update %s to the fixed release of your branch: %s.' % (self.name, self.with_article(', '.join(releases)))
-        if len(rows) > 8:
-            return 'Install the update for your version: the table above names the fixed release for each one.'
-
-        def branch_of(row):                              # "14.1 before 72.61": the branch is not in the number
-            m = re.match(r'^(\d+(?:\.\d+)?)(.*) before ' + re.escape(row['fixed']) + '$', row['vulnerable'])
-            return row['component'] + (' ' + m[1] + m[2] if m and not row['fixed'].startswith(m[1]) else '')
-        for_release = {x: list(dict.fromkeys(branch_of(r) for r in rows if r['fixed'] == x)) for x in releases}
-        each = ['%s to %s' % (self.g.listed(for_release[x]), self.with_article(x)) for x in releases]
-        return 'Update to the fixed release: %s.' % '; '.join(each)
+        articles = self.articles(rows)
+        if len(releases) == 1 and ', ' not in releases[0]:
+            part, names = rows[0]['component'], [set(flat(x).split()) for x in (rows[0]['component'], self.name)]
+            same_word = flat(part).replace(' ', '') in flat(self.name).replace(' ', '')
+            other = not self.server_rows() and not names[0] & names[1] and not same_word      # an engine of the product with versions of its own
+            return 'Update %s to %s%s or later.' % ('%s of %s' % (part, self.name) if other else self.name, releases[0], ' (%s)' % next(iter(articles)) if articles else '')
+        names = list(dict.fromkeys(r['component'] for r in rows))      # the parts that have a fix: another one may have none
+        out = ('Update %s to the fixed release of your branch: the table above names it.' % self.g.listed(names) if len(names) < 4 else
+               'Install the update for your version: the table above names the fixed release for each one.')
+        if 0 < len(articles) <= 4:
+            out += ' The updates are %s.' % self.g.listed(['%s for %s' % (kb, self.g.listed(list(dict.fromkeys(names))[:3])) for kb, names in articles.items()])
+        return out
 
     def to_what_is_not_affected(self):
         """The record names releases that are free of the flaw, and no fix."""
@@ -332,7 +415,10 @@ class Facts:
         free = [m[1] for u in self.steps if u['kind'] == 'record' for m in re.finditer(free_line, u['text'])]
         if not free:
             return []
-        return ['Update %s to a release that %s lists as not affected: %s.' % (self.name, self.vendor, self.with_article(free[0]))]
+        names = free[0].split(', ')
+        if len(names) > 4:
+            return ['Update %s to a release that %s lists as not affected in the CVE record.' % (self.name, self.vendor)]
+        return ['Update %s to a release that %s lists as not affected: %s.' % (self.name, self.vendor, self.g.listed(names, ' or '))]
 
     def other_rows(self, rows, kinds, named):
         """The rows whose fix is not simply a release: a list, an article, an announcement, words of the vendor, nothing. That a
@@ -352,8 +438,7 @@ class Facts:
         out += ['The fix for %s is not out yet: %s has only announced %s.' % (what(r), self.vendor, announced(r)) for r in kinds['later'][:4]]
         out += ['For %s %s says: “%s”.' % (what(r), self.vendor, r['fixed'].rstrip('.')) for r in kinds['words'][:4]]
         if kinds['none'] and (named or any(re.search(r'\d', x) for x in out)):
-            few = len(kinds['none']) <= 4
-            none = '; '.join(what(r) for r in kinds['none']) if few else 'the versions marked in the table above'
+            none = what(kinds['none'][0]) if len(kinds['none']) == 1 and not self.is_sheet(kinds['none'][0]['vulnerable']) else 'the rows marked “No fix named” in the table above'
             out.append('The sources name no fixed release for %s.' % none)
         if 'disagree' in self.lines:
             out.append(self.lines['disagree'])
@@ -369,16 +454,13 @@ class Facts:
                 continue
             rows = [re.sub(r'^\s*(?:[-*•]|>=|fixed in )\s*', '', x, flags=re.I).strip().rstrip('.') for x in text.split('\n') if x.strip()]
             if all((not re.search(r'[a-z]{3,}$|[!?]$', x) or len(x.split()) <= 7) and len(x.split()) <= 12 for x in rows):
-                rows = [x for x in rows if re.search(r'\d', x) and 'master' not in x]      # a list of releases
-                if not listed and rows:
-                    return 'Update %s to the fixed release of your branch: %s.' % (self.name, '; '.join(rows))
-                continue
+                continue                                 # a list of releases: the table has it
             sentences = split(' '.join(text.split('\n')))
             sentences = [re.sub(r'^(?:No|Yes), ', '', x) for x in sentences if not x.endswith('?') and '[…]' not in x]
             if listed:
                 on_top = r'\b(?:patch|hot ?fix)\b|\bmust then\b|\balso (?:apply|install)\b|\bmanually\b'
                 sentences = [x for x in sentences if re.search(on_top, x, re.I)]
-            sentences = [x for x in sentences if re.search(r'\d|\bpatch|\bsecurity update|\bhot ?fix', x, re.I)][:3]
+            sentences = [x for x in sentences if re.search(r'\d|\bpatch|\bsecurity update|\bhot ?fix', x, re.I) and not self.is_sheet(x)][:3]
             if sentences:
                 return '%s%s says: “%s”' % ('' if listed else 'Update %s. ' % self.name, self.vendor, ' '.join(sentences))
         return elsewhere if self.texts('fix') and not listed else ''
@@ -511,24 +593,19 @@ class Facts:
         rows = self.server_rows() + self.table()
         if len(rows) > 4:
             return ''
-        if rows:
-            return 'Affected versions: %s.' % '; '.join('%s %s' % (r['component'], r['vulnerable']) for r in rows)
-        for text in self.texts('affected'):
-            if len(text) <= 600 and not LIMIT.search(text):
-                return '%s names as affected: “%s”' % (self.vendor, '; '.join(text.split('\n')))
-        return ''
+        return 'Affected versions: %s.' % '; '.join('%s %s' % (r['component'], r['vulnerable']) for r in rows) if rows else ''
 
     def must_tell(self):
         """The lines that decide whether a reader is affected."""
         return [x for x in [self.versions(), *self.limits()] if x] if self.known else []
 
     def conditions(self):
-        """The grey line below the table: who says it, word for word. Versions only when there is no table."""
+        """The grey line below the table: who says it, word for word. The versions stand in the table."""
         if not self.known:
             return []
-        out = [self.versions()] if self.versions().startswith(self.vendor) else []
+        out = []
         vendor_first = sorted(self.snap['sources'], key=lambda s: s['role'] != 'vendor_advisory')
-        for x in self.limits():
+        for x in (y for y in self.limits() if not self.is_sheet(y)):
             source = next((s for s in vendor_first if flat(x) in flat(' '.join(f['text'] for f in s['fragments']))), None)
             who = {'cisa_kev': 'CISA', 'nvd': 'NVD'}.get(source['role'], self.vendor) if source else ''
             out.append('%s: “%s”' % (who, x) if who else x)

@@ -41,7 +41,7 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `c2worker/montage.py` | screens per STYLE.md section 3: chroma-key panels found, at most 4, harmless code-rendered demo screens rotated per article (nmap, Wireshark packet list, Metasploit banner and help only, Kali uname / ls, nginx access-log tail, htop; a deck seeded by the article seed, no repeat until all six are used; only 198.51.100.x / 203.0.113.x, no logos, no real hosts), glass finish; unreliable panels (hidden corners) become dark panels, a green patch inside an already filled screen is not a second screen; no green left |
 | `c2worker/images.py` | letterbox bars trimmed, export hero 1600x900 + social 1200x630 (WEBP, metadata-free) and `check()` mirroring the reference (signature, structural chunks only, single frame, hash, size, lossless re-encode within the negotiated profile cap: 1.5 MiB for /1, 2 MiB for /2) |
 | `c2worker/illustrations.py` | upload step: prepare -> PUT (sha256, token header) -> commit -> status; token rotation by idempotent re-prepare, new batch (max 3) on expiry / slot conflict from the same local files; never selects or approves |
-| `c2worker/writer.py`, `writer_model.py`, `writer_page.py`, `pagefacts.py`, `writer.txt` | the writer of document 8: briefing, drafts, check, parts told anew; the talk with the model; the shape of the page; facts by code; all its prompts |
+| `c2worker/writer.py`, `writer_model.py`, `writer_page.py`, `pagefacts.py`, `versions.py`, `writer.txt` | the writer of document 8: briefing, drafts, check, parts told anew; the talk with the model; the shape of the page; facts by code; the table of versions; all its prompts |
 | `c2worker/storage.py`, `vault.py` | owner-only ACL, DPAPI-encrypted spool (requests, the held job, answers of the model) and 30-day journal, Windows Credential Manager (read only) |
 | `c2worker/lab.py`, `lab_collect.py` | the archive of the owner: a journal record (30 days) or a refused draft (7 days) goes there, readable and labelled, before it is deleted; `python -m c2worker lab` shows how much there is ([AI-LAB.md](AI-LAB.md)) |
 | `c2mock/server.py` | local mock of the VPS routes (127.0.0.1) for tests |
@@ -368,14 +368,21 @@ Written for a junior or a student of IT security: the real term for every techni
 pictures from everyday life, no invented people. One way for a vulnerability and for an investigation; only the source differs.
 Only the local model and code, nothing else.
 `c2worker/writer.py` is the way from the job to the page, `writer_model.py` the talk with the model, `writer_page.py` the shape of
-the page, `pagefacts.py` the facts made by code, `writer.txt` holds every prompt (frozen, a test holds the SHA-256).
+the page, `pagefacts.py` the facts made by code, `versions.py` the checks of the table, `writer.txt` holds every prompt (frozen, a
+test holds the SHA-256).
 
 1. **Facts by code** (`pagefacts.py`): the update for every branch, what the vendor wants on top, versions without a fix, the
    deadline of CISA, whom to ask when there is no fix, and the vendor's own words on who is affected. They go onto the page as
-   they are and to the writer as `CHECKED`. No model is asked for them. A release the record does not name but a sentence of the
-   advisory about the update does is taken from there.
+   they are and to the writer as `CHECKED`. A release the record does not name but a sentence of the advisory about the update
+   does is taken from there. **Every vulnerability has the table "Who is affected"** (Component, Vulnerable, Fixed). A whole table
+   of the server stays as it is. Without one, or when a fix is missing, the model reads the bulletin and then the CVE record and
+   names the rows; `versions.py` holds them against the texts, the same way for every vendor: a version stands there word for
+   word, every affected branch has one row, a fix belongs to the same component and branch and lies in no affected range. A table
+   that does not pass is asked for again with the reason, then code reads the lists itself. A fix that does not pass is an empty
+   cell ("No fix named") and a yellow mark. A fixed release without a row goes into "What to do", which never repeats the table.
+   That the vendor names no fix is said only when its bulletin was read; with the CVE record alone the page says just that.
 2. **Briefing**: before the first word the model answers what a good reporter asks: how far did it go, who is at risk, what does
-   an attacker need, and *where would a hurried colleague get it wrong*. The last one is worth most: on known records it names
+   an attacker need, what do the attackers get, and *where would a hurried colleague get it wrong*. The last one is worth most: on known records it names
    nearly every condition and every mix-up that earlier writers got wrong. Who is at risk and what the attacker needs are two
    questions, because one question for both made "authenticated local users" the victims. A setting belongs to those at risk only
    when the source says that it decides; what it merely advises, or saw at one victim, would draw the circle too small. Of five
@@ -395,7 +402,10 @@ the page, `pagefacts.py` the facts made by code, `writer.txt` holds every prompt
 5. **Careful**: the writer hears what was found and what the source says instead, and tells those parts anew as a whole, so that
    one sentence still follows from the other. A new part is taken only when the check finds less in it. Twice, and a third time
    for a grave doubt. What is doubted after that is a mark `UNSURE` with the words of the source beside it.
-6. **Complete**: a sentence that is still wrong about those at risk gives way to the two answers of the briefing. "What this
+6. **Complete**: "How the attack works" has three cards or four, the last one is what the attackers get. For a source that does not
+   tell the attack step by step they are the way in, the use of the flaw and the gain. A card is checked like every sentence and
+   does not repeat the story; when one is lost, the cards are asked for on their own, and at last code makes them of the answers
+   of the briefing. When the source does not say what the attackers get, the editor gets a mark. A sentence that is still wrong about those at risk gives way to the two answers of the briefing. "What this
    means" says what the attackers can do next and for whom it is urgent; when it does not, it is asked for on its own, and when
    nothing true comes, the editor gets a mark. "What to do" is never empty: advice the writer left out is quoted, and without any
    the page has one line of code. "X gives no advice in this report." stands there only when every look at every part was sure of
@@ -407,9 +417,9 @@ the page, `pagefacts.py` the facts made by code, `writer.txt` holds every prompt
 
 * About 80 seconds for a page when nobody else uses the graphics card (some 150 short answers); `total_generation_seconds` of the job
   is the limit.
-* Marks for the editor of the site (`document.marks`): `UNSURE`, `REMOVED`, `COPIED`, `QUOTE`, `LONG`, `NO_ATTACK`, `NO_ANSWER` (the
+* Marks for the editor of the site (`document.marks`): `UNSURE`, `REMOVED`, `COPIED`, `QUOTE`, `LONG`, `NO_ANSWER` (the
   source may give advice the writer did not find), `SHORT_ON_FACTS` (under 300 words: the source has no more, nothing is padded; or
-  "What this means" answers only one of its two questions),
+  "What this means" answers only one of its two questions, or the source does not say what the attackers get),
   `LONG_SOURCE`, and the five things in a headline. Nothing is cut, no draft is thrown away.
 * A source that does not fit into the context of the model is read in pieces: the model names the lines the story needs, the
   lines stay as the source has them, the draft is marked `LONG_SOURCE`. Ollama would cut it off without a word.

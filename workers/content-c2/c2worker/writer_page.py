@@ -60,9 +60,7 @@ FIELDS = {
     'in_30_seconds': some(TOLD, 3, 3),
     'what_it_is': TOLD,
     'what_happened': some(TOLD, 2, 4),
-    'steps': some(shape_of(title=TEXT, text=TOLD), 0, 4),
-    'attack': TOLD_OR_EMPTY,
-    'attacker_gets': TOLD_OR_EMPTY,
+    'steps': some(shape_of(title=TEXT, text=TOLD), 3, 4),
     'impact': TEXT,
     'what_this_means': TOLD,
     'what_to_do': some(shape_of(advice=NUMBER, text=TOLD), 0, 4),
@@ -119,7 +117,7 @@ def clean(text):
 
 def document(answer, before=None):
     """The answer of the writer in the places of the document; parts it does not hold are taken from the document before."""
-    doc = json.loads(json.dumps(before)) if before else {}
+    doc = json.loads(json.dumps(before)) if before else {'attack': '', 'attacker_gets': ''}      # the paragraph of a page without cards
     for field, value in answer.items():
         doc[IN_DOCUMENT.get(field, field)] = value
     if 'what_to_do' in answer:
@@ -158,20 +156,13 @@ def in_house_words(doc):
 
 
 def tidy(doc):
-    """Clean texts, no empty ones in a list, and cards or a paragraph with its red box, never both."""
+    """Clean texts, no empty ones in a list."""
     for place in LABELS:
         if place not in LISTS:
             doc[place] = clean(doc[place])
     for place in LISTS:
         items = [{k: clean(x[k]) for k in ('title', 'text')} if isinstance(x, dict) else clean(x) for x in doc[place]]
         doc[place] = [x for x in items if (x['title'] and x['text'] if isinstance(x, dict) else x)]
-    if len(doc['steps']) >= 3:
-        doc['attack'] = doc['attacker_gets'] = ''
-    elif doc['steps']:                                   # too few cards: their sentences are the paragraph, the last one the red box
-        texts = [x['text'] for x in doc['steps']]
-        doc['attack'] = doc['attack'] or ' '.join(texts[:-1] or texts)
-        doc['attacker_gets'] = doc['attacker_gets'] or (texts[-1] if len(texts) > 1 else '')
-        doc['steps'] = []
     return doc
 
 
@@ -205,6 +196,13 @@ def nothing_new(a, b):
 def same(a, b):
     """Two texts of the same words, whatever their order and their capital letters."""
     return set(re.findall(r'\w{2,}', a.lower())) == set(re.findall(r'\w{2,}', b.lower()))
+
+
+def word_for_word(a, b, run=8):
+    """Whether b takes over a: the whole of it, or so many words of it in a row."""
+    x, y = (re.findall(r'\w+', t.lower()) for t in (a, b))
+    run = max(4, min(run, len(x)))
+    return any(' %s ' % ' '.join(x[i:i + run]) in ' %s ' % ' '.join(y) for i in range(len(x) - run + 1))
 
 
 def words(text):

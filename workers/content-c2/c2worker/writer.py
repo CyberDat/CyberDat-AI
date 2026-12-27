@@ -27,9 +27,10 @@ from pathlib import Path
 
 from .article import PipelineFailed, utc_now
 from .pagefacts import Facts, flat
+from .versions import releases
 from .writer_model import CONTEXT, HOTTEST, Model, tokens_used
 from .writer_page import (ADVICE, FIELDS, LABELS, PAGE, PARTS, TEXT, alike, answer, clean, document, fields_of, nothing_new, same,
-                          shape_of, some, take_out, tidy, words)
+                          shape_of, some, take_out, tidy, word_for_word, words)
 
 SCHEMA = 'cyberdat-content-document/8'
 PROMPTS = 'c2-pages/2'       # the name the contract knows; which text it was says the commit in worker_version
@@ -71,6 +72,9 @@ TRAPS = shape_of(places=some(shape_of(right=TEXT, wrong=TEXT), 3, 9))
 TERMS = shape_of(terms=some(shape_of(term=TEXT, means=TEXT), 0, 3))
 BEST = shape_of(best={'type': 'integer'})
 FIX = shape_of(passage=TEXT)
+CARDS = shape_of(steps=FIELDS['steps'])
+ROWS = shape_of(rows=some(shape_of(component=TEXT, vulnerable=TEXT, fixed=TEXT), 0, 40))
+SHEET = 6000                 # tokens of the texts the table is read from; of longer ones the lines with a version count
 LINES = shape_of(lines={'type': 'array', 'maxItems': 60, 'items': {'type': 'integer'}})
 
 
@@ -152,7 +156,7 @@ class Writer:
         self.started = utc_now(pipe.clock)
         self.model = Model(pipe.ollama, pipe.store, pipe.monotonic, job, deadline, cancel)
         self.prompts = prompts()
-        self.marks, self.traps = [], []
+        self.marks, self.traps, self.tables = [], [], []
         self.rounds = []                                 # what the writer was asked to tell anew, and whether it got better
         self.beginnings = pipe.store.beginnings()        # how the last stories opened (repeats.py)
         subject = self.snap['topic'].get('subject_key') or self.snap['scope']['target'].get('cve')
@@ -164,10 +168,16 @@ class Writer:
             raise PipelineFailed('WORKER_INPUT_UNREADABLE', 'claim', False, self.model.diagnostics())
         self.whole, self.src = whole, self.ref.Source(whole)
         self.facts = Facts(self.input, self.pipe.c.gref)
+        self.set_phase('draft')
+        if self.facts.known:
+            self.facts.read_table(self.table)
+            for note in self.facts.doubts_on_table:
+                self.mark('UNSURE', 'extra_rows', '', 'no fixed version in the table for ' + note)
+            if not self.facts.read_bulletin() and any(not r['fixed'] for r in self.facts.shown_table()):
+                self.mark('UNSURE', 'extra_rows', '', 'the job holds only the CVE record, no bulletin of %s: a fixed version may be named there' % self.facts.vendor)
         told = '\n'.join(self.facts.told())
         self.source = self.fit(whole, CONTEXT - ROOM - BRIEFING - tokens(self.prompts['page'][1] + told))
         self.head = fill(self.prompts['source'][1], source=self.source) + '\n\n'
-        self.set_phase('draft')
         self.brief()
         drafts = self.drafts()
         self.set_phase('verify')
@@ -209,14 +219,33 @@ class Writer:
         self.mark('LONG_SOURCE', why='read in %d pieces, %d of %d lines went to the writer' % (len(pieces), len(kept), len(lines)))
         return '\n'.join(lines[i] for i in sorted(kept))
 
+    def table(self, table, ids):
+        """The rows of "Who is affected" as the model reads them in the texts of the vendor, again with what was wrong until they
+        pass. versions.py holds them against the texts; what does not pass there never gets on the page."""
+        texts = self.ref.source_text({'sources': [s for i in ids for s in self.snap['sources'] if s['id'] == i]})
+        if tokens(texts) > SHEET:
+            texts = '\n'.join(x[:1500] for x in texts.split('\n') if x.startswith('===') or releases(x))[:SHEET * 3]
+        limit, text = self.prompts['table']
+        wrong = ''
+        for turn in range(TURNS):
+            question = fill(text, cve=self.facts.lead, product=self.facts.name, texts=texts, wrong=wrong)
+            told = self.model.json('draft', question, limit, ROWS, 0.3 * turn, turn)
+            why = table.take(told['rows'] if told else [])
+            self.tables.append({'rows': told and told['rows'], 'why': why})
+            if not why:
+                return
+            wrong = '\n' + fill(self.prompts['table_wrong'][1], why=why)
+
     # ------------------------------------------------------------ before the first word
     def brief(self):
         """What the writer hears besides the source: the facts the code knows, and the answers to the questions of a reporter.
         What the check takes for wrong is left out: a mistake here would stand in every draft. A light doubt is no reason, the
         writer needs these lines more than anything else."""
         self.reach, self.at_risk, self.needs = self.sure(self.told('reach')), self.victims(), self.sure(self.told('needs'))
-        if self.needs.upper().startswith('NOTHING'):
-            self.needs = ''
+        self.gets = self.sure(self.told('gets'))
+        self.needs, self.gets = ('' if x.upper().startswith('NOTHING') else x for x in (self.needs, self.gets))
+        if not self.gets:                                # nothing is made up here: the owner sees such a source
+            self.mark('SHORT_ON_FACTS', 'steps', '', 'the source does not say clearly what the attackers get: compare the last card')
         limit, text = self.prompts['traps']
         traps = self.model.json('draft', self.head + text, limit, TRAPS) or {'places': []}
         self.traps = [x for x in (clean(place['right']) for place in traps['places']) if x and self.sure(x)]
@@ -228,6 +257,7 @@ class Writer:
             known.append('Who is at risk: ' + self.at_risk)
         if self.needs:
             known.append('What the attacker needs: ' + self.needs)
+        known.append('What the attackers get, for the last card: ' + (self.gets or 'SOURCE does not say it clearly, so the last card says only what SOURCE has.'))
         if self.reach:
             known.append('This is how far it went, and no further: ' + self.reach)
         known += ['Careful: ' + x for x in self.traps]
@@ -326,6 +356,8 @@ class Writer:
         out = []
         for passage in dict.fromkeys(clean(x) for x in named['advice']):
             is_advice = fill(self.prompts['is_advice'][1], passage=passage)
+            if self.facts.known and self.facts.is_sheet(passage):      # a list of releases: the table has it
+                continue
             if len(passage.split()) > 2 and flat(passage) in flat(self.whole) and self.model.yes('verify', head + is_advice) > ADVISES:
                 out.append(passage)
         return out
@@ -334,7 +366,7 @@ class Writer:
     def question(self):
         """What the writer is asked for: everything a page needs, the source and what is known at the end."""
         advice = '\n'.join('%d. %s' % (i + 1, x) for i, x in enumerate(self.advice)) or '(none)'
-        return fill(self.prompts['page'][1], source=self.source, facts=self.known, advice=advice)
+        return fill(self.prompts['page'][1], source=self.source, facts=self.known, advice=advice, cards=self.prompts['cards'][1])
 
     def page(self, told, before=None):
         """An answer of the writer as a page. An item of "What to do" without a line of advice behind it is not taken."""
@@ -401,7 +433,7 @@ class Writer:
         alone = {place: sentence} if place in ('headline', 'impact') else {'what_happened': [sentence]}
         if any(x['kind'] in INVENTED for x in self.ref.check(alone, self.src)):      # a number, a date, a name the source does not have
             return 9.0
-        if self.facts.shows_versions() and re.search(self.ref.VERSION, sentence):      # who is affected by version the table of the page says, made by code
+        if self.facts.shows_versions() and (re.search(self.ref.VERSION, sentence) or self.facts.tells_versions(sentence)):      # who is affected by version the table of the page says, made by code
             return 3.0
         # what is not known the source cannot say: wrong is only what it does answer
         name = 'open' if place == 'unknowns' else 'mislead'
@@ -470,7 +502,8 @@ class Writer:
         the words are compared."""
         told = [s for place, text in texts if not place.endswith('title') for s in self.ref.sentences(text) if len(s.split()) > 3]
         if part not in ('what_happened', 'what_this_means'):
-            return [s for i, s in enumerate(told) if any(nothing_new(s, x) for x in told[:i])]
+            story = [s for text in doc['what_happened'] for s in self.ref.sentences(text)] if part == 'steps' else []
+            return [s for i, s in enumerate(told) if any(nothing_new(s, x) for x in told[:i]) or any(word_for_word(s, x) for x in story)]
         before = [] if part == 'what_happened' else [s for text in doc['what_happened'] for s in self.ref.sentences(text)]
         out = []
         for sentence in told:
@@ -597,6 +630,8 @@ class Writer:
             self.check(page, [next(name for name, places in PARTS.items() if part in places)])
         if not self.says_enough(doc['what_this_means']):
             self.tell_what_it_means(page)
+        if len(doc['steps']) < 3 or page.cost('steps') >= GRAVE:
+            self.tell_the_cards(page)
         if self.advice and not doc['what_to_do'] and not self.facts.update():
             quoted = ['%s: “%s”' % (self.facts.who(), x.strip('“”"')) for x in self.advice[:3]]
             doc[ADVICE], doc['what_to_do'] = [i + 1 for i in range(len(quoted))], quoted
@@ -613,6 +648,32 @@ class Writer:
                 page.take(new, 'what_this_means')
                 break
 
+    def tell_the_cards(self, page):
+        """The cards asked for on their own, until the check finds nothing grave in them; the best ones stay."""
+        limit, text = self.prompts['cards_alone']
+        story = '\n'.join(page.doc['what_happened'])
+        question = self.head + fill(text, cards=self.prompts['cards'][1], facts=self.known, story=story)
+        for turn in range(TURNS):
+            told = self.model.json('draft', question, limit, CARDS, 0.3 * turn, turn)
+            if told is None:
+                continue
+            new = Page(document(told, page.doc))
+            self.check(new, ['steps'])
+            if len(new.doc['steps']) >= 3 and (len(page.doc['steps']) < 3 or new.cost('steps') < page.cost('steps')):
+                page.take(new, 'steps')
+            if len(page.doc['steps']) >= 3 and page.cost('steps') < GRAVE:
+                break
+
+    def cards_by_code(self, doc):
+        """Three cards out of the answers of the briefing, which the check has read already: for a model that sent none, or when a
+        card lost its only sentence. What nobody knows is said so."""
+        name = self.facts.name if self.facts.known else 'the target'
+        way_in = self.needs or 'The source does not say what the attackers need for it.'
+        use = next((x for x in [self.hook, *(s for text in doc['what_happened'] for s in self.ref.sentences(text))] if x), way_in)
+        end = self.gets or 'The source does not say what the attackers get.'
+        return [{'title': 'Attackers reach ' + name, 'text': way_in}, {'title': 'Attackers use the flaw' if self.facts.known else 'Attackers strike', 'text': use},
+                {'title': 'What the attackers get', 'text': end}]
+
     # ------------------------------------------------------------ the end: code
     def compare(self, page):
         """The document after the five checks of the contract: a sentence with an invented number, version, date or name goes,
@@ -623,6 +684,9 @@ class Writer:
                 if take_out(doc, x['place'], x['sentence']):
                     self.mark('REMOVED', x['place'], x['sentence'], '%s: %s' % (x['kind'], x['what']))
         tidy(doc)
+        if len(doc['steps']) < 3:
+            doc['steps'] = self.cards_by_code(doc)
+            self.mark('UNSURE', 'steps', '', 'the cards are made of the notes of the writer, because its own did not pass')
         if len(doc['what_happened']) > 1 and self.is_bulletin(self.first_sentence(doc)):
             doc['what_happened'].append(doc['what_happened'].pop(0))
         self.explain(doc)
@@ -683,8 +747,6 @@ class Writer:
         for place, count, room in self.sizes(doc):
             if count > room:
                 self.mark('LONG', place, '', '%s: %d words, the place is made for %d' % (place, count, room))
-        if not doc['steps'] and not doc['attack']:
-            self.mark('NO_ATTACK')
         if not self.says_enough(doc['what_this_means']):
             self.mark('SHORT_ON_FACTS', 'what_this_means', '', '“What this means” answers only one of its two questions: the writer found no more in the source')
         if self.count(doc) < LEAST:
@@ -717,7 +779,7 @@ class Writer:
         limit, text = self.prompts['fix']
         passage = clean((self.model.json('draft', self.head + text, limit, FIX) or {'passage': ''})['passage'])
         known = len(passage.split()) > 3 and flat(passage) in flat(self.whole)
-        return line + ' It reports the fix: “%s”' % passage.strip('“”"') if known else line
+        return line + ' On the fix it says: “%s”' % passage.strip('“”"') if known else line
 
     def provenance(self):
         calls = self.model.calls()
@@ -733,7 +795,7 @@ class Writer:
         """For the journal of the worker on this PC; nothing of it leaves the PC."""
         out = {
             'marks': [m['code'] for m in self.marks], 'words': self.count(page.doc), 'trouble': self.model.trouble,
-            'known': self.known, 'advice': self.advice, 'terms': self.terms, 'first_draft': self.first_draft, 'rounds': self.rounds, 'found': page.found,
+            'tables': self.tables, 'gets': self.gets, 'known': self.known, 'advice': self.advice, 'terms': self.terms, 'first_draft': self.first_draft, 'rounds': self.rounds, 'found': page.found,
         }
         self.pipe.store.journal(self.input['job_id'], self.job['lease']['attempt'], 1, 'writer', {
             'job_id': self.input['job_id'], 'input_sha256': self.model.input, 'model': self.model.name,
