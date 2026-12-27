@@ -402,8 +402,10 @@ class Facts:
             same_word = flat(part).replace(' ', '') in flat(self.name).replace(' ', '')
             other = not self.server_rows() and not names[0] & names[1] and not same_word      # an engine of the product with versions of its own
             return 'Update %s to %s%s or later.' % ('%s of %s' % (part, self.name) if other else self.name, releases[0], ' (%s)' % next(iter(articles)) if articles else '')
-        names = list(dict.fromkeys(r['component'] for r in rows))      # the parts that have a fix: another one may have none
-        out = ('Update %s to the fixed release of your branch: the table above names it.' % self.g.listed(names) if len(names) < 4 else
+        names = list(dict.fromkeys(r['component'] for r in rows))
+        without = {r['component'] for r in self.server_rows() + self.table()} - set(names)      # a part that has no fix at all is not told to update
+        what = self.g.listed(names) if without else self.name
+        out = ('Update %s to the fixed release of your branch: the table above names it.' % what if len(names) < 4 else
                'Install the update for your version: the table above names the fixed release for each one.')
         if 0 < len(articles) <= 4:
             out += ' The updates are %s.' % self.g.listed(['%s for %s' % (kb, self.g.listed(list(dict.fromkeys(names))[:3])) for kb, names in articles.items()])

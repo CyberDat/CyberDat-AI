@@ -714,6 +714,9 @@ class Writer:
             return bracket[0] if new else ''
         for box, key in self.running_text(doc):
             box[key] = re.sub(r' \([^()]*\)', once, box[key])
+        above = [b for text in (doc['subheadline'], *doc['in_short'], doc['what_it_is'], *doc['what_happened']) for b in re.findall(r'\(([^()]*)\)', text)]
+        for card in doc['steps']:                        # a card is short: what is explained above is not explained there, not even in part
+            card['text'] = re.sub(r' \(([^()]*)\)', lambda m: '' if len(m[1].split()) > 2 and any(nothing_new(m[1], b) for b in above) else m[0], card['text'])
 
     def mark(self, code, place='', text='', why=''):
         self.marks.append({'code': code, 'place': place, 'text': clean(text)[:600], 'why': clean(why)[:400]})

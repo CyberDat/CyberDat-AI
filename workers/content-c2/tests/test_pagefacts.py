@@ -36,8 +36,8 @@ def advisory(text):
 class Update(unittest.TestCase):
     def test_one_release_and_one_for_every_branch(self):
         self.assertRegex(facts(table=[('Router', 'before 8.1', '8.1')]).update(), r'^Update .*Xen Orchestra to 8\.1 or later\.')
-        self.assertRegex(facts(table=[('Router', '8.0 before 8.0.4', '8.0.4'), ('Router', '7.1 before 7.1.9', '7.1.9')]).update(), r'^Update Router to the fixed release of your branch: the table above names it\.')
-        self.assertIn('Update Router and Switch to the fixed release', facts(table=[('Router', 'before 8.1', '8.1'), ('Switch', 'before 3.2', '3.2')]).update())
+        self.assertRegex(facts(table=[('Router', '8.0 before 8.0.4', '8.0.4'), ('Router', '7.1 before 7.1.9', '7.1.9')]).update(), r'^Update .*Xen Orchestra to the fixed release of your branch: the table above names it\.')
+        self.assertIn('Xen Orchestra to the fixed release of your branch', facts(table=[('Router', 'before 8.1', '8.1'), ('Switch', 'before 3.2', '3.2')]).update())
         many = facts(table=[('Part %s' % x, 'before 3.%d' % i, '3.%d' % i) for i, x in enumerate('ABCD', 1)]).update()
         self.assertTrue(many.startswith('Install the update for your version: the table above names the fixed release for each one.'), many)
 

@@ -272,7 +272,7 @@ class Advice(unittest.TestCase):
         doc, _f, _s = write(Fake(told('investigation'), advice=()), j=job(True))
         self.assertEqual((doc['what_to_do'], doc['update']), ([], 'Fernwood Labs gives no advice in this report.'))
         doc, _f, _s = write(Fake(advice=()))
-        self.assertEqual((doc['what_to_do'], doc['update'].startswith('Update Xen Orchestra')), ([], True))
+        self.assertEqual((doc['what_to_do'], doc['update'].startswith('Update Vates Xen Orchestra')), ([], True))
 
     def test_the_news_of_a_fix_is_no_advice_but_it_is_told(self):
         news = 'The company told all offices by phone and published a clean update on October 8, 2026.'
@@ -488,6 +488,11 @@ class RareTerms(unittest.TestCase):
         doc, _f, _s = write(Fake(told(what_happened=story), terms=[(self.TERM, self.MEANS)]))
         self.assertEqual(doc['what_happened'][0], 'One request (the authorization check fails) is enough. The authorization check%s accepts malformed input.' % bracket)
 
+    def test_a_card_does_not_explain_what_is_explained_above(self):
+        cards = [dict(DOC['steps'][0], text='An unauthenticated request (the test of a request) gets to the console.'), *DOC['steps'][1:]]
+        doc, _f, _s = write(Fake(told(steps=cards)))
+        self.assertEqual(doc['steps'][0]['text'], 'An unauthenticated request gets to the console.')
+
     def test_brackets_the_writer_forgot_are_asked_for_and_then_put_in(self):
         doc, fake, _s = write(Fake(told(what_happened=self.BARE), terms=[(self.TERM, self.MEANS)]))
         self.assertIn('[what_happened] Explain “authorization check” in brackets where you first use it: authorization check (the test of what a request may do).', fake.question('careful'))
@@ -506,7 +511,7 @@ class Drafts(unittest.TestCase):
         doc, fake, store = write(Fake(*pages, wrong={bad: bad}), phases=phases)
         self.assertEqual((phases, fake.asked.count('page'), 'careful' in fake.asked), (['draft', 'verify'], W.DRAFTS, False))
         self.assertEqual((texts(doc), codes(doc)), (texts(DOC), ['SHORT_ON_FACTS']))
-        self.assertEqual((doc['covered_cves'], doc['update'].startswith('Update Xen Orchestra')), (['CVE-2026-12345', 'CVE-2026-12346'], True))
+        self.assertEqual((doc['covered_cves'], doc['update'].startswith('Update Vates Xen Orchestra')), (['CVE-2026-12345', 'CVE-2026-12346'], True))
         first = 'An exposed Xen Orchestra console can hand its managed hosts to somebody without an account.'
         self.assertEqual(store.new, [(first, [job()['input']['evidence_snapshot']['topic']['subject_key']])])
 
