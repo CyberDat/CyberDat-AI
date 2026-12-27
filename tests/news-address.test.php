@@ -36,5 +36,7 @@ same('could allow server-side request forgery',cyberdat_signal_danger('Example R
 same('allows Stored XSS',cyberdat_signal_danger('Example Router allows Stored XSS.This issue affects other releases.'),'acronym sentence boundary');
 same('',cyberdat_signal_danger('MinIO AIStor allows an allow condition or avoids a deny condition in a policy.'),'policy fragment is not a danger');
 same('allows attackers to read data',cyberdat_signal_danger('Router 2.3.4 allows attackers to read data. More information.'),'version is not sentence boundary');
+same('',cyberdat_signal_danger('Example Router allows attackers to bypass origin restrictions because re.Pattern.match() anchors only the start.'),'never emit a split identifier as a sentence');
+same('',cyberdat_signal_product('brook-web through 1.1 contains an OS command injection vulnerability in the AddPort resource that allows attackers to run commands.'),'a resource is not the product');
 foreach(['Medium','Low','Not rated',''] as $severity){same(null,cyberdat_signal_text(['source'=>'nvd','severity'=>$severity,'summary'=>'Example Router allows attackers to read data.']),'NVD only high or critical');}
 echo "PASS news-address: $n checks\n";

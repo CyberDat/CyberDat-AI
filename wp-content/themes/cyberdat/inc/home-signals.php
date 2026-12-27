@@ -62,6 +62,7 @@ function cyberdat_signal_product( $text ) {
 	if ( preg_match( '/^(?:The )?' . $name . $stop . '(?=(.{0,12}))/u', $text, $m ) && preg_match( '/^\s[\p{L}\d]/u', $m[2] ) && ( ! preg_match( '/^\p{Lu}\p{Ll}+$/u', $m[1] ) || preg_match( '/^\s(?:versions?|before|prior|through|up to|v?\d|contains?)\b/', $m[2] ) ) ) { $found[] = $m[1]; }
 	if ( preg_match_all( '/\b' . $kinds . '\b[^.]{0,40}?\b(?:in|affects|affecting) (?:the )?' . $name . $stop . '/iu', $text, $m ) ) { $found = array_merge( $found, $m[1] ); }
 	foreach ( $found as $one ) {
+		if ( preg_match( '/\b(?:resource|component|function|endpoint|handler)\s+(?:that|which)\b/u', $one ) ) { continue; } // A named resource is not a product.
 		if ( preg_match( '/\p{L}\.(?!js\b|io\b)\p{Ll}/u', $one ) ) { continue; } // HtmlUtil.escapeRedirect: a function
 		$one = preg_replace( '/(\p{Ll})\.\p{Lu}.*$/u', '$1', $one );            // "Apache Tomcat.Tomcat": two sentences without a space
 		$one = trim( preg_replace( '/(?: (?:v?\d[\w.-]*|Versions?|before|prior|through|up|to|from|and|for|of|the))+$/u', '', $one ), " .'’-" );
@@ -84,6 +85,7 @@ function cyberdat_signal_danger( $text ) {
 			// An access-policy expression is not an explanation of what an attacker can do.
 			if ( preg_match( '/\b(?:allow|deny) condition\b/i', $danger ) || ! preg_match( '/\b(?:attackers?|adversar\w*|users?|remote|local|arbitrary|unauthori[sz]ed|code|commands?|execution|XSS|SSRF|CSRF|injection|forgery|scripting|traversal|bypass|disclosure|denial of service|privileges?|files?|data|credentials?|accounts?|requests?|messages?)\b/i', $danger ) ) { continue; }
 			// Never shorten a sentence into an unfinished phrase just to fill a row.
+			if ( preg_match( '/\b(?:because|due to|since)\s+\S+$/i', $danger ) ) { continue; } // A split identifier such as re.Pattern is not a complete explanation.
 			if ( mb_strlen( $danger ) > 280 || str_contains( $danger, '…' ) || preg_match( '/\.\.\.|\b(?:to|an?|the|and|or|of|with|by|in|for)$/i', $danger ) ) { continue; }
 			return $danger;
 		}

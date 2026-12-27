@@ -1,8 +1,8 @@
-# Fresh live feed — theme 1.7.2
+# Fresh live feed text guards — theme 1.7.3
 
 Staging only; owner approval required. Base exactly
-`4fb0e2a5acb7e69bbd0f8ea4345297ea37dee1d6` (theme 1.7.1).
-Only three theme paths in manifest.json change. No plugin, Research table,
+`d39d0f91485c1e5def9094c907851de005ef9295` (theme 1.7.2).
+Only two theme paths in manifest.json change. No plugin, Research table,
 menu, setting, service, network gate, worker or rewrite change.
 
 ## Data and background update
@@ -42,17 +42,17 @@ Do not install 18:15–19:00 Europe/Berlin or while C2 is claimed.
 
 ```
 python3 news_package.py check --site /var/www/cyberdat-staging/public
-# expected: 2 original, 1 missing; five not touched: same. Drift: STOP.
+# expected: 2 original; five not touched: same. Drift: STOP.
 python3 news_package.py apply --site /var/www/cyberdat-staging/public --backup /new/backup/package
 python3 news_package.py check --site /var/www/cyberdat-staging/public
-# expected: 3 installed; five not touched: same
+# expected: 2 installed; five not touched: same
 python3 news_package.py rollback --site /var/www/cyberdat-staging/public --backup /same/backup/package
 ```
 
 Back up the full theme and an existing cache, verify restore by SHA256, and
 record full theme/plugin inventories. Invalidate changed PHP OPcache paths,
 or reload only the staging pool if timestamps are disabled. HTTP 500 or a new
-fatal: roll back immediately. Compare inventories; only these three paths
+fatal: roll back immediately. Compare inventories; only these two paths
 may differ. Header, logo, footer, map and tools remain byte-identical.
 
 Prime once through the same WordPress/Research CLI configuration, without
@@ -71,3 +71,11 @@ measurements, not browser LCP/INP.
 and package check/apply/rollback on a disposable copy. It runs in normal CI.
 All real source payloads, private cache files, inventories and runtime reports
 stay outside git. Historical manifests retain both prior package layers.
+
+The 1.7.3 delta only rejects incomplete causal clauses caused by splitting a
+code identifier and rejects a resource/handler name followed by that/which as
+a product. It never guesses a replacement name. The existing background
+cache and refresh hook are unchanged; reading revalidates the cached rows.
+The preceding private diagnostic confirmed that slow home aggregation comes
+from the analytics plugin cdta_periods, also with projection-only input.
+That plugin and its database/transient behavior are outside this theme delta.
