@@ -34,10 +34,10 @@ function cyberdat_live_feed( $count = 20 ) {
 		$source = (string) $item['source'];
 		$listed = 'kev' === $source || ! empty( $item['kev'] );
 		$label  = 'nvd' === $source ? 'NVD' : ( $names[ $source ]['name'] ?? __( 'Advisory', 'cyberdat' ) );
-		if ( 'nvd' === $source && in_array( $item['severity'] ?? '', array( 'Critical', 'High', 'Medium', 'Low' ), true ) ) { $label .= ' · ' . $item['severity']; }
+		if ( 'nvd' === $source && in_array( $item['severity'] ?? '', array( 'Critical', 'High' ), true ) ) { $label .= ' · ' . $item['severity']; }
 		$rows[] = array(
 			'id' => $source . ':' . ( $item['id'] ?? md5( $item['url'] . $text[0] ) ), 'tone' => $listed ? 'exploited' : ( 'nvd' === $source ? 'cve' : 'advisory' ),
-			'source' => $label, 'title' => $text[0], 'text' => $text[1], 'url' => $item['url'], 'time' => $time, 'dated' => '00:00:00' === substr( $stamp, 11, 8 ) || strlen( $stamp ) < 12,
+			'source' => $label, 'title' => $text[0], 'text' => '' === $text[1] ? '' : rtrim( $text[1], ' .!?' ) . '.', 'url' => $item['url'], 'time' => $time, 'dated' => '00:00:00' === substr( $stamp, 11, 8 ) || strlen( $stamp ) < 12,
 		);
 	}
 	usort( $rows, static function ( $a, $b ) { return ( $b['time'] <=> $a['time'] ) ?: strcmp( $a['id'], $b['id'] ); } );

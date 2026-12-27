@@ -97,12 +97,14 @@ function cyberdat_news_url( $topic = '', $show = '', $page = 1 ) {
 
 /**
  * The addresses below /news/, added while WordPress reads its stored rules: installing or removing the theme files needs no
- * flush and leaves nothing in the database. The rules of /news/ itself come from the site and stay.
+ * flush and leaves nothing in the database. Explicit root rules precede a category with the same slug.
  */
 add_filter( 'option_rewrite_rules', static function ( $rules ) {
 	if ( ! is_array( $rules ) || ! $rules ) { return $rules; }
 	$slugs = implode( '|', array_filter( array_column( cyberdat_news_topics(), 'slug' ) ) );
 	return array(
+		'^news/?$' => 'index.php?editorial_format=news',
+		'^news/page/([0-9]{1,5})/?$' => 'index.php?editorial_format=news&paged=$matches[1]',
 		'^news/(' . $slugs . ')/page/([0-9]{1,5})/?$' => 'index.php?editorial_format=news&cyberdat_news_topic=$matches[1]&paged=$matches[2]',
 		'^news/(' . $slugs . ')/?$' => 'index.php?editorial_format=news&cyberdat_news_topic=$matches[1]',
 	) + $rules;
@@ -177,18 +179,18 @@ add_filter( 'redirect_canonical', static function ( $to ) {
 	return untrailingslashit( $path ) === untrailingslashit( (string) wp_parse_url( $url, PHP_URL_PATH ) ) && $path !== wp_parse_url( $url, PHP_URL_PATH ) ? $url : false;
 } );
 
-/** Title and canonical of a topic, for WordPress and for Rank Math. /news/ keeps what it has. A view is the same list, so its canonical is the topic. */
+/** Title of News and its topics, and the canonical of a topic, for WordPress and Rank Math. A view is the same list, so its canonical is the topic. */
 function cyberdat_news_heading() {
 	$news = cyberdat_news_request();
 	return $news && $news['topic'] ? cyberdat_news_topics()[ $news['topic'] ]['title'] : __( 'News', 'cyberdat' );
 }
 function cyberdat_news_is_topic() { return cyberdat_news_request() && '' !== cyberdat_news_request()['topic'] && ! is_404(); }
 add_filter( 'document_title_parts', static function ( $parts ) {
-	if ( cyberdat_news_is_topic() ) { $parts['title'] = cyberdat_news_heading(); }
+	if ( cyberdat_news_request() && ! is_404() ) { $parts['title'] = cyberdat_news_heading(); }
 	return $parts;
 } );
 add_filter( 'rank_math/frontend/title', static function ( $title ) {
-	if ( ! cyberdat_news_is_topic() ) { return $title; }
+	if ( ! cyberdat_news_request() || is_404() ) { return $title; }
 	/* translators: %d: page number. */
 	return cyberdat_news_heading() . ( cyberdat_news_request()['page'] > 1 ? ' - ' . sprintf( __( 'Page %d', 'cyberdat' ), cyberdat_news_request()['page'] ) : '' ) . ' - ' . get_bloginfo( 'name', 'display' );
 }, 20 );

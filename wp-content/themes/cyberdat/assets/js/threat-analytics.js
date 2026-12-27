@@ -5,7 +5,8 @@
   const names={all:{kev:'CISA KEV: the whole catalog',nvd:'Latest NVD CVEs',advisories:'Security advisories'},period:{critical:'Critical CVEs',nvd:'New NVD CVEs',kev:'New in CISA KEV',ransomware:'Ransomware-linked KEVs'},severity:{Critical:'Critical CVEs',High:'High severity CVEs',Medium:'Medium severity CVEs',Low:'Low severity CVEs',None:'CVEs with an explicit CVSS score of zero',Unrated:'CVEs without a selected CVSS score'},overlap:{shared:'KEV ∩ local NVD — matching CVEs',kev_only:'KEV only — absent from the local NVD sample',nvd_only:'Local NVD only — not listed in CISA KEV'},ransomware:{known:'KEVs with confirmed ransomware use',not_known:'KEVs not marked Known / unreported'},advisory:{'cisa-advisories':'CISA Cybersecurity Advisories','cert-eu':'CERT-EU Security Advisories',msrc:'Microsoft Security Response Center advisories'}};
   return names[group]?.[value]||'Verified source records';
  };
- if(typeof module!=='undefined'&&module.exports)module.exports={selectionLabel};
+ const showCve=record=>/^CVE-\d{4}-\d{4,}$/i.test(record.id||'')&&!new RegExp('\\b'+record.id+'\\b','i').test(record.title||'');
+ if(typeof module!=='undefined'&&module.exports)module.exports={selectionLabel,showCve};
  if(typeof document==='undefined')return;
  const initialized=new WeakSet();const initialize=()=>{
  const dialog=document.querySelector('[data-analytics-dialog]');
@@ -39,7 +40,7 @@
    for(const record of data.items){
     const card=el('article',undefined,'ta-record'), heading=el('h3');const link=el('a',record.title||record.id);let target;try{target=new URL(record.url);}catch(_){continue;}if(target.protocol!=='https:')continue;
     link.href=target.href;link.rel='noopener noreferrer';heading.append(link);card.append(heading);
-    if(record.id?.startsWith('CVE-'))card.append(el('p',record.id,'ta-cve'));
+    if(showCve(record))card.append(el('p',record.id,'ta-cve'));
     // CISA lists a flaw as exploited and gives no score: nothing is missing there.
     const metric=record.score!==null?record.severity+' · CVSS '+record.cvss_version+' · '+record.score+' · ':record.source==='kev'?'':'Unrated · ';
     card.append(el('p',metric+record.source_name,'ta-meta'));

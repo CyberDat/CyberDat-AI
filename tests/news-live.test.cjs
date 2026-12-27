@@ -18,8 +18,14 @@ for (const f of [...manifest.files, ...manifest.untouched]) assert.equal(sha(tex
 for (const f of ['header.php', 'footer.php', 'template-parts/components/logo.php', 'assets/css/design.css']) {
   assert.ok(manifest.untouched.some(x => x.path === theme + f) && !manifest.files.some(x => x.path === theme + f), f + ' stays as it is');
 }
-assert.ok(manifest.files.every(f => f.path.startsWith(theme) || f.path.startsWith('wp-content/plugins/cyberdat-threat-analytics/')), 'only the theme and the analytics plugin');
+assert.ok(manifest.files.every(f => f.path.startsWith(theme)), 'only the theme and the analytics plugin');
 console.log('PASS: ' + manifest.files.length + ' files of the package; header, footer, logo and its styles untouched');
+
+const { showCve } = require('../' + theme + 'assets/js/threat-analytics.js');
+assert.equal(showCve({ id:'CVE-2026-1234', title:'CVE-2026-1234' }),false);
+assert.equal(showCve({ id:'CVE-2026-1234', title:'Details for cve-2026-1234: flaw' }),false);
+assert.equal(showCve({ id:'CVE-2026-1234', title:'A router flaw' }),true);
+assert.equal(showCve({ id:'CVE-2026-1234', title:'CVE-2026-12345 is another CVE' }),true);
 
 // The script of the live lists.
 const { ago, next, clean, row } = require('../' + theme + 'assets/js/live-feed.js');
@@ -44,13 +50,13 @@ const php = f => {
   assert.equal(r.status, 0, f + '\n' + (r.stderr + r.stdout).slice(-1500));
   console.log(r.stdout.trim().split('\n').pop());
 };
-['theme-news.test.php', 'theme-signals.test.php', 'analytics-query.test.php', 'threat-pulse.test.php', 'threat-page.test.php', 'threat-dashboard.test.php'].forEach(php);
+['news-address.test.php', 'theme-news.test.php', 'theme-signals.test.php', 'analytics-query.test.php', 'threat-pulse.test.php', 'threat-page.test.php', 'threat-dashboard.test.php'].forEach(php);
 
 // Installation and rollback on a copy of the server state: theme 6011d9d, plugin 2.1.1, threat map and tools (base_commits). A shallow
 // checkout does not have these commits.
 const python = [process.env.PYTHON, 'python3', 'python'].filter(Boolean).find(p => /^Python 3/.test(spawnSync(p, ['--version'], { encoding: 'utf8' }).stdout || ''));
 const git = (...a) => { const r = spawnSync('git', ['-C', root, ...a], { maxBuffer: 1 << 26 }); return r.status ? null : r.stdout; };
-const tree = String(git('merge-tree', '--write-tree', ...manifest.base_commits) || '').trim();
+const tree = String((manifest.base_commits.length === 1 ? git('rev-parse', manifest.base_commits[0] + '^{tree}') : git('merge-tree', '--write-tree', ...manifest.base_commits)) || '').trim();
 const old = f => git('show', tree + ':' + f);
 if (!python || !/^[0-9a-f]{40}$/.test(tree)) console.log('SKIP: installation on a copy needs python3 and the base commits');
 else {

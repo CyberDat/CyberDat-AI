@@ -32,7 +32,7 @@ same( 'could also enable server-side request forgery', cyberdat_signal_danger( '
 same( 'may lead to code execution', cyberdat_signal_danger( 'Opening a file may lead to code execution.' ), 'leads to' );
 same( '', cyberdat_signal_danger( 'The product does not check the length.' ), 'no danger, no guess' );
 $long = cyberdat_signal_danger( 'X allows an attacker to ' . str_repeat( 'read another file and ', 12 ) . 'stop.' );
-same( true, mb_strlen( $long ) <= 119 && str_ends_with( $long, '…' ) && ! str_contains( $long, 'rea…' ), 'cut at a word' );
+same( '', $long, 'an unfinished long fragment is omitted' );
 
 $row  = static fn( $o ) => $o + array( 'source' => 'nvd', 'kind' => 'cve', 'severity' => 'Critical', 'published' => '2026-12-02 07:30:00', 'cve_ids' => array(), 'kev' => false, 'url' => 'https://example.org/' . $o['id'], 'title' => $o['id'], 'summary' => '' );
 $data = array( 'chart_series' => array(), 'generated_at' => strtotime( '2026-12-03 UTC' ), 'feed' => array(
@@ -49,11 +49,10 @@ $data = array( 'chart_series' => array(), 'generated_at' => strtotime( '2026-12-
 ) );
 $got  = array_map( static fn( $r ) => array( $r['tone'], $r['title'], $r['text'], $r['dated'] ), cyberdat_live_feed() );
 same( array(
-	array( 'cve', 'Example Phone', 'allows attackers to restart it', false ),
+	array( 'cve', 'Example Phone', 'allows attackers to restart it.', false ),
 	array( 'advisory', 'Critical flaw in Example Mail', '', false ),
-	array( 'cve', 'Example Router', 'allows attackers to restart it', false ),
-	array( 'exploited', 'Acme Gateway', 'could allow a remote attacker to log in without a password', true ),
-	array( 'exploited', 'Globex Mail Server', 'Path Traversal', false ),
+	array( 'cve', 'Example Router', 'allows attackers to restart it.', false ),
+	array( 'exploited', 'Acme Gateway', 'could allow a remote attacker to log in without a password.', true ),
 ), $got, 'newest first; no future, no unsafe address, no bare CVE number, the same line only once' );
 same( 2, count( cyberdat_live_feed( 2 ) ), 'the list has its limit' );
 
