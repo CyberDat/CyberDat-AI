@@ -1,51 +1,73 @@
-# News address and feed repair (theme 1.7.1)
+# Fresh live feed — theme 1.7.2
 
-Staging only, owner approval required. Base: exactly
-`131f1e6612c7eec227cc9c604203db5049dfbd60` (News theme 1.7.0 and analytics 2.2.0).
-Only the five theme files in manifest.json are changed. No plugin, database,
-menu, option, category, cron or rewrite flush operation.
+Staging only; owner approval required. Base exactly
+`4fb0e2a5acb7e69bbd0f8ea4345297ea37dee1d6` (theme 1.7.1).
+Only three theme paths in manifest.json change. No plugin, Research table,
+menu, setting, service, network gate, worker or rewrite change.
 
-The root /news/ and its numbered pages precede a WordPress category called
-news, including a site with no category base. The existing feed, AI archive,
-topic and article rules remain. The root heading and SEO title say News.
-NVD signals require High/Critical and a complete supported clause. Names
-lose repeated tokens and matching technical slugs; git ranges are not product
-versions. Missing sentence spaces are handled. Unclear fragments are omitted.
-The records dialog prints a CVE only once.
+## Data and background update
 
-## Check, install, roll back
+Public pages and GET /signals only read a small private file, then apply the
+existing cyberdat_signal_text rules. They never call cdta_records. Without a
+good file, the original projection is used. Up to 12 newest NVD and eight
+newest KEV/advisory rows are combined; either pool fills unused places, up to
+20. CVEs are deduplicated with KEV priority, then source time orders the rows.
+Source publication time is preserved; built_at is never a publication time.
 
-Run in deploy/news-live of an exact clean checkout. Before installing, back up
-the theme and record all its SHA256 hashes. Do not install 12:15–13:00 Europe/Berlin
-or while C2 is claimed. Preserve noindex and staging authentication.
+The active theme registers the existing WP-CLI hook
+`after_invoke:cyberdat-research`. Research sync/dispatch timers already run
+these commands. After a successful command, a fresh Research revision is read.
+An unchanged revision needs no heavy query. Otherwise the worker calls
+cdta_records through cdta_filters for severity High and Critical,
+sort=date_desc, at most 50 each. Both replies must match the same projection
+revision. The existing analytics guard checks the Research ingestion lock.
+Only understandable items are retained. Empty/failed/inconsistent refreshes
+leave the previous file intact. No external source is fetched.
+
+Cache: `/var/lib/cyberdat-staging/tmp/live-feed/nvd.json`, private directory
+0700, files 0600, staging service user. This path is shared by the existing
+Research sandbox and PHP-FPM, not under webroot. A nonblocking flock on
+refresh.lock allows one refresh; publication uses an atomic rename. No cron,
+transient, database setting or systemd change is needed. The last good file
+has no artificial expiry. A stale Research revision makes the updating marker
+false. A missing analytics plugin leaves the last cache or projection usable.
+
+## Install / roll back
+
+Run in deploy/news-live of an exact clean checkout. Before installing, verify
+that the real Research launcher/CLI configuration loads the active theme and
+that its existing sandbox and PHP-FPM can access the private cache directory.
+If either is false, STOP: do not modify service settings to work around it.
+Do not install 18:15–19:00 Europe/Berlin or while C2 is claimed.
 
 ```
 python3 news_package.py check --site /var/www/cyberdat-staging/public
-# expected: 5 original; five not touched: same. CHANGED or DIFFERS: STOP.
+# expected: 2 original, 1 missing; five not touched: same. Drift: STOP.
 python3 news_package.py apply --site /var/www/cyberdat-staging/public --backup /new/backup/package
 python3 news_package.py check --site /var/www/cyberdat-staging/public
-# expected: 5 installed; five not touched: same
+# expected: 3 installed; five not touched: same
 python3 news_package.py rollback --site /var/www/cyberdat-staging/public --backup /same/backup/package
 ```
 
-Apply refuses drift; do not force. Reload the staging PHP pool if OPcache does
-not validate timestamps, or invalidate the changed PHP paths. Compare the full
-theme and analytics inventories: only these five theme files may change. Check
-new PHP errors. HTTP 500 or a new fatal: roll back immediately with the same
-backup. No page-cache component was installed on the approved base.
+Back up the full theme and an existing cache, verify restore by SHA256, and
+record full theme/plugin inventories. Invalidate changed PHP OPcache paths,
+or reload only the staging pool if timestamps are disabled. HTTP 500 or a new
+fatal: roll back immediately. Compare inventories; only these three paths
+may differ. Header, logo, footer, map and tools remain byte-identical.
 
-Verify /news/ inside real WordPress, not just its unauthenticated 401 response:
-matched query editorial_format=news, taxonomy template taxonomy-editorial_format-news.php,
-heading/title News. Read-only execution must block SQL writes and cron. Do not
-flush rewrites. Also check pagination, /news/feed/, /ai-news/, /news/cybersecurity/
-and a normal article; no redirect loops. The owner checks authenticated UI.
+Prime once through the same WordPress/Research CLI configuration, without
+running a Research sync: `WP_CLI::do_hook('after_invoke:cyberdat-research')`.
+Wait for an active Research ingestion to finish if the adapter reports busy.
+Verify the private cache under the PHP-FPM user. Then read 20 public feed rows
+(source, source time, title) inside WordPress, without credentials or saves.
+Measure full WordPress render of / and /news/ before and after (same harness,
+multiple runs; report median and individual times). These are server-render
+measurements, not browser LCP/INP.
 
 ## Tests
 
-`node tests/news-live.test.cjs` runs pure PHP route/category precedence tests,
-feed/name/severity/sentence tests, CVE display tests, and package apply/rollback
-on a disposable copy. The normal fast-tests workflow runs this too.
-For at least 100 real NVD records exported by SELECT only, use
-`php tests/news-nvd-private.php /path/to/checkout /private/nvd.json`.
-The private JSON contains arrays with id, severity and Research payload
-(original_title, summary, cve_ids, source_id). Never commit inputs or results.
+`node tests/news-live.test.cjs` runs synthetic PHP cache/lock/failure/no-plugin,
+12+8/spare-slot/CVE/KEV/freshness/source-time tests, existing News checks,
+and package check/apply/rollback on a disposable copy. It runs in normal CI.
+All real source payloads, private cache files, inventories and runtime reports
+stay outside git. Historical manifests retain both prior package layers.

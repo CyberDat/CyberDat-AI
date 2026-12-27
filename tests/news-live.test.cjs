@@ -50,7 +50,13 @@ const php = f => {
   assert.equal(r.status, 0, f + '\n' + (r.stderr + r.stdout).slice(-1500));
   console.log(r.stdout.trim().split('\n').pop());
 };
-['news-address.test.php', 'theme-news.test.php', 'theme-signals.test.php', 'analytics-query.test.php', 'threat-pulse.test.php', 'threat-page.test.php', 'threat-dashboard.test.php'].forEach(php);
+['live-feed-fresh.test.php', 'live-feed-no-plugin.test.php', 'news-address.test.php', 'theme-news.test.php', 'theme-signals.test.php', 'analytics-query.test.php', 'threat-pulse.test.php', 'threat-page.test.php', 'threat-dashboard.test.php'].forEach(php);
+
+for (const scenario of ['mix','fill-nvd','fill-other','kev','stale']) {
+  const r = spawnSync('php', [path.join(__dirname, 'live-feed-mix.test.php'), scenario], {encoding:'utf8'});
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  console.log(r.stdout.trim());
+}
 
 // Installation and rollback on a copy of the server state: theme 6011d9d, plugin 2.1.1, threat map and tools (base_commits). A shallow
 // checkout does not have these commits.
@@ -72,7 +78,7 @@ else {
     assert.equal(r.status, 0, r.stdout + r.stderr);
     for (const f of manifest.files) assert.equal(sha(fs.readFileSync(path.join(site, f.path))), f.sha256);
     assert.equal(run('apply', '--backup', backup).status, 1, 'an old backup is never overwritten');
-    const some = theme + 'inc/news.php', data = fs.readFileSync(path.join(site, some));
+    const some = manifest.files.find(f => f.base_sha256).path, data = fs.readFileSync(path.join(site, some));
     put(some, data + '// edited'); assert.equal(run('rollback', '--backup', backup).status, 1, 'a later edit stops the rollback'); put(some, data);
     r = run('rollback', '--backup', backup);
     assert.equal(r.status, 0, r.stdout + r.stderr);

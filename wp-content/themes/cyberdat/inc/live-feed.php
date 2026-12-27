@@ -4,6 +4,7 @@
  * Every row is a stored record of the Research projection; nothing is made up, and its time is the time of the source.
  */
 defined( 'ABSPATH' ) || exit;
+require_once __DIR__ . '/live-feed-cache.php';
 
 /** A source that names only a day (CISA KEV) stores midnight: such a row shows its date and never "3 h ago". */
 function cyberdat_feed_time( $time, $dated, $now ) {
@@ -24,33 +25,50 @@ function cyberdat_feed_time( $time, $dated, $now ) {
 function cyberdat_live_feed( $count = 20 ) {
 	$data  = cyberdat_home_projection();
 	$names = function_exists( 'cdra_sources' ) ? cdra_sources() : array();
+	$cache = cyberdat_live_feed_cache();
+	$items = $data['feed'] ?? array();
+	if ( $cache ) { $items = array_merge( array_values( array_filter( $items, static fn( $item ) => 'nvd' !== ( $item['source'] ?? '' ) ) ), $cache['items'] ); }
+	$generated = $data['generated_at'] ?? $cache['generated_at'] ?? 0;
 	$rows  = array();
-	foreach ( $data['feed'] ?? array() as $item ) {
+	foreach ( $items as $item ) {
 		$stamp = (string) ( $item['published'] ?? '' );
 		$time  = strtotime( $stamp . ' UTC' );
-		if ( ! $time || $time > $data['generated_at'] || empty( $item['title'] ) || ! preg_match( '~^https://~i', $item['url'] ?? '' ) ) { continue; }
+		if ( ! $time || $time > $generated || empty( $item['title'] ) || ! preg_match( '~^https://~i', $item['url'] ?? '' ) ) { continue; }
 		$text = cyberdat_signal_text( $item );
 		if ( ! $text ) { continue; }
 		$source = (string) $item['source'];
 		$listed = 'kev' === $source || ! empty( $item['kev'] );
 		$label  = 'nvd' === $source ? 'NVD' : ( $names[ $source ]['name'] ?? __( 'Advisory', 'cyberdat' ) );
 		if ( 'nvd' === $source && in_array( $item['severity'] ?? '', array( 'Critical', 'High' ), true ) ) { $label .= ' · ' . $item['severity']; }
+		$cves = is_array( $item['cve_ids'] ?? null ) ? $item['cve_ids'] : array();
+		if ( preg_match( '/^CVE-\d{4}-\d{4,}$/D', (string) ( $item['id'] ?? '' ) ) ) { $cves[] = $item['id']; }
 		$rows[] = array(
+			'_cves' => array_unique( array_map( 'strtoupper', array_filter( $cves, 'is_string' ) ) ), '_source' => $source,
 			'id' => $source . ':' . ( $item['id'] ?? md5( $item['url'] . $text[0] ) ), 'tone' => $listed ? 'exploited' : ( 'nvd' === $source ? 'cve' : 'advisory' ),
 			'source' => $label, 'title' => $text[0], 'text' => '' === $text[1] ? '' : rtrim( $text[1], ' .!?' ) . '.', 'url' => $item['url'], 'time' => $time, 'dated' => '00:00:00' === substr( $stamp, 11, 8 ) || strlen( $stamp ) < 12,
 		);
 	}
 	usort( $rows, static function ( $a, $b ) { return ( $b['time'] <=> $a['time'] ) ?: strcmp( $a['id'], $b['id'] ); } );
-	$seen = array();
-	$out  = array();
+	// Prefer a usable KEV row even when NVD describes the same CVE more recently.
+	$kev = array();
+	foreach ( $rows as $row ) { if ( 'kev' === $row['_source'] ) { $kev = array_merge( $kev, $row['_cves'] ); } }
+	$seen = array(); $texts = array(); $nvd = array(); $other = array();
 	foreach ( $rows as $row ) {
+		if ( 'kev' !== $row['_source'] && array_intersect( $row['_cves'], $kev ) ) { continue; }
+		if ( array_intersect( $row['_cves'], $seen ) ) { continue; }
 		$key = $row['title'] . '|' . $row['text'];
-		if ( isset( $seen[ $key ] ) ) { continue; } // the same product with the same danger is one line
-		$seen[ $key ] = true;
-		$out[]        = $row;
-		if ( count( $out ) === $count ) { break; }
+		if ( ! $row['_cves'] && isset( $texts[ $key ] ) ) { continue; }
+		$texts[ $key ] = true; $seen = array_merge( $seen, $row['_cves'] );
+		$source = $row['_source']; unset( $row['_cves'], $row['_source'] );
+		if ( 'nvd' === $source ) { $nvd[] = $row; } else { $other[] = $row; }
 	}
-	return $out;
+	$out = array_merge( array_slice( $nvd, 0, 12 ), array_slice( $other, 0, 8 ) );
+	$spare = array_merge( array_slice( $nvd, 12 ), array_slice( $other, 8 ) );
+	$order = static fn( $a, $b ) => ( $b['time'] <=> $a['time'] ) ?: strcmp( $a['id'], $b['id'] );
+	usort( $spare, $order );
+	$out = array_merge( $out, array_slice( $spare, 0, max( 0, 20 - count( $out ) ) ) );
+	usort( $out, $order );
+	return array_slice( $out, 0, max( 0, min( 20, (int) $count ) ) );
 }
 
 /** The list for a page, or null where the closed Research data may not be shown or is missing. */
@@ -61,7 +79,8 @@ function cyberdat_live_feed_rows() {
 /** "updating" only while the source data really is: Research renews NVD every two hours. */
 function cyberdat_live_feed_fresh() {
 	$data = cyberdat_home_projection();
-	return $data && time() - (int) $data['generated_at'] <= 4 * HOUR_IN_SECONDS;
+	$cache = cyberdat_live_feed_cache();
+	return $data && time() - (int) $data['generated_at'] <= 4 * HOUR_IN_SECONDS && ( ! $cache || ( ( $data['_revision'] ?? '' ) === $cache['revision'] && $data['generated_at'] === $cache['generated_at'] ) );
 }
 
 /** $visible rows are seen at once; the rest waits below them, and without JavaScript the box scrolls. */
