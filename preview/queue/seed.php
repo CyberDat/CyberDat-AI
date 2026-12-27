@@ -6,7 +6,7 @@ if ( ! defined( 'CYBERDAT_PLAYGROUND' ) || ! CYBERDAT_PLAYGROUND || ! class_exis
 global $wpdb; wp_set_current_user( 1 ); CDRA_Store::install(); ( new CDRA_Discovery_Store() )->install(); CDCA_Store::install(); CDCA_Evidence_Store::install(); $s = new CDCA_Store(); $charset = $wpdb->get_charset_collate();
 foreach ( CDCA_C2_Store::c2Schemas( $s->p, $charset ) as $ddl ) { $wpdb->query( str_replace( 'CREATE TABLE ', 'CREATE TABLE IF NOT EXISTS ', $ddl ) ); }
 foreach ( $wpdb->get_col( "SHOW TABLES LIKE '{$wpdb->prefix}cd_a_%'" ) as $t ) { if ( $t !== $wpdb->prefix . 'cdra_state' ) { $wpdb->query( "TRUNCATE $t" ); } } // the stand starts from the beginning every time
-foreach ( array( 'illustrations', 'covers', 'branding' ) as $d ) { $d = '/var/lib/cyberdat-staging/content-c2/' . $d; if ( ! is_dir( $d ) ) { mkdir( $d, 0700, true ); } }
+foreach ( array( 'illustrations', 'covers', 'branding' ) as $d ) { $d = '/var/lib/cyberdat-staging/content-c2/' . $d; if ( ! is_dir( $d ) ) { mkdir( $d, 0700, true ); } foreach ( array_diff( scandir( $d ), array( '.', '..' ) ) as $f ) { unlink( $d . '/' . $f ); } }
 $vendor = CDCA_Logo_Library::validate( array( 'id' => 'vates', 'display_name' => 'Vates', 'domains' => array( 'vates.tech' ), 'aliases' => array() ) ); $vendor['searched_at'] = time(); $vendor['search_error'] = 'LOGO_NOT_FOUND';
 update_option( CDCA_Logo_Library::OPTION, array( 'revision' => 1, 'vendors' => array( 'vates' => $vendor ) ), false ); update_option( 'cdca_cover_compositor_enabled', true, false );
 $items = $wpdb->prefix . 'cdra_'; $S = '/repo/schemas/content-agent-c2/'; $read = static fn( $f ) => json_decode( file_get_contents( $f ) );
