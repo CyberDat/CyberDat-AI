@@ -23,12 +23,23 @@ final class CDCA_C2_CLI {
         elseif($action==='assess'&&isset($options['investigations'])){$result=$a->lock(fn()=>(new CDCA_C2_Investigation_Import($this->store('2.5')))->tick(true));}
         elseif($action==='assess'){require_once __DIR__.'/auto-assess.php';$result=$a->lock(fn()=>CDCA_C2_Auto_Assess::run($a,(int)($options['research']??0)));}
         elseif($action==='inspect'){$result=['control'=>$a->control(),'remaining'=>$a->remaining()];}
-        elseif(in_array($action,['tick','dry-run'],true)){$result=$a->tick($action==='dry-run');if($action==='tick'&&class_exists('CDCA_C2_Investigation_Import',false)){$result['investigations']=$a->lock(fn()=>(new CDCA_C2_Investigation_Import($this->store('2.5')))->tick());}}
+        elseif(in_array($action,['tick','dry-run'],true)){/* articles the owner wants written again come first */$rewritten=$action==='tick'?$a->lock(fn()=>CDCA_C2_Rewrite::collect($a)):[];$result=$a->tick($action==='dry-run');if($rewritten){$result['rewritten']=$rewritten;}if($action==='tick'&&class_exists('CDCA_C2_Investigation_Import',false)){$result['investigations']=$a->lock(fn()=>(new CDCA_C2_Investigation_Import($this->store('2.5')))->tick());}}
         elseif($action==='summary'){$result=$a->summary();}else{throw new CDCA_C2_Error('INVALID_SCHEMA');}
         // Machine-readable command output must survive the service's global --quiet flag.
         echo json_encode($result,JSON_UNESCAPED_SLASHES),"\n";
         if(!empty($result['system_errors'])){$autoExit=1;}
         }catch(CDCA_C2_Auto_Busy $busy){echo json_encode(['enabled'=>true,'created'=>[],'busy'=>true,'system_errors'=>[]]),"\n";}catch(Throwable $error){echo json_encode(['enabled'=>true,'created'=>[],'system_errors'=>[CDCA_C2_Auto_Trace::error($error)]],JSON_UNESCAPED_SLASHES),"\n";$autoExit=1;}if($autoExit){WP_CLI::halt($autoExit);}
+    }
+    /**
+     * The button "Написать заново" for a list of jobs. A changed source is collected by the next cycle of the automatic import.
+     * @synopsis <id>... [--dry-run] [--reason=<facts|unclear|boring|headline|repeat|other>] [--words=<text>]
+     */
+    public function rewrite($args,$options): void {
+        $this->authorize();$s=new CDCA_Store();$dry=isset($options['dry-run']);$out=[];$bad=false;$ids=array_values(array_unique($args));if(!$ids||count($ids)>50||array_filter($ids,static fn($v)=>preg_match('/^[1-9]\d{0,9}$/D',$v)!==1)){WP_CLI::error('Нужны номера статей, не больше 50.');}
+        foreach($ids as $id){$id=(int)$id;$do='no';$code='';try{$j=$s->read($id);if($dry){['do'=>$do,'code'=>$code]=CDCA_C2_Rewrite::look($s,$id);if($do==='collect'&&(CDCA_C2_Rewrite::asked($s,$j)['state']??'')==='waiting'){$do='no';$code='rewrite_waiting';}}else{$do=CDCA_C2_Rewrite::press($s,$id,(int)$j['revision'],'user:'.get_current_user_id(),[$options['reason']??'other',$options['words']??'']);}}
+            catch(Throwable $e){$do='no';$code=$e->getMessage()==='job_missing'?'job_missing':($e instanceof CDCA_Error||$e instanceof CDCA_C2_Error?$e->getMessage():'REWRITE_SYSTEM');}
+            $bad=$bad||$do==='no';$out[]=['id'=>$id,'status'=>$code==='job_missing'?null:$s->read($id)['status'],'result'=>$do,'text'=>$code==='job_missing'?'Такого задания нет.':($do==='queue'?($dry?'Встанет в очередь сразу, источник прежний.':'В очереди, воркер напишет следующую версию.'):($do==='collect'?($dry?'Источник изменился: материал соберёт ближайший цикл автоимпорта.':'Запрос принят: материал соберёт ближайший цикл автоимпорта.'):CDCA_C2_Rewrite::message($code)))];}
+        echo json_encode(['dry_run'=>$dry,'jobs'=>$out],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT),"\n";if($bad){WP_CLI::halt(1);}
     }
     /** Run as the staging service UID; installation also repeats under real FastCGI route INI. */
     public function imagehealth(): void {

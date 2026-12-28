@@ -1,7 +1,7 @@
 <?php
 /** Five synthetic drafts of every age with drawn backgrounds, and a topic without a draft. php /repo/preview/queue/seed.php in the web container (up.sh) */
 if ( PHP_SAPI !== 'cli' ) { exit; }
-$_SERVER['HTTP_HOST'] = '127.0.0.1:8099'; require '/var/www/html/wp-load.php';
+$_SERVER['HTTP_HOST'] = '127.0.0.1'; require '/var/www/html/wp-load.php';
 if ( ! defined( 'CYBERDAT_PLAYGROUND' ) || ! CYBERDAT_PLAYGROUND || ! class_exists( 'CDCA_C2_Store', false ) ) { exit( 1 ); }
 global $wpdb; wp_set_current_user( 1 ); CDRA_Store::install(); ( new CDRA_Discovery_Store() )->install(); CDCA_Store::install(); CDCA_Evidence_Store::install(); $s = new CDCA_Store(); $charset = $wpdb->get_charset_collate();
 foreach ( CDCA_C2_Store::c2Schemas( $s->p, $charset ) as $ddl ) { $wpdb->query( str_replace( 'CREATE TABLE ', 'CREATE TABLE IF NOT EXISTS ', $ddl ) ); }

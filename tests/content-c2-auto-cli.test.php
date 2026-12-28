@@ -15,8 +15,12 @@ class CDCA_C2_Auto_Import {
  public function control(){return ['enabled'=>0,'daily_limit'=>6,'summary_time'=>'08:00'];}
  public function remaining(){return 6;}
  public function tick($dry){return ['enabled'=>false,'created'=>[],'scanned'=>0];}
+ public function lock($f){return $f();}
  public function summary(){if($GLOBALS['busy']??false){throw new CDCA_C2_Auto_Busy('AUTO_IMPORT_BUSY');}return ['enabled'=>false];}
 }
+// Articles the owner wants written again are collected by the tick, never by a trial run.
+class CDCA_C2_Rewrite {public static int $calls=0;public static function collect($auto){self::$calls++;return self::$calls>1?[['job_id'=>7,'done'=>true,'code'=>'']]:[];}}
 require __DIR__.'/../wp-content/plugins/cyberdat-content/includes/c2/cli.php';
 foreach(['inspect','tick','dry-run','summary'] as $action){ob_start();(new CDCA_C2_CLI())->auto([$action],[]);$raw=ob_get_clean();$data=json_decode($raw,true,512,JSON_THROW_ON_ERROR);if(!is_array($data)||!str_ends_with($raw,"\n")){throw new RuntimeException('CLI_MACHINE_JSON');}if($action==='inspect'&&($data['remaining']!==6||$data['control']['enabled']!==0)){throw new RuntimeException('CLI_INSPECT');}if($action!=='inspect'&&$data['enabled']!==false){throw new RuntimeException('CLI_OFF');}}
-$GLOBALS['busy']=true;ob_start();(new CDCA_C2_CLI())->auto(['summary'],[]);$b=json_decode(ob_get_clean(),true);if(($b['busy']??false)!==true||$b['system_errors']!==[]){throw new RuntimeException('CLI_BUSY_IS_NOT_FAILURE');}$unit=file_get_contents(__DIR__.'/../ops/content-c2/cyberdat-content-c2-wake.service');if(preg_match('/ cyberdat-content c2 ([a-z_-]+)$/m',$unit,$m)!==1||!(new ReflectionClass(CDCA_C2_CLI::class))->hasMethod($m[1])){throw new RuntimeException('WAKE_UNIT_CLI_COMMAND_NOT_REGISTERED');}echo json_encode(['status'=>'PASS','quiet_cli_json_checks'=>6]),"\n";
+if(CDCA_C2_Rewrite::$calls!==1){throw new RuntimeException('CLI_TRIAL_RUN_COLLECTS');}ob_start();(new CDCA_C2_CLI())->auto(['tick'],[]);if((json_decode(ob_get_clean(),true)['rewritten'][0]['job_id']??0)!==7){throw new RuntimeException('CLI_REWRITTEN');}
+$GLOBALS['busy']=true;ob_start();(new CDCA_C2_CLI())->auto(['summary'],[]);$b=json_decode(ob_get_clean(),true);if(($b['busy']??false)!==true||$b['system_errors']!==[]){throw new RuntimeException('CLI_BUSY_IS_NOT_FAILURE');}$unit=file_get_contents(__DIR__.'/../ops/content-c2/cyberdat-content-c2-wake.service');if(preg_match('/ cyberdat-content c2 ([a-z_-]+)$/m',$unit,$m)!==1||!(new ReflectionClass(CDCA_C2_CLI::class))->hasMethod($m[1])){throw new RuntimeException('WAKE_UNIT_CLI_COMMAND_NOT_REGISTERED');}echo json_encode(['status'=>'PASS','quiet_cli_json_checks'=>8]),"\n";

@@ -1,5 +1,5 @@
 # The Content Queue on this PC: http://127.0.0.1:8099/wp-admin/admin.php?page=cyberdat-content (README.md)
-name: cyberdat-queue-edit
+name: ${QUEUE_NAME:-cyberdat-queue-edit}
 services:
   db:
     image: mariadb:11.8.6
@@ -12,7 +12,7 @@ services:
     entrypoint: [sh, -c, "ln -sf /usr/local/bin/php /usr/bin/php; exec docker-entrypoint.sh apache2-foreground"] # the picture check calls /usr/bin/php
     restart: unless-stopped
     depends_on: { db: { condition: service_healthy } }
-    ports: ["127.0.0.1:8099:80"]
+    ports: ["127.0.0.1:${QUEUE_PORT:-8099}:80"]
     environment: &env
       WORDPRESS_DB_HOST: db
       WORDPRESS_DB_NAME: wordpress
@@ -26,13 +26,13 @@ services:
         define('DISABLE_WP_CRON', true);
         define('AUTOMATIC_UPDATER_DISABLED', true);
         define('DISALLOW_FILE_EDIT', true);
-        define('WP_HOME', 'http://127.0.0.1:8099');
-        define('WP_SITEURL', 'http://127.0.0.1:8099');
+        define('WP_HOME', 'http://127.0.0.1:${QUEUE_PORT:-8099}');
+        define('WP_SITEURL', 'http://127.0.0.1:${QUEUE_PORT:-8099}');
     volumes:
       - wp:/var/www/html
       - c2:/var/lib/cyberdat-staging
       - ${QUEUE_PLUGINS:?}:/var/www/html/wp-content/plugins
-      - ../../wp-content/themes/cyberdat:/var/www/html/wp-content/themes/cyberdat:ro
+      - ${QUEUE_THEME:-../../wp-content/themes/cyberdat}:/var/www/html/wp-content/themes/cyberdat:ro
       - ./stand.php:/var/www/html/wp-content/mu-plugins/cyberdat-queue-stand.php:ro
       - ../../:/repo:ro
   cli:

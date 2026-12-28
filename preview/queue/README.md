@@ -11,3 +11,5 @@ python3 deploy/queue-edit/package.py rollback --plugins ~/queue-stand --backup ~
 
 `seed.php` fills it from the beginning: two drafts of document 8, one each of documents 6, 5 and 4, a topic without a draft. Stop:
 `docker compose -p cyberdat-queue-edit stop`; remove with its data: `docker compose -p cyberdat-queue-edit down -v`.
+
+A second stand beside it, with another theme: `QUEUE_PORT=8098 QUEUE_NAME=cyberdat-queue-rewrite QUEUE_THEME=/path/to/theme sh preview/queue/up.sh …`.

@@ -15,6 +15,14 @@
     confirmation.value='';
   }
   document.querySelectorAll(selector).forEach(update);
+  // "Write again" has a form of its own: for a draft the first press asks for the reason, the second one for a confirmation.
+  document.addEventListener('submit',event=>{
+    const form=event.target;if(!form.matches('form[data-cdca-rewrite-form]')) return;
+    const reason=form.querySelector('.cdca-owner-reason');const confirmation=form.querySelector('input[name="confirm_rewrite"]');confirmation.value='';
+    if (reason&&reason.hidden) {event.preventDefault();reason.hidden=reason.disabled=false;reason.querySelector('input').focus();return;}
+    if (!window.confirm('Написать статью заново? Воркер сделает следующую версию. Старые версии, обложки и решения останутся.')) {event.preventDefault();return;}
+    confirmation.value='1';form.querySelector('.cdca-rewrite-button').disabled=true;
+  });
   document.addEventListener('change',event=>{
     if (!event.target.matches('select[name="status"]')) return;
     const form=event.target.closest(selector);if(form) update(form);

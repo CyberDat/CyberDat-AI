@@ -67,8 +67,8 @@ function cdca_story_remark(array $para): bool {
 function cdca_story_key_facts(array $doc,array $snapshot,array $facts): array {
  $types=['site_takeover'=>'Site takeover','auth_bypass'=>'Login bypass','rce'=>'Code execution','data_exposure'=>'Data exposure','privilege_escalation'=>'Higher privileges','dos'=>'Denial of service','client_script_execution'=>'Script in the browser of a user'];
  if(($doc['schema']??'')==='cyberdat-content-document/7'){$o=$doc['investigation']??[];return array_filter(['Investigation by'=>(string)($o['publisher']??''),'Published'=>cdca_story_day($o['published_at']??null)]);}
- $join=static fn($v,string $by)=>is_array($v)?implode($by,array_filter($v,'is_string')):(string)$v;$impact=isset($doc['impact'])?[$doc['impact']]:array_values(array_filter(array_map(static fn($t)=>$types[$t]??'',$snapshot['story_support']['attack_types']??[])));
- return array_filter(['CVE'=>$join($facts['cve']??'',' · '),'Status'=>cdca_story_has_kev($snapshot)?'Exploited in the wild · CISA KEV':'','Product'=>cdca_story_product($snapshot),'Impact'=>implode('; ',$impact),'Fixed in'=>$join($facts['fixed_versions']??'',' · '),'Weakness'=>$join($facts['cwe']??'',', ')],static fn($v)=>$v!=='');
+ $fixed=preg_split('/\s*[,;·]\s*/u',implode(', ',array_filter((array)($facts['fixed_versions']??[]),'is_string')),-1,PREG_SPLIT_NO_EMPTY);$join=static fn($v,string $by)=>is_array($v)?implode($by,array_filter($v,'is_string')):(string)$v;$impact=isset($doc['impact'])?[$doc['impact']]:array_values(array_filter(array_map(static fn($t)=>$types[$t]??'',$snapshot['story_support']['attack_types']??[])));
+ return array_filter(['CVE'=>$join($facts['cve']??'',' · '),'Status'=>cdca_story_has_kev($snapshot)?'Exploited in the wild · CISA KEV':'','Product'=>cdca_story_product($snapshot),'Impact'=>implode('; ',$impact),'Fixed in'=>count($fixed)>4&&!empty($facts['affected_table'])?'See the table':$join($facts['fixed_versions']??'',' · '),'Weakness'=>$join($facts['cwe']??'',', ')],static fn($v)=>$v!=='');
 }
 /** What a source is, for the list at the end. */
 function cdca_story_source_note(array $source,array $facts,array $doc,array $snapshot): string {

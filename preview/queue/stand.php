@@ -3,5 +3,5 @@
 defined( 'ABSPATH' ) || exit;
 if ( ! defined( 'CYBERDAT_PLAYGROUND' ) || ! CYBERDAT_PLAYGROUND || 'local' !== wp_get_environment_type() ) { return; }
 add_filter( 'pre_wp_mail', '__return_true' );
-add_filter( 'determine_current_user', static fn( $id ) => $id ?: ( '127.0.0.1:8099' === ( $_SERVER['HTTP_HOST'] ?? '' ) ? 1 : $id ), 99 );
+add_filter( 'determine_current_user', static fn( $id ) => $id ?: ( WP_HOME === 'http://' . ( $_SERVER['HTTP_HOST'] ?? '' ) ? 1 : $id ), 99 );
 function auth_redirect() {} // the same owner in wp-admin, no login form

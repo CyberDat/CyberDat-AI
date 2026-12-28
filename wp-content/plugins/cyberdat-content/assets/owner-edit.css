@@ -18,6 +18,7 @@
 .cdca-owner-changes{margin:12px 0}.cdca-owner-changes dt{margin-top:12px;font-weight:600}.cdca-owner-changes dd{margin:4px 0;overflow-wrap:anywhere}
 .cdca-owner-changes del{background:#fcf0f1;color:#8a2424;text-decoration:none}.cdca-owner-changes ins{background:#edfaef;color:#005c12;text-decoration:none}
 .cdca-owner-reason{box-sizing:border-box;min-width:0;max-width:560px;margin:14px 0;padding:12px 14px;border:1px solid #8c8f94;border-radius:8px}
+.cdca-rewrite{margin:16px 0}.cdca-rewrite .cdca-rewrite-button{min-height:44px;padding:0 18px;font-size:15px}.cdca-rewrite-note{max-width:720px;margin:0 0 10px;padding:10px 14px;border-left:4px solid #dba617;background:#fcf9e8;font-size:15px;line-height:1.5}
 .cdca-owner-reason legend{padding:0 6px;font-weight:600;font-size:15px}
 .cdca-owner-reason label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
 .cdca-owner-reason .cdca-owner-words{display:block;padding-top:8px}.cdca-owner-reason textarea{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:10px;font-size:16px}

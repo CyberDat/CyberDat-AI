@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 defined('ABSPATH')||exit;
-require_once __DIR__.'/identity-policy.php';require_once __DIR__.'/story-rules.php';
+require_once __DIR__.'/identity-policy.php';require_once __DIR__.'/story-rules.php';require_once dirname(__DIR__).'/own-title.php';
 /**
  * Generic CVE-bound extraction of an approved official bulletin (registry /5): HTML without a site parser and CSAF 2.0.
  * Pure: no HTTP. The complete cleaned container goes to PID before anything is selected (caller). Nothing is guessed:
@@ -65,9 +65,18 @@ final class CDCA_C2_Bulletin_Text {
    // Some bulletins name their CVE only in the title of the document.
    if($allowed&&array_diff($allowed,CDCA_C2_Scope::cves($container->textContent))&&CDCA_C2_Scope::cves($pageTitle)){array_unshift($blocks,['text'=>$pageTitle,'locator'=>'HTML:/html/head/title','tag'=>'title']);}
    $text=implode("\n",array_column($blocks,'text'));self::need($blocks&&mb_strlen($text)>=100&&($target['cve']===null?!CDCA_C2_Scope::cves($text):$covers($text)));
-   $h1=$xp->query('.//h1',$container)->item(0);$title=self::flat($h1?->textContent??'');if($title===''){$title=$pageTitle!==''?$pageTitle:$target['product'];}
+   $title=self::title($xp,$container,$pageTitle,$target,$allowed);
    $out=self::select($blocks,$target,$allowed,$title,'HTML:'.$container->getNodePath());$out['extraction']['affected_rows']=self::rows($xp,$container,$target,$out['parts']);return ['text'=>$text]+$out;
   }finally{libxml_clear_errors();libxml_use_internal_errors($previous);}
+ }
+ /** The heading of the bulletin itself. A page may open with the headings of its menu, so the title of the page and the product decide. */
+ private static function title(DOMXPath $xp,DOMNode $container,string $pageTitle,array $target,array $allowed):string {
+  $bare=static fn(string $t)=>preg_replace('/[^\p{L}\p{N}]+/u','',mb_strtolower($t));$page=$bare($pageTitle);
+  $heads=array_values(array_filter(array_map(static fn($n)=>cdca_own_title($n->textContent),iterator_to_array($xp->query('.//h1',$container))),static fn($t)=>$t!==''));
+  $inPage=static fn(string $t)=>mb_strlen($t)>=8&&str_contains($page,$bare($t));
+  $rules=[static fn($t)=>(bool)array_intersect(CDCA_C2_Scope::cves($t),$allowed),static fn($t)=>$inPage($t)&&self::names($t,$target),$inPage,static fn($t)=>self::names($t,$target),static fn($t)=>true];
+  foreach(count($heads)>1?$rules:[static fn($t)=>true] as $rule){foreach($heads as $t){if($rule($t)){return $t;}}}
+  $own=cdca_own_title($pageTitle);return $own!==''?$own:$target['product'];
  }
  /** Passages of the target CVE(s) and the reasons for everything left out. */
  private static function select(array $blocks,array $target,array $allowed,string $title,string $container):array {
