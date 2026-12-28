@@ -22,7 +22,7 @@ for (const f of page.files) {
 // The News package is the next layer; tests/news-live.test.cjs checks all of its files.
 const NAME = 'wp-content/themes/cyberdat/';
 const originalNews = JSON.parse(fs.readFileSync(path.join(root, 'deploy/news-live/manifest-1.7.0.json'), 'utf8'));
-for (const f of [...originalNews.files, ...JSON.parse(fs.readFileSync(path.join(root, 'deploy/news-live/manifest-1.7.1.json'), 'utf8')).files, ...JSON.parse(fs.readFileSync(path.join(root, 'deploy/news-live/manifest-1.7.2.json'), 'utf8')).files, ...manifest('news-live').files].filter(f => f.path.startsWith(NAME))) {
+for (const f of [...originalNews.files, ...JSON.parse(fs.readFileSync(path.join(root, 'deploy/news-live/manifest-1.7.1.json'), 'utf8')).files, ...JSON.parse(fs.readFileSync(path.join(root, 'deploy/news-live/manifest-1.7.2.json'), 'utf8')).files, ...JSON.parse(fs.readFileSync(path.join(root, 'deploy/news-live/manifest-1.7.3.json'), 'utf8')).files, ...manifest('news-live').files].filter(f => f.path.startsWith(NAME))) {
   const file = f.path.slice(NAME.length);
   if (want.has(file)) assert.equal(f.base_sha256, want.get(file).sha256, file + ' builds on the installed file');
   want.set(file, { path: file, sha256: f.sha256 });
