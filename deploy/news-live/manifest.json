@@ -1,18 +1,18 @@
 {
- "package": "live-feed-text-guard-20261227",
+ "package": "queue-text-20261228",
  "base_commits": [
-  "d39d0f91485c1e5def9094c907851de005ef9295"
+  "1ae22398a712a54cb4290aeab3b4d4881c6b6dac"
  ],
  "files": [
   {
-   "path": "wp-content/themes/cyberdat/inc/home-signals.php",
-   "base_sha256": "cf45d990643f761a53e9671806f98908367bdc4ab8f97ccd139e4f03c8abc60b",
-   "sha256": "f263de0b499768fdf93a2303bc4c209c667ea2d9d7297e8b12a6441a094e9940"
+   "path": "wp-content/themes/cyberdat/assets/css/article-v3.css",
+   "base_sha256": "5af1778ff25e24f46775666bb0e29862aca99c7b8cabadc666f94dfccc2131a0",
+   "sha256": "952173255c2313760220b4e3e6e1a78e03ac853e20d07ce3655609af47f4acc9"
   },
   {
    "path": "wp-content/themes/cyberdat/style.css",
-   "base_sha256": "637fcdf8f1d9f1889a58f680343bdf3f883b7f58714ddee5801ab2cc9adf5a49",
-   "sha256": "7a1f0a97fd3ec46de70bb48f520e1a707caaae7680e43017a3c211377bf32515"
+   "base_sha256": "7a1f0a97fd3ec46de70bb48f520e1a707caaae7680e43017a3c211377bf32515",
+   "sha256": "15da008b4dfd94b2aedf458fb62e957e3719a519d1de32c12186dff2ce82524b"
   }
  ],
  "untouched": [

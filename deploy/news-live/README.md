@@ -1,3 +1,25 @@
+# Text of an article in the Content Queue — theme 1.7.4
+
+Staging only; owner approval required. Base exactly `1ae22398a712a54cb4290aeab3b4d4881c6b6dac` (theme 1.7.3). Two theme paths in manifest.json
+change: `assets/css/article-v3.css` and the version in `style.css`. WordPress gives `p`, `li` and `dd` of its admin pages 13px and margins
+of their own; inside an article of the Content Queue they now take the size of the article, as on the site. The rule is bound to
+`.wp-admin`: no page of the site changes. No plugin, table, menu, setting or cache.
+
+```
+python3 news_package.py check --site /var/www/cyberdat-staging/public
+# expected: 2 original; five not touched: same. Drift: STOP.
+python3 news_package.py apply --site /var/www/cyberdat-staging/public --backup /new/backup/package
+python3 news_package.py check --site /var/www/cyberdat-staging/public
+# expected: 2 installed; five not touched: same
+python3 news_package.py rollback --site /var/www/cyberdat-staging/public --backup /same/backup/package
+```
+
+Run it in `deploy/news-live` of an exact clean checkout, not in the windows 06:15–07:00, 12:15–13:00 and 18:15–19:00 Europe/Berlin and not
+while C2 is claimed. The plugin package `deploy/queue-rewrite` of the branch `feat/queue-rewrite` is independent of it; either may go first.
+Look: Content Queue, any draft of document 8: the paragraphs are as large as in "Открыть предпросмотр".
+
+---
+
 # Fresh live feed text guards — theme 1.7.3
 
 Staging only; owner approval required. Base exactly
