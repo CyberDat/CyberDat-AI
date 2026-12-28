@@ -114,6 +114,10 @@ TERMS = shape_of(terms=some(shape_of(term=TEXT, means=TEXT), 0, 3))
 BEST = shape_of(best={'type': 'integer'})
 FIX = shape_of(passage=TEXT)
 CARDS = shape_of(steps=FIELDS['steps'])
+HEADLINE = 12                # words
+PEOPLE = re.compile(r'(?i)(?:the |an? |some |remote |unauthenticated |malicious |unknown )*(?:hackers?|attackers?|criminals?|cybercriminals?|threat actors?)\b')
+BY_ATTACKERS = re.compile(r'(?:The )?Attackers? (?=\w)|They (?=\w)')
+AN_ACT = re.compile(r'(?i)(?:may|can|could|maintain|keep|leak|impersonate|redirect|bypass|expose|gain|get|obtain|achieve|steal|take|run|execute|read|write|access|control|escalate|compromise|abuse|use|crash|collect|exfiltrate|deploy|move|perform|cause|force|create|upload|install|modify|extract|send|hijack)\b(?! (?:of|to|over|on|access|rights?|permissions?)\b)')
 EXPLANATION = shape_of(normal=TOLD, mistake=TOLD, result=TOLD)
 MATTERS = {'versions': 'extra_rows', 'needs': 'subheadline', 'attacks': 'what_happened/0', 'effect': 'impact'}      # what texts may contradict each other in, and where the page tells it
 DIFFER = shape_of(pairs=some(shape_of(matter={'type': 'string', 'enum': list(MATTERS)}, one=TEXT, other=TEXT), 0, 3))
@@ -204,6 +208,7 @@ class Writer:
         self.mended = []                                 # what was written anew in the finished page
         self.rounds = []                                 # what the writer was asked to tell anew, and whether it got better
         self.beginnings = pipe.store.beginnings()        # how the last stories opened (repeats.py)
+        self.lead, self.headlines = '', []               # what the headline begins with, and those that were found
         subject = self.snap['topic'].get('subject_key') or self.snap['scope']['target'].get('cve')
         self.key = [subject or str(self.input['job_id'])]
 
@@ -235,7 +240,7 @@ class Writer:
         self.mark_sizes(doc)
         self.first_item = clean(self.made_by_code(doc))
         self.model.save()
-        self.beginnings.add(self.first_sentence(doc)[:200], self.key)
+        self.beginnings.add(self.first_sentence(doc)[:200], self.key, self.lead)
         return self.result(doc), self.provenance(), self.diagnostics(page)
 
     # ------------------------------------------------------------ the source
@@ -811,11 +816,84 @@ class Writer:
             self.tell_the_cards(page)
         self.tell_how_it_works(page)
         self.tell_what_it_means(page)
+        self.tell_the_headline(page)
         self.what_is_open(page)
         self.condition = self.what_decides() if self.facts.known else ''
         if self.advice and not doc['what_to_do'] and not self.facts.update():
             quoted = ['%s: “%s”' % (self.facts.who(), x.strip('“”"')) for x in self.advice[:3]]
             doc[ADVICE], doc['what_to_do'] = [i + 1 for i in range(len(quoted))], quoted
+
+    def tell_the_headline(self, page):
+        """Three headlines that begin with different things. Those that pass are held against each other, and what the last headlines
+        began with steps back: else every story has the same one. When none passes, the headline of the page stays."""
+        doc, people = page.doc, 'product' if self.facts.known else 'people'
+        kinds = ('way_in', people, 'loss')
+        story = '\n'.join([doc['subheadline'], *doc['what_happened'], *doc['explanation'], *('%s: %s' % (x['title'], x['text']) for x in doc['steps'])])
+        limit, text = self.prompts['headlines']
+        product = ' and with the name of the product, “%s” or the words of it everybody uses, but no abbreviation' % self.facts.name if self.facts.known else ''
+        good, wrong = {}, ''
+        for turn in range(AGAIN):                        # asked once more with what was wrong
+            question = self.head + fill(text, story=story, product=product, second=self.prompts['of_' + people][1], reach=self.reach or '(SOURCE does not say it)', wrong=wrong)
+            told = self.model.json('draft', question, limit, shape_of(**{k: TEXT for k in kinds}), 0.3 * turn, turn) or {}
+            why = []
+            for kind in kinds:
+                line = plain_words(clean(told.get(kind, ''))).strip('“”"').rstrip('. ')
+                bad = self.not_a_headline(line, kind) if line else 'nothing came'
+                self.headlines.append((kind, line, bad))
+                if not bad:
+                    good.setdefault(kind, line)
+                elif line:
+                    why.append('“%s” %s' % (line, bad))
+            if len(good) > 1:
+                break
+            wrong = '\n' + fill(self.prompts['headlines_wrong'][1], why=' '.join(why)) if why else ''
+        if not good:
+            return
+        last = self.beginnings.leads(self.key)[-4:]
+        fresh = [k for k in good if k not in last[-1:] and last.count(k) < 2] or [k for k in good if k not in last[-1:]] or list(good)
+        limit, text = self.prompts['best_headline']
+        picked = self.model.json('draft', self.head + fill(text, headlines='\n'.join('%d. %s' % (i + 1, good[k]) for i, k in enumerate(fresh))), limit, BEST) if len(fresh) > 1 else None
+        self.lead = fresh[picked['best'] - 1] if picked and 1 <= picked['best'] <= len(fresh) else fresh[0]
+        doc['headline'] = good[self.lead]
+        self.check(page, ['headline'])
+
+    def not_a_headline(self, line, kind):
+        """What is wrong with a headline, or ''."""
+        if kind != 'people' and PEOPLE.match(line):
+            return 'begins with the attackers.'
+        if len(line.split()) > HEADLINE:
+            return 'has %d words, %d are the limit.' % (len(line.split()), HEADLINE)
+        if re.search(r'(?i)\bCVE-\d', line):
+            return 'has a CVE number.'
+        if self.facts.known and not self.names_the_product(line):
+            return 'names neither the product nor its maker.'
+        if self.model.yes('verify', fill(self.prompts['is_headline'][1], headline=line)) <= 0:
+            return 'is no whole statement with a verb.'
+        made_up = [x['what'] for x in self.ref.check({'headline': line}, self.src) if x['kind'] in INVENTED]
+        if made_up:
+            return 'has “%s”, which SOURCE does not write so.' % made_up[0]
+        return '' if self.passes('headline', '', line) else 'is not borne out by SOURCE, or stronger than it.'
+
+    def name_the_cards(self, doc):
+        """Only the first card begins with "Attackers", the next ones with the act, and the last one names what they have in the end."""
+        an_act = False
+        for card in doc['steps'][1:]:
+            m = BY_ATTACKERS.match(card['title'])
+            if m and len(card['title'].split()) > 2:
+                rest = card['title'][m.end():]
+                card['title'] = rest[0].upper() + rest[1:]
+                an_act = card is doc['steps'][-1]
+        last = doc['steps'][-1] if doc['steps'] else None
+        if not last or not an_act and not AN_ACT.match(last['title']):
+            return
+        limit, text = self.prompts['card_result']
+        place = 'steps/%d/title' % (len(doc['steps']) - 1)
+        for turn in range(AGAIN):
+            new = clean(self.model.text('verify', self.head + fill(text, told=last['text']), limit, 0.3 * turn, turn)).strip('“”"').rstrip('. ')
+            self.headlines.append(('card', new, ''))
+            if 1 < len(new.split()) <= 6 and not PEOPLE.match(new) and not AN_ACT.match(new) and self.passes(place, '', new):
+                last['title'] = new
+                return
 
     def tell_what_it_means(self, page):
         """The next step of the attackers, and for whom it is urgent and why. A part that only tells the attack again is asked for on
@@ -982,7 +1060,7 @@ class Writer:
         way_in = self.needs or 'The source does not say what the attackers need for it.'
         use = next((x for x in [self.hook, *(s for text in doc['what_happened'] for s in self.ref.sentences(text))] if x), way_in)
         end = self.gets or 'The source does not say what the attackers get.'
-        return [{'title': 'Attackers reach ' + name, 'text': way_in}, {'title': 'Attackers use the flaw' if self.facts.known else 'Attackers strike', 'text': use},
+        return [{'title': 'Attackers reach ' + name, 'text': way_in}, {'title': 'Use the flaw' if self.facts.known else 'Strike', 'text': use},
                 {'title': 'What the attackers get', 'text': end}]
 
     # ------------------------------------------------------------ the end: code
@@ -991,6 +1069,7 @@ class Writer:
         everything else is a mark. The news of the list belongs to the end of a story, not to its beginning."""
         doc = everywhere(page.doc, plain_words)
         self.in_own_words(doc)
+        self.name_the_cards(doc)
         self.settle(doc)
         self.say_it_with_a_verb(doc)
         self.tell_what_it_is(doc)
@@ -1005,6 +1084,7 @@ class Writer:
             self.mark('UNSURE', 'steps', '', 'the cards are made of the notes of the writer, because its own did not pass')
         if len(doc['what_happened']) > 1 and self.is_bulletin(self.first_sentence(doc)):
             doc['what_happened'].append(doc['what_happened'].pop(0))
+        self.name_the_cards(doc)
         self.explain(doc)
         self.shorten(doc)
         for x in self.ref.check(doc, self.src):
@@ -1175,9 +1255,9 @@ class Writer:
         """The sentence written anew, 'NOTHING' when the source has nothing of it or when the new one only says again what the story
         has told, or '' when the new one does not pass either."""
         place, before, part = finding['place'], finding['before'], finding['place'].split('/')[0]
-        shape = {'headline': 'up to 12 words that say who does what, with a verb and the name of the product, and no full stop',
+        shape = {'headline': 'up to 12 words with a verb and the name of the product, beginning as SENTENCE does and not with “Hackers”, and no full stop',
                  'impact': 'two to six words without a verb and without a full stop, like “Remote code execution as root”',
-                 'title': 'the title of a card: two to six words that say who does what, and no full stop'}.get(place.split('/')[-1], 'about as long as SENTENCE')
+                 'title': 'the title of a card: two to six words that begin as SENTENCE does, and no full stop'}.get(place.split('/')[-1], 'about as long as SENTENCE')
         limit, text = self.prompts['mend']
         question = self.head + fill(text, about=self.about(before), sentence=finding['sentence'], why=self.why(finding), shape=shape)
         story = [s for x in (*doc['what_happened'], *((doc['what_this_means'],) if part == 'what_this_means' else ())) for s in self.ref.sentences(x) if s != finding['sentence']]
@@ -1216,8 +1296,8 @@ class Writer:
 
     def shorten(self, doc):
         """A text that is too long for its place is asked for once more in so many words. The two parts with running text have room."""
-        shapes = {'headline': 'who does what, with a verb and the name of the product, no full stop', 'subheadline': 'two short sentences, first who is at risk, then what the attacker needs',
-                  'impact': 'no verb and no full stop', 'title': 'who does what, no full stop'}
+        shapes = {'headline': 'one statement with a verb and the name of the product, beginning as TEXT does, no full stop', 'subheadline': 'two short sentences, first who is at risk, then what the attacker needs',
+                  'impact': 'no verb and no full stop', 'title': 'beginning as TEXT does, no full stop'}
         for place, count, room in self.sizes(doc):
             if count <= room or place in ('what_happened', 'explanation'):
                 continue
@@ -1297,7 +1377,7 @@ class Writer:
             'marks': [m['code'] for m in self.marks], 'all_marks': self.marks, 'mended': self.mended,
             'general': [(place, s) for place, text in self.ref.fields(page.doc) for b, s in zip(['', *self.ref.sentences(text)], self.ref.sentences(text)) if self.is_general(place, b, s)],
             'words': self.count(page.doc), 'trouble': self.model.trouble,
-            'tables': self.tables, 'gets': self.gets, 'known': self.known, 'advice': self.advice, 'terms': self.terms, 'first_draft': self.first_draft, 'rounds': self.rounds, 'found': page.found,
+            'tables': self.tables, 'gets': self.gets, 'known': self.known, 'advice': self.advice, 'terms': self.terms, 'headlines': self.headlines, 'first_draft': self.first_draft, 'rounds': self.rounds, 'found': page.found,
         }
         self.pipe.store.journal(self.input['job_id'], self.job['lease']['attempt'], 1, 'writer', {
             'job_id': self.input['job_id'], 'input_sha256': self.model.input, 'model': self.model.name,

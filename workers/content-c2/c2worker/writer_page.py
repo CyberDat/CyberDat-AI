@@ -138,14 +138,13 @@ def answer(doc):
 
 
 def in_house_words(doc):
-    """The words of this site for the other side: hackers in the headline, attackers in the text."""
+    """The word of this site for the other side: attackers in the text. The headline has the word its writer chose."""
     def say(text, word, instead):
         article = {'hacker': 'a', 'attacker': 'an'}
         for a, b in ((word, instead), (word.capitalize(), instead.capitalize())):
             text = re.sub(r'\b([Aa])n? %s\b' % a, lambda m: '%s%s %s' % (m[1], article[instead][1:], b), text)      # noqa: B023
             text = re.sub(r'\b%s(s?)\b' % a, r'%s\1' % b, text)
         return text
-    doc['headline'] = say(doc['headline'], 'attacker', 'hacker')
     for place in LABELS:
         value = doc[place]
         if place == 'headline':

@@ -435,7 +435,7 @@ test holds the SHA-256).
 7. **Code** compares five things with the source (`v2.5/page_reference.py`, data in `page-checks.json`): numbers, versions, dates,
    names, text taken over word for word (the model is asked once to say it in its own words, then it is a mark). A label of our own
    prompts (`SOURCE`, `FACTS`, `CHECKED` ...) stands in no field: such a place is written anew, and goes when that fails. A sentence with an invented one goes, the headline stays and is marked. An item of "What to
-   do" has the number of its line of advice; without one it goes. They are hackers in the headline and attackers in the text. An
+   do" has the number of its line of advice; without one it goes. They are attackers in the text. An
    explanation the writer forgot is put in behind the first use of its term, and one he wrote twice stands once.
 
 8. **Settle**: every sentence of the finished page is read once more. What is doubted, told stronger than the source has it, copied or
@@ -445,6 +445,12 @@ test holds the SHA-256).
    questions decide then (would the vendor ask for a correction, does the source bear it out). On 28 right and 33 wrong sentences they
    told all of them apart. At the end code writes the third point of "In 30 seconds" for a flaw: what to do now ("Update X to 2.1 or
    3.0.4 now.", with many branches "to the fixed release of your branch"), without a fix the first advice of the source. The title of a card is too short for the first question and gets only these two.
+   **The headline** is asked for on its own: three of them, one begins with the way in, one with the product (of a campaign with its people),
+   one with what the victim loses. Code looks at the first word, the length, the product and the check of the facts, and asks once more with
+   what was wrong; a flaw never begins with “Hackers”. Of those that pass, the model picks the strongest, but what the last headline began
+   with, or two of the last four, steps back, so that the stories do not all sound alike. Only the first card begins with “Attackers”: code
+   takes the word off the others, and the last one names what the attackers have in the end. Signs of a record stand in words with the same
+   ends: “<= 1.3.20” is “through 1.3.20”, “4.35.0 through 4.35” is “4.35.x”. A row the server prints itself keeps its signs.
 
 * About two minutes for a page when nobody else uses the graphics card (some 250 short answers); `total_generation_seconds` of the job
   is the limit.

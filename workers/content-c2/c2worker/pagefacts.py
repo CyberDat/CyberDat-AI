@@ -13,7 +13,7 @@ A row is {component, vulnerable, fixed}; fixed is '' where the vendor names no r
 group_reference.py, which reads the typed units; its rules (gref.R) are data of the contract."""
 import re
 
-from .versions import LINE, MANY, Range, Table, Texts, for_the_reader, releases, rows_of, same_branch, several_fixes
+from .versions import LINE, MANY, Range, Table, Texts, for_the_reader, in_words, releases, rows_of, same_branch, several_fixes, the_release
 
 AT_ONCE = 15                 # words of a point of "In 30 seconds"
 MONTHS = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')
@@ -150,7 +150,7 @@ class Facts:
     def server_rows(self):
         """The rows of the version table the server prints itself. One that holds the fixes of several branches would mislead: the
         page prints the rows of the worker instead, as soon as they name every one of these fixes."""
-        return [r for r in self.server_table() if not several_fixes(r['fixed'])]
+        return [dict(r, fixed=the_release(r['fixed'])) for r in self.server_table() if not several_fixes(r['fixed'])]
 
     def server_table(self):
         return self.snap['story_support']['facts'].get('affected_table') or []
@@ -181,7 +181,7 @@ class Facts:
         """The rows the page shows besides the ones the server has: those without a fix, or all of them when the server has none."""
         if self.known and self.extra is None:
             self.read_table()
-        return self.extra if self.known else []
+        return [dict(r, fixed=the_release(r['fixed'])) for r in self.extra] if self.known else []
 
     def read_table(self, ask=None):
         """Finds the rows the server does not have. ask(table, ids of the sources) lets the model fill the table.
@@ -404,8 +404,8 @@ class Facts:
 
     def shown_table(self):
         """The table as the page prints it. Where the vendor has an update and names no release, the reader is sent to its advisory:
-        "no fix" beside "install the update" would contradict it."""
-        rows = self.table()
+        "no fix" beside "install the update" would contradict it. Signs like "<=" are said in words."""
+        rows = [dict(r, vulnerable=in_words(r['vulnerable'])) for r in self.table()]
         if rows and not self.server_rows() and not any(r['fixed'] for r in rows) and self.vendor_on_fix(False):
             return [dict(r, fixed='see the advisory of ' + self.vendor) for r in rows]
         return rows

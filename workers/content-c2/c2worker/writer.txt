@@ -92,7 +92,7 @@ About this product, this flaw and this attack you know only what SOURCE says. Ho
 - The title of a CWE is a label of a catalog and no word of yours: never “contains an improper verification of a cryptographic signature vulnerability” or “this is an incorrect authorization”. Say with a verb what the program does wrong: “GateLedger does not verify the signature”. Short names everybody uses, like SQL injection, path traversal or race condition, stay.
 - CHECKED lists the terms a junior may not know. Explain each of them once, in brackets, where the story first uses it. Nothing else needs an explanation.
 - SOURCE often speaks like an advisory: “An improper access control vulnerability in X may allow an unauthenticated attacker to execute arbitrary code via crafted requests.” You never do. You say who does what, and why it works: “An attacker without an account can run code on X. A crafted request is enough, because X does not check who may send it.”
-- They are hackers in the headline and attackers in the text, and a group has its name where SOURCE gives one.
+- They are attackers in the text, and a group has its name where SOURCE gives one.
 - About the product, its versions and settings, the attacks, the victims and the groups tell nothing that does not stand in SOURCE, and keep its strength: “could” stays “could” or “can”, “tried” stays “tried”, “some” stays “some”.
 - Who is not affected you say only if CHECKED or SOURCE names them, and then you do say it.
 - “X says” only where SOURCE shows that it was X who said it.
@@ -101,7 +101,7 @@ About this product, this flaw and this attack you know only what SOURCE says. Ho
 - Say a thing once. Only in_30_seconds may tell what the story tells as well. Every sentence tells the reader something new: no filler, no summing up.
 
 The places of the page:
-- headline: up to 12 words that say who does what, with a verb, the term for the flaw or the technique, and the name of the product if the story is about one
+- headline: up to 12 words, a statement with a verb and with the name of the product if the story is about one. In front stands what is strongest in this story: the odd way in, the product and what it does wrong, or what the victim loses. “Hackers” begins it only if the news is about the people themselves, a group or a campaign
 - subheadline: two short sentences, up to 30 words together. The first says who is at risk, by the line “Who is at risk” of CHECKED: the organizations or people, their systems, the edition and the setting. The second says what the attacker needs, by the line “What the attacker needs”. An account, a role or an access that the attacker needs is no mark of those at risk
 - in_30_seconds: three points of up to 15 words: what happened or can happen, who is at risk (never the attacker) and who is not, and third what to do now; if the story is about an attack and not about a flaw, how far it went. The day CISA listed the flaw stands in what_happened and nowhere else
 - what_it_is: one or two sentences: what the attacked product does and where it is used, or what the technique of the story is
@@ -124,13 +124,13 @@ ADVICE of the first page:
 1. Workaround: disable the guest API.
 2. Customers should revoke badges they cannot attribute to a visitor.
 The first page:
-{"headline": "Hackers forge door badges through an authentication bypass in GateLedger",
+{"headline": "GateLedger accepts an unsigned token and issues real door badges",
 "subheadline": "At risk are organizations that run GateLedger themselves with the guest API switched on. An attacker needs network access to that API, but no account.",
 "in_30_seconds": ["The guest API of GateLedger accepts a JWT without checking its signature.", "It is off by default, and hosted GateLedger is not affected.", "Install the update now and disable the guest API until then."],
 "what_it_is": "GateLedger issues and checks door badges in offices and hotels. Through its guest API a website orders a badge before the visit.",
 "what_happened": ["GateLedger decides who gets through a door, but its guest API does not check who is asking. Whoever can reach it can create a valid badge. The night porter of a hotel found one in the log that was valid for 99 years.", "CISA added the flaw to its catalog of Known Exploited Vulnerabilities (KEV) on 11 March 2031. Norvane has released an update."],
 "how_it_works": ["An API that other websites call wants to know who is calling. Often the caller sends a JWT (a signed token that says who the caller is) with every request. The server checks the signature with a key. If it fits, nobody has changed the token on the way. That is why the server believes what the token says, and asks for nothing else.", "A JWT also names the algorithm its signature was made with. The value “none” means that there is no signature at all, so such a token proves nothing. The guest API of GateLedger accepts it all the same and does not verify who made it (CWE-347). An attacker writes a token with this value and puts any caller into it.", "The attacker now counts as a trusted caller, without a password and without a key: an authentication bypass. From here on the API does for them what it does for a hotel website, and creates badges. To the door controllers these look like any other, and the attacker decides how long they stay valid. Such a badge can open rooms that are closed to visitors."],
-"steps": [{"title": "Attackers forge a JWT", "text": "They set the algorithm to “none”, so the token needs no signature."}, {"title": "Attackers bypass authentication", "text": "The guest API accepts the token without verifying it."}, {"title": "Attackers create a badge", "text": "They choose how long it is valid, and the door controllers accept it."}],
+"steps": [{"title": "Attackers forge a JWT", "text": "They set the algorithm to “none”, so the token needs no signature."}, {"title": "Bypass authentication", "text": "The guest API accepts the token without verifying it."}, {"title": "Valid badge with any end date", "text": "They choose how long it is valid, and the door controllers accept it."}],
 "impact": "Authentication bypass, forged door badges",
 "what_this_means": "With a forged badge the attackers can walk through the doors it opens until it expires or is revoked. Organizations that run GateLedger themselves with the guest API switched on have to act first, because the attack needs no account and the update does not take a forged badge back.",
 "what_to_do": [{"advice": 1, "text": "Disable the guest API as a workaround."}, {"advice": 2, "text": "Revoke every badge you cannot attribute to a visitor."}],
@@ -143,13 +143,13 @@ ADVICE of the second page:
 1. Help desks should call the employee back on a number already on file before an MFA reset.
 2. We recommend alerting on new inbox rules after a reset.
 The second page:
-{"headline": "Hackers talk help desks into MFA resets at four logistics companies",
+{"headline": "One phone call resets the MFA of employees at four logistics companies",
 "subheadline": "At risk are companies whose help desk resets the MFA for a caller without calling back. An attacker needs a phone call and the name of a new employee.",
 "in_30_seconds": ["Grey Lantern used vishing against help desks and posed as new employees.", "Four of eleven logistics companies reset the MFA for the caller.", "One customer paid 214,000 euros to the attackers; the bank stopped the transfer."],
 "what_it_is": "Vishing is phishing by telephone. Here the target was the help desk, which can reset the MFA of an employee.",
 "what_happened": ["Grey Lantern broke into four logistics companies without any malware: the help desks reset the MFA for them.", "Eleven companies got such a call in April and May, four complied. In two of them customers received a changed bank account number, and one of them paid. Quillmark published its report on 9 June."],
 "how_it_works": ["MFA protects an account even when the password is known, because the login asks for a second factor as well, often a phone. Phones get lost, so the help desk can usually reset the MFA. It decides on the telephone whether the caller really is that employee, and the account is only as safe as this decision.", "Grey Lantern attacked exactly this decision. The group found its names by OSINT (research in public sources): posts on a career network that congratulate people on a new job. The caller claimed to start on Monday, said the phone was stolen and asked for an MFA reset.", "With the new credentials the attackers logged in to the mailbox and searched it for invoices. Inbox rules hid the replies, so the owner of a mailbox may not notice that somebody else writes from it. This is business email compromise (fraud with a real mailbox). It is hard to spot, because the message with the new bank account number comes from an address the customer already trusts."],
-"steps": [{"title": "Attackers collect names by OSINT", "text": "Posts on a career network show who starts a new job and where."}, {"title": "Attackers vish the help desk", "text": "They pose as that employee, report the phone stolen and ask for an MFA reset."}, {"title": "Attackers take over the mailbox", "text": "They log in, hide replies with inbox rules and search for invoices."}, {"title": "Attackers redirect payments", "text": "Customers receive a changed bank account number from a real mailbox."}],
+"steps": [{"title": "Attackers collect names by OSINT", "text": "Posts on a career network show who starts a new job and where."}, {"title": "Vish the help desk", "text": "They pose as that employee, report the phone stolen and ask for an MFA reset."}, {"title": "Take over the mailbox", "text": "They log in, hide replies with inbox rules and search for invoices."}, {"title": "Changed bank account in customer mail", "text": "Customers receive a changed bank account number from a real mailbox."}],
 "impact": "Account takeover, invoice fraud",
 "what_this_means": "From a mailbox taken over this way the attackers write to customers as a real employee, and the inbox rules keep the answers out of sight. It is urgent for every company whose help desk resets the MFA on a phone call alone, because the caller needs no more than the name of a new employee.",
 "what_to_do": [{"advice": 1, "text": "Call the employee back on a number already on file before every MFA reset."}, {"advice": 2, "text": "Alert on new inbox rules that appear after a reset."}],
@@ -166,7 +166,7 @@ CHECKED:
 ADVICE, word for word from SOURCE:
 {advice}
 === cards 0
-three cards, or four if SOURCE tells four acts, one after the other: how the attack runs. If SOURCE tells what the attackers do step by step, the cards are these acts. If SOURCE is short, they are these three: how the attackers get to the product and what they need for it, over the network or on the machine itself, with or without an account (the line “What the attacker needs” of CHECKED); what they do with the flaw; what they get. The last card is always what they get in the end (the line “What the attackers get” of CHECKED). The title says who does what with the term, in two to six words: “Attackers bypass authentication”. The text is one sentence of up to 20 words that tells how, and nothing SOURCE does not say. Every card says something new: none says again what another card says, and none takes over a sentence of what_happened or how_it_works. (Of a source that only says “GateLedger contains a path traversal that allows an authenticated attacker to read arbitrary files over the network” the cards are: “Attackers log in to GateLedger”: They reach it over the network and need an account. “Attackers abuse a path traversal”: They ask GateLedger for a file outside the folder it should stay in. “Attackers read arbitrary files”: They can read files GateLedger should not hand out.)
+three cards, or four if SOURCE tells four acts, one after the other: how the attack runs. If SOURCE tells what the attackers do step by step, the cards are these acts. If SOURCE is short, they are these three: how the attackers get to the product and what they need for it, over the network or on the machine itself, with or without an account (the line “What the attacker needs” of CHECKED); what they do with the flaw; what they get. The last card is always what they get in the end (the line “What the attackers get” of CHECKED). A title has two to six words. Only the first one begins with “Attackers” (“Attackers forge a JWT”). The next ones begin with the act itself and its term (“Bypass authentication”), and the last one names what the attackers have in the end (“Valid badge with any end date”). The text is one sentence of up to 20 words that tells how, and nothing SOURCE does not say. Every card says something new: none says again what another card says, and none takes over a sentence of what_happened or how_it_works. (Of a source that only says “GateLedger contains a path traversal that allows an authenticated attacker to read arbitrary files over the network” the cards are: “Attackers log in to GateLedger”: They reach it over the network and need an account. “Abuse a path traversal”: They ask GateLedger for a file outside the folder it should stay in. “Read access to arbitrary files”: They can read files GateLedger should not hand out.)
 === explain 900
 Your page is good. Now write how_it_works: three paragraphs in front of the cards that make a junior understand why this attack works, 45 to 65 words each, like on the two pages above. Tell it as you would to a junior on your team: short sentences, every one follows from the one before and says something new.
 - normal: how the technology that is attacked here works when all is well: who sends what to whom, what the program does with it, and why one side trusts the other. Take the technology in which the mistake sits, not the product, and begin with it. Tell only how it runs. What somebody must, should or has to do does not belong here, nor what security depends on or what prevents an attack. Nothing here may say the opposite of the mistake that follows: a check that is missing in this product does not stand here as one that works.
@@ -370,3 +370,39 @@ You prepare a long report for a colleague who will write the news about it. Thes
 {lines}
 
 Name the numbers of the lines the colleague needs: what happened, to whom, when, how it was done, what the attackers got, who is affected or not, what is advised, what is not known. Above all the lines that say how far it went and what was not done, not seen or not known. Leave out advertising, lists of technical marks, code and references. The most important lines first.
+=== headlines 260
+A news story about SOURCE for juniors in IT security tells this:
+{story}
+
+Write three headlines for it. Each is one statement with a verb, up to 12 words, with the real terms{product}, and it says what belongs to this case alone. Say it as you would tell a colleague: the concrete thing in this story and a short plain verb, what is sent, what the product believes or does with it, where the attackers end up.
+- way_in: begins with the thing that is enough for the attack or that makes it odd: the request, the file, the token, the call, the check that is missing.
+- {second}
+- loss: begins with what the victim loses or what the attackers end up with: the right, the data, the system, the money.
+Not one of them begins with hackers or attackers. “A flaw in X lets attackers …” fits every story and says nothing: name the thing itself. Do not begin two of them alike, and use another verb in each.
+None is stronger than SOURCE: what is only possible has “can” or “could”. By SOURCE it went this far: {reach} No CVE number, no version, no date and no title of a CWE.
+An advisory speaks like the left side, you like the right side. For a door system:
+- way_in: not “Crafted tokens could allow unauthorized access to GateLedger” but “An unsigned token opens doors guarded by GateLedger”
+- product: not “GateLedger improperly verifies cryptographic signatures” but “GateLedger believes every token and issues real door badges”
+- loss: not “Unauthorized badge creation could result from GateLedger” but “Valid door badges go to anyone who reaches the GateLedger API”
+For a backup tool:
+- way_in: not “Improper neutralization in file names allows command execution in Pelmor” but “A semicolon in a file name runs commands on Pelmor servers”
+- product: not “Pelmor allows unauthorized read access via path traversal” but “Pelmor hands out files from outside its backup folder”
+- loss: not “Sensitive data exposure may result from missing authentication in Pelmor” but “Backups of whole companies lay open on Pelmor servers”{wrong}
+=== of_product 0
+product: begins with the name of the product and says what it does wrong or what becomes of it.
+=== of_people 0
+people: begins with the name of the group, or with “Hackers” if SOURCE has no name for it, and says what is new in the way they work.
+=== headlines_wrong 0
+The last ones did not pass: {why}
+=== is_headline 1
+HEADLINE: {headline}
+
+Does HEADLINE have a verb, so that it says that something happens, can happen or was done? Answer yes or no.
+=== best_headline 20
+These are headlines for a news story about SOURCE, written for juniors in IT security:
+{headlines}
+
+Which one makes them read on? The best one names the concrete thing that belongs to this case alone, and it sounds like a colleague, not like an advisory. Send its number.
+=== card_result 40
+The last card of “How the attack works” in a news story about SOURCE says: {told}
+Give it a title of two to six words that names what the attackers have in the end, by this text and nothing more: a right, data, a system, like “Root on the door controller” or “Valid badge with any end date”. No verb in front, no “Attackers”, no full stop. Write only the title.

@@ -20,10 +20,12 @@ from c2worker.__main__ import load_config
 from c2worker.article import PipelineFailed
 from c2worker.jsonutil import sha256_jcs
 from c2worker.ollama import CallFailed
+from c2worker.repeats import Beginnings
 from c2worker.schemas import Schemas
 from c2worker.stepapi import title_of
 from c2worker.story_contract import Contract
 from c2worker.validate import Invalid
+from c2worker.versions import Range, in_words, the_release
 from c2worker.worker import Worker
 
 C, S = Contract(), Schemas(revision='2.5')
@@ -33,6 +35,8 @@ PAGES = copy.deepcopy(EXAMPLES)
 DOC = PAGES['group']['document']
 NOW = 'Update Vates Xen Orchestra to 6.9.2 or 6.10.1 now.'                                # the third point is written by code
 DOC['in_short'][2] = NOW
+for _card, _title in zip(DOC['steps'][1:], ('Bypass the authentication of the console', 'Full control of the hosts')):      # only the first card begins with "Attackers"
+    _card['title'] = _title
 DOC['what_this_means'] = 'With control of the hosts an attacker can read and delete the backups. Organizations that run the console have to act first, because the attack needs no account.'
 # the paragraphs in front of the cards, long enough for a junior
 HOW = ['A web console manages many hosts from one place. The browser of an administrator logs in and sends orders over HTTP, and the console passes them on to the hosts. Every order carries the session of the administrator who has sent it, and that is why a host carries out whatever the console passes on to it.',
@@ -43,7 +47,7 @@ for _page in (PAGES['group'], PAGES['investigation']):
 ADVICE = {'group': ['Restrict console access to a management network.'],
           'investigation': ['Offices that use LedgerDesk should install the clean update and restart every computer.',
                             'They should change the password of the tax portal from a computer that never had the changed update.']}
-FROZEN = '3050fa38183ba03e'                                                               # the first half of the SHA-256 of writer.txt
+FROZEN = '2c5db71a9482e5db'                                                               # the first half of the SHA-256 of writer.txt
 # the words by which the fake model knows what it is asked
 ASKED = {
     'right_is': 'SENTENCE is technically wrong or not exact', 'reach': 'How far did it go, by SOURCE', 'at_risk': 'Who is at risk, by SOURCE: which organizations', 'needs': 'What does an attacker need for it',
@@ -62,6 +66,7 @@ ASKED = {
     'shorter': 'its place holds', 'tell_anew': 'This is what an editor found in it', 'differ': 'Do two of them contradict each other',
     'is_different': 'Two publishers write about the same flaw', 'own_words': 'SENTENCE repeats SOURCE word for word',
     'denies_flaw': 'does it rule out, or call unimportant', 'no_part_in_it': 'Does SENTENCE say that this part plays no role', 'next_step': 'Does it tell a next step', 'is_what': 'is or what people use it for? If it speaks', 'what_is': 'is and what people use it for, for a junior', 'without': 'Take a system with an affected version where this condition is not met',
+    'headlines': 'Write three headlines for it', 'is_headline': 'Does HEADLINE have a verb', 'best_headline': 'These are headlines for a news story', 'card_result': 'names what the attackers have in the end, by this text',
 }
 BRIEF = {
     'reach': 'The attackers could control every host the console manages.',
@@ -71,8 +76,8 @@ BRIEF = {
     'hook': 'The console takes orders from requests without an account.',
 }
 CARDS = [{'title': 'Attackers copy the update', 'text': 'They put their own code into the update of LedgerDesk.'},      # an investigation has cards like every page
-         {'title': 'Attackers wait for the installation', 'text': 'An office installs the changed update.'},
-         {'title': 'Attackers read the tax portal', 'text': 'They take the password the office types in.'}]
+         {'title': 'Wait for the installation', 'text': 'An office installs the changed update.'},
+         {'title': 'Password of the tax portal', 'text': 'They take the password the office types in.'}]
 
 
 def job(investigation=False):
@@ -98,7 +103,7 @@ class Fake:
     def __init__(self, *pages, wrong=None, nothing=(), advice=ADVICE['group'], hidden=False, blind=0, fix='', orders=(), mixed=(), narrow=(), risks=(),
                  means=DOC['what_this_means'], terms=(), openings=(), best=1, trouble=(),
                  first=True, rows=(), cards=DOC['steps'], settings=('NOTHING',), silly=(), open_now=('NOTHING',),
-                 general=(), strong=(), mended=None, short=None, how=(HOW,), pairs=(), retold=(), no_product=(), product='', needless=(), denying=()):
+                 general=(), strong=(), mended=None, short=None, how=(HOW,), pairs=(), retold=(), no_product=(), product='', needless=(), denying=(), heads=(), result=''):
         self.pages, self.wrong, self.nothing = list(pages) or [told()], wrong or {}, nothing
         self.advice, self.hidden, self.blind, self.fix, self.orders, self.terms = advice, hidden, blind, fix, orders, terms
         self.mixed, self.narrow, self.risks, self.means = mixed, narrow, list(risks) or [BRIEF['at_risk']], means
@@ -108,6 +113,7 @@ class Fake:
         self.settings, self.silly, self.open_now = settings, silly, open_now
         self.general, self.strong, self.mended, self.short, self.how, self.pairs = general, strong, mended or {}, short or {}, how, pairs
         self.retold, self.no_product, self.product, self.needless, self.denying = retold, no_product, product or DOC['what_it_is'], needless, denying
+        self.heads, self.result = list(heads), result
         self.asked, self.sessions, self.heat, self.shapes = [], [], [], []
 
     def version(self):
@@ -149,6 +155,16 @@ class Fake:
         if name in ('condition', 'unknown'):
             said = self.settings if name == 'condition' else self.open_now
             return said[min(self.asked.count(name), len(said)) - 1]
+        if name == 'headlines':
+            turn = min(self.asked.count(name), len(self.heads)) - 1
+            told = self.heads[turn] if self.heads else ('', '', '')
+            return json.dumps(dict(zip(schema['properties'], told)))
+        if name == 'is_headline':
+            return 'yes' if ' ' in re.search(r'(?m)^HEADLINE: (.*)$', question)[1] else 'no'
+        if name == 'best_headline':
+            return json.dumps({'best': self.best})
+        if name == 'card_result':
+            return self.result
         if name == 'cards_alone':
             return json.dumps({'steps': self.cards})
         if name == 'explain':                            # asked again, it exchanges every wrong sentence as well
@@ -214,7 +230,7 @@ class Fake:
 
 class Store:
     def __init__(self, begun=()):
-        self.begun, self.new, self.shelf, self.journals = list(begun), [], {}, []
+        self.begun, self.new, self.shelf, self.journals, self.begun_with, self.lead = list(begun), [], {}, [], [], ''
 
     def answers(self, sha):
         return json.loads(json.dumps(self.shelf.get(sha, {})))
@@ -231,8 +247,12 @@ class Store:
     def last(self, key):
         return self.begun
 
-    def add(self, first, key):
+    def leads(self, key):
+        return self.begun_with
+
+    def add(self, first, key, lead=''):
         self.new.append((first, key))
+        self.lead = lead
 
 
 class Now(threading.Event):
@@ -419,7 +439,7 @@ class Cards(unittest.TestCase):
         self.assertIn(DOC['what_happened'][0], fake.question('cards_alone'))
 
     def test_the_title_of_a_card_is_checked(self):
-        bad, good = 'Attackers install ransomware', 'Attackers use the flaw'
+        bad, good = 'Install ransomware', 'Use the flaw'
         page_cards = [DOC['steps'][0], dict(DOC['steps'][1], title=bad), *DOC['steps'][2:]]
         page = told(steps=page_cards)
         for mended, title, marks in (({bad: good}, good, []), ({}, bad, ['UNCONFIRMED'])):
@@ -711,15 +731,66 @@ class Drafts(unittest.TestCase):
     def test_prompts_are_the_frozen_ones(self):
         text = (Path(W.__file__).parent / 'writer.txt').read_text(encoding='utf-8').replace('\r\n', '\n')
         self.assertEqual(hashlib.sha256(text.encode()).hexdigest()[:16], FROZEN)
-        self.assertEqual(set(W.prompts()), set(ASKED) | {'source', 'about', 'look', 'no_setting', 'update_known', 'versions_shown', 'versions_missing', 'table_wrong', 'cards', 'explain_wrong', 'role_normal', 'role_mistake', 'role_result'})
+        self.assertEqual(set(W.prompts()), set(ASKED) | {'source', 'about', 'look', 'no_setting', 'update_known', 'versions_shown', 'versions_missing', 'table_wrong', 'cards', 'explain_wrong', 'of_product', 'of_people', 'headlines_wrong', 'role_normal', 'role_mistake', 'role_result'})
 
-    def test_hackers_in_the_headline_and_attackers_in_the_text(self):
+    def test_attackers_in_the_text(self):
         page = told(headline='Attackers take over Xen Orchestra hosts', what_it_is='Hackers like consoles. A hacker needs no account.',
                     steps=[{'title': 'Hackers reach the console', 'text': 'The hacker sends a request.'}] * 3)
         doc = P.document(page)
-        self.assertEqual((doc['headline'], doc['what_it_is']), ('Hackers take over Xen Orchestra hosts', 'Attackers like consoles. An attacker needs no account.'))
+        self.assertEqual((doc['headline'], doc['what_it_is']), ('Attackers take over Xen Orchestra hosts', 'Attackers like consoles. An attacker needs no account.'))
         self.assertEqual(doc['steps'][0], {'title': 'Attackers reach the console', 'text': 'The attacker sends a request.'})
-        self.assertEqual(P.document(told(headline='An attacker rules Xen Orchestra'))['headline'], 'A hacker rules Xen Orchestra')
+
+    HEADS = ('A request without an account rules Xen Orchestra hosts', 'Xen Orchestra obeys whoever reaches its console', 'Control of every host goes to strangers in Xen Orchestra')
+
+    def test_headlines_that_begin_with_different_things(self):
+        for best, begun, want in ((1, [], 0), (2, [], 1), (3, [], 2), (1, ['way_in'], 1), (1, ['way_in', 'product'], 0), (1, ['way_in', 'product', 'way_in', 'loss'], 1)):
+            with self.subTest(begun=begun, best=best):
+                store = Store()
+                store.begun_with = begun
+                doc, fake, _s = write(Fake(heads=[self.HEADS], best=best), store=store)
+                self.assertEqual((doc['headline'], store.lead), (self.HEADS[want], ('way_in', 'product', 'loss')[want]))
+        self.assertIn('begins with the name of the product', fake.question('headlines'))
+
+    def test_no_headline_of_a_flaw_begins_with_hackers(self):
+        bad = ('Hackers take over Xen Orchestra hosts', 'Remote attackers rule Xen Orchestra', 'Control goes to strangers')
+        doc, fake, _s = write(Fake(heads=[bad, self.HEADS]))
+        self.assertEqual((doc['headline'], fake.asked.count('headlines')), (self.HEADS[0], 2))
+        again = fake.sessions[[i for i, x in enumerate(fake.asked) if x == 'headlines'][1]][-1]['content']
+        self.assertIn('“Hackers take over Xen Orchestra hosts” begins with the attackers.', again)
+        self.assertIn('names neither the product nor its maker', again)
+        for heads in ((bad, bad), (('CVE-2026-12345 opens Xen Orchestra to all', 'Xen Orchestra ' + 'word ' * 12, 'Xen'),), ((self.HEADS[0], '', ''),)):
+            wrong = {self.HEADS[0]: self.HEADS[0]}
+            self.assertEqual(write(Fake(heads=heads, wrong=wrong))[0]['headline'], DOC['headline'])
+
+    def test_a_campaign_may_begin_with_its_people(self):
+        doc, fake, _s = write(Fake(told('investigation'), advice=ADVICE['investigation'], heads=[('', 'Hackers wait for the update of LedgerDesk', '')]), j=job(True))
+        self.assertEqual(doc['headline'], 'Hackers wait for the update of LedgerDesk')
+        self.assertIn('begins with the name of the group', fake.question('headlines'))
+
+    def test_only_the_first_card_begins_with_attackers(self):
+        cards = [dict(x, title=t) for x, t in zip(DOC['steps'], ('Attackers reach the console', 'Attackers send a request', 'Attackers gain full control'))]
+        for result, last in (('Control of every host', 'Control of every host'), ('Gain control', 'Gain full control'), ('Attackers rule', 'Gain full control')):
+            doc = write(Fake(told(steps=cards), cards=cards, result=result))[0]
+            self.assertEqual([x['title'] for x in doc['steps']], ['Attackers reach the console', 'Send a request', last])
+            self.assertEqual([x['text'] for x in doc['steps']], [x['text'] for x in DOC['steps']])
+
+    def test_what_the_last_headlines_began_with(self):
+        with tempfile.TemporaryDirectory() as d:
+            begun = Beginnings(Path(d) / 'told.jsonl')
+            (Path(d) / 'told.jsonl').write_text('{"first": "Old.", "cves": ["CVE-1"]}\n', encoding='utf-8')
+            begun.add('A.', ['CVE-2'], 'way_in')
+            begun.add('B.', ['CVE-3'], 'loss')
+            self.assertEqual((begun.last(['CVE-9']), begun.leads(['CVE-9']), begun.leads(['CVE-3'])), (['Old.', 'A.', 'B.'], ['way_in', 'loss'], ['way_in']))
+
+    def test_versions_in_words(self):
+        for cell, want in (('>=1.74.2, <1.83.7', '1.74.2 before 1.83.7'), ('>= 1.0,<= 1.3', '1.0 through 1.3'), ('<= 1.3.20', 'through 1.3.20'), ('< 9.4', 'before 9.4'), ('4.35.0 through 4.35', '4.35.x'),
+                           ('4.35.0 through 4.35.*', '4.35.x'), ('4.35.0 through 4.35.7', '4.35.0 through 4.35.7'), ('14.35.0 through 4.35', '14.35.0 through 4.35'), ('through 4.30', 'through 4.30'),
+                           ('>= 2.0', '2.0 and later'), ('=>14.0 <14.2.25', '14.0 before 14.2.25'), ('= 1.2.3', '1.2.3'), ('10.2.0 to 10.2.3', '10.2.0 to 10.2.3'), ('>= 1.0, < 1.2; >= 2.0, < 2.4', '1.0 before 1.2; 2.0 before 2.4')):
+            self.assertEqual(in_words(cell), want)
+            if 'x' not in want:
+                a, b = Range(cell), Range(want)
+                self.assertEqual((a.all, a.open, a.high), (b.all, b.open, b.high))
+        self.assertEqual([the_release(x) for x in ('>=1.83.7', '>= 1.83.7', '1.83.7', 'see the advisory')], ['1.83.7', '1.83.7', '1.83.7', 'see the advisory'])
 
     def test_the_schema_keeps_a_quotation_from_ending_a_text(self):
         pattern = P.FIELDS['what_it_is']['pattern']

@@ -346,6 +346,21 @@ def short(cell):
     return cell
 
 
+def in_words(cell):
+    """The signs of a record in words, with the same ends: ">=1.74.2, <1.83.7" is "1.74.2 before 1.83.7", "<= 1.3.20" is "through
+    1.3.20", and "4.35.0 through 4.35", every release of a branch, is "4.35.x"."""
+    v, cell = r'(%s)' % WORD, cell.replace('=>', '>=')
+    for rx, words in ((r'(?:>=|≥) ?%s,? ?(?:and )?<(?!=) ?%s' % (v, v), r'\1 before \2'), (r'(?:>=|≥) ?%s,? ?(?:and )?(?:<=|≤) ?%s' % (v, v), r'\1 through \2'),
+                      (r'(?:<=|≤) ?%s' % v, r'through \1'), (r'<(?!=) ?%s' % v, r'before \1'), (r'(?:>=|≥) ?%s' % v, r'\1 and later'), (r'(?<![<>!=])==? ?%s' % v, r'\1')):
+        cell = re.sub(rx, words, cell)
+    return re.sub(r'(?<![\w.])([vV]?\d+(?:\.\d+)*)\.0 through \1(?:\.[x*])?(?![\w.])', r'\1.x', cell)
+
+
+def the_release(fixed):
+    """The release with the fix alone: ">=1.83.7" is "1.83.7"."""
+    return re.sub(r'(?:>=|≥|(?<![<>!=])==?) ?(?=[vV]?\d)', '', fixed)
+
+
 class Table:
     """The rows of one job. known: rows the code read from the record, or the rows without a fix beside the table of the server;
     listed: the affected ranges the vendor's list names; fixes: the texts of the vendor about its fix."""
