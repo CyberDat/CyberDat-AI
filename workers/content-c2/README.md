@@ -407,7 +407,10 @@ test holds the SHA-256).
    one sentence still follows from the other. A new part is taken only when the check finds less in it. Twice, and a third time
    for a grave doubt.
 6. **Complete**: "How the attack works" begins with three paragraphs, 120 to 200 words together: how the technology works when all
-   is well, what is wrong here, what follows from it. They are written on their own, when the rest of the page stands. A sentence
+   is well and why one side trusts the other, what is wrong here, what follows from it. What "should" protect the system is told
+   only when the source names it: general sentences were wrong where the writer looked for a protection. A sentence of the third
+   paragraph that only tells the second again goes. Two questions with the source hold the first paragraph against the flaw itself:
+   a sentence after which the flaw could not happen looks right without the source. They are written on their own, when the rest of the page stands. A sentence
    about the product, the attack or the victims is held against the source like every other. A sentence that only explains a
    technology or a kind of flaw cannot stand in the source; it is recognized by a question of its own (one with the name of the
    product never counts as general) and gets another one: is it technically right? That is asked twice, in a session without the
@@ -417,12 +420,15 @@ test holds the SHA-256).
    tell the attack step by step they are the way in, the use of the flaw and the gain. A card is checked like every sentence and
    does not repeat the story; when one is lost, the cards are asked for on their own, and at last code makes them of the answers
    of the briefing. When the source does not say what the attackers get, the editor gets a mark. A sentence that is still wrong about those at risk gives way to the two answers of the briefing. "What this
-   means" says what the attackers can do next and for whom it is urgent; when it does not, it is asked for on its own, and when
-   nothing true comes, the editor gets a mark. "What to do" is never empty: advice the writer left out is quoted, and without any
+   means" first tells the next step of an attacker, then for whom it is urgent and why ("because"); when it only tells the attack
+   again, it is asked for on its own, and when nothing true comes, the editor gets a mark. A next step the source leaves out is
+   judged like a general sentence. "What it is" that speaks of the flaw instead of the product is asked for once more. The title
+   of a CWE is never a noun ("has a deserialization of untrusted data vulnerability"): code finds it, the writer says it with a verb. "What to do" is never empty: advice the writer left out is quoted, and without any
    the page has one line of code. "X gives no advice in this report." stands there only when every look at every part was sure of
    it, else the line sends the reader to the original. When the report says that a fix is out, the line quotes it.
    Below the table stands at most one sentence of our own, up to 25 words: the setting or condition that makes a system
-   vulnerable. It is held against the source like every sentence; without a condition there is no line. "What we don't know"
+   vulnerable. It is held against the source like every sentence, and turned round: can a system without it be attacked all the same, there
+   is one more try and else no line. Without a condition there is none either. "What we don't know"
    has only what a reader would ask and nothing the page answers elsewhere; that the advisory leaves something out is said only when the job holds the advisory. Empty, it is left out. An explanation in
    brackets says what a thing is, not how an attacker uses it.
 7. **Code** compares five things with the source (`v2.5/page_reference.py`, data in `page-checks.json`): numbers, versions, dates,
@@ -436,13 +442,14 @@ test holds the SHA-256).
    a whole, so that its thoughts still follow from each other. A sentence the source has nothing of, one that only says again what the
    story has told, or a general one that stays wrong, goes. The first question of the check doubts many a right sentence because it is short; two more
    questions decide then (would the vendor ask for a correction, does the source bear it out). On 28 right and 33 wrong sentences they
-   told all of them apart. The title of a card is too short for the first question and gets only these two.
+   told all of them apart. At the end code writes the third point of "In 30 seconds" for a flaw: what to do now ("Update X to 2.1 or
+   3.0.4 now.", with many branches "to the fixed release of your branch"), without a fix the first advice of the source. The title of a card is too short for the first question and gets only these two.
 
 * About two minutes for a page when nobody else uses the graphics card (some 250 short answers); `total_generation_seconds` of the job
   is the limit.
 * Marks (`document.marks`). The owner sees only what a person has to decide, in Russian, with a link to the source and a jump to the
   place (`includes/page-marks.php` of the plugin): `UNCONFIRMED` (a fact that could be neither confirmed nor corrected),
-  `SOURCES_DIFFER` (two publishers contradict each other), `NO_BULLETIN` (only the CVE record came), `TABLE_GAP` and `TABLE_GUESSED`
+  `SOURCES_DIFFER` (two publishers contradict each other; the fixed releases are compared by code, `versions.fixes_differ`), `NO_BULLETIN` (only the CVE record came), `TABLE_GAP` and `TABLE_GUESSED`
   (the table of versions is not certain), and an invented number, version, date, name or quotation that is still there. All others are
   notes about our own work, folded below and kept in the journal: `DOUBT`, `REMOVED`, `COPIED`, `LONG`, `NO_ANSWER`,
   `SHORT_ON_FACTS`, `LONG_SOURCE`, `UNSURE`. Nothing is cut, no draft is thrown away.

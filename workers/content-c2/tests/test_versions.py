@@ -1,7 +1,7 @@
 """The table "Who is affected" (versions.py): what the model reads is held against the texts, the same way for every vendor. Synthetic."""
 import unittest
 
-from c2worker.versions import MANY, NOT_NAMED, Range, Table, for_the_reader, releases, rows_of, same_branch, several_fixes, short
+from c2worker.versions import MANY, NOT_NAMED, Range, Table, fixes_differ, for_the_reader, releases, rows_of, same_branch, several_fixes, short
 
 GATE = """Norvane Gate has a hole in its login page.
 Affected Version(s):
@@ -176,6 +176,26 @@ class ByCode(unittest.TestCase):
         t = table('\n'.join('KERNEL 7.%d is affected' % i for i in range(5)), listed, [])
         t.by_code()
         self.assertEqual(cells(t), [('KERNEL', '7.0, 7.1, 7.2, 7.3, 7.4', '')])
+
+
+class TwoTexts(unittest.TestCase):
+    """Which release closes the hole: two texts on one flaw are compared by code."""
+
+    def test_another_fix_for_the_same_branch(self):
+        here, there = fixes_differ(['Upgrade Gate 4.4.0 through 4.4.8 to 4.4.9 or above.', 'Gate 4.4 is fixed in 4.4.12.'])
+        self.assertEqual(('4.4.9' in here, '4.4.12' in there), (True, True))
+        for other in ('Release 4.4.9 is still affected, only 4.4.12 closes the hole.', 'We found that 4.4.9 remains vulnerable.', 'Affected: Gate 4.4.0 before 4.4.12.'):
+            with self.subTest(other):
+                self.assertIsNotNone(fixes_differ(['The flaw is fixed in 4.4.9.', other]))
+
+    def test_the_same_told_in_another_way_is_no_difference(self):
+        for one, other in (('Upgrade to 4.4.9 or above.', 'Gate from 4.4.0 before 4.4.9 is affected.'),
+                           ('The flaw is fixed in 4.4.9 and 5.0.6.', 'The flaw is fixed in 5.0.6.'),
+                           ('The flaw is fixed in 4.4.9.', 'The flaw is fixed in 5.0.6.'),
+                           ('The flaw is fixed in 4.4.9.', 'Gate 4.4.0 through 4.4.8 is affected.'),
+                           ('The flaw is fixed in 4.4.9.', 'Nobody names a release.')):
+            with self.subTest(other):
+                self.assertIsNone(fixes_differ([one, other]))
 
 
 if __name__ == '__main__':

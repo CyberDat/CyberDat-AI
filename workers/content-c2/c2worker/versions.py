@@ -165,6 +165,52 @@ class Texts:
         return False
 
 
+# ---------------------------------------------------------------- two texts on one flaw
+CLOSES = re.compile(r'(?i)\b(?:clos(?:es|ed)|removes?|repairs?|repaired) (?:the |this )?(?:hole|flaw|issue|bug|gap|vulnerability|problem)\b')
+OPEN_THERE = re.compile(r'(?i)\b(?:(?:is|are|remains?) (?:still |also )?(?:affected|vulnerable)|(?:does|do) not fix)\b')
+
+
+def called_fixed(text, still_open=False):
+    """[(version, passage)]: the releases a text names as the fix ("fixed in 4.4.9", "upgrade to 4.4.9 or above", "before 4.4.9",
+    "only 4.4.12 closes the hole"), or with still_open those it calls affected ("4.4.9 is still affected"). Of a sentence with two
+    halves each speaks for itself."""
+    out, texts = [], Texts([(True, text)])
+    for passage, under in texts.passages:
+        for half in re.split(r'[;,] (?=(?:only|but|while)\b)|; ', passage):
+            found = releases(half)
+            for i, (v, a, b) in enumerate(found):
+                before, behind = half[found[i - 1][2] if i else 0:a], half[b:found[i + 1][1] if i + 1 < len(found) else len(half)]
+                ends = EARLIER.search(before[-16:])
+                if still_open:
+                    out += [(v, passage)] if '.' in v and not ends and OPEN_THERE.match(behind.lstrip()) else []
+                    continue
+                if '.' not in v or not ends and OPEN_THERE.search(behind) or THROUGH.search(before[-24:]) or re.match(r'(?i)\s*(?:through|(?:and|or) (?:earlier|below|prior|older|lower))', behind):
+                    continue
+                said = [(m.start(), good) for rx, good in ((FIXED, True), (AFFECTED, False)) for m in rx.finditer(half[:a])]
+                if ends or CLOSES.search(behind) or (max(said)[1] if said else under and not AFFECTED.search(half)):
+                    out.append((v, passage))
+    return out
+
+
+def fixes_differ(texts):
+    """(passage, passage) of two texts that name different fixes for one branch, or None. The same branch: all pieces of the
+    version but the last are the same. A text that names the release of the other one as well does not contradict it."""
+    told, still = [called_fixed(t) for t in texts], [called_fixed(t, still_open=True) for t in texts]
+    for i, one in enumerate(told):
+        for v, here in one:
+            for w, there in (x for k, box in enumerate(still) if k != i for x in box):
+                if key(v) == key(w):
+                    return here, there
+    for i, one in enumerate(told):
+        for k in range(i + 1, len(told)):
+            for v, here in one:
+                branch_of = [(w, there) for w, there in told[k] if pieces_of(v)[0][:-1] == pieces_of(w)[0][:-1] and len(pieces_of(v)[0]) > 1]
+                named = {key(w) for w, _t in branch_of}
+                if branch_of and key(v) not in named and not any(key(w) in {key(x) for x, _h in one} for w, _t in branch_of):
+                    return here, branch_of[0][1]
+    return None
+
+
 # ---------------------------------------------------------------- what a reader sees in the cells
 def pieces_of(version):
     """"2024.Q4.6" -> (["2024", "Q4", "6"], the ends of these pieces): the version without what is added to it ("+security-01")."""

@@ -59,7 +59,7 @@ NUMBER = {'type': 'integer'}
 FIELDS = {
     'headline': TEXT,
     'subheadline': TOLD,
-    'in_30_seconds': some(TOLD, 3, 3),
+    'in_30_seconds': some(TOLD, 2, 3),
     'what_it_is': TOLD,
     'what_happened': some(TOLD, 1, 4),
     'steps': some(shape_of(title=TEXT, text=TOLD), 3, 4),
@@ -158,7 +158,7 @@ def in_house_words(doc):
 
 
 # The names our questions give to their material. The model sometimes writes them down, and no reader knows them.
-SERVICE = re.compile(r"\b(?:the )?(?:SOURCE|FACTS|TEXTS|CHECKED|ADVICE|SENTENCE|PASSAGE|EXPLANATION)\b(?!-)")
+SERVICE = re.compile(r"\b(?:the )?(?:SOURCE|FACTS|TEXTS|CHECKED|ADVICE|SENTENCE|PASSAGE|EXPLANATION)\b(?!-)|\b[Tt]he editors\b")
 
 
 def plain_words(text):

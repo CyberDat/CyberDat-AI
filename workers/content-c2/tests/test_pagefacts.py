@@ -90,6 +90,20 @@ class Update(unittest.TestCase):
         f = facts([('record', 'Central: affected through 1.4.'), ('withdrawn', 'We do not expect to fix this in Central 1.x. It is old.')], [])
         self.assertTrue(f.update().startswith('Do not wait for a fix. Vates says: “We do not expect to fix this in Central 1.x.”'), f.update())
 
+    def test_what_to_do_now_in_one_line(self):
+        def now(*a, **k):
+            return facts(*a, **k).at_once()
+        name = facts().name
+        self.assertEqual(now(table=[('Router', 'before 8.1', '8.1')]), 'Update %s to 8.1 or later now.' % name)
+        self.assertEqual(now(table=[('Router', '8.0 before 8.0.4', '8.0.4'), ('Router', '7.1 before 7.1.9', '7.1.9')], sources=[kev()]), 'Update %s to 8.0.4 or 7.1.9 now.' % name)
+        branches = [('Router', '%d.0 before %d.1' % (n, n), '%d.1' % n) for n in range(3, 9)]
+        self.assertEqual(now(table=branches), 'Update %s to the fixed release of your branch now.' % name)
+        self.assertEqual(now(table=[*branches[:2], ('Router', '2.0 through 2.9', '')]), 'Update %s to the fixed release of your branch now.' % name)
+        self.assertEqual(now(table=[('Router', '14.1 before 72.61', '72.61'), ('Router', '13.1 before 63.18', '63.18')]), 'Update %s to the fixed release of your branch now.' % name)
+        self.assertEqual(now([('record', 'Central: affected through 2026.3.'), ('fix', 'Install the security update for Central.')], []), 'Install the update of Vates for your version now.')
+        self.assertIn('will not release a fix', now([('record', 'Central: affected through 1.4.'), ('withdrawn', 'We do not expect to fix this in Central 1.x. It is old.')], []))
+        self.assertRegex(now([('record', 'Central: affected through 2026.3.')], []), 'Vates')
+
     def test_the_deadline_of_cisa(self):
         self.assertTrue(facts(table=[('Router', 'before 8.1', '8.1')], sources=[kev()]).update().endswith(' CISA set 28 December 2026 as the deadline for US federal agencies.'))
         self.assertNotIn('federal', facts(table=[('Router', 'before 8.1', '8.1')], sources=[kev()], cve='CVE-2026-12346').update())

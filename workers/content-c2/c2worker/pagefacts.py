@@ -15,6 +15,7 @@ import re
 
 from .versions import LINE, MANY, Range, Table, Texts, for_the_reader, releases, rows_of, same_branch, several_fixes
 
+AT_ONCE = 15                 # words of a point of "In 30 seconds"
 MONTHS = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')
 CVE = re.compile(r'CVE-\d{4}-\d+')
 SMALL = {
@@ -336,6 +337,30 @@ class Facts:
         due = sorted(value for _source, cves, value in self.kev('dueDate') if self.lead in cves and day(value))
         deadline = ['CISA set %s as the deadline for US federal agencies.' % day(due[-1])] if due else []
         return ' '.join([fix] + deadline + self.notes())
+
+    def at_once(self):
+        """The same for a reader in a hurry, in one short line: "Update Argo CD to 2.11.3, 2.10.12 or 2.9.17 now." More branches
+        than three, or one without a fix, get the sentence that is right for every one of them."""
+        rows = self.server_rows() + self.table()
+        named = list(dict.fromkeys(r['fixed'] for r in rows if self.kind_of_fix(r['fixed']) == 'release'))
+        if named and len(named) < 4 and all(r['fixed'] in named and ', ' not in r['fixed'] and self.says_its_branch(r) for r in rows):
+            line = 'Update %s to %s now.' % (self.name, self.g.listed(named, ' or ') if len(named) > 1 else named[0] + ' or later')
+            if len(line.split()) <= AT_ONCE:
+                return line
+        if named:
+            line = 'Update %s to the fixed release of your branch now.' % self.name
+            return line if len(line.split()) <= AT_ONCE else 'Update to the fixed release of your branch now.'
+        if self.fix():
+            return 'Install the update of %s for your version now.' % self.vendor
+        if self.texts('withdrawn'):
+            return '%s will not release a fix: do not wait for one.' % self.vendor
+        return 'No official text here names a fix: ask %s for one now.' % self.vendor if self.read_bulletin() else 'Check the security bulletin of %s for a fixed version now.' % self.vendor
+
+    @staticmethod
+    def says_its_branch(row):
+        """Whether the release alone tells the branch: "14.1 before 72.61" is a build of 14.1, and "72.61" by itself helps nobody."""
+        others = [v for v, _a, _b in releases(row['vulnerable']) if v != row['fixed']]
+        return not others or any(v.split('.')[0] == row['fixed'].split('.')[0] for v in others)
 
     def whom_to_ask(self):
         """No release with the fix is known. That the vendor names none may be said only by somebody who has read its bulletin."""

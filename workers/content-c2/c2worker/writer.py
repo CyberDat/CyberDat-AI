@@ -15,13 +15,14 @@ investigation; only the source differs.
   choose   every part of the page comes from the draft where the check found least
   careful  the writer hears what was found and what the source says instead, and tells those parts anew, in one breath again. A
            new part is taken only when the check finds less in it. Twice, and a third time for what is still grave
-  complete who is at risk stays apart from what the attacker needs, "What this means" has two sentences, "What to do" is never empty,
-           "What we don't know" holds only what a reader would ask, and one sentence below the table names the setting that decides
+  complete who is at risk stays apart from what the attacker needs, "What this means" has the next step and who has to hurry and why, "What to do" is never empty,
+           "What we don't know" holds only what a reader would ask, and one sentence below the table names the setting without which nothing happens
   explain  three paragraphs in front of the cards: how the technology works, what is wrong here, what follows. They are written last
   code     names, numbers, versions, dates and copied text are compared with the source (page_reference.check), and a rare term
            that is still unexplained gets its brackets
   settle   every sentence of the finished page is read once more. What is doubted, told stronger than the source has it, too long or
-           copied is written anew and checked again; a general sentence that stays wrong goes
+           copied is written anew and checked again; a general sentence that stays wrong goes. The third point of "In 30 seconds" of a
+           flaw, what to do now, is written by code
 
 Marks (owner 28.12): the owner sees only what a person has to decide: UNCONFIRMED, SOURCES_DIFFER, NO_BULLETIN, TABLE_GAP, TABLE_GUESSED.
 All others are notes on our own work: they go into the journal and into the folded details of the draft.
@@ -36,7 +37,7 @@ from pathlib import Path
 
 from .article import PipelineFailed, utc_now
 from .pagefacts import Facts, flat
-from .versions import releases
+from .versions import fixes_differ, releases
 from .writer_model import CONTEXT, HOTTEST, Model, tokens_used
 from .writer_page import (ADVICE, FIELDS, LABELS, PAGE, PARTS, SERVICE, TEXT, TOLD, alike, answer, clean, document, everywhere, fields_of,
                           nothing_new, plain_words, same, shape_of, some, take_out, tidy, word_for_word, words)
@@ -79,7 +80,20 @@ CLAIMS = ('headline', 'subheadline', 'in_short', 'what_happened', 'what_this_mea
 NAMES_VICTIMS = ('subheadline', 'in_short', 'what_this_means')
 AT_RISK = re.compile(r'(?i)\b(?:risk|affect\w*|urgent|hurry|threat\w*|exposed|concerns?|vulnerable|target\w*|hit)\b')
 WRONG_VICTIMS = 4.0
-URGENT = re.compile(r'(?i)\b(?:urgent|hurry|priority|act first|move first|at risk)\b')      # a sentence that says who has to be quick
+STILL = 5                    # a system without the condition can be attacked all the same: 15 right lines got up to 4.2, 9 wrong ones from 6.6 on
+PROTECTION = 2.6             # just above UNSURE: worth another try, and less than a mistake
+URGENT = re.compile(r'(?i)\b(?:urgent|hurry|priority|(?:must|needs? to|ha(?:s|ve) to) act|act first|move first|at risk)\b')      # a sentence that says who has to be quick
+# "contains a generation of predictable numbers or identifiers vulnerability", "this is an incorrect authorization": the title of a CWE as a noun
+LABEL_OF_CWE = re.compile(r"""(?ix)\b(?:contains?|has|have|is|are|was|were|uses?|using|abuses?|abusing|exploits?|through|via|to|of|and)\s(?:an?|the)\s
+    (?:(?:improper|incorrect|insufficient|inadequate|missing|incomplete|unrestricted|uncontrolled)\s\w+[^.;:,()]{0,60}?(?:\([^)]*\)\s)?(?:vulnerabilit(?:y|ies)|flaw|weakness)
+      | (?:improper|incorrect|insufficient|inadequate|unrestricted|uncontrolled)\s\w+(?:\sof\s\w+)?
+      | (?:generation|deserialization|exposure|neutralization|restriction|inclusion|limitation|verification|use)\sof\s[^.;:,()]{3,60}?(?:\([^)]*\)\s)?(?:vulnerabilit(?:y|ies)|flaw|weakness))
+    | \b(?:through|via|by|from|abuses?|exploits?|uses?)\s(?:improper|incorrect|insufficient|inadequate|unrestricted|uncontrolled)\s\w+""")
+# what "should" protect the system: there the general sentences went wrong, or said the opposite of the flaw
+PROTECTS = re.compile(r'(?i)\b(?:must|should|ha(?:s|ve) to|needs? to|to (?:stay|be|remain) (?:secure|safe)|(?:security|safety|integrity) (?:depends|relies|rests)|prevent(?:s|ing)?|(?:protects?|guards?) (?:against|from))\b')
+OF_THE_CASE = re.compile(r'(?i)\b(?:attack\w*|victim\w*|hackers?|campaign|flaw\w*|vulnerab\w*|exploit\w*|malware|here|this (?:product|version|case|group))\b')
+NOBODY = re.compile(r'(?i)(?:this|it|that) is (?:\w+ )?urgent,? (?:because|since|as)\b')      # urgent, but for whom?
+REASON = re.compile(r'(?i)\b(?:because|since|as (?:the|an?|no|any|it|they|every)|so that|even)\b')
 INVENTED = ('number', 'version', 'date', 'name')         # kinds of page_reference.check that cannot be right
 # What every student of IT security knows: the model is asked to leave it out of the terms to explain, and does not always.
 BASICS = frozenset('''
@@ -304,14 +318,18 @@ class Writer:
         passages, code finds them in two different texts, and another question asks whether both can be true."""
         def bare(text):                                  # a row of a table comes back without its lines
             return re.sub(r'\W+', ' ', flat(text)).strip()
-        texts = [bare(self.ref.source_text({'sources': [s]})) for s in self.snap['sources']] if self.facts.known else []
+        whole = [self.ref.source_text({'sources': [s]}) for s in self.snap['sources']] if self.facts.known else []
+        texts = [bare(x) for x in whole]
         if len(texts) < 2:
             return
+        fixes = fixes_differ(whole)                      # which release closes the hole: code compares that itself
+        if fixes:
+            self.mark('SOURCES_DIFFER', MATTERS['versions'], '', 'versions: “%s” and “%s”' % tuple(clean(x)[:180] for x in fixes))
         limit, text = self.prompts['differ']
         for pair in (self.model.json('verify', self.head + text, limit, DIFFER) or {'pairs': []})['pairs']:
             one, other = clean(pair['one']), clean(pair['other'])
             at = [{i for i, x in enumerate(texts) if len(p.split()) > 2 and bare(p) in x} for p in (one, other)]
-            if not all(at) or at[0] & at[1] or pair['matter'] not in MATTERS:
+            if not all(at) or at[0] & at[1] or pair['matter'] not in MATTERS or fixes and pair['matter'] == 'versions':
                 continue
             if self.model.yes('verify', fill(self.prompts['is_different'][1], one=one, other=other)) > SURE:
                 self.mark('SOURCES_DIFFER', MATTERS[pair['matter']], '', '%s: “%s” and “%s”' % (pair['matter'], one, other))
@@ -421,6 +439,8 @@ class Writer:
         """An answer of the writer as a page. An item of "What to do" without a line of advice behind it is not taken."""
         doc = document(told, before)
         kept = [(n, text) for n, text in zip(doc[ADVICE], doc['what_to_do']) if 1 <= n <= len(self.advice)]
+        if self.facts.known:                             # the third point says what to do now, and code writes it (do_now)
+            doc['in_short'] = doc['in_short'][:2]
         doc[ADVICE], doc['what_to_do'] = [n for n, _text in kept], [text for _n, text in kept]
         return Page(doc)
 
@@ -463,7 +483,9 @@ class Writer:
 
     def finding(self, place, before, sentence):
         out = {'place': place, 'before': before, 'sentence': sentence, 'doubt': self.doubt(place, before, sentence)}
-        if self.is_general(place, before, sentence):
+        if self.denies_the_flaw(place, before, sentence):
+            out['tell'] = '“%s” contradicts the flaw: after this sentence it could not happen. Tell it so that the flaw stays possible, or leave it out.' % sentence
+        if self.is_general(place, before, sentence) or self.is_next_step(place, sentence):
             out['general'] = True
             if self.facts.known and not POSSIBLE.search(sentence) and re.search(r'(?i)\battackers?\b', sentence) and out['doubt'] <= UNSURE:
                 out.update(doubt=GRAVE, too_sure=True, tell='“%s” is what such a flaw usually leads to, SOURCE does not say it of this case: say “may” or “can”.' % sentence)
@@ -478,8 +500,23 @@ class Writer:
         named = {w for w in re.findall(r'\b[A-Z][\w.-]{2,}', '%s %s' % (self.facts.name, self.facts.vendor))} if self.facts.known else {self.facts.who()}
         if any(re.search(r'\b%s\b' % re.escape(w), sentence) for w in named if w.lower() not in self.ref.R['technology']) or re.search(r'\bCVE-', sentence):
             return False
+        if place == 'explanation/0' and not OF_THE_CASE.search(sentence):      # how it works when all is well: asked, some of it was taken for the case
+            return True
         question = self.head + fill(self.prompts['is_case'][1], product=about, before=before or '(nothing)', sentence=sentence)
         return self.model.yes('verify', question) < 0
+
+    def denies_the_flaw(self, place, before, sentence):
+        """Whether the paragraph on how it works when all is well rules out the flaw itself, like "the server frees the memory only when
+        everybody has left it", or says that the part the attacker manipulates does not count. Asked with the source, because without it
+        such a sentence looks right: the two questions told 11 of 11 from 34 that may stand."""
+        if place != 'explanation/0' or not self.facts.known or not self.is_general(place, before, sentence):
+            return False
+        return any(self.model.yes('verify', self.head + fill(self.prompts[name][1], before=before or '(nothing)', sentence=sentence)) > 0 for name in ('denies_flaw', 'no_part_in_it'))
+
+    def is_next_step(self, place, sentence):
+        """What an attacker could do next, told as possible. The source often leaves it out, so it is judged like a general sentence,
+        whether such a right or such data opens this, and the vendor must have nothing against it."""
+        return place == 'what_this_means' and not URGENT.search(sentence) and bool(re.search(r'(?i)\b(?:can|could|may|might)\b', sentence))
 
     def technically_wrong(self, before, sentence):
         """How likely a general sentence is technically wrong, on the scale of doubt(). Two questions in a session without the source:
@@ -520,7 +557,9 @@ class Writer:
         if self.facts.shows_versions() and any(tells(re.sub(LINE, 'x', sentence)) for tells in (re.compile(self.ref.VERSION).search, self.facts.tells_versions)):      # who is affected by version the table of the page says, made by code
             return 3.0
         if self.is_general(place, before, sentence):
-            return self.technically_wrong(before, sentence)
+            return WRONG_VICTIMS if self.denies_the_flaw(place, before, sentence) else self.technically_wrong(before, sentence)
+        if self.is_next_step(place, sentence):
+            return WRONG_VICTIMS if self.borne_out(sentence)[0] > LIKELY else self.technically_wrong(before, sentence)
         # what is not known the source cannot say: wrong is only what it does answer
         name = 'open' if place == 'unknowns' else 'mislead'
         question = fill(self.prompts[name][1], about=self.about(before), sentence=sentence)
@@ -571,6 +610,9 @@ class Writer:
             for sentence in self.ref.sentences(text):
                 if SERVICE.search(sentence):
                     out.append(remark(3.0, '“%s” The reader does not know the word %s: say who tells it, like “the advisory”, or leave it out.' % (sentence, SERVICE.search(sentence)[0]), place))
+        for place, text in texts if part != 'what_to_do' else ():
+            for m in LABEL_OF_CWE.finditer(text):
+                out.append(remark(1.0, '“%s” is the title of a CWE. Say with a verb what the program does wrong.' % m[0].strip(), place))
         if part in ('what_happened', 'how_it_works'):
             for term, means, place in self.unexplained(doc):
                 if (part == 'how_it_works') == place.startswith(('explanation', 'steps')):
@@ -582,6 +624,8 @@ class Writer:
                 if re.search(r'(?i)\battacker\b', before + ' ' + sentence) and re.search(r'(?i)\b(?:he|his|him)\b', sentence):
                     out.append(remark(0.5, '“%s” Nobody knows who the attacker is: say they.' % sentence))
         if part == 'how_it_works':
+            out += [remark(PROTECTION, '“%s” tells what has to protect the system. Tell how the technology runs and why one side trusts the other, and name no protection.' % s, place)
+                    for place, text in texts if place == 'explanation/0' for s in self.ref.sentences(text) if PROTECTS.search(s)]
             count = sum(len(text.split()) for _place, text in texts)
             if count < EXPLAINS:
                 out.append(remark(3.0 if count < 0.75 * EXPLAINS else 0.6, '%d words are too few to make a junior understand it, %d to %d are needed: say more about how the technology works normally and why the mistake is dangerous.' % (count, EXPLAINS, self.ref.R['sizes']['explanation'])))
@@ -615,9 +659,9 @@ class Writer:
         return self.model.yes('verify', self.head + fill(self.prompts['bracket'][1], sentence='%s (%s)' % (sentence, gloss), gloss=gloss)) > 0
 
     def says_enough(self, means):
-        """"What this means" answers two questions: what comes next, and for whom it is urgent."""
+        """"What this means" answers two questions: what comes next, and for whom it is urgent and why."""
         sentences = self.ref.sentences(means)
-        return len(sentences) > 1 and any(URGENT.search(s) for s in sentences)
+        return len(sentences) > 1 and any(URGENT.search(s) and REASON.search(s) and not NOBODY.match(s) for s in sentences[1:])
 
     def told_twice(self, doc, part, texts):
         """The sentences of a part without anything new. The story and what follows from it are read by the model, for the other parts
@@ -757,11 +801,10 @@ class Writer:
             else:
                 take_out(doc, part, finding['sentence'])
             self.check(page, [next(name for name, places in PARTS.items() if part in places)])
-        if not self.says_enough(doc['what_this_means']):
-            self.tell_what_it_means(page)
         if len(doc['steps']) < 3 or page.cost('steps') >= GRAVE:
             self.tell_the_cards(page)
         self.tell_how_it_works(page)
+        self.tell_what_it_means(page)
         self.what_is_open(page)
         self.condition = self.what_decides() if self.facts.known else ''
         if self.advice and not doc['what_to_do'] and not self.facts.update():
@@ -769,16 +812,40 @@ class Writer:
             doc[ADVICE], doc['what_to_do'] = [i + 1 for i in range(len(quoted))], quoted
 
     def tell_what_it_means(self, page):
+        """The next step of the attackers, and for whom it is urgent and why. A part that only tells the attack again is asked for on
+        its own, until one says both and passes the check; the best one stays."""
+        doc = page.doc
+        story = '\n'.join([*doc['what_happened'], *doc['explanation'], *('%s: %s' % (x['title'], x['text']) for x in doc['steps'])])
+
+        def worth(page):
+            """0: a doubt, or no reason to hurry; 1: only the attack once more in front of it; 2: good."""
+            means = page.doc['what_this_means']
+            if not self.says_enough(means) or any(f['doubt'] > UNSURE for f in page.found['what_this_means']):
+                return 0
+            return 1 + (self.model.yes('verify', self.head + fill(self.prompts['next_step'][1], story=story, sentence=self.ref.sentences(means)[0])) > 0)
+        best = worth(page)
         limit, text = self.prompts['means']
-        known = {'so_far': page.doc['what_this_means'], 'reach': self.reach, 'at_risk': self.at_risk}
+        known = {'so_far': doc['what_this_means'], 'story': story, 'reach': self.reach, 'at_risk': self.at_risk, 'needs': self.needs}
         question = self.head + fill(text, **{k: v or '(nothing)' for k, v in known.items()})
         for turn in range(TURNS):
-            told = self.model.text('draft', question, limit, 0.3 * turn, turn)
-            new = Page(document({'what_this_means': told}, page.doc))
-            self.check(new, ['what_this_means'])
-            if self.says_enough(new.doc['what_this_means']) and all(f['doubt'] <= UNSURE for f in new.found['what_this_means']):
-                page.take(new, 'what_this_means')
+            if best == 2:
                 break
+            told = self.model.text('draft', question, limit, 0.3 * turn, turn)
+            new = Page(document({'what_this_means': told}, doc))
+            self.check(new, ['what_this_means'])
+            if worth(new) > best:
+                best = worth(new)                        # the answer is on the shelf of the model already
+                page.take(new, 'what_this_means')
+
+    def tell_what_it_is(self, doc):
+        """"What it is" says what the product does. One that speaks of the flaw instead is asked for once more."""
+        def good(text):
+            return self.model.yes('verify', self.head + fill(self.prompts['is_what'][1], told=text, product=self.facts.name)) > 0
+        if not self.facts.known or good(doc['what_it_is']):
+            return
+        new = self.told('what_is', product=self.facts.name)
+        if new and self.passes('what_it_is', '', new) and good(new):
+            doc['what_it_is'] = new
 
     def tell_how_it_works(self, page):
         """The paragraphs in front of the cards asked for on their own, each time with what was wrong before; the best ones stay."""
@@ -847,7 +914,7 @@ class Writer:
     def what_decides(self):
         """The line below the table: the setting or the part of the product without which an affected version cannot be attacked, in one
         sentence of our own that the check holds for true. The source names none: there is no line."""
-        tried = ''
+        tried, again = '', False
         for turn in range(TURNS + 2):                    # a question without an answer is asked anew, each time in a session of its own
             told = self.ref.sentences(self.told('condition', min(HOTTEST, 0.3 * turn), turn, product=self.facts.name))
             if not told or told[0].upper().startswith('NOTHING') or NO_CONDITION.match(told[0]):
@@ -860,8 +927,12 @@ class Writer:
             wrong = {x['kind'] for x in self.ref.check({'what_happened': [tried]}, self.src)}
             fits = len(tried.split()) <= CONDITION and len(self.ref.sentences(tried)) == 1 and not wrong & {*INVENTED, 'copied', 'quote'} and not word_for_word(tried, self.source)
             if fits and self.doubt('what_happened', '', tried) <= UNSURE and self.model.yes('verify', self.head + fill(self.prompts['is_condition'][1], sentence=tried)) > 0:
-                return tried
-        if not tried:
+                if self.model.yes('verify', self.head + fill(self.prompts['without'][1], sentence=tried)) <= STILL:
+                    return tried
+                if again:                                # true, but a system without it can be attacked as well: one more try, else no line
+                    return ''
+                again = True
+        if not tried or again:
             return ''
         self.mark('NO_ANSWER', 'conditions', '', 'no line below the table: the source may name a setting that decides who is affected, this one did not pass: ' + tried)
         return ''
@@ -900,6 +971,7 @@ class Writer:
         doc = everywhere(page.doc, plain_words)
         self.in_own_words(doc)
         self.settle(doc)
+        self.tell_what_it_is(doc)
         for x in self.ref.check(doc, self.src):
             if x['kind'] in INVENTED and x['place'] not in ('headline', 'subheadline'):
                 bare = re.sub(r' \([^()]*%s[^()]*\)' % re.escape(x['what']), '', x['sentence'])      # an explanation in brackets goes alone
@@ -915,7 +987,25 @@ class Writer:
         self.shorten(doc)
         for x in self.ref.check(doc, self.src):
             self.mark(x['kind'].upper(), x['place'], x['sentence'], x['what'])
+        self.do_now(doc)
         return doc
+
+    def do_now(self, doc):
+        """The third point of "In 30 seconds" for a flaw: what to do now. The update by code; without one the first advice of the
+        source, and when it gives none, where to look."""
+        if not self.facts.known:
+            return
+        now, room = self.facts.at_once(), self.ref.R['sizes']['in_short']
+        if not self.facts.fix() and doc['what_to_do']:
+            now = doc['what_to_do'][0]
+            limit, prompt = self.prompts['shorter']
+            for turn in range(TURNS if len(now.split()) > room else 0):
+                question = self.head + fill(prompt, told=doc['what_to_do'][0], count=str(len(now.split())), room=str(room), shape='a whole sentence that tells the reader what to do')
+                new = plain_words(clean(self.model.text('verify', question, limit, 0.3 * turn, turn)).strip('“”"'))
+                if 0 < len(new.split()) <= room and self.passes('what_to_do', '', new):
+                    now = new
+                    break
+        doc['in_short'] = [*doc['in_short'][:2], now]
 
     def explain(self, doc):
         """An explanation stands once: the brackets the writer forgot come behind the first use of the term, but not inside a
@@ -953,7 +1043,7 @@ class Writer:
         """The findings of the finished page: sentences the check still doubts, and claims that are told stronger than the source has them."""
         for part in PARTS:
             for finding in self.doubts(doc, part):
-                if finding['doubt'] <= UNSURE and finding['place'].split('/')[0] in CLAIMS and self.is_stronger(finding['sentence']):
+                if finding['doubt'] <= UNSURE and finding['place'].split('/')[0] in CLAIMS and not finding.get('general') and self.is_stronger(finding['sentence']):
                     finding.update(doubt=WRONG_VICTIMS, stronger=True)
                 yield finding
 
@@ -1004,6 +1094,9 @@ class Writer:
                 self.mark('UNCONFIRMED', place, sentence, why)
         for place, taken in holes.items():
             self.tell_anew(doc, place, taken)
+        for place, sentence in self.said_again(doc):     # what is told twice even now goes
+            if self.can_go(doc, place, sentence):
+                take_out(doc, place, sentence)
         tidy(doc)
 
     def said_again(self, doc):
@@ -1025,7 +1118,7 @@ class Writer:
         if not old.strip():
             return
         limit, text = self.prompts['tell_anew']
-        question = self.head + fill(text, paragraph=old, found='\n'.join('- ' + x for x in found))
+        question = self.head + fill(text, role=self.prompts['role_' + ('normal', 'mistake', 'result')[min(n, 2)]][1], paragraph=old, found='\n'.join('- ' + x for x in found))
         for turn in range(AGAIN):
             new = plain_words(clean(self.model.text('verify', question, limit, 0.3 * turn, turn)).strip('“”"'))
             if self.passes(place, '', new):
@@ -1065,7 +1158,7 @@ class Writer:
         if not text or SERVICE.search(text) or any(x['kind'] in (*INVENTED, 'copied', 'quote') for x in self.ref.check({place.split('/')[0]: text}, self.src)):
             return False
         for sentence in self.ref.sentences(text):
-            if self.doubt(place, before, sentence) > doubt or self.wrong_victims(place, sentence) or place.split('/')[0] in CLAIMS and self.is_stronger(sentence):
+            if self.doubt(place, before, sentence) > doubt or self.wrong_victims(place, sentence) or place.split('/')[0] in CLAIMS and not self.is_next_step(place, sentence) and self.is_stronger(sentence):
                 return False
             before = sentence
         return True
@@ -1078,7 +1171,7 @@ class Writer:
         tidy(left)
         part = place.split('/')[0]
         told = [s for text in left[part] for s in self.ref.sentences(text)] if part in ('what_happened', 'explanation') else []
-        return {'in_short': len(left['in_short']) > 1, 'what_happened': len(told) > 1, 'explanation': len(told) > 1, 'unknowns': True,
+        return {'in_short': len(left['in_short']) > (0 if self.facts.known else 1), 'what_happened': len(told) > 1, 'explanation': len(told) > 1, 'unknowns': True,
                 'what_this_means': bool(URGENT.search(left['what_this_means'])), 'what_to_do': bool(left['what_to_do'] or self.facts.update())}.get(part, False)
 
     def shorten(self, doc):
