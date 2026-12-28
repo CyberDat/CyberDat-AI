@@ -89,6 +89,7 @@ LABEL_OF_CWE = re.compile(r"""(?ix)\b(?:contains?|has|have|is|are|was|were|uses?
       | (?:improper|incorrect|insufficient|inadequate|unrestricted|uncontrolled)\s\w+(?:\sof\s\w+)?
       | incomplete\s(?:comparison|cleanup|filtering|list|denylist)\b
       | (?:generation|deserialization|exposure|neutralization|restriction|inclusion|limitation|verification|use)\sof\s[^.;:,()]{3,60}?(?:\([^)]*\)\s)?(?:vulnerabilit(?:y|ies)|flaw|weakness))
+    | (?:^|(?<=[.!?]\s)|\b(?:this|that|such|the)\s)(?:improper|incorrect|insufficient|inadequate|unrestricted|uncontrolled)\s\w+
     | \b(?:through|via|by|from|abuses?|exploits?|uses?)\s(?:improper|incorrect|insufficient|inadequate|unrestricted|uncontrolled)\s\w+""")
 # what "should" protect the system: there the general sentences went wrong, or said the opposite of the flaw
 PROTECTS = re.compile(r'(?i)\b(?:must|should|ha(?:s|ve) to|needs? to|to (?:stay|be|remain) (?:secure|safe)|(?:security|safety|integrity) (?:depends|relies|rests)|prevent(?:s|ing)?|(?:protects?|guards?) (?:against|from))\b')
@@ -117,7 +118,7 @@ CARDS = shape_of(steps=FIELDS['steps'])
 HEADLINE = 12                # words
 PEOPLE = re.compile(r'(?i)(?:the |an? |some |remote |unauthenticated |malicious |unknown )*(?:hackers?|attackers?|criminals?|cybercriminals?|threat actors?)\b')
 BY_ATTACKERS = re.compile(r'(?:The )?Attackers? (?=\w)|They (?=\w)')
-AN_ACT = re.compile(r'(?i)(?:may|can|could|maintain|keep|leak|impersonate|redirect|bypass|expose|gain|get|obtain|achieve|steal|take|run|execute|read|write|access|control|escalate|compromise|abuse|use|crash|collect|exfiltrate|deploy|move|perform|cause|force|create|upload|install|modify|extract|send|hijack)\b(?! (?:of|to|over|on|access|rights?|permissions?)\b)')
+AN_ACT = re.compile(r'(?i)(?:may|can|could|maintain|keep|empty|reach|pivot|spread|encrypt|delete|wipe|launch|turn|inject|invoke|trigger|leak|impersonate|redirect|bypass|expose|gain|get|obtain|achieve|steal|take|run|execute|read|write|access|control|escalate|compromise|abuse|use|crash|collect|exfiltrate|deploy|move|perform|cause|force|create|upload|install|modify|extract|send|hijack)\b(?! (?:of|to|over|on|access|rights?|permissions?)\b)')
 EXPLANATION = shape_of(normal=TOLD, mistake=TOLD, result=TOLD)
 MATTERS = {'versions': 'extra_rows', 'needs': 'subheadline', 'attacks': 'what_happened/0', 'effect': 'impact'}      # what texts may contradict each other in, and where the page tells it
 DIFFER = shape_of(pairs=some(shape_of(matter={'type': 'string', 'enum': list(MATTERS)}, one=TEXT, other=TEXT), 0, 3))
@@ -826,14 +827,14 @@ class Writer:
     def tell_the_headline(self, page):
         """Three headlines that begin with different things. Those that pass are held against each other, and what the last headlines
         began with steps back: else every story has the same one. When none passes, the headline of the page stays."""
-        doc, people = page.doc, 'product' if self.facts.known else 'people'
-        kinds = ('way_in', people, 'loss')
+        doc, kinds = page.doc, ('way_in', 'product', 'loss', *(() if self.facts.known else ('people',)))
         story = '\n'.join([doc['subheadline'], *doc['what_happened'], *doc['explanation'], *('%s: %s' % (x['title'], x['text']) for x in doc['steps'])])
         limit, text = self.prompts['headlines']
-        product = ' and with the name of the product, “%s” or the words of it everybody uses, but no abbreviation' % self.facts.name if self.facts.known else ''
+        product = ' and with the name of the product, “%s” or the words of it everybody uses, but no abbreviation' % self.facts.name if self.facts.known else ' and with the name of the product, the service or the group it is about'
         good, wrong = {}, ''
         for turn in range(AGAIN):                        # asked once more with what was wrong
-            question = self.head + fill(text, story=story, product=product, second=self.prompts['of_' + people][1], reach=self.reach or '(SOURCE does not say it)', wrong=wrong)
+            question = self.head + fill(text, story=story, product=product, count='three' if self.facts.known else 'four', or_tool='' if self.facts.known else ', the tool or the service that was really abused, never one that was only imitated,',
+                                        people='' if self.facts.known else '\n' + self.prompts['headlines_people'][1], reach=self.reach or '(SOURCE does not say it)', wrong=wrong)
             told = self.model.json('draft', question, limit, shape_of(**{k: TEXT for k in kinds}), 0.3 * turn, turn) or {}
             why = []
             for kind in kinds:
@@ -844,18 +845,22 @@ class Writer:
                     good.setdefault(kind, line)
                 elif line:
                     why.append('“%s” %s' % (line, bad))
-            if len(good) > 1:
+            if len(self.fresh(good)) > 1 or turn and self.fresh(good):
                 break
             wrong = '\n' + fill(self.prompts['headlines_wrong'][1], why=' '.join(why)) if why else ''
         if not good:
             return
-        last = self.beginnings.leads(self.key)[-4:]
-        fresh = [k for k in good if k not in last[-1:] and last.count(k) < 2] or [k for k in good if k not in last[-1:]] or list(good)
+        fresh = self.fresh(good) or [k for k in good if k not in self.beginnings.leads(self.key)[-1:]] or list(good)
         limit, text = self.prompts['best_headline']
         picked = self.model.json('draft', self.head + fill(text, headlines='\n'.join('%d. %s' % (i + 1, good[k]) for i, k in enumerate(fresh))), limit, BEST) if len(fresh) > 1 else None
         self.lead = fresh[picked['best'] - 1] if picked and 1 <= picked['best'] <= len(fresh) else fresh[0]
         doc['headline'] = good[self.lead]
         self.check(page, ['headline'])
+
+    def fresh(self, kinds):
+        """Without what the last headline began with, or two of the last four."""
+        last = self.beginnings.leads(self.key)[-4:]
+        return [k for k in kinds if k not in last[-1:] and last.count(k) < 2]
 
     def not_a_headline(self, line, kind):
         """What is wrong with a headline, or ''."""
@@ -869,6 +874,9 @@ class Writer:
             return 'names neither the product nor its maker.'
         if self.model.yes('verify', fill(self.prompts['is_headline'][1], headline=line)) <= 0:
             return 'is no whole statement with a verb.'
+        for much, of in re.findall(r'(?i)\b(dozens|hundreds|thousands|millions) of ([\w-]+)', line):
+            if not re.search(r'(?i)\b%s of (?:[\w-]+ ){0,3}%s\b' % (much, of), self.whole):
+                return 'says “%s of %s”, SOURCE does not.' % (much, of)
         made_up = [x['what'] for x in self.ref.check({'headline': line}, self.src) if x['kind'] in INVENTED]
         if made_up:
             return 'has “%s”, which SOURCE does not write so.' % made_up[0]

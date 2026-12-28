@@ -445,8 +445,8 @@ test holds the SHA-256).
    questions decide then (would the vendor ask for a correction, does the source bear it out). On 28 right and 33 wrong sentences they
    told all of them apart. At the end code writes the third point of "In 30 seconds" for a flaw: what to do now ("Update X to 2.1 or
    3.0.4 now.", with many branches "to the fixed release of your branch"), without a fix the first advice of the source. The title of a card is too short for the first question and gets only these two.
-   **The headline** is asked for on its own: three of them, one begins with the way in, one with the product (of a campaign with its people),
-   one with what the victim loses. Code looks at the first word, the length, the product and the check of the facts, and asks once more with
+   **The headline** is asked for on its own: three of them, one begins with the way in, one with the product, one with what the victim
+   loses; of a campaign with a named group there is a fourth that begins with this group. Code looks at the first word, the length, the product and the check of the facts, and asks once more with
    what was wrong; a flaw never begins with “Hackers”. Of those that pass, the model picks the strongest, but what the last headline began
    with, or two of the last four, steps back, so that the stories do not all sound alike. Only the first card begins with “Attackers”: code
    takes the word off the others, and the last one names what the attackers have in the end. Signs of a record stand in words with the same

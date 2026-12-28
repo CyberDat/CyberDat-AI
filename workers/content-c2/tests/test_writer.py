@@ -47,7 +47,7 @@ for _page in (PAGES['group'], PAGES['investigation']):
 ADVICE = {'group': ['Restrict console access to a management network.'],
           'investigation': ['Offices that use LedgerDesk should install the clean update and restart every computer.',
                             'They should change the password of the tax portal from a computer that never had the changed update.']}
-FROZEN = '2c5db71a9482e5db'                                                               # the first half of the SHA-256 of writer.txt
+FROZEN = '6bc7d8fd36fa2c41'                                                               # the first half of the SHA-256 of writer.txt
 # the words by which the fake model knows what it is asked
 ASKED = {
     'right_is': 'SENTENCE is technically wrong or not exact', 'reach': 'How far did it go, by SOURCE', 'at_risk': 'Who is at risk, by SOURCE: which organizations', 'needs': 'What does an attacker need for it',
@@ -66,7 +66,7 @@ ASKED = {
     'shorter': 'its place holds', 'tell_anew': 'This is what an editor found in it', 'differ': 'Do two of them contradict each other',
     'is_different': 'Two publishers write about the same flaw', 'own_words': 'SENTENCE repeats SOURCE word for word',
     'denies_flaw': 'does it rule out, or call unimportant', 'no_part_in_it': 'Does SENTENCE say that this part plays no role', 'next_step': 'Does it tell a next step', 'is_what': 'is or what people use it for? If it speaks', 'what_is': 'is and what people use it for, for a junior', 'without': 'Take a system with an affected version where this condition is not met',
-    'headlines': 'Write three headlines for it', 'is_headline': 'Does HEADLINE have a verb', 'best_headline': 'These are headlines for a news story', 'card_result': 'names what the attackers have in the end, by this text',
+    'headlines': 'headlines for it. Each is one statement', 'is_headline': 'Does HEADLINE have a verb', 'best_headline': 'These are headlines for a news story', 'card_result': 'names what the attackers have in the end, by this text',
 }
 BRIEF = {
     'reach': 'The attackers could control every host the console manages.',
@@ -731,7 +731,7 @@ class Drafts(unittest.TestCase):
     def test_prompts_are_the_frozen_ones(self):
         text = (Path(W.__file__).parent / 'writer.txt').read_text(encoding='utf-8').replace('\r\n', '\n')
         self.assertEqual(hashlib.sha256(text.encode()).hexdigest()[:16], FROZEN)
-        self.assertEqual(set(W.prompts()), set(ASKED) | {'source', 'about', 'look', 'no_setting', 'update_known', 'versions_shown', 'versions_missing', 'table_wrong', 'cards', 'explain_wrong', 'of_product', 'of_people', 'headlines_wrong', 'role_normal', 'role_mistake', 'role_result'})
+        self.assertEqual(set(W.prompts()), set(ASKED) | {'source', 'about', 'look', 'no_setting', 'update_known', 'versions_shown', 'versions_missing', 'table_wrong', 'cards', 'explain_wrong', 'headlines_people', 'headlines_wrong', 'role_normal', 'role_mistake', 'role_result'})
 
     def test_attackers_in_the_text(self):
         page = told(headline='Attackers take over Xen Orchestra hosts', what_it_is='Hackers like consoles. A hacker needs no account.',
@@ -758,12 +758,12 @@ class Drafts(unittest.TestCase):
         again = fake.sessions[[i for i, x in enumerate(fake.asked) if x == 'headlines'][1]][-1]['content']
         self.assertIn('“Hackers take over Xen Orchestra hosts” begins with the attackers.', again)
         self.assertIn('names neither the product nor its maker', again)
-        for heads in ((bad, bad), (('CVE-2026-12345 opens Xen Orchestra to all', 'Xen Orchestra ' + 'word ' * 12, 'Xen'),), ((self.HEADS[0], '', ''),)):
+        for heads in ((bad, bad), (('Thousands of hosts fall to Xen Orchestra', '', ''), ('CVE-2026-12345 opens Xen Orchestra to all', 'Xen Orchestra ' + 'word ' * 12, 'Xen'),), ((self.HEADS[0], '', ''),)):
             wrong = {self.HEADS[0]: self.HEADS[0]}
             self.assertEqual(write(Fake(heads=heads, wrong=wrong))[0]['headline'], DOC['headline'])
 
     def test_a_campaign_may_begin_with_its_people(self):
-        doc, fake, _s = write(Fake(told('investigation'), advice=ADVICE['investigation'], heads=[('', 'Hackers wait for the update of LedgerDesk', '')]), j=job(True))
+        doc, fake, _s = write(Fake(told('investigation'), advice=ADVICE['investigation'], heads=[('', '', '', 'Hackers wait for the update of LedgerDesk')]), j=job(True))
         self.assertEqual(doc['headline'], 'Hackers wait for the update of LedgerDesk')
         self.assertIn('begins with the name of the group', fake.question('headlines'))
 
@@ -975,7 +975,7 @@ class SevenThings(unittest.TestCase):
 
     def test_the_title_of_a_cwe_is_no_noun(self):
         for text in ('Acme contains a generation of predictable numbers or identifiers vulnerability.', 'Acme has a deserialization of untrusted data vulnerability.',
-                     'This is an incorrect authorization.', 'This is an incomplete comparison with missing factors.', 'Hackers get in through incorrect authorization', 'They trigger an improper restriction of operations within the bounds of a memory buffer (writing outside of it).', 'It contains an improper verification of a cryptographic signature vulnerability.'):
+                     'This is an incorrect authorization.', 'This improper input validation confuses it.', 'Improper synchronization can crash it.', 'This is an incomplete comparison with missing factors.', 'Hackers get in through incorrect authorization', 'They trigger an improper restriction of operations within the bounds of a memory buffer (writing outside of it).', 'It contains an improper verification of a cryptographic signature vulnerability.'):
             self.assertRegex(text, W.LABEL_OF_CWE)
         for text in ('Acme does not verify the signature.', 'It has a race condition.', 'The attack is a deserialization of data the server trusts.', 'Attackers use an SQL injection.',
                      'The console deserializes untrusted data.'):

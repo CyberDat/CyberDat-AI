@@ -103,7 +103,7 @@ About this product, this flaw and this attack you know only what SOURCE says. Ho
 The places of the page:
 - headline: up to 12 words, a statement with a verb and with the name of the product if the story is about one. In front stands what is strongest in this story: the odd way in, the product and what it does wrong, or what the victim loses. “Hackers” begins it only if the news is about the people themselves, a group or a campaign
 - subheadline: two short sentences, up to 30 words together. The first says who is at risk, by the line “Who is at risk” of CHECKED: the organizations or people, their systems, the edition and the setting. The second says what the attacker needs, by the line “What the attacker needs”. An account, a role or an access that the attacker needs is no mark of those at risk
-- in_30_seconds: three points of up to 15 words: what happened or can happen, who is at risk (never the attacker) and who is not, and third what to do now; if the story is about an attack and not about a flaw, how far it went. The day CISA listed the flaw stands in what_happened and nowhere else
+- in_30_seconds: three points of up to 15 words: what happened or can happen, who is at risk (never the attacker) and who is not, and third how far it went. Only if the story is about a flaw in a product, the third says what to do now. The day CISA listed the flaw stands in what_happened and nowhere else
 - what_it_is: one or two sentences: what the attacked product does and where it is used, or what the technique of the story is
 - what_happened: the news, in one to three short paragraphs. First the point CHECKED begins with, and the detail that makes it real; not a date and not an agency. Then how far it really went, who says so, since when, and whether the hole is closed. If SOURCE knows no more than that the hole is used, say only that. How the flaw works does not belong here, how_it_works explains it
 - how_it_works: three paragraphs in front of the cards that explain why the attack works, as on the two pages below. You write them last and on their own, so leave them out for now
@@ -374,24 +374,22 @@ Name the numbers of the lines the colleague needs: what happened, to whom, when,
 A news story about SOURCE for juniors in IT security tells this:
 {story}
 
-Write three headlines for it. Each is one statement with a verb, up to 12 words, with the real terms{product}, and it says what belongs to this case alone. Say it as you would tell a colleague: the concrete thing in this story and a short plain verb, what is sent, what the product believes or does with it, where the attackers end up.
+Write {count} headlines for it. Each is one statement with a verb, up to 12 words, with the real terms{product}, and it says what belongs to this case alone. Say it as you would tell a colleague: the concrete thing in this story and a short plain verb, what is sent, what the product believes or does with it, where the attackers end up.
 - way_in: begins with the thing that is enough for the attack or that makes it odd: the request, the file, the token, the call, the check that is missing.
-- {second}
-- loss: begins with what the victim loses or what the attackers end up with: the right, the data, the system, the money.
+- product: begins with the name of the product{or_tool} and says what it does wrong or what becomes of it.
+- loss: begins with the thing the victim loses or the attackers end up with, a right, data, a system or money, and says what happens to it: it lies open, leaks, falls, is for sale, waits behind one request, not always that it “goes to” somebody.{people}
 Not one of them begins with hackers or attackers. “A flaw in X lets attackers …” fits every story and says nothing: name the thing itself. Do not begin two of them alike, and use another verb in each.
 None is stronger than SOURCE: what is only possible has “can” or “could”. By SOURCE it went this far: {reach} No CVE number, no version, no date and no title of a CWE.
 An advisory speaks like the left side, you like the right side. For a door system:
 - way_in: not “Crafted tokens could allow unauthorized access to GateLedger” but “An unsigned token opens doors guarded by GateLedger”
 - product: not “GateLedger improperly verifies cryptographic signatures” but “GateLedger believes every token and issues real door badges”
-- loss: not “Unauthorized badge creation could result from GateLedger” but “Valid door badges go to anyone who reaches the GateLedger API”
+- loss: not “Unauthorized badge creation could result from GateLedger” but “Valid door badges wait for anyone who reaches the GateLedger API”
 For a backup tool:
 - way_in: not “Improper neutralization in file names allows command execution in Pelmor” but “A semicolon in a file name runs commands on Pelmor servers”
 - product: not “Pelmor allows unauthorized read access via path traversal” but “Pelmor hands out files from outside its backup folder”
 - loss: not “Sensitive data exposure may result from missing authentication in Pelmor” but “Backups of whole companies lay open on Pelmor servers”{wrong}
-=== of_product 0
-product: begins with the name of the product and says what it does wrong or what becomes of it.
-=== of_people 0
-people: begins with the name of the group, or with “Hackers” if SOURCE has no name for it, and says what is new in the way they work.
+=== headlines_people 0
+- people: begins with the name of the group and says what is new in the way they work. If SOURCE has no name for the group, leave it empty.
 === headlines_wrong 0
 The last ones did not pass: {why}
 === is_headline 1
