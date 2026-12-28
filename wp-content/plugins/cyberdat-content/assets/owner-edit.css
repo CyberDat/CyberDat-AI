@@ -1,6 +1,7 @@
 /* The owner's corrections in the queue, and the queue on a phone. */
 .cdca-own{cursor:pointer;border-radius:4px;outline:1px dashed transparent;outline-offset:3px;transition:background-color .15s,outline-color .15s}
 .cdca-own:hover,.cdca-own:focus-visible{outline-color:#2271b1;background:rgba(34,113,177,.12)}
+.cdca-marked:target{outline:3px solid #2271b1;outline-offset:4px;border-radius:4px}section:target>h2{outline:3px solid #2271b1;outline-offset:4px}
 .cdca-own.is-changed{background:rgba(0,163,42,.16);outline-color:#00a32a}
 .cdca-own[hidden],.cdca-owner-bar[hidden],.cdca-owner-reason[hidden],.cdca-owner-error[hidden]{display:none!important}
 .cdca-owner-box{display:block;box-sizing:border-box;width:100%;margin:6px 0;padding:12px;border:2px solid #2271b1;border-radius:8px;background:#fff;color:#1d2327;font:400 16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:0;text-transform:none}

@@ -88,11 +88,11 @@
     },
     {
       "path": "page-checks.json",
-      "sha256": "20ffa53624a661fbd872f5036524d27e8474c1b65c8220608cabee3f3caf2295"
+      "sha256": "eaa9f4459b0038bec442a50a69db22f23f91f32fa92126ad7ad67842096d5eb2"
     },
     {
       "path": "page.schema.json",
-      "sha256": "655536bf5e601d968756333c48db93bf9bb45ab6f0e53304c8ca51984f51db39"
+      "sha256": "e001eb4173888b403360055d47d9767e9a647294ed875d984444ec32c77c349f"
     },
     {
       "path": "profile.json",

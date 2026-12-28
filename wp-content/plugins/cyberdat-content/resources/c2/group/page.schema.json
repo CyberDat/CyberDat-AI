@@ -61,6 +61,16 @@
             "minLength": 1
           }
         },
+        "explanation": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "maxLength": 4000,
+            "pattern": "^[^\\x00-\\x1F\\x7F]*$",
+            "minLength": 1
+          }
+        },
         "steps": {
           "type": "array",
           "maxItems": 4,
@@ -140,6 +150,12 @@
             "properties": {
               "code": {
                 "enum": [
+                  "UNCONFIRMED",
+                  "SOURCES_DIFFER",
+                  "NO_BULLETIN",
+                  "TABLE_GAP",
+                  "TABLE_GUESSED",
+                  "DOUBT",
                   "UNSURE",
                   "REMOVED",
                   "NUMBER",

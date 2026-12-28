@@ -98,11 +98,17 @@ try{
  // ---- the checks of the source: a mark, never a refusal; an old mark goes with its sentence
  $unsure=array_values(array_filter($d1['marks'],static fn($m)=>$m['code']==='UNSURE'))[0];$place=array_search($unsure['text'],array_column(CDCA_C2_Page::fields($doc(50)),1,0),true);
  $edit(50,['what_happened/0'=>'It hit 77 firms in 2019.','in_short/0'=>'']);$v3=$doc(50,3);$html=$screen(50);
- $ok('a-number-of-nobody-is-marked',str_contains($html,'Числа нет в источнике: It hit 77 firms in 2019. (77)')&&in_array(['kind'=>'number','place'=>'what_happened/0','what'=>'77'],$quality(50)['owner_version']['findings'],true));
+ $ok('a-number-of-nobody-is-marked',str_contains($html,'Здесь есть число, которого нет в источнике.')&&str_contains($html,'>It hit 77 firms in 2019.</mark>')&&in_array(['kind'=>'number','place'=>'what_happened/0','what'=>'77'],$quality(50)['owner_version']['findings'],true));
  $ok('an-empty-point-is-gone',$v3['in_short']===array_slice($d1['in_short'],1));$ok('status-stays',$store->read(50)['status']==='in_review');
- $edit(50,['what_happened/0'=>'It hit some firms.']);$ok('the-mark-goes-with-its-sentence',!str_contains(explode('cdca-archived-drafts',$screen(50))[0],'Числа нет в источнике: It hit'));
+ $edit(50,['what_happened/0'=>'It hit some firms.']);$ok('the-mark-goes-with-its-sentence',!str_contains(explode('cdca-archived-drafts',$screen(50))[0],'Здесь есть число, которого нет в источнике.'));
  $j2=unserialize(serialize($page));$j2->marks=CDCA_C2_JSON::object(['m'=>[['code'=>'UNSURE','place'=>'what_happened/0','text'=>$d1['what_happened'][0],'why'=>'w'],['code'=>'UNSURE','place'=>'in_short/1','text'=>$d1['in_short'][1],'why'=>'w'],['code'=>'REMOVED','place'=>'what_happened','text'=>'It was gone.','why'=>'w'],['code'=>'LONG','place'=>'unknowns','text'=>'','why'=>'unknowns: 40 words, the place is made for 5'],['code'=>'NUMBER','place'=>'headline','text'=>$d1['headline'],'why'=>'5']]])->m;$job(51,$j2);
  $edit(51,['what_happened/0'=>'Somebody got in.','in_short/0'=>'','unknowns'=>'Nobody knows who did it.']);$ok('old-marks',array_map(static fn($m)=>[$m['code'],$m['place']],$doc(51)['marks'])===[['UNSURE','in_short/0'],['REMOVED','what_happened']]);
+
+ // ---- the paragraphs in front of the cards
+ $j3=unserialize(serialize($page));$j3->explanation=['A console asks who is there.','This one does not ask.'];$j3->marks=CDCA_C2_JSON::object(['m'=>[['code'=>'UNCONFIRMED','place'=>'explanation/1','text'=>'This one does not ask.','why'=>'w'],['code'=>'LONG','place'=>'explanation','text'=>'','why'=>'explanation: 9 words, the place is made for 5']]])->m;$job(52,$j3);
+ $ok('explanation-can-be-pressed',str_contains($screen(52),'data-cdca-own="explanation/1"')&&str_contains($screen(52),'How the attack works, абзац 2'));
+ $edit(52,['explanation/0'=>'']);$ok('explanation-is-corrected',$doc(52)['explanation']===['This one does not ask.']&&array_map(static fn($m)=>[$m['code'],$m['place']],$doc(52)['marks'])===[['UNCONFIRMED','explanation/0']]);
+ $edit(52,['explanation/0'=>'It does not ask.']);$ok('its-mark-goes',$doc(52)['explanation']===['It does not ask.']&&$doc(52)['marks']===[]&&str_contains(explode('cdca-archived-drafts',$screen(52))[0],'Замечаний нет'));$edit(52,['explanation/0'=>'']);$ok('no-paragraph-is-a-page-too',$doc(52)['explanation']===[]);
 
  // ---- a text of an AI is never for training, also after the owner has put a comma into it
  $edit(51,['what_this_means'=>'Text of a machine.'],['from_ai'=>'1']);$edit(51,['what_this_means'=>'Text of a machine, corrected.']);$edit(51,['unknowns'=>'My own words.']);$r=$kept(51,'owner_edit');$by=array_column($r,null,'to_version');

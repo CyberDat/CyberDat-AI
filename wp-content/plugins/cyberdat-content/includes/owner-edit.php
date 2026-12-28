@@ -48,7 +48,7 @@ final class CDCA_Owner_Edit {
    $changes[]=['place'=>$place,'was'=>$have[$place],'now'=>$text];$p=explode('/',$place);
    if(count($p)===3){$new[$p[0]][(int)$p[1]][$p[2]]=$text;}elseif(count($p)===2){$new[$p[0]][(int)$p[1]]=$text;}else{$new[$place]=$text;}
   }
-  foreach(['in_short','what_happened','what_to_do'] as $k){$n=0;$kept=[];foreach($new[$k] as $i=>$x){if($x===''){$moved[$k.'/'.$i]=null;continue;}if($n!==$i){$moved[$k.'/'.$i]=$k.'/'.$n;}$kept[]=$x;$n++;}$new[$k]=$kept;}
+  foreach(['in_short','what_happened','explanation','what_to_do'] as $k){if(!isset($new[$k])){continue;}$n=0;$kept=[];foreach($new[$k] as $i=>$x){if($x===''){$moved[$k.'/'.$i]=null;continue;}if($n!==$i){$moved[$k.'/'.$i]=$k.'/'.$n;}$kept[]=$x;$n++;}$new[$k]=$kept;}
   return [$new,$changes,$moved];
  }
  private static function clean(mixed $t): string {
@@ -58,7 +58,7 @@ final class CDCA_Owner_Edit {
  /** The marks of the worker that still say something about the text. The five checks are made anew whenever the draft is shown. */
  private static function marks(array $old,array $new,array $moved): array {
   $texts=array_column(CDCA_C2_Page::fields($new),1,0);$before=array_column(CDCA_C2_Page::fields($old),1,0);$out=[];
-  $words=static function(array $t,string $place): int {$n=0;foreach($t as $p=>$x){if($p===$place||$place==='what_happened'&&str_starts_with($p,'what_happened/')){$n+=count(preg_split('/\s+/u',$x));}}return $n;};
+  $words=static function(array $t,string $place): int {$n=0;foreach($t as $p=>$x){if($p===$place||in_array($place,['what_happened','explanation'],true)&&str_starts_with($p,$place.'/')){$n+=count(preg_split('/\s+/u',$x));}}return $n;};
   foreach($old['marks'] as $m){
    if(in_array($m['code'],self::RECHECKED,true)){continue;}
    if(array_key_exists($m['place'],$moved)){if($moved[$m['place']]===null){continue;}$m['place']=$moved[$m['place']];}
@@ -136,7 +136,7 @@ final class CDCA_Owner_Edit {
  // ---- words for the owner
  public static function name(string $place): string {
   $p=explode('/',$place);$n=(int)($p[1]??0)+1;
-  return match($p[0]){'headline'=>'Заголовок','subheadline'=>'Подзаголовок','in_short'=>'In 30 seconds, пункт '.$n,'what_it_is'=>'What it is','what_happened'=>'What happened, абзац '.$n,'steps'=>'Шаг '.$n.(($p[2]??'')==='title'?', название':', текст'),'attack'=>'How the attack works','attacker_gets'=>'What the attacker gets','impact'=>'Impact','what_this_means'=>'What this means','what_to_do'=>'What to do, пункт '.$n,'unknowns'=>'What we don’t know',default=>$place};
+  return match($p[0]){'headline'=>'Заголовок','subheadline'=>'Подзаголовок','in_short'=>'In 30 seconds, пункт '.$n,'what_it_is'=>'What it is','what_happened'=>'What happened, абзац '.$n,'explanation'=>'How the attack works, абзац '.$n,'steps'=>'Шаг '.$n.(($p[2]??'')==='title'?', название':', текст'),'attack'=>'How the attack works','attacker_gets'=>'What the attacker gets','impact'=>'Impact','what_this_means'=>'What this means','what_to_do'=>'What to do, пункт '.$n,'unknowns'=>'What we don’t know',default=>$place};
  }
  public static function limit(string $place): int {
   static $p=null;$p??=json_decode(file_get_contents(dirname(__DIR__).'/resources/c2/group/page.schema.json'),true,64,JSON_THROW_ON_ERROR)['$defs']['document']['properties'];

@@ -9,7 +9,7 @@ defined('ABSPATH') || exit;
 final class CDCA_C2_Page {
  public const DOCUMENT='cyberdat-content-document/8';
  public const POLICY='c2-page/1';
- private const PLACES=['headline','subheadline','in_short','what_it_is','what_happened','steps','attack','attacker_gets','impact','what_this_means','what_to_do','unknowns'];
+ private const PLACES=['headline','subheadline','in_short','what_it_is','what_happened','explanation','steps','attack','attacker_gets','impact','what_this_means','what_to_do','unknowns'];
  private const ACTIVE='~<\s*[A-Za-z!/?]|\]\(|\b(?:javascript|vbscript):\S|\bdata:text/|\bhttps?://~iu';
  private const STANDING=['dueDate'=>'~.~u','requiredAction'=>'~\bBOD ~u','knownRansomwareCampaignUse'=>'~^Unknown$~Du'];
  private const M='(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?';
@@ -39,6 +39,8 @@ final class CDCA_C2_Page {
   $need($doc->schema===self::DOCUMENT&&($doc->covered_cves??null)===($input->brief->covered_cves??null),'TARGET_MISMATCH');
   $need($doc->source_ids===array_map(static fn($s)=>$s->id,$input->evidence_snapshot->sources),'CITATION_UNKNOWN');
   $need(in_array(count($doc->steps),[0,3,4],true)&&!($doc->steps&&($doc->attack!==''||$doc->attacker_gets!=='')),'INVALID_SCHEMA');
+  // optional: the paragraphs in front of the cards, never without them
+  $need($doc->steps||empty($doc->explanation),'INVALID_SCHEMA');
   foreach([...array_column(self::fields($view),1),$view['update'],...$view['conditions'],...array_merge(...array_map('array_values',$view['extra_rows'])),...array_column($view['marks'],'text'),...array_column($view['marks'],'why')] as $text){$need(!self::active($text),'ACTIVE_CONTENT');}
  }
  /** Who wrote and who checked: one line for each with the sums of all its answers, both by the first model of the job. */
@@ -118,9 +120,11 @@ final class CDCA_C2_Page {
  private static function knows(array $src,string $w): bool {
   $one=str_ends_with($w,'s')?mb_substr($w,0,-1):$w;foreach([$w,$one] as $x){if(isset($src['words'][$x])||isset($src['plain'][$x])){return true;}}return mb_strlen($one)>2&&isset($src['starts'][$one]);
  }
- private static function hasName(array $src,string $w): bool {
-  if(self::knows($src,mb_strtolower($w))){return true;}
-  foreach(preg_split("~[-/.&'’+#]~u",$w) as $p){if($p!==''&&!self::knows($src,mb_strtolower($p))&&!(preg_match('/\p{Ll}/u',$p)&&!preg_match('/\p{Lu}/u',$p))&&!(preg_match('/^\d+$/D',$p)&&isset($src['numbers'][self::whole($p)]))){return false;}}return true;
+ /** $general: a paragraph that explains a technology may name protocols, formats and languages the source does not have. */
+ private static function hasName(array $src,string $w,bool $general): bool {
+  $tech=$general?self::rules()['technology']:[];$known=static fn(string $x)=>self::knows($src,$x)||in_array($x,$tech,true)||str_ends_with($x,'s')&&in_array(substr($x,0,-1),$tech,true);
+  if($known(mb_strtolower($w))){return true;}
+  foreach(preg_split("~[-/.&'’+#]~u",$w) as $p){if($p!==''&&!$known(mb_strtolower($p))&&!(preg_match('/\p{Ll}/u',$p)&&!preg_match('/\p{Lu}/u',$p))&&!(preg_match('/^\d+$/D',$p)&&isset($src['numbers'][self::whole($p)]))){return false;}}return true;
  }
  private static function names(string $sentence,bool $titled): array {
   // "TLS (Transport Layer Security)": the words of an abbreviation are no other name
@@ -140,7 +144,7 @@ final class CDCA_C2_Page {
     [$found,$rest]=self::dates($s);foreach($found as [$d,$x]){if(!array_filter($src['dates'],static fn($k)=>$d[1]===$k[1]&&($d[2]===null||$d[2]===$k[2])&&($d[0]===null||$k[0]===null||$d[0]===$k[0]))){$say('date',$x);}}
     preg_match_all($V,$rest,$m,PREG_SET_ORDER);foreach($m as $x){if(!isset($src['versions'][strtolower($x[1])])){$say('version',$x[0]);}}
     foreach(self::numbers(preg_replace($V,' ',$rest)) as [$v,$x]){$has=is_array($v)?in_array(strtolower($x),$src['vague'],true)||(bool)array_filter(array_keys($src['counts']),static fn($n)=>$n>=$v[0]&&$n<=$v[1]):isset($src['numbers'][$v]);if(!$has){$say('number',$x);}}
-    foreach(self::names(preg_replace_callback($V,static fn($x)=>str_repeat(' ',mb_strlen($x[0])),$s),$titled) as $w){if(!self::hasName($src,$w)){$say('name',$w);}}
+    foreach(self::names(preg_replace_callback($V,static fn($x)=>str_repeat(' ',mb_strlen($x[0])),$s),$titled) as $w){if(!self::hasName($src,$w,str_starts_with($place,'explanation'))){$say('name',$w);}}
     preg_match_all($Q,$s,$m,PREG_SET_ORDER);foreach($m as $x){$q=$x[1]!==''?$x[1]:$x[2];if(count(preg_split('/\s+/u',self::trim($q)))>=$r['quote_words']&&!str_contains($src['flat'],mb_strtolower(preg_replace('/[.,;:!? ]+$/uD','',self::flat($q))))){$say('quote',$q);}}
     preg_match_all('/'.self::TOLD.'/u',mb_strtolower(preg_replace($Q,' | ',$s)),$m);$bare=$m[0];$n=$r['copied_words'];for($i=0;$i<=count($bare)-$n;$i++){$run=implode(' ',array_slice($bare,$i,$n));if(str_contains($src['run'],' '.$run.' ')){$say('copied',$run);break;}}
    }
