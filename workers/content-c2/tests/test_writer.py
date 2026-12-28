@@ -820,6 +820,13 @@ class HowItWorks(unittest.TestCase):
             self.assertEqual(W.Writer.is_general(w, 'explanation/0', '', sentence), general, sentence)
         self.assertFalse(W.Writer.is_general(w, 'what_happened/0', '', 'A proxy checks every request.'))
 
+    def test_a_technical_mistake_is_never_a_light_doubt(self):
+        def doubt(right, wrong):
+            told = iter((right, wrong))
+            return W.Writer.technically_wrong(SimpleNamespace(prompts=W.prompts(), model=SimpleNamespace(yes=lambda *_a: next(told))), '', 'A proxy reads the trailer first.')
+        self.assertEqual([doubt(*x) for x in ((20, -20), (0, 3), (-4.4, 4.5), (-20, 20))], [-1, 0.75, W.WRONG_VICTIMS, 10])
+        self.assertGreater(W.WRONG_VICTIMS, W.UNSURE)
+
     @staticmethod
     def second(fake):
         """The question that asks for the paragraphs once more."""

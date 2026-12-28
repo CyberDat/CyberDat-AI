@@ -483,9 +483,11 @@ class Writer:
 
     def technically_wrong(self, before, sentence):
         """How likely a general sentence is technically wrong, on the scale of doubt(). Two questions in a session without the source:
-        on 60 sentences they told 29 of 30 wrong ones from 27 of 30 right ones, the other three could be argued about."""
+        on 60 sentences they told 29 of 30 wrong ones from 28 of 30 right ones. Of 106 right ones on finished pages none got more
+        than 0.8, of 12 mistakes put into them none less than 2.2: from GRAVE on it is a mistake and no light doubt."""
         right, wrong = (self.model.yes('verify', fill(self.prompts[name][1], before=before or '(nothing)', sentence=sentence)) for name in ('is_right', 'is_mistake'))
-        return round(max(-1, min(11, (wrong - right) / 4)), 2)
+        doubt = round(max(-1, min(11, (wrong - right) / 4)), 2)
+        return max(doubt, WRONG_VICTIMS) if doubt > GRAVE else doubt
 
     def wrong_victims(self, place, sentence):
         """What is wrong with a sentence that says who is at risk, or ''."""
