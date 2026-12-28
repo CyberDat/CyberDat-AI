@@ -272,7 +272,7 @@ def illustration_view(doc):
     document/5 (news_story, protocol 2.4: hook + paragraph lists {text}) is mapped onto the same keys (pilot 6 #18:
     the scene step read document/4 keys only and failed with a TypeError after an accepted submit)."""
     if 'headline' in doc:                                 # document 8: one text for each place of the page
-        return {'headline_hook': doc['headline'], 'dek': doc['subheadline'], 'what_happened': doc['what_happened'], 'attack_steps': doc['steps'] or [{'title': '', 'text': t} for t in (doc['attack'], doc['attacker_gets']) if t],
+        return {'headline_hook': doc['headline'], 'dek': doc['subheadline'], 'what_happened': [*doc['what_happened'], *doc.get('explanation', [])], 'attack_steps': doc['steps'] or [{'title': '', 'text': t} for t in (doc['attack'], doc['attacker_gets']) if t],
                 'why_it_matters': [doc['what_this_means']] if doc['what_this_means'] else [], 'what_to_do': [{'text': t} for t in doc['what_to_do']], 'unknowns': [doc['unknowns']] if doc['unknowns'] else [], 'about_product': doc['what_it_is']}
     if 'hook' not in doc or 'headline_hook' in doc:
         return doc

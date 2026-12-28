@@ -28,16 +28,23 @@ from c2worker.worker import Worker
 
 C, S = Contract(), Schemas(revision='2.5')
 ROOT = Path(__file__).resolve().parents[3]
-PAGES = json.loads((ROOT / 'schemas/content-agent-c2/v2.5/example.page.json').read_text(encoding='utf-8'))
+EXAMPLES = json.loads((ROOT / 'schemas/content-agent-c2/v2.5/example.page.json').read_text(encoding='utf-8'))
+PAGES = copy.deepcopy(EXAMPLES)
 DOC = PAGES['group']['document']
 POINT, DOC['in_short'][2] = DOC['in_short'][2], 'New releases fix it.'      # versions stand in the table, not in the text of the writer
+# the paragraphs in front of the cards, long enough for a junior
+HOW = ['A web console manages many hosts from one place. The browser of an administrator logs in and sends orders over HTTP, and the console passes them on to the hosts. That only works safely if the console asks with every single order who has sent it, because an order without an owner must never reach a host.',
+       'Here this question is missing for one kind of request. The console takes such a request, finds no account in it and carries out the order all the same. A login page in front of it does not help, because the request never passes through that page.',
+       'Whoever reaches the console over the network can therefore give orders like an administrator. A console of this kind holds the rights over all its hosts, so one missing check opens every one of them at once. Depending on the setup, an attacker may read data, stop machines or start new ones.']
+for _page in (PAGES['group'], PAGES['investigation']):
+    _page['document']['explanation'] = HOW
 ADVICE = {'group': ['Restrict console access to a management network.'],
           'investigation': ['Offices that use LedgerDesk should install the clean update and restart every computer.',
                             'They should change the password of the tax portal from a computer that never had the changed update.']}
-FROZEN = 'ef140510557c9cd7'                                                               # the first half of the SHA-256 of writer.txt
+FROZEN = '0926331cc1d7fff0'                                                               # the first half of the SHA-256 of writer.txt
 # the words by which the fake model knows what it is asked
 ASKED = {
-    'reach': 'How far did it go, by SOURCE', 'at_risk': 'Who is at risk, by SOURCE: which organizations', 'needs': 'What does an attacker need for it',
+    'right_is': 'SENTENCE is technically wrong or not exact', 'reach': 'How far did it go, by SOURCE', 'at_risk': 'Who is at risk, by SOURCE: which organizations', 'needs': 'What does an attacker need for it',
     'gets': 'What do the attackers get or can they do in the end', 'table': 'Make the table “Who is affected” from TEXTS', 'cards_alone': 'Write only the cards.',
     'narrow': 'Does it name a setting, a state or a habit', 'mixed': 'Would a reader take the attacker for the victim', 'means': 'says too little so far', 'hook': 'You are about to write the news for juniors',
     'opening': 'Which one makes them read on', 'traps': 'A hurried colleague is going to write', 'terms': 'Which terms of SOURCE does a junior',
@@ -48,7 +55,10 @@ ASKED = {
     'again': 'Does it only say once more', 'mislead': 'Would a reader who trusts SENTENCE', 'open': 'SENTENCE names something that is not known', 'says': 'Tell in one or two short sentences',
     'lines': 'Name the numbers of the lines', 'bracket': 'The brackets at the end of SENTENCE explain', 'condition': 'Below it is room for one line',
     'is_condition': 'SENTENCE stands below the table', 'asks': 'really ask this after reading the page', 'against': 'Does it call unknown what',
-    'unknown': 'Below it is a box “What we don\'t know”', 'own_words': 'SENTENCE repeats SOURCE word for word',
+    'unknown': 'Below it is a box “What we don\'t know”', 'explain': 'Now write how_it_works: three paragraphs', 'to_correct': 'ask for a correction', 'borne_out': 'Does SOURCE bear it out', 'is_case': 'Is SENTENCE about this case?', 'is_right': 'Is SENTENCE technically right',
+    'is_mistake': 'An expert reads SENTENCE', 'stronger': 'Does it tell as done, certain or true for all', 'mend': 'and an editor does not let it pass',
+    'shorter': 'its place holds', 'tell_anew': 'This is what an editor found in it', 'differ': 'Do two of them contradict each other',
+    'is_different': 'Two publishers write about the same flaw', 'own_words': 'SENTENCE repeats SOURCE word for word',
 }
 BRIEF = {
     'reach': 'The attackers could control every host the console manages.',
@@ -80,11 +90,12 @@ class Fake:
     """A model that sends these pages one after the other. It doubts the sentences in wrong (and no other) and tells them anew as
     they are given there. advice: what it copies from the source; hidden: the source has some and it does not find it; orders: the
     sentences it takes for orders; blind: so many looks for advice find nothing; fix: the news of an update; mixed: the sentences that take the attacker for the
-    victim; narrow: those with a setting that decides nothing; risks: its answers on who is at risk; means: "What this means", asked for on its own; rows: its tables, one answer after the other; cards: the cards asked for on their own; terms: the rare ones, with their explanation; best: the opening it likes. settings: its lines below the table, one answer after the other; silly: what no reader would ask; open_now: what it finds open instead. trouble: what the first calls bring instead: the name of an outcome, a text for rubbish, None for a good answer."""
+    victim; narrow: those with a setting that decides nothing; risks: its answers on who is at risk; means: "What this means", asked for on its own; rows: its tables, one answer after the other; cards: the cards asked for on their own; terms: the rare ones, with their explanation; best: the opening it likes. settings: its lines below the table, one answer after the other; silly: what no reader would ask; open_now: what it finds open instead. general: the sentences that only explain a technology; strong: those told stronger than the source; mended: {a doubted sentence: the new one of the last look}; short: {a long text: a shorter one}; how: the paragraphs in front of the cards, one answer after the other; pairs: passages that contradict each other. trouble: what the first calls bring instead: the name of an outcome, a text for rubbish, None for a good answer."""
 
     def __init__(self, *pages, wrong=None, nothing=(), advice=ADVICE['group'], hidden=False, blind=0, fix='', orders=(), mixed=(), narrow=(), risks=(),
                  means=DOC['what_this_means'], terms=(), openings=(), best=1, trouble=(),
-                 first=True, rows=(), cards=DOC['steps'], settings=('NOTHING',), silly=(), open_now=('NOTHING',)):
+                 first=True, rows=(), cards=DOC['steps'], settings=('NOTHING',), silly=(), open_now=('NOTHING',),
+                 general=(), strong=(), mended=None, short=None, how=(HOW,), pairs=()):
         self.pages, self.wrong, self.nothing = list(pages) or [told()], wrong or {}, nothing
         self.advice, self.hidden, self.blind, self.fix, self.orders, self.terms = advice, hidden, blind, fix, orders, terms
         self.mixed, self.narrow, self.risks, self.means = mixed, narrow, list(risks) or [BRIEF['at_risk']], means
@@ -92,6 +103,7 @@ class Fake:
         self.trouble, self.first = list(trouble), first
         self.rows, self.cards = list(rows), cards
         self.settings, self.silly, self.open_now = settings, silly, open_now
+        self.general, self.strong, self.mended, self.short, self.how, self.pairs = general, strong, mended or {}, short or {}, how, pairs
         self.asked, self.sessions, self.heat, self.shapes = [], [], [], []
 
     def version(self):
@@ -133,6 +145,22 @@ class Fake:
             return said[min(self.asked.count(name), len(said)) - 1]
         if name == 'cards_alone':
             return json.dumps({'steps': self.cards})
+        if name == 'explain':                            # asked again, it exchanges every wrong sentence as well
+            turn = self.asked.count('explain')
+            text = json.dumps(dict(zip(('normal', 'mistake', 'result'), self.how[min(turn, len(self.how)) - 1])))
+            for bad, new in self.wrong.items() if turn > 1 else ():
+                text = text.replace(json.dumps(bad)[1:-1], json.dumps(new)[1:-1])
+            return text
+        if name == 'differ':
+            return json.dumps({'pairs': [dict(zip(('matter', 'one', 'other'), x)) for x in self.pairs]})
+        if name == 'is_different':
+            return 'yes'
+        if name == 'tell_anew':
+            text = re.search(r'(?m)^PARAGRAPH: (.*)$', question)[1]
+            return self.mended.get(text, text)
+        if name == 'shorter':
+            text = re.search(r'(?m)^TEXT: (.*)$', question)[1]
+            return self.short.get(text, text)
         if name == 'table':
             turn = min(self.asked.count('table'), len(self.rows)) - 1
             return json.dumps({'rows': [dict(zip(('component', 'vulnerable', 'fixed'), x)) for x in self.rows[turn]] if self.rows else []})
@@ -153,6 +181,10 @@ class Fake:
         if name == 'any_advice':
             return 'yes' if self.hidden or self.advice else 'no'
         about = re.search(r'(?m)^(?:SENTENCE|PASSAGE|EXPLANATION): (.*)$', question)[1]
+        if name == 'mend':
+            return 'NOTHING' if about in self.nothing else self.mended.get(about, about)
+        if name == 'right_is':
+            return 'It is the other way round.'
         if name == 'own_words':
             return self.wrong.get(about, about)
         if name == 'bracket':
@@ -163,7 +195,9 @@ class Fake:
             return 'NOTHING' if about in self.nothing else 'The bulletin says so: ' + about
         yes = {'again': about in question.split('SENTENCE: ')[0].split('TEXT: ')[-1], 'explains': about not in self.wrong,
                'is_advice': about in self.advice and about not in self.wrong, 'is_order': about in self.orders,
-               'is_condition': about not in self.wrong, 'mixed': about in self.mixed, 'narrow': about in self.narrow}
+               'is_condition': about not in self.wrong, 'mixed': about in self.mixed, 'narrow': about in self.narrow,
+               'is_case': about not in self.general, 'is_right': about not in self.wrong, 'stronger': about in self.strong,
+               'to_correct': about in self.wrong or about in self.strong, 'borne_out': about not in self.wrong and about not in self.strong}
         return 'yes' if yes.get(name, about in self.wrong) else 'no'
 
     def question(self, name):
@@ -377,6 +411,14 @@ class Cards(unittest.TestCase):
         self.assertEqual((doc['steps'], doc['attack'], doc['attacker_gets'], 'NO_ATTACK' in codes(doc)), (DOC['steps'], '', '', False))
         self.assertIn(DOC['what_happened'][0], fake.question('cards_alone'))
 
+    def test_the_title_of_a_card_is_checked(self):
+        bad, good = 'Attackers install ransomware', 'Attackers use the flaw'
+        page_cards = [DOC['steps'][0], dict(DOC['steps'][1], title=bad), *DOC['steps'][2:]]
+        page = told(steps=page_cards)
+        for mended, title, marks in (({bad: good}, good, []), ({}, bad, ['UNCONFIRMED'])):
+            doc, _f, _s = write(Fake(page, wrong={bad: bad}, mended=mended, cards=page_cards))
+            self.assertEqual((doc['steps'][1]['title'], [m['code'] for m in doc['marks'] if m['place'] == 'steps/1/title']), (title, marks))
+
     def test_the_cards_of_the_briefing_are_the_last_resort(self):
         doc, _f, _s = write(Fake(told(steps=self.LOST), cards=self.LOST))
         self.assertEqual([x['text'] for x in doc['steps']], [BRIEF['needs'], BRIEF['hook'], BRIEF['gets']])
@@ -450,24 +492,24 @@ class BelowTheTable(unittest.TestCase):
 
     def test_the_sentence_that_passes(self):
         doc, _f, _s = write(Fake(settings=[self.OURS]))
-        self.assertEqual((doc['conditions'], codes(doc)), ([self.OURS], ['SHORT_ON_FACTS']))
+        self.assertEqual((doc['conditions'], codes(doc)), ([self.OURS], []))
 
     def test_a_source_without_a_condition_gets_no_line_and_no_mark(self):
         for said in ('NOTHING', 'Every configuration of Xen Orchestra is affected.'):
             doc, _f, _s = write(Fake(settings=[said]))
-            self.assertEqual((doc['conditions'], codes(doc)), ([], ['SHORT_ON_FACTS']))
+            self.assertEqual((doc['conditions'], codes(doc)), ([], []))
 
     def test_a_question_is_no_condition(self):
         asked = 'Whether the console listens beyond the management network decides.'
         self.assertEqual(write(Fake(settings=[asked, self.OURS]))[0]['conditions'], [self.OURS])
         doc, _f, _s = write(Fake(settings=[asked]))
-        self.assertEqual((doc['conditions'], codes(doc)), ([], ['SHORT_ON_FACTS']))
+        self.assertEqual((doc['conditions'], codes(doc)), ([], []))
 
     def test_what_does_not_pass_is_left_out_and_the_editor_hears_of_it(self):
         for bad in ('It is open only on port 4444.', 'It is open only when an administrator of the console has let it listen to requests that come from outside of the network which is meant for the management of hosts.', self.OURS):
             with self.subTest(bad):
                 doc, fake, _s = write(Fake(settings=[bad], wrong={self.OURS: self.OURS}))
-                self.assertEqual((doc['conditions'], fake.asked.count('condition')), ([], W.TURNS))
+                self.assertEqual((doc['conditions'], fake.asked.count('condition')), ([], W.TURNS + 2))
                 self.assertIn(('NO_ANSWER', 'conditions'), [(m['code'], m['place']) for m in doc['marks']])
 
     def test_a_sentence_of_the_source_is_said_in_other_words(self):
@@ -532,7 +574,7 @@ class OurOwnWords(unittest.TestCase):
         new = 'Somebody who gets past this check could use functions that were meant to stay closed.'
         page = told(what_this_means=self.COPIED + ' It is urgent for administrators.')
         doc, fake, _s = write(Fake(page, wrong={}, means=page['what_this_means']))
-        self.assertEqual((fake.asked.count('own_words'), 'COPIED' in codes(doc)), (1, True))      # it came back as it was: a mark, like before
+        self.assertEqual((fake.asked.count('own_words'), 'COPIED' in codes(doc)), (2, True))      # it came back as it was, twice: a note
         with mock.patch.object(W.Writer, 'other_words', return_value=new):
             doc, _f, _s = write(Fake(page, means=page['what_this_means']))
         self.assertEqual((doc['what_this_means'], 'COPIED' in codes(doc)), (new + ' It is urgent for administrators.', False))
@@ -628,7 +670,7 @@ class Drafts(unittest.TestCase):
         pages = told(subheadline=bad), told(), told(what_it_is=bad)
         doc, fake, store = write(Fake(*pages, wrong={bad: bad}), phases=phases)
         self.assertEqual((phases, fake.asked.count('page'), 'careful' in fake.asked), (['draft', 'verify'], W.DRAFTS, False))
-        self.assertEqual((texts(doc), codes(doc)), (texts(DOC), ['SHORT_ON_FACTS']))
+        self.assertEqual((texts(doc), codes(doc)), (texts(DOC), []))
         self.assertEqual((doc['covered_cves'], doc['update'].startswith('Update Vates Xen Orchestra')), (['CVE-2026-12345', 'CVE-2026-12346'], True))
         first = 'An exposed Xen Orchestra console can hand its managed hosts to somebody without an account.'
         self.assertEqual(store.new, [(first, [job()['input']['evidence_snapshot']['topic']['subject_key']])])
@@ -662,7 +704,7 @@ class Drafts(unittest.TestCase):
     def test_prompts_are_the_frozen_ones(self):
         text = (Path(W.__file__).parent / 'writer.txt').read_text(encoding='utf-8').replace('\r\n', '\n')
         self.assertEqual(hashlib.sha256(text.encode()).hexdigest()[:16], FROZEN)
-        self.assertEqual(set(W.prompts()), set(ASKED) | {'source', 'about', 'look', 'no_setting', 'update_known', 'versions_shown', 'versions_missing', 'table_wrong', 'cards'})
+        self.assertEqual(set(W.prompts()), set(ASKED) | {'source', 'about', 'look', 'no_setting', 'update_known', 'versions_shown', 'versions_missing', 'table_wrong', 'cards', 'explain_wrong'})
 
     def test_hackers_in_the_headline_and_attackers_in_the_text(self):
         page = told(headline='Attackers take over Xen Orchestra hosts', what_it_is='Hackers like consoles. A hacker needs no account.',
@@ -698,7 +740,7 @@ class Careful(unittest.TestCase):
 
     def test_the_part_with_a_doubted_sentence_is_told_anew_as_a_whole(self):
         doc, fake, _s = write(Fake(wrong={self.old: self.new}))
-        self.assertEqual((texts(doc), codes(doc)), (dict(texts(DOC), what_happened=[DOC['what_happened'][0], self.new]), ['SHORT_ON_FACTS']))
+        self.assertEqual((texts(doc), codes(doc)), (dict(texts(DOC), what_happened=[DOC['what_happened'][0], self.new]), []))
         at = fake.asked.index('careful')
         self.assertEqual([m['role'] for m in fake.sessions[at]], ['user', 'assistant', 'user'])
         self.assertIn('1. [what_happened] “%s” SOURCE says: The bulletin says so' % self.old, fake.question('careful'))
@@ -722,7 +764,7 @@ class Careful(unittest.TestCase):
         doc, fake, _s = write(Fake(wrong={self.old: self.old}))
         self.assertEqual((doc['what_happened'][1], fake.asked.count('careful'), fake.asked.count('less')), (self.old, 1, 2))
         mark = doc['marks'][0]
-        self.assertEqual((mark['code'], mark['place'], mark['text'], mark['why']), ('UNSURE', 'what_happened/1', self.old, 'the source: The bulletin says so: ' + self.old))
+        self.assertEqual((mark['code'], mark['place'], mark['text'], mark['why']), ('UNCONFIRMED', 'what_happened/1', self.old, '“%s” SOURCE says: The bulletin says so: %s'.replace('SOURCE', 'the source') % (self.old, self.old)))
 
     def test_what_the_source_does_not_have_may_go(self):
         s = 'Administrators use it to run virtual machines and take backups.'
@@ -744,6 +786,109 @@ class Careful(unittest.TestCase):
         s = DOC['in_short'][0]
         doc, _f, _s = write(Fake(wrong={s: s}))
         self.assertEqual((doc['in_short'], doc['marks'][0]['code'], doc['marks'][0]['text']), (DOC['in_short'][1:], 'REMOVED', s))
+
+
+class HowItWorks(unittest.TestCase):
+    """The paragraphs in front of the cards (owner 28.12): what is general is asked in another way than what is said of the case."""
+    GENERAL = 'That only works safely if the console asks with every single order who has sent it, because an order without an owner must never reach a host.'
+    CASE = 'Here this question is missing for one kind of request.'
+
+    def test_a_general_sentence_is_judged_without_the_source(self):
+        doc, fake, _s = write(Fake(general=[self.GENERAL]))
+        self.assertEqual((doc['explanation'], codes(doc)), (HOW, []))
+        asked = [s[-1]['content'] for n, s in zip(fake.asked, fake.sessions) if n in ('is_right', 'is_mistake')]
+        self.assertTrue(asked and all('SOURCE' not in q and self.GENERAL in q for q in asked))
+        self.assertNotIn('mislead', [n for n, s in zip(fake.asked, fake.sessions) if 'SENTENCE: ' + self.GENERAL in s[-1]['content'] and n != 'is_case'])
+        self.assertIn('mislead', [n for n, s in zip(fake.asked, fake.sessions) if 'SENTENCE: ' + self.CASE in s[-1]['content']])
+
+    def test_a_wrong_general_sentence_is_told_anew(self):
+        right = 'The console has to ask with every order who sent it.'
+        doc, fake, _s = write(Fake(general=[self.GENERAL, right], wrong={self.GENERAL: right}))
+        self.assertIn('“%s” is technically wrong or not exact. Right is: It is the other way round.' % self.GENERAL, self.second(fake))
+        self.assertEqual((doc['explanation'], codes(doc)), ([HOW[0].replace(self.GENERAL, right), *HOW[1:]], ['SHORT_ON_FACTS']))
+
+    def test_one_that_stays_wrong_goes_and_is_no_matter_for_the_owner(self):
+        doc, _f, _s = write(Fake(general=[self.GENERAL], wrong={self.GENERAL: self.GENERAL}))
+        self.assertNotIn(self.GENERAL, ' '.join(doc['explanation']))
+        self.assertEqual([(m['code'], m['place'], m['text']) for m in doc['marks'] if m['code'] in ('REMOVED', 'UNCONFIRMED')], [('REMOVED', 'explanation/0', self.GENERAL)])
+        rest, joined = doc['explanation'][0], 'A web console sends orders to many hosts. It has to ask who gives them.'      # what is left reads on
+        self.assertEqual(write(Fake(general=[self.GENERAL], wrong={self.GENERAL: self.GENERAL}, mended={rest: joined}))[0]['explanation'][0], joined)
+
+    def test_a_sentence_with_the_product_is_never_general(self):
+        w = SimpleNamespace(facts=SimpleNamespace(known=True, name='Vates Xen Orchestra', vendor='Vates'), ref=C.pref, prompts=W.prompts(), head='', model=SimpleNamespace(yes=lambda *_a: -20))
+        for sentence, general in (('A proxy checks every request.', True), ('Xen Orchestra checks every request.', False), ('CVE-2026-1 is such a flaw.', False)):
+            self.assertEqual(W.Writer.is_general(w, 'explanation/0', '', sentence), general, sentence)
+        self.assertFalse(W.Writer.is_general(w, 'what_happened/0', '', 'A proxy checks every request.'))
+
+    @staticmethod
+    def second(fake):
+        """The question that asks for the paragraphs once more."""
+        return [s[-1]['content'] for n, s in zip(fake.asked, fake.sessions) if n == 'explain'][1]
+
+    def test_nothing_new_gets_in(self):
+        for bad in ('Such consoles were attacked 77 times.', 'It is written down in RFC 9112.', 'The company Acme was the first to find it.'):
+            doc, _f, _s = write(Fake(how=[[HOW[0] + ' ' + bad, *HOW[1:]]], general=[bad]))
+            self.assertEqual(doc['explanation'], HOW, bad)
+        self.assertIn('LDAP', write(Fake(how=[[HOW[0] + ' The console speaks LDAP.', *HOW[1:]]]))[0]['explanation'][0])      # a protocol is no foreign name here
+
+    def test_too_few_words_are_asked_for_again(self):
+        doc, fake, _s = write(Fake(how=[['A console sends orders.', 'This one does not ask.', 'Everybody is an administrator.'], HOW]))
+        self.assertEqual((doc['explanation'], fake.asked.count('explain')), (HOW, 2))
+        self.assertIn('13 words are too few', self.second(fake))
+
+    def test_what_follows_from_a_flaw_is_only_possible(self):
+        sure = 'Attackers read the passwords of all users.'
+        doc, fake, _s = write(Fake(how=[[*HOW[:2], HOW[2] + ' ' + sure]], general=[sure], wrong={'CISA lists it.': 'x'}))
+        self.assertTrue(any('light' in m['why'] and m['text'] == sure for m in doc['marks']))
+
+
+class Settle(unittest.TestCase):
+    """What the machine puts right by itself, and what is left for the owner."""
+    LINE = DOC['what_happened'][1]
+    VISIBLE = ('UNCONFIRMED', 'SOURCES_DIFFER', 'NO_BULLETIN', 'TABLE_GAP', 'TABLE_GUESSED')
+
+    def visible(self, doc):
+        return [m['code'] for m in doc['marks'] if m['code'] in self.VISIBLE]
+
+    def test_a_doubted_sentence_is_mended(self):
+        new = 'The bulletin lists the flaw.'
+        doc, fake, _s = write(Fake(wrong={self.LINE: self.LINE}, mended={self.LINE: new}))
+        self.assertEqual((doc['what_happened'][1], self.visible(doc)), (new, []))
+        self.assertIn('The bulletin says so', fake.question('mend'))
+
+    def test_told_stronger_than_the_source(self):
+        new = 'The bulletin lists the flaw.'
+        doc, fake, _s = write(Fake(strong=[self.LINE], mended={self.LINE: new}))
+        self.assertEqual((doc['what_happened'][1], self.visible(doc)), (new, []))
+        self.assertIn('told stronger than', fake.question('mend'))
+        doc = write(Fake(strong=[self.LINE]))[0]
+        self.assertEqual((doc['what_happened'][1], self.visible(doc)), (self.LINE, ['UNCONFIRMED']))
+
+    def test_what_the_source_has_nothing_of_goes(self):
+        doc, _f, _s = write(Fake(wrong={self.LINE: self.LINE}, nothing=[self.LINE]))
+        self.assertNotIn(self.LINE, doc['what_happened'])
+        self.assertEqual([(m['code'], m['text']) for m in doc['marks'] if m['code'] == 'REMOVED'], [('REMOVED', self.LINE)])
+
+    def test_a_long_text_is_made_shorter(self):
+        long, short = 'It ' + 'really ' * 18 + 'listens beyond the network.', 'It listens beyond the network.'
+        doc, fake, _s = write(Fake(told(in_30_seconds=[long, *DOC['in_short'][1:]]), short={long: short}))
+        self.assertEqual((doc['in_short'][0], codes(doc)), (short, []))
+        self.assertIn('It has 23 words, its place holds 15.', fake.question('shorter'))
+        doc = write(Fake(told(in_30_seconds=[long, *DOC['in_short'][1:]])))[0]      # no shorter one: a note, nothing for the owner
+        self.assertEqual((doc['in_short'][0], codes(doc), self.visible(doc)), (long, ['LONG'], []))
+
+    def test_sources_that_contradict_each_other(self):
+        j = job()
+        for s in j['input']['evidence_snapshot']['sources']:
+            if s['role'] == 'nvd':
+                s['fragments'][0]['text'] += ' The attacker needs an account.'
+        texts_of = [f['text'] for s in j['input']['evidence_snapshot']['sources'] if s['role'] == 'vendor_advisory' for f in s['fragments']]
+        if not any(s['role'] == 'nvd' for s in j['input']['evidence_snapshot']['sources']):
+            self.skipTest('the example has one publisher')
+        one = ' '.join(texts_of[0].split()[:5])
+        for pair, marks in (((('needs', one, 'The attacker needs an account.'),), ['SOURCES_DIFFER']), ((('needs', one, 'Nobody wrote this down.'),), []), ((('needs', one, one),), [])):
+            doc = write(Fake(pairs=pair), j)[0]
+            self.assertEqual(self.visible(doc), marks)
 
 
 class FiveThings(unittest.TestCase):
@@ -786,7 +931,7 @@ class NeverLost(unittest.TestCase):
     def test_rubbish_is_asked_again(self):
         at = write()[1].asked.index('page')              # so many questions before the first page
         doc, fake, _s = write(Fake(trouble=[None] * at + ['???', '{"headline": 3}', None]))
-        self.assertEqual((fake.asked[at:at + 5], fake.heat[at:at + 3], codes(doc)), (['page'] * 5, [M.HOTTEST] * 3, ['SHORT_ON_FACTS']))
+        self.assertEqual((fake.asked[at:at + 5], fake.heat[at:at + 3], codes(doc)), (['page'] * 5, [M.HOTTEST] * 3, []))
         self.assertEqual(write(Fake(told(), 'no json', 'no json', 'no json'))[1].asked.count('page'), 4)      # one good page is enough
         with self.assertRaises(PipelineFailed) as e:
             write(Fake('no json'))
@@ -800,7 +945,7 @@ class NeverLost(unittest.TestCase):
     def test_a_model_that_is_gone_hangs_or_breaks_off_is_waited_for(self):
         now = Now()
         doc, fake, _s = write(Fake(trouble=['unavailable', 'timeout', None, 'unavailable', None]), cancel=now)
-        self.assertEqual((codes(doc), fake.asked[:3], now.waits), (['SHORT_ON_FACTS'], ['reach'] * 3, 3))
+        self.assertEqual((codes(doc), fake.asked[:3], now.waits), ([], ['reach'] * 3, 3))
 
     def test_no_time_left_keeps_what_was_said(self):
         store = Store()
@@ -867,9 +1012,14 @@ def _break(ask, after):
 class Result(unittest.TestCase):
     def test_contract_examples_pass(self):
         for which, j in (('group', job()), ('investigation', job(True))):
-            r = copy.deepcopy(PAGES[which])
+            r = copy.deepcopy(EXAMPLES[which])           # written before there were paragraphs in front of the cards: still valid
             r.update(input_sha256=j['input_sha256'], evidence_sha256=j['input']['evidence_sha256'])
             self.assertTrue(story_check.validate_result25(r, j, S, C))
+            r['document']['explanation'] = HOW
+            if which == 'group':
+                self.assertTrue(story_check.validate_result25(r, j, S, C))
+            else:                                        # without cards there are no paragraphs in front of them
+                self.assertRaises(Invalid, story_check.validate_result25, r, j, S, C)
 
     def test_what_does_not_belong_to_the_job_is_refused(self):
         j = job()
@@ -893,7 +1043,8 @@ class Result(unittest.TestCase):
     def test_pictures_read_the_article(self):
         d = DOC
         v = illustrate.illustration_view(d)
-        self.assertEqual((v['headline_hook'], v['attack_steps'], v['what_happened']), (d['headline'], d['steps'], d['what_happened']))
+        self.assertEqual((v['headline_hook'], v['attack_steps'], v['what_happened']), (d['headline'], d['steps'], [*d['what_happened'], *HOW]))
+        self.assertEqual(illustrate.illustration_view(EXAMPLES['group']['document'])['what_happened'], EXAMPLES['group']['document']['what_happened'])
         self.assertEqual(illustrate.illustration_view(PAGES['investigation']['document'])['attack_steps'][1]['text'], PAGES['investigation']['document']['attacker_gets'])
         self.assertEqual(title_of(d), d['headline'])
 

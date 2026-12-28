@@ -12,6 +12,7 @@ LABELS = {
     'in_short': 'in 30 seconds',
     'what_it_is': 'what it is',
     'what_happened': 'what happened',
+    'explanation': 'how it works',
     'steps': 'step',
     'attack': 'attack',
     'attacker_gets': 'attacker gets',
@@ -20,7 +21,7 @@ LABELS = {
     'what_to_do': 'what to do',
     'unknowns': "what we don't know",
 }
-LISTS = ('in_short', 'what_happened', 'steps', 'what_to_do')
+LISTS = ('in_short', 'what_happened', 'explanation', 'steps', 'what_to_do')
 # "What to do" comes with the number of the line of advice every item retells: these are kept beside the texts.
 ADVICE = 'advice'
 # What is told, chosen and told anew as one piece: the field of the writer's answer that names it, and its places.
@@ -30,13 +31,14 @@ PARTS = {
     'in_30_seconds': ('in_short',),
     'what_it_is': ('what_it_is',),
     'what_happened': ('what_happened',),
+    'how_it_works': ('explanation',),
     'steps': ('steps', 'attack', 'attacker_gets'),
     'impact': ('impact',),
     'what_this_means': ('what_this_means',),
     'what_to_do': ('what_to_do', ADVICE),
     'what_we_dont_know': ('unknowns',),
 }
-IN_DOCUMENT = {'in_30_seconds': 'in_short', 'what_we_dont_know': 'unknowns'}      # fields of the answer with another name there
+IN_DOCUMENT = {'in_30_seconds': 'in_short', 'how_it_works': 'explanation', 'what_we_dont_know': 'unknowns'}      # fields of the answer with another name there
 
 
 # ---------------------------------------------------------------- the answers of the model
@@ -59,14 +61,14 @@ FIELDS = {
     'subheadline': TOLD,
     'in_30_seconds': some(TOLD, 3, 3),
     'what_it_is': TOLD,
-    'what_happened': some(TOLD, 2, 4),
+    'what_happened': some(TOLD, 1, 4),
     'steps': some(shape_of(title=TEXT, text=TOLD), 3, 4),
     'impact': TEXT,
     'what_this_means': TOLD,
     'what_to_do': some(shape_of(advice=NUMBER, text=TOLD), 0, 4),
     'what_we_dont_know': TOLD_OR_EMPTY,
 }
-PAGE = shape_of(**FIELDS)
+PAGE = shape_of(**FIELDS)                                  # how_it_works, the paragraphs in front of the cards, is asked for on its own
 
 
 def fields_of(parts):
@@ -117,7 +119,7 @@ def clean(text):
 
 def document(answer, before=None):
     """The answer of the writer in the places of the document; parts it does not hold are taken from the document before."""
-    doc = json.loads(json.dumps(before)) if before else {'attack': '', 'attacker_gets': ''}      # the paragraph of a page without cards
+    doc = json.loads(json.dumps(before)) if before else {'explanation': [], 'attack': '', 'attacker_gets': ''}      # written later; the paragraph of a page without cards
     for field, value in answer.items():
         doc[IN_DOCUMENT.get(field, field)] = value
     if 'what_to_do' in answer:
@@ -195,7 +197,7 @@ def take_out(doc, place, sentence, instead=''):
         box, slot = doc[key], int(at[0])
     else:
         box, slot = doc[key][int(at[0])], at[1]
-    if not sentence or sentence not in box[slot]:
+    if not sentence or at and int(at[0]) >= len(doc[key]) or sentence not in box[slot]:
         return False
     box[slot] = clean(box[slot].replace(sentence, instead, 1))
     return True

@@ -32,7 +32,7 @@ def sentences(text):
 def fields(doc):
     """[(place, text)] of every text the journalist wrote, in the order of the page."""
     out = []
-    for k in ('headline', 'subheadline', 'in_short', 'what_it_is', 'what_happened', 'steps', 'attack', 'attacker_gets', 'impact', 'what_this_means', 'what_to_do', 'unknowns'):
+    for k in ('headline', 'subheadline', 'in_short', 'what_it_is', 'what_happened', 'explanation', 'steps', 'attack', 'attacker_gets', 'impact', 'what_this_means', 'what_to_do', 'unknowns'):
         v = doc.get(k)
         for i, x in enumerate(v if isinstance(v, list) else []):
             out += [('%s/%d/%s' % (k, i, p), x[p]) for p in ('title', 'text')] if isinstance(x, dict) else [('%s/%d' % (k, i), x)]
@@ -116,8 +116,11 @@ class Source:
         one = w[:-1] if w.endswith('s') else w
         return any(x in self.words or x in self.plain for x in (w, one)) or len(one) > 2 and one in self.starts
 
-    def has_name(self, w):
-        return self.knows(w.lower()) or all(self.knows(p.lower()) or p.islower() or p.isdigit() and int(p) in self.numbers for p in re.split(r"[-/.&'’+#]", w) if p)
+    def has_name(self, w, general=False):
+        """general: a paragraph that explains a technology may name protocols, formats and languages the source does not have."""
+        def known(x):
+            return self.knows(x) or general and (x in R['technology'] or x.endswith('s') and x[:-1] in R['technology'])
+        return known(w.lower()) or all(known(p.lower()) or p.islower() or p.isdigit() and int(p) in self.numbers for p in re.split(r"[-/.&'’+#]", w) if p)
 
 
 def _names(sentence, titled):
@@ -153,7 +156,7 @@ def check(doc, source):
                 if not src.has_number(v, x):
                     say('number', x)
             for w in dict.fromkeys(_names(re.sub(VERSION, lambda m: ' ' * len(m[0]), s), titled)):
-                if not src.has_name(w):
+                if not src.has_name(w, place.startswith('explanation')):
                     say('name', w)
             for q in (a or b for a, b in re.findall(QUOTE, s)):
                 if len(q.split()) >= R['quote_words'] and src._flat(q).rstrip('.,;:!? ').lower() not in src.flat.lower():
@@ -204,6 +207,7 @@ def validate_document(result, inp):
     _need(doc['schema'] == CODE_NAME and doc.get('covered_cves') == inp['brief'].get('covered_cves'), 'TARGET_MISMATCH')
     _need(doc['source_ids'] == [s['id'] for s in snap['sources']], 'CITATION_UNKNOWN')
     _need(len(doc['steps']) in (0, 3, 4) and not (doc['steps'] and (doc['attack'] or doc['attacker_gets'])), 'INVALID_SCHEMA')
+    _need(doc['steps'] or not doc.get('explanation'), 'INVALID_SCHEMA')      # optional: the paragraphs in front of the cards, never without them
     code = [doc['update'], *doc['conditions'], *(v for r in doc['extra_rows'] for v in r.values())]      # written by the code of the worker from the typed facts
     _need(not any(re.search(ACTIVE, t, re.I) for t in [t for _p, t in fields(doc)] + code + [m[k] for m in doc['marks'] for k in ('text', 'why')]), 'ACTIVE_CONTENT')
     return 'PASS'

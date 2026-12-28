@@ -394,6 +394,7 @@ test holds the SHA-256).
    looks every passage up. A source that shows none is read again part by part, the end first. The writer hears the answers as
    facts it has to keep to. What the check takes for wrong is left out.
 3. **Drafts**: the whole page in one breath, after two finished pages of invented stories that show how it is told. Three times.
+   Only the paragraphs in front of the cards are written later (step 6).
 4. **Check**: a yes/no question holds every sentence against the source, in a session of its own that does not know who wrote it
    but has the briefing beside the sentence; the probability of the first word is the answer. It notices a wrong term as well (28
    of 30 exchanged ones, and none of the 14 right ones). When the page has a table of versions, a version number in the text
@@ -404,8 +405,15 @@ test holds the SHA-256).
    place. Every part of the page comes from the draft where the least was found.
 5. **Careful**: the writer hears what was found and what the source says instead, and tells those parts anew as a whole, so that
    one sentence still follows from the other. A new part is taken only when the check finds less in it. Twice, and a third time
-   for a grave doubt. What is doubted after that is a mark `UNSURE` with the words of the source beside it.
-6. **Complete**: "How the attack works" has three cards or four, the last one is what the attackers get. For a source that does not
+   for a grave doubt.
+6. **Complete**: "How the attack works" begins with three paragraphs, 120 to 200 words together: how the technology works when all
+   is well, what is wrong here, what follows from it. They are written on their own, when the rest of the page stands. A sentence
+   about the product, the attack or the victims is held against the source like every other. A sentence that only explains a
+   technology or a kind of flaw cannot stand in the source; it is recognized by a question of its own (one with the name of the
+   product never counts as general) and gets another one: is it technically right? That is asked twice, in a session without the
+   source, as "is it right" and as "is there a mistake a student would learn": on 60 sentences this found 29 of 30 wrong ones and
+   doubted 3 of 30 right ones. Numbers, versions, dates, standards and foreign names are refused there by code as everywhere; names
+   of protocols and formats are allowed (`technology` in `page-checks.json`). The section then has three cards or four, the last one is what the attackers get. For a source that does not
    tell the attack step by step they are the way in, the use of the flaw and the gain. A card is checked like every sentence and
    does not repeat the story; when one is lost, the cards are asked for on their own, and at last code makes them of the answers
    of the briefing. When the source does not say what the attackers get, the editor gets a mark. A sentence that is still wrong about those at risk gives way to the two answers of the briefing. "What this
@@ -423,12 +431,21 @@ test holds the SHA-256).
    do" has the number of its line of advice; without one it goes. They are hackers in the headline and attackers in the text. An
    explanation the writer forgot is put in behind the first use of its term, and one he wrote twice stands once.
 
-* About 80 seconds for a page when nobody else uses the graphics card (some 150 short answers); `total_generation_seconds` of the job
+8. **Settle**: every sentence of the finished page is read once more. What is doubted, told stronger than the source has it, copied or
+   too long is written anew, with what is wrong about it, and checked again, twice at most; a paragraph of the explanation once and as
+   a whole, so that its thoughts still follow from each other. A sentence the source has nothing of, one that only says again what the
+   story has told, or a general one that stays wrong, goes. The first question of the check doubts many a right sentence because it is short; two more
+   questions decide then (would the vendor ask for a correction, does the source bear it out). On 28 right and 33 wrong sentences they
+   told all of them apart. The title of a card is too short for the first question and gets only these two.
+
+* About two minutes for a page when nobody else uses the graphics card (some 250 short answers); `total_generation_seconds` of the job
   is the limit.
-* Marks for the editor of the site (`document.marks`): `UNSURE`, `REMOVED`, `COPIED`, `QUOTE`, `LONG`, `NO_ANSWER` (the
-  source may give advice the writer did not find), `SHORT_ON_FACTS` (under 300 words: the source has no more, nothing is padded; or
-  "What this means" answers only one of its two questions, or the source does not say what the attackers get),
-  `LONG_SOURCE`, and the five things in a headline. Nothing is cut, no draft is thrown away.
+* Marks (`document.marks`). The owner sees only what a person has to decide, in Russian, with a link to the source and a jump to the
+  place (`includes/page-marks.php` of the plugin): `UNCONFIRMED` (a fact that could be neither confirmed nor corrected),
+  `SOURCES_DIFFER` (two publishers contradict each other), `NO_BULLETIN` (only the CVE record came), `TABLE_GAP` and `TABLE_GUESSED`
+  (the table of versions is not certain), and an invented number, version, date, name or quotation that is still there. All others are
+  notes about our own work, folded below and kept in the journal: `DOUBT`, `REMOVED`, `COPIED`, `LONG`, `NO_ANSWER`,
+  `SHORT_ON_FACTS`, `LONG_SOURCE`, `UNSURE`. Nothing is cut, no draft is thrown away.
 * A source that does not fit into the context of the model is read in pieces: the model names the lines the story needs, the
   lines stay as the source has them, the draft is marked `LONG_SOURCE`. Ollama would cut it off without a word.
 * The provenance has one line for the drafts and one for the checks, with the sums of their answers. The journal on this PC keeps
@@ -455,7 +472,7 @@ test holds the SHA-256).
 
 ## Protocol 2.5: one vendor bulletin or one investigation (config `"protocol": "2.5"`)
 
-Contract `feat/writer-style` @ 83ee57b (release `c2-bulletin-identity-20261226.14`; files `schemas/content-agent-c2/v2.5/`, pinned in `contract-pin.json`). A job is one vendor bulletin with
+Contract `feat/article-explained` @ fec505e (release `c2-bulletin-identity-20261226.14`; files `schemas/content-agent-c2/v2.5/`, pinned in `contract-pin.json`). A job is one vendor bulletin with
 1-8 CVEs of one product or one product family, or one investigation of a listed publisher (`c2-investigation/2`). The article is
 document 8.
 

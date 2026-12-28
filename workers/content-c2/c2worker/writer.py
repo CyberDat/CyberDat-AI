@@ -10,13 +10,21 @@ investigation; only the source differs.
   check    a yes/no question holds every sentence against the source, in a session that does not know who wrote it but knows
            where others go wrong; code looks for what a reader would notice first: a headline without its product, a thing said
            twice, a sentence of the source, a rare term without its explanation, a text too long for its place
+           A sentence of "How it works" that only explains a technology, a protocol or a kind of flaw is not looked up in the source,
+           which does not have it: another session without the source is asked whether it is technically right
   choose   every part of the page comes from the draft where the check found least
   careful  the writer hears what was found and what the source says instead, and tells those parts anew, in one breath again. A
            new part is taken only when the check finds less in it. Twice, and a third time for what is still grave
   complete who is at risk stays apart from what the attacker needs, "What this means" has two sentences, "What to do" is never empty,
            "What we don't know" holds only what a reader would ask, and one sentence below the table names the setting that decides
+  explain  three paragraphs in front of the cards: how the technology works, what is wrong here, what follows. They are written last
   code     names, numbers, versions, dates and copied text are compared with the source (page_reference.check), and a rare term
            that is still unexplained gets its brackets
+  settle   every sentence of the finished page is read once more. What is doubted, told stronger than the source has it, too long or
+           copied is written anew and checked again; a general sentence that stays wrong goes
+
+Marks (owner 28.12): the owner sees only what a person has to decide: UNCONFIRMED, SOURCES_DIFFER, NO_BULLETIN, TABLE_GAP, TABLE_GUESSED.
+All others are notes on our own work: they go into the journal and into the folded details of the draft.
 
 Nothing here refuses an article for its style, its length or its words. What the owner should look at is a mark on the draft.
 The prompts stand in writer.txt, the shape of the page in writer_page.py, the talk with the model in writer_model.py."""
@@ -30,7 +38,7 @@ from .article import PipelineFailed, utc_now
 from .pagefacts import Facts, flat
 from .versions import releases
 from .writer_model import CONTEXT, HOTTEST, Model, tokens_used
-from .writer_page import (ADVICE, FIELDS, LABELS, PAGE, PARTS, SERVICE, TEXT, alike, answer, clean, document, everywhere, fields_of,
+from .writer_page import (ADVICE, FIELDS, LABELS, PAGE, PARTS, SERVICE, TEXT, TOLD, alike, answer, clean, document, everywhere, fields_of,
                           nothing_new, plain_words, same, shape_of, some, take_out, tidy, word_for_word, words)
 
 SCHEMA = 'cyberdat-content-document/8'
@@ -38,13 +46,18 @@ PROMPTS = 'c2-pages/2'       # the name the contract knows; which text it was sa
 DRAFTS, OPENINGS = 3, 5      # so often the page is told, and so many openings are found for it
 TURNS = 3                    # so often who is at risk, and "What this means" on its own, are asked for until the answer is good
 PART = 2500                  # tokens of a part when a source is read again for its advice
-BRIEFING, ROOM = 1000, 2700  # tokens kept free behind the source: the briefing; a page, what was found in it, and the new parts
-LEAST = 300                  # words; a shorter article is marked SHORT_ON_FACTS
+BRIEFING, ROOM = 1000, 3400  # tokens kept free behind the source: the briefing; a page, what was found in it, and the new parts
+LEAST = 330                  # words; a shorter article is marked SHORT_ON_FACTS
 MOST = 14                    # so many findings go back to the writer at once, the worst first
 GAIN = 0.2                   # a part that costs less is left alone, and a new one has to be this much better than the old one
 GLOSS = 10                   # words an explanation in brackets may have
 CONDITION = 25               # words the line below the table may have
+EXPLAINS = 120               # words the paragraphs in front of the cards should have together, up to their size in page-checks.json
+AGAIN = 2                    # so often a sentence of the finished page is written anew until the check lets it pass
+# What usually follows from a kind of flaw is only possible in this case
+POSSIBLE = re.compile(r'(?i)\b(?:may|might|can|could|cannot|often|usually|sometimes|typically|depend(?:s|ing)?|if|would|tries|try|wants?)\b')
 # "whether there were attacks", for a flaw that CISA lists because there were
+LINE = r'(?i)\bv?\d+(?:\.\d+)*\.x\b'      # "1.x" names a line of releases, not a version
 WERE_THERE = re.compile(r'''(?ix)\b(?:whether|if)\b[^.;?]*?(?: \b(?:attacks?|exploitation|abuse|breach(?:es)?|incidents?)\s(?:\w+\s)?(?:occurred|happened|took\splace|succeeded|existed|
     (?:were|was|have\sbeen|has\sbeen)\s(?:\w+\s)?(?:successful|seen|observed|reported|confirmed|made|carried\sout))\b
     | \bthere\s(?:were|was|have\sbeen|has\sbeen)\s(?:\w+\s){0,2}(?:attacks?|exploitation|abuse|victims)\b
@@ -62,6 +75,7 @@ SURE, LIKELY = 12, 3
 ADVISES = 15                 # advice gets 20, the news of a release -15 and less, an advertisement or a tool that helps something between
 # Those at risk and what the attacker needs are two things and easily mixed up, in these places above all. A sentence that takes the
 # one for the other has this doubt, and one that draws the circle of those at risk too small as well.
+CLAIMS = ('headline', 'subheadline', 'in_short', 'what_happened', 'what_this_means')      # here the strength of a claim counts; cards and explanation tell how an attack runs
 NAMES_VICTIMS = ('subheadline', 'in_short', 'what_this_means')
 AT_RISK = re.compile(r'(?i)\b(?:risk|affect\w*|urgent|hurry|threat\w*|exposed|concerns?|vulnerable|target\w*|hit)\b')
 WRONG_VICTIMS = 4.0
@@ -83,6 +97,9 @@ TERMS = shape_of(terms=some(shape_of(term=TEXT, means=TEXT), 0, 3))
 BEST = shape_of(best={'type': 'integer'})
 FIX = shape_of(passage=TEXT)
 CARDS = shape_of(steps=FIELDS['steps'])
+EXPLANATION = shape_of(normal=TOLD, mistake=TOLD, result=TOLD)
+MATTERS = {'versions': 'extra_rows', 'needs': 'subheadline', 'attacks': 'what_happened/0', 'effect': 'impact'}      # what texts may contradict each other in, and where the page tells it
+DIFFER = shape_of(pairs=some(shape_of(matter={'type': 'string', 'enum': list(MATTERS)}, one=TEXT, other=TEXT), 0, 3))
 ROWS = shape_of(rows=some(shape_of(component=TEXT, vulnerable=TEXT, fixed=TEXT), 0, 40))
 SHEET = 6000                 # tokens of the texts the table is read from; of longer ones the lines with a version count
 LINES = shape_of(lines={'type': 'array', 'maxItems': 60, 'items': {'type': 'integer'}})
@@ -167,6 +184,7 @@ class Writer:
         self.model = Model(pipe.ollama, pipe.store, pipe.monotonic, job, deadline, cancel)
         self.prompts = prompts()
         self.marks, self.traps, self.tables, self.condition = [], [], [], ''
+        self.mended = []                                 # what was written anew in the finished page
         self.rounds = []                                 # what the writer was asked to tell anew, and whether it got better
         self.beginnings = pipe.store.beginnings()        # how the last stories opened (repeats.py)
         subject = self.snap['topic'].get('subject_key') or self.snap['scope']['target'].get('cve')
@@ -181,13 +199,13 @@ class Writer:
         self.set_phase('draft')
         if self.facts.known:
             self.facts.read_table(self.table)
-            for note in self.facts.doubts_on_table:
-                self.mark('UNSURE', 'extra_rows', '', 'no fixed version in the table for ' + note)
+            if self.facts.doubts_on_table:
+                self.mark('TABLE_GAP', 'extra_rows', '', 'no fixed version in the table for ' + '; '.join(self.facts.doubts_on_table))
             if self.facts.unsaid:
                 names = ', '.join(dict.fromkeys(r['component'] for r in self.facts.unsaid))
-                self.mark('UNSURE', 'extra_rows', '', 'the source names only the fixed version for %s: “before” is ours, and older branches may be affected as well' % names)
+                self.mark('TABLE_GUESSED', 'extra_rows', '', 'the source names only the fixed version for %s: “before” is ours, and older branches may be affected as well' % names)
             if not self.facts.read_bulletin() and not self.facts.texts('withdrawn') and any(not r['fixed'] for r in self.facts.shown_table()):
-                self.mark('UNSURE', 'extra_rows', '', 'the job holds only the CVE record, no bulletin of %s: a fixed version may be named there' % self.facts.vendor)
+                self.mark('NO_BULLETIN', 'extra_rows', '', 'the job holds only the CVE record, no bulletin of %s: a fixed version may be named there' % self.facts.vendor)
         told = '\n'.join(self.facts.told())
         self.source = self.fit(whole, CONTEXT - ROOM - BRIEFING - tokens(self.prompts['page'][1] + told))
         self.head = fill(self.prompts['source'][1], source=self.source) + '\n\n'
@@ -197,7 +215,6 @@ class Writer:
         page = self.careful(self.choose(drafts))
         self.complete(page)
         doc = self.compare(page)
-        self.mark_doubts(page)
         self.mark_sizes(doc)
         self.first_item = clean(self.made_by_code(doc))
         self.model.save()
@@ -265,6 +282,7 @@ class Writer:
         self.hook = self.opening()
         self.terms = self.rare_terms()
         self.advice = self.advised()
+        self.sources_differ()
         known = self.facts.told()
         if self.at_risk:
             known.append('Who is at risk: ' + self.at_risk)
@@ -280,6 +298,24 @@ class Writer:
         if self.hook:
             known.insert(0, 'Your story begins with this: ' + self.hook)
         self.known = '\n'.join('- ' + x for x in known)
+
+    def sources_differ(self):
+        """Two publishers contradict each other about the flaw: which of them is right the owner decides. The model copies the two
+        passages, code finds them in two different texts, and another question asks whether both can be true."""
+        def bare(text):                                  # a row of a table comes back without its lines
+            return re.sub(r'\W+', ' ', flat(text)).strip()
+        texts = [bare(self.ref.source_text({'sources': [s]})) for s in self.snap['sources']] if self.facts.known else []
+        if len(texts) < 2:
+            return
+        limit, text = self.prompts['differ']
+        for pair in (self.model.json('verify', self.head + text, limit, DIFFER) or {'pairs': []})['pairs']:
+            one, other = clean(pair['one']), clean(pair['other'])
+            at = [{i for i, x in enumerate(texts) if len(p.split()) > 2 and bare(p) in x} for p in (one, other)]
+            if not all(at) or at[0] & at[1] or pair['matter'] not in MATTERS:
+                continue
+            if self.model.yes('verify', fill(self.prompts['is_different'][1], one=one, other=other)) > SURE:
+                self.mark('SOURCES_DIFFER', MATTERS[pair['matter']], '', '%s: “%s” and “%s”' % (pair['matter'], one, other))
+                return
 
     def opening(self):
         """The first sentence of the story: of several, the one that makes a reader go on, among those the check holds for true."""
@@ -406,20 +442,50 @@ class Writer:
             page.found[part] = [*self.doubts(page.doc, part), *self.remarks(page.doc, part)]
 
     def doubts(self, doc, part):
-        """Every sentence of a part with its doubt. The title of a card says too little alone."""
+        """Every sentence of a part with its doubt."""
+        if part == 'how_it_works':                       # questions with and without the source in turns would have it read anew each time
+            told = [(place, b, s) for place, text in self.texts(doc, part) for b, s in zip(['', *self.ref.sentences(text)], self.ref.sentences(text))]
+            for _place, before, sentence in [x for x in told if self.is_general(*x)]:
+                self.technically_wrong(before, sentence)
         for place, text in self.texts(doc, part):
             before = ''
             if part == 'what_to_do' and same(text, self.line_of_advice(doc, place)):
                 continue                                 # told as it stands in the source: nothing to ask
-            for sentence in self.ref.sentences(text) if not place.endswith('title') else ():
-                if len(sentence.split()) >= 4 or place == 'impact':
-                    finding = {'place': place, 'before': before, 'sentence': sentence, 'doubt': self.doubt(place, before, sentence)}
+            for sentence in self.ref.sentences(text):
+                if len(sentence.split()) >= 4 or place == 'impact' or place.endswith('title'):
+                    finding = self.finding(place, before, sentence)
                     wrong = self.wrong_victims(place, sentence)
                     if wrong:
                         tell = '“%s” %s Who is at risk: %s What the attacker needs: %s' % (sentence, wrong, self.at_risk, self.needs)
                         finding.update(wrong_victims=True, doubt=max(WRONG_VICTIMS, finding['doubt']), tell=tell)
                     yield finding
                 before = sentence
+
+    def finding(self, place, before, sentence):
+        out = {'place': place, 'before': before, 'sentence': sentence, 'doubt': self.doubt(place, before, sentence)}
+        if self.is_general(place, before, sentence):
+            out['general'] = True
+            if self.facts.known and not POSSIBLE.search(sentence) and re.search(r'(?i)\battackers?\b', sentence) and out['doubt'] <= UNSURE:
+                out.update(doubt=GRAVE, too_sure=True, tell='“%s” is what such a flaw usually leads to, SOURCE does not say it of this case: say “may” or “can”.' % sentence)
+        return out
+
+    def is_general(self, place, before, sentence):
+        """Whether a sentence of "How it works" only explains a technology or a kind of flaw. One that names the product, its maker
+        or the group speaks of this case, and so does every sentence the model is not sure about."""
+        if not place.startswith('explanation'):
+            return False
+        about = self.facts.name if self.facts.known else 'the target'
+        named = {w for w in re.findall(r'\b[A-Z][\w.-]{2,}', '%s %s' % (self.facts.name, self.facts.vendor))} if self.facts.known else {self.facts.who()}
+        if any(re.search(r'\b%s\b' % re.escape(w), sentence) for w in named if w.lower() not in self.ref.R['technology']) or re.search(r'\bCVE-', sentence):
+            return False
+        question = self.head + fill(self.prompts['is_case'][1], product=about, before=before or '(nothing)', sentence=sentence)
+        return self.model.yes('verify', question) < 0
+
+    def technically_wrong(self, before, sentence):
+        """How likely a general sentence is technically wrong, on the scale of doubt(). Two questions in a session without the source:
+        on 60 sentences they told 29 of 30 wrong ones from 27 of 30 right ones, the other three could be argued about."""
+        right, wrong = (self.model.yes('verify', fill(self.prompts[name][1], before=before or '(nothing)', sentence=sentence)) for name in ('is_right', 'is_mistake'))
+        return round(max(-1, min(11, (wrong - right) / 4)), 2)
 
     def wrong_victims(self, place, sentence):
         """What is wrong with a sentence that says who is at risk, or ''."""
@@ -443,16 +509,33 @@ class Writer:
 
     def doubt(self, place, before, sentence):
         """How likely the sentence is wrong; above 0 it is told anew."""
-        alone = {place: sentence} if place in ('headline', 'impact') else {'what_happened': [sentence]}
+        alone = {place: sentence} if place in ('headline', 'impact') else {'explanation' if place.startswith('explanation') else 'what_happened': [sentence]}
         if any(x['kind'] in INVENTED for x in self.ref.check(alone, self.src)):      # a number, a date, a name the source does not have
             return 9.0
-        if self.facts.shows_versions() and (re.search(self.ref.VERSION, sentence) or self.facts.tells_versions(sentence)):      # who is affected by version the table of the page says, made by code
+        if place.endswith('title'):                      # the title of a card is too short for the question below: "Attackers use the flaw" is no mistake
+            fix, holds = self.borne_out(sentence)
+            return WRONG_VICTIMS if fix > 0 or holds < 0 else 0
+        if self.facts.shows_versions() and any(tells(re.sub(LINE, 'x', sentence)) for tells in (re.compile(self.ref.VERSION).search, self.facts.tells_versions)):      # who is affected by version the table of the page says, made by code
             return 3.0
+        if self.is_general(place, before, sentence):
+            return self.technically_wrong(before, sentence)
         # what is not known the source cannot say: wrong is only what it does answer
         name = 'open' if place == 'unknowns' else 'mislead'
         question = fill(self.prompts[name][1], about=self.about(before), sentence=sentence)
         odds = max(-6, min(6, self.model.yes('verify', self.head + question) / 3))
-        return round(odds if name == 'open' else odds + LIMIT, 2)
+        doubt = round(odds if name == 'open' else odds + LIMIT, 2)
+        return self.second_look(sentence, doubt) if name == 'mislead' and doubt > 0 else doubt
+
+    def second_look(self, sentence, doubt):
+        """The first question doubts many a right sentence, because it is short or tells no condition. Two more, on 15 right sentences
+        it had doubted and 22 wrong ones, told all of them apart: a right one keeps a light doubt, a wrong one a grave one."""
+        fix, holds = self.borne_out(sentence)
+        if fix < -LIKELY and holds > LIKELY:
+            return min(doubt, UNSURE)
+        return max(doubt, WRONG_VICTIMS) if fix > 0 or holds < 0 else doubt
+
+    def borne_out(self, sentence):
+        return [self.model.yes('verify', self.head + fill(self.prompts[name][1], sentence=sentence)) for name in ('to_correct', 'borne_out')]
 
     def about(self, before):
         """What stands in front of a sentence in question: where others get the story wrong, and the sentence before it."""
@@ -461,6 +544,8 @@ class Writer:
     def remarks(self, doc, part):
         """What code sees in a part and a reader would notice at once."""
         texts = self.texts(doc, part)
+        if not texts and part == 'how_it_works':
+            return []                                    # it is written last (tell_how_it_works)
         if not texts:
             return [{'place': PARTS[part][0], 'doubt': 0.5}] if part != 'what_we_dont_know' else []      # better no question than one nobody asks
 
@@ -484,17 +569,22 @@ class Writer:
             for sentence in self.ref.sentences(text):
                 if SERVICE.search(sentence):
                     out.append(remark(3.0, '“%s” The reader does not know the word %s: say who tells it, like “the advisory”, or leave it out.' % (sentence, SERVICE.search(sentence)[0]), place))
-        if part == 'what_happened':
-            for term, means in self.unexplained(doc):
-                out.append(remark(0.5, 'Explain “%s” in brackets where you first use it: %s (%s).' % (term, term, means)))
-            for wrong, term in self.misplaced(doc):
+        if part in ('what_happened', 'how_it_works'):
+            for term, means, place in self.unexplained(doc):
+                if (part == 'how_it_works') == place.startswith(('explanation', 'steps')):
+                    out.append(remark(0.5, 'Explain “%s” in brackets where you first use it: %s (%s).' % (term, term, means)))
+            for wrong, term in self.misplaced(doc) if part == 'what_happened' else ():
                 out.append(remark(0.5, 'The brackets behind “%s” explain “%s”. They belong behind that term.' % (wrong, term)))
-            told = [s for text in doc[part] for s in self.ref.sentences(text)]
+            told = [s for _place, text in texts for s in self.ref.sentences(text)]
             for before, sentence in zip(['', *told], told):
                 if re.search(r'(?i)\battacker\b', before + ' ' + sentence) and re.search(r'(?i)\b(?:he|his|him)\b', sentence):
                     out.append(remark(0.5, '“%s” Nobody knows who the attacker is: say they.' % sentence))
-        means = part == 'what_this_means'                # what the attackers get may be said here once more, one sentence is too little
-        out += [remark(0.4 if means else 1.0, '“%s” only says again what the page has told before.' % s) for s in self.told_twice(doc, part, texts)]
+        if part == 'how_it_works':
+            count = sum(len(text.split()) for _place, text in texts)
+            if count < EXPLAINS:
+                out.append(remark(3.0 if count < 0.75 * EXPLAINS else 0.6, '%d words are too few to make a junior understand it, %d to %d are needed: say more about how the technology works normally and why the mistake is dangerous.' % (count, EXPLAINS, self.ref.R['sizes']['explanation'])))
+        means = part == 'what_this_means'
+        out += [remark(1.0, '“%s” only says again what the page has told before.' % s) for s in self.told_twice(doc, part, texts)]
         if means:
             if not self.says_enough(doc[part]):
                 out.append(remark(1.5, 'It has to say both: what the attackers can do next, and for whom it is urgent.'))
@@ -531,10 +621,12 @@ class Writer:
         """The sentences of a part without anything new. The story and what follows from it are read by the model, for the other parts
         the words are compared."""
         told = [s for place, text in texts if not place.endswith('title') for s in self.ref.sentences(text) if len(s.split()) > 3]
-        if part not in ('what_happened', 'what_this_means'):
-            story = [s for text in doc['what_happened'] for s in self.ref.sentences(text)] if part == 'steps' else []
+        read = [] if part == 'what_happened' else [*doc['what_happened'], *(() if part == 'how_it_works' else doc['explanation'])]      # what stands before it
+        if part not in ('what_happened', 'what_this_means'):      # the explanation comes back to the flaw of the news, to say why
+            read = [*read, *(card['text'] for card in doc['steps'])] if part == 'how_it_works' else read if part == 'steps' else []
+            story = [s for text in read for s in self.ref.sentences(text)]
             return [s for i, s in enumerate(told) if any(nothing_new(s, x) for x in told[:i]) or any(word_for_word(s, x) for x in story)]
-        before = [] if part == 'what_happened' else [s for text in doc['what_happened'] for s in self.ref.sentences(text)]
+        before = [s for text in read for s in self.ref.sentences(text)]
         out = []
         for sentence in told:
             question = fill(self.prompts['again'][1], before=' '.join(before), sentence=sentence)
@@ -544,14 +636,14 @@ class Writer:
         return out
 
     def unexplained(self, doc):
-        """The rare terms the story uses and nowhere explains."""
+        """[(term, what it means, place of its first use)]: the rare terms the story uses and nowhere explains."""
         text = '\n'.join(box[key] for box, key in self.running_text(doc))
         out = []
         for term, means in self.terms:
             use = r'\b%s(?:e?s)?' % re.escape(term)
             told = r'(?i)%s(?: \(|,? (?:is|are|means?|which|where) )|\(%s[),:]' % (use, use)
             if re.search(r'(?i)%s\b' % use, text) and not re.search(told, text):
-                out.append((term, means))
+                out.append((term, means, next((p for p, t in self.ref.fields(doc) if p.startswith(('what_it_is', 'what_happened', 'explanation', 'steps')) and re.search(r'(?i)%s\b' % use, t)), 'what_happened')))
         return out
 
     def misplaced(self, doc):
@@ -567,7 +659,7 @@ class Writer:
     @staticmethod
     def running_text(doc):
         """[(box, key)] of the texts in which a term may be explained, in the order of the page."""
-        return [(doc, 'what_it_is'), *((doc['what_happened'], i) for i in range(len(doc['what_happened']))),
+        return [(doc, 'what_it_is'), *((doc[k], i) for k in ('what_happened', 'explanation') for i in range(len(doc[k]))),
                 *((step, 'text') for step in doc['steps']), (doc, 'attack')]
 
     def names_the_product(self, headline):
@@ -636,6 +728,11 @@ class Writer:
         """A finding as the writer hears it."""
         if 'tell' in finding:
             return finding['tell']
+        if finding.get('general') and 'says' not in finding:
+            limit, text = self.prompts['right_is']
+            finding['says'] = clean(self.model.text('verify', fill(text, before=finding['before'] or '(nothing)', sentence=finding['sentence']), limit))
+        if finding.get('general'):
+            return '“%s” is technically wrong or not exact. Right is: %s' % (finding['sentence'], finding['says'])
         if 'says' not in finding:
             limit, text = self.prompts['says']
             about = self.about(finding['before'])
@@ -662,6 +759,7 @@ class Writer:
             self.tell_what_it_means(page)
         if len(doc['steps']) < 3 or page.cost('steps') >= GRAVE:
             self.tell_the_cards(page)
+        self.tell_how_it_works(page)
         self.what_is_open(page)
         self.condition = self.what_decides() if self.facts.known else ''
         if self.advice and not doc['what_to_do'] and not self.facts.update():
@@ -680,10 +778,31 @@ class Writer:
                 page.take(new, 'what_this_means')
                 break
 
+    def tell_how_it_works(self, page):
+        """The paragraphs in front of the cards asked for on their own, each time with what was wrong before; the best ones stay."""
+        limit, text = self.prompts['explain']
+        talk = [{'role': 'user', 'content': self.question()}, {'role': 'assistant', 'content': json.dumps(answer(page.doc), ensure_ascii=False)}]
+        wrong = ''
+        for turn in range(TURNS):
+            told = self.model.json('draft', [*talk, {'role': 'user', 'content': fill(text, wrong=wrong)}], limit, EXPLANATION, 0.3 * turn, turn)
+            if told is None:
+                continue
+            new = Page(document({'how_it_works': [told['normal'], told['mistake'], told['result']]}, page.doc))
+            self.check(new, ['how_it_works'])
+            if not page.doc['explanation'] or new.cost('how_it_works') < page.cost('how_it_works'):
+                page.take(new, 'how_it_works')
+            if all(f['doubt'] <= UNSURE for f in page.found['how_it_works']):      # single sentences settle() writes anew
+                break
+            wrong = self.mistakes(new)
+
+    def mistakes(self, page):
+        found = [f for f in page.found['how_it_works'] if f['doubt'] > 0 and ('sentence' in f or 'tell' in f)]
+        return fill(self.prompts['explain_wrong'][1], found='\n'.join('- ' + self.remark_on(f) for f in found[:6])) if found else ''
+
     def tell_the_cards(self, page):
         """The cards asked for on their own, until the check finds nothing grave in them; the best ones stay."""
         limit, text = self.prompts['cards_alone']
-        story = '\n'.join(page.doc['what_happened'])
+        story = '\n'.join([*page.doc['what_happened'], *page.doc['explanation']])
         question = self.head + fill(text, cards=self.prompts['cards'][1], facts=self.known, story=story)
         for turn in range(TURNS):
             told = self.model.json('draft', question, limit, CARDS, 0.3 * turn, turn)
@@ -700,7 +819,7 @@ class Writer:
         """"What we don't know" says only what a reader would ask and the page does not tell; it is asked for on its own, and with
         nothing to say it is not there."""
         doc = page.doc
-        story = '\n'.join([doc['subheadline'], *doc['in_short'], *doc['what_happened'], doc['what_this_means']])
+        story = '\n'.join([doc['subheadline'], *doc['in_short'], *doc['what_happened'], *doc['explanation'], doc['what_this_means']])
 
         def good(text):
             asked = [fill(self.prompts[name][1], page=story, sentence=text) for name in ('asks', 'against')]
@@ -727,8 +846,8 @@ class Writer:
         """The line below the table: the setting or the part of the product without which an affected version cannot be attacked, in one
         sentence of our own that the check holds for true. The source names none: there is no line."""
         tried = ''
-        for turn in range(TURNS):
-            told = self.ref.sentences(self.told('condition', 0.3 * turn, turn, product=self.facts.name))
+        for turn in range(TURNS + 2):                    # a question without an answer is asked anew, each time in a session of its own
+            told = self.ref.sentences(self.told('condition', min(HOTTEST, 0.3 * turn), turn, product=self.facts.name))
             if not told or told[0].upper().startswith('NOTHING') or NO_CONDITION.match(told[0]):
                 return ''
             if told[0].lower().startswith('whether '):      # a question, not a condition
@@ -749,15 +868,18 @@ class Writer:
         """A sentence of the source is asked for once more, in other words. What does not pass stays, with its mark."""
         for x in {x['sentence']: x for x in self.ref.check(doc, self.src) if x['kind'] == 'copied'}.values():
             new = self.other_words(x['sentence'], x['what'])
-            if new and self.doubt('what_happened', '', new) <= max(0, self.doubt('what_happened', '', x['sentence'])):
+            if new and self.doubt(x['place'], '', new) <= max(0, self.doubt(x['place'], '', x['sentence'])):
                 take_out(doc, x['place'], x['sentence'], new)
 
     def other_words(self, sentence, run, shape='two short sentences are fine'):
         """The sentence without this run of words of the source, or '' when what comes back is no better."""
         limit, text = self.prompts['own_words']
-        new = clean(self.model.text('draft', self.head + fill(text, sentence=sentence, run=run, shape=shape), limit)).strip('“”"')
-        left = {y['kind'] for y in self.ref.check({'what_happened': [new]}, self.src)} if new else set()
-        return new if len(new.split()) <= 1.5 * len(sentence.split()) + 3 and not left & {*INVENTED, 'copied', 'quote'} and not SERVICE.search(new) else ''
+        for turn in range(AGAIN):
+            new = clean(self.model.text('draft', self.head + fill(text, sentence=sentence, run=run, shape=shape), limit, 0.5 * turn, turn)).strip('“”"')
+            left = {y['kind'] for y in self.ref.check({'what_happened': [new]}, self.src)} if new else {'copied'}
+            if len(new.split()) <= 1.5 * len(sentence.split()) + 3 and not left & {*INVENTED, 'copied', 'quote'} and not SERVICE.search(new):
+                return new
+        return ''
 
     def cards_by_code(self, doc):
         """Three cards out of the answers of the briefing, which the check has read already: for a model that sent none, or when a
@@ -775,6 +897,7 @@ class Writer:
         everything else is a mark. The news of the list belongs to the end of a story, not to its beginning."""
         doc = everywhere(page.doc, plain_words)
         self.in_own_words(doc)
+        self.settle(doc)
         for x in self.ref.check(doc, self.src):
             if x['kind'] in INVENTED and x['place'] not in ('headline', 'subheadline'):
                 bare = re.sub(r' \([^()]*%s[^()]*\)' % re.escape(x['what']), '', x['sentence'])      # an explanation in brackets goes alone
@@ -787,6 +910,7 @@ class Writer:
         if len(doc['what_happened']) > 1 and self.is_bulletin(self.first_sentence(doc)):
             doc['what_happened'].append(doc['what_happened'].pop(0))
         self.explain(doc)
+        self.shorten(doc)
         for x in self.ref.check(doc, self.src):
             self.mark(x['kind'].upper(), x['place'], x['sentence'], x['what'])
         return doc
@@ -801,7 +925,7 @@ class Writer:
 
         def outside(text):
             return text.count('“') == text.count('”') and text.count('(') == text.count(')')
-        for term, means in self.unexplained(doc):
+        for term, means, _place in self.unexplained(doc):
             for box, key in self.running_text(doc):
                 uses = re.finditer(r'(?i)\b%s(?:e?s)?\b' % re.escape(term), box[key])
                 use = next((m for m in uses if outside(box[key][:m.start()])), None)
@@ -816,37 +940,173 @@ class Writer:
             return bracket[0] if new else ''
         for box, key in self.running_text(doc):
             box[key] = re.sub(r' \([^()]*\)', once, box[key])
-        above = [b for text in (doc['subheadline'], *doc['in_short'], doc['what_it_is'], *doc['what_happened']) for b in re.findall(r'\(([^()]*)\)', text)]
+        above = [b for text in (doc['subheadline'], *doc['in_short'], doc['what_it_is'], *doc['what_happened'], *doc['explanation']) for b in re.findall(r'\(([^()]*)\)', text)]
         for card in doc['steps']:                        # a card is short: what is explained above is not explained there, not even in part
             card['text'] = re.sub(r' \(([^()]*)\)', lambda m: '' if len(m[1].split()) > 2 and any(nothing_new(m[1], b) for b in above) else m[0], card['text'])
 
     def mark(self, code, place='', text='', why=''):
         self.marks.append({'code': code, 'place': place, 'text': clean(plain_words(text))[:600], 'why': clean(plain_words(why))[:400]})
 
-    def mark_doubts(self, page):
-        """What the check still doubts, for the eyes of the owner. The third point of the summary goes: two sure ones are better."""
-        doubted = [(part, f) for part in PARTS for f in page.found[part] if 'sentence' in f and f['doubt'] > UNSURE]
-        for part, finding in sorted(doubted, key=lambda x: -x[1]['doubt']):
-            sentence = finding['sentence']
-            place = next((place for place, text in self.texts(page.doc, part) if sentence in text), None)
-            if place is None:                            # the code has taken it out already
+    def left_open(self, doc):
+        """The findings of the finished page: sentences the check still doubts, and claims that are told stronger than the source has them."""
+        for part in PARTS:
+            for finding in self.doubts(doc, part):
+                if finding['doubt'] <= UNSURE and finding['place'].split('/')[0] in CLAIMS and self.is_stronger(finding['sentence']):
+                    finding.update(doubt=WRONG_VICTIMS, stronger=True)
+                yield finding
+
+    def is_stronger(self, sentence):
+        if self.model.yes('verify', self.head + fill(self.prompts['stronger'][1], sentence=sentence)) <= LIKELY:
+            return False
+        fix, holds = self.borne_out(sentence)            # "Hackers use X" of a flaw in the catalog is no exaggeration
+        return fix > -LIKELY or holds < LIKELY
+
+    def settle(self, doc):
+        """Every sentence of the finished page once more. What does not pass is written anew and checked again; what still does not
+        pass goes, when the source has nothing of it or when it only explained something, or the owner sees it. A paragraph of the
+        explanation is one thought and is told anew as a whole."""
+        gone = []
+        for turn in range(AGAIN):
+            wrong = [f for f in self.left_open(doc) if f['doubt'] > UNSURE or f.get('too_sure') and turn == 0]
+            told = {}
+            for finding in wrong if turn == 0 else ():
+                if finding['place'].startswith('explanation'):
+                    told.setdefault(finding['place'], []).append(self.why(finding))
+            for place, sentence in self.said_again(doc) if turn == 0 else ():
+                told.setdefault(place, []).append('“%s” only says again what stands before it.' % sentence)
+            for place, found in told.items():
+                self.tell_anew(doc, place, found)
+            wrong = [f for f in wrong if not f['place'].startswith('explanation')]
+            gone = []
+            for finding in wrong:
+                new = self.mend(doc, finding)
+                self.mended.append((finding['place'], finding['sentence'], finding['doubt'], new))
+                if new == 'NOTHING':
+                    gone.append(finding['sentence'])
+                elif new:
+                    take_out(doc, finding['place'], finding['sentence'], new)
+            if turn and len(gone) == len(wrong):
+                break
+        holes = {}
+        for finding in list(self.left_open(doc)):
+            place, sentence, why = finding['place'], finding['sentence'], self.why(finding) if finding['doubt'] > UNSURE else ''
+            if finding['doubt'] <= UNSURE:
+                if finding['doubt'] >= GRAVE:
+                    self.mark('DOUBT', place, sentence, 'light doubt %.1f' % finding['doubt'])
+            elif (sentence in gone or place.startswith(('explanation', 'in_short'))) and self.can_go(doc, place, sentence):
+                take_out(doc, place, sentence)
+                self.mark('REMOVED', place, sentence, why)
+                if place.startswith('explanation'):
+                    holes.setdefault(place, []).append('This was taken out: ' + why)
+            else:
+                self.mark('UNCONFIRMED', place, sentence, why)
+        for place, taken in holes.items():
+            self.tell_anew(doc, place, taken)
+        tidy(doc)
+
+    def said_again(self, doc):
+        """[(place, sentence)] of the explanation that its own sentences before have told already."""
+        out, before = [], []
+        for n, text in enumerate(doc['explanation']):
+            for sentence in self.ref.sentences(text):
+                question = fill(self.prompts['again'][1], before=' '.join(before), sentence=sentence)
+                if before and self.model.yes('verify', self.head + question) > SURE:
+                    out.append(('explanation/%d' % n, sentence))
+                before.append(sentence)
+        return out
+
+    def tell_anew(self, doc, place, found):
+        """A paragraph of the explanation as a whole, without what an editor found in it, so that its thoughts still follow from each
+        other. It is taken when every sentence of it passes."""
+        n = int(place.split('/')[1])
+        old = doc['explanation'][n]
+        if not old.strip():
+            return
+        limit, text = self.prompts['tell_anew']
+        question = self.head + fill(text, paragraph=old, found='\n'.join('- ' + x for x in found))
+        for turn in range(AGAIN):
+            new = plain_words(clean(self.model.text('verify', question, limit, 0.3 * turn, turn)).strip('“”"'))
+            if self.passes(place, '', new):
+                self.mended.append((place, old, 0, new))
+                doc['explanation'][n] = new
+                return
+
+    def why(self, finding):
+        if finding.get('stronger'):
+            return 'told stronger than the source has it. ' + self.remark_on({k: v for k, v in finding.items() if k != 'tell'})
+        return self.remark_on(finding)
+
+    def mend(self, doc, finding):
+        """The sentence written anew, 'NOTHING' when the source has nothing of it or when the new one only says again what the story
+        has told, or '' when the new one does not pass either."""
+        place, before, part = finding['place'], finding['before'], finding['place'].split('/')[0]
+        shape = {'headline': 'up to 12 words that say who does what, with a verb and the name of the product, and no full stop',
+                 'impact': 'two to six words without a verb and without a full stop, like “Remote code execution as root”',
+                 'title': 'the title of a card: two to six words that say who does what, and no full stop'}.get(place.split('/')[-1], 'about as long as SENTENCE')
+        limit, text = self.prompts['mend']
+        question = self.head + fill(text, about=self.about(before), sentence=finding['sentence'], why=self.why(finding), shape=shape)
+        story = [s for x in (*doc['what_happened'], *((doc['what_this_means'],) if part == 'what_this_means' else ())) for s in self.ref.sentences(x) if s != finding['sentence']]
+        for turn in range(AGAIN):
+            new = plain_words(clean(self.model.text('verify', question, limit, 0.3 * turn, turn)).strip('“”"'))
+            if new.upper().startswith('NOTHING'):
+                return 'NOTHING'
+            if self.passes(place, before, new):
+                if part in ('what_happened', 'what_this_means') and story and not URGENT.search(new):
+                    again = fill(self.prompts['again'][1], before=' '.join(story), sentence=new)
+                    if any(nothing_new(new, s) for s in story) or self.model.yes('verify', self.head + again) > SURE:
+                        return 'NOTHING'
+                return new.rstrip('. ') if place.split('/')[-1] in ('headline', 'impact', 'title') else new
+        return ''
+
+    def passes(self, place, before, text, doubt=UNSURE):
+        """Whether a new text may stand in this place: nothing invented or copied, no name of our questions, and the check lets it pass."""
+        if not text or SERVICE.search(text) or any(x['kind'] in (*INVENTED, 'copied', 'quote') for x in self.ref.check({place.split('/')[0]: text}, self.src)):
+            return False
+        for sentence in self.ref.sentences(text):
+            if self.doubt(place, before, sentence) > doubt or self.wrong_victims(place, sentence) or place.split('/')[0] in CLAIMS and self.is_stronger(sentence):
+                return False
+            before = sentence
+        return True
+
+    def can_go(self, doc, place, sentence):
+        """Whether the page is still a page without this sentence."""
+        left = json.loads(json.dumps(doc))
+        if not take_out(left, place, sentence):
+            return False
+        tidy(left)
+        part = place.split('/')[0]
+        told = [s for text in left[part] for s in self.ref.sentences(text)] if part in ('what_happened', 'explanation') else []
+        return {'in_short': len(left['in_short']) > 1, 'what_happened': len(told) > 1, 'explanation': len(told) > 1, 'unknowns': True,
+                'what_this_means': bool(URGENT.search(left['what_this_means'])), 'what_to_do': bool(left['what_to_do'] or self.facts.update())}.get(part, False)
+
+    def shorten(self, doc):
+        """A text that is too long for its place is asked for once more in so many words. The two parts with running text have room."""
+        shapes = {'headline': 'who does what, with a verb and the name of the product, no full stop', 'subheadline': 'two short sentences, first who is at risk, then what the attacker needs',
+                  'impact': 'no verb and no full stop', 'title': 'who does what, no full stop'}
+        for place, count, room in self.sizes(doc):
+            if count <= room or place in ('what_happened', 'explanation'):
                 continue
-            code = 'UNSURE'
-            if place.startswith('in_short') and len(page.doc['in_short']) > 2 and take_out(page.doc, place, sentence):
-                tidy(page.doc)
-                code = 'REMOVED'
-            self.mark(code, place, sentence, finding.get('tell') or 'the source: ' + finding.get('says', ''))
+            text = dict(self.ref.fields(doc))[place]
+            for turn in range(TURNS):
+                limit, prompt = self.prompts['shorter']
+                question = self.head + fill(prompt, told=text, count=str(count), room=str(room), shape=shapes.get(place.split('/')[-1], 'a whole sentence'))
+                new = plain_words(clean(self.model.text('verify', question, limit, 0.3 * turn, turn)).strip('“”"'))
+                new = new.rstrip('. ') if place.split('/')[-1] in ('headline', 'impact', 'title') else new
+                old = max([0, *(self.doubt(place, '', s) for s in self.ref.sentences(text))])
+                if 0 < len(new.split()) <= room and self.passes(place, '', new, max(0, old)):
+                    take_out(doc, place, text, new)
+                    break
 
     def sizes(self, doc):
-        """[(place, words, words it holds)]; the paragraphs of the story share one place."""
-        room, out, story = self.ref.R['sizes'], [], 0
+        """[(place, words, words it holds)]; the paragraphs of one part share one place."""
+        room, out, story = self.ref.R['sizes'], [], {}
         for place, text in self.ref.fields(doc):
             kind = place.split('/')[0]
-            if kind == 'what_happened':
-                story += len(text.split())
+            if kind in ('what_happened', 'explanation'):
+                story[kind] = story.get(kind, 0) + len(text.split())
             else:
                 out.append((place, len(text.split()), room['steps_' + place.rsplit('/', 1)[1] if kind == 'steps' else kind]))
-        return out + ([('what_happened', story, room['what_happened'])] if story else [])
+        return out + [(kind, count, room[kind]) for kind, count in story.items()]
 
     def mark_sizes(self, doc):
         for place, count, room in self.sizes(doc):
@@ -899,7 +1159,9 @@ class Writer:
     def diagnostics(self, page):
         """For the journal of the worker on this PC; nothing of it leaves the PC."""
         out = {
-            'marks': [m['code'] for m in self.marks], 'words': self.count(page.doc), 'trouble': self.model.trouble,
+            'marks': [m['code'] for m in self.marks], 'all_marks': self.marks, 'mended': self.mended,
+            'general': [(place, s) for place, text in self.ref.fields(page.doc) for b, s in zip(['', *self.ref.sentences(text)], self.ref.sentences(text)) if self.is_general(place, b, s)],
+            'words': self.count(page.doc), 'trouble': self.model.trouble,
             'tables': self.tables, 'gets': self.gets, 'known': self.known, 'advice': self.advice, 'terms': self.terms, 'first_draft': self.first_draft, 'rounds': self.rounds, 'found': page.found,
         }
         self.pipe.store.journal(self.input['job_id'], self.job['lease']['attempt'], 1, 'writer', {
