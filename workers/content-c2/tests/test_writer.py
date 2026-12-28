@@ -8,6 +8,7 @@ import tempfile
 import threading
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -456,6 +457,12 @@ class BelowTheTable(unittest.TestCase):
             doc, _f, _s = write(Fake(settings=[said]))
             self.assertEqual((doc['conditions'], codes(doc)), ([], ['SHORT_ON_FACTS']))
 
+    def test_a_question_is_no_condition(self):
+        asked = 'Whether the console listens beyond the management network decides.'
+        self.assertEqual(write(Fake(settings=[asked, self.OURS]))[0]['conditions'], [self.OURS])
+        doc, _f, _s = write(Fake(settings=[asked]))
+        self.assertEqual((doc['conditions'], codes(doc)), ([], ['SHORT_ON_FACTS']))
+
     def test_what_does_not_pass_is_left_out_and_the_editor_hears_of_it(self):
         for bad in ('It is open only on port 4444.', 'It is open only when an administrator of the console has let it listen to requests that come from outside of the network which is meant for the management of hosts.', self.OURS):
             with self.subTest(bad):
@@ -493,6 +500,13 @@ class WhatIsOpen(unittest.TestCase):
         for fine in ('Who is behind the attacks and how many systems were hit.', 'Whether the attackers took data in the attacks is open.', 'Whether it was exploited by ransomware groups.',
                      'Whether a workaround exists, and how many organizations were hit by the attacks.', 'Whether the flaw was exploited in more than one country.'):
             self.assertNotRegex(fine, W.WERE_THERE)
+
+    def test_only_who_has_read_the_bulletin_says_what_it_leaves_out(self):
+        silent, fine = 'The bulletin does not name a workaround, and who is behind it is open.', 'Who is behind the attacks and whether there is a workaround.'
+        case = lambda: Fake(told(what_we_dont_know=silent), open_now=[silent, fine])
+        self.assertEqual(write(case())[0]['unknowns'], silent)
+        with unittest.mock.patch.object(W.Facts, 'read_bulletin', return_value=False):
+            self.assertEqual(write(case())[0]['unknowns'], fine)
 
     def test_a_good_one_is_not_asked_for_again(self):
         self.assertNotIn('unknown', write()[1].asked)

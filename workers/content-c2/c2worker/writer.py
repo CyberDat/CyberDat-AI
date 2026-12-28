@@ -49,6 +49,8 @@ WERE_THERE = re.compile(r'''(?ix)\b(?:whether|if)\b[^.;?]*?(?: \b(?:attacks?|exp
     (?:were|was|have\sbeen|has\sbeen)\s(?:\w+\s)?(?:successful|seen|observed|reported|confirmed|made|carried\sout))\b
     | \bthere\s(?:were|was|have\sbeen|has\sbeen)\s(?:\w+\s){0,2}(?:attacks?|exploitation|abuse|victims)\b
     | \b(?:was|were|is|has\sbeen|have\sbeen)\s(?:\w+ly\s|ever\s)?(?:exploited|attacked|abused)\b(?!\s(?:by|in|for|against|with|to)\b) )''')
+# "The advisory does not mention a workaround": only for somebody who has read the advisory
+IT_IS_SILENT = re.compile(r"(?i)\b(?:advisory|bulletin)\b[^.;]*?\b(?:do(?:es)? not|doesn't|did not|provides? no|names? no|mentions? no|gives? no)\b")
 NO_CONDITION = re.compile(r'(?i)(?:every|all|any|no) (?:\w+ )?(?:configurations?|deployments?|installations?|settings?|versions?)\b')      # that is none
 # Added to the doubt of a sentence; above 0 it is told anew. On 468 sentences judged by blind readers this finds 21 of 28 serious
 # mistakes and 110 of 160 small ones, and asks about one right sentence in three. Above UNSURE the owner is asked too.
@@ -702,7 +704,9 @@ class Writer:
 
         def good(text):
             asked = [fill(self.prompts[name][1], page=story, sentence=text) for name in ('asks', 'against')]
-            return (not SERVICE.search(text) and not (self.facts.attacked and WERE_THERE.search(text)) and all(self.doubt('unknowns', '', s) <= 0 for s in self.ref.sentences(text))
+            return (not SERVICE.search(text) and not (self.facts.attacked and WERE_THERE.search(text))
+                    and not (self.facts.known and not self.facts.read_bulletin() and IT_IS_SILENT.search(text))
+                    and all(self.doubt('unknowns', '', s) <= 0 for s in self.ref.sentences(text))
                     and self.model.yes('verify', self.head + asked[0]) > 0 and self.model.yes('verify', self.head + asked[1]) <= 0)
         limit, text = self.prompts['unknown']
         found = doc['unknowns']
@@ -727,6 +731,8 @@ class Writer:
             told = self.ref.sentences(self.told('condition', 0.3 * turn, turn, product=self.facts.name))
             if not told or told[0].upper().startswith('NOTHING') or NO_CONDITION.match(told[0]):
                 return ''
+            if told[0].lower().startswith('whether '):      # a question, not a condition
+                continue
             tried = told[0]
             if word_for_word(tried, self.source):        # one line has room for one sentence: it is ours, or it is not there
                 tried = self.other_words(tried, tried, 'stay with one sentence of up to %d words' % CONDITION) or tried
@@ -734,6 +740,8 @@ class Writer:
             fits = len(tried.split()) <= CONDITION and len(self.ref.sentences(tried)) == 1 and not wrong & {*INVENTED, 'copied', 'quote'} and not word_for_word(tried, self.source)
             if fits and self.doubt('what_happened', '', tried) <= UNSURE and self.model.yes('verify', self.head + fill(self.prompts['is_condition'][1], sentence=tried)) > 0:
                 return tried
+        if not tried:
+            return ''
         self.mark('NO_ANSWER', 'conditions', '', 'no line below the table: the source may name a setting that decides who is affected, this one did not pass: ' + tried)
         return ''
 

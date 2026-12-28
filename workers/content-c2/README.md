@@ -415,7 +415,7 @@ test holds the SHA-256).
    it, else the line sends the reader to the original. When the report says that a fix is out, the line quotes it.
    Below the table stands at most one sentence of our own, up to 25 words: the setting or condition that makes a system
    vulnerable. It is held against the source like every sentence; without a condition there is no line. "What we don't know"
-   has only what a reader would ask and nothing the page answers elsewhere, and is left out when it is empty. An explanation in
+   has only what a reader would ask and nothing the page answers elsewhere; that the advisory leaves something out is said only when the job holds the advisory. Empty, it is left out. An explanation in
    brackets says what a thing is, not how an attacker uses it.
 7. **Code** compares five things with the source (`v2.5/page_reference.py`, data in `page-checks.json`): numbers, versions, dates,
    names, text taken over word for word (the model is asked once to say it in its own words, then it is a mark). A label of our own
