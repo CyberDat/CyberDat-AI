@@ -84,7 +84,7 @@ STILL = 5                    # a system without the condition can be attacked al
 PROTECTION = 2.6             # just above UNSURE: worth another try, and less than a mistake
 URGENT = re.compile(r'(?i)\b(?:urgent|hurry|priority|(?:must|needs? to|ha(?:s|ve) to) act|act first|move first|at risk)\b')      # a sentence that says who has to be quick
 # "contains a generation of predictable numbers or identifiers vulnerability", "this is an incorrect authorization": the title of a CWE as a noun
-LABEL_OF_CWE = re.compile(r"""(?ix)\b(?:contains?|has|have|is|are|was|were|uses?|using|abuses?|abusing|exploits?|through|via|to|of|and)\s(?:an?|the)\s
+LABEL_OF_CWE = re.compile(r"""(?ix)\b(?:contains?|has|have|is|are|was|were|uses?|using|abuses?|abusing|exploits?|triggers?|causes?|through|via|to|of|and)\s(?:an?|the)\s
     (?:(?:improper|incorrect|insufficient|inadequate|missing|incomplete|unrestricted|uncontrolled)\s\w+[^.;:,()]{0,60}?(?:\([^)]*\)\s)?(?:vulnerabilit(?:y|ies)|flaw|weakness)
       | (?:improper|incorrect|insufficient|inadequate|unrestricted|uncontrolled)\s\w+(?:\sof\s\w+)?
       | (?:generation|deserialization|exposure|neutralization|restriction|inclusion|limitation|verification|use)\sof\s[^.;:,()]{3,60}?(?:\([^)]*\)\s)?(?:vulnerabilit(?:y|ies)|flaw|weakness))
@@ -92,6 +92,7 @@ LABEL_OF_CWE = re.compile(r"""(?ix)\b(?:contains?|has|have|is|are|was|were|uses?
 # what "should" protect the system: there the general sentences went wrong, or said the opposite of the flaw
 PROTECTS = re.compile(r'(?i)\b(?:must|should|ha(?:s|ve) to|needs? to|to (?:stay|be|remain) (?:secure|safe)|(?:security|safety|integrity) (?:depends|relies|rests)|prevent(?:s|ing)?|(?:protects?|guards?) (?:against|from))\b')
 OF_THE_CASE = re.compile(r'(?i)\b(?:attack\w*|victim\w*|hackers?|campaign|flaw\w*|vulnerab\w*|exploit\w*|malware|here|this (?:product|version|case|group))\b')
+NO_LABEL = '“%s” is the title of a CWE. Say with a verb what the program does wrong.'
 NOBODY = re.compile(r'(?i)(?:this|it|that) is (?:\w+ )?urgent,? (?:because|since|as)\b')      # urgent, but for whom?
 REASON = re.compile(r'(?i)\b(?:because|since|as (?:the|an?|no|any|it|they|every)|so that|even)\b')
 INVENTED = ('number', 'version', 'date', 'name')         # kinds of page_reference.check that cannot be right
@@ -287,6 +288,7 @@ class Writer:
         writer needs these lines more than anything else."""
         self.reach, self.at_risk, self.needs = self.sure(self.told('reach')), self.victims(), self.sure(self.told('needs'))
         self.gets = self.sure(self.told('gets'))
+        self.led_to = ''
         self.needs, self.gets = ('' if x.upper().startswith('NOTHING') else x for x in (self.needs, self.gets))
         if not self.gets:                                # nothing is made up here: the owner sees such a source
             self.mark('SHORT_ON_FACTS', 'steps', '', 'the source does not say clearly what the attackers get: compare the last card')
@@ -463,6 +465,8 @@ class Writer:
 
     def doubts(self, doc, part):
         """Every sentence of a part with its doubt."""
+        if part == 'what_this_means':                    # a next step is judged by what the attacker has by then
+            self.led_to = (self.ref.sentences(doc['explanation'][-1]) if doc['explanation'] else [''])[0] or self.gets
         if part == 'how_it_works':                       # questions with and without the source in turns would have it read anew each time
             told = [(place, b, s) for place, text in self.texts(doc, part) for b, s in zip(['', *self.ref.sentences(text)], self.ref.sentences(text))]
             for _place, before, sentence in [x for x in told if self.is_general(*x)]:
@@ -559,7 +563,7 @@ class Writer:
         if self.is_general(place, before, sentence):
             return WRONG_VICTIMS if self.denies_the_flaw(place, before, sentence) else self.technically_wrong(before, sentence)
         if self.is_next_step(place, sentence):
-            return WRONG_VICTIMS if self.borne_out(sentence)[0] > LIKELY else self.technically_wrong(before, sentence)
+            return WRONG_VICTIMS if self.borne_out(sentence)[0] > SURE else self.technically_wrong(before or self.led_to, sentence)
         # what is not known the source cannot say: wrong is only what it does answer
         name = 'open' if place == 'unknowns' else 'mislead'
         question = fill(self.prompts[name][1], about=self.about(before), sentence=sentence)
@@ -612,7 +616,7 @@ class Writer:
                     out.append(remark(3.0, '“%s” The reader does not know the word %s: say who tells it, like “the advisory”, or leave it out.' % (sentence, SERVICE.search(sentence)[0]), place))
         for place, text in texts if part != 'what_to_do' else ():
             for m in LABEL_OF_CWE.finditer(text):
-                out.append(remark(1.0, '“%s” is the title of a CWE. Say with a verb what the program does wrong.' % m[0].strip(), place))
+                out.append(remark(1.0, NO_LABEL % m[0].strip(), place))
         if part in ('what_happened', 'how_it_works'):
             for term, means, place in self.unexplained(doc):
                 if (part == 'how_it_works') == place.startswith(('explanation', 'steps')):
@@ -837,6 +841,21 @@ class Writer:
                 best = worth(new)                        # the answer is on the shelf of the model already
                 page.take(new, 'what_this_means')
 
+    def say_it_with_a_verb(self, doc):
+        """The title of a CWE that still stands as a noun: the sentence is written anew, or goes when the page is a page without it."""
+        for place, text in list(self.ref.fields(doc)):
+            for sentence in self.ref.sentences(text) if not place.startswith('what_to_do') else ():
+                label = LABEL_OF_CWE.search(sentence)
+                if not label:
+                    continue
+                new = self.mend(doc, {'place': place, 'before': '', 'sentence': sentence, 'tell': NO_LABEL % label[0].strip()})
+                if new and new != 'NOTHING':
+                    take_out(doc, place, sentence, new)
+                elif self.can_go(doc, place, sentence):
+                    take_out(doc, place, sentence)
+                self.mended.append((place, sentence, 1.0, new))
+        tidy(doc)
+
     def tell_what_it_is(self, doc):
         """"What it is" says what the product does. One that speaks of the flaw instead is asked for once more."""
         def good(text):
@@ -971,6 +990,7 @@ class Writer:
         doc = everywhere(page.doc, plain_words)
         self.in_own_words(doc)
         self.settle(doc)
+        self.say_it_with_a_verb(doc)
         self.tell_what_it_is(doc)
         for x in self.ref.check(doc, self.src):
             if x['kind'] in INVENTED and x['place'] not in ('headline', 'subheadline'):
@@ -1065,7 +1085,10 @@ class Writer:
                 if finding['place'].startswith('explanation'):
                     told.setdefault(finding['place'], []).append(self.why(finding))
             for place, sentence in self.said_again(doc) if turn == 0 else ():
-                told.setdefault(place, []).append('“%s” only says again what stands before it.' % sentence)
+                if place not in told and not self.leans_on(doc, place, sentence) and self.can_spare(doc, place, sentence):
+                    take_out(doc, place, sentence)       # the rest of the paragraph is good and stays as it is
+                    continue
+                told.setdefault(place, []).append('“%s” only says again what stands before it: tell something new in its place.' % sentence)
             for place, found in told.items():
                 self.tell_anew(doc, place, found)
             wrong = [f for f in wrong if not f['place'].startswith('explanation')]
@@ -1095,7 +1118,7 @@ class Writer:
         for place, taken in holes.items():
             self.tell_anew(doc, place, taken)
         for place, sentence in self.said_again(doc):     # what is told twice even now goes
-            if self.can_go(doc, place, sentence):
+            if self.can_spare(doc, place, sentence, 0.85):
                 take_out(doc, place, sentence)
         tidy(doc)
 
@@ -1110,6 +1133,16 @@ class Writer:
                 before.append(sentence)
         return out
 
+    def can_spare(self, doc, place, sentence, share=1.0):
+        """Whether the explanation is still long enough without the sentence."""
+        return self.can_go(doc, place, sentence) and sum(len(x.split()) for x in doc['explanation']) - len(sentence.split()) >= share * EXPLAINS
+
+    def leans_on(self, doc, place, sentence):
+        """Whether the sentence behind this one points back to it: "This allows ..."."""
+        told = self.ref.sentences(doc['explanation'][int(place.split('/')[1])])
+        behind = told[told.index(sentence) + 1:][:1] if sentence in told else []
+        return any(re.match(r'(?:This|That|These|Those|It)\b', s) for s in behind)
+
     def tell_anew(self, doc, place, found):
         """A paragraph of the explanation as a whole, without what an editor found in it, so that its thoughts still follow from each
         other. It is taken when every sentence of it passes."""
@@ -1121,7 +1154,7 @@ class Writer:
         question = self.head + fill(text, role=self.prompts['role_' + ('normal', 'mistake', 'result')[min(n, 2)]][1], paragraph=old, found='\n'.join('- ' + x for x in found))
         for turn in range(AGAIN):
             new = plain_words(clean(self.model.text('verify', question, limit, 0.3 * turn, turn)).strip('“”"'))
-            if self.passes(place, '', new):
+            if self.passes(place, '', new) and not (n == 0 and PROTECTS.search(new) and not PROTECTS.search(old)):
                 self.mended.append((place, old, 0, new))
                 doc['explanation'][n] = new
                 return
@@ -1155,7 +1188,7 @@ class Writer:
 
     def passes(self, place, before, text, doubt=UNSURE):
         """Whether a new text may stand in this place: nothing invented or copied, no name of our questions, and the check lets it pass."""
-        if not text or SERVICE.search(text) or any(x['kind'] in (*INVENTED, 'copied', 'quote') for x in self.ref.check({place.split('/')[0]: text}, self.src)):
+        if not text or SERVICE.search(text) or place != 'what_to_do' and LABEL_OF_CWE.search(text) or any(x['kind'] in (*INVENTED, 'copied', 'quote') for x in self.ref.check({place.split('/')[0]: text}, self.src)):
             return False
         for sentence in self.ref.sentences(text):
             if self.doubt(place, before, sentence) > doubt or self.wrong_victims(place, sentence) or place.split('/')[0] in CLAIMS and not self.is_next_step(place, sentence) and self.is_stronger(sentence):

@@ -423,7 +423,8 @@ test holds the SHA-256).
    means" first tells the next step of an attacker, then for whom it is urgent and why ("because"); when it only tells the attack
    again, it is asked for on its own, and when nothing true comes, the editor gets a mark. A next step the source leaves out is
    judged like a general sentence. "What it is" that speaks of the flaw instead of the product is asked for once more. The title
-   of a CWE is never a noun ("has a deserialization of untrusted data vulnerability"): code finds it, the writer says it with a verb. "What to do" is never empty: advice the writer left out is quoted, and without any
+   of a CWE is never a noun ("has a deserialization of untrusted data vulnerability"): code finds it, the writer says it with a verb,
+   and a sentence that still has it is written anew on its own. "What to do" is never empty: advice the writer left out is quoted, and without any
    the page has one line of code. "X gives no advice in this report." stands there only when every look at every part was sure of
    it, else the line sends the reader to the original. When the report says that a fix is out, the line quotes it.
    Below the table stands at most one sentence of our own, up to 25 words: the setting or condition that makes a system

@@ -873,6 +873,8 @@ class SevenThings(unittest.TestCase):
         doc, fake, _s = write(Fake(page))
         self.assertIn('is_right', [n for n, s in zip(fake.asked, fake.sessions) if step in s[-1]['content']])
         self.assertNotIn('stronger', [n for n, s in zip(fake.asked, fake.sessions) if 'SENTENCE: ' + step in s[-1]['content']])
+        led_to = 'Before it stands: ' + C.pref.sentences(HOW[2])[0]      # and by what the attacker has by then
+        self.assertTrue([s for n, s in zip(fake.asked, fake.sessions) if n == 'is_right' and step in s[-1]['content'] and led_to in s[-1]['content']])
         self.assertNotIn(step, [m['text'] for m in doc['marks']])
         self.assertNotIn(step, write(Fake(page, wrong={step: step}, means=self.MEANS))[0]['what_this_means'])
 
@@ -897,17 +899,19 @@ class SevenThings(unittest.TestCase):
 
     def test_the_title_of_a_cwe_is_no_noun(self):
         for text in ('Acme contains a generation of predictable numbers or identifiers vulnerability.', 'Acme has a deserialization of untrusted data vulnerability.',
-                     'This is an incorrect authorization.', 'Hackers get in through incorrect authorization', 'It contains an improper verification of a cryptographic signature vulnerability.'):
+                     'This is an incorrect authorization.', 'Hackers get in through incorrect authorization', 'They trigger an improper restriction of operations within the bounds of a memory buffer (writing outside of it).', 'It contains an improper verification of a cryptographic signature vulnerability.'):
             self.assertRegex(text, W.LABEL_OF_CWE)
         for text in ('Acme does not verify the signature.', 'It has a race condition.', 'The attack is a deserialization of data the server trusts.', 'Attackers use an SQL injection.',
                      'The console deserializes untrusted data.'):
             self.assertNotRegex(text, W.LABEL_OF_CWE)
-        old, new = DOC['what_happened'][1], 'The console does not check who sends an order.'
+        new = 'The console does not check who sends an order.'
         label = 'The console contains an improper authorization vulnerability.'
         doc, fake, _s = write(Fake(told(what_happened=[DOC['what_happened'][0], label]), wrong={label: new}))
         self.assertIn('is the title of a CWE. Say with a verb', fake.question('careful'))
         self.assertNotIn(label, doc['what_happened'])
-        self.assertTrue(old)
+        page = told(what_happened=[*DOC['what_happened'], label])       # the writer does not listen: one more try on its own, else it goes
+        self.assertEqual(write(Fake(page, mended={label: new}))[0]['what_happened'], [*DOC['what_happened'], new])
+        self.assertEqual(write(Fake(page))[0]['what_happened'], DOC['what_happened'])
 
     def test_what_it_is_speaks_of_the_product(self):
         flaw, product = 'The story is about a missing check in the console.', 'Xen Orchestra manages virtual machines.'
@@ -948,7 +952,12 @@ class SevenThings(unittest.TestCase):
     def test_what_is_told_twice_in_the_explanation_goes(self):
         again = 'The attacker sends such a request to the console once more.'
         how = [HOW[0], HOW[1] + ' ' + again, HOW[2] + ' ' + again]
-        self.assertEqual(' '.join(write(Fake(how=(how,)))[0]['explanation']).count(again), 1)
+        doc, fake, _s = write(Fake(how=(how,)))
+        self.assertEqual((doc['explanation'], 'tell_anew' in fake.asked), ([HOW[0], how[1], HOW[2]], False))      # and nothing else of the paragraph is lost
+        short = [HOW[0], HOW[1] + ' ' + again, 'The attacker gives orders. ' + again]      # an explanation that would get too short is told anew
+        self.assertIn('tell something new in its place', write(Fake(how=(short,)))[1].question('tell_anew'))
+        how[2] = again + ' This opens every host.'       # what points back to it is told anew
+        self.assertIn('tell_anew', write(Fake(how=(how,)))[1].asked)
 
     def test_two_fixes_for_one_branch_are_seen_by_code(self):
         j = job()
