@@ -41,7 +41,7 @@
   {
    "path": "includes/c2/rewrite.php",
    "before": null,
-   "after": "ae2d1c588326da0532c4e6b74012e8abac4de8fca9ef6372f3aa12c607d64ea6"
+   "after": "af63221e3f3bb2d2f19fe2b1e8ddf253871a6804b0585e55e95e3b84c18caba9"
   },
   {
    "path": "includes/own-title.php",
