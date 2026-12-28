@@ -4,7 +4,8 @@ The model reads the texts of the vendor, the bulletin first and the CVE record b
 them against the texts, the same way for every vendor:
 
   a version stands in the texts word for word, with the "before", "through" or "and earlier" the texts give it
-  every affected branch the texts list has one row, and no row says what another one says already
+  every affected branch the texts list has one row, and no row says what another one says already; fixes of several branches in
+  one cell are several rows
   a fixed release is called fixed by the texts, for the same component and the same branch, and lies in no affected range
 
 A fix that does not pass leaves an empty cell ("No fix named" on the page) and a note for the editor. A table that does not pass
@@ -164,6 +165,85 @@ class Texts:
         return False
 
 
+# ---------------------------------------------------------------- what a reader sees in the cells
+def pieces_of(version):
+    """"2024.Q4.6" -> (["2024", "Q4", "6"], the ends of these pieces): the version without what is added to it ("+security-01")."""
+    core = re.match(r'[vV]?(\d\w*(?:\.\w+)*)', version)
+    found = list(re.finditer(r'\w+', core[1])) if core else []
+    return [m[0] for m in found], [core[1][:m.end()] for m in found] if core else []
+
+
+def several_fixes(fixed):
+    """The releases of a cell that names one for each of several branches: "2.11.3, 2.10.12, 2.9.17"; else []."""
+    found = [v for v, _a, _b in releases(fixed)]
+    return found if any(not same_branch(a, b) for i, a in enumerate(found) for b in found[i + 1:]) else []
+
+
+def one_fix_each(row, known=()):
+    """A row for every branch that has a fix of its own. What is affected in a branch say the row or the known rows; where nobody
+    says it, it is "before" and the release with the fix."""
+    out = []
+    ranges = [x for cell in (row['vulnerable'], *(r['vulnerable'] for r in known)) for x in re.split(r'[,;] |\band\b(?! (?:earlier|prior|previous|older|all))|(?<=\d),(?=[<>= ])', cell)]
+    ranges = [(x.strip(), Range(x)) for x in ranges]
+    for release in several_fixes(row['fixed']):
+        mine = [x for x, r in ranges if r.high and r.wide and same_branch(r.high, release) and (r.low is None or parts(r.low) < parts(release))
+                and (key(r.high) == key(release) if r.open else parts(r.high) < parts(release))]
+        out.append(dict(row, vulnerable=mine[0] if mine else 'before ' + release, fixed=release))
+    return out or [row]
+
+
+def bare(cell, component):
+    """The version cell without the name that stands beside it: "2024.Q4.0 through DXP 2024.Q4.5" in a row of Liferay DXP."""
+    for word in sorted((w for w in re.findall(r'[A-Za-z][\w-]*', component) if not re.fullmatch(EXTRA, w, re.I)), key=len, reverse=True):
+        cell = re.sub(r'(?<![\w.-])%s (?=(?:[A-Za-z][\w-]* )*(?:versions? )?[vV]?\d)' % re.escape(word), '', cell)
+    return cell
+
+
+def in_branches(rows):
+    """Several rows of one component name their branch beside it: "Grafana 10.4.x | before 10.4.18". "before 7.24.2" beside
+    "before 7.23.4" would else call 7.23.4 affected, the release with the fix."""
+    out = [dict(r) for r in rows]
+    for name in dict.fromkeys(flat(r['component']) for r in rows):
+        group = [r for r in out if flat(r['component']) == name]
+        if len(group) < 2:
+            continue
+        cells = [Range(r['vulnerable']) for r in group]
+        ends = [pieces_of(c.high)[0] for c in cells if c.high and c.wide and not c.low and len(c.all) == 1]
+        depth = next((d for d in range(1, 5) if len({tuple(x[:d]) for x in ends}) == len(ends)), 0)      # so many pieces tell the branches apart
+        longest = max((len(pieces_of(v)[0]) for c in cells for v in c.all), default=0)
+        names = []
+        for row, cell in zip(group, cells):
+            every = [*cell.all, *([row['fixed']] if not cell.wide and releases(row['fixed']) else [])]
+            split = [pieces_of(v) for v in every]
+            if not split or cell.wide and not cell.low and len(cell.all) > 1:
+                names.append('')
+                continue
+            first, texts = split[0]
+            if len(every) == 1 and not cell.wide:        # "2024.Q3" among "2024.Q4.0 through 2024.Q4.5" is a branch
+                names.append(texts[-1] if len(first) < longest else '')
+                continue
+            if len(every) == 1:                          # an end without a start
+                names.append(texts[depth - 1] + '.x' if 0 < depth < len(first) else '')
+                continue
+            alike = next((i for i in range(min(len(x) for x, _t in split)) if len({x[i].lower() for x, _t in split}) > 1), min(len(x) for x, _t in split))
+            if all(len(x) == alike for x, _t in split) and any(' ' in v for v in every):
+                names.append(texts[-1])                  # "7.4 before update 19"
+            else:
+                alike = min(alike, min(len(x) for x, _t in split) - 1)
+                names.append(texts[alike - 1] + '.x' if alike > 0 else '')
+        for row, branch_name in zip(group, names):
+            if branch_name and names.count(branch_name) == 1 and not re.search(r'(?<![\w.])%s(?!\w)' % re.escape(branch_name.removesuffix('.x')), row['component']):
+                row['component'] += ' ' + branch_name
+    return out
+
+
+def for_the_reader(rows, known=()):
+    """The rows as the page prints them: one fix in a row, no name in a version cell, the branch beside the component, short cells."""
+    rows = [x for row in rows for x in one_fix_each(row, known)]
+    rows = [dict(r, vulnerable=bare(r['vulnerable'], r['component']), fixed=bare(r['fixed'], r['component'])) for r in rows]
+    return [dict(r, vulnerable=short(r['vulnerable'])) for r in in_branches(rows)]
+
+
 def rows_of(unit_text):
     """Rows of lines like "Liferay DXP 2024.Q4.0 through 2024.Q4.7": what stands before the first version is the component."""
     out = []
@@ -227,7 +307,7 @@ class Table:
     def __init__(self, texts, known, listed, fixes, product):
         self.texts, self.known, self.listed, self.product = Texts(texts, fixes), known, listed, product
         self.fix_texts = fixes
-        self.rows, self.notes, self.more, self.offers = [], [], [], []      # offers: every row the model named
+        self.rows, self.notes, self.more, self.offers, self.unsaid = [], [], [], [], []      # offers: every row the model named
 
     # ---------------------------------------------------------------- the checks
     def words(self, component):
@@ -411,18 +491,14 @@ class Table:
         ranges = [Range(r['vulnerable']) for r in self.rows]
         self.more = [self.fix_lines[v] if len(self.fix_lines[v].split()) <= 6 else v for v in named
                      if key(v) not in used and not any(r.holds(v) or key(v) in r.keys for r in ranges)]
-        self.rows = self.each_its_branch(self.together(self.rows))
-        for row in self.rows:
-            row['vulnerable'] = short(row['vulnerable'])
+        self.rows = for_the_reader(self.together(self.rows), self.listed)
+        self.unsaid = [r for r in self.rows if self.only_fix(r)]
         return self.rows
 
-    @staticmethod
-    def each_its_branch(rows):
-        """"before 7.24.2" beside "before 7.23.4" would call 7.23.4 affected, the release with the fix: each row says that it speaks of its branch."""
-        def no_start(row):
-            cell = Range(row['vulnerable'])
-            return cell.open and len(cell.all) == 1 and row['vulnerable'].startswith('before ')
-        return [dict(r, vulnerable=r['vulnerable'] + ' in this branch') if no_start(r) and sum(no_start(x) and flat(x['component']) == flat(r['component']) for x in rows) > 1 else r for r in rows]
+    def only_fix(self, row):
+        """The texts name the release with the fix, and nowhere what was affected before it."""
+        cell = Range(row['vulnerable'])
+        return cell.open and not cell.low and key(cell.high or '') == key(row['fixed']) and not self.texts.says(row['vulnerable'])
 
     @staticmethod
     def together(rows):

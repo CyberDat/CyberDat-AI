@@ -375,7 +375,10 @@ test holds the SHA-256).
    deadline of CISA, whom to ask when there is no fix, and the vendor's own words on who is affected. They go onto the page as
    they are and to the writer as `CHECKED`. A release the record does not name but a sentence of the advisory about the update
    does is taken from there. **Every vulnerability has the table "Who is affected"** (Component, Vulnerable, Fixed). A whole table
-   of the server stays as it is. Without one, or when a fix is missing, the model reads the bulletin and then the CVE record and
+   of the server stays as it is, unless it misleads: a row that packs the fixes of several branches is taken apart. One row is
+   one branch and one fix, the branch stands beside the product ("Grafana 10.4.x"), a cell of versions does not name the product
+   again. Where the source gives the fix of a branch but no affected range, the row says "before" that fix and the editor gets a
+   yellow mark. Without a table, or when a fix is missing, the model reads the bulletin and then the CVE record and
    names the rows; `versions.py` holds them against the texts, the same way for every vendor: a version stands there word for
    word, every affected branch has one row, a fix belongs to the same component and branch and lies in no affected range. A table
    that does not pass is asked for again with the reason, then code reads the lists itself. A fix that does not pass is an empty
@@ -410,8 +413,13 @@ test holds the SHA-256).
    nothing true comes, the editor gets a mark. "What to do" is never empty: advice the writer left out is quoted, and without any
    the page has one line of code. "X gives no advice in this report." stands there only when every look at every part was sure of
    it, else the line sends the reader to the original. When the report says that a fix is out, the line quotes it.
+   Below the table stands at most one sentence of our own, up to 25 words: the setting or condition that makes a system
+   vulnerable. It is held against the source like every sentence; without a condition there is no line. "What we don't know"
+   has only what a reader would ask and nothing the page answers elsewhere, and is left out when it is empty. An explanation in
+   brackets says what a thing is, not how an attacker uses it.
 7. **Code** compares five things with the source (`v2.5/page_reference.py`, data in `page-checks.json`): numbers, versions, dates,
-   names, text taken over word for word. A sentence with an invented one goes, the headline stays and is marked. An item of "What to
+   names, text taken over word for word (the model is asked once to say it in its own words, then it is a mark). A label of our own
+   prompts (`SOURCE`, `FACTS`, `CHECKED` ...) stands in no field: such a place is written anew, and goes when that fails. A sentence with an invented one goes, the headline stays and is marked. An item of "What to
    do" has the number of its line of advice; without one it goes. They are hackers in the headline and attackers in the text. An
    explanation the writer forgot is put in behind the first use of its term, and one he wrote twice stands once.
 

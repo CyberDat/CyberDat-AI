@@ -1,7 +1,7 @@
 """The table "Who is affected" (versions.py): what the model reads is held against the texts, the same way for every vendor. Synthetic."""
 import unittest
 
-from c2worker.versions import MANY, NOT_NAMED, Range, Table, releases, rows_of, same_branch, short
+from c2worker.versions import MANY, NOT_NAMED, Range, Table, for_the_reader, releases, rows_of, same_branch, several_fixes, short
 
 GATE = """Norvane Gate has a hole in its login page.
 Affected Version(s):
@@ -16,6 +16,7 @@ Fixed on master branch"""
 LISTED = rows_of('Norvane Gate 6.0 through 6.3.3\nNorvane Gate 5.1.0 through 5.1.9\nNorvane Relay before 2.2')
 FIXES = ['Norvane Gate 6.3.4\nNorvane Gate 7.1\nNorvane Relay 2.2\nFixed on master branch']
 GOOD = [('Norvane Gate', '6.0 through 6.3.3', '6.3.4'), ('Norvane Gate', '5.1.0 through 5.1.9', ''), ('Norvane Relay', 'before 2.2', '2.2')]
+SHOWN = [('Norvane Gate 6.x', *GOOD[0][1:]), ('Norvane Gate 5.1.x', *GOOD[1][1:]), GOOD[2]]      # the branch stands beside the component
 
 
 def rows(*told):
@@ -53,10 +54,52 @@ class Words(unittest.TestCase):
         self.assertEqual(short(sheet), '%d releases of 9.0, 9.1, 9.2, listed in the CVE record' % (MANY + 6))
 
 
+class Shown(unittest.TestCase):
+    """One row is one branch with one fix, and the branch stands beside the component."""
+
+    def test_the_fixes_of_several_branches_in_one_cell(self):
+        for row, known, want in (
+                (('Gate', 'v2.9.3+6eba5be', '2.11.3, 2.10.12, 2.9.17'), (), [('Gate 2.11.x', 'before 2.11.3', '2.11.3'), ('Gate 2.10.x', 'before 2.10.12', '2.10.12'), ('Gate 2.9.x', 'before 2.9.17', '2.9.17')]),
+                (('Gate', '>= 5.0, < 5.2.1, >= 6.0, < 6.1.4', '5.2.1, 6.1.4'), (), [('Gate 5.x', '< 5.2.1', '5.2.1'), ('Gate 6.x', '< 6.1.4', '6.1.4')]),
+                (('Gate', 'all', '5.2.1 and 6.1.4'), (('Gate', '5.0 before 5.2.1', ''), ('Gate', '6.0 through 6.1.3', '')), [('Gate 5.x', '5.0 before 5.2.1', '5.2.1'), ('Gate 6.x', '6.0 through 6.1.3', '6.1.4')])):
+            with self.subTest(row):
+                self.assertEqual([tuple(r.values()) for r in for_the_reader(rows(row), rows(*known))], want)
+        self.assertEqual((several_fixes('5.2.1'), several_fixes('5.2.1, 5.2.1.4'), several_fixes('see the advisory')), ([], [], []))
+
+    def test_a_good_row_stays_as_it_is(self):
+        for row in (('Gate', 'before 6.3.4', '6.3.4'), ('Gate 4.4', '4.4.0 through 4.4.8', '4.4.9'), ('Gate', '12.8.8 HF1 and all previous versions', '2026.1'),
+                    ('Gate', 'KERNEL 702, 731, 740', ''), ('Office LTSC 2021', 'affected', 'see the advisory')):
+            with self.subTest(row):
+                self.assertEqual([tuple(r.values()) for r in for_the_reader(rows(row))], [row])
+
+    def test_the_branch(self):
+        for told, want in (((('Gate', '11.0.0-M1 through 11.0.0-M11', '11.0.0-M12'), ('Gate', '8.5.0 through 8.5.93', '8.5.94')), ['Gate 11.0.x', 'Gate 8.5.x']),
+                           ((('Gate', '7.4 before update 19', '7.4 update 19'), ('Gate', '7.3 before update 4', '7.3 update 4')), ['Gate 7.4', 'Gate 7.3']),
+                           ((('Gate', '2024.Q4.0 through 2024.Q4.5', '2024.Q4.6'), ('Gate', '2024.Q3', '')), ['Gate 2024.Q4.x', 'Gate 2024.Q3']),
+                           ((('Gate', '13.0.1 through 14.1.2', ''), ('Gate', '15.0.0 through 15.0.4', '')), ['Gate', 'Gate 15.0.x']),
+                           ((('Gate 10 LTS', 'before 10.2.1', '10.2.1'), ('Gate 11', 'before 11.0.3', '11.0.3')), ['Gate 10 LTS', 'Gate 11']),
+                           ((('Gate', 'before 10.4.18+security-01', '10.4.18+security-01'), ('Gate', 'before 11.2.9+security-01', '11.2.9+security-01'), ('Gate', 'before 11.3.6+security-01', '11.3.6+security-01')),
+                            ['Gate 10.4.x', 'Gate 11.2.x', 'Gate 11.3.x'])):
+            with self.subTest(told):
+                self.assertEqual([r['component'] for r in for_the_reader(rows(*told))], want)
+
+    def test_no_name_in_a_version_cell(self):
+        told = rows(('Norvane DXP', '2024.Q4.0 through DXP 2024.Q4.5', 'DXP 2024.Q4.6'), ('KERNEL Gate', 'KERNEL 702', ''), ('Gate Update', '7.4 before update 19', ''))
+        self.assertEqual([(r['vulnerable'], r['fixed']) for r in for_the_reader(told)], [('2024.Q4.0 through 2024.Q4.5', '2024.Q4.6'), ('702', ''), ('7.4 before update 19', '')])
+
+    def test_the_editor_hears_where_before_is_ours(self):
+        for text, ours in (('We fixed the hole in Norvane Gate 6.3.4.', 1), ('Norvane Gate before 6.3.4 has a hole. We fixed it in Norvane Gate 6.3.4.', 0)):
+            with self.subTest(text):
+                t = table(text, [], ['We fixed the hole in Norvane Gate 6.3.4.'])
+                t.by_code()
+                t.finish()
+                self.assertEqual(len(t.unsaid), ours)
+
+
 class Rows(unittest.TestCase):
     def test_good_rows_pass(self):
         t = table()
-        self.assertEqual((t.take(rows(*GOOD)), cells(t), t.notes), ('', GOOD, []))
+        self.assertEqual((t.take(rows(*GOOD)), cells(t), t.notes), ('', SHOWN, []))
 
     def test_a_fixed_release_without_a_row(self):
         t = table()
@@ -95,7 +138,7 @@ class ByCode(unittest.TestCase):
     def test_the_lists_of_the_vendor(self):
         t = table()
         t.by_code()
-        self.assertEqual(cells(t), GOOD)
+        self.assertEqual(cells(t), SHOWN)
 
     def test_two_branches_in_one_line_are_two_rows(self):
         listed = rows(('Gate', '7.3.3-7015 and older versions, 8.2.2-8015 and older versions', ''))
@@ -104,7 +147,7 @@ class ByCode(unittest.TestCase):
         self.assertEqual(t.take(rows(*two)), '')
         t = table('Gate: affected 7.3.3-7015 and older versions, 8.2.2-8015 and older versions.', listed, [], listed, 'Gate')
         t.by_code()
-        self.assertEqual(cells(t), two)
+        self.assertEqual(cells(t), [('Gate %d.x' % n, *r[1:]) for n, r in zip((7, 8), two)])
         self.assertTrue(Range(listed[0]['vulnerable']).holds('7.3.1') and not Range(listed[0]['vulnerable']).holds('8.2.3'))
 
     def test_the_sentences_of_a_bulletin_without_a_list(self):
@@ -121,7 +164,7 @@ class ByCode(unittest.TestCase):
         said = 'We fixed the hole in Norvane Gate 7.24.2, 7.23.4 and 6.49.21.'
         t = table(said, [], [said])
         t.by_code()
-        self.assertEqual(cells(t), [('Norvane Gate', 'before %s in this branch' % v, v) for v in ('7.24.2', '7.23.4', '6.49.21')])
+        self.assertEqual(cells(t), [('Norvane Gate %s.x' % v.rsplit('.', 1)[0], 'before ' + v, v) for v in ('7.24.2', '7.23.4', '6.49.21')])
 
     def test_no_version_at_all(self):
         t = table('Norvane Gate has a hole.', [], [])

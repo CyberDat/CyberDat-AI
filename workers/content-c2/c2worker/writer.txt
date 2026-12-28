@@ -34,13 +34,26 @@ A hurried colleague is going to write a short news story about SOURCE. Where wil
 right: what SOURCE says exactly, in one short sentence with its terms. wrong: what the colleague would make of it, in a few words.
 === terms 260
 Which terms of SOURCE does a junior in IT security probably not know, though the story cannot be told without them? Name up to three techniques, flaw classes or kinds of tools, the one the story is about first. The basics need no explanation: backdoor, phishing, malware, exploit, ransomware, botnet, VPN, MFA, API, SQL injection, remote code execution, privilege escalation, authentication bypass and the like. The name of a product, a group, an agency, a list or a score is no term, and neither is a number like CWE-20. If nothing is left, send an empty list.
-term: as SOURCE writes it, without an article. means: what it is, in three to ten words that can stand in brackets behind it, without another rare term and without a name.
-(DNS hijacking: answering name lookups with a false address. deserialization: turning stored data back into objects.)
+term: as SOURCE writes it, without an article. means: what it is in itself, as a textbook says it, in three to ten words that can stand in brackets behind it, without another rare term and without a name. Of a thing, a part or a sign it never says what the attackers use it for.
+(DNS hijacking: answering name lookups with a false address. deserialization: turning stored data back into objects. null byte: the character with the value zero.)
 === explains 1
 TERM: {term}
 EXPLANATION: {means}
 
-Is EXPLANATION right for TERM as SOURCE uses it, and does a junior in IT security understand TERM better with it? Answer yes or no.
+Is EXPLANATION right for TERM as SOURCE uses it, does it say what TERM is, the way a textbook would, and does a junior in IT security understand TERM better with it? If TERM is a thing, a part or a sign and EXPLANATION only says what attackers use it for, the answer is no. Answer yes or no.
+=== bracket 1
+SENTENCE: {sentence}
+
+The brackets at the end of SENTENCE explain the words right before them. Does “{gloss}” say rightly what that is, the way a textbook would? If the words before the brackets name a thing, a part or a sign, and the brackets only say what attackers use it for, the answer is no. Answer yes or no.
+=== condition 90
+{traps}
+A page about SOURCE has a table with the affected versions of {product}. Below it is room for one line: the setting, the configuration, the part of the product or the way it is deployed that decides whether an affected version can be attacked, or how far. Say it by SOURCE in one sentence of up to 25 words, in your own words and as a fact about the product, not about the attacker. Name what has to be set, installed or open: that it “depends on the configuration” helps nobody.
+What the attacker needs or does (network access, an account, a user who opens something), the affected versions, the update and the attacks that were seen are no such condition. A class of the flaw or a function that contains it is none either. If SOURCE names no such condition, write NOTHING.
+(For the door system it was: “GateLedger is open to this only with its guest API switched on, which is off by default.”)
+=== is_condition 1
+SENTENCE: {sentence}
+
+SENTENCE stands below the table of affected versions. Does SOURCE say this, and does it name a setting, a configuration, an installed part or a way of deployment that decides whether or how far a system can be attacked? Answer yes or no.
 === hook 80
 {traps}
 You are about to write the news for juniors in IT security. What is the one thing in SOURCE that makes them stop and read? Not a summary and no advice: something concrete that happened or can happen in this case and in no other, the odd way in, the irony, the scale or the place where it ended. Say it in one sentence of up to 22 words, with the real terms, the way you would say it to a colleague and not the way an advisory says it (“a vulnerability that could allow an unauthenticated attacker to…”). No date, no agency, no CVE and no comparison. Only what SOURCE says, not bigger than it is, and what could happen stays “could” or “can”.
@@ -96,7 +109,7 @@ The places of the page:
 - impact: the technical impact with its term, in two to six words: “Remote code execution as root”
 - what_this_means: two to four sentences. First what the attackers can do next with what they get, by SOURCE. Then for whom it is urgent: those at risk, with the setting that leaves them open. No advice here, no invented people and no scene
 - what_to_do: one item for every line of ADVICE that helps the reader, up to four, each with the number of its line. Say it in your own words and with its terms; for whom, for which product and under which condition it holds stays in. Nothing that does not stand in ADVICE, and an empty list if there is none
-- what_we_dont_know: what SOURCE itself leaves open and a reader would ask, or where SOURCE contradicts itself. Empty if there is nothing
+- what_we_dont_know: what somebody who runs the product or was hit asks after reading your page, and SOURCE leaves open: who is behind it, how many were hit, what was taken, whether there is a workaround. Nothing your page tells, and not whether there were attacks if SOURCE has the flaw in a catalog of exploited ones. Empty if there is nothing
 
 Two pages of yours. Take from them the way of writing, not the words and not the story.
 
@@ -183,6 +196,29 @@ Would a reader who trusts SENTENCE do or fear something wrong, judged by SOURCE?
 SENTENCE: {sentence}
 
 SENTENCE names something that is not known. Does SOURCE tell it after all? Answer yes or no.
+=== asks 1
+A page about SOURCE tells this:
+{page}
+
+SENTENCE: {sentence}
+
+SENTENCE is the box “What we don't know” below it. Would somebody who runs the product, defends it or was hit really ask this after reading the page, and would the answer matter to them? Who is behind it, how many were hit, what was taken and whether there is a workaround matter. A detail of other people's systems, or a question nobody would ask, does not. Answer yes or no.
+=== against 1
+A page about SOURCE tells this:
+{page}
+
+SENTENCE: {sentence}
+
+SENTENCE is the box “What we don't know” below it. Does it call unknown what the page or SOURCE tells? A flaw in the catalog of Known Exploited Vulnerabilities has been used in attacks: whether there were any is known then. Answer yes or no.
+=== unknown 70
+A page about SOURCE tells this:
+{page}
+
+Below it is a box “What we don't know”. What would somebody who runs the product, defends it or was hit ask now, that neither the page nor SOURCE answers? Say it in one sentence of up to 25 words, like “The advisory does not say who is behind the attacks or whether there is a workaround.” Name only what is really open. That the flaw is exploited is known if SOURCE has it in a catalog of exploited ones. If there is nothing worth asking, write NOTHING.
+=== own_words 160
+SENTENCE: {sentence}
+
+SENTENCE repeats SOURCE word for word: “{run}”. Tell a colleague the same in your own words. Start with another part of it than SENTENCE does, turn its clauses around, and use plain verbs; {shape}. Names, terms, numbers and the strength stay (“could” stays “could”), and nothing is added. No more than four words in a row may be the same as in SENTENCE. Write only the new text.
 === says 110
 {about}
 SENTENCE: {sentence}

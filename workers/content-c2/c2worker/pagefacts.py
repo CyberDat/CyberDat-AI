@@ -1,5 +1,5 @@
-"""What the code itself puts on the page of document 8 (owner 26.12): the update, the rows of the version table the server does
-not have, and the conditions that decide whether a reader is affected. Everything comes from the frozen, typed units of the job.
+"""What the code itself puts on the page of document 8 (owner 26.12): the update, and the rows of the version table the server
+does not have. Everything comes from the frozen, typed units of the job.
 Only where the server has no table, or one without a fix, the model reads the texts of the vendor and versions.py holds its rows
 against them (owner 27.12). An investigation has none of it.
 
@@ -7,14 +7,13 @@ against them (owner 27.12). An investigation has none of it.
                  it adds to the update, the deadline of CISA; without a fix whom to ask
   read_table()   the rows the server does not have: every article on a vulnerability has a table
   table()        these rows
-  conditions()   settings, roles, parts of the product and versions that decide it, word for word
   told()         the facts the writer hears before the first word
 
 A row is {component, vulnerable, fixed}; fixed is '' where the vendor names no release with the fix. gref is the contract's
 group_reference.py, which reads the typed units; its rules (gref.R) are data of the contract."""
 import re
 
-from .versions import LINE, MANY, Range, Table, releases, rows_of, same_branch
+from .versions import LINE, MANY, Range, Table, Texts, for_the_reader, releases, rows_of, same_branch, several_fixes
 
 MONTHS = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')
 CVE = re.compile(r'CVE-\d{4}-\d+')
@@ -119,6 +118,16 @@ def numbers(version):
     return [int(x) for x in version.split('.') if x]
 
 
+def said_once(names):
+    """Branches of one product, its name said with the first only: "Apache Tomcat 11.0.x", "10.1.x"."""
+    out, before = [], None
+    for name in names:
+        product, _, branch = name.rpartition(' ')
+        out.append(branch if product and product == before and branch[:1].isdigit() else name)
+        before = product if branch[:1].isdigit() else None
+    return out
+
+
 class Facts:
     def __init__(self, inp, gref):
         self.g, self.snap, self.brief = gref, inp['evidence_snapshot'], inp['brief']
@@ -132,14 +141,26 @@ class Facts:
         self.lines = {x['key']: x['options'][0] for x in gref.code_lines(self.snap)}
         self.many = [cve for cve, _score, _date, _id in gref.flaws(self.snap)]      # several exploited flaws, the one to begin with first
         self.lead = self.many[0] if self.many else (self.snap['story_support']['facts'].get('cve') or '').upper()
-        self.extra, self.more, self.doubts_on_table = None, [], []
+        self.extra, self.more, self.doubts_on_table, self.unsaid = None, [], [], []
 
     def texts(self, *kinds):
         return [self.g.step_text(u['text']) for kind in kinds for u in self.steps if u['kind'] == kind]
 
     def server_rows(self):
-        """The version table the server prints itself."""
+        """The rows of the version table the server prints itself. One that holds the fixes of several branches would mislead: the
+        page prints the rows of the worker instead, as soon as they name every one of these fixes."""
+        return [r for r in self.server_table() if not several_fixes(r['fixed'])]
+
+    def server_table(self):
         return self.snap['story_support']['facts'].get('affected_table') or []
+
+    def split_rows(self):
+        """What the rows of the server that would mislead become. A package name gives way to the product when it stands alone."""
+        table = self.server_table()
+        rows = [r for r in table if several_fixes(r['fixed'])]
+        alone = len({r['component'] for r in table}) == 1
+        rows = [{'component': self.name if alone else r['component'], 'vulnerable': r['vulnerable'], 'fixed': r['fixed']} for r in rows]
+        return for_the_reader(rows, [r for _kind, r in self.rows()]) if rows else []
 
     # ------------------------------------------------------------------ the table
     def rows(self):
@@ -164,8 +185,18 @@ class Facts:
     def read_table(self, ask=None):
         """Finds the rows the server does not have. ask(table, ids of the sources) lets the model fill the table.
         A table of the server in which nothing is missing stays as it is, and the model is not asked."""
-        self.extra, self.more, self.doubts_on_table = [], [], []
-        have = self.server_rows()
+        self.extra, self.more, self.doubts_on_table, self.unsaid = [], [], [], []
+        split = self.split_rows()
+        if split:
+            self.read_rows(None)
+            texts = Texts([(True, '\n'.join(f['text'] for f in s['fragments'])) for s in self.vendor_texts()])
+            self.unsaid = [r for r in split if not texts.says(r['vulnerable'])]
+            self.extra = [*split, *self.extra][:40]
+            return
+        self.read_rows(ask)
+
+    def read_rows(self, ask):
+        have = self.server_table()
         rows = self.rows()
         if have:
             shown, whole = {(r['component'], r['vulnerable']) for r in have}, [Range(r['vulnerable']) for r in have if 'all versions' in r['vulnerable']]
@@ -187,11 +218,12 @@ class Facts:
         fixed_there = [v for x in lines for v, _a, _b in releases(x)[:1 if ' train' in x else None]]
         affected_there = [u for u in self.steps if u['kind'] == 'affected' and u['source_id'] in ids and releases(u['text'])]
         listed = [r for u in affected_there or [u for u in self.steps if u['kind'] == 'affected'] for r in rows_of(self.g.step_text(u['text']))]
+        rows_said = [r for r in listed if Range(r['vulnerable']).all]
         if not have:
             if known and not affected_there and any(Range(r['vulnerable']).holds(v) for r in known for v in fixed_there):
                 known, listed, sources = [], [], bulletins      # the record calls affected what the bulletin calls fixed: the bulletin counts
             elif known and all(r['fixed'] for r in known) and not self.g.rows_contradict(known, ()):
-                self.extra = known[:40]
+                self.extra = for_the_reader(known, rows_said)[:40]
                 return
             elif affected_there:
                 known = []                               # the list of the bulletin comes before the one of the record
@@ -202,7 +234,7 @@ class Facts:
         if have or not table.rows:                       # beside rows of the server only its missing ones are of interest
             table.by_code()
         self.extra, self.more = table.finish()[:40], table.more
-        self.doubts_on_table = table.notes
+        self.doubts_on_table, self.unsaid = table.notes, table.unsaid
 
     def vendor_texts(self):
         """The texts that may say which versions are affected, the bulletin of the vendor first, then its CVE record, then NVD."""
@@ -265,6 +297,11 @@ class Facts:
                 cves = [c.upper() for x in values(source, 'cveID') for c in CVE.findall(x.upper())]
                 out += [(source, cves, value) for value in values(source, field)]
         return out
+
+    @property
+    def attacked(self):
+        """There were attacks: CISA lists the flaw because of them, or the story is an investigation of one."""
+        return not self.known or any(source['role'] == 'cisa_kev' for source in self.snap['sources'])
 
     def told(self):
         """What the writer hears before the first word, one line each: it matters most and may not come out wrong."""
@@ -404,9 +441,9 @@ class Facts:
             return 'Update %s to %s%s or later.' % ('%s of %s' % (part, self.name) if other else self.name, releases[0], ' (%s)' % next(iter(articles)) if articles else '')
         names = list(dict.fromkeys(r['component'] for r in rows))
         without = {r['component'] for r in self.server_rows() + self.table()} - set(names)      # a part that has no fix at all is not told to update
-        what = self.g.listed(names) if without else self.name
+        what = self.g.listed(said_once(names)) if without else self.name
         out = ('Update %s to the fixed release of your branch: the table above names it.' % what if len(names) < 4 else
-               'Install the update for your version: the table above names the fixed release for each one.')
+               'Install the update for your version: the table above names %s.' % ('it' if without else 'the fixed release for each one'))
         if 0 < len(articles) <= 4:
             out += ' The updates are %s.' % self.g.listed(['%s for %s' % (kb, self.g.listed(list(dict.fromkeys(names))[:3])) for kb, names in articles.items()])
         return out
@@ -430,7 +467,7 @@ class Facts:
         def what(row):
             if one_component:
                 return ('' if re.match(r'\d', row['vulnerable']) else 'versions ') + row['vulnerable']
-            component = re.sub(r' (\d+(?:\.\d+)+)$', lambda m: '' if row['vulnerable'].startswith(m[1]) else m[0], row['component'])
+            component = re.sub(r' (\d[\w.]*?)(?:\.x)?$', lambda m: '' if row['vulnerable'].startswith(m[1]) else m[0], row['component'])
             return '%s %s' % (component, row['vulnerable'])
 
         def announced(row):
@@ -600,15 +637,3 @@ class Facts:
     def must_tell(self):
         """The lines that decide whether a reader is affected."""
         return [x for x in [self.versions(), *self.limits()] if x] if self.known else []
-
-    def conditions(self):
-        """The grey line below the table: who says it, word for word. The versions stand in the table."""
-        if not self.known:
-            return []
-        out = []
-        vendor_first = sorted(self.snap['sources'], key=lambda s: s['role'] != 'vendor_advisory')
-        for x in (y for y in self.limits() if not self.is_sheet(y)):
-            source = next((s for s in vendor_first if flat(x) in flat(' '.join(f['text'] for f in s['fragments']))), None)
-            who = {'cisa_kev': 'CISA', 'nvd': 'NVD'}.get(source['role'], self.vendor) if source else ''
-            out.append('%s: “%s”' % (who, x) if who else x)
-        return out

@@ -155,6 +155,26 @@ def in_house_words(doc):
     return doc
 
 
+# The names our questions give to their material. The model sometimes writes them down, and no reader knows them.
+SERVICE = re.compile(r"\b(?:the )?(?:SOURCE|FACTS|TEXTS|CHECKED|ADVICE|SENTENCE|PASSAGE|EXPLANATION)\b(?!-)")
+
+
+def plain_words(text):
+    """The text without such a name: "as SOURCE does not say" is "as the source does not say"."""
+    def say(m):
+        word = {'TEXTS': 'the texts', 'ADVICE': 'the advice'}.get(m[0].split()[-1], 'the source')
+        return word.capitalize() if not re.search(r'[^\s“"(]', re.split(r'[.!?:]\s', text[:m.start()])[-1]) else word
+    return SERVICE.sub(say, text)
+
+
+def everywhere(doc, change):
+    """The document with every text of the writer changed this way."""
+    for place in LABELS:
+        value = doc[place]
+        doc[place] = change(value) if place not in LISTS else [{k: change(t) for k, t in x.items()} if isinstance(x, dict) else change(x) for x in value]
+    return doc
+
+
 def tidy(doc):
     """Clean texts, no empty ones in a list."""
     for place in LABELS:
@@ -166,8 +186,8 @@ def tidy(doc):
     return doc
 
 
-def take_out(doc, place, sentence):
-    """The document without this sentence of this place; False when it does not stand there."""
+def take_out(doc, place, sentence, instead=''):
+    """The document without this sentence of this place, or with another one there; False when it does not stand there."""
     key, *at = place.split('/')
     if not at:
         box, slot = doc, key
@@ -177,7 +197,7 @@ def take_out(doc, place, sentence):
         box, slot = doc[key][int(at[0])], at[1]
     if not sentence or sentence not in box[slot]:
         return False
-    box[slot] = clean(box[slot].replace(sentence, '', 1))
+    box[slot] = clean(box[slot].replace(sentence, instead, 1))
     return True
 
 

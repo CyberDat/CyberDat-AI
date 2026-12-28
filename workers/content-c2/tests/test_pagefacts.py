@@ -120,7 +120,7 @@ class Told(unittest.TestCase):
     def test_a_sheet_of_versions_never_gets_into_the_text(self):
         sheet = 'Router 6.0.1, 6.0.2, 6.0.3, 6.0.4 and 6.0.5 are affected.'
         f = facts([('affected', 'Router 6.0.1 through 6.0.5'), ('condition', sheet), ('note', sheet), ('fix', 'Upgrade to one of 6.0.6, 6.1.7 or 7.0.8 today.')], [])
-        self.assertEqual([x for x in [f.update(), *f.conditions()] if '6.0.2' in x or '6.1.7' in x], [])
+        self.assertEqual([x for x in [f.update(), *f.told()] if '6.0.2' in x or '6.1.7' in x], [])
 
     def test_a_day(self):
         self.assertEqual((day('2026-12-07T10:00:00Z'), day('2026-02-28'), day(None), day('soon')), ('7 December 2026', '28 February 2026', '', ''))
@@ -129,7 +129,7 @@ class Told(unittest.TestCase):
         f = Facts({'brief': {}, 'evidence_snapshot': {'sources': [{'publisher': {'name': 'Fernwood Labs'}, 'published_at': '2026-10-12T00:00:00Z'}]}}, GREF)
         self.assertEqual((f.no_advice(), f.shown_table(), f.shows_versions()), ('Fernwood Labs gives no advice in this report.', [], False))
         self.assertEqual(f.see_original(), 'We could not pick out clear advice from this report. See the original by Fernwood Labs, linked under Sources.')
-        self.assertEqual((f.update(), f.table(), f.conditions(), f.told()), ('', [], [], ['The report is by Fernwood Labs and came out on 12 October 2026. When all this happened stands in SOURCE.']))
+        self.assertEqual((f.update(), f.table(), f.told()), ('', [], ['The report is by Fernwood Labs and came out on 12 October 2026. When all this happened stands in SOURCE.']))
 
 
 if __name__ == '__main__':
