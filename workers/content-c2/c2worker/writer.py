@@ -89,6 +89,7 @@ LABEL_OF_CWE = re.compile(r"""(?ix)\b(?:contains?|has|have|is|are|was|were|uses?
       | (?:improper|incorrect|insufficient|inadequate|unrestricted|uncontrolled)\s\w+(?:\sof\s\w+)?
       | incomplete\s(?:comparison|cleanup|filtering|list|denylist)\b
       | (?:generation|deserialization|exposure|neutralization|restriction|inclusion|limitation|verification|use)\sof\s[^.;:,()]{3,60}?(?:\([^)]*\)\s)?(?:vulnerabilit(?:y|ies)|flaw|weakness))
+    | \b(?:contains?|has|have|uses?|using|abuses?|abusing|exploits?|through|via|to)\san?\s(?:generation|deserialization|exposure|neutralization|restriction|inclusion|limitation|verification)\sof\b
     | \b(?:improper|incorrect|insufficient|inadequate|unrestricted|uncontrolled|incomplete)\s(?:\w+\s)?(?:authorization|authentication|validation|verification|restriction|limitation|neutralization|synchronization|handling|control|comparison|cleanup|privilege\smanagement)\b
     | \b(?:through|via|by|from|abuses?|exploits?|uses?)\s(?:improper|incorrect|insufficient|inadequate|unrestricted|uncontrolled)\s\w+""")
 # what "should" protect the system: there the general sentences went wrong, or said the opposite of the flaw

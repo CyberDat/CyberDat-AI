@@ -975,7 +975,7 @@ class SevenThings(unittest.TestCase):
 
     def test_the_title_of_a_cwe_is_no_noun(self):
         for text in ('Acme contains a generation of predictable numbers or identifiers vulnerability.', 'Acme has a deserialization of untrusted data vulnerability.',
-                     'This is an incorrect authorization.', 'This is a case of incorrect authorization.', 'It suffers from an improper restriction of operations.', 'This improper input validation confuses it.', 'Improper synchronization can crash it.', 'This is an incomplete comparison with missing factors.', 'Hackers get in through incorrect authorization', 'They trigger an improper restriction of operations within the bounds of a memory buffer (writing outside of it).', 'It contains an improper verification of a cryptographic signature vulnerability.'):
+                     'This is an incorrect authorization.', 'This is a case of incorrect authorization.', 'It suffers from an improper restriction of operations.', 'This improper input validation confuses it.', 'Improper synchronization can crash it.', 'This is an incomplete comparison with missing factors.', 'Hackers get in through incorrect authorization', 'They trigger an improper restriction of operations within the bounds of a memory buffer (writing outside of it).', 'It contains an improper verification of a cryptographic signature vulnerability.', 'Acme uses a generation of predictable numbers or identifiers (CWE-340).'):
             self.assertRegex(text, W.LABEL_OF_CWE)
         for text in ('Acme does not verify the signature.', 'It has a race condition.', 'The attack is a deserialization of data the server trusts.', 'Attackers use an SQL injection.',
                      'The console deserializes untrusted data.'):
