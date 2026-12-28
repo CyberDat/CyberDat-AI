@@ -892,6 +892,11 @@ class SevenThings(unittest.TestCase):
         self.assertEqual(write(Fake(told(in_30_seconds=points)))[0]['in_short'][2], NOW)
         with mock.patch.object(W.Facts, 'fix', lambda _s: ''):      # no fix: the main advice of the source
             self.assertEqual(write()[0]['in_short'][2], DOC['what_to_do'][0])
+            lines = ['Follow the instructions in the workaround block of the bulletin.', *ADVICE['group']]      # advice that only points to another text is not the main one
+            page = told(what_to_do=[{'advice': i + 1, 'text': x} for i, x in enumerate(lines)])
+            j = job()
+            next(s for s in j['input']['evidence_snapshot']['sources'] if s['role'] == 'vendor_advisory')['fragments'][0]['text'] += ' ' + lines[0]
+            self.assertEqual(write(Fake(page, advice=lines), j)[0]['in_short'][2], lines[1])
 
     def test_an_investigation_keeps_its_points(self):
         doc = write(Fake(told('investigation'), advice=ADVICE['investigation']), j=job(True))[0]
@@ -899,7 +904,7 @@ class SevenThings(unittest.TestCase):
 
     def test_the_title_of_a_cwe_is_no_noun(self):
         for text in ('Acme contains a generation of predictable numbers or identifiers vulnerability.', 'Acme has a deserialization of untrusted data vulnerability.',
-                     'This is an incorrect authorization.', 'Hackers get in through incorrect authorization', 'They trigger an improper restriction of operations within the bounds of a memory buffer (writing outside of it).', 'It contains an improper verification of a cryptographic signature vulnerability.'):
+                     'This is an incorrect authorization.', 'This is an incomplete comparison with missing factors.', 'Hackers get in through incorrect authorization', 'They trigger an improper restriction of operations within the bounds of a memory buffer (writing outside of it).', 'It contains an improper verification of a cryptographic signature vulnerability.'):
             self.assertRegex(text, W.LABEL_OF_CWE)
         for text in ('Acme does not verify the signature.', 'It has a race condition.', 'The attack is a deserialization of data the server trusts.', 'Attackers use an SQL injection.',
                      'The console deserializes untrusted data.'):
@@ -956,6 +961,9 @@ class SevenThings(unittest.TestCase):
         self.assertEqual((doc['explanation'], 'tell_anew' in fake.asked), ([HOW[0], how[1], HOW[2]], False))      # and nothing else of the paragraph is lost
         short = [HOW[0], HOW[1] + ' ' + again, 'The attacker gives orders. ' + again]      # an explanation that would get too short is told anew
         self.assertIn('tell something new in its place', write(Fake(how=(short,)))[1].question('tell_anew'))
+        gives = 'The attacker gives orders. '
+        fake = write(Fake(how=(short,), mended={gives + again: again + ' ' + again}))[1]      # one that repeats the paragraph above is not taken
+        self.assertEqual(fake.asked.count('tell_anew'), W.AGAIN)
         how[2] = again + ' This opens every host.'       # what points back to it is told anew
         self.assertIn('tell_anew', write(Fake(how=(how,)))[1].asked)
 

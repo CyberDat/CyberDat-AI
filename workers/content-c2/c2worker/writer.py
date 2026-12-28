@@ -87,12 +87,14 @@ URGENT = re.compile(r'(?i)\b(?:urgent|hurry|priority|(?:must|needs? to|ha(?:s|ve
 LABEL_OF_CWE = re.compile(r"""(?ix)\b(?:contains?|has|have|is|are|was|were|uses?|using|abuses?|abusing|exploits?|triggers?|causes?|through|via|to|of|and)\s(?:an?|the)\s
     (?:(?:improper|incorrect|insufficient|inadequate|missing|incomplete|unrestricted|uncontrolled)\s\w+[^.;:,()]{0,60}?(?:\([^)]*\)\s)?(?:vulnerabilit(?:y|ies)|flaw|weakness)
       | (?:improper|incorrect|insufficient|inadequate|unrestricted|uncontrolled)\s\w+(?:\sof\s\w+)?
+      | incomplete\s(?:comparison|cleanup|filtering|list|denylist)\b
       | (?:generation|deserialization|exposure|neutralization|restriction|inclusion|limitation|verification|use)\sof\s[^.;:,()]{3,60}?(?:\([^)]*\)\s)?(?:vulnerabilit(?:y|ies)|flaw|weakness))
     | \b(?:through|via|by|from|abuses?|exploits?|uses?)\s(?:improper|incorrect|insufficient|inadequate|unrestricted|uncontrolled)\s\w+""")
 # what "should" protect the system: there the general sentences went wrong, or said the opposite of the flaw
 PROTECTS = re.compile(r'(?i)\b(?:must|should|ha(?:s|ve) to|needs? to|to (?:stay|be|remain) (?:secure|safe)|(?:security|safety|integrity) (?:depends|relies|rests)|prevent(?:s|ing)?|(?:protects?|guards?) (?:against|from))\b')
 OF_THE_CASE = re.compile(r'(?i)\b(?:attack\w*|victim\w*|hackers?|campaign|flaw\w*|vulnerab\w*|exploit\w*|malware|here|this (?:product|version|case|group))\b')
 NO_LABEL = '“%s” is the title of a CWE. Say with a verb what the program does wrong.'
+ELSEWHERE = re.compile(r'(?i)(?:follow|see|refer to|read|review|consult)\b.*\b(?:instructions?|guidance|guidelines|advisory|bulletin|documentation|block)\b')      # advice that only names another text
 NOBODY = re.compile(r'(?i)(?:this|it|that) is (?:\w+ )?urgent,? (?:because|since|as)\b')      # urgent, but for whom?
 REASON = re.compile(r'(?i)\b(?:because|since|as (?:the|an?|no|any|it|they|every)|so that|even)\b')
 INVENTED = ('number', 'version', 'date', 'name')         # kinds of page_reference.check that cannot be right
@@ -1017,10 +1019,11 @@ class Writer:
             return
         now, room = self.facts.at_once(), self.ref.R['sizes']['in_short']
         if not self.facts.fix() and doc['what_to_do']:
-            now = doc['what_to_do'][0]
+            advice = [x for x in doc['what_to_do'] if not ELSEWHERE.match(x)] or doc['what_to_do']
+            now = advice[0]
             limit, prompt = self.prompts['shorter']
             for turn in range(TURNS if len(now.split()) > room else 0):
-                question = self.head + fill(prompt, told=doc['what_to_do'][0], count=str(len(now.split())), room=str(room), shape='a whole sentence that tells the reader what to do')
+                question = self.head + fill(prompt, told=advice[0], count=str(len(now.split())), room=str(room), shape='a whole sentence that tells the reader what to do')
                 new = plain_words(clean(self.model.text('verify', question, limit, 0.3 * turn, turn)).strip('“”"'))
                 if 0 < len(new.split()) <= room and self.passes('what_to_do', '', new):
                     now = new
@@ -1122,6 +1125,10 @@ class Writer:
                 take_out(doc, place, sentence)
         tidy(doc)
 
+    def told_above(self, doc, n, new):
+        """Whether a paragraph of the explanation written anew says again what the ones before it have told."""
+        return any(place == 'explanation/%d' % n for place, _s in self.said_again({'explanation': [*doc['explanation'][:n], new]}))
+
     def said_again(self, doc):
         """[(place, sentence)] of the explanation that its own sentences before have told already."""
         out, before = [], []
@@ -1154,7 +1161,7 @@ class Writer:
         question = self.head + fill(text, role=self.prompts['role_' + ('normal', 'mistake', 'result')[min(n, 2)]][1], paragraph=old, found='\n'.join('- ' + x for x in found))
         for turn in range(AGAIN):
             new = plain_words(clean(self.model.text('verify', question, limit, 0.3 * turn, turn)).strip('“”"'))
-            if self.passes(place, '', new) and not (n == 0 and PROTECTS.search(new) and not PROTECTS.search(old)):
+            if self.passes(place, '', new) and not (n == 0 and PROTECTS.search(new) and not PROTECTS.search(old)) and not self.told_above(doc, n, new):
                 self.mended.append((place, old, 0, new))
                 doc['explanation'][n] = new
                 return
