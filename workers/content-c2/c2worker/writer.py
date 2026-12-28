@@ -565,7 +565,8 @@ class Writer:
         if any(x['kind'] in INVENTED for x in self.ref.check(alone, self.src)):      # a number, a date, a name the source does not have
             return 9.0
         if place.endswith('title'):                      # the title of a card is too short for the question below: "Attackers use the flaw" is no mistake
-            fix, holds = self.borne_out(sentence)
+            whole = 'Attackers ' + sentence[0].lower() + sentence[1:] if AN_ACT.match(sentence) else sentence      # "Install ransomware" alone claims nothing that could be wrong
+            fix, holds = self.borne_out(whole)
             return WRONG_VICTIMS if fix > 0 or holds < 0 else 0
         if self.facts.shows_versions() and any(tells(re.sub(LINE, 'x', sentence)) for tells in (re.compile(self.ref.VERSION).search, self.facts.tells_versions)):      # who is affected by version the table of the page says, made by code
             return 3.0
@@ -1078,7 +1079,6 @@ class Writer:
         everything else is a mark. The news of the list belongs to the end of a story, not to its beginning."""
         doc = everywhere(page.doc, plain_words)
         self.in_own_words(doc)
-        self.name_the_cards(doc)
         self.settle(doc)
         self.say_it_with_a_verb(doc)
         self.tell_what_it_is(doc)

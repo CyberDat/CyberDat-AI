@@ -443,7 +443,7 @@ class Cards(unittest.TestCase):
         page_cards = [DOC['steps'][0], dict(DOC['steps'][1], title=bad), *DOC['steps'][2:]]
         page = told(steps=page_cards)
         for mended, title, marks in (({bad: good}, good, []), ({}, bad, ['UNCONFIRMED'])):
-            doc, _f, _s = write(Fake(page, wrong={bad: bad}, mended=mended, cards=page_cards))
+            doc, _f, _s = write(Fake(page, wrong={'Attackers install ransomware': bad}, mended=mended, cards=page_cards))      # asked as a whole claim
             self.assertEqual((doc['steps'][1]['title'], [m['code'] for m in doc['marks'] if m['place'] == 'steps/1/title']), (title, marks))
 
     def test_the_cards_of_the_briefing_are_the_last_resort(self):
