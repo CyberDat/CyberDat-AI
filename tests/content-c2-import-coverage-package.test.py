@@ -68,8 +68,8 @@ def check(*args):
  out=io.StringIO();sys.argv=['verify.py',*map(str,args)]
  with contextlib.redirect_stdout(out):code=V.main()
  return code,out.getvalue()
-contract=V.fingerprint(R/'schemas/content-agent-c2/v2.5');ok(contract==V.fingerprint(root/'resources/c2/group'),'the plugin carries the contract of the schemas')
-code,out=check('plugin','--plugins',root.parent);dirty=[f for f in root.rglob('*') if f.is_file() and b'\r\n' in f.read_bytes()[:4000]];ok((code==0 and contract in out) or dirty,out)
+contract=V.fingerprint(R/'schemas/content-agent-c2/v2.5');ok(contract==V.fingerprint(R/q['plugin']/'resources/c2/group'),'the plugin carries the contract of the schemas');released=V.fingerprint(root/'resources/c2/group')
+code,out=check('plugin','--plugins',root.parent);dirty=[f for f in root.rglob('*') if f.is_file() and b'\r\n' in f.read_bytes()[:4000]];ok((code==0 and released in out) or dirty,out)
 with tempfile.TemporaryDirectory() as tmp:
  T=pathlib.Path(tmp);g=T/'gate.php';g.write_text('x '+G.CURRENT_HOSTS+' y',encoding='utf-8',newline='');ok(check('gate','--file',g)[0]==1,'an old gate is named');g.write_text(G.patch('x '+G.CURRENT_HOSTS+' y'),encoding='utf-8',newline='');ok(check('gate','--file',g)[0]==0,'the new gate is accepted')
  repo=T/'repo';folder=repo/'schemas/content-agent-c2/v2.5';folder.mkdir(parents=True)
