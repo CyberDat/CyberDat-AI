@@ -3,7 +3,8 @@
 Staging only; owner approval required. Base exactly `1ae22398a712a54cb4290aeab3b4d4881c6b6dac` (theme 1.7.3). Two theme paths in manifest.json
 change: `assets/css/article-v3.css` and the version in `style.css`. WordPress gives `p`, `li` and `dd` of its admin pages 13px and margins
 of their own; inside an article of the Content Queue they now take the size of the article, as on the site. The rule is bound to
-`.wp-admin`: no page of the site changes. No plugin, table, menu, setting or cache.
+`.wp-admin`: no page of the site changes. The queue also
+gets the font of the text (Inter, the file is on the server already) and the dots of the lists. No plugin, table, menu, setting or cache.
 
 ```
 python3 news_package.py check --site /var/www/cyberdat-staging/public

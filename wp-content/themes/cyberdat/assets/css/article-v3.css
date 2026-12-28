@@ -1,6 +1,8 @@
 /* The article page (mockup of 26.12.2026): shared by the site and the review queue. No remote fonts, no script, no animation. */
 @font-face { font-family: "Space Grotesk"; src: url("../fonts/space-grotesk-latin-wght.woff2") format("woff2"); font-weight: 500 700; font-style: normal; font-display: swap; unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+2010-2026, U+2039-203A, U+20AC, U+2122, U+2212; }
 @font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono-latin-wght.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2026, U+2192; }
+/* The same face as in design.css, which the review queue does not load. */
+@font-face { font-family: "Inter"; src: url("../fonts/inter-latin-wght.woff2") format("woff2"); font-weight: 400 800; font-style: normal; font-display: swap; unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+2010-2026, U+2039-203A, U+20AC, U+2122, U+2212; }
 /* Arial in the proportions of Space Grotesk: the headline keeps its lines when the font arrives. */
 @font-face { font-family: "Space Grotesk Fallback"; src: local("Arial"), local("Liberation Sans"), local("Arimo"); size-adjust: 108%; ascent-override: 91.1%; descent-override: 27%; line-gap-override: 0%; }
 
@@ -162,3 +164,4 @@
    :where() keeps the weight of a bare element, so every size named above still wins. */
 :where(.wp-admin .cdca-article) :is(p, li, dd, dt, td, th) { font-size: inherit; line-height: inherit; }
 :where(.wp-admin .cdca-article) :is(li, dd) { margin-bottom: 0; }
+:where(.wp-admin .cdca-article) ul { list-style: disc; }
