@@ -89,15 +89,15 @@ LABEL_OF_CWE = re.compile(r"""(?ix)\b(?:contains?|has|have|is|are|was|were|uses?
       | (?:improper|incorrect|insufficient|inadequate|unrestricted|uncontrolled)\s\w+(?:\sof\s\w+)?
       | incomplete\s(?:comparison|cleanup|filtering|list|denylist)\b
       | (?:generation|deserialization|exposure|neutralization|restriction|inclusion|limitation|verification|use)\sof\s[^.;:,()]{3,60}?(?:\([^)]*\)\s)?(?:vulnerabilit(?:y|ies)|flaw|weakness))
-    | (?:^|(?<=[.!?]\s)|\b(?:this|that|such|the)\s)(?:improper|incorrect|insufficient|inadequate|unrestricted|uncontrolled)\s\w+
+    | \b(?:improper|incorrect|insufficient|inadequate|unrestricted|uncontrolled|incomplete)\s(?:\w+\s)?(?:authorization|authentication|validation|verification|restriction|limitation|neutralization|synchronization|handling|control|comparison|cleanup|privilege\smanagement)\b
     | \b(?:through|via|by|from|abuses?|exploits?|uses?)\s(?:improper|incorrect|insufficient|inadequate|unrestricted|uncontrolled)\s\w+""")
 # what "should" protect the system: there the general sentences went wrong, or said the opposite of the flaw
 PROTECTS = re.compile(r'(?i)\b(?:must|should|ha(?:s|ve) to|needs? to|to (?:stay|be|remain) (?:secure|safe)|(?:security|safety|integrity) (?:depends|relies|rests)|prevent(?:s|ing)?|(?:protects?|guards?) (?:against|from))\b')
 OF_THE_CASE = re.compile(r'(?i)\b(?:attack\w*|victim\w*|hackers?|campaign|flaw\w*|vulnerab\w*|exploit\w*|malware|here|this (?:product|version|case|group))\b')
 NO_LABEL = '“%s” is the title of a CWE. Say with a verb what the program does wrong.'
-ELSEWHERE = re.compile(r'(?i)(?:follow|see|refer to|read|review|consult)\b.*\b(?:instructions?|guidance|guidelines|advisory|bulletin|documentation|block)\b')      # advice that only names another text
+ELSEWHERE = re.compile(r'(?i)(?:follow|see|refer to|read|review|consult)\b.*\b(?:instructions?|guidance|guidelines|advisory|bulletin|documentation|block)\b|(?:use|apply)\b.*\binstructions\b')      # advice that only names another text
 NOBODY = re.compile(r'(?i)(?:this|it|that) is (?:\w+ )?urgent,? (?:because|since|as)\b')      # urgent, but for whom?
-REASON = re.compile(r'(?i)\b(?:because|since|as (?:the|an?|no|any|it|they|every)|so that|even)\b')
+REASON = re.compile(r'(?i)\b(?:because|since|as (?:the|no|any|it|they|every)|so that|even)\b')
 INVENTED = ('number', 'version', 'date', 'name')         # kinds of page_reference.check that cannot be right
 # What every student of IT security knows: the model is asked to leave it out of the terms to explain, and does not always.
 BASICS = frozenset('''
