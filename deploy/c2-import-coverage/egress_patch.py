@@ -10,10 +10,13 @@ The must-use plugin that blocks outgoing requests on staging has its own list of
 staging_egress_patch.py). A bulletin address that is only in the registry is still blocked there. This patch adds, for the
 same three WP-CLI commands and the same tagged HTTPS GET, the exact host and path prefixes of the vendor bulletins and of the CVE Program records.
 Everything else in the file stays byte for byte. A file without the known clause is refused.
+A gate that this patch has opened before is brought up to the registry of today: only the list of vendor addresses inside the clause
+changes, and only when everything around it is the known text and no address of the old list would be lost.
 """
 import argparse
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -66,8 +69,13 @@ def listing():
     return '\n'.join([*out, '', '%d hosts:' % len(hosts), '', '```text', *hosts, '```', ''])
 
 
-def clause():
-    rows = ''.join("\n                '%s' => [%s]," % (h, ', '.join("'%s'" % p for p in ps)) for h, ps in addresses().items())
+HEAD, TAIL = '[ // c2-source-domains/5, vendor bulletins and CVE records only', "\n            ][$host] ?? []"
+ROW = re.compile(r"\n                '([a-z0-9.-]+)' => \[('/[^'\\]*'(?:, '/[^'\\]*')*)\],")
+
+
+def clause(rows=None):
+    if rows is None:
+        rows = ''.join("\n                '%s' => [%s]," % (h, ', '.join("'%s'" % p for p in ps)) for h, ps in addresses().items())
     assert '\\' not in rows
     denied = ', '.join("'%s'" % h for h in OLD_HOSTS)
     # Keep the whole current clause literally, including the MSRC and classic restrictions.
@@ -76,9 +84,24 @@ def clause():
     return "&& !str_contains($path, '%') && !str_contains($path, '\\\\')\n        && !preg_match('~/(?:\\.|\\.\\.)(?:/|$)~', $path)\n        && ((" + CURRENT_HOSTS[3:] + ") || " + new + ")"
 
 
+def update(content):
+    """The gate holds the clause of an older registry: its rows give way to the rows of today."""
+    old = content.split(HEAD, 1)[-1].split(TAIL, 1)[0]
+    if content.count(HEAD) != 1 or ROW.sub('', old) != '' or content.count(clause(old)) != 1:
+        raise ValueError('STAGING_SAFETY_BASE_DRIFT')
+    had = {(h, p) for h, ps in ROW.findall(old) for p in re.findall(r"'([^']*)'", ps)}
+    now = {(h, p) for h, ps in addresses().items() for p in ps}
+    if had == now:
+        raise ValueError('ALREADY_PATCHED')
+    if had - now:
+        raise ValueError('GATE_HAS_OTHER_ADDRESSES: %s' % ', '.join(sorted(h + p for h, p in had - now)))
+    print('New addresses: %s' % ', '.join(sorted(h + p for h, p in now - had)))
+    return content.replace(clause(old), clause(), 1)
+
+
 def patch(content):
     if 'c2-source-domains/5' in content:
-        raise ValueError('ALREADY_PATCHED')
+        return update(content)
     if content.count(CURRENT_HOSTS) != 1:
         raise ValueError('STAGING_SAFETY_BASE_DRIFT')
     return content.replace(CURRENT_HOSTS, clause(), 1)

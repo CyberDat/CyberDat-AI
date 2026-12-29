@@ -115,7 +115,8 @@ final class CDCA_Cover_Panels {
     }
     public static function hero(array $panels): array {return self::display($panels);}
     public static function choice(string $choice): string {CDCA_Cover_Policy::need(in_array($choice,['auto','glass','plain'],true),'COVER_TEMPLATE_INVALID');return $choice;}
-    public static function resolve(array $facts,string $choice='auto'): string {self::choice($choice);$count=count($facts['panels']??[]);if($choice==='glass'){CDCA_Cover_Policy::need($count>=2,'COVER_GLASS_FACTS_REQUIRED');return 'glass';}return $choice==='auto'&&$count>=2?'glass':'plain';}
+    /** The owner, 29 Dec 2026: no glass cards on covers. What nobody chose is always the simple panel, however many facts there are. */
+    public static function resolve(array $facts,string $choice='auto'): string {self::choice($choice);$count=count($facts['panels']??[]);if($choice==='glass'){CDCA_Cover_Policy::need($count>=2,'COVER_GLASS_FACTS_REQUIRED');return 'glass';}return 'plain';}
     public static function social(array $panels,string $style): array {
         $panels=self::display($panels);$priority=$style==='ai_news'?['model']:['versions','threat'];foreach($priority as $kind){foreach($panels as $panel){if($panel['kind']===$kind){return [$panel];}}}return [];
     }

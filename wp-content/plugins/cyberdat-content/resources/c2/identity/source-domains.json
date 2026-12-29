@@ -744,7 +744,8 @@
         "httpd.apache.org"
       ],
       "path_prefixes": [
-        "/security/vulnerabilities_"
+        "/security/vulnerabilities_",
+        "/security/json/"
       ],
       "catalog_url": "https://httpd.apache.org/security_report.html",
       "formats": [
@@ -1969,6 +1970,201 @@
       ],
       "reviewed_by": "owner decision 2026-12-24, records of the CVE Program",
       "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "apache-tomcat",
+      "independence_group": "apache",
+      "role": "vendor_advisory",
+      "hosts": [
+        "tomcat.apache.org"
+      ],
+      "path_prefixes": [
+        "/security-"
+      ],
+      "catalog_url": "https://tomcat.apache.org/security.html",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner approval of the bulletin sites, 2026-12-29",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Apache"
+      ]
+    },
+    {
+      "id": "apache-struts",
+      "independence_group": "apache",
+      "role": "vendor_advisory",
+      "hosts": [
+        "struts.apache.org"
+      ],
+      "path_prefixes": [
+        "/announce-",
+        "/docs/"
+      ],
+      "catalog_url": "https://struts.apache.org/announce-2026",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner approval of the bulletin sites, 2026-12-29",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Apache"
+      ]
+    },
+    {
+      "id": "zammad",
+      "independence_group": "zammad",
+      "role": "vendor_advisory",
+      "hosts": [
+        "zammad.com"
+      ],
+      "path_prefixes": [
+        "/en/advisories/"
+      ],
+      "catalog_url": "https://zammad.com/en/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner approval of the bulletin sites, 2026-12-29",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Zammad",
+        "Zammad GmbH"
+      ]
+    },
+    {
+      "id": "zammad-github",
+      "independence_group": "zammad",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/zammad/zammad/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/zammad/zammad/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner approval of the bulletin sites, 2026-12-29",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Zammad",
+        "Zammad GmbH"
+      ]
+    },
+    {
+      "id": "unrealircd",
+      "independence_group": "unrealircd",
+      "role": "vendor_advisory",
+      "hosts": [
+        "www.unrealircd.org"
+      ],
+      "path_prefixes": [
+        "/index/news"
+      ],
+      "catalog_url": "https://www.unrealircd.org/index/news",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner approval of the bulletin sites, 2026-12-29",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "UnrealIRCd"
+      ]
+    },
+    {
+      "id": "strapi",
+      "independence_group": "strapi",
+      "role": "vendor_advisory",
+      "hosts": [
+        "strapi.io"
+      ],
+      "path_prefixes": [
+        "/blog/security-"
+      ],
+      "catalog_url": "https://strapi.io/blog",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner approval of the bulletin sites, 2026-12-29",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Strapi"
+      ]
+    },
+    {
+      "id": "movabletype",
+      "independence_group": "six apart",
+      "role": "vendor_advisory",
+      "hosts": [
+        "movabletype.org"
+      ],
+      "path_prefixes": [
+        "/news/"
+      ],
+      "catalog_url": "https://movabletype.org/news/",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner approval of the bulletin sites, 2026-12-29",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Six Apart",
+        "sixapart"
+      ]
+    },
+    {
+      "id": "php-src",
+      "independence_group": "php-group",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/php/php-src/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/php/php-src/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner approval of the bulletin sites, 2026-12-29",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "PHP",
+        "PHP Group"
+      ]
+    },
+    {
+      "id": "monai-label",
+      "independence_group": "project monai",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/Project-MONAI/MONAILabel/security/advisories/"
+      ],
+      "catalog_url": "https://github.com/Project-MONAI/MONAILabel/security/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner approval of the bulletin sites, 2026-12-29",
+      "redirect_policy": "same_exact_host_only",
+      "vendor_names": [
+        "Project MONAI",
+        "Project-MONAI"
+      ]
     }
   ],
   "offline_roles": {

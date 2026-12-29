@@ -19,7 +19,9 @@ final class CDCA_C2_Bulletin_Text {
  private const GENERAL='~\b(?:update|upgrade|install|apply|recommend\w*|mitigat\w*|workaround)\b|\b(?:these|all)\b[^.]*\bvulnerabilit\w+\b[^.]*\b(?:fixed|resolved|addressed|patched)\b~iu';
  private const DIRECTIVE='~\b(?:update|upgrade|install|patch|apply|fixed|mitigat|workaround|remediat)~iu';
  /** Headings of the sections that say which releases are open and which are safe. */
- private const VERSIONS='~\b(?:affected|vulnerable|impacted|fixed|patched|updated versions?|solutions?|resolution|remediation)\b~iu';
+ private const VERSIONS='~\b(?:affected|vulnerable|impacted|fixed|patched|updated versions?|released versions?|solutions?|resolution|remediation)\b~iu';
+ /** How long a product line is maintained; the release such a section recommends need not hold the fix. */
+ private const LIFECYCLE='~\bend[ -]of[ -](?:maintenance|life|support|sale)\b|\blife ?cycle\b~iu';
  private static function need(bool $ok):void {CDCA_C2_Error::need($ok,'EVIDENCE_INSUFFICIENT');}
  private static function flat(string $s):string {return trim(preg_replace('/\s+/u',' ',$s));}
  private static function allowed(array $target):array {$a=$target['covered_cves']??($target['cve']===null?[]:[$target['cve']]);self::need(is_array($a)&&count($a)<=CDCA_C2_Identity_Policy::policy()['max_group_cves']&&($target['cve']===null||in_array($target['cve'],$a,true)));return array_values($a);}
@@ -121,6 +123,7 @@ final class CDCA_C2_Bulletin_Text {
     foreach(array_keys($take) as $i){if($bs[$i]['tag']==='tr'&&isset($bs[$i]['table'])){foreach($bs as $j=>$b){if(($b['head']??false)&&$b['table']===$bs[$i]['table']&&!$b['cves']&&mb_strlen($b['text'])<=600){$take[$j]=true;}}}}
     ksort($take);$group=[];$last=null;foreach(array_keys($take) as $i){if($last!==null&&$i!==$last+1&&(($bs[$last]['table']??'')===''||($bs[$i]['table']??null)!==$bs[$last]['table'])){$runs[]=['rank'=>0,'blocks'=>$group,'own'=>true];$group=[];}$group[]=$bs[$i];$last=$i;}if($group){$runs[]=['rank'=>0,'blocks'=>$group,'own'=>true];}
     $rest=array_values(array_diff_key($bs,$take));$drop(array_values(array_filter($rest,static fn($b)=>$b['cves'])),'FOREIGN_CVE');$rest=array_values(array_filter($rest,static fn($b)=>!$b['cves']));
+   }elseif(preg_match(self::LIFECYCLE,$s['heading'])){$drop($bs,'NON_TARGET_OR_SECONDARY_BLOCK');continue;
    }else{$rest=$bs;$with=array_values(array_filter($rest,static fn($b)=>$b['cves']));$drop($with,'FOREIGN_CVE');$rest=array_values(array_filter($rest,static fn($b)=>!$b['cves']));}
    // A line of a multi-CVE page without any CVE counts only when it names the product and says what to do; next to
    // other CVEs it may not carry a version either: that release could fix one of them.

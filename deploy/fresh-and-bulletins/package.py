@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install or roll back fresh topics and whole versions: only files of the plugin cyberdat-content.
+"""Install or roll back fresh topics, whole vendor bulletins and plain covers in one step: only files of the plugin cyberdat-content.
 
   package.py check    --plugins DIR                      compare DIR/cyberdat-content with manifest.json, change nothing
   package.py apply    --plugins DIR --backup NEW_DIR     check, back up, install, verify; any failure restores the backup

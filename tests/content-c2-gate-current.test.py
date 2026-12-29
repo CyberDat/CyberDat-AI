@@ -8,6 +8,15 @@ def run(current=None):
  old=pathlib.Path(current).read_text() if current else synthetic;new=g.patch(old)
  assert old.count(g.CURRENT_HOSTS)==1 and new.count(g.CURRENT_HOSTS[3:])==1
  assert new==old.replace(g.CURRENT_HOSTS,g.clause(),1),'bytes outside one condition changed'
+ # A gate opened with the registry of the last release gets the new addresses and nothing else; an unknown list is not touched.
+ registry,full=g.addresses,g.addresses();added={('www.unrealircd.org','/index/news'),('httpd.apache.org','/security/json/'),('github.com','/php/php-src/security/advisories/')}
+ assert all(p in full[h] for h,p in added)
+ g.addresses=lambda:{h:k for h,ps in full.items() if (k:=[p for p in ps if (h,p) not in added])};earlier=g.patch(old);g.addresses=registry
+ assert earlier!=new and g.patch(earlier)==new,'the older gate becomes the gate of today'
+ for damaged,why in [(new,'ALREADY_PATCHED'),(earlier.replace("'zammad.com' => ['","'zammad.com' => ['/private/', '"),'GATE_HAS_OTHER_ADDRESSES'),(earlier.replace("static fn($prefix) => $path === '/robots.txt'","static fn($prefix) => true"),'STAGING_SAFETY_BASE_DRIFT'),(earlier.replace("'zammad.com' => [","'zammad.com' => $x + ["),'STAGING_SAFETY_BASE_DRIFT')]:
+  assert damaged!=earlier
+  try:g.patch(damaged);raise SystemExit('accepted: '+why)
+  except ValueError as e:assert str(e).startswith(why),(str(e),why)
  cases=[];old_count=0
  paths=['/robots.txt','/','/other','/sa-core-2026-019','/sa-contrib-2026-001/','/sa-core-2026-019/extra','/sa-core-2026-019%2f','/sa-core-2026-019/../x','/sa-core-2026-019/./x','/sa-core-2026-019\\x','/support/security-advisories/x','/security/x','/s/article/x','/advisories/x','/cvrf/v3.0/updates/CVE-2026-139934','/cvrf/v3.0/cvrf/2026-Dec','/cvrf/v3.0/updates/other','/cvrf/v3.0/cvrf/2026-Bad']
  for host in g.OLD_HOSTS:

@@ -34,7 +34,7 @@ Unknown version syntax uses only Fixed, including in social. Normalization tests
 
 ## Choice, privacy and approval
 
-The owner/editor selector stores auto/glass/plain. Automatic remains Glass when the existing source-based eligibility has at least two panels and both renditions fit; otherwise Simple. Explicit Glass with insufficient/unreadable content requires an editorial correction. Changing background, template, text or approved vendor logo rebuilds the pair and invalidates final-cover approval. Revision5 is signature-bound, so old approval cannot authorize new pixels.
+**Since 29 December 2026 Automatic is always Simple (owner's decision: no glass cards on covers), however many panels the facts would fill. The form no longer offers Glass; a cover that was approved with it keeps its picture.** Before that: the owner/editor selector stores auto/glass/plain. Automatic remains Glass when the existing source-based eligibility has at least two panels and both renditions fit; otherwise Simple. Explicit Glass with insufficient/unreadable content requires an editorial correction. Changing background, template, text or approved vendor logo rebuilds the pair and invalidates final-cover approval. Revision5 is signature-bound, so old approval cannot authorize new pixels.
 
 Choice/resolved template/projected facts/assets remain in the private manifest with its existing32KiB bound. Up to12 representative proof refs plus full proof count/SHA are kept per panel; full references remain in the immutable document. No worker field, schema migration, public route or publication API is introduced. Plain output remains byte-identical for identical inputs.
 

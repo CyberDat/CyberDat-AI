@@ -122,6 +122,26 @@
 
 Остальные 14 записей (CISA, CERT, исследователи) не менялись.
 
+## Добавлены 29.12.2026 по решению владельца (9 новых записей и путь у `apache-httpd`)
+
+Проверено на настоящих бюллетенях тем же кодом. Версии сверены со страницей.
+
+| id | Вендор | KEV за 90 дней | Адрес | Пример бюллетеня | Результат |
+|---|---|---:|---|---|---|
+| `php-src` | PHP | 2 | `github.com` `/php/php-src/security/advisories/` | [CVE-2026-109618](https://github.com/php/php-src/security/advisories/GHSA-w8hw-w9fx-j79w) | читается, строк версий 4: 8.2.35, 8.3.36, 8.4.27, 8.5.12 |
+| `zammad` | Zammad | 2 | `zammad.com` `/en/advisories/` | [CVE-2026-102489](https://zammad.com/en/advisories/cve-2026-102489-cve-2026-102490) | читается: 6.5 и старше, 7.0 и новее не затронуты |
+| `zammad-github` | Zammad | 1 | `github.com` `/zammad/zammad/security/advisories/` | [CVE-2026-102490](https://github.com/zammad/zammad/security/advisories/GHSA-p97w-927q-8vxq) | читается: до 7.2.1, исправлено в 7.2.2 |
+| `movabletype` | Six Apart | 3 | `movabletype.org` `/news/` | [CVE-2026-139968](https://movabletype.org/news/2026/12/mt-933-released.html) | читается: 9.3.3, 9.0.13, 8.8.9 |
+| `unrealircd` | UnrealIRCd | 1 | `www.unrealircd.org` `/index/news` | [CVE-2026-114713](https://www.unrealircd.org/index/news) | читается: 6.2.7.1; на странице есть и старые новости |
+| `apache-struts` | Apache | 1 | `struts.apache.org` `/announce-` `/docs/` | [CVE-2024-53677](https://struts.apache.org/announce-2024) | объявления читаются: 6.4.0; `/docs/s2-*.html` переадресует на cwiki.apache.org, туда не идём |
+| `apache-tomcat` | Apache | 1 | `tomcat.apache.org` `/security-` | [CVE-2023-45648](https://tomcat.apache.org/security-9.html) | не читается: проверка на ключи останавливается на словах «bearer token» в тексте страницы |
+| `strapi` | Strapi | 1 | `strapi.io` `/blog/security-` | [CVE-2023-22894](https://strapi.io/blog/security-disclosure-of-vulnerabilities-cve) | не читается: отклоняет проверка prompt injection |
+| `monai-label` | Project MONAI | 1 | `github.com` `/Project-MONAI/MONAILabel/security/advisories/` | [CVE-2026-133968](https://github.com/Project-MONAI/MONAILabel/security/advisories/GHSA-qc22-rmgc-vg94) | не читается: на странице не назван номер CVE |
+
+`apache-httpd`: открыт путь `/security/json/`. Это те же записи, что Apache подаёт в CVE Program, а их плагин уже читает; страница `vulnerabilities_24.html` читается как раньше. `atlassian`: `confluence.atlassian.com` `/security/` был одобрен раньше и читается (CVE-2023-22527), новой записи не нужно.
+
+Не включены по решению владельца: forums.plex.tv, community.rocketsoftware.com, www.eg-secure.co.jp.
+
 ## Не внесены
 
 | Вендор | KEV за 24 мес. | Что проверено | Почему не внесён |
@@ -150,13 +170,11 @@
 | ONLYOFFICE | 2 | www.onlyoffice.com | номер CVE не назван |
 | HPE / Juniper | 2 | support.hpe.com, supportportal.juniper.net | текст появляется только через JavaScript |
 | Progress | 2 | community.progress.com | текст появляется только через JavaScript |
-| Zammad | 2 | zammad.com | номер CVE не назван |
 | WatchGuard | 2 | www.watchguard.com | бюллетени переехали, старый адрес переадресует |
 | Commvault | 2 | documentation.commvault.com | robots запрещает |
 | CrushFTP | 2 | www.crushftp.com | вики с адресом через параметр запроса |
 | Rockwell | 1 | support.rockwellautomation.com | robots запрещает |
 | WSO2 | 1 | security.docs.wso2.com | robots недоступен |
-| Apache Tomcat | - | tomcat.apache.org | общая страница всех CVE отклонена проверкой на секреты |
 | Apache Struts и другие | - | lists.apache.org | текст появляется только через JavaScript |
 | Quantum (второй адрес) | - | www.squarebox.com | robots недоступен |
 

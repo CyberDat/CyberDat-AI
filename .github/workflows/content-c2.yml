@@ -67,7 +67,7 @@ jobs:
           php tests/content-c2-version-view.test.php
           python tests/content-c2-source-registry.test.py
           python tests/content-c2-import-coverage-package.test.py
-          python deploy/vendor-bulletins/build_manifest.py --check
+          python deploy/fresh-and-bulletins/build_manifest.py --check
           python tests/content-c2-auto-contract.test.py
           python tests/content-c2-auto-differential.py
           php tests/content-c2-auto-cli.test.php

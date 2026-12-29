@@ -115,7 +115,11 @@ try{
  $ok('ai-text',$by[3]['text_from_ai']===true&&$by[3]['training_allowed']===false&&$by[4]['text_from_ai']===false&&$by[4]['training_allowed']===false&&$by[5]['training_allowed']===true&&$quality(51)['owner_version']['ai_places']===['what_this_means']);
 
  // ---- the cover reads the headline: same background, a new cover, a new approval
- $old=$cover(50);$ok('still-approved',$old['status']==='approved');$edit(50,['headline'=>'Attackers take over consoles']);$c=$cover(50);
+ $old=$cover(50);$ok('still-approved',$old['status']==='approved');
+ // A cover approved with glass cards, before covers became plain: a correction of the text leaves its picture and its approval alone.
+ $file=$covers.'/cover-50.json';$plain=file_get_contents($file);file_put_contents($file,json_encode(['template'=>'glass']+json_decode($plain,true)));$edit(50,['what_this_means'=>'The console stays open to anyone.']);$c=$cover(50);
+ $ok('an-approved-glass-cover-stays',$c['template']==='glass'&&$c['template_choice']==='auto'&&$c['status']==='approved'&&$c['outputs']===$old['outputs']);$old=$c;
+ $edit(50,['headline'=>'Attackers take over consoles']);$c=$cover(50);
  $ok('a-new-headline-a-new-cover',$c['line']==='Attackers take over consoles'&&$c['status']==='needs_review'&&$c['background']['batch_id']===$batch&&$c['background']['variant_id']===$first&&$c['outputs']!==$old['outputs']&&$kept(50,'owner_edit')[0]['cover']==='rebuilt');
  $refused('the-check-of-the-cover-stays','COVER_EDITOR_APPROVAL_REQUIRED',function()use($store,$admin){$store->transition(50,'approved',(int)$store->read(50)['revision'],'user:'.$admin);});
  $sign(50);$store->transition(50,'approved',(int)$store->read(50)['revision'],'user:'.$admin);$ok('approved',$store->read(50)['status']==='approved'&&!str_contains($screen(50),'data-cdca-owner-edit')&&!str_contains($screen(50),'Вернуть эту версию'));

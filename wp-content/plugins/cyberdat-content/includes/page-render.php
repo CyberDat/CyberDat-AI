@@ -70,12 +70,31 @@ function cdca_page_facts(array $doc,array $snapshot): array {
 function cdca_page_state(array $doc,array $snapshot,array $facts): string {
  $hit=cdca_story_exploited($snapshot,$doc['covered_cves']??[]);return trim(($hit?'CISA confirms attacks on '.cdca_story_listed($hit,' and ').'.':'').(!empty($facts['fixed_versions'])?' Fixed versions are out.':''));
 }
+/** What an attack does, by its usual names. Written as a title it is still no name: "via Server-Side Request Forgery (SSRF)". */
+const CDCA_PAGE_ATTACK_WORDS='~\b(?:access|bypass|corruption|denial|deseriali[sz]ation|disclosure|elevation|escalation|execution|exposure|forgery|hijacking|inclusion|injection|leak|overflow|overwrite|privileges?|redirect|scripting|smuggling|spoofing|takeover|tampering|theft|traversal|upload|vulnerabilit(?:y|ies))\b~iu';
+/**
+ * The words of a phrase as they stand inside a sentence: "Unauthorized Information Disclosure" is "unauthorized information disclosure".
+ * Only a word written as a title word (one capital, then small letters) can change; "RCE", "SQL", "JavaScript" never do. It keeps its
+ * capital when it is the product or the vendor, or when the article or its sources write it with a capital in the middle of a sentence
+ * and never without one ("Java", "Active Directory"). The usual name of an attack is no such proof.
+ */
+function cdca_page_plain_words(string $text,array $doc,array $snapshot): string {
+ $s=$snapshot['story_support']??[];$own=array_map('mb_strtolower',array_filter([$s['product']??'',$snapshot['scope']['target']['vendor']??''],'is_string'));$told=$doc;unset($told['impact'],$told['marks'],$told['extra_rows']);
+ $prose=[];$walk=static function($v)use(&$walk,&$prose){if(is_array($v)){foreach($v as $x){$walk($x);}}elseif(is_string($v)){$prose[]=$v;}};$walk($told);$article=implode("\n",$prose);$prose=[];foreach($snapshot['sources']??[] as $x){$walk(array_column((array)($x['fragments']??[]),'text'));}$sources=implode("\n",$prose);
+ $before='(?<![\p{L}\p{N}._\/\\\\@#$-])';$after='(?![\p{L}\p{N}_\/\\\\(=-]|\.[\p{L}\p{N}])';$title='\p{Lu}[\p{L}\p{N}-]*';$names=[];
+ foreach([$article,$sources] as $n=>$t){preg_match_all('~\p{Ll},? ('.$title.'(?: (?:(?:of|and|for|to|in|the) )?'.$title.')*)'.$after.'~u',$t,$m);$names[$n]=[];foreach($m[1] as $run){if(!preg_match(CDCA_PAGE_ATTACK_WORDS,$run)){foreach(explode(' ',$run) as $w){$names[$n][$w]=true;}}}}
+ return preg_replace_callback('~'.$before.'\p{L}[\p{L}\p{N}]*(?:-[\p{L}\p{N}]+)*'.$after.'~u',static function($m)use($own,$article,$sources,$names,$before,$after){
+  $w=$m[0];$low=mb_strtolower($w);if($w===$low||in_array($low,$own,true)||!preg_match('~^(?:An?|\p{L}\p{Ll}+(?:-\p{L}?\p{Ll}+)*)$~uD',$w)){return $w;}
+  foreach([$article,$sources] as $n=>$t){if(preg_match('~'.$before.preg_quote($low,'~').$after.'~u',$t)){return $low;}if(isset($names[$n][$w])){return $w;}}return $low;
+ },$text);
+}
+function cdca_page_sentence(string $text): string {return preg_match('~^\p{Ll}[\p{Ll}-]*(?![\p{L}\p{N}])~u',$text)?mb_strtoupper(mb_substr($text,0,1)).mb_substr($text,1):$text;}
 /** The cover reads the old names. Its line has 60 characters at most: the headline, or the product and the impact. */
 function cdca_page_cover(array $doc,array $snapshot): array {return cdca_page_cover_reads($doc,$snapshot)+$doc;}
 /** Only what the cover reads: if this is the same, the picture is the same. */
 function cdca_page_cover_reads(array $doc,array $snapshot): array {
  $s=$snapshot['story_support']??[];$facts=cdca_page_facts($doc,$snapshot);$inv=cdca_page_investigation($snapshot);$product=(string)($s['product']??'');$line=$doc['headline'];
- if(mb_strlen($line)>60){$line=$product!==''&&$doc['impact']!==''?$product.': '.mb_strtolower(mb_substr($doc['impact'],0,1)).mb_substr($doc['impact'],1):$doc['impact'];}if(mb_strlen($line)>60){$line=$doc['impact'];}
+ if(mb_strlen($line)>60){$said=cdca_page_plain_words($doc['impact'],$doc,$snapshot);$line=$product!==''&&$said!==''?$product.': '.$said:cdca_page_sentence($said);if(mb_strlen($line)>60){$line=cdca_page_sentence($said);}}
  return ['_story_profile'=>true,'schema'=>'cyberdat-content-document/4','headline_hook'=>$doc['headline'],'dek'=>$doc['subheadline'],'cover_line'=>$line,'affected_table'=>$facts['affected_table'],'how_to_check'=>[],'related_cve'=>array_values(array_filter([$s['facts']['cve']??null])),
   'key_facts'=>$inv?['cve'=>null,'product'=>'Investigation by '.$inv['publisher'],'fixed_in'=>[],'cwe'=>[],'status'=>'reported','impact'=>'']:['cve'=>$s['facts']['cve']??null,'product'=>$product,'fixed_in'=>$facts['fixed_versions']??[],'fixed_whole'=>true,'cwe'=>$facts['cwe']??[],'status'=>cdca_story_has_kev($snapshot)?'known_exploited':'reported','impact'=>implode(' / ',$s['attack_types']??[])]];
 }
