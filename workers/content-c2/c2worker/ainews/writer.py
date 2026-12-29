@@ -46,6 +46,14 @@ AD = re.compile(r'(?i)\b(?:seamless(?:ly)?|cutting[- ]edge|revolution\w*|game[- 
 COMMAND = re.compile(r'(?m)(?:^|[\s`$])(?:pip3? install|uv pip|uv add|npm (?:i|install)|npx |docker (?:run|pull)|ollama (?:run|pull)|brew install|curl -|vllm serve|git clone|hf download)\b')
 WEAK = re.compile(r'(?i)^\W*(?:the )?[\w.’\'-]+(?: [A-Z][\w.’\'-]*)* (?:releases?|launche?s?|introduces?|announces?|unveils?)\b')
 AMOUNT = re.compile(r'^([^\d]{0,3})(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*([^\d]{0,16})$')
+DUTY = re.compile(r"(?i)\b(?:must|ha(?:ve|s) to|needs? to)\b")
+OWN = re.compile(r'(?i)\b(?:the|this|its|their) (?:new |latest )?(?:models?|company|system|tool|product|version|release|update|announcement)\b')
+WHOSE = re.compile(r'(?:A|An|The) (?:AI |new )?(?:model|system|tool|platform|service|assistant)\b')      # “A model checks the input …”: whose?
+IN_GENERAL = re.compile(r'(?i)\b(?:such|usual(?:ly)?|typical(?:ly)?|in general|general(?:ly)?|often|normally|commonly|most|like this|of this kind)\b')
+DANGLES = re.compile(r'(?:It|Its|They|Their|Them|This|That|These|Those|Such|He|She|Then|Instead|Otherwise|However|Therefore)\b')
+HEDGE_BEFORE = re.compile(r'(?i)\b(more than|less than|fewer than|at least|at most|up to|over|under|nearly|almost|about|around|roughly|approximately|~)\s*(?:the |an? )?$')
+NUM = re.compile(r'(?<![\w.,$€£-])(?!(?:19|20)\d\d\b)(?:[$€£]\d+(?:,\d{3})*(?:\.\d+)?|\d+(?:,\d{3})*(?:\.\d+)?(?:%|[xBMK]\b)|\d+(?:,\d{3})+|\d\d+(?:\.\d+)?|\d\.\d+)(?!\w|[.,]\d)')
+LATER = re.compile(r"(?i)\b(?:coming|soon|planned|plans?|will|later|not yet|upcoming|future|follows?|when it arrives|once)\b")
 VERB = re.compile(r'\b[a-z]{2,}(?:s|es)\b|\b(?:can|now|is|are|has|have|get|let|make|run|will|must|may|start|need|cost)\b')
 
 
@@ -74,8 +82,14 @@ class Writer:
         self.prompts = prompts_of(Path(__file__).with_name('writer.txt'))
         self.full = self.text_of(self.sources)
         self.src = checks.Source(self.full)
+        self.partner = self.sources[0]['role'] == 'partner'
         self.said = sum(words(s['text']) for s in self.sources if not s['supplementary'])
         self.rich = self.said >= RICH
+        says = {}
+        for m in NUM.finditer(self.full):
+            hedge = HEDGE_BEFORE.search(self.full[max(0, m.start() - 24):m.start()])
+            says.setdefault(m[0], set()).add(hedge[1].lower().replace('~', 'about') if hedge else '')
+        self.hedged = {number: min(x) for number, x in says.items() if '' not in x}
         self.marks, self.lost = [], set()                # lost: paragraphs a sentence was taken out of
 
     # ------------------------------------------------------------ the source
@@ -147,6 +161,7 @@ class Writer:
         self.reserve(doc)
         self.headline(doc)
         self.beside(doc)
+        self.hedge(doc)
         self.fit(doc)
         self.last_look(doc)
         self.model.save()
@@ -161,7 +176,7 @@ class Writer:
         size = 'full' if self.rich else 'short'
         shape = {'headline': TEXT, 'dek': TOLD, 'short_version': some(TOLD, 3, 3), 'what_is_new': some(TOLD, 2 if self.rich else 1, 3 if self.rich else 2), 'why_it_matters': some(TOLD, 1, 2)}
         shape |= {k: some(TOLD, 0, 1) for k in more}
-        shape |= {'unknowns': some(TOLD, 1, 2), 'topic': {'type': 'string', 'enum': list(TOPICS)}, 'cover_company': TEXT, 'cover_product': TEXT, 'cover_line': TEXT}
+        shape |= {'unknowns': some(TOLD, 1, 2), 'topic': {'type': 'string', 'enum': [t for t in TOPICS if t != 'regulation' or self.kind == 'regulation']}, 'cover_company': TEXT, 'cover_product': TEXT, 'cover_line': TEXT}
         limit, text = self.prompts['page']
         facts = [self.facts['news'], self.facts['how'], *self.facts['figures'], *('Reservation: ' + x for x in self.facts['limits']), *('Own words of the company: ' + x for x in self.facts['claims']), *('Not said: ' + x for x in self.facts['open'])]
         own = self.input['brief'].get('owner_words')
@@ -229,12 +244,18 @@ class Writer:
             return {'code': 'AD', 'why': fill(self.prompts['why_ad'][1], run=ad[0]), 'weight': 1}
         if part == 'unknowns':
             return {'code': 'UNCONFIRMED', 'why': self.prompts['why_wrong'][1], 'weight': 3} if self.yes('answered', sentence=sentence) > SURE else None
-        if part in ('what_is_new', 'how_it_works') and self.yes('is_general', sentence=sentence) > DOUBT:
-            return None if self.right(before, sentence) else {'code': 'UNCONFIRMED', 'why': self.prompts['why_general'][1], 'weight': 2, 'general': True}
+        if part in ('what_is_new', 'how_it_works') and self.general(before, sentence):
+            if not self.right(before, sentence):
+                return {'code': 'UNCONFIRMED', 'why': self.prompts['why_general'][1], 'weight': 2}
+            return None if not WHOSE.match(sentence) or IN_GENERAL.search(sentence) or before and self.general('', before) else {'code': 'WHOSE', 'why': self.prompts['why_whose'][1], 'weight': 1}
+        if self.partner and part in LISTS and self.yes('is_platform', sentence=sentence) > DOUBT:
+            return {'code': 'PLATFORM', 'why': self.prompts['why_platform'][1], 'weight': 2}
         holds, fix = self.yes('borne_out', sentence=sentence), self.yes('to_correct', before=before or '(nothing)', sentence=sentence)
         if part == 'why_it_matters' and holds < SURE:
             if self.yes('follows', before=before or '(nothing)', sentence=sentence) < DOUBT:
                 return {'code': 'UNCONFIRMED', 'why': self.prompts['why_follows'][1], 'weight': 2}
+            if DUTY.search(sentence) and self.yes('is_duty', sentence=sentence) < DOUBT:
+                return {'code': 'DUTY', 'why': self.prompts['why_duty'][1], 'weight': 2}
         elif holds < DOUBT or fix > SURE or holds < SURE and fix > DOUBT:
             return {'code': 'UNCONFIRMED', 'why': self.prompts['why_wrong'][1], 'weight': 3}
         if self.praise(before, sentence):
@@ -243,6 +264,12 @@ class Writer:
         if copied:
             return {'code': 'COPIED', 'why': fill(self.prompts['why_copied'][1], run=copied['what']), 'weight': 1}
         return None
+
+    def general(self, before, sentence):
+        """Only about the technology. “This lets the model find …” is about the product, unless the sentence before it was general too."""
+        if OWN.search(sentence) and not (before and self.general('', before)):
+            return False
+        return self.yes('is_general', sentence=sentence) > DOUBT
 
     def right(self, before, sentence):
         """Without the source: only the technology counts."""
@@ -279,8 +306,8 @@ class Writer:
             if self.good(f['place'], f['before'], new):
                 self.replace(doc, f['place'], f['sentence'], new.rstrip('. ') if f['place'] == 'headline' else new)
                 return
-        if f['code'] == 'COPIED':
-            return                                       # true, only not in our own words: the server shows it to nobody as a mistake
+        if f['code'] in ('COPIED', 'WHOSE'):
+            return                                       # true, only not said well: the server shows it to nobody as a mistake
         if self.can_go(doc, f['place'], f['sentence']):
             self.replace(doc, f['place'], f['sentence'], '')
         else:
@@ -289,7 +316,7 @@ class Writer:
     def good(self, place, before, text):
         for sentence in self.ref.sentences(text):
             f = self.finding(place, before, sentence)
-            if f and f['code'] != 'COPIED':
+            if f and f['code'] not in ('COPIED', 'WHOSE'):
                 return False
             before = sentence
         return True
@@ -306,7 +333,7 @@ class Writer:
     def replace(self, doc, place, old, new):
         key, *n = place.split('/')
         text = re.sub(r'\s+', ' ', self.get(doc, place).replace(old, new, 1)).strip()
-        if n and not new and text:
+        if n and text and (not new or self.get(doc, place) in self.lost):
             self.lost.add(text)
         if n:
             doc[key][int(n[0])] = text                   # an emptied paragraph keeps its number until the round is over (sweep)
@@ -350,13 +377,17 @@ class Writer:
     def heal(self, doc):
         """A paragraph that lost a sentence still has to read on: “these devices” needs its devices."""
         for place, text in self.places(doc):
-            if text not in self.lost or place.startswith(('unknowns', 'short_version')) or self.yes('reads_on', paragraph=text) > DOUBT:
+            if text not in self.lost or place.startswith(('unknowns', 'short_version')) or not DANGLES.match(text) and self.yes('reads_on', paragraph=text) > DOUBT:
                 continue
             for turn in range(TRIES):
                 new = self.told('heal', 0.3 * turn, turn, paragraph=text)
-                if new and self.good(place, '', new) and self.yes('reads_on', paragraph=new) > DOUBT:
+                if new and not DANGLES.match(new) and self.good(place, '', new) and self.yes('reads_on', paragraph=new) > DOUBT:
                     self.replace(doc, place, text, new)
                     break
+            else:
+                if DANGLES.match(text) and self.can_go(doc, place, text):
+                    self.replace(doc, place, text, '')   # what it speaks of is gone, and nobody can follow the rest
+        self.sweep(doc)
 
     def no_echo(self, doc):
         """A sentence that only says again what stands above it goes, except from the three points of the short version."""
@@ -373,6 +404,13 @@ class Writer:
                 else:
                     above.append(s)
         self.sweep(doc)
+
+    def hedge(self, doc):
+        """“More than”, “nearly”, “up to”: a number the source never gives without such a word does not stand without it here."""
+        for place, text in self.places(doc):
+            new = NUM.sub(lambda m: m[0] if m[0] not in self.hedged or HEDGE_BEFORE.search(text[:m.start()]) else self.hedged[m[0]] + ' ' + m[0], text)
+            if new != text and place != 'headline' and len(new) <= SIZES.get(place.split('/')[0], LONG):
+                self.replace(doc, place, text, new[0].upper() + new[1:])
 
     def unknown(self, doc):
         """What is open must be open, and somebody must want to know it."""
@@ -393,11 +431,14 @@ class Writer:
         lines = [(place, s) for place, text in self.places(doc) for s in self.ref.sentences(text) if not place.startswith('unknowns')]
         numbered = lambda rows: '\n'.join('%d. %s' % (n, x) for n, x in enumerate(rows, 1))      # noqa: E731
         got = self.json('limits', PAIRS, stage='verify', page=numbered(s for _p, s in lines), limits=numbered(self.facts['limits'])) or {'missing': []}
-        for x in got['missing']:
+        # What only comes later is the gravest: every sentence is held against it, not only those the list above names.
+        soon = [n for n, x in enumerate(self.facts['limits'], 1) if LATER.search(x)]
+        pairs = [{'reservation': r, 'sentence': n} for n, (_p, s) in enumerate(lines, 1) if not LATER.search(s) for r in soon if self.yes('restricted', sentence=s, limit=self.facts['limits'][r - 1]) > SURE]
+        for x in pairs + [x for x in got['missing'] if x not in pairs]:
             if not (0 < x['sentence'] <= len(lines) and 0 < x['reservation'] <= len(self.facts['limits'])):
                 continue
             (place, s), limit = lines[x['sentence'] - 1], self.facts['limits'][x['reservation'] - 1]
-            if not self.stands(doc, place, s) or self.yes('restricted', sentence=self.get(doc, place), limit=limit) < DOUBT:
+            if not self.stands(doc, place, s) or x not in pairs and self.yes('restricted', sentence=self.get(doc, place), limit=limit) < DOUBT:
                 continue
             before = self.get(doc, place).split(s)[0].strip()
             why = fill(self.prompts['why_limit'][1], limit=limit)
@@ -520,7 +561,7 @@ class Writer:
             self.replace(doc, place, many[-1], '')
 
     def last_look(self, doc):
-        if [x for x in self.by_code('cover_line', doc['cover_line'], copied=False)] or self.yes('borne_out', sentence=doc['cover_line']) < DOUBT or AD.search(doc['cover_line']):
+        if [x for x in self.by_code('cover_line', doc['cover_line'], copied=False)] or any(self.yes('restricted', sentence=doc['cover_line'], limit=x) > SURE for x in self.facts['limits'] if LATER.search(x)) or self.yes('borne_out', sentence=doc['cover_line']) < DOUBT or AD.search(doc['cover_line']):
             line = next((clean(t).rstrip('. ') for t in self.facts['figures'] if len(clean(t)) <= 60), '') or doc['cover_product']
             doc['cover_line'] = line
         self.sweep(doc)

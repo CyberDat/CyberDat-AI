@@ -3,7 +3,7 @@
  "style": "Photo-realistic macro and product photograph, shot on a 100mm macro lens, the main object in crisp sharp focus with clean well-defined edges, dark studio scene lit by teal light with warm amber accents, clear air without smoke, fog or haze, high contrast, deep black background.",
  "composition": "Main subject on the right side of the frame, calm dark negative space on the left: the left two fifths of the frame are pure unlit black with nothing in it.",
  "framing": {
-  "macro": "Framing: a close-up where the object begins exactly at the vertical centre line of the frame and fills only the right half, its left edge cut sharply against black; the whole left half of the frame is an unlit matte black background with no part of the object, no reflection and no light in it.",
+  "macro": "Framing: a close-up that fills the right half of the frame; towards the centre the object falls off softly into deep shadow, the light fades out gradually; the whole left half of the frame is unlit matte black with no part of the object, no reflection and no light in it.",
   "object": "Framing: the single object stands entirely in the right half of the frame on a dark surface, with black space between it and the centre line; the whole left half is an unlit matte black background, no light falls there.",
   "structure": "Framing: the glowing structure floats in the right half of the frame only; the whole left half is pure black empty space with no light, no node and no line in it.",
   "robot": "Framing: the robotic arm stands in the right half of the frame, reaching towards the centre from the right; the whole left half is an unlit matte black wall with nothing in it."

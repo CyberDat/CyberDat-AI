@@ -4,11 +4,14 @@ the catalogue. A scene of the last stories is not offered again. No server halls
 import json
 from pathlib import Path
 
+import numpy as np
+
 from ..illustrate import ALTS
+from ..realistic import plate_check
 from ..writer_page import shape_of, some
 
 CATALOGUE = json.loads(Path(__file__).with_name('scenes.json').read_text(encoding='utf-8'))
-COUNT, HISTORY = 4, 3
+COUNT, HISTORY, EDGE = 4, 3, 0.35
 QUESTION = ('You choose the pictures for a news page about AI. Every picture shows one real object, photographed close up. The story:\n{story}\n\n'
             'The pictures there are:\n{scenes}\n\nWhich four fit this story best? Take them from four different families, the best first. Send their names.')
 NO = 'No people, no hands. No logos, no brand names, no readable text, no numbers, no signage. No screens.'
@@ -33,6 +36,24 @@ def four(chosen, there):
 
 def prompt(s):
     return ' '.join([s['prompt'], CATALOGUE['framing'][s['kind']], 'Lit by %s.' % s['light'], CATALOGUE['composition'], CATALOGUE['style'], NO])
+
+
+def hard_edge(im):
+    """The share of rows in which the picture begins at one straight upright line beside plain black, as if it were cut off there."""
+    a = np.asarray(im.convert('L').resize((800, 450)), dtype=np.int16)
+    step = (a[:, 14:640] - a[:, 12:638] > 14).mean(axis=0)
+    black = np.array([(a[:, x:x + 10] < 14).mean() for x in range(step.size)])
+    return round(float((step * (black > 0.97)).max()), 2)
+
+
+def check(im):
+    """The check of every background, and no picture that is cut off in the middle: drawn once more, the better one stays."""
+    ok, m = plate_check(im)
+    m['edge'] = hard_edge(im)
+    if m['edge'] >= EDGE:
+        m['score'] = round(m['score'] + 1 + m['edge'], 3)
+        ok = False
+    return ok, m
 
 
 def plan(model, doc, history, job):

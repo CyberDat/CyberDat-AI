@@ -177,7 +177,7 @@ class Steps:
         try:
             illustrator.comfy.start()
             t1 = time.monotonic()
-            variants = render(illustrator.comfy, chosen, 'ai_news', d['document_sha256'], illustrator.prefer, look='realistic', policy=illustrator.policy())
+            variants = render(illustrator.comfy, chosen, 'ai_news', d['document_sha256'], illustrator.prefer, look='realistic', policy=illustrator.policy(), check=scenes.check)
             t['images_s'] = round(time.monotonic() - t1, 1)
             t['plate_redraws'] = sum(1 for v in variants if (v['local'].get('plate') or {}).get('redrawn'))
         finally:

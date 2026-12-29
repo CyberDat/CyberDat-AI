@@ -210,9 +210,10 @@ def seeds(document_sha256, index):
 
 
 def render(comfy, scenes, style, document_sha256, prefer='image/webp', on_image=None, look='cyberpunk',
-           policy=ILLUSTRATIONS_POLICY):
+           policy=ILLUSTRATIONS_POLICY, check=None):
     """Draws every scene with a started Comfy client; returns variants (without network ids) and per-image timings."""
     from . import realistic
+    check = check or realistic.plate_check
     variants = []
     deck = montage.ScreenDeck(style, seeds(document_sha256, 0)[0])     # one deck per article: no repeat until all used
     for i, scene in enumerate(scenes):
@@ -227,14 +228,14 @@ def render(comfy, scenes, style, document_sha256, prefer='image/webp', on_image=
         if look == 'realistic':
             # the left 45 % carries the VPS plate: too bright or busy there -> drawn once more with another seed; the
             # calmer of the two frames is kept
-            ok, m = realistic.plate_check(im)
+            ok, m = check(im)
             plate = {'first': m, 'redrawn': False, 'ok': ok}
             if not ok:
                 seed2, up2 = seed + realistic.REDRAW_SEED, up_seed + realistic.REDRAW_SEED
                 png2, caption2 = comfy.generate(prompt, seed2, up2)
                 im2 = Image.open(io.BytesIO(png2))
                 im2.load()
-                ok2, m2 = realistic.plate_check(im2)
+                ok2, m2 = check(im2)
                 plate.update(redrawn=True, second=m2, ok=ok2)
                 if m2['score'] < m['score']:
                     im, caption, seed, up_seed = im2, caption2, seed2, up2

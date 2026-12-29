@@ -17,7 +17,7 @@ Before the story is written, collect what it stands on. Everything only by SOURC
 === page 2300
 You write the news for students and juniors in IT who work with AI models and AI tools. They know the usual terms: model, token, context window, API, GPU, open weights, inference, agent, fine-tuning. Use the terms, and translate none of them into everyday language. Tell the story the way an experienced colleague would: the news first, then how it works, then what changes for the reader. Short sentences, one thought in each, and every paragraph reads on from the one before.
 
-About this product, this company, this law and this result you know only what SOURCE says. How a technology works in general you know from your profession: that belongs in {general} and has no numbers and no names.
+About this product, this company, this law and this result you know only what SOURCE says. How a technology works in general you know from your profession: that belongs in {general} and has no numbers and no names. A reader must see that such a sentence is about the technology and not about this product: “such a model”, “usually”, “in a system like this”.
 - Say who says it. What a company claims about its own thing (faster, better, cheaper, a benchmark result, “up to”) stands with its name: “by its own measurement”, “Halden Labs reports”, “according to Quillmark”. A plain fact, like a price or a size, needs that only once.
 - If a partner announces the thing of another company, the words are the words of the partner. Never write that the maker said them unless SOURCE quotes the maker. What SOURCE says to advertise the platform itself, its security, its other services and its customers, you leave out.
 - Every reservation stays: preview, “up to”, the older version it is compared with, only some regions, “planned”, “not yet”.
@@ -29,10 +29,10 @@ The places of the page:
 - dek: one or two sentences, up to 35 words together: what the headline leaves open
 - short_version: three points of up to 16 words: what it is, with its name; what is different; where, when or for whom
 - what_is_new: {paragraphs}. The first tells the news itself: what it is, who made it, what it can do or says that the one before did not. The next tells in two or three sentences how it works: first what SOURCE says about it, then, if a junior needs it to follow, how this technology works in general
-- why_it_matters: one or two paragraphs: what changes for somebody who uses, builds, runs or pays for such things: what becomes possible, cheaper, forbidden or necessary, and what does not. Concrete, with “because”. What follows only perhaps is “can” or “may”. No praise, and nothing about “the industry” or “the future”
+- why_it_matters: one or two paragraphs: what changes for somebody who uses, builds, runs or pays for such things: what becomes possible, cheaper, forbidden or necessary, and what does not. Concrete, with “because”. What follows only perhaps is “can” or “may”, and “must” is only for what SOURCE itself demands. No praise, and nothing about “the industry” or “the future”
 {sections}
 - unknowns: one or two sentences: what a reader who wants to use it would ask now and SOURCE does not answer: “The announcement does not say …”
-- topic: the one word of the list that fits best
+- topic: the one word of the list that fits best. ai-security is for attacks on AI or with AI and for the defence against them, regulation only for a law, a standard or a decision of an authority
 - cover_company: who made it, as short as people call it. cover_product: the name of the thing, up to five words. cover_line: up to seven words for the cover, a plain fact without a full stop, not the headline again
 
 Two pages of yours. Take from them the way of writing, not the words and not the story.
@@ -131,6 +131,14 @@ SENTENCE comes from a text for juniors in IT that explains how a technology work
 SENTENCE: {sentence}
 
 Is SENTENCE technically right, as the documentation or a textbook would say it? A simplification is right as long as nobody learns something wrong from it. Answer yes or no.
+=== is_duty 1
+SENTENCE: {sentence}
+
+SENTENCE stands in a news story about SOURCE and says that somebody must do something. Does SOURCE itself demand this of them, as a rule, a requirement or a condition? Answer yes or no.
+=== is_platform 1
+SENTENCE: {sentence}
+
+SOURCE comes from a platform that offers the thing of another company. Is SENTENCE about the platform itself and not about that thing: its security, its access control, its governance, its network, its other services, its customers? Where the thing is offered, what it costs there and since when is no such sentence. Answer yes or no.
 === own_praise 1
 Before it stands: {before}
 SENTENCE: {sentence}
@@ -158,7 +166,7 @@ SENTENCE stands behind TEXT in a news story about SOURCE. Does it only say once 
 === answered 1
 SENTENCE: {sentence}
 
-SENTENCE names something that is not known. Does SOURCE tell it after all? Answer yes or no.
+SENTENCE names something that is not known. Does SOURCE tell it after all? If SENTENCE names several things, one of them that SOURCE tells is enough for yes. Answer yes or no.
 === asked 1
 SENTENCE: {sentence}
 
@@ -185,6 +193,12 @@ it is technically wrong or not exact. Say what is right, as a textbook would, wi
 it takes over words of SOURCE one by one: “{run}”. Tell the same in your own words and with another order of its parts; names, terms and numbers stay.
 === why_follows 0
 it claims more than follows from SOURCE. Say only what follows, with “can” or “may” where it is not certain.
+=== why_duty 0
+SOURCE does not demand this of anybody. Say what the reader can do now, or what may help, without “must”, “have to” and “need to”.
+=== why_whose 0
+it explains how such a technology works in general, but a reader takes it for a statement about this product. Say it so that it is about the technology: “such a …”, “usually”, “in general”.
+=== why_platform 0
+it advertises the platform. Say something about the thing itself, or nothing.
 === why_ad 0
 the words “{run}” belong to advertising. Say plainly what the thing does.
 === reads_on 1

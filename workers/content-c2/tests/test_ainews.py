@@ -12,6 +12,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import helpers as h
+from PIL import Image  # noqa: E402
+
 from c2worker import validate
 from c2worker.ainews import KINDS, editor, scenes, steps, writer
 from c2worker.ainews.channel import Channel
@@ -181,6 +183,48 @@ class TheStory(unittest.TestCase):
                   told={'an editor does not let it pass': 'Halden Labs says that Larch 3 answers up to 30% faster than Larch 2.'})
         self.assertEqual(write(m)['the_numbers'], ['Halden Labs says that Larch 3 answers up to 30% faster than Larch 2.'])
 
+    def test_must_is_only_for_what_the_source_demands(self):
+        page = dict(PAGE, why_it_matters=['You can run Larch 3 on your own hardware because the weights are published. Developers must now check their agents.'])
+        m = Model(page, yes={'SENTENCE: Developers must now check their agents.\n\nDoes': 9.0, 'SENTENCE: Developers must now check their agents.\n\nSENTENCE stands in a news story about SOURCE. Does SOURCE bear it out': -9.0,
+                             'says that somebody must do something': -9.0}, told={'without “must”': 'Developers can now check their agents.'})
+        self.assertNotIn('must', texts(write(m)['why_it_matters']))
+
+    def test_what_only_comes_later_is_not_told_as_there(self):
+        page = dict(PAGE, how_to_try=['Larch 3 reads audio files.'])
+        facts = {'news': 'Larch 3 is out.', 'how': '', 'figures': [], 'limits': ['Audio is planned for later'], 'claims': [], 'open': []}
+        m = Model(page, facts=facts, yes={'SENTENCE: Larch 3 reads audio files.\nRESERVATION: Audio is planned': 9.0}, told={'leaves out a reservation of SOURCE: Audio is planned': 'Audio is planned for later.'})
+        self.assertEqual(write(m)['how_to_try'], ['Audio is planned for later.'])
+        self.assertEqual(writer.Writer(Model(), ref, article()).partner, False)
+
+    def test_the_platform_of_a_partner_is_not_advertised(self):
+        page = dict(PAGE, what_is_new=[PAGE['what_is_new'][0] + ' Quillmark guards every request.', PAGE['what_is_new'][1]])
+        p = article()
+        p['input']['evidence_snapshot']['sources'][0]['role'] = 'partner'
+        doc = write(Model(page, yes={'SENTENCE: Quillmark guards every request.\n\nSOURCE comes from a platform': 9.0, 'Is SENTENCE about the platform itself': -9.0}), p)
+        self.assertNotIn('guards', texts(doc))
+
+    def test_a_number_keeps_its_more_than(self):
+        w = writer.Writer(Model(), ref, article())
+        w.hedged = {'2.3x': 'more than', '99%': 'nearly'}
+        doc = dict(json.loads(json.dumps(PAGE)), kind='model_release', the_numbers=['It runs 2.3x faster and copies nearly 99% of it.'])
+        w.hedge(doc)
+        self.assertEqual(doc['the_numbers'], ['It runs more than 2.3x faster and copies nearly 99% of it.'])
+
+    def test_a_paragraph_does_not_begin_with_what_is_gone(self):
+        page = dict(PAGE, what_is_new=[PAGE['what_is_new'][0], 'Larch 3 has 77 routers. It sends every token to one of them.'])
+        doc = write(Model(page))
+        self.assertNotIn('It sends every token', texts(doc))
+
+    def test_regulation_is_no_topic_of_a_model(self):
+        self.assertIn('ai-security', writer.TOPICS)
+        shapes = []
+        m = Model()
+        ask = m.json
+        m.json = lambda stage, question, limit, shape, *a: shapes.append(shape) or ask(stage, question, limit, shape, *a)
+        write(m)
+        enum = next(s['properties']['topic']['enum'] for s in shapes if 'topic' in s['properties'])
+        self.assertNotIn('regulation', enum)
+
     def test_a_lost_reservation_comes_back(self):
         m = Model(limits={'missing': [{'reservation': 1, 'sentence': 4}]}, told={'leaves out a reservation of SOURCE: a preview': 'Larch 3 is a language model of Halden Labs, for now a preview.'},
                   yes={'SENTENCE: Larch 3 is a language model of Halden Labs.\nRESERVATION': 5.0})
@@ -244,6 +288,16 @@ class TheScenes(unittest.TestCase):
         history = [{'job_id': 70, 'settings': [s['setting'] for s in first]}]
         self.assertFalse({s['setting'] for s in first} & {s['setting'] for s in scenes.plan(Model(scenes=None), self.DOC, history, 71)})
         self.assertEqual([s['setting'] for s in first], [s['setting'] for s in scenes.plan(Model(scenes=None), self.DOC, history, 70)])
+
+    def test_a_picture_that_is_cut_off_is_drawn_once_more(self):
+        soft = Image.new('RGB', (1600, 900))
+        soft.putdata([(max(0, x - 800) // 5,) * 3 for _y in range(900) for x in range(1600)])
+        cut = Image.new('RGB', (1600, 900))
+        cut.paste((150, 150, 150), (800, 0, 1600, 900))
+        self.assertLess(scenes.hard_edge(soft), scenes.EDGE)
+        self.assertGreater(scenes.hard_edge(cut), 0.9)
+        self.assertFalse(scenes.check(cut)[0])
+        self.assertGreater(scenes.check(cut)[1]['score'], scenes.check(soft)[1]['score'] + 1)
 
     def test_no_server_halls_no_people_no_violet_no_writing(self):
         for s in scenes.CATALOGUE['scenes']:
