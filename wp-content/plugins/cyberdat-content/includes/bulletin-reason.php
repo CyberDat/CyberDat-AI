@@ -36,9 +36,9 @@ function cdca_bulletin_missing(array $snapshot,?array $journal): array {
  $out=[];$asked=[];$plain=static fn(string $u)=>rtrim(strtok($u,'?#')?:$u,'/');
  foreach($journal??[] as $line){if(!is_array($line)||!is_string($line['url']??null)){continue;}$asked[$plain($line['from']??$line['url'])]=true;$asked[$plain($line['url'])]=true;if(($line['result']??'')!=='READ'&&($line['role']??'vendor_advisory')==='vendor_advisory'){$out[]=[(string)($line['from']??$line['url']),cdca_bulletin_reason($line)];}}
  if($out){$seen=[];foreach($out as [$u,$why]){$seen[$u]??=[$u,$why];}return array_slice(array_values($seen),0,3);}
- $links=[];foreach($snapshot['reference_links']??[] as $r){$u=cdca_source_page($r['url']??'');if(is_string($u)&&str_starts_with($u,'https://')){$links[$plain($u)]=$u;}}
+ require_once __DIR__.'/c2/story.php';require_once __DIR__.'/c2/editorial-data.php';$links=[];foreach($snapshot['reference_links']??[] as $r){$u=cdca_source_page($r['url']??'');if(is_string($u)&&str_starts_with($u,'https://')){$links[$plain($u)]=$u;}}
  foreach($links as $key=>$u){if(isset($asked[$key])||preg_match('~^(?:git\.|(?:.*\.)?(?:cisa\.gov|nist\.gov|cve\.org|githubusercontent\.com)$)~D',(string)parse_url($u,PHP_URL_HOST))||preg_match('~/(?:commit|commits|c|pull|merge_requests|compare|blob|tree)/~',(string)parse_url($u,PHP_URL_PATH))){continue;}
-  $listed=null;try{$listed=CDCA_C2_Story_HTTP::matchEntry($u,array_column(CDCA_C2_Story::data('source-domains')['entries'],'id'));}catch(Throwable $e){/* not one of the reviewed sites */}
+  $listed=null;try{$listed=CDCA_C2_Story_HTTP::matchEntry($u,array_column(CDCA_C2_Story::data('source-domains')['entries'],'id'));}catch(Exception $e){/* not one of the reviewed sites */}
   if($listed===null||$listed['role']==='vendor_advisory'){return [[$u,cdca_bulletin_reason(['result'=>$listed===null?'NOT_LISTED':($journal===null?'NOT_RECORDED':'NOT_ASKED')])]];}}
  return [['',cdca_bulletin_reason(['result'=>'NO_LINK'])]];
 }
