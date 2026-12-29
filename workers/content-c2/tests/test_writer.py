@@ -47,13 +47,14 @@ for _page in (PAGES['group'], PAGES['investigation']):
 ADVICE = {'group': ['Restrict console access to a management network.'],
           'investigation': ['Offices that use LedgerDesk should install the clean update and restart every computer.',
                             'They should change the password of the tax portal from a computer that never had the changed update.']}
-FROZEN = '82e4e4ccb28543e3'                                                               # the first half of the SHA-256 of writer.txt
+FROZEN = '4b56ceecb6e86673'                                                               # the first half of the SHA-256 of writer.txt
 # the words by which the fake model knows what it is asked
 ASKED = {
     'right_is': 'SENTENCE is technically wrong or not exact', 'reach': 'How far did it go, by SOURCE', 'at_risk': 'Who is at risk, by SOURCE: which organizations', 'needs': 'What does an attacker need for it',
     'gets': 'What do the attackers get or can they do in the end', 'table': 'Make the table “Who is affected” from TEXTS', 'cards_alone': 'Write only the cards.',
     'narrow': 'Does it name a setting, a state or a habit', 'mixed': 'Would a reader take the attacker for the victim', 'means': 'is not good yet', 'hook': 'You are about to write the news for juniors',
     'opening': 'Which one makes them read on', 'traps': 'A hurried colleague is going to write', 'terms': 'Which terms of SOURCE does a junior',
+    'special': 'Do these words name a special technique', 'looked_up': 'Would a junior stop at these words', 'known': 'understand these words just as well without the brackets', 'torn': 'Do they tear a name or a term apart',
     'explains': 'Is EXPLANATION right for TERM', 'advice': 'Which advice does SOURCE itself give', 'is_advice': 'Does PASSAGE say what users, customers, administrators or defenders',
     'any_advice': 'Does SOURCE recommend anywhere', 'is_order': 'Does SENTENCE tell somebody',
     'fix': 'Does SOURCE say that an update, a new version or a repair is out',
@@ -103,7 +104,7 @@ class Fake:
     def __init__(self, *pages, wrong=None, nothing=(), advice=ADVICE['group'], hidden=False, blind=0, fix='', orders=(), mixed=(), narrow=(), risks=(),
                  means=DOC['what_this_means'], terms=(), openings=(), best=1, trouble=(),
                  first=True, rows=(), cards=DOC['steps'], settings=('NOTHING',), silly=(), open_now=('NOTHING',),
-                 general=(), strong=(), mended=None, short=None, how=(HOW,), pairs=(), retold=(), no_product=(), product='', needless=(), denying=(), heads=(), result=''):
+                 general=(), strong=(), mended=None, short=None, how=(HOW,), pairs=(), retold=(), no_product=(), product='', needless=(), denying=(), heads=(), result='', basics=()):
         self.pages, self.wrong, self.nothing = list(pages) or [told()], wrong or {}, nothing
         self.advice, self.hidden, self.blind, self.fix, self.orders, self.terms = advice, hidden, blind, fix, orders, terms
         self.mixed, self.narrow, self.risks, self.means = mixed, narrow, list(risks) or [BRIEF['at_risk']], means
@@ -113,7 +114,7 @@ class Fake:
         self.settings, self.silly, self.open_now = settings, silly, open_now
         self.general, self.strong, self.mended, self.short, self.how, self.pairs = general, strong, mended or {}, short or {}, how, pairs
         self.retold, self.no_product, self.product, self.needless, self.denying = retold, no_product, product or DOC['what_it_is'], needless, denying
-        self.heads, self.result = list(heads), result
+        self.heads, self.result, self.basics = list(heads), result, basics
         self.asked, self.sessions, self.heat, self.shapes = [], [], [], []
 
     def version(self):
@@ -209,6 +210,10 @@ class Fake:
             return 'It is the other way round.'
         if name == 'own_words':
             return self.wrong.get(about, about)
+        if name == 'known':
+            return 'no'
+        if name in ('special', 'looked_up', 'torn'):
+            return 'no' if name == 'torn' or any(x in about for x in self.basics) else 'yes'
         if name == 'bracket':
             return 'no' if any('“%s”' % x in question for x in self.wrong) else 'yes'
         if name in ('asks', 'against'):
@@ -612,6 +617,36 @@ class OurOwnWords(unittest.TestCase):
         doc, fake, _s = write(Fake(told(what_happened=story), wrong={gloss: gloss}))
         self.assertEqual(doc['what_happened'][0], story[0].replace(' (%s)' % gloss, ''))
         self.assertIn('bracket', fake.asked)
+
+    def test_brackets_a_student_does_not_need_go_wherever_they_stand(self):
+        story = ['A remote attacker (somebody without a login) can use the console.', DOC['what_happened'][1]]
+        page = told(what_happened=story, what_this_means=DOC['what_this_means'].replace('an attacker', 'an attacker (somebody without a login)', 1))
+        doc, fake, _s = write(Fake(page, terms=[('console', 'a page for orders'), ('authorization check', 'the test of a request')], basics=['somebody without a login', 'a page for orders']))
+        self.assertEqual((doc['what_happened'][0], doc['what_this_means']), ('A remote attacker can use the console.', DOC['what_this_means']))
+        self.assertIn('once: authorization check (', fake.question('page'))      # the one behind it is not asked for in the first place
+        self.assertNotIn('once: console (', fake.question('page'))
+
+    def test_the_abbreviation_in_front_of_an_explanation_stays(self):
+        self.assertEqual(self.explained('The policy (CSP, a rule for the browser) blocks it.', [], no='a rule for the browser'), 'The policy (CSP) blocks it.')
+
+    def test_brackets_never_stand_inside_a_name(self):
+        means = 'software between a request and the application'
+        for before, after in (('Attackers send the x-middleware-subrequest header.', None), ('Attackers call /opt/middleware/run and stop.', None), ('The Fir Middleware Suite accepts it.', None),
+                              ('The middleware header is forged. The middleware trusts it.', 'The middleware header is forged. The middleware (%s) trusts it.' % means),
+                              ('The x-middleware-subrequest header reaches the middleware.', 'The x-middleware-subrequest header reaches the middleware (%s).' % means)):
+            with self.subTest(before):
+                self.assertEqual(self.explained(before, [('middleware', means)], splits='middleware (%s) header' % means), after or before)
+        torn = 'Attackers send the x-middleware (%s)-subrequest header.' % means
+        self.assertEqual(self.explained(torn, []), 'Attackers send the x-middleware-subrequest header.')
+
+    @staticmethod
+    def explained(text, terms, splits='(no such words)', no='(no such words)'):
+        w = W.Writer.__new__(W.Writer)
+        w.ref, w.source, w.head, w.terms, w.prompts = C.pref, '', '', terms, W.prompts_of(Path(W.__file__).with_name('writer.txt'))
+        w.model = SimpleNamespace(yes=lambda _stage, question: 9.0 if (splits in question if 'tear a name' in question else 'just as well without' not in question and no not in question) else -9.0)
+        doc = {'subheadline': '', 'in_short': [], 'what_it_is': '', 'what_happened': [text], 'explanation': [], 'steps': [], 'attack': '', 'what_this_means': ''}
+        w.explain(doc)
+        return doc['what_happened'][0]
 
     def test_an_invented_name_in_brackets_takes_only_the_brackets_along(self):
         page = told(what_it_is='Xen Orchestra is a web-based management console (a page like those of Mimikatz).')

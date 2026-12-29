@@ -169,6 +169,11 @@ def basic(term):
     return any(' '.join(words_of[i:]) in known for i in range(min(2, len(words_of))))
 
 
+def uses(term, text):
+    """The places where the text uses the term as a word of its own, not as a part of a longer name, a path or a command."""
+    return re.finditer(r'(?i)(?<![\w\\/=@$#_-])(?<!\w[.:])%s(?:e?s)?(?![\w\\/=@_-])(?![.:]\w)' % re.escape(term), text)
+
+
 class Pipeline:
     """What a job needs besides its text: the model, the store for its answers, the clock."""
 
@@ -394,7 +399,7 @@ class Writer:
                 continue
             if any(x['kind'] in INVENTED for x in self.ref.check({'what_happened': [means]}, self.src)):
                 continue
-            if self.model.yes('verify', self.head + fill(self.prompts['explains'][1], term=term, means=means)) > 0:
+            if self.model.yes('verify', self.head + fill(self.prompts['explains'][1], term=term, means=means)) > 0 and self.needs_brackets('The story is about %s' % term, means):
                 out.append((term, means))
         return out
 
@@ -676,6 +681,24 @@ class Writer:
         sentence = (self.ref.sentences(before) or [before])[-1]
         return self.model.yes('verify', self.head + fill(self.prompts['bracket'][1], sentence='%s (%s)' % (sentence, gloss), gloss=gloss)) > 0
 
+    def needs_brackets(self, before, gloss):
+        """Whether a student needs them: only behind a term of its own that a junior would have to look up. Three questions, because one
+        alone takes “kernel” for special, another one “configuration objects” (measured on 64 explanations, most of live stories)."""
+        sentence = '%s (%s)' % ((self.ref.sentences(before) or [before])[-1], gloss)
+        odds = lambda name: self.model.yes('verify', fill(self.prompts[name][1], sentence=sentence))      # noqa: E731
+        return odds('special') > 4 and odds('looked_up') > 0 and odds('known') < 10
+
+    def torn(self, before, gloss, behind):
+        """Whether brackets here would stand inside a name, a path, a header or a term."""
+        if re.match(r'[\w\\/=@_-]|[.:]\w', behind):
+            return True
+        if not re.match(r' \w', behind):
+            return False
+        if re.match(r' [A-Z]', behind) and re.search(r'[A-Z][\w.-]*$', before):
+            return True
+        sentence, rest = (self.ref.sentences(before) or [before])[-1], self.ref.sentences(behind.strip())[0]
+        return self.model.yes('verify', fill(self.prompts['torn'][1], sentence='%s (%s) %s' % (sentence, gloss, rest))) > 2
+
     def says_enough(self, means):
         """"What this means" answers two questions: what comes next, and for whom it is urgent and why."""
         sentences = self.ref.sentences(means)
@@ -706,8 +729,8 @@ class Writer:
         for term, means in self.terms:
             use = r'\b%s(?:e?s)?' % re.escape(term)
             told = r'(?i)%s(?: \(|,? (?:is|are|means?|which|where) )|\(%s[),:]' % (use, use)
-            if re.search(r'(?i)%s\b' % use, text) and not re.search(told, text):
-                out.append((term, means, next((p for p, t in self.ref.fields(doc) if p.startswith(('what_it_is', 'what_happened', 'explanation', 'steps')) and re.search(r'(?i)%s\b' % use, t)), 'what_happened')))
+            if any(uses(term, text)) and not re.search(told, text):
+                out.append((term, means, next((p for p, t in self.ref.fields(doc) if p.startswith(('what_it_is', 'what_happened', 'explanation', 'steps')) and any(uses(term, t))), 'what_happened')))
         return out
 
     def misplaced(self, doc):
@@ -1126,17 +1149,20 @@ class Writer:
     def explain(self, doc):
         """An explanation stands once: the brackets the writer forgot come behind the first use of the term, but not inside a
         quotation or other brackets, and brackets he wrote twice go."""
-        for box, key in self.running_text(doc):          # brackets that name no more than what an attacker does with the thing are wrong
-            for before, gloss in self.brackets(box[key]):
-                if len(gloss.split()) <= GLOSS and not self.explains(before, gloss):
-                    box[key] = clean(box[key].replace(' (%s)' % gloss, '', 1))
+        for box, key in [*self.running_text(doc), (doc, 'subheadline'), *((doc['in_short'], i) for i in range(len(doc['in_short']))), (doc, 'what_this_means')]:
+            for before, gloss in self.brackets(box[key]):    # wrong: what an attacker does with the thing, what everybody knows, what stands inside a name
+                before, behind = box[key].split('(%s)' % gloss, 1)
+                before = before.rstrip()
+                explains = len(gloss.split()) > 2 and flat(gloss) not in flat(self.source) and not re.search(r'\d', gloss)      # and is no abbreviation, number or fact
+                if len(gloss.split()) <= GLOSS and not self.explains(before, gloss) or explains and (len(gloss.split()) > GLOSS + 2 or not self.needs_brackets(before, gloss) or self.torn(before, gloss, behind)):
+                    short = re.match(r'[A-Z][A-Z-]{1,9}(?=, )', gloss)      # the abbreviation in front of an explanation stays
+                    box[key] = clean(before + (' (%s)' % short[0] if short else '') + behind)
 
         def outside(text):
             return text.count('“') == text.count('”') and text.count('(') == text.count(')')
         for term, means, _place in self.unexplained(doc):
             for box, key in self.running_text(doc):
-                uses = re.finditer(r'(?i)\b%s(?:e?s)?\b' % re.escape(term), box[key])
-                use = next((m for m in uses if outside(box[key][:m.start()])), None)
+                use = next((m for m in uses(term, box[key]) if outside(box[key][:m.start()]) and not self.torn(box[key][:m.end()], means, box[key][m.end():])), None)
                 if use:
                     box[key] = '%s (%s)%s' % (box[key][:use.end()], means, box[key][use.end():])
                     break

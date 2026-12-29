@@ -33,7 +33,7 @@ What do the attackers get or can they do in the end, once it has worked, by SOUR
 A hurried colleague is going to write a short news story about SOURCE. Where will he get it wrong? Name every place where that happens easily, the gravest first: three at least, nine at most, and none that is trivial. Think of victims, products, groups or tools that SOURCE keeps apart; of a flaw class or a technique taken for another one; of what was only counted, looked at, tried, blocked, prepared or possible; of a condition without which nothing happens; of advice that holds only for some or only together with something else.
 right: what SOURCE says exactly, in one short sentence with its terms. wrong: what the colleague would make of it, in a few words.
 === terms 260
-Which terms of SOURCE does a junior in IT security probably not know, though the story cannot be told without them? Name up to three techniques, flaw classes or kinds of tools, the one the story is about first. The basics need no explanation: backdoor, phishing, malware, exploit, ransomware, botnet, VPN, MFA, API, SQL injection, remote code execution, privilege escalation, authentication bypass and the like. The name of a product, a group, an agency, a list or a score is no term, and neither is a number like CWE-20. If nothing is left, send an empty list.
+Which terms of SOURCE does a junior in IT security probably not know, though the story cannot be told without them? Many stories have none, most have one, and none has more than three. They are techniques, flaw classes or kinds of tools, the one the story is about first. The basics need no explanation: backdoor, phishing, malware, exploit, ransomware, botnet, VPN, MFA, API, SQL injection, remote code execution, privilege escalation, authentication bypass and the like. The name of a product, a group, an agency, a list or a score is no term, and neither is a number like CWE-20. If nothing is left, send an empty list.
 term: as SOURCE writes it, without an article. means: what it is in itself, as a textbook says it, in three to ten words that can stand in brackets behind it, without another rare term and without a name. Of a thing, a part or a sign it never says what the attackers use it for.
 (DNS hijacking: answering name lookups with a false address. deserialization: turning stored data back into objects. null byte: the character with the value zero.)
 === explains 1
@@ -41,6 +41,22 @@ TERM: {term}
 EXPLANATION: {means}
 
 Is EXPLANATION right for TERM as SOURCE uses it, does it say what TERM is, the way a textbook would, and does a junior in IT security understand TERM better with it? If TERM is a thing, a part or a sign and EXPLANATION only says what attackers use it for, the answer is no. Answer yes or no.
+=== special 1
+SENTENCE: {sentence}
+
+SENTENCE stands in a news story for students and juniors in IT security. The brackets at its end explain the words right before them. Do these words name a special technique, a special kind of flaw or a special part of a system by its own technical name, which a junior may well meet here for the first time? Answer yes or no.
+=== known 1
+SENTENCE: {sentence}
+
+SENTENCE stands in a news story for students and juniors in IT security. The brackets at its end explain the words right before them. Would a second-year student of IT security understand these words just as well without the brackets, because they belong to the basics of the field or because the words themselves say it? Answer yes or no.
+=== looked_up 1
+SENTENCE: {sentence}
+
+SENTENCE stands in a news story for students and juniors in IT security. The brackets at its end explain the words right before them. Would a junior stop at these words and have to look them up if the brackets were not there? Answer yes or no.
+=== torn 1
+SENTENCE: {sentence}
+
+The brackets in SENTENCE explain the words right before them. Do they tear a name or a term apart, because the word right behind the brackets still belongs to it, like “the Host (…) header” or “a race (…) condition”? Answer yes or no.
 === bracket 1
 SENTENCE: {sentence}
 

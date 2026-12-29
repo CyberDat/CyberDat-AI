@@ -62,12 +62,12 @@ class Model:
         keys = set(shape['properties'])
         self.asked.append((sorted(keys), question))
         name = next((n for n, k in (('page', 'cover_line'), ('facts', 'claims'), ('headlines', 'lines'), ('best', 'best'), ('chart', 'caption'), ('term', 'means'), ('commands', 'command'), ('limits', 'missing'),
-                                    ('choice', 'candidates'), ('events', 'events'), ('scenes', 'names')) if k in keys), 'table')
+                                    ('choice', 'candidates'), ('places', 'places'), ('rule_or_plan', 'what'), ('events', 'events'), ('scenes', 'names')) if k in keys), 'table')
         if name in self.answers:
             got = self.answers[name]
             return got(question, turn) if callable(got) else json.loads(json.dumps(got))
         return {'page': json.loads(json.dumps(self.page)), 'facts': {'news': 'Larch 3 is out.', 'how': '', 'figures': ['256,000 tokens: context'], 'limits': ['a preview'], 'claims': [], 'open': []}, 'headlines': {'lines': []},
-                'best': {'best': 1}, 'chart': {'caption': '', 'by': '', 'rows': []}, 'term': {'term': '', 'means': ''}, 'commands': {'command': 'pip install larch'}, 'limits': {'missing': []}, 'table': TABLE}.get(name)
+                'best': {'best': 1}, 'chart': {'caption': '', 'by': '', 'rows': []}, 'term': {'term': '', 'means': ''}, 'commands': {'command': 'pip install larch'}, 'places': {'places': ['The model is a preview.']}, 'rule_or_plan': {'what': 'Project'}, 'limits': {'missing': []}, 'table': TABLE}.get(name)
 
     def text(self, stage, question, limit, heat=0.0, turn=0):
         self.asked.append((['text'], question))
@@ -77,7 +77,7 @@ class Model:
         for part, odds in self.odds.items():
             if part in question:
                 return odds
-        no = ('ask for a correction', 'without a word about who says it', 'Does it only say once more', 'Does SOURCE tell it after all', 'believe something that RESERVATION denies')
+        no = ('ask for a correction', 'without a word about who says it', 'Does it only say once more', 'Does SOURCE tell it after all', 'believe something that RESERVATION denies', 'SENTENCE rests on PASSAGE')
         general = 'Does it only explain how a technology works in general' in question and re.search(r'SENTENCE: (A language model|The context window is)', question)
         return -9.0 if any(x in question for x in no) or 'in general, wherever' in question and not general else 9.0
 
@@ -266,6 +266,54 @@ class TheStory(unittest.TestCase):
         self.assertFalse(w.rich)
         self.assertLess(w.goal(), 200)
         self.assertTrue(writer.Writer(Model(), ref, article(FACTS * 5)).rich)
+
+    STRONG = 'SENTENCE: The dek goes too far.\n\nSENTENCE rests on PASSAGE. Does SENTENCE make a duty'
+
+    def test_what_is_stronger_than_its_place_in_the_source_is_told_as_strong_as_that(self):
+        page = dict(PAGE, dek='The dek goes too far.')
+        doc = write(Model(page, yes={self.STRONG: 5.0}, places={'places': ['Install it with pip install larch and start it on a GPU']}, told={'SOURCE says only this: “': 'The weights are published.'}))
+        self.assertEqual((doc['dek'], doc['marks'], doc['what_is_new'], doc['short_version']), ('The weights are published.', [], PAGE['what_is_new'], PAGE['short_version']))
+        m = Model(page, yes={self.STRONG: 5.0})          # nothing better comes: it stays, and the owner reads the words of the source beside it
+        doc = write(m)
+        self.assertEqual((doc['dek'], [(x['code'], x['place'], x['text']) for x in doc['marks']]), (page['dek'], [('AS_DUTY', 'dek', page['dek'])]))
+        self.assertEqual(doc['marks'][0]['why'], 'The model is a preview')
+        self.assertIn('makes a duty out of it', next(q for k, q in m.asked if k == ['text'] and 'SOURCE says only this' in q))
+
+    def test_a_place_that_is_not_in_the_source_is_no_place(self):
+        nowhere = {'places': ['Halden Labs guarantees it.']}
+        doc = write(Model(places=nowhere))
+        self.assertEqual({m['code'] for m in doc['marks']}, {'UNCONFIRMED'})
+        self.assertFalse([m for m in doc['marks'] if m['place'].startswith('why_it_matters')])      # what follows from the news has no place of its own
+        self.assertEqual(doc['why_it_matters'], PAGE['why_it_matters'])
+
+    def test_the_place_is_shown_as_it_stands_there_with_its_line(self):
+        w = writer.Writer(Model(), ref, article('Prices\n14 May 2031\nLarch 3 costs $0.40 per “million” tokens. It is a preview.\n' + 'word ' * 200 + 'the end of it is here ' + 'more ' * 200))
+        self.assertEqual(w.line_of('costs $0.40 per "million" tokens'), ('Prices: Larch 3 costs $0.40 per “million” tokens. It is a preview.', 'costs $0.40 per “million” tokens', 'Halden Labs'))
+        self.assertEqual((w.line_of('costs $0.50 per million tokens and is stable'), w.line_of('preview')), (('', '', ''),) * 2)
+        self.assertEqual(w.line_of('Larch 3 costs $0.40 per “million” tok3ns')[1], 'Larch 3 costs $0.40 per “million')      # one word misspelled
+        self.assertEqual(w.above(['# Models', '| Model | Price |', '| Larch 2 | $2 |', '| Larch 3 | $1 |'], 3), '| Model | Price | … ')
+        cut = w.line_of('the end of it is here')[0].removeprefix('Prices: ')
+        self.assertTrue(cut.startswith('… word') and cut.endswith('more …') and 'the end of it is here' in cut)
+        self.assertLessEqual(len(cut.split()), writer.PASSAGE + 2)
+
+    def test_a_headline_that_goes_too_far_leaves_its_place_to_the_next(self):
+        lines = ['You must run Larch 3 on a GPU', 'You can run Larch 3 on a GPU with 48 GB']
+        odds = {'SENTENCE: You must run Larch 3 on a GPU\n\nSENTENCE rests on PASSAGE. Does SENTENCE claim more': 15.0}
+        self.assertEqual(write(Model(dict(PAGE, headline='No'), headlines={'lines': lines}, yes=odds))['headline'], lines[1])
+        doc = write(Model(dict(PAGE, headline='No'), headlines={'lines': lines[:1]}, yes=odds))
+        self.assertEqual((doc['headline'], [m['code'] for m in doc['marks']]), (lines[0], ['AS_MORE']))
+
+    def test_a_project_is_no_law(self):
+        table = {'project': 'AI test beds', 'law': 'The act', 'body': 'Halden Labs', 'status': '', 'next_deadline': ''}
+        page = {k: v for k, v in PAGE.items() if k not in ('the_numbers', 'how_to_try')} | {'dates_that_matter': [], 'who_must_act': [], 'topic': 'regulation'}
+        for what, first in (('Project', {'Project': 'AI test beds'}), ('Law', {'Law': 'The act'}), ('Statement', {})):
+            doc = write(Model(page, table=table, rule_or_plan={'what': what}), article(kind='regulation'))
+            self.assertEqual({r['name']: r['value'] for r in doc['key_facts']}, first | {'Body': 'Halden Labs'})
+
+    def test_the_prompts_give_no_words_to_copy_for_how_a_technology_works(self):
+        text = '\n'.join(t for _n, t in writer.prompts_of(Path(writer.__file__).with_name('writer.txt')).values())
+        for x in ('“such a', '“usually”', 'in a system like this', 'with “because”'):
+            self.assertNotIn(x, text)
 
     def test_every_kind_has_its_sections_and_its_table(self):
         w = writer.Writer(Model(), ref, article())

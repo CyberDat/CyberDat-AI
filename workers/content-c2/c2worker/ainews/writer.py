@@ -7,11 +7,14 @@ as the example, and nothing about the product that its source does not say.
            against it, look for praise told as a fact and for a reservation left out. A sentence that only explains a technology is
            asked about without the source
   mend     what was found is told anew and checked again. What stays wrong goes, or keeps a mark for the owner if the page needs it
+  hold     every sentence stands next to the words of the source it rests on: a “must” out of an advice, a plan told as done, one
+           case as the rule, one model as several. It is told as strong as there, or keeps a mark with those words
   beside   the table, the chart, the commands, one explained term and the headline are asked for one by one and looked up by code
 
-Marks for the owner: UNCONFIRMED, CLAIM and CAVEAT. Everything else is repaired here or left out."""
+Marks for the owner: UNCONFIRMED, CLAIM, CAVEAT and those of STRONGER. Everything else is repaired here or left out."""
 import json
 import re
+from difflib import SequenceMatcher
 from pathlib import Path
 
 from ..article import PipelineFailed
@@ -26,18 +29,24 @@ SECTIONS = {'model_release': ('the_numbers', 'how_to_try'), 'product': ('how_it_
 FACTS = {'model_release': ('Model', 'Maker', 'Size', 'Context', 'Price', 'License', 'Available on', 'Released', 'Runs locally'),
          'product': ('Product', 'Maker', 'What changed', 'Works with', 'Price', 'License', 'Availability', 'Released'),
          'pricing': ('Product', 'Old price', 'New price', 'Effective date', 'Who is affected'), 'research': ('Authors/Lab', 'Venue', 'Code released', 'Main result'),
-         'regulation': ('Law', 'Body', 'Status', 'Next deadline'), 'hardware': ('Product', 'Maker', 'Form factor', 'Key spec', 'Availability')}
+         'regulation': ('Law', 'Project', 'Standard', 'Statement', 'Body', 'Status', 'Next deadline'), 'hardware': ('Product', 'Maker', 'Form factor', 'Key spec', 'Availability')}
+NEWS_OF_RULES = ('Law', 'Project', 'Standard', 'Statement')      # one of them names what the news is about
 TOPICS = ('models', 'agents', 'ai-coding', 'local-ai', 'open-source', 'ai-security', 'research', 'hardware', 'generative-media', 'robotics', 'business', 'regulation', 'benchmarks', 'pricing')
 ONE, LISTS = ('headline', 'dek'), ('short_version', 'what_is_new', 'why_it_matters')
 SIZES = {'headline': 130, 'dek': 300, 'short_version': 220, 'unknowns': 500, 'cover_company': 40, 'cover_product': 60, 'cover_line': 60, 'term_name': 60, 'term_text': 320}      # characters, the limits of the server
 LONG = 1100
 HEADLINE = 12                # words
 FULL, LEAST, MOST = 380, 325, 450      # words of a story whose source has enough to say
+PASSAGE = 90                 # words of a line of the source that are shown next to a sentence
 RICH = 420                   # words of the source from which on it has
 DRAFTS, TRIES = 2, 2
 SURE, DOUBT = 4.0, 0.0       # odds, as the logarithm: 20 is certain
 FACTS_SHAPE = shape_of(news=TOLD, how=TEXT, figures=some(TEXT, 0, 8), limits=some(TEXT, 0, 6), claims=some(TEXT, 0, 6), open=some(TEXT, 0, 3))
 PAIRS = shape_of(missing=some(shape_of(reservation=NUMBER, sentence=NUMBER), 0, 4))
+PLACES = shape_of(places=some(TEXT, 0, 3))
+# the ways a sentence can say more than its place in the source, and the odds from which on it does (114 sentences of 6 stories read by hand:
+# the first four are far from zero either way, the last one is a feeling and has to be sure)
+STRONGER = {'as_duty': 2.0, 'as_done': 2.0, 'as_rule': 2.0, 'as_several': 2.0, 'as_more': 8.0}
 CHART = shape_of(caption=TEXT, by=TEXT, rows=some(shape_of(label=TEXT, value=TEXT), 0, 6))
 PRAISE = re.compile(r'(?i)\b(?:\w{3,}er than|better|best|most \w+|faster|fastest|cheaper|stronger|leading|state[- ]of[- ]the[- ]art|outperform\w*|beats?|surpass\w*|improv\w*|record|first|up to|times|\d+(?:\.\d+)?x|reduc\w+|lower\w*|higher|sav(?:es?|ing)|'
                     r'efficien\w*|accura\w*|reliab\w*|quality|scores?|reach(?:es)?|solves?|\d+(?:\.\d+)?%|powerful|secure|safe\w*|quick\w*|less|fewer|more)\b')
@@ -159,6 +168,7 @@ class Writer:
         self.fill_up(doc)
         self.unknown(doc)
         self.reserve(doc)
+        self.hold(doc)
         self.headline(doc)
         self.beside(doc)
         self.hedge(doc)
@@ -348,7 +358,7 @@ class Writer:
         return key in SECTIONS[self.kind] or any(words(t) > (12 if key in ('what_is_new', 'why_it_matters') else 4) for t in left)
 
     def mark(self, code, place, text, why):
-        code = code if code in ('CLAIM', 'CAVEAT') else 'UNCONFIRMED'
+        code = code if code in ('CLAIM', 'CAVEAT') or code.lower() in STRONGER else 'UNCONFIRMED'
         if not any(m['text'] == text for m in self.marks):
             self.marks.append({'code': code, 'place': place, 'text': text, 'why': why[:390]})
 
@@ -450,6 +460,81 @@ class Writer:
             else:
                 self.mark('CAVEAT', place, s, limit)
 
+    # ------------------------------------------------------------ as strong as the source, and no stronger
+    def passage(self, sentence):
+        """(the words of the source a sentence rests on, each with the whole of its line; the words alone; who says them). A yes or no does not see that
+        an advice has become a duty; next to the words themselves it does. Three empty texts if the model points to nothing that is there."""
+        for turn in range(TRIES):
+            got = self.json('places', PLACES, 0.3 * turn, turn, stage='verify', sentence=sentence) or {'places': []}
+            found = [x for x in dict.fromkeys(self.line_of(clean(p)) for p in got['places']) if x[0]]
+            if found:
+                shown, words_alone, who = zip(*found)
+                return ' […] '.join(dict.fromkeys(shown)), ' […] '.join(dict.fromkeys(words_alone)), ' and '.join(dict.fromkeys(who))
+        return '', '', ''
+
+    def line_of(self, place):
+        """(the line of the source with these words, no more than PASSAGE words of it; these words as they stand there; who published it)."""
+        want, lines, who, best = re.findall(r'\w+', place.lower()), self.full.split('\n'), '', None
+        for at, line in enumerate(lines if len(want) > 1 else ()):
+            who = next((s['publisher'] for s in self.sources if line.startswith('=== %s: ' % s['publisher'])), who)
+            spans = [(m[0].lower(), m.start(), m.end()) for m in re.finditer(r'\w+', line)]
+            if spans:                                    # one word the model has misspelled does not lose the place: the longest run counts
+                run = SequenceMatcher(None, [w for w, _a, _b in spans], want, autojunk=False).find_longest_match()
+                if run.size > (best[0] if best else max(1, min(len(want) - 1, max(5, len(want) // 2)))):
+                    best = run.size, run.a, at, line, spans, who
+        if not best:
+            return '', '', ''
+        size, i, at, line, spans, who = best
+        room = max(0, PASSAGE - size) // 2
+        first, last = max(0, i - room), min(len(spans), i + size + room) - 1
+        whole = clean(('… ' if first else '') + line[0 if not first else spans[first][1]:len(line) if last == len(spans) - 1 else spans[last][2]] + (' …' if last < len(spans) - 1 else ''))
+        return self.above(lines, at) + whole, clean(line[spans[i][1]:spans[i + size - 1][2]]), who
+
+    @staticmethod
+    def above(lines, at):
+        """What a line stands under: the head of its table or the heading of its part. Without it a price has no model."""
+        if lines[at].startswith('|'):
+            head = at
+            while head and lines[head - 1].startswith('|'):
+                head -= 1
+            return clean(lines[head]) + ' … ' if head < at else ''
+        head = next((lines[i] for i in range(at - 1, -1, -1) if re.match(r'#+ |===', lines[i]) or lines[i].strip() and len(lines[i].split()) <= HEADLINE and not re.search(r'[.!?:|]\s*$|^[-|]|\b20\d\d\b', lines[i])), '')
+        return '' if not head or head.startswith('===') else '%s: ' % clean(re.sub(r'^#+ ', '', head))
+
+    def stronger(self, place, before, sentence, known=None):
+        """What the sentence makes of its place in the source, None if no more than stands there. What only follows from the news has no
+        place of its own; a sentence about the technology has none either. known: the place, for a sentence told anew from it."""
+        part = place.split('/')[0]
+        if part == 'unknowns' or part in ('what_is_new', 'how_it_works') and self.general(before, sentence):
+            return None
+        passage, words_alone, who = known or self.passage(sentence)
+        if not passage:
+            return None if part == 'why_it_matters' else {'code': 'UNCONFIRMED', 'why': self.prompts['why_wrong'][1], 'say': '', 'known': None}
+        for how, odds in STRONGER.items():
+            if self.model.yes('verify', fill(self.prompts[how][1], passage=passage, sentence=sentence, subject=self.subject, publisher=who)) > odds:
+                return {'code': how.upper(), 'why': fill(self.prompts['why_stronger'][1], passage=passage, how=self.prompts['how_' + how][1]), 'say': words_alone, 'known': (passage, words_alone, who)}
+        return None
+
+    def hold(self, doc):
+        """Every sentence next to its place in the source. One that says more is told anew; what stays stronger keeps a mark with that place."""
+        for place, text in self.places(doc):
+            before = ''
+            for sentence in self.ref.sentences(text) if place != 'headline' else ():
+                self.weaken(doc, place, before, sentence)
+                before = sentence
+        self.sweep(doc)
+
+    def weaken(self, doc, place, before, sentence):
+        f = self.stronger(place, before, sentence)
+        if not f:
+            return
+        for turn in range(TRIES):
+            new = self.told('mend', 0.3 * turn, turn, before=before or '(nothing)', sentence=sentence, why=f['why'], shape='about as long as SENTENCE or shorter')
+            if new and not new.upper().startswith('NOTHING') and self.good(place, before, new) and not any(self.stronger(place, before, s, f['known']) for s in self.ref.sentences(new)):
+                self.replace(doc, place, sentence, new)
+                return
+        self.mark(f['code'], place, sentence, f['say'])
+
     # ------------------------------------------------------------ the headline
     def headline(self, doc):
         """The best of seven that says the news with a verb, names the thing and begins like none of the last ones."""
@@ -460,8 +545,16 @@ class Writer:
         if not lines:
             return
         self.marks = [m for m in self.marks if m['place'] != 'headline']
-        best = self.json('headline', shape_of(best=NUMBER), lines='\n'.join('%d. %s' % (n, x) for n, x in enumerate(lines, 1)))
-        doc['headline'] = lines[best['best'] - 1] if best and 0 < best['best'] <= len(lines) else lines[0]
+        first, f = '', None
+        while lines:
+            best = self.json('headline', shape_of(best=NUMBER), lines='\n'.join('%d. %s' % (n, x) for n, x in enumerate(lines, 1)))
+            doc['headline'] = lines.pop(best['best'] - 1 if best and 0 < best['best'] <= len(lines) else 0)
+            f = self.stronger('headline', '', doc['headline'])
+            if not f:
+                return
+            first = first or (doc['headline'], f)
+        doc['headline'], f = first                       # each of them says more than the source: the best one, and the owner hears of it
+        self.mark(f['code'], 'headline', doc['headline'], f['say'])
 
     def is_headline(self, doc, line):
         name = [w for w in re.findall(r'[\w.]+', doc['cover_product'] + ' ' + doc['cover_company']) if len(w) > 2 and w[0].isupper() or any(c.isdigit() for c in w)]
@@ -487,6 +580,9 @@ class Writer:
 
     def table(self, doc):
         names = FACTS[self.kind]
+        if self.kind == 'regulation':                    # a project or a statement is no law
+            got = self.json('rule_or_plan', shape_of(what={'type': 'string', 'enum': [*NEWS_OF_RULES]}), stage='verify') or {'what': 'Law'}
+            names = [n for n in names if n not in NEWS_OF_RULES or n == got['what']]
         means = {line.split(':')[0]: line.split(': ', 1)[1] for line in self.prompts['rows'][1].split('\n')}
         keys = {re.sub(r'\W+', '_', n).lower(): n for n in names}
         got = self.json('table', shape_of(**{k: TEXT for k in keys}), stage='verify', rows='\n'.join('%s (%s): %s' % (k, n, means[n]) for k, n in keys.items()), subject=self.subject) or {}

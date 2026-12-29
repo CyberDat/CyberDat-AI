@@ -17,7 +17,7 @@ Before the story is written, collect what it stands on. Everything only by SOURC
 === page 2300
 You write the news for students and juniors in IT who work with AI models and AI tools. They know the usual terms: model, token, context window, API, GPU, open weights, inference, agent, fine-tuning. Use the terms, and translate none of them into everyday language. Tell the story the way an experienced colleague would: the news first, then how it works, then what changes for the reader. Short sentences, one thought in each, and every paragraph reads on from the one before.
 
-About this product, this company, this law and this result you know only what SOURCE says. How a technology works in general you know from your profession: that belongs in {general} and has no numbers and no names. A reader must see that such a sentence is about the technology and not about this product: “such a model”, “usually”, “in a system like this”.
+About this product, this company, this law and this result you know only what SOURCE says. How a technology works in general you know from your profession: that belongs in {general} and has no numbers and no names. Such a sentence has the technology itself as its subject, by its own name, so that nobody takes it for a statement about this product.
 - Say who says it. What a company claims about its own thing (faster, better, cheaper, a benchmark result, “up to”) stands with its name: “by its own measurement”, “Halden Labs reports”, “according to Quillmark”. A plain fact, like a price or a size, needs that only once.
 - If a partner announces the thing of another company, the words are the words of the partner. Never write that the maker said them unless SOURCE quotes the maker. What SOURCE says to advertise the platform itself, its security, its other services and its customers, you leave out.
 - Every reservation stays: preview, “up to”, the older version it is compared with, only some regions, “planned”, “not yet”.
@@ -29,7 +29,7 @@ The places of the page:
 - dek: one or two sentences, up to 35 words together: what the headline leaves open
 - short_version: three points of up to 16 words: what it is, with its name; what is different; where, when or for whom
 - what_is_new: {paragraphs}. The first tells the news itself: what it is, who made it, what it can do or says that the one before did not. The next tells in two or three sentences how it works: first what SOURCE says about it, then, if a junior needs it to follow, how this technology works in general
-- why_it_matters: one or two paragraphs: what changes for somebody who uses, builds, runs or pays for such things: what becomes possible, cheaper, forbidden or necessary, and what does not. Concrete, with “because”. What follows only perhaps is “can” or “may”, and “must” is only for what SOURCE itself demands. No praise, and nothing about “the industry” or “the future”
+- why_it_matters: one or two paragraphs: what changes for somebody who uses, builds, runs or pays for such things: what becomes possible, cheaper, forbidden or necessary, and what does not. Be concrete: name the thing in SOURCE that makes the difference, and what somebody does differently now. What follows only perhaps is “can” or “may”, and “must” is only for what SOURCE itself demands. No praise, and nothing about “the industry” or “the future”
 {sections}
 - unknowns: one or two sentences: what a reader who wants to use it would ask now and SOURCE does not answer: “The announcement does not say …”
 - topic: the one word of the list that fits best. ai-security is for attacks on AI or with AI and for the defence against them, regulation only for a law, a standard or a decision of an authority
@@ -44,8 +44,8 @@ The first page:
 {"headline": "Fjord 2 takes 512,000 tokens in one request, four times as many as before",
 "dek": "Quillmark Cloud offers the new model of Halden Labs as a preview in two regions. The weights are not published.",
 "short_version": ["Fjord 2 is a new model of Halden Labs that reads text and images.", "Its context window grows from 128,000 to 512,000 tokens.", "Quillmark lists it from $1.50 per million input tokens, as a preview."],
-"what_is_new": ["Quillmark Cloud has added Fjord 2, the newest model of Halden Labs, to its Model Hub. It reads text and images and answers in text. Its context window holds 512,000 tokens, where Fjord 1.5 had 128,000. For now it is a preview, in the regions West and North only.", "Fjord 2 is a mixture-of-experts model with 210 billion parameters, but only 18 billion of them work on a token. Such a model is divided into many experts, and a router sends every token to a few of them. The others are skipped, which saves computing time. It does not save memory, because all experts have to be loaded."],
-"why_it_matters": ["With a window of this size you can hand over a whole repository or a long log in one request instead of choosing pieces of it. Every request pays for its whole input again, so long inputs become expensive when you ask often. Cached input is listed at a tenth of the price. That helps if several questions are about the same files.", "You cannot run Fjord 2 on your own hardware, because the weights are not part of the release."],
+"what_is_new": ["Quillmark Cloud has added Fjord 2, the newest model of Halden Labs, to its Model Hub. It reads text and images and answers in text. Its context window holds 512,000 tokens, where Fjord 1.5 had 128,000. For now it is a preview, in the regions West and North only.", "Fjord 2 is a mixture-of-experts model with 210 billion parameters, but only 18 billion of them work on a token. Mixture-of-experts models are divided into many experts, and a router sends every token to a few of them. The others are skipped, which saves computing time. It does not save memory, because all experts have to be loaded."],
+"why_it_matters": ["With a window of this size you can hand over a whole repository or a long log in one request instead of choosing pieces of it. Every request pays for its whole input again, so long inputs become expensive when you ask often. Cached input is listed at a tenth of the price. That helps if several questions are about the same files.", "The weights are not part of the release, so Fjord 2 runs only where somebody offers it and not on your own hardware."],
 "the_numbers": ["Halden Labs reports that Fjord 2 solves 61% of the tasks in RepoBench, against 48% for Fjord 1.5. Quillmark says that answers to long inputs start up to 40% sooner than with Fjord 1.5, by its own tests. It lists $1.50 per million input tokens, $0.15 for cached input and $6.00 for output."],
 "how_to_try": ["The model is in the Model Hub of Quillmark Cloud, so you need an account there. Fine-tuning is not possible yet."],
 "unknowns": ["The announcement does not say when the preview ends and whether the prices stay the same after it."],
@@ -58,8 +58,8 @@ The second page:
 {"headline": "Norland investigates call centers that let AI read emotions in voices",
 "dek": "Three operators have to explain until 28 February why they use emotion recognition on their own employees.",
 "short_version": ["The Data Protection Authority of Norland has opened an inquiry into three operators.", "Emotion recognition at the workplace has been prohibited there since 1 January 2031.", "Fines can reach 4% of annual turnover; a conclusion is still open."],
-"what_is_new": ["The Data Protection Authority of Norland examines three operators of call centers. They use AI that recognises emotions in the voices of their employees. The AI Act of Norland has prohibited this at the workplace since 1 January 2031. Only medical or safety reasons are an exception.", "Such systems turn a voice into features like pitch, pace and pauses, and a model assigns them to an emotion it was trained on."],
-"why_it_matters": ["Whoever builds or buys software for call centers has to check this function now, because the ban is about the use at the workplace and not only about the maker of the model. The case can show what the Authority accepts as a safety reason."],
+"what_is_new": ["The Data Protection Authority of Norland examines three operators of call centers. They use AI that recognises emotions in the voices of their employees. The AI Act of Norland has prohibited this at the workplace since 1 January 2031. Only medical or safety reasons are an exception.", "Emotion recognition turns a voice into features like pitch, pace and pauses. A classifier then assigns them to one of the emotions it was trained on."],
+"why_it_matters": ["The ban is about the use at the workplace and not only about the maker of the model. Whoever builds or buys software for call centers has to check this function now. The case can show what the Authority accepts as a safety reason."],
 "dates_that_matter": ["The ban has applied since 1 January 2031. The operators have until 28 February to answer."],
 "who_must_act": ["Only the three operators have to answer the Authority."],
 "unknowns": ["The Authority does not name the operators, and it does not say which software they use."],
@@ -122,6 +122,45 @@ Before it stands: {before}
 SENTENCE: {sentence}
 
 SENTENCE tells readers in IT what the news of SOURCE means for them. It need not stand in SOURCE. Does it follow from SOURCE together with what every professional knows, without claiming more than that? Answer yes or no.
+=== places 260
+SENTENCE: {sentence}
+
+SENTENCE stands in a news story about SOURCE. On which words of SOURCE does it rest? Copy them from SOURCE word for word, one sentence or line for each place, up to three places: first the one that says the same, then the ones that say of which thing and under which condition it holds. Change nothing and leave out nothing in between. If SOURCE has no such place, send an empty list.
+=== as_duty 1
+PASSAGE comes from {publisher}, about: {subject}
+PASSAGE: {passage}
+
+SENTENCE: {sentence}
+
+SENTENCE rests on PASSAGE. Does SENTENCE make a duty out of something that PASSAGE only recommends, suggests, offers or describes? Answer yes or no.
+=== as_done 1
+PASSAGE comes from {publisher}, about: {subject}
+PASSAGE: {passage}
+
+SENTENCE: {sentence}
+
+SENTENCE rests on PASSAGE. Does SENTENCE tell something as done, finished or available that PASSAGE only plans, expects, is still working on or has only tried? Answer yes or no.
+=== as_rule 1
+PASSAGE comes from {publisher}, about: {subject}
+PASSAGE: {passage}
+
+SENTENCE: {sentence}
+
+SENTENCE rests on PASSAGE. Does PASSAGE tell this of one single case, customer, test or example, while SENTENCE tells it as if it were so in general? Answer yes or no.
+=== as_several 1
+PASSAGE comes from {publisher}, about: {subject}
+PASSAGE: {passage}
+
+SENTENCE: {sentence}
+
+SENTENCE rests on PASSAGE. Does PASSAGE say this of one thing only, while SENTENCE says it of several things or of another one? Answer yes or no.
+=== as_more 1
+PASSAGE comes from {publisher}, about: {subject}
+PASSAGE: {passage}
+
+SENTENCE: {sentence}
+
+SENTENCE rests on PASSAGE. Does SENTENCE claim more than PASSAGE, so that the author of PASSAGE would say: I did not go that far? That SENTENCE is shorter, says it in other words or leaves out a detail is no reason. Answer yes or no.
 === is_general 1
 SENTENCE: {sentence}
 
@@ -193,10 +232,22 @@ it is technically wrong or not exact. Say what is right, as a textbook would, wi
 it takes over words of SOURCE one by one: “{run}”. Tell the same in your own words and with another order of its parts; names, terms and numbers stay.
 === why_follows 0
 it claims more than follows from SOURCE. Say only what follows, with “can” or “may” where it is not certain.
+=== why_stronger 0
+SOURCE says only this: “{passage}”. SENTENCE {how}. Say exactly as much as SOURCE says there, and no more.
+=== how_as_duty 0
+makes a duty out of it
+=== how_as_done 0
+tells it as done or available
+=== how_as_rule 0
+tells one single case as if it were so in general: name the case
+=== how_as_several 0
+says it of more things than SOURCE does: name the one it is about
+=== how_as_more 0
+claims more than that
 === why_duty 0
 SOURCE does not demand this of anybody. Say what the reader can do now, or what may help, without “must”, “have to” and “need to”.
 === why_whose 0
-it explains how such a technology works in general, but a reader takes it for a statement about this product. Say it so that it is about the technology: “such a …”, “usually”, “in general”.
+it explains how such a technology works in general, but a reader takes it for a statement about this product. Make the technology the subject, by its own name, and leave the product out.
 === why_platform 0
 it advertises the platform. Say something about the thing itself, or nothing.
 === why_ad 0
@@ -255,12 +306,22 @@ Authors/Lab: who did the research
 Venue: where the paper or report is published
 Code released: whether and where code, model or data are open
 Main result: the result with its number
-Law: the law, standard or project
+Law: the name of the law, act or regulation
+Project: the name of the project, the programme or the inquiry
+Standard: the name of the standard, the framework or the guideline
+Statement: who states what together, or the name of the paper
 Body: the authority or organization
 Status: how far it is, such as proposed, open for comments or in force
 Next deadline: the next date and what happens then
 Form factor: the form of the hardware, such as PCIe card or rack
 Key spec: the technical number that matters most
+=== rule_or_plan 0
+What is the news of SOURCE about? Choose the one word that names it for what it is.
+Law: a law, an act, a regulation or an order that binds people, in force or proposed
+Standard: a standard, a framework, a guideline or a recommendation
+Project: a project, a programme, a plan, an inquiry or a call to take part
+Statement: a joint statement, an opinion, a report or an answer
+A law that SOURCE only mentions does not make the news a law.
 === is_row 1
 TABLE: {row}: {value}
 
