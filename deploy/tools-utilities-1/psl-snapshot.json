@@ -1,0 +1,20 @@
+{
+  "source": "https://publicsuffix.org/list/public_suffix_list.dat",
+  "listDate": "2026-11-17T16:14:43Z",
+  "retrieved": "2026-11-19",
+  "license": "MPL-2.0",
+  "licenseSource": "https://www.mozilla.org/media/MPL/2.0/index.txt",
+  "sha256": {
+    "public_suffix_list.dat": "809adae1a2cb1621b70165c11e0d14412d3f104f40a4ebed9a99e23c54f78d71",
+    "LICENSE-MPL-2.0.txt": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+  },
+  "rules": {
+    "icann": 6951,
+    "private": 3512
+  },
+  "outputs": [
+    "public_suffix_list.dat (unmodified)",
+    "psl-data.js (same bytes as a JS string)",
+    "LICENSE-MPL-2.0.txt (MPL-2.0 text, verbatim)"
+  ]
+}

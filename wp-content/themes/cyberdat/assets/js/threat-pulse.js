@@ -19,7 +19,9 @@
  if (typeof module !== 'undefined' && module.exports) module.exports = { period, points, selection };
  if (typeof document === 'undefined') return;
  const ns = 'http://www.w3.org/2000/svg';
+ const initialized=new WeakSet();const initialize=()=>{
  document.querySelectorAll('[data-threat-pulse="2.1"]').forEach(root => {
+  if(initialized.has(root))return;initialized.add(root);
   let periodModel; try { periodModel = JSON.parse(root.dataset.pulsePeriods); } catch (_) { return; }
   if (!periodModel || !periodModel.periods) return;
   const tooltip = root.querySelector('[data-pulse-tooltip]');
@@ -69,11 +71,12 @@
    controls.querySelectorAll('[data-pulse-period]').forEach(button => button.addEventListener('click', () => {
     const days = Number(button.dataset.pulsePeriod); if (![7, 30, 90].includes(days)) return;
     const chosen = selection(periodModel,days); if (!chosen) return;
-    root.querySelectorAll('[data-pulse-kpi]').forEach(card => { const key = card.dataset.pulseKpi === 'nvd_7' ? 'nvd' : card.dataset.pulseKpi; const value = chosen.counts[key]; card.dataset.value = String(value); card.querySelector('[data-pulse-number]').textContent = Number(value).toLocaleString('en-US'); const scopes={critical:'current selected CVSS 9.0–10.0 · partial NVD',nvd:'NVD publication dates · partial index',kev:'CISA dateAdded',ransomware:'CISA dateAdded · ransomware use Known'};card.querySelector('[data-pulse-scope]').textContent=days+' UTC calendar days · '+scopes[key]; });
+    root.querySelectorAll('[data-pulse-kpi]').forEach(card => { const key = card.dataset.pulseKpi === 'nvd_7' ? 'nvd' : card.dataset.pulseKpi; const value = chosen.counts[key]; card.dataset.value = String(value); card.querySelector('[data-pulse-number]').textContent = Number(value).toLocaleString('en-US'); const drill = card.querySelector('[data-drill-days]'); if (drill) drill.dataset.drillDays = String(days); const scopes={critical:'current selected CVSS 9.0–10.0 · partial NVD',nvd:'NVD publication dates · partial index',kev:'CISA dateAdded',ransomware:'CISA dateAdded · ransomware use Known'};card.querySelector('[data-pulse-scope]').textContent=days+' UTC calendar days · '+scopes[key]; });
     root.querySelector('[data-pulse-window]').textContent = chosen.start + ' → ' + chosen.end + ' UTC · ' + days + ' days';
     charts.forEach(render => render(days)); controls.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
     show('Daily trends: ' + days + ' days. All four headline KPIs use this period. CVSS breakdown remains all indexed dates; NVD coverage is partial.');
    }));
   }
  });
+ };initialize();document.addEventListener('cyberdat:intelligence-updated',initialize);
 }());

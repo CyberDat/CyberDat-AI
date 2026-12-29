@@ -1,0 +1,72 @@
+/* An AI News story (mockup of 29.12.2026). Violet marks labels and numbers; header, footer and body type are the site's own. */
+@font-face { font-family: "Space Grotesk"; src: url("../fonts/space-grotesk-latin-wght.woff2") format("woff2"); font-weight: 500 700; font-style: normal; font-display: swap; unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+2010-2026, U+2039-203A, U+20AC, U+2122, U+2212; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono-latin-wght.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2026, U+2192; }
+@font-face { font-family: "Space Grotesk Fallback"; src: local("Arial"), local("Liberation Sans"), local("Arimo"); size-adjust: 108%; ascent-override: 91.1%; descent-override: 27%; line-gap-override: 0%; }
+.ai-news { --ai-head: "Space Grotesk", "Space Grotesk Fallback", Inter, system-ui, sans-serif; --ai-mono: "JetBrains Mono", ui-monospace, Consolas, monospace; --ai-panel: #0d2034; background: #07111f; }
+.ai-news .site-main.container { width: 100%; max-width: none; margin: 0; padding: 0; }
+.ai-article { box-sizing: border-box; width: 100%; max-width: calc(var(--cd-wide) + 2 * var(--cd-gutter)); margin-inline: auto; padding: 40px var(--cd-gutter) 72px; overflow-wrap: break-word; }
+.ai-article :is(h1, h2, p, ul, ol, dl, dd, figure) { margin: 0; }
+.ai-article :is(h1, h2:not(.ai-label)) { font-family: var(--ai-head); font-weight: 600; }
+.ai-label { font: 600 13px/1.5 var(--ai-mono); letter-spacing: .12em; text-transform: uppercase; }
+
+/* Labels, headline, first line, editorial line, cover */
+.ai-article__head { display: flex; flex-direction: column; gap: 18px; max-width: 920px; }
+.ai-article__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 600 13px/1.5 var(--ai-mono); }
+.ai-chip { padding: 6px 10px; border-radius: 6px; background: #1b3049; color: #d5e4f3; }
+.ai-chip.is-ai { background: #2d2550; color: #d6c9ff; }
+.ai-article__read { padding-inline-start: 6px; color: #a6bdd5; font-weight: 400; text-transform: uppercase; }
+.ai-article h1 { font-size: 54px; letter-spacing: -.02em; line-height: 1.06; text-wrap: balance; overflow-wrap: anywhere; }
+.ai-article__dek { color: #d5e4f3; font-size: 22px; line-height: 1.5; }
+.ai-article__by { color: #a6bdd5; font-size: 15px; line-height: 1.5; }
+.ai-article__cover { margin-top: 36px !important; }
+.ai-article__cover .cd-cover { box-sizing: border-box; aspect-ratio: 16 / 9; border: 1px solid var(--cd-line); border-radius: 16px; }
+.ai-article__cover figcaption { margin-top: 10px; color: #a6bdd5; font: 13px/1.5 var(--ai-mono); }
+
+/* On a phone: the short version, the facts, the text. On a desktop the facts stand beside both. */
+.ai-article__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; margin-top: 36px; }
+.ai-short { display: grid; gap: 12px; padding: 24px 26px; border: 1px solid #3a3566; border-radius: 14px; background: var(--ai-panel); }
+:is(.ai-short, .ai-term) .ai-label { color: #d6c9ff; }
+.ai-short ul { display: grid; gap: 8px; padding-inline-start: 20px; font-size: 18px; line-height: 1.55; }
+.ai-article__side { display: grid; align-content: start; gap: 20px; min-width: 0; }
+.ai-facts { padding: 8px 22px; border: 1px solid var(--cd-line); border-radius: 14px; background: var(--ai-panel); }
+.ai-facts div { display: grid; gap: 4px; padding-block: 14px; }
+.ai-facts div + div { border-top: 1px solid var(--cd-line); }
+.ai-facts dt { color: #a6bdd5; font: 12px/1.5 var(--ai-mono); letter-spacing: .12em; text-transform: uppercase; }
+.ai-facts dd { color: #f7f9fc; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+.ai-facts dd.is-yes { color: #70f3cb; }
+.ai-term { display: grid; gap: 10px; padding: 20px 22px; border: 1px solid var(--cd-line); border-radius: 14px; background: var(--ai-panel); }
+.ai-term p { color: #d5e4f3; font-size: 15px; line-height: 1.6; }
+
+/* Text */
+.ai-article__main { display: grid; align-content: start; gap: 40px; min-width: 0; }
+.ai-article__main > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.ai-article__main h2:not(.ai-label) { font-size: 30px; line-height: 1.2; }
+.ai-article__main p { color: #d5e4f3; font-size: 19px; line-height: 1.7; }
+.ai-article__main pre { margin: 0; padding: 18px 20px; overflow-x: auto; border: 1px solid var(--cd-line); border-radius: 12px; background: #0b1728; color: #d5e4f3; font: 15px/1.7 var(--ai-mono); }
+.ai-numbers { display: grid; gap: 20px; padding: 22px 26px 26px; border: 1px solid var(--cd-line); border-radius: 14px; background: var(--ai-panel); }
+.ai-numbers figcaption { color: #a6bdd5; font: 13px/1.5 var(--ai-mono); letter-spacing: .08em; text-transform: uppercase; }
+.ai-numbers dl { display: grid; gap: 20px; }
+.ai-numbers div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 9px 16px; }
+.ai-numbers dt { color: #d5e4f3; font-size: 16px; }
+.ai-numbers dd { max-width: 14ch; color: #f7f9fc; font: 600 24px/1.25 var(--ai-head); text-align: end; }
+.ai-numbers i { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: #07111f; overflow: hidden; }
+.ai-numbers i::before { content: ""; display: block; width: var(--v); height: 100%; border-radius: 5px; background: #7f6bd6; }
+.ai-numbers .is-top i::before { background: #b49cff; }
+.ai-article__main .ai-unknowns { gap: 8px; padding: 20px 22px; border: 1px solid var(--cd-line); border-radius: 12px; background: #0b1728; }
+.ai-unknowns .ai-label { color: #a6bdd5; }
+.ai-article__main .ai-unknowns p { font-size: 16px; line-height: 1.6; }
+.ai-sources { display: grid; gap: 10px; padding-inline-start: 22px; color: #a6bdd5; font-size: 16px; line-height: 1.5; }
+.ai-sources a { color: #8eeefb; text-decoration: underline; text-underline-offset: 3px; }
+.ai-sources a:hover { color: #f7f9fc; }
+
+@media (min-width: 40rem) { .ai-keep { white-space: nowrap; } }
+@media (min-width: 60rem) {
+	.ai-article__grid { grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto 1fr; column-gap: 48px; }
+	.ai-article__side { grid-area: 1 / 2 / span 2; }
+	.ai-short, .ai-article__main { grid-column: 1; }
+}
+@media (max-width: 60rem) { .ai-article h1 { font-size: 44px; } }
+@media (max-width: 40rem) {
+	.ai-article h1 { font-size: 34px; line-height: 1.12; }
+	.ai-article__dek { font-size: 19px; }
+}

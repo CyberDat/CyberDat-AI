@@ -1,0 +1,7 @@
+<svg class="tool-art" viewBox="0 0 120 120" width="120" height="120" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><linearGradient id="art-email-header-analyzer-e" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop stop-color="#00d9f5"/><stop offset=".55" stop-color="#4b91ff"/><stop offset="1" stop-color="#a47bff"/></linearGradient>
+<path d="M12 56h96v46a7 7 0 0 1-7 7H19a7 7 0 0 1-7-7Z" fill="#0b2233" stroke="url(#art-email-header-analyzer-e)"/>
+<path class="art-flap" style="--t:0.25s;--d:0.35s;--sy:-1" d="M12 56 60 24l48 32Z" fill="#12384f" stroke="url(#art-email-header-analyzer-e)"/>
+<g class="art-in" style="--t:0.55s;--d:0.4s;--y:34px"><rect x="26" y="14" width="68" height="62" rx="4" fill="#123047" stroke="#00d9f5"/><path d="M36 28h34M36 39h48M36 50h40" stroke="#a6bdd5" stroke-opacity=".7" stroke-width="3"/></g>
+<path d="M12 56 60 88l48-32v46a7 7 0 0 1-7 7H19a7 7 0 0 1-7-7Z" fill="#0d2a3f" stroke="url(#art-email-header-analyzer-e)"/>
+<g class="art-in" style="--t:1.0s;--s:.4" stroke="#ff6b5a"><circle cx="96" cy="22" r="13" fill="#4a1d22"/><path d="M96 17v5M96 27v.1" stroke="#ffb3aa" stroke-width="2.5"/></g>
+</svg>

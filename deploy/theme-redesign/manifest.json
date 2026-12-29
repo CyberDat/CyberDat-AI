@@ -1,0 +1,516 @@
+{
+ "package": "theme-redesign/6",
+ "theme": "wp-content/themes/cyberdat",
+ "base_commit": "e7810914ee46946cab3a1dc5c636c2b3ea1e0b1f",
+ "base_branch": "snapshot/staging-theme-20261124",
+ "functions_line": "require_once __DIR__ . '/inc/redesign.php';",
+ "module": {
+  "commit": "d699415cb8fe1a3db64cc2a0d358d55172130e8b",
+  "files": [
+   {
+    "path": "assets/css/article-v3.css",
+    "sha256": "0cb53d2761ea6432643baf56a1f786cc95c17de12aa33a8ca033d2e8a83804b2"
+   },
+   {
+    "path": "inc/article-v3.php",
+    "sha256": "983944a2f2df28eb6eb15eaf1437c24a5e4fcec5b1ba553836fa2309d6f78dbb"
+   },
+   {
+    "path": "single-c2-article.php",
+    "sha256": "e74fbf365d008dceacfc55b6f3d387c9956ed9537ee80c445b226d8e652ecf1a"
+   }
+  ]
+ },
+ "files": [
+  {
+   "path": "archive-ai_news.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "990dc526733f3e60f048f2d458239fe5668ef93066289ab5790c88e891731e26",
+   "text": true
+  },
+  {
+   "path": "assets/css/ai-news.css",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "44f27dbc0e682b5c2a0a0f684000fa94b0f9a1643cd6beb9b5f3af0866e0336d",
+   "text": true
+  },
+  {
+   "path": "assets/css/design.css",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "a26c499dfab3e5f2d3a0389da09a03808924908d8c2f2d5e06ef9828c12135a5",
+   "text": true
+  },
+  {
+   "path": "assets/css/home-pulse.css",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "3f82861e584b78573efe53ca370fcb86d16bd1fcbb90d29877927b52f5077641",
+   "text": true
+  },
+  {
+   "path": "assets/css/home.css",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "fda3f79bb0bbd48a28b1d15e64f8e517c63bef4fa56bc197f733ec6ce5612ab2",
+   "text": true
+  },
+  {
+   "path": "assets/css/tool-card.css",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "4e37af15e9b9c826de4363aeb45b5ad55f76f6b16a0ccbee0d18e2d236d9950e",
+   "text": true
+  },
+  {
+   "path": "assets/css/tools-hub.css",
+   "status": "modified",
+   "base_sha256": "fadda9a0a7ac80041d9afae2924b4f8ee091d54a4ccdb9b71c702e0e2004216e",
+   "sha256": "f05d1d330076ce5d80f72d650ad289d8cc5c9793ada21e94b0d4fc1305d13315",
+   "text": true
+  },
+  {
+   "path": "assets/fonts/LICENSE-Inter-OFL-1.1.txt",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345",
+   "text": true
+  },
+  {
+   "path": "assets/fonts/README.md",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "7a4ea14f96c456670215225b3994626ae2b34c4c18975a25ee0536cd67ed1a1f",
+   "text": true
+  },
+  {
+   "path": "assets/fonts/inter-latin-wght.woff2",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "fa3e4a1e091a07d7c0db6bc80d3ce8c0601b9f996d3b3f2f61001bcda2a878a7",
+   "text": false
+  },
+  {
+   "path": "assets/js/exposure.js",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "4cde6896c0a61f399164347b8e84b2349d9469cfa7c43eb35a1402bcd378f09a",
+   "text": true
+  },
+  {
+   "path": "assets/js/in-view.js",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "83ee460f494684feb4caf144b0c3f245103946a33dbfb012f567611a6f781ff0",
+   "text": true
+  },
+  {
+   "path": "assets/js/share.js",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "076144a1fcb4fabea491416d546b756042f2b7640f17363dc183902b37691ada",
+   "text": true
+  },
+  {
+   "path": "footer.php",
+   "status": "modified",
+   "base_sha256": "36433d07cb494a1a97859440472b2d3b99dfa2f933fe54b8dd8dc2badbfa19cb",
+   "sha256": "9148acf3dbdb33f3c0fde4cc434aa7679f4318f5c3c6f84cad74f63987ba008f",
+   "text": true
+  },
+  {
+   "path": "front-page.php",
+   "status": "modified",
+   "base_sha256": "84fec57a3dc1219dee24d7328ae52250a4540c49a71df1368d8c132657e91e84",
+   "sha256": "296c0c3b8002916ccd61d137892678b4f90e44601bf9cc6d6c966fd827b4d080",
+   "text": true
+  },
+  {
+   "path": "functions.php",
+   "status": "modified",
+   "base_sha256": "32b6ebda388a3529f481b7a1e4ab554b7e754943bbed1bff59df79b79667fae6",
+   "sha256": "edd3196635f53c9aec9be35eb37e3dcbb7c6ff29a42da45ab727431494be4288",
+   "text": true
+  },
+  {
+   "path": "header.php",
+   "status": "modified",
+   "base_sha256": "667d2768617f84e04fb6b31a4c4584dc80ace61466896e1dd63dc9704341e098",
+   "sha256": "a80b59082e3be16200fe5aa7ff5537decc66dac9d029a1567a15737edd29f4a7",
+   "text": true
+  },
+  {
+   "path": "inc/ai-news.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "862d99eec22549a85e55ce7cb0d2fa34d110f25b2b268982499f69b41cc18af6",
+   "text": true
+  },
+  {
+   "path": "inc/article.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "b30ad6f22a932bc41c4bbd42f56b3fd0bcee03fe0909f7fe65347df008990d7f",
+   "text": true
+  },
+  {
+   "path": "inc/components.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "b5990491cdd4f44b9fca11c890a5015aeecac4ae772e8eaa579030877c633255",
+   "text": true
+  },
+  {
+   "path": "inc/exposure.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "0562d7499ef04372ce45f5864b731f7b0961352b8693f712828be671dcfba07f",
+   "text": true
+  },
+  {
+   "path": "inc/home-signals.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "e9833754ffe15aeed4939506622e350ff0c4705badb9f7d2c7660dea29687805",
+   "text": true
+  },
+  {
+   "path": "inc/navigation.php",
+   "status": "modified",
+   "base_sha256": "5c7dc32584591938c23b163eb8a26e551b9051f260ca80c19f37d75634e8a22c",
+   "sha256": "1908ceb01286a7aeef4a398e2b7c3df803c9a42433142c0239724b792dd1d182",
+   "text": true
+  },
+  {
+   "path": "inc/redesign.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "dd3c0814bcba655420164a70747cc14a00a4b34f0a1effabe934be0dfdbc4dcb",
+   "text": true
+  },
+  {
+   "path": "inc/site-links.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "0e4eaa109bded9658d7ab0d096ca0b5daf2cbd08329deba31df2a230705e5e76",
+   "text": true
+  },
+  {
+   "path": "inc/tool-previews.json",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "18a9a23fc4cef3004f3392df14014e01f3444c01c7363cfccbb20928604be3dd",
+   "text": true
+  },
+  {
+   "path": "inc/tool-previews.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "fefee90f03242b73468538efba3d8ebe65580e1d6214eb8ab8234c81ebb265b0",
+   "text": true
+  },
+  {
+   "path": "index.php",
+   "status": "modified",
+   "base_sha256": "8ee95c1fe642e3e021e78b0e503663b4e477f0edf353afb6ebdb122a118f0bfc",
+   "sha256": "276923d66a60bde402926710201922afd374d4269566d45452d6e2c459be74f7",
+   "text": true
+  },
+  {
+   "path": "page-templates/tools.php",
+   "status": "modified",
+   "base_sha256": "f837d6024faaed185df1e03e10d5bed8d4a7a86e034c27fe5af199a86d140f56",
+   "sha256": "4e59b8129cab03e582cc490dc29769cec798903c366ab3cbd872e93eb008c95e",
+   "text": true
+  },
+  {
+   "path": "page-topics.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "8d11c58154ad80300321f434d539f02a812b9e8f4a080b61caa7e753cee4462e",
+   "text": true
+  },
+  {
+   "path": "single-ai_news.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "ec8fcb18841493533e42594eae3a849c1d8d877a030c639c560ec5a575149b33",
+   "text": true
+  },
+  {
+   "path": "single-post.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "57b034104fd114ef1b4c7b6d99bd08c0638bab4eccb9fc4bb9b5a52bbff1f770",
+   "text": true
+  },
+  {
+   "path": "style.css",
+   "status": "modified",
+   "base_sha256": "1665b796b96528955050a8176477b6a18978045de5fa2e362dd8c69a7cde2bd5",
+   "sha256": "7f62334985a19708f51fcf18e0ddf66f528f5a8bb5333d67e9d0724e81189e1e",
+   "text": true
+  },
+  {
+   "path": "taxonomy-ai_topic.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "dd6676d4bee467d6837965e38a760316ba25a82a45d98d98c4cbb02e4cc11d56",
+   "text": true
+  },
+  {
+   "path": "template-parts/ai-news/deep-dive.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "8bd0a42c2f27ed1ff5bd7b11850d2bf06abe3ca56beefc0d74d08bc7d843c69c",
+   "text": true
+  },
+  {
+   "path": "template-parts/ai-news/front.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "76831ff0f5b9cda84a3d2139d60b7fc1535797d9c5678a69530a7b0c16498d49",
+   "text": true
+  },
+  {
+   "path": "template-parts/ai-news/head.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "90d742124c2f4523a436ca4198723e1388c43b1095729c2aa086133a2ff7232f",
+   "text": true
+  },
+  {
+   "path": "template-parts/ai-news/newsletter.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "ed897d4627caff959efffa9296a329ac8f7738aacae4c990270f483a12d60f24",
+   "text": true
+  },
+  {
+   "path": "template-parts/ai-news/numbers.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "8a9f28db98d98d45a388e7a991e5568f37ddc0302778bc8a13eeced066ba6d62",
+   "text": true
+  },
+  {
+   "path": "template-parts/ai-news/radar.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "f063d9b07af0cc56557099df31beba489c10e9601cca383f5f8904e76ad97f52",
+   "text": true
+  },
+  {
+   "path": "template-parts/components/bento.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "6874b9d1bc8b474926a500e8a160bb367598c5c5705b57e6cf3b2de18f3bbbfd",
+   "text": true
+  },
+  {
+   "path": "template-parts/components/card.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "49a1ee5b8d6d129f7a5f8a6115bffc37d0c14d85c7e2a1c0098f8080e9d0491d",
+   "text": true
+  },
+  {
+   "path": "template-parts/components/feed.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "049b957d577c50e062e26bed854f5550c0a75bc2b2ff4b30bcbc7f17b1c2bf81",
+   "text": true
+  },
+  {
+   "path": "template-parts/components/list.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "9c851ba77d5ac29d4abe3f6f4765eba530dd2c44c277ab4dd85fc386438f0bb0",
+   "text": true
+  },
+  {
+   "path": "template-parts/components/logo.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "8c0e39bdf9486a2fa13b3c453f04b73c0966a3a31cefff5c4da941f94d1a1f1d",
+   "text": true
+  },
+  {
+   "path": "template-parts/components/tool-card.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "3886381e80755e23fcf8d2b3401dafd212ccbd8d6c24e7b5de7fc979cd3f16c2",
+   "text": true
+  },
+  {
+   "path": "template-parts/components/tools-hero.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "9a7dffc8bcaf8a8ded0e884eae8c55fd15474c0475084df32f70fddf6ff7cfdb",
+   "text": true
+  },
+  {
+   "path": "template-parts/content-singular.php",
+   "status": "modified",
+   "base_sha256": "fbc2254060a29e102bb3956bff2d11b345a0636be4e5e1b9fd9f327e177a4e58",
+   "sha256": "70962791e6c26c4ee3f86afa8bf941439c7c442ed49db654e7709f463267f7f9",
+   "text": true
+  },
+  {
+   "path": "template-parts/content.php",
+   "status": "modified",
+   "base_sha256": "b68551ad236c66b69cf5b8171ebbddf0e647f3432b4f6ae6b1bd388a9c630bfa",
+   "sha256": "410c1fce6668b2f1244447122fc073a9f5e362e4ea13cb1b472ce922c6efe362",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/activity.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "0ec6c951e881076243527c41ffa91ac751f1beb8757b842609b2a01a96bc1b65",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/ai-security.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "f965193ad04ca18e27ca33c2338c6058274c2f370c0d1f256c7a3f385ec441b6",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/briefing.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "3bf25dd2443ba1c2fe9d4bffe02564d5b56e78048de7aba45404d5ba25baf261",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/exposure.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "7569022352dc9dc5ec0d5ff1b9ab5469e8c86a6a214fae8528b67e0d0242b9b9",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/hero.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "f56bd0d0466f687c5b996c88c0509116da7532085a1931a3bce128c0fe770718",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/method.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "704264fd6279321c7c92db6d9c80bd909a9dbb4866e2b0e9ed923dc34b9c33e5",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/reading.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "52d8de5091ecb203c6eeea50bbe722e4d650081144164a6aeca6ccc82025f320",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/threat-pulse.php",
+   "status": "modified",
+   "base_sha256": "3827dd1615f605e7e4ffc3e7cafd4e0d39fe1003875e16023ce84ba9583fb0c4",
+   "sha256": "a25a3802276baae5d39576a9ea543f126b9587620a227dae945c7e69b715f019",
+   "text": true
+  },
+  {
+   "path": "template-parts/home/tools.php",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "5c13094e335e137747b7dca068224c2c8fe5508606bdcade662918fcbf31e3b3",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/agent-leak-inspector.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "bec6d48ed1679febb59cb3e6b948565276ca175df5d7b568cf299b1b89abda5a",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/ai-model-bom.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "73527e3b84bd653c11cf1a57bb3eb79606dbdf613a7bfec7624d950de6109e63",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/container-hardening-audit.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "43d7f57f94d2dc0ce6efbec20c7372ab36645e6fc959d9160953f1ca394582c2",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/email-header-analyzer.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "56274d91e4d8f8ce2e99e1d29dd67f96ad021703f02ba4fc085650beaa28178b",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/log-anonymizer.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "0d21625c197037911ff9b131c37ada78eedb882eb7a0ceba34bd4c47309f84cd",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/lotl-command-analyzer.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "b62e4847e871341937146d3fad6ce4418320bc816866c6804b9188057cbfd801",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/mcp-security-checker.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "64893e32a8bfd06c89fde185d99e0af9bc51bb04a251fe7204b8b30691aba66a",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/mitre-atlas-mapper.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "07f041d7f03e0db394fa3aa2487319a136cde6ca522d16ed46ec34f6a508ab06",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/prompt-injection-detector.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "d5db6286073d38224216f71efcc50476ea1a03dd5070eddbd6b1fd3df8ae1963",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/prompt-injection-test-bench.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "9cad49d2b1d5d2c1d3e4ed2b30dd72ef0b851685217fc5e6c9f562056247538e",
+   "text": true
+  },
+  {
+   "path": "template-parts/tool-art/yara-sigma-validator.svg",
+   "status": "added",
+   "base_sha256": null,
+   "sha256": "617cfc0347a2d92dbc7bd59f2fccefc15ea50a2e4f92aa04c6b4866b40f0d707",
+   "text": true
+  },
+  {
+   "path": "theme.json",
+   "status": "modified",
+   "base_sha256": "038ef0d4979e9068d961d6c7f318f50fc0b0696d448fc4419e7b4432948eb956",
+   "sha256": "2c082bd8fcc97f8b32aa62d928d6d5afc5a229ba1a589f6ea436c19a27391461",
+   "text": true
+  }
+ ]
+}

@@ -1,0 +1,274 @@
+/* Redesign 1.1: shared look of the header, footer, cards, lists, grids and panels. Mobile first. */
+@font-face { font-family: "Inter"; src: url("../fonts/inter-latin-wght.woff2") format("woff2"); font-weight: 400 800; font-style: normal; font-display: swap; unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+2010-2026, U+2039-203A, U+20AC, U+2122, U+2212; }
+/* Arial in the proportions of Inter: text keeps its lines when the font arrives. No preload on purpose: on a slow phone
+   it delayed the first paint by 0.15 s. */
+@font-face { font-family: "Inter Fallback"; src: local("Arial"), local("Liberation Sans"), local("Arimo"); size-adjust: 107.12%; ascent-override: 90.44%; descent-override: 22.52%; line-gap-override: 0%; }
+:root, .editor-styles-wrapper { --cd-font: "Inter", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+body, button, input, select, textarea { font-family: var(--cd-font); }
+:root {
+	--cd-line: #24405c;
+	--cd-panel: linear-gradient(145deg, #142c46ba, #091a2b 65%, #123047a8);
+	--cd-alert: #ff9a8d;
+	--cd-heading: #f7f9fc;
+	--cd-product: #ffd24a;
+	--cd-ok: #70f3cb;
+	--cd-shadow: inset 0 1px 0 #a6bdd514;
+	--cd-radius: 1.1rem;
+	--cd-wide: 74rem;
+	--cd-gutter: clamp(1rem, 4vw, 1.25rem);
+}
+html { scroll-padding-top: 5.5rem; }
+body { font-size: 1rem; line-height: 1.6; }
+/* Headings: one colour, letters at their natural distance, not too heavy. Links are cyan and underlined, or white in a list. */
+:is(h1, h2, h3, h4, h5, h6) { color: var(--cd-heading); font-weight: 600; letter-spacing: normal; }
+
+/* The product in the large headline of a story and of its article (cyberdat_headline). */
+.cd-product { color: var(--cd-product); }
+
+/* Header */
+.site-header { position: sticky; top: 0; z-index: 50; background: #07111ff2; border-bottom: 1px solid var(--cd-line); }
+.admin-bar .site-header { top: var(--wp-admin--admin-bar--height, 0); }
+.header-layout { min-height: 64px; padding-block: .5rem; gap: .5rem 1.25rem; }
+.site-brand { line-height: 0; }
+.site-header .site-brand__logo { width: 132px; }
+.menu-toggle { border-color: var(--cd-line); color: var(--cd-text); }
+.site-header .primary-menu a { color: var(--cd-muted); font-size: 1rem; }
+.site-header .primary-menu a:hover { color: var(--cd-text); text-decoration: none; }
+.site-header .primary-menu .current-menu-item > a:not([aria-current]) { color: var(--cd-muted); text-decoration: none; }
+.site-header .primary-menu [aria-current] { color: var(--cd-text); box-shadow: inset 0 -2px var(--cd-accent); text-decoration: none; }
+.header-search .search-form { flex-wrap: nowrap; }
+.header-search .search-form :is(input, button) { font-size: .875rem; }
+.header-search .search-form input { border-color: var(--cd-line); background: var(--cd-surface); width: 100%; }
+/* Until navigation.js runs, small screens show the closed menu it is about to create (no layout shift). */
+@media (scripting: enabled) and (max-width: 63.99rem) {
+	.site-header .menu-toggle[hidden] { display: inline-block !important; }
+	.menu-toggle[hidden] ~ .site-navigation { display: none; }
+}
+@media (min-width: 64rem) {
+	.site-header .site-brand__logo { width: 144px; }
+	.site-header .site-navigation { margin-inline-start: auto; }
+	.site-header .primary-menu a { font-size: .875rem; }
+	.header-search { width: 15rem; }
+	.header-search .search-form input { width: 9rem; }
+}
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+	.site-header .site-navigation { flex-wrap: nowrap; }
+	.site-header .primary-menu { flex-wrap: nowrap; gap: .25rem .75rem; }
+	.site-header .primary-menu a { font-size: .8125rem; white-space: nowrap; }
+	.header-search { width: 11rem; }
+	.header-search .search-form button { padding-inline: .5rem; }
+}
+
+/* Logo: the artwork is unchanged; a sweep and six node pulses lie on top. Plays once on load and on hover. */
+.cd-logo { position: relative; display: inline-block; overflow: hidden; }
+.cd-logo__fx { position: absolute; inset: 0; pointer-events: none; }
+.cd-logo__fx b { position: absolute; inset: 0; opacity: 0; background: linear-gradient(105deg, transparent 38%, #ffffffb3 50%, transparent 62%); mix-blend-mode: overlay; }
+.cd-logo__fx i { position: absolute; width: 2.3%; aspect-ratio: 1; margin: -1.15% 0 0 -1.15%; border-radius: 50%; background: #bff8ff; box-shadow: 0 0 8px 2px #00d9f5e6; opacity: 0; }
+.cd-logo__fx i:nth-of-type(1) { left: 10.42%; top: 9.87%; }
+.cd-logo__fx i:nth-of-type(2) { left: 21.35%; top: 9.87%; animation-delay: .18s; }
+.cd-logo__fx i:nth-of-type(3) { left: 1.25%; top: 46.05%; animation-delay: .36s; }
+.cd-logo__fx i:nth-of-type(4) { left: 30.21%; top: 46.71%; animation-delay: .54s; }
+.cd-logo__fx i:nth-of-type(5) { left: 1.25%; top: 64.47%; animation-delay: .72s; }
+.cd-logo__fx i:nth-of-type(6) { left: 9.58%; top: 88.16%; animation-delay: .9s; }
+@media (prefers-reduced-motion: no-preference) {
+	.cd-logo__fx b { animation: cd-sweep 1.6s ease-in-out .4s 1 both; }
+	.cd-logo__fx i { animation-name: cd-node; animation-duration: 1.6s; animation-timing-function: ease-out; }
+	/* the first animation stays in the list: leaving the logo does not start it again */
+	.site-brand:hover .cd-logo__fx b { animation-name: cd-sweep, cd-sweep-again; animation-delay: .4s, 0s; }
+	.site-brand:hover .cd-logo__fx i { animation-name: cd-node, cd-node-again; }
+}
+@keyframes cd-sweep { 0% { opacity: 1; transform: translateX(-100%); } 99% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%); } }
+@keyframes cd-sweep-again { 0% { opacity: 1; transform: translateX(-100%); } 99% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%); } }
+@keyframes cd-node { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: 1; transform: scale(1.3); } 100% { opacity: 0; transform: none; } }
+@keyframes cd-node-again { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: 1; transform: scale(1.3); } 100% { opacity: 0; transform: none; } }
+
+/* Small parts */
+.site-main { padding-block: 1.75rem 3rem; }
+.cd-badges { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; }
+.cd-badges:empty { display: none; }
+.cd-badge { display: inline-block; padding: .2rem .5rem; border-radius: .35rem; background: #00d9f51f; color: #8eeefb; font: 600 .75rem/1.4 var(--cd-mono); }
+.cd-badge--ai { background: #b49cff24; color: #cdbfff; }
+.cd-badge--alert { background: #ff6b5a26; color: var(--cd-alert); }
+.cd-meta { display: flex; flex-wrap: wrap; gap: .15rem .6rem; margin: 0; color: var(--cd-muted); font: .75rem/1.6 var(--cd-mono); }
+.cd-meta > * { white-space: nowrap; }
+.cd-meta > :not(:last-child)::after { content: "·"; margin-inline-start: .6rem; }
+.cd-button { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 1rem; border: 1px solid var(--cd-accent); border-radius: .6rem; background: var(--cd-accent); color: #03232c; font-weight: 650; text-decoration: none; }
+.cd-button--quiet { border-color: var(--cd-line); background: none; color: var(--cd-text); }
+.cd-button--quiet:hover { border-color: var(--cd-accent); }
+.cd-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem 1rem; margin-bottom: 1rem; }
+.cd-section-head h2 { margin: 0; font-size: clamp(1.375rem, 2.6vw, 1.75rem); }
+.cd-section-head a, .cd-panel__more a { display: inline-block; padding-block: .6rem; font-size: .875rem; text-decoration: underline; text-decoration-color: #00d9f580; text-underline-offset: .25em; }
+:is(.cd-section-head, .cd-panel__more) a:hover { text-decoration-color: currentcolor; }
+.cd-empty { padding: 1.25rem; border: 1px dashed var(--cd-line); border-radius: .75rem; color: var(--cd-muted); font-size: .9375rem; }
+.cd-empty p { margin: 0; }
+.cd-empty__title { color: var(--cd-text); font-weight: 600; }
+
+/* Panels, covers, cards */
+.cd-panel, .cd-card { min-width: 0; border: 1px solid var(--cd-line); border-radius: var(--cd-radius); background: var(--cd-panel); box-shadow: var(--cd-shadow); }
+.cd-panel { padding: 1.125rem; }
+.cd-panel > h2 { margin: 0 0 .5rem; font-size: 1.125rem; }
+.cd-panel__more { margin: 0; }
+.cd-cover { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--cd-surface); }
+.cd-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cd-cover--empty { background: radial-gradient(60% 90% at 80% 0, #00d9f524, transparent), repeating-linear-gradient(0deg, #00d9f50f 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, #00d9f50f 0 1px, transparent 1px 16px), var(--cd-surface); }
+.cd-card { position: relative; display: flex; flex-direction: column; overflow: hidden; }
+.cd-card__body { display: flex; flex: 1; flex-direction: column; gap: .6rem; padding: 1rem 1.1rem 1.1rem; }
+.cd-card__title { margin: 0; font-size: 1.125rem; line-height: 1.3; }
+.cd-card__title a { color: inherit; text-decoration: none; }
+.cd-card__title a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.cd-card__title a:focus-visible { outline: none; }
+.cd-card:focus-within { outline: 2px solid var(--cd-accent); outline-offset: 3px; }
+.cd-card__excerpt { margin: 0; color: var(--cd-muted); font-size: .9375rem; }
+.cd-card .cd-meta { margin-top: auto; }
+@media (hover: hover) {
+	.cd-card:hover { border-color: #00d9f599; }
+	.cd-card:hover .cd-card__title a { color: var(--cd-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	.cd-card { transition: border-color .15s; }
+}
+
+/* Cover beside the text: a single story, or the only card of a row. */
+@media (min-width: 40rem) {
+	.cd-card--wide { flex-direction: row; }
+	.cd-card--wide .cd-cover { flex: 0 0 50%; }
+	.cd-card--wide .cd-cover img { position: absolute; width: 50%; }
+	.cd-card--wide .cd-card__body { justify-content: center; padding: 1.25rem 1.5rem; }
+	.cd-card--wide .cd-meta { margin-top: .25rem; }
+	.cd-card--wide.cd-card--no-cover .cd-cover { display: none; }
+	:is(.cd-lead-row, .cd-bento--1) .cd-card__title { font-size: clamp(1.3rem, 2.4vw, 1.75rem); line-height: 1.2; }
+}
+.cd-lead-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.cd-lead-row > .cd-panel { padding-block: .35rem; }
+
+/* Lists */
+.cd-list { margin: 0; padding: 0; list-style: none; }
+.cd-list li { display: grid; gap: .1rem; padding-block: .65rem; border-top: 1px solid var(--cd-line); line-height: 1.4; }
+.cd-list li:first-child { border-top: 0; }
+.cd-list a { color: var(--cd-text); font-size: .9375rem; text-decoration: none; }
+.cd-list a:hover { color: var(--cd-accent); text-decoration: underline; }
+
+@media (min-width: 60rem) {
+	.cd-list--row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.5rem; }
+	.cd-list--row li { align-content: space-between; border-top: 0; }
+	.cd-list--row li + li { padding-inline-start: 1.5rem; border-inline-start: 1px solid var(--cd-line); }
+}
+
+/* News grid */
+.cd-bento { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.cd-card--feature .cd-card__title { font-size: clamp(1.3rem, 2.2vw, 1.6rem); line-height: 1.22; }
+.cd-bento .cd-card__title a { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+@media (min-width: 40rem) {
+	.cd-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.cd-bento :is(.cd-card--feature, .cd-card--wide) { grid-column: span 2; }
+}
+@media (min-width: 64rem) {
+	.cd-bento { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	.cd-bento .cd-card--feature { grid-row: span 2; }
+	.cd-bento--1 .cd-card--wide { grid-column: 1 / -1; }
+	/* The large card gives spare height to its cover (only a little, so that nothing of it is cut), then to its text. */
+	.cd-bento .cd-card--feature { container-type: inline-size; }
+	.cd-bento .cd-card--feature .cd-cover { flex: 1000 0 auto; max-height: 59cqw; }
+	.cd-bento .cd-card--feature .cd-card__body { flex: 1 0 auto; }
+}
+
+/* Stream below it. The last row is always full: two cards share it, a single one lies across. */
+.cd-feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.cd-bento + .cd-feed { margin-top: 1.1rem; }
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+	.cd-feed { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.cd-feed > :last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+	.cd-feed > :last-child:nth-child(odd) .cd-cover { flex: 0 0 50%; }
+}
+@media (min-width: 64rem) {
+	.cd-feed { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+	.cd-feed > * { grid-column: span 2; }
+	.cd-feed > :is(:nth-last-child(2):nth-child(3n + 1), :last-child:nth-child(3n + 2)) { grid-column: span 3; }
+	.cd-feed > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+	.cd-feed > :last-child:nth-child(3n + 1) .cd-cover { flex: 0 0 33%; }
+}
+
+/* Phone: one large story, the others as rows. */
+@media (max-width: 39.99rem) {
+	.cd-bento .cd-card__excerpt { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+	.cd-bento, .cd-feed { gap: 0; }
+	:is(.cd-bento .cd-card:not(:first-child), .cd-lead-row .cd-card, .cd-feed .cd-card) { flex-direction: row; align-items: center; border: 0; border-top: 1px solid var(--cd-line); border-radius: 0; background: none; box-shadow: none; }
+	.cd-bento .cd-card:nth-child(2), .cd-lead-row .cd-card { border-top: 0; }
+	:is(.cd-bento .cd-card:not(:first-child), .cd-lead-row .cd-card, .cd-feed .cd-card) .cd-cover { flex: 0 0 6.5rem; border-radius: .5rem; }
+	:is(.cd-bento .cd-card:not(:first-child), .cd-lead-row .cd-card, .cd-feed .cd-card) .cd-card__body { gap: .15rem; padding: .7rem 0 .7rem .85rem; }
+	:is(.cd-bento .cd-card:not(:first-child), .cd-lead-row .cd-card, .cd-feed .cd-card):is(.cd-card--no-cover) .cd-cover, :is(.cd-bento .cd-card:not(:first-child), .cd-lead-row .cd-card, .cd-feed .cd-card) :is(.cd-badges, .cd-card__excerpt) { display: none; }
+	:is(.cd-bento .cd-card:not(:first-child), .cd-lead-row .cd-card, .cd-feed .cd-card):is(.cd-card--no-cover) .cd-card__body { padding-inline-start: 0; }
+	:is(.cd-bento .cd-card:not(:first-child), .cd-lead-row .cd-card, .cd-feed .cd-card) .cd-card__title { font-size: .9375rem; font-weight: 600; }
+	:is(.cd-bento .cd-card:not(:first-child), .cd-lead-row .cd-card, .cd-feed .cd-card) .cd-card__title a { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+	.cd-bento + .cd-feed { margin-top: 0; }
+	.cd-bento + .cd-feed .cd-card:first-child, .cd-feed .cd-card + .cd-card { border-top: 1px solid var(--cd-line); }
+	.cd-feed .cd-card:first-child { border-top: 0; }
+	.cd-bento:not(.cd-bento--1) + .cd-feed .cd-card:first-child { border-top: 1px solid var(--cd-line); }
+}
+
+/* Topics: the list of topics as a row of links, whether an editor or the page wrote it */
+.cd-topics ul { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.cd-topics li { margin: 0; }
+.cd-topics li a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 1rem; border: 1px solid var(--cd-line); border-radius: 99px; color: var(--cd-text); font-size: .9375rem; text-decoration: none; }
+.cd-topics li a:hover { border-color: var(--cd-accent); color: var(--cd-accent); }
+
+/* Archives and search */
+.content-grid { gap: 1.1rem; }
+.section-heading h1 { font-size: clamp(1.9rem, 4vw, 2.75rem); margin-bottom: 0; }
+.nav-links .page-numbers { border-color: var(--cd-line); text-decoration: none; }
+
+/* Article pages: article-v3.css is the approved layout of a C2 article and stays as it is, on the page frame it was
+   approved in. Here is only what an ordinary post needs to look the same: its text has no section wrappers. */
+.single-post { background: #071018; }
+.single-post .site-main { width: min(100% - 2 * clamp(1rem, 4vw, 2.5rem), 80rem); max-width: 1180px; padding-block: 3rem 4rem; }
+.single-post .site-header { background: #07111ff2; }
+.single-post .header-layout { max-width: none; }
+.cd-article { font-family: var(--cd-font); } /* Inter with its fitted fallback: the text keeps its lines while the font loads */
+.cd-article { padding-top: 0; }
+@media (max-width: 639px) { .cd-article { padding-inline: 6px; } }
+.cd-article .cdca-article-main { display: block; color: var(--cd-a-soft); line-height: 1.7; }
+.cd-article .cdca-article-main > :first-child { margin-top: 0; }
+.cd-article .cdca-article-main > :last-child { margin-bottom: 0; }
+.cd-article .cdca-article-main p { white-space: normal; }
+.cd-article .cdca-article-main h2 { margin: 36px 0 16px; }
+.cd-article .cdca-article-main h3 { margin: 28px 0 10px; }
+.cd-article .cdca-article-main > :is(ul, ol, figure, blockquote, pre, table) { margin-block: 0 24px; }
+.cd-article .cdca-article-main img { border-radius: 12px; }
+.cd-article .cdca-article-main figcaption { margin-top: 8px; color: var(--cd-a-muted); font-size: 14px; }
+.cd-article .wp-block-table { overflow-x: auto; border: 1px solid var(--cd-a-line); border-radius: 12px; }
+.cd-article .wp-block-table :is(td, th) { border-width: 0 0 1px; border-color: var(--cd-a-line); }
+.cd-article .wp-block-table thead { border: 0; }
+.cd-article .cdca-article-main :is(pre, code) { font-size: .85em; }
+.cd-article .cd-list { padding: 0; }
+.cd-article .cd-list li { margin: 0; }
+.cd-article .cdca-article-grid > .cdca-article-about { align-self: start; }
+@media (min-width: 1000px) {
+	.cd-article .cdca-article-main { grid-column: 1; }
+	.cd-article .has-contents { grid-template-rows: auto 1fr; row-gap: 20px; }
+	.cd-article .has-contents .cdca-article-main { grid-row: 1 / span 2; }
+	.cd-article .cd-contents { grid-column: 2; grid-row: 1; }
+}
+
+/* Tool pages: the workspace frame follows the palette; the tools themselves are unchanged. */
+:is(.tools-catalog-heading h1, .tools-roadmap-card h2) { letter-spacing: normal; }
+.cyberdat-tool-workspace { background: #0a1828; border-color: var(--cd-line); border-radius: var(--cd-radius); }
+
+/* A tool shows its form when its script is ready. Until then its notes stay invisible instead of jumping down; if the
+   script never comes, or the browser lacks support, they appear anyway. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+	.cd-la-app[hidden] ~ .cd-la-info { visibility: hidden; animation: cd-show 0s 2.5s forwards; }
+	.cd-la-callout--error:not([hidden]) ~ .cd-la-info { visibility: visible; }
+}
+@keyframes cd-show { to { visibility: visible; } }
+
+/* Footer */
+.site-footer { background: none; border-top-color: var(--cd-line); }
+.footer-brand { font-size: 1.25rem; }
+.footer-tagline, .site-footer .copyright { font-size: .8125rem; }
+.footer-menu a { color: var(--cd-muted); font-size: .875rem; }
+.footer-legal { margin-inline: auto; }
+@media (max-width: 63.99rem) { .footer-legal { margin-inline: 0; } .footer-layout { gap: .5rem; padding-block: 1.25rem; } }
+
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

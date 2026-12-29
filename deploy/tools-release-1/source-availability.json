@@ -1,0 +1,85 @@
+{
+  "utc": "2026-11-13T21:21:16.275224+00:00",
+  "source_commit": "54d43356fec8ca22f8d99c26fc5c28d5964c4d08",
+  "checks": [
+    {
+      "url": "https://github.com/CyberDat/CyberDat-AI/tree/feat/tools-release-1-license-claims/wp-content/themes/cyberdat/assets/js/lotl-analyzer",
+      "authorization_sent": false,
+      "cookies_sent": false,
+      "http": 200,
+      "final_url": "https://github.com/CyberDat/CyberDat-AI/tree/feat/tools-release-1-license-claims/wp-content/themes/cyberdat/assets/js/lotl-analyzer",
+      "bytes": 185705,
+      "sha256": "3b47ae9dbb6928c3037d4337180d63d47456dc8dab9945f62bdefaec834fce01"
+    },
+    {
+      "url": "https://github.com/CyberDat/CyberDat-AI/tree/feat/tools-release-1-license-claims/wp-content/themes/cyberdat",
+      "authorization_sent": false,
+      "cookies_sent": false,
+      "http": 200,
+      "final_url": "https://github.com/CyberDat/CyberDat-AI/tree/feat/tools-release-1-license-claims/wp-content/themes/cyberdat",
+      "bytes": 222578,
+      "sha256": "fd817f7911a5e419a3f60c95ec20e45e6def8279046e53f3977ccd4a5c7a255c"
+    },
+    {
+      "url": "https://github.com/CyberDat/CyberDat-AI/blob/feat/tools-release-1-license-claims/deploy/tools-lotl-analyzer/update-lolbas-data.cjs",
+      "authorization_sent": false,
+      "cookies_sent": false,
+      "http": 200,
+      "final_url": "https://github.com/CyberDat/CyberDat-AI/blob/feat/tools-release-1-license-claims/deploy/tools-lotl-analyzer/update-lolbas-data.cjs",
+      "bytes": 425821,
+      "sha256": "cc5a5c0a2fff9d591561261300f02f8762a0cf2c9afad5a0abd38968296efbcb"
+    },
+    {
+      "url": "https://github.com/CyberDat/CyberDat-AI/raw/refs/heads/feat/tools-release-1-license-claims/deploy/tools-lotl-analyzer/upstream-source-2056cb7.tar.gz",
+      "authorization_sent": false,
+      "cookies_sent": false,
+      "http": 200,
+      "final_url": "https://raw.githubusercontent.com/CyberDat/CyberDat-AI/refs/heads/feat/tools-release-1-license-claims/deploy/tools-lotl-analyzer/upstream-source-2056cb7.tar.gz",
+      "bytes": 112953,
+      "sha256": "fa823d580bcbac5eb8ccd3eaa191ca34943a745985d5812f01f669a68794c8a6",
+      "expected_sha256": "fa823d580bcbac5eb8ccd3eaa191ca34943a745985d5812f01f669a68794c8a6",
+      "bytes_match": true
+    },
+    {
+      "url": "https://github.com/CyberDat/CyberDat-AI/blob/feat/tools-release-1-license-claims/deploy/tools-lotl-analyzer/upstream-source-manifest.json",
+      "authorization_sent": false,
+      "cookies_sent": false,
+      "http": 200,
+      "final_url": "https://github.com/CyberDat/CyberDat-AI/blob/feat/tools-release-1-license-claims/deploy/tools-lotl-analyzer/upstream-source-manifest.json",
+      "bytes": 362600,
+      "sha256": "15acb91c1cb616981cf1784acaaeab77617889a92cb90e84e6e5da7466384e27"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/CyberDat/CyberDat-AI/54d43356fec8ca22f8d99c26fc5c28d5964c4d08/wp-content/themes/cyberdat/assets/js/lotl-analyzer/LICENSE-LOLBAS.txt",
+      "authorization_sent": false,
+      "cookies_sent": false,
+      "http": 200,
+      "final_url": "https://raw.githubusercontent.com/CyberDat/CyberDat-AI/54d43356fec8ca22f8d99c26fc5c28d5964c4d08/wp-content/themes/cyberdat/assets/js/lotl-analyzer/LICENSE-LOLBAS.txt",
+      "bytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "bytes_match": true
+    },
+    {
+      "url": "https://raw.githubusercontent.com/CyberDat/CyberDat-AI/54d43356fec8ca22f8d99c26fc5c28d5964c4d08/wp-content/themes/cyberdat/assets/js/lotl-analyzer/NOTICE-LOLBAS.md",
+      "authorization_sent": false,
+      "cookies_sent": false,
+      "http": 200,
+      "final_url": "https://raw.githubusercontent.com/CyberDat/CyberDat-AI/54d43356fec8ca22f8d99c26fc5c28d5964c4d08/wp-content/themes/cyberdat/assets/js/lotl-analyzer/NOTICE-LOLBAS.md",
+      "bytes": 9172,
+      "sha256": "17c221edfe2093dbcd3c444af0b9eb83d8923047d4a134a778d647d94a85bdbc",
+      "bytes_match": true
+    },
+    {
+      "url": "https://raw.githubusercontent.com/CyberDat/CyberDat-AI/54d43356fec8ca22f8d99c26fc5c28d5964c4d08/wp-content/themes/cyberdat/assets/js/lotl-analyzer/SOURCE.md",
+      "authorization_sent": false,
+      "cookies_sent": false,
+      "http": 200,
+      "final_url": "https://raw.githubusercontent.com/CyberDat/CyberDat-AI/54d43356fec8ca22f8d99c26fc5c28d5964c4d08/wp-content/themes/cyberdat/assets/js/lotl-analyzer/SOURCE.md",
+      "bytes": 3389,
+      "sha256": "6319061e03c4397527062bbe89f00c6f72bfb7fa86a05b375a0fe92bb7365637",
+      "bytes_match": true
+    }
+  ],
+  "pass": true,
+  "staging_access": false
+}

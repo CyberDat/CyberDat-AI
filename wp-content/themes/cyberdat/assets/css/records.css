@@ -1,0 +1,35 @@
+/* Figures that open the window with source records, and the quiet lines around them (home page and Threat Intelligence). */
+.cd-figure { display: inline-flex; align-items: baseline; gap: .45rem; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: start; cursor: pointer; }
+.cd-figure > span:first-child { text-decoration: underline; text-decoration-color: #00d9f580; text-decoration-thickness: 2px; text-underline-offset: .18em; }
+.cd-figure i { color: var(--cd-accent); font: 600 1rem/1 var(--cd-font); transition: transform .2s ease; }
+/* The whole card is the target for a finger; Details stays above it. */
+:is(.td-kpi, .tp-card) { position: relative; }
+.cd-figure::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+:is(.td-kpi, .tp-card):has(.cd-figure):hover { border-color: #00d9f5a6; }
+:is(.td-kpi, .tp-card):hover .cd-figure i { transform: translateX(3px); }
+.cd-figure:focus-visible { outline: 2px solid var(--cd-accent); outline-offset: 4px; border-radius: 4px; }
+.td .cd-updated, .home .cd-updated { color: var(--cd-muted); font: .8125rem/1.6 var(--cd-font); }
+.cd-late { margin-inline-start: .5rem; padding: .1rem .45rem; border-radius: .35rem; background: #4a3a14; color: #ffd98a; font: 600 .75rem/1.5 var(--cd-font); }
+.td-kpi h3 { margin-bottom: .35rem; }
+.td-kpi .td-lead { margin: .35rem 0 0; color: var(--cd-text); font-size: .9375rem; line-height: 1.5; }
+.td-kpi .td-plus { margin: .25rem 0 0; color: var(--cd-ok); font: 600 .875rem/1.5 var(--cd-mono); }
+.td-kpi .td-updated { margin: .5rem 0 0; }
+.td-more { position: relative; z-index: 1; }
+.td-more summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--cd-accent); font-size: .8125rem; cursor: pointer; }
+.td-more summary::after { content: "+"; margin-inline-start: .4rem; }
+.td-more[open] summary::after { content: "–"; }
+.td-more p { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.td-kpi .td-more { margin-top: auto; }
+.td-context .td-more { flex-basis: 100%; }
+.home .tp-updated { margin: .5rem 0 0; }
+.home .tp-window { margin-top: .1rem; }
+.home .tp-card h3 { position: relative; }
+.ta-switch { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .9rem; }
+.ta-switch[hidden] { display: none; }
+.ta-switch button { min-height: 44px; padding: 0 1rem; border: 1px solid #365c69; border-radius: 99px; background: none; color: #e4f0f6; font: 600 .875rem/1.4 var(--cd-font); cursor: pointer; }
+.ta-switch [aria-pressed="true"] { border-color: #00d9f5; background: #00d9f5; color: #03232c; }
+.ta-more summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--cd-accent); font-size: .8125rem; cursor: pointer; }
+.ta-more summary::after { content: "+"; margin-inline-start: .4rem; }
+.ta-more[open] summary::after { content: "–"; }
+.home .ta-dialog { font-size: 1rem; }
+@media (prefers-reduced-motion: reduce) { .cd-figure i { transition: none; } }

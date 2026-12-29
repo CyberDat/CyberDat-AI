@@ -1,0 +1,8 @@
+<svg class="tool-art" viewBox="0 0 120 120" width="120" height="120" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><linearGradient id="art-mcp-security-checker-e" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop stop-color="#00d9f5"/><stop offset=".55" stop-color="#4b91ff"/><stop offset="1" stop-color="#a47bff"/></linearGradient>
+<path d="M60 70 22 92M60 70v22M60 70l38 22" stroke="#a47bff" stroke-opacity=".7"/>
+<g fill="#0d2a3f" stroke="url(#art-mcp-security-checker-e)"><path d="M26 54 60 39l34 15-34 15Z"/><path d="M26 41 60 26l34 15-34 15Z"/><path d="M26 28 60 13l34 15-34 15Z"/></g>
+<g fill="#0d2a3f" stroke="url(#art-mcp-security-checker-e)"><rect x="12" y="92" width="20" height="18" rx="4"/><rect x="50" y="92" width="20" height="18" rx="4"/><rect x="88" y="92" width="20" height="18" rx="4"/></g>
+<path d="m18 101 3 3 5-6M56 101l3 3 5-6" stroke="#70f3cb"/>
+<g fill="#00d9f5"><circle class="art-run" style="--t:0.3s;--d:0.5s;--x:38px;--y:-22px" opacity="0" cx="22" cy="92" r="3.5"/><circle class="art-run" style="--t:0.4s;--d:0.5s;--y:-22px" opacity="0" cx="60" cy="92" r="3.5"/><circle class="art-run" style="--t:0.5s;--d:0.5s;--x:-38px;--y:-22px" opacity="0" cx="98" cy="92" r="3.5"/></g>
+<g class="art-in" style="--t:0.95s;--s:.4" stroke="#ff6b5a"><path d="M98 85 112 111H84Z" fill="#4a1d22"/><path d="M98 94v7M98 106v.1" stroke="#ffb3aa" stroke-width="2.5"/></g>
+</svg>

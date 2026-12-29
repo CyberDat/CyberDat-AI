@@ -1,0 +1,14 @@
+{
+  "kind": "source-delta-only-not-a-full-theme-installer",
+  "revision": "tools-release-1.2/3",
+  "source_reference_type": "theme-tree",
+  "source_tree": "5c889c0006b232648745a58260619fb72cf66cfb",
+  "source_base_commit": "838fecc8a817f6fbab776131787ea6f8d6138a46",
+  "files": 23,
+  "artifact": "theme-delta.tar.gz",
+  "archive_sha256": "665b91219522109cd0acd0df37637568fc041b6f6ab85009dbc48ad7f0220001",
+  "manifest_sha256": "645fde224d69b33ce04a37113bbad9107e61e5a36f9f9b5fc96ed9a70462ec75",
+  "reference_base_files": 125,
+  "reference_target_files": 146,
+  "requires_rebase_over_live_Stage1_before_deploy": true
+}

@@ -1,0 +1,11 @@
+<svg class="tool-art" viewBox="0 0 120 120" width="120" height="120" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><linearGradient id="art-lotl-command-analyzer-e" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop stop-color="#00d9f5"/><stop offset=".55" stop-color="#4b91ff"/><stop offset="1" stop-color="#a47bff"/></linearGradient>
+<rect x="14" y="14" width="42" height="42" rx="5" fill="#0d2a3f" stroke="url(#art-lotl-command-analyzer-e)"/>
+<rect x="64" y="14" width="42" height="42" rx="5" fill="#0d2a3f" stroke="url(#art-lotl-command-analyzer-e)"/>
+<rect x="14" y="64" width="42" height="42" rx="5" fill="#0d2a3f" stroke="url(#art-lotl-command-analyzer-e)"/>
+<rect x="64" y="64" width="42" height="42" rx="5" fill="#0d2a3f" stroke="url(#art-lotl-command-analyzer-e)"/>
+<rect class="art-flash" style="--t:0.25s;--d:0.35s" opacity="0" x="14" y="14" width="42" height="42" rx="5" fill="#00d9f5" fill-opacity=".45"/>
+<rect class="art-flash" style="--t:0.42s;--d:0.35s" opacity="0" x="14" y="64" width="42" height="42" rx="5" fill="#00d9f5" fill-opacity=".45"/>
+<rect class="art-flash" style="--t:0.59s;--d:0.35s" opacity="0" x="64" y="64" width="42" height="42" rx="5" fill="#00d9f5" fill-opacity=".45"/>
+<rect class="art-in" style="--t:0.85s" x="64" y="14" width="42" height="42" rx="5" fill="#ff6b5a" fill-opacity=".45" stroke="#ff6b5a" stroke-width="2.5"/>
+<rect class="art-pulse" style="--t:0.9s;--d:0.7s" opacity="0" x="64" y="14" width="42" height="42" rx="5" stroke="#ff6b5a"/>
+</svg>

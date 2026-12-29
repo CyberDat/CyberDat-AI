@@ -1,0 +1,40 @@
+{
+ "package": "queue-text-20261228",
+ "base_commits": [
+  "1ae22398a712a54cb4290aeab3b4d4881c6b6dac"
+ ],
+ "files": [
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/article-v3.css",
+   "base_sha256": "5af1778ff25e24f46775666bb0e29862aca99c7b8cabadc666f94dfccc2131a0",
+   "sha256": "c6b3c88d89605ce2511a854ed5fe653c7d22a5145ee3bb3090aed516f59b2d60"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/style.css",
+   "base_sha256": "7a1f0a97fd3ec46de70bb48f520e1a707caaae7680e43017a3c211377bf32515",
+   "sha256": "15da008b4dfd94b2aedf458fb62e957e3719a519d1de32c12186dff2ce82524b"
+  }
+ ],
+ "untouched": [
+  {
+   "path": "wp-content/themes/cyberdat/header.php",
+   "sha256": "a80b59082e3be16200fe5aa7ff5537decc66dac9d029a1567a15737edd29f4a7"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/footer.php",
+   "sha256": "9148acf3dbdb33f3c0fde4cc434aa7679f4318f5c3c6f84cad74f63987ba008f"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/components/logo.php",
+   "sha256": "8c0e39bdf9486a2fa13b3c453f04b73c0966a3a31cefff5c4da941f94d1a1f1d"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/design.css",
+   "sha256": "72ea9ff4347a09ba828f110141546acc1b5626dc3ce991c8ac41d24254ba326e"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-threat-analytics/live.php",
+   "sha256": "3ca1c5365a668fe0c29b7ba8d8aa610a8435e3b60f0ed90b36077df65f8f96ef"
+  }
+ ]
+}

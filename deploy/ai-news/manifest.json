@@ -1,0 +1,22 @@
+{
+ "package": "cyberdat-ai-news/1.1.0",
+ "plugin": "wp-content/plugins/cyberdat-ai-news",
+ "files": [
+  {
+   "path": "cyberdat-ai-news.php",
+   "sha256": "7a4246e5d646da8717ae0927673de443db170421219d7f01cc75afdb879b4d8f"
+  },
+  {
+   "path": "includes/admin.php",
+   "sha256": "b0b9229ec4fbed2f3291698b7998df78ad9ab2d168b612fb24d75721f713deab"
+  },
+  {
+   "path": "includes/document.php",
+   "sha256": "e01e9c3ee04867a82a7602b3fdbec0ef3ef983c64ca896f0aac5a4e90189be7c"
+  },
+  {
+   "path": "includes/items.php",
+   "sha256": "5c90e89519d5f550691fbcd0cfd95453b374f72b7cbaf753386989f9942798cd"
+  }
+ ]
+}

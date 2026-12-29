@@ -26,7 +26,14 @@ for($i=0;$i<40;$i++){$rows[]=row('nvd','TEST-'.$i,5.5,'3.1');}$m2=cdra_dashboard
 function cyberdat_research_dashboard(){return $GLOBALS['model'];}
 function __($s,$domain=''){return $s;}function esc_html__($s,$d=''){return htmlspecialchars($s,ENT_QUOTES,'UTF-8');}function esc_html_e($s,$d=''){echo esc_html__($s);}function esc_html($s){return htmlspecialchars((string)$s,ENT_QUOTES,'UTF-8');}function esc_attr($s){return esc_html($s);}function esc_url($s){return esc_attr($s);}function cyberdat_intelligence_url(){return 'https://staging.cyberdat.eu/threat-intelligence/';}function home_url($s){return 'https://staging.cyberdat.eu'.$s;}function number_format_i18n($s){return number_format($s);}function selected($a,$b){if($a===$b){echo ' selected';}}
 require_once __DIR__.'/../wp-content/themes/cyberdat/inc/intelligence-charts.php';
+// Stubs 2026-11-22 for the staging home parts (snapshot cd06239): rest_url(); cdra_source_response_at() and cdra_coverage_label()
+// come from a plugin version installed on staging and not in this repository: stubbed with the previous source_health last_success
+// semantics and an empty coverage label. Expectations unchanged.
+if(!function_exists('rest_url')){function rest_url($p=''){return 'https://staging.cyberdat.eu/wp-json/'.ltrim($p,'/');}}
+if(!function_exists('cdra_source_response_at')){function cdra_source_response_at($d,$s){return (int)($d['source_health'][$s]['last_success']??0);}}
+if(!function_exists('cdra_coverage_label')){function cdra_coverage_label($d,$s){return '';}}
 function get_template_part($part,$name=null,$args=[]){require __DIR__.'/../wp-content/themes/cyberdat/'.$part.'.php';}
+require __DIR__.'/lib/theme-stubs.php';
 $GLOBALS['model']=$m;$_GET=[];ob_start();require __DIR__.'/../wp-content/themes/cyberdat/template-parts/home/threat-dashboard.php';$html=ob_get_clean();
 check(substr_count($html,'data-kpi=')===6,'six real source-labelled KPI cards rendered');
 check(str_contains($html,'data-threat-dashboard="2.0"')&&str_contains($html,'Security Advisories')&&str_contains($html,'CVSS Not Available'),'new Dashboard and genuine missing-data presentation rendered');
@@ -36,3 +43,6 @@ file_put_contents('/tmp/cyberdat-dashboard-fixture.html',$html);
 check(count($m['chart_series']['kev'])===90&&count($m['chart_series']['nvd'])===90&&array_sum($m['chart_series']['kev'])===1&&array_sum($m['chart_series']['nvd'])===3,'90-day series uses source dates and does not import old CVEs into publication trends');
 check(substr_count($html,'data-chart-id=')===6&&str_contains($html,'stroke-dasharray')&&str_contains($html,'data-period="90"'),'all six real-data charts and native SVG controls rendered');
 echo "PASS: Dashboard offline tests; no network, database or production writes\n";
+
+// Exercise the bounded read-model at the configured NVD ceiling; no DB/network.
+$scale=[];for($i=0;$i<10000;$i++){$scale[]=row('nvd','CVE-2020-'.(10000+$i),5.5,'3.1');}$large=cdra_dashboard_model($scale,$catalog,$state,$now);check($large['counts']['nvd']===10000&&count($large['feed'])===20&&strlen(cdra_json($large))<2097152&&memory_get_peak_usage(true)<100663296,'ten-thousand-row bounded model retains exact counts, bounded feed/cache and less than 96 MiB fixture peak');echo 'SCALE FIXTURE PEAK BYTES: '.memory_get_peak_usage(true)."\n";

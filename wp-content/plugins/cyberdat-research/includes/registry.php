@@ -1,6 +1,6 @@
 <?php
 defined('ABSPATH') || exit;
-class CDRA_Error extends RuntimeException {public $retry;public function __construct($code,$retry=0){parent::__construct($code);$this->retry=(int)$retry;}}
+class CDRA_Error extends RuntimeException {public $retry;public $diagnostic;public function __construct($code,$retry=0,$diagnostic=[]){parent::__construct($code);$this->retry=(int)$retry;$this->diagnostic=$diagnostic;}}
 function cdra_need($ok,$code){if(!$ok){throw new CDRA_Error($code);}}
 function cdra_sources(){return [
  'kev'=>['name'=>'CISA KEV','url'=>'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json','format'=>'json','interval'=>21600,'fresh'=>28800,'hosts'=>['www.cisa.gov']],
@@ -19,3 +19,6 @@ function cdra_time($value){
 }
 
 function cdra_hash($value){$sort=static function($item)use(&$sort){if(!is_array($item)){return $item;}if(!array_is_list($item)){ksort($item,SORT_STRING);}foreach($item as $key=>$child){$item[$key]=$sort($child);}return $item;};return hash('sha256',cdra_json($sort($value)));}
+
+/** Only indivisible time slices may use NVD's larger single-response envelope. */
+function cdra_nvd_page_cap($query){if(isset($query['lastModStartDate'],$query['lastModEndDate'])&&!isset($query['cveIds'])&&($query['startIndex']??0)===0){$span=cdra_time($query['lastModEndDate'])-cdra_time($query['lastModStartDate']);if($span>=0&&$span<=1){return 2000;}}return 200;}
