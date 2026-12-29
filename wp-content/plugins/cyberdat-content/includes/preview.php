@@ -121,7 +121,7 @@ function cdca_preview_guard(){
  if(get_post_status($id)!=='draft'||!in_array($state,['draft_ready','in_review','approved'],true)||!current_user_can('edit_post',$id)){wp_die('Preview unavailable.','Preview',['response'=>404]);}
 }
 function cdca_preview_controls($store,$id,$version){
- if(!cdca_preview_can_edit()||(int)$version['is_mock']){return;}$job=$store->read($id);
+ if(!cdca_preview_can_edit()||(int)$version['is_mock']){return;}$job=$store->read($id);if($job['template']==='ai_news'){return;} // its page is the one above, there is no second draft
  if(!in_array($job['status'],['draft_ready','in_review','approved'],true)||(int)$store->db->get_var($store->db->prepare("SELECT MAX(version) FROM {$store->p}versions WHERE job_id=%d",$id))!==(int)$version['version']){return;}
  echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_c2_preview"><input type="hidden" name="id" value="'.esc_attr($id).'"><input type="hidden" name="version" value="'.esc_attr($version['version']).'">';wp_nonce_field(cdca_preview_nonce_action($id,(int)$version['version']));echo '<button class="button">Preview as WordPress draft</button><p>Creates or refreshes one linked draft from this saved version. Does not publish.</p></form>';
  $links=cdca_preview_linked($store,$id);

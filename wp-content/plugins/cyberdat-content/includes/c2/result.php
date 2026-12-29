@@ -40,7 +40,7 @@ final class CDCA_C2_Result {
             require_once __DIR__.'/article-policy.php';
             CDCA_C2_Error::need($doc->format===$input->brief->allowed_format,'FORMAT_GATE');
             CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($doc))<=CDCA_C2_Limits::get('document_bytes'),'RESULT_TOO_LARGE');
-            $visit=static function($v)use(&$visit,$secrets): void {if(is_string($v)){foreach($secrets as $s){CDCA_C2_Error::need(!is_string($s)||$s===''||!str_contains($v,$s),'CREDENTIAL_LIKE_TEXT');}CDCA_C2_Error::need(!preg_match('/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|\bBearer\s+\S+/iu',$v),'CREDENTIAL_LIKE_TEXT');}elseif(is_array($v)||is_object($v)){foreach($v as $x){$visit($x);}}};$visit($r);
+            $visit=static function($v)use(&$visit,$secrets): void {if(is_string($v)){foreach($secrets as $s){CDCA_C2_Error::need(!is_string($s)||$s===''||!str_contains($v,$s),'CREDENTIAL_LIKE_TEXT');}CDCA_C2_Error::need(!preg_match('/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|\bBearer\s+[\"\x27]?(?:(?=\S*\d)[\w.~+\/=-]{16,}|[\w.~+\/=-]{32,})/iu',$v),'CREDENTIAL_LIKE_TEXT');}elseif(is_array($v)||is_object($v)){foreach($v as $x){$visit($x);}}};$visit($r);
             CDCA_C2_Article::validate($doc,$input->evidence_snapshot,$facts);
             return CDCA_C2_JSON::object(['policy'=>'c2-facts/6','schema_valid'=>true,'input_hash_match'=>true,'facts_valid'=>true,'no_active_content'=>true,'credentials_absent'=>true,'violations'=>[]]);
         }
@@ -53,7 +53,7 @@ final class CDCA_C2_Result {
         $visit=static function($v)use(&$visit,$secrets): void {
             if(is_string($v)){
                 foreach($secrets as $s){CDCA_C2_Error::need(!is_string($s)||$s===''||!str_contains($v,$s),'CREDENTIAL_LIKE_TEXT');}
-                CDCA_C2_Error::need(!preg_match('/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|\bBearer\s+\S+/iu',$v),'CREDENTIAL_LIKE_TEXT');
+                CDCA_C2_Error::need(!preg_match('/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|\bBearer\s+[\"\x27]?(?:(?=\S*\d)[\w.~+\/=-]{16,}|[\w.~+\/=-]{32,})/iu',$v),'CREDENTIAL_LIKE_TEXT');
             }elseif(is_array($v)||is_object($v)){foreach($v as $x){$visit($x);}}
         };
         $visit($r);

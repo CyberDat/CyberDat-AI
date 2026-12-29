@@ -5,6 +5,8 @@ function cdca_need($condition,$code){if(!$condition){throw new CDCA_Error($code)
 function cdca_json($v){return json_encode($v,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);}
 function cdca_hash($v){return hash('sha256',cdca_json($v));}
 function cdca_templates(){return ['news'=>'Cybersecurity News','threat'=>'Threat Intelligence Analysis','vulnerability'=>'Vulnerability Analysis','paper'=>'Scientific Research Review','ai'=>'AI Security Analysis'];}
+/** The label of a job. AI News comes from its own collector and is not offered for an import from Research. */
+function cdca_template_label($template){return cdca_templates()[$template]??($template==='ai_news'?'AI News':(string)$template);}
 function cdca_template_guidance($template){return [
  'news'=>['Establish what happened and source/event dates.','Distinguish allegations, statements from vendors and confirmed facts.'],
  'threat'=>['State actor/campaign attribution confidence and observed behavior.','Distinguish evidence from inference and explain defensive relevance.'],

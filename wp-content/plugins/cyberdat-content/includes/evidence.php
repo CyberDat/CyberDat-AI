@@ -14,7 +14,7 @@ function cdca_evidence_text($value,$limit=12000) {
  cdca_need(is_string($value),'evidence_text');
  $value=html_entity_decode(strip_tags($value),ENT_QUOTES|ENT_HTML5,'UTF-8');
  $value=preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/u','',$value);
- $value=preg_replace('/\b(?:Bearer\s+[a-zA-Z0-9._-]{12,}|(?:password|api[_-]?key|secret|access[_-]?token|cookie|session|authorization)\s*[:=]\s*[^\s,;]{6,})/i','[credential-like text redacted]',$value);
+ $value=preg_replace('/\b(?:Bearer\s+[\"\x27]?(?:(?=\S*\d)[\w.~+\/=-]{16,}|[\w.~+\/=-]{32,})|(?:password|api[_-]?key|secret|access[_-]?token|cookie|session|authorization)\s*[:=]\s*[^\s,;]{6,})/i','[credential-like text redacted]',$value);
  $value=preg_replace_callback('~https?://[^\s<>"\x27]+~i',static fn($m)=>cdca_public_url($m[0])??'[non-public or sensitive URL omitted]',$value);
  $value=preg_replace('/\b(?:10\.(?:\d{1,3}\.){2}\d{1,3}|127\.(?:\d{1,3}\.){2}\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3})\b/','[private address omitted]',$value);
  $value=preg_replace('/(?<![0-9a-f:])(?:f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):[0-9a-f:]+|(?<![0-9a-f:])::1(?![0-9a-f:])/i','[private address omitted]',$value);

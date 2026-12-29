@@ -135,16 +135,16 @@ final class CDCA_C2_Page {
   return array_values(array_unique($out));
  }
  private static function big(string $w): bool {return preg_match('/^\p{Lu}/u',$w)===1;}
- /** [['place', 'sentence', 'kind', 'what']]; kind: number, version, date, name, copied, quote. */
- public static function check(array $doc,string|array $source): array {
+ /** [['place', 'sentence', 'kind', 'what']]; kind: number, version, date, name, copied, quote. $fields: [[place, text]] of another kind of document. */
+ public static function check(array $doc,string|array $source,?array $fields=null): array {
   $src=is_array($source)?$source:self::read($source);$out=[];$r=self::rules();$V='~'.self::VERSION.'~u';$Q='~'.self::QUOTE.'~u';
-  foreach(self::fields($doc) as [$place,$text]){
+  foreach($fields??self::fields($doc) as [$place,$text]){
    preg_match_all('/[^\W\d_]{3,}/u',$text,$b);$titled=(bool)preg_match('/(?:headline|title|impact)$/D',$place)&&count($b[0])>1&&!array_filter($b[0],static fn($w)=>!self::big($w)&&!in_array($w,$r['title_small'],true));
    foreach(self::sentences($text) as $s){$say=static function(string $kind,string $what)use(&$out,$place,$s): void {$out[]=['place'=>$place,'sentence'=>$s,'kind'=>$kind,'what'=>$what];};
     [$found,$rest]=self::dates($s);foreach($found as [$d,$x]){if(!array_filter($src['dates'],static fn($k)=>$d[1]===$k[1]&&($d[2]===null||$d[2]===$k[2])&&($d[0]===null||$k[0]===null||$d[0]===$k[0]))){$say('date',$x);}}
     preg_match_all($V,$rest,$m,PREG_SET_ORDER);foreach($m as $x){if(!isset($src['versions'][strtolower($x[1])])){$say('version',$x[0]);}}
     foreach(self::numbers(preg_replace($V,' ',$rest)) as [$v,$x]){$has=is_array($v)?in_array(strtolower($x),$src['vague'],true)||(bool)array_filter(array_keys($src['counts']),static fn($n)=>$n>=$v[0]&&$n<=$v[1]):isset($src['numbers'][$v]);if(!$has){$say('number',$x);}}
-    foreach(self::names(preg_replace_callback($V,static fn($x)=>str_repeat(' ',mb_strlen($x[0])),$s),$titled) as $w){if(!self::hasName($src,$w,str_starts_with($place,'explanation'))){$say('name',$w);}}
+    foreach(self::names(preg_replace_callback($V,static fn($x)=>str_repeat(' ',mb_strlen($x[0])),$s),$titled) as $w){if(!self::hasName($src,$w,str_starts_with($place,'explanation')||$place==='term_text'||str_starts_with($place,'what_is_new')||str_starts_with($place,'how_it_works'))){$say('name',$w);}}
     preg_match_all($Q,$s,$m,PREG_SET_ORDER);foreach($m as $x){$q=$x[1]!==''?$x[1]:$x[2];if(count(preg_split('/\s+/u',self::trim($q)))>=$r['quote_words']&&!str_contains($src['flat'],mb_strtolower(preg_replace('/[.,;:!? ]+$/uD','',self::flat($q))))){$say('quote',$q);}}
     preg_match_all('/'.self::TOLD.'/u',mb_strtolower(preg_replace($Q,' | ',$s)),$m);$bare=$m[0];$n=$r['copied_words'];for($i=0;$i<=count($bare)-$n;$i++){$run=implode(' ',array_slice($bare,$i,$n));if(str_contains($src['run'],' '.$run.' ')){$say('copied',$run);break;}}
    }

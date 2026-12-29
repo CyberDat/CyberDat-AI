@@ -8,6 +8,7 @@ final class CDCA_Cover_Policy {
  public static function need(bool $ok,string $code): void {if(!$ok){throw new RuntimeException($code);}}
  public static function line(string $s): string {self::need(mb_check_encoding($s,'UTF-8')&&mb_strlen($s)<=60&&trim($s)!==''&&!preg_match('/[\p{C}\r\n<>]|…|\.{3}/u',$s),'COVER_LINE_INVALID');return trim($s);}
  public static function documentLine(array $doc,string $product,array $snapshot=[]): string {
+  if(($doc['schema']??'')==='cyberdat-ai-news-document/1'){try{return self::line($doc['cover_line']??'');}catch(RuntimeException $e){return '';}}
   if(empty($doc['_story_profile'])){return self::prefill($doc['headline_hook'],$product,$snapshot);}
   $text=$doc['cover_line']??$doc['headline_hook'];if(!is_string($text)){return '';}
   if(class_exists('CDCA_C2_Story',false)){$text=CDCA_C2_Story::plainTitle($text,$snapshot['story_support']['facts']??[]);}
@@ -33,6 +34,7 @@ final class CDCA_Cover_Policy {
   }return array_values(array_unique($versions));
  }
  public static function facts(array $doc,array $snap): array {
+  if(($doc['schema']??'')==='cyberdat-ai-news-document/1'){self::need(class_exists('CDCA_AI_Document',false),'COVER_DOCUMENT');return CDCA_AI_Document::cover($doc);}
   if(in_array($doc['schema']??'',['cyberdat-content-document/5','cyberdat-content-document/6','cyberdat-content-document/7','cyberdat-content-document/8'],true)){$doc=cdca_story_cover_document($doc,$snap);}
   self::need(in_array($doc['schema']??'',['cyberdat-content-document/3','cyberdat-content-document/4'],true),'COVER_DOCUMENT');$f=$doc['key_facts'];$primary=$f['cve']??null;$sources=[];foreach($snap['sources']??[] as $s){$sources[$s['id']]=$s;}$chips=[];$basis=$snap['admission']['basis']??[];
   if(($f['status']??'')==='known_exploited'&&array_filter($sources,static fn($s)=>($s['role']??'')==='cisa_kev')){$chips[]=['kind'=>'kev','text'=>'ACTIVELY EXPLOITED','basis'=>'frozen CISA KEV'];}

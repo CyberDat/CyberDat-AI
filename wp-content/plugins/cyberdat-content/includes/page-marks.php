@@ -16,6 +16,8 @@ function cdca_page_mark_words(): array {
   'SOURCES_DIFFER'=>['Источники говорят об этом разное.','Откройте их и решите, что оставить в статье.'],
   'NO_BULLETIN'=>['Бюллетень производителя не получен, статья написана по записи CVE.','Откройте бюллетень и сверьте с ним версии и советы.'],
   'TABLE_GAP'=>['Для одной из веток исправленная версия неизвестна.','Проверьте в источнике, вышло ли для неё обновление, и дополните раздел «Что делать».'],
+  'CLAIM'=>['Это слова самой компании о себе, а здесь они звучат как факт.','Допишите, чьи это слова, или уберите оценку.'],
+  'CAVEAT'=>['Источник говорит об этом с оговоркой, в статье её нет.','Сверьте с источником и верните оговорку.'],
   'TABLE_GUESSED'=>['Источник называет только исправленные версии, уязвимые выведены из них.','Проверьте, затронуты ли более старые ветки, которых в таблице нет.'],
  ];
 }
@@ -23,7 +25,7 @@ function cdca_page_mark_words(): array {
 function cdca_page_mark_place(string $place): string {
  $p=explode('/',$place);$n=(int)($p[1]??0)+1;
  return match($p[0]){'headline'=>'Заголовок','subheadline'=>'Подзаголовок','in_short'=>'Коротко, пункт '.$n,'what_it_is'=>'Что это такое','what_happened'=>'Что случилось, абзац '.$n,'explanation'=>'Как идёт атака, абзац '.$n,'steps'=>isset($p[1])?'Как идёт атака, шаг '.$n:'Как идёт атака',
-  'attack'=>'Как идёт атака','attacker_gets'=>'Что получает атакующий','impact'=>'Последствия, в сводке','what_this_means'=>'Что это значит','extra_rows'=>'Таблица версий','conditions'=>'Строка под таблицей версий','update'=>'Что делать, обновление','what_to_do'=>isset($p[1])?'Что делать, пункт '.$n:'Что делать','unknowns'=>'Чего мы не знаем',default=>'Вся статья'};
+  'attack'=>'Как идёт атака','attacker_gets'=>'Что получает атакующий','impact'=>'Последствия, в сводке','what_this_means'=>'Что это значит','extra_rows'=>'Таблица версий','conditions'=>'Строка под таблицей версий','update'=>'Что делать, обновление','what_to_do'=>isset($p[1])?'Что делать, пункт '.$n:'Что делать','unknowns'=>'Чего мы не знаем',default=>class_exists('CDCA_AI_Document',false)?CDCA_AI_Document::name($place):'Вся статья'};
 }
 /** Drafts of the older workers have one code for all doubts, their reason tells which it is. */
 function cdca_page_mark_code(array $m): string {
@@ -52,6 +54,7 @@ function cdca_page_marks(array $doc,array $snapshot): array {
 /** [[address, words]] where a mark is looked up: the text of the vendor or of the report, for a bulletin that did not come its address in the catalog. */
 function cdca_page_mark_sources(string $code,array $snapshot): array {
  $safe=static function($u): string {$u=cdca_source_page($u);$p=is_string($u)&&$u!==''?parse_url($u):false;return $p&&($p['scheme']??'')==='https'&&!isset($p['user'])&&!isset($p['pass'])&&!preg_match('/[\x00-\x20]/',$u)?$u:'';};
+ if(($snapshot['schema']??'')==='cyberdat-ai-news-evidence/1'){$all=array_values(array_filter($snapshot['sources'],static fn($s)=>$safe($s['url'])!==''));return array_map(static fn($s)=>[$safe($s['url']),count($all)>1?'Открыть: '.$s['publisher']:'Открыть источник'],array_slice($all,0,3));}
  $by=['bulletin'=>'','report'=>'','record'=>'','nvd'=>'','kev'=>''];
  foreach($snapshot['sources']??[] as $s){$k=['vendor_advisory'=>empty($s['cna_record'])?'bulletin':'record','vendor_investigation'=>'report','nvd'=>'nvd','cisa_kev'=>'kev'][$s['role']??'']??null;if($k!==null&&$by[$k]===''){$by[$k]=$safe($s['url']??'');}}
  if($code==='NO_BULLETIN'){foreach($snapshot['reference_links']??[] as $r){$u=$safe($r['url']??'');$host=$u!==''?(string)parse_url($u,PHP_URL_HOST):'';if($host!==''&&!preg_match('~(?:^|\.)(?:cisa\.gov|nist\.gov|cve\.org|github\.com|githubusercontent\.com)$~D',$host)){return [[$u,'Открыть бюллетень']];}}}

@@ -51,11 +51,12 @@ class CDCA_C2_Vendor_HTTP {
     }
     /** Nothing here; the reader of the investigation feeds asks for the first part of a large feed. */
     protected function moreHeaders(): array {return [];}
+    protected function provenanceValid(array $v): bool {return CDCA_C2_HTTP_Codec::provenance($v);}
     protected function now(): float {return microtime(true);}
     public function remaining(): float {return max(0,120-($this->now()-$this->started));}
     protected function wait(float $seconds): void {if($seconds>0){usleep((int)($seconds*1000000));}}
     private function request(string $url,int $limit,int $redirects=0,bool $robots=false): array {
-        CDCA_C2_Error::need($redirects<=2&&$this->requests<6&&$this->remaining()>0,'EVIDENCE_INSUFFICIENT');$p=self::url($url,$this->allowed);$this->policy($url);$interval=$this->intervals[$p['host']]??5;$wait=max(0,$interval-($this->now()-$this->last));
+        CDCA_C2_Error::need($redirects<=2&&$this->requests<6&&$this->remaining()>0,'EVIDENCE_INSUFFICIENT');$p=static::url($url,$this->allowed);$this->policy($url);$interval=$this->intervals[$p['host']]??5;$wait=max(0,$interval-($this->now()-$this->last));
         if($wait+20>$this->remaining()){return ['error'=>$interval>5?'ROBOTS_CRAWL_DELAY_EXCEEDS_BUDGET':'ENRICHMENT_BUDGET_EXCEEDED'];}
         if($this->admission!==null){($this->admission)();}++$this->requests;
         try{$ips=$this->resolve($p['host']);}catch(Throwable $e){return ['error'=>'DNS_ERROR'];}CDCA_C2_Error::need(self::publicIPs($ips),'EVIDENCE_INSUFFICIENT');
@@ -65,17 +66,17 @@ class CDCA_C2_Vendor_HTTP {
         $sendStarted=$this->now();$r=$this->send($url,$p,$ips[0],$limit);if(isset($r['error'])){return $r;}
         CDCA_C2_Error::need(strlen($r['body'])<=$limit,'EVIDENCE_INSUFFICIENT');
         if(in_array($r['http'],[301,302,303,307,308],true)){
-            $next=$r['headers']['location']??'';if(str_starts_with($next,'/')&&!str_starts_with($next,'//')){$next='https://'.$p['host'].$next;}$np=self::url($next,$this->allowed);$cross=$np['host']!==$p['host'];if($cross&&($robots||!CDCA_C2_HTTP_Codec::drupalRedirect($this->original,$url,$next))){return ['error'=>'REDIRECT_HOST_CHANGED'];}if(!$robots){$this->chain[]=['from'=>$url,'to'=>$next,'status'=>$r['http']];}if($cross){$denied=$this->robotsFor($next);if($denied!==null){return $denied;}}return $this->request($next,$limit,$redirects+1,$robots);
+            $next=$r['headers']['location']??'';if(str_starts_with($next,'/')&&!str_starts_with($next,'//')){$next='https://'.$p['host'].$next;}$np=static::url($next,$this->allowed);$cross=$np['host']!==$p['host'];if($cross&&($robots||!CDCA_C2_HTTP_Codec::drupalRedirect($this->original,$url,$next))){return ['error'=>'REDIRECT_HOST_CHANGED'];}if(!$robots){$this->chain[]=['from'=>$url,'to'=>$next,'status'=>$r['http']];}if($cross){$denied=$this->robotsFor($next);if($denied!==null){return $denied;}}return $this->request($next,$limit,$redirects+1,$robots);
         }
         if($this->remaining()<=0){return ['error'=>'ENRICHMENT_BUDGET_EXCEEDED'];}
         if($robots&&$r['http']>=400&&$r['http']<500){$r['url']=$url;return $r;}
         if(!($robots?($r['http']>=200&&$r['http']<300):$r['http']===200)){$retry=$r['headers']['retry-after']??'';$delay=ctype_digit($retry)?(int)$retry:((strtotime($retry)?:time())-time());return ['error'=>'HTTP_ERROR','http'=>$r['http'],'retry_after'=>min(86400,max(0,$delay,in_array($r['http'],[429,503],true)?300:0))];}
         $deadline=microtime(true)+max(0,min(15-($this->now()-$sendStarted),$this->remaining()));$decoded=CDCA_C2_HTTP_Codec::decodeStream($r['body'],$r['headers']['content-encoding']??'identity',$limit,$r['headers']['content-type']??'',!$robots&&str_ends_with(strtolower($p['path']??''),'.gz'),$deadline);if(isset($decoded['error'])){return $decoded;}
         try{$body=stream_get_contents($decoded['stream']);}finally{fclose($decoded['stream']);}unset($decoded['stream']);if($decoded['content_encoding']==='gzip'){$r['wire_body_base64']=base64_encode($r['body']);}$r['body']=$body;$r['headers']['content-type']=$decoded['media_type'];$r['url']=$url;
-        if(!$robots){$r['transport_provenance']=['policy'=>CDCA_C2_HTTP_Codec::policy()['policy'],'original_url'=>$this->original,'final_url'=>$url,'redirects'=>$this->chain]+$decoded;CDCA_C2_Error::need(CDCA_C2_HTTP_Codec::provenance($r['transport_provenance']),'SOURCE_ORIGIN_INVALID');}return $r;
+        if(!$robots){$r['transport_provenance']=['policy'=>CDCA_C2_HTTP_Codec::policy()['policy'],'original_url'=>$this->original,'final_url'=>$url,'redirects'=>$this->chain]+$decoded;CDCA_C2_Error::need($this->provenanceValid($r['transport_provenance']),'SOURCE_ORIGIN_INVALID');}return $r;
     }
     private function robotsFor(string $url):?array {
-        $p=self::url($url,$this->allowed);
+        $p=static::url($url,$this->allowed);
         if(!isset($this->robots[$p['host']])){$this->robots[$p['host']]=$this->request('https://'.$p['host'].'/robots.txt',262144,0,true);}
         $plan=CDCA_C2_Robots::plan($this->robots[$p['host']],$p['path']??'/',$this->now()-$this->started,$this->now()-$this->last);if(!$plan['allowed']){return ['error'=>$plan['code'],'retry_after'=>$plan['retry_after']];}
         $retry=$this->robots[$p['host']]['headers']['retry-after']??'';if($retry!==''&&($this->robots[$p['host']]['http']??0)===429){$seconds=ctype_digit($retry)?(int)$retry:max(0,(strtotime($retry)?:time())-time());return ['error'=>'HTTP_ERROR','retry_after'=>max(300,min(86400,$seconds))];}
@@ -83,7 +84,7 @@ class CDCA_C2_Vendor_HTTP {
     }
     public function fetch(string $url): array {
         CDCA_C2_Error::need((defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST)||(defined('WP_CLI')&&WP_CLI&&PHP_SAPI==='cli'&&cdca_stage()&&current_user_can('manage_options')),'WORKER_FORBIDDEN');
-        $p=self::url($url,$this->allowed);if($p['host']==='msrc.microsoft.com'){return ['error'=>'link_only'];}
+        $p=static::url($url,$this->allowed);if($p['host']==='msrc.microsoft.com'){return ['error'=>'link_only'];}
         if($p['host']===CDCA_C2_HTTP_Codec::policy()['drupal_redirect']['target_host']){return ['error'=>'REDIRECT_SCOPE_DENIED'];}$this->original=$url;$this->chain=[];$denied=$this->robotsFor($url);return $denied??$this->request($url,2097152);
     }
 }

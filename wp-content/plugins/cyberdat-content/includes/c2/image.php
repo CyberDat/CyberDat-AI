@@ -5,7 +5,7 @@ defined('ABSPATH') || exit;
 final class CDCA_C2_Image {
     public static function limit(string $policy='c2-illustrations/1'): int {$v=CDCA_C2_Limits::policy()['illustrations_policies'][$policy]['max_file_bytes']??null;CDCA_C2_Error::need(is_int($v),'UNSUPPORTED_PROTOCOL');return $v;}
     public static function assertInertResult(mixed $v,array $secrets=[]): void {
-        if(is_string($v)){foreach($secrets as $s){CDCA_C2_Error::need(!is_string($s)||$s===''||!str_contains($v,$s),'CREDENTIAL_LIKE_TEXT');}CDCA_C2_Error::need(!preg_match('/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|\bBearer\s+\S+/iu',$v),'CREDENTIAL_LIKE_TEXT');}
+        if(is_string($v)){foreach($secrets as $s){CDCA_C2_Error::need(!is_string($s)||$s===''||!str_contains($v,$s),'CREDENTIAL_LIKE_TEXT');}CDCA_C2_Error::need(!preg_match('/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|\bBearer\s+[\"\x27]?(?:(?=\S*\d)[\w.~+\/=-]{16,}|[\w.~+\/=-]{32,})/iu',$v),'CREDENTIAL_LIKE_TEXT');}
         elseif(is_array($v)||is_object($v)){foreach($v as $x){self::assertInertResult($x,$secrets);}}
     }
     public static function container(string $data,bool $encoded=false,?int $limit=null): array {

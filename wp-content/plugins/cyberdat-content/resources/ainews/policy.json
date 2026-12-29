@@ -1,0 +1,23 @@
+{
+ "schema": "cyberdat-ai-news-policy/1",
+ "zone": "Europe/Berlin",
+ "per_day": 2,
+ "fresh_days": 7,
+ "repeat_days": 14,
+ "candidates_most": 90,
+ "lead_chars": 420,
+ "text_most": 26000,
+ "text_least": 500,
+ "article_text_most": 30000,
+ "sources_per_article": 4,
+ "note_most": 2500,
+ "lease_seconds": 3600,
+ "attempts": 3,
+ "keep_days": 45,
+ "ai_words": "\\bAI\\b|\\bA\\.I\\.|artificial intelligence|machine learning|\\bLLMs?\\b|language model|generative|deepfake|\\bGPU|neural|\\bagents?\\b|\\bMuse\\b|\\bLlama\\b",
+ "hours_between": 4,
+ "follow_most": 5000,
+ "sources_per_run": 10,
+ "pages_per_source": 4,
+ "weight_least": 6
+}

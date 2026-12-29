@@ -42,6 +42,8 @@ function cdan_guard( $data, $input ) {
 	$data['post_content'] = wp_slash( cdan_html( $doc ) );
 	if ( in_array( $data['post_status'], array( 'publish', 'future', 'private' ), true ) ) {
 		$allowed = is_user_logged_in() && current_user_can( 'publish_posts' ) && ! wp_doing_cron();
+		// The Content Queue publishes at its slot what the owner approved there: this one post, during this one call, with its review.
+		$allowed = $allowed || ( apply_filters( 'cdan_owner_approved', false, (int) ( $input['ID'] ?? 0 ) ) && cdan_review( (int) ( $input['ID'] ?? 0 ) ) );
 		if ( ! $allowed || cdan_problems( $doc, wp_unslash( $data['post_title'] ), wp_unslash( $data['post_excerpt'] ) ) ) { $data['post_status'] = 'draft'; }
 	}
 	return $data;

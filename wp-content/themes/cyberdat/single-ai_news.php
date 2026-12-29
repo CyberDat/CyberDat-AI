@@ -23,7 +23,7 @@ while ( have_posts() ) :
 			<p class="ai-article__by"><?php esc_html_e( 'CyberDat Editorial', 'cyberdat' ); ?> · <?php $item['review'] ? esc_html_e( 'AI-assisted, reviewed by a human editor', 'cyberdat' ) : esc_html_e( 'AI-assisted, not reviewed by an editor yet', 'cyberdat' ); ?> · <time datetime="<?php echo esc_attr( get_the_date( DATE_W3C ) ); ?>"><?php echo esc_html( get_the_date( 'j M Y' ) ); ?></time></p>
 		</header>
 		<?php if ( has_post_thumbnail() ) : ?>
-			<figure class="ai-article__cover"><?php cyberdat_cover( get_post(), array( 'eager' => true, 'size' => 'full', 'sizes' => '(min-width: 76rem) 1184px, 94vw' ) ); ?><?php if ( $caption ) : ?><figcaption><?php echo esc_html( $caption ); ?></figcaption><?php endif; ?></figure>
+			<figure class="ai-article__cover"><?php cyberdat_cover( get_post(), array( 'words' => true, 'eager' => true, 'size' => 'full', 'sizes' => '(min-width: 76rem) 1184px, 94vw' ) ); ?><?php if ( $caption ) : ?><figcaption><?php echo esc_html( $caption ); ?></figcaption><?php endif; ?></figure>
 		<?php endif; ?>
 		<div class="ai-article__grid">
 			<?php if ( $item['short_version'] ) : ?><section class="ai-short" aria-labelledby="in-30-seconds"><h2 class="ai-label" id="in-30-seconds"><?php esc_html_e( 'In 30 seconds', 'cyberdat' ); ?></h2><ul><?php foreach ( $item['short_version'] as $line ) : ?><li><?php echo esc_html( $line ); ?></li><?php endforeach; ?></ul></section><?php endif; ?>

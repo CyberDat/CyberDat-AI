@@ -16,12 +16,12 @@ final class CDCA_Owner_Edit {
  /** @param array<string,string> $texts place => new text; an empty text takes a point or a paragraph out */
  public static function save(CDCA_Store $s,int $job,int $revision,int $version,string $hash,array $texts,bool $ai): int {
   return self::commit($s,$job,$revision,$version,$hash,static function(array $last,array $quality)use($s,$job,$texts,$ai): array {
-   $doc=json_decode($last['document'],true);cdca_need(class_exists('CDCA_C2_Page',false)&&CDCA_C2_Page::is($doc),'edit_document');
+   $doc=json_decode($last['document'],true);$page=cdca_page_class($doc);cdca_need($page!==null,'edit_document');
    $input=cdca_admin_version_input($s,$job,$quality);cdca_need($input!==null,'edit_evidence');$snapshot=json_decode(CDCA_C2_JSON::canonical($input->evidence_snapshot),true);
    [$new,$changes,$moved]=self::apply($doc,$texts);cdca_need((bool)$changes,'edit_nothing');
    $new['marks']=self::marks($doc,$new,$moved);$object=CDCA_C2_JSON::object($new);
-   try{CDCA_C2_Schema::group()->validate('page.schema.json#/$defs/document',$object);CDCA_C2_Page::document($object,$input);}catch(CDCA_C2_Error $e){throw new CDCA_Error($e->getMessage()==='ACTIVE_CONTENT'?'edit_active':'edit_refused');}
-   $found=array_map(static fn($f)=>array_intersect_key($f,['place'=>1,'kind'=>1,'what'=>1]),CDCA_C2_Page::check($new,CDCA_C2_Page::source($snapshot)));
+   try{if($page==='CDCA_C2_Page'){CDCA_C2_Schema::group()->validate('page.schema.json#/$defs/document',$object);}$page::document($object,$input);}catch(CDCA_C2_Error $e){throw new CDCA_Error($e->getMessage()==='ACTIVE_CONTENT'?'edit_active':'edit_refused');}
+   $found=array_map(static fn($f)=>array_intersect_key($f,['place'=>1,'kind'=>1,'what'=>1]),$page==='CDCA_C2_Page'?CDCA_C2_Page::check($new,CDCA_C2_Page::source($snapshot)):$page::check($new,$snapshot));
    // A text taken from an AI stays one, also after the owner has put a comma into it.
    $foreign=$quality['owner_version']['ai_places']??[];$tainted=(bool)array_filter($changes,static fn($c)=>in_array($c['place'],$foreign,true));
    $places=array_values(array_filter(array_map(static fn($p)=>array_key_exists($p,$moved)?$moved[$p]:$p,array_merge($foreign,$ai?array_column($changes,'place'):[]))));
@@ -40,15 +40,15 @@ final class CDCA_Owner_Edit {
  }
  /** [the new document, [place, was, now], [old place => new place or null]] */
  private static function apply(array $doc,array $texts): array {
-  $have=array_column(CDCA_C2_Page::fields($doc),1,0);$changes=[];$new=$doc;$moved=[];
+  $page=cdca_page_class($doc);$have=array_column($page::fields($doc),1,0);$changes=[];$new=$doc;$moved=[];
   foreach($texts as $place=>$text){
    $place=(string)$place;cdca_need(isset($have[$place]),'edit_place');$text=self::clean($text);if($text===$have[$place]){continue;}
-   $name=self::name($place);if($text===''&&($place==='headline'||str_starts_with($place,'steps/'))){throw new CDCA_Error('edit_empty|'.$name);}
-   if(mb_strlen($text)>self::limit($place)){throw new CDCA_Error('edit_long|'.$name.'|'.self::limit($place));}if(CDCA_C2_Page::active($text)){throw new CDCA_Error('edit_active|'.$name);}
+   $name=self::name($place);if($text===''&&cdca_place_kept($doc,$place)){throw new CDCA_Error('edit_empty|'.$name);}
+   if(mb_strlen($text)>self::limit($place,$page)){throw new CDCA_Error('edit_long|'.$name.'|'.self::limit($place,$page));}if(CDCA_C2_Page::active($text)){throw new CDCA_Error('edit_active|'.$name);}
    $changes[]=['place'=>$place,'was'=>$have[$place],'now'=>$text];$p=explode('/',$place);
    if(count($p)===3){$new[$p[0]][(int)$p[1]][$p[2]]=$text;}elseif(count($p)===2){$new[$p[0]][(int)$p[1]]=$text;}else{$new[$place]=$text;}
   }
-  foreach(['in_short','what_happened','explanation','what_to_do'] as $k){if(!isset($new[$k])){continue;}$n=0;$kept=[];foreach($new[$k] as $i=>$x){if($x===''){$moved[$k.'/'.$i]=null;continue;}if($n!==$i){$moved[$k.'/'.$i]=$k.'/'.$n;}$kept[]=$x;$n++;}$new[$k]=$kept;}
+  foreach($page==='CDCA_C2_Page'?['in_short','what_happened','explanation','what_to_do']:$page::LISTS as $k){if(!isset($new[$k])){continue;}$n=0;$kept=[];foreach($new[$k] as $i=>$x){if($x===''||is_array($x)&&($x['value']??null)===''){$moved[$k.'/'.$i]=null;continue;}if($n!==$i){$moved[$k.'/'.$i]=$k.'/'.$n;}$kept[]=$x;$n++;}$new[$k]=$kept;}
   return [$new,$changes,$moved];
  }
  private static function clean(mixed $t): string {
@@ -57,7 +57,7 @@ final class CDCA_Owner_Edit {
  }
  /** The marks of the worker that still say something about the text. The five checks are made anew whenever the draft is shown. */
  private static function marks(array $old,array $new,array $moved): array {
-  $texts=array_column(CDCA_C2_Page::fields($new),1,0);$before=array_column(CDCA_C2_Page::fields($old),1,0);$out=[];
+  $page=cdca_page_class($new);$texts=array_column($page::fields($new),1,0);$before=array_column($page::fields($old),1,0);$out=[];
   $words=static function(array $t,string $place): int {$n=0;foreach($t as $p=>$x){if($p===$place||in_array($place,['what_happened','explanation'],true)&&str_starts_with($p,$place.'/')){$n+=count(preg_split('/\s+/u',$x));}}return $n;};
   foreach($old['marks'] as $m){
    if(in_array($m['code'],self::RECHECKED,true)){continue;}
@@ -109,7 +109,7 @@ final class CDCA_Owner_Edit {
  /** [what the cover reads of this version, the line it would write by itself] */
  private static function reads(CDCA_Store $s,int $job,array $row): array {
   $doc=json_decode($row['document'],true);$snapshot=cdca_admin_version_snapshot($s,$job,json_decode($row['quality'],true));cdca_need($snapshot!==null,'edit_evidence');
-  $view=CDCA_C2_Page::is($doc)?cdca_page_cover_reads($doc,$snapshot):cdca_story_cover_document($doc,$snapshot);return [json_encode($view),CDCA_Cover_Policy::documentLine($view,(string)($view['key_facts']['product']??''),$snapshot)];
+  $view=($doc['schema']??'')==='cyberdat-ai-news-document/1'?['schema'=>$doc['schema'],'cover_line'=>$doc['cover_line'],'key_facts'=>CDCA_AI_Document::cover($doc)]:(CDCA_C2_Page::is($doc)?cdca_page_cover_reads($doc,$snapshot):cdca_story_cover_document($doc,$snapshot));return [json_encode($view),CDCA_Cover_Policy::documentLine($view,(string)($view['key_facts']['product']??''),$snapshot)];
  }
 
  // ---- why a draft was refused
@@ -136,9 +136,10 @@ final class CDCA_Owner_Edit {
  // ---- words for the owner
  public static function name(string $place): string {
   $p=explode('/',$place);$n=(int)($p[1]??0)+1;
-  return match($p[0]){'headline'=>'Заголовок','subheadline'=>'Подзаголовок','in_short'=>'In 30 seconds, пункт '.$n,'what_it_is'=>'What it is','what_happened'=>'What happened, абзац '.$n,'explanation'=>'How the attack works, абзац '.$n,'steps'=>'Шаг '.$n.(($p[2]??'')==='title'?', название':', текст'),'attack'=>'How the attack works','attacker_gets'=>'What the attacker gets','impact'=>'Impact','what_this_means'=>'What this means','what_to_do'=>'What to do, пункт '.$n,'unknowns'=>'What we don’t know',default=>$place};
+  return match($p[0]){'headline'=>'Заголовок','subheadline'=>'Подзаголовок','in_short'=>'In 30 seconds, пункт '.$n,'what_it_is'=>'What it is','what_happened'=>'What happened, абзац '.$n,'explanation'=>'How the attack works, абзац '.$n,'steps'=>'Шаг '.$n.(($p[2]??'')==='title'?', название':', текст'),'attack'=>'How the attack works','attacker_gets'=>'What the attacker gets','impact'=>'Impact','what_this_means'=>'What this means','what_to_do'=>'What to do, пункт '.$n,'unknowns'=>'What we don’t know',default=>class_exists('CDCA_AI_Document',false)?CDCA_AI_Document::name($place):$place};
  }
- public static function limit(string $place): int {
+ public static function limit(string $place,string $page='CDCA_C2_Page'): int {
+  if($page!=='CDCA_C2_Page'){return $page::limit($place);}
   static $p=null;$p??=json_decode(file_get_contents(dirname(__DIR__).'/resources/c2/group/page.schema.json'),true,64,JSON_THROW_ON_ERROR)['$defs']['document']['properties'];
   $k=explode('/',$place);$x=$p[$k[0]];return (int)(count($k)===3?$x['items']['properties'][$k[2]]['maxLength']:(count($k)===2?$x['items']['maxLength']:$x['maxLength']));
  }
@@ -158,14 +159,18 @@ final class CDCA_Owner_Edit {
 }
 
 // ---- the queue
-function cdca_owner_can_edit(array $job,array $version): bool {return current_user_can('manage_options')&&in_array($job['status'],['draft_ready','in_review'],true)&&!(int)$job['is_test']&&!(int)$version['is_mock']&&class_exists('CDCA_C2_Page',false)&&CDCA_C2_Page::is(json_decode($version['document'],true));}
+/** The class with the places and checks of this document; null: a format the owner cannot correct here. */
+function cdca_page_class(mixed $doc): ?string {return class_exists('CDCA_C2_Page',false)&&CDCA_C2_Page::is($doc)?'CDCA_C2_Page':(class_exists('CDCA_AI_Document',false)&&CDCA_AI_Document::is($doc)?'CDCA_AI_Document':null);}
+/** Places that may be changed but not left empty. */
+function cdca_place_kept(array $doc,string $place): bool {return cdca_page_class($doc)==='CDCA_AI_Document'?CDCA_AI_Document::keep($place):$place==='headline'||str_starts_with($place,'steps/');}
+function cdca_owner_can_edit(array $job,array $version): bool {return current_user_can('manage_options')&&in_array($job['status'],['draft_ready','in_review'],true)&&!(int)$job['is_test']&&!(int)$version['is_mock']&&cdca_page_class(json_decode($version['document'],true))!==null;}
 function cdca_owner_nonce(int $job,int $version): string {return 'cdca_owner_'.$job.'_'.$version;}
 function cdca_owner_fields(string $action,array $job,array $current): void {
  foreach(['action'=>$action,'id'=>$job['id'],'revision'=>$job['revision'],'version'=>$current['version'],'hash'=>$current['document_hash']] as $k=>$v){echo '<input type="hidden" name="'.esc_attr($k).'" value="'.esc_attr((string)$v).'">';}wp_nonce_field(cdca_owner_nonce((int)$job['id'],(int)$current['version']),'_wpnonce',false);
 }
 /** The bar that saves all corrected places at once; the texts themselves are pressed in the article. */
 function cdca_owner_edit_form(array $job,array $version): void {
- $places=[];foreach(CDCA_C2_Page::fields(json_decode($version['document'],true)) as [$place,$text]){$places[$place]=['text'=>$text,'name'=>CDCA_Owner_Edit::name($place),'limit'=>CDCA_Owner_Edit::limit($place),'keep'=>$place==='headline'||str_starts_with($place,'steps/')];}
+ $places=[];$doc=json_decode($version['document'],true);$page=cdca_page_class($doc);foreach($page::fields($doc) as [$place,$text]){$places[$place]=['text'=>$text,'name'=>CDCA_Owner_Edit::name($place),'limit'=>CDCA_Owner_Edit::limit($place,$page),'keep'=>cdca_place_kept($doc,$place)];}
  echo '<form class="cdca-owner-bar" data-cdca-owner-edit method="post" action="'.esc_url(admin_url('admin-post.php')).'" hidden>';cdca_owner_fields('cdca_owner_edit',$job,$version);
  echo '<p class="cdca-owner-count" role="status"></p><label class="cdca-owner-ai"><input type="checkbox" name="from_ai" value="1"> Текст взят у ИИ</label><p class="cdca-owner-error" role="alert" hidden></p><div class="cdca-owner-buttons"><button type="submit" class="button button-primary">Сохранить новую версию</button><button type="button" class="button" data-cdca-owner-reset>Отменить всё</button></div><script type="application/json">'.wp_json_encode($places,JSON_HEX_TAG|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE).'</script></form>';
 }

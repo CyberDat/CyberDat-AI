@@ -20,8 +20,11 @@ final class CDCA_C2_Rewrite {
 
  // ---- may this article be written again
  private static function meta(CDCA_Store $s,int $id,bool $lock=false,bool $short=false): ?array {
+  $j=$s->read($id);if(self::ai($j)){return ['blocked'=>CDCA_AI_Queue::waits($s,$id)?'':'ai_failed','lease_id'=>'','parent_revision'=>$j['revision'],'source_hash'=>$j['source_hash']];}
   $m=$s->db->get_row($s->db->prepare("SELECT m.blocked,m.lease_id,m.parent_revision,".($short?'n.source_hash':'n.*')." FROM {$s->p}c2_jobs m JOIN {$s->p}c2_snapshots n ON n.job_id=m.job_id AND n.revision=m.snapshot_revision WHERE m.job_id=%d".($lock?' FOR UPDATE':''),$id),ARRAY_A);cdca_need(!$s->db->last_error,'content_database');return $m?:null;
  }
+ /** AI News keeps its frozen input and its task in a store of its own; the button and its rules are the same. */
+ private static function ai(array $j): bool {return $j['template']==='ai_news'&&class_exists('CDCA_AI_Queue',false);}
  private static function has(CDCA_Store $s,string $table): bool {return $s->db->get_var($s->db->prepare('SHOW TABLES LIKE %s',$s->db->esc_like($s->p.$table)))===$s->p.$table;}
  private static function import(CDCA_Store $s,int $id): ?array {if(!self::has($s,'c2_imports')){return null;}$r=$s->db->get_row($s->db->prepare("SELECT * FROM {$s->p}c2_imports WHERE job_id=%d",$id),ARRAY_A);cdca_need(!$s->db->last_error,'content_database');return $r?:null;}
  /** A job of the queue that no worker will take by itself: it waits for a person, or an old "Queue for generation" left its input behind. */
@@ -60,7 +63,7 @@ final class CDCA_C2_Rewrite {
  /** What a press would do; $short, for the card, compares the source only and leaves the check of the whole input to the press. @return array{do:string,code:string} do: queue, collect, no */
  public static function look(CDCA_Store $s,int $id,bool $short=false): array {
   $j=$s->read($id);$m=self::meta($s,$id,false,$short);$code=self::refusal($s,$j,$m);if($code!==''){return ['do'=>'no','code'=>$code];}
-  if($short?hash_equals($j['source_hash'],$m['source_hash'])&&cdca_research_current($j):self::input($s,$j,$m)!==null){return ['do'=>'queue','code'=>''];}
+  if($short||self::ai($j)?hash_equals($j['source_hash'],$m['source_hash'])&&cdca_research_current($j):self::input($s,$j,$m)!==null){return ['do'=>'queue','code'=>''];}
   $code=self::collectable(self::import($s,$id));return $code===''?['do'=>'collect','code'=>'']:['do'=>'no','code'=>$code];
  }
 
@@ -71,6 +74,7 @@ final class CDCA_C2_Rewrite {
   $f=static fn()=>$s->tx(static function()use($s,$id,$revision,$actor,$why): string {
    $j=$s->read($id,true);cdca_need((int)$j['revision']===$revision,'stale_review');$m=self::meta($s,$id,true);
    $code=self::refusal($s,$j,$m);cdca_need($code==='',$code);if(in_array($j['status'],self::REASONED,true)){cdca_need($why!==null&&isset(CDCA_Owner_Edit::REASONS[$why[0]]),'reason_required');cdca_need(mb_strlen($why[1])<=1000,'reason_long');}
+   if(self::ai($j)){self::queue($s,$j,$actor,$why);(new CDCA_AI_Queue(new CDCA_AI_Store($s),$s))->again($id,$revision+1,$actor,$why[1]??null);return 'queue';}
    $in=self::input($s,$j,$m);
    if($in===null){$code=self::collectable(self::import($s,$id));cdca_need($code==='',$code);self::ask($s,$j,$actor,$why);return 'collect';}
    $in->revision=$revision+1;$private=json_decode($m['legacy_brief'],true,64,JSON_THROW_ON_ERROR);

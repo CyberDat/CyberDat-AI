@@ -21,6 +21,8 @@ final class CDCA_Publications {
     public function __construct(public readonly CDCA_Store $store) {}
     public static function enabled(): bool { return in_array(get_option('cdca_publication_enabled', false), [true,1,'1'], true); }
     public static function slots(): array { return CDCA_Publication_Policy::slots(get_option('cdca_publication_slots', CDCA_Publication_Policy::DEFAULT_SLOTS)); }
+    /** The one post that this server call is making public right now. */
+    public static function publishing(int $post): bool { return $post>0 && self::$publishingPost===$post; }
     public static function schema(string $p, string $charset): string {
         return "CREATE TABLE {$p}publications (
 job_id bigint(20) unsigned NOT NULL,
@@ -91,7 +93,7 @@ KEY due (status,scheduled_at)
         $stamp = CDCA_Publication_Policy::next($s->now(), self::slots(), $this->occupied());
         // Once a reservation is test-only, cancellation/reapproval cannot silently release it.
         $testOnly=self::slotTestActive($s,$job) || ($old && !empty($this->payload($old)['staging_test_only']));
-        $payload = json_encode(['document'=>$doc,'snapshot'=>$snapshot,'assets'=>$assets,'category'=>cdca_preview_category($j['template']),'staging_test_only'=>(bool)$testOnly], JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
+        $payload = json_encode(['document'=>$doc,'snapshot'=>$snapshot,'assets'=>$assets,'category'=>$j['template']==='ai_news'?0:cdca_preview_category($j['template']),'staging_test_only'=>(bool)$testOnly], JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
         $data = ['job_id'=>$job,'version'=>(int)$saved['version'],'document_hash'=>$saved['document_hash'],'payload'=>$payload,'payload_hash'=>hash('sha256',$payload),'status'=>'scheduled','slot_utc'=>$stamp,'scheduled_at'=>$stamp,'approved_by'=>get_current_user_id(),'approved_at'=>$s->now(),'revision'=>1+(int)($old['revision']??0),'last_error'=>''];
         if ($old) { unset($data['job_id']); $this->update($job, $data); }
         else { cdca_need($s->db->insert($this->table(), $data) !== false, 'publication_slot_conflict'); }
@@ -140,14 +142,18 @@ KEY due (status,scheduled_at)
             cdca_need(user_can((int)$row['approved_by'],'manage_options') && user_can((int)$row['approved_by'],'publish_posts'), 'publication_approval_revoked');
             $latest=$s->db->get_row($s->db->prepare("SELECT version,document_hash FROM {$s->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 1",$job),ARRAY_A);
             cdca_need($latest && (int)$latest['version']===(int)$row['version'] && hash_equals($row['document_hash'],$latest['document_hash']), 'publication_version_changed');
-            foreach ($payload['assets'] as $asset) { cdca_publication_verify_asset($asset); }
+            foreach (['hero','social'] as $kind) { cdca_publication_verify_asset($payload['assets'][$kind]); }
             $post=(int)$row['post_id'];
             if ($post) { cdca_need(get_post_status($post)==='draft' && get_post_meta($post,'_cdca_c2_publication',true)===(string)$job, 'publication_post_changed'); }
+            if ($ai=$payload['document']['schema']==='cyberdat-ai-news-document/1') {
+                $touchedPost=$post;$post=cdca_ai_story($post,$job,(int)$row['approved_by'],$payload['document'],$payload['snapshot']);
+            } else {
             $hero=['url'=>cdca_publication_image_url($job,'hero'),'alt'=>$payload['assets']['hero']['alt']];
             $data=['post_type'=>'post','post_status'=>'draft','post_author'=>(int)$row['approved_by'],'post_title'=>cdca_preview_text(cdca_story_title($payload['document'],$payload['snapshot'])),'post_excerpt'=>cdca_preview_text(in_array($payload['document']['schema']??'',['cyberdat-content-document/5','cyberdat-content-document/6','cyberdat-content-document/7','cyberdat-content-document/8'],true)?cdca_story_title($payload['document'],$payload['snapshot']):$payload['document']['dek']),'post_content'=>cdca_article_render($payload['document'],$payload['snapshot'],['id'=>'publication-'.$job,'hero'=>$hero,'reviewed'=>true]),'post_category'=>[(int)$payload['category']],'comment_status'=>'closed','ping_status'=>'closed','meta_input'=>['_cdca_c2_publication'=>(string)$job,'_cdca_c2_document_schema'=>$payload['document']['schema']]];
             if ($post) { $data['ID']=$post; }
             $post=wp_insert_post(wp_slash($data),true);
             cdca_need(!is_wp_error($post) && $post>0, 'publication_post_write');
+            }
             $touchedPost=$post;
             $this->update($job,['post_id'=>$post]);
             cdca_publication_featured($this,$post,$job,$payload['assets']['hero']);
@@ -219,11 +225,14 @@ function cdca_publication_assets($store, int $job, array $saved): array {
         $asset=cdca_cover_service($store)->file($cover,$kind);
         $out[$kind]=['path'=>$asset['path'],'sha256'=>$asset['sha256'],'mime'=>$asset['mime'],'alt'=>'AI-generated illustration of '.$cover['facts']['product'].'.'];
     }
+    // The same picture without words, for the lists of the site. It never holds up a publication.
+    try { $s=cdca_images_service($store)->selected($job,(int)$saved['version'],$saved['document_hash']);$r=$s['batch']['receipts'][$s['selection']['variant_id'].'-hero'];$out['background']=['path'=>$s['hero_path'],'sha256'=>$r['sanitized_sha256'],'mime'=>$r['mime'],'alt'=>'']; }
+    catch (Throwable $e) { /* The lists show the cover instead. */ }
     return $out;
 }
-function cdca_publication_verify_asset(array $asset): void {
-    $root='/var/lib/cyberdat-staging/content-c2/covers';
-    if (defined('CDCA_C2_ISOLATED_TEST') && CDCA_C2_ISOLATED_TEST) { $root=$GLOBALS['cdca_publication_test_root']??$root; }
+function cdca_publication_verify_asset(array $asset, string $folder='covers'): void {
+    $root='/var/lib/cyberdat-staging/content-c2/'.$folder;
+    if (defined('CDCA_C2_ISOLATED_TEST') && CDCA_C2_ISOLATED_TEST) { $root=$GLOBALS['cdca_publication_test_root'.($folder==='covers'?'':'_'.$folder)]??$root; }
     cdca_need(isset($asset['path'],$asset['sha256'],$asset['mime']) && dirname($asset['path'])===$root && realpath($asset['path'])===$asset['path'] && !is_link($asset['path']) && is_file($asset['path']) && filesize($asset['path'])<=8388608 && hash_equals($asset['sha256'],hash_file('sha256',$asset['path'])), 'publication_asset_integrity');
 }
 function cdca_publication_featured(CDCA_Publications $service, int $post, int $job, array $asset): void {
@@ -238,6 +247,22 @@ function cdca_publication_featured(CDCA_Publications $service, int $post, int $j
     }
     update_post_meta($post,'_thumbnail_id',$id);
     cdca_need(get_post_thumbnail_id($post)===$id,'publication_image_write');
+}
+/** The picture without words, or the cover where there is none: older articles, a file that is gone. */
+function cdca_publication_public_asset(CDCA_Publications $service, array $row, string $kind): array {
+    $assets=$service->payload($row)['assets'];
+    if ($kind==='background') {
+        try {
+            if (empty($assets['background'])) { $s=cdca_images_service($service->store)->selected((int)$row['job_id'],(int)$row['version'],$row['document_hash']);$x=$s['batch']['receipts'][$s['selection']['variant_id'].'-hero'];$assets['background']=['path'=>$s['hero_path'],'sha256'=>$x['sanitized_sha256'],'mime'=>$x['mime']]; }
+            cdca_publication_verify_asset($assets['background'],'illustrations'); return $assets['background'];
+        } catch (Throwable $e) { $kind='hero'; }
+    }
+    cdca_publication_verify_asset($assets[$kind]); return $assets[$kind];
+}
+/** For the lists of the theme: the address of the picture without words of a published article, '' for every other post. */
+function cdca_publication_clean_image(int $post): string {
+    $job=(int)get_post_meta($post,'_cdca_c2_publication',true);
+    return $job && get_post_status($post)==='publish' ? cdca_publication_image_url($job,'background') : '';
 }
 function cdca_publication_image_url(int $job, string $kind): string {
     return add_query_arg(['action'=>'cdca_publication_image','job'=>$job,'rendition'=>$kind],admin_url('admin-post.php'));
@@ -259,10 +284,10 @@ function cdca_publication_hooks(): void {
     $image=static function() {
         try {
             $job=filter_var($_GET['job']??null,FILTER_VALIDATE_INT); $kind=$_GET['rendition']??'';
-            cdca_need($job>0 && in_array($kind,['hero','social'],true), 'publication_not_public');
+            cdca_need($job>0 && in_array($kind,['hero','social','background'],true), 'publication_not_public');
             $service=new CDCA_Publications(new CDCA_Store()); $r=$service->read($job);
             cdca_need($r && $r['status']==='published' && get_post_status((int)$r['post_id'])==='publish', 'publication_not_public');
-            $asset=$service->payload($r)['assets'][$kind]; cdca_publication_verify_asset($asset);
+            $asset=cdca_publication_public_asset($service,$r,$kind);
             header('Content-Type: '.$asset['mime']); header('X-Content-Type-Options: nosniff');
             header('Cache-Control: public, max-age=300'); header('Content-Length: '.filesize($asset['path']));
             readfile($asset['path']); exit;
@@ -273,7 +298,7 @@ function cdca_publication_hooks(): void {
         add_filter($filter,static function($old) { $post=(int)get_queried_object_id();$job=(int)get_post_meta($post,'_cdca_c2_publication',true);return $job && get_post_status($post)==='publish' ? cdca_publication_image_url($job,'social') : $old; });
     }
     add_action('wp_head',static function() {
-        if (defined('WPSEO_VERSION') || defined('RANK_MATH_VERSION') || !is_singular('post')) { return; }
+        if (defined('WPSEO_VERSION') || defined('RANK_MATH_VERSION') || !is_singular(['post','ai_news'])) { return; }
         $job=(int)get_post_meta(get_queried_object_id(),'_cdca_c2_publication',true);
         if ($job && get_post_status(get_queried_object_id())==='publish') {
             $url=esc_url(cdca_publication_image_url($job,'social'));
@@ -299,6 +324,7 @@ function cdca_publication_article_data(int $post): ?array {
         $service=new CDCA_Publications(new CDCA_Store());$r=$service->read($job);
         if (!$r || $r['status']!=='published' || (int)$r['post_id']!==$post) { return null; }
         $p=$service->payload($r);
+        if (($p['document']['schema']??'')==='cyberdat-ai-news-document/1') { return null; } // the page of AI News reads its own fields
         return ['document'=>$p['document'],'snapshot'=>$p['snapshot'],'id'=>'publication-'.$job,'hero'=>['url'=>cdca_publication_image_url($job,'hero'),'alt'=>$p['assets']['hero']['alt']]];
     } catch (Throwable $e) { return null; }
 }

@@ -21,6 +21,7 @@ final class CDCA_Cover_Panels {
     private static function panel(string $kind,string $title,array $rows,array $refs,array $extra=[]): array {$refs=array_values(array_unique($refs,SORT_REGULAR));return ['kind'=>$kind,'title'=>$title,'rows'=>$rows,'proof'=>array_slice($refs,0,12),'proof_count'=>count($refs),'proof_sha256'=>hash('sha256',json_encode($refs,JSON_THROW_ON_ERROR))]+$extra;}
     /** Exact article text plus validated source references; long fields are omitted, never abbreviated into a new claim. */
     public static function collect(array $doc,array $snap,string $style,array $facts=[]): array {
+        if(($doc['schema']??'')==='cyberdat-ai-news-document/1'){return [];}
         CDCA_Cover_Policy::need(in_array($style,['cyber','ai_news'],true),'COVER_STYLE');$texts=self::texts($doc);$panels=[];$sources=array_column($snap['sources']??[],null,'id');
         if($style==='ai_news'){
             $attributes=[];$proof=[];

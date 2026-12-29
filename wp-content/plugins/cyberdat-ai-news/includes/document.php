@@ -13,7 +13,8 @@ const CDAN_TERM_LENGTH = 320;
 /** Types with their own sections (after the common ones) and the facts their side card may show. */
 function cdan_types() {
 	return array(
-		'model_release' => array( 'label' => 'New model', 'sections' => array( 'the_numbers' => 'The numbers', 'how_to_try' => 'How to try it' ), 'facts' => array( 'Model', 'Maker', 'Size', 'Context', 'License', 'Released', 'Runs locally' ) ),
+		'model_release' => array( 'label' => 'New model', 'sections' => array( 'the_numbers' => 'The numbers', 'how_to_try' => 'How to try it' ), 'facts' => array( 'Model', 'Maker', 'Size', 'Context', 'Price', 'License', 'Available on', 'Released', 'Runs locally' ) ),
+		'product'       => array( 'label' => 'Product update', 'sections' => array( 'how_it_works' => 'How it works', 'how_to_try' => 'How to try it' ), 'facts' => array( 'Product', 'Maker', 'What changed', 'Works with', 'Price', 'License', 'Availability', 'Released' ) ),
 		'pricing'       => array( 'label' => 'Pricing', 'sections' => array( 'changes_on_bill' => 'What changes on your bill' ), 'facts' => array( 'Product', 'Old price', 'New price', 'Effective date', 'Who is affected' ) ),
 		'research'      => array( 'label' => 'Research', 'sections' => array( 'how_it_works' => 'How it works', 'the_numbers' => 'The numbers' ), 'facts' => array( 'Authors/Lab', 'Venue', 'Code released', 'Main result' ) ),
 		'regulation'    => array( 'label' => 'Regulation', 'sections' => array( 'dates_that_matter' => 'Dates that matter', 'who_must_act' => 'Who must act' ), 'facts' => array( 'Law', 'Body', 'Status', 'Next deadline' ) ),
@@ -27,7 +28,7 @@ function cdan_sections( $type ) {
 }
 
 function cdan_source_roles() {
-	return array( 'first_party' => 'first party', 'research_paper' => 'research paper', 'regulator' => 'regulator', 'independent_media' => 'independent media', 'independent_benchmark' => 'independent benchmark' );
+	return array( 'first_party' => 'first party', 'partner' => 'partner', 'research_paper' => 'research paper', 'regulator' => 'regulator', 'independent_media' => 'independent media', 'independent_benchmark' => 'independent benchmark' );
 }
 
 /** One line of plain text. Markup is not removed ("<5 ms" is text); every output escapes it. */

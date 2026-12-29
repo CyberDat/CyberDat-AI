@@ -12,7 +12,7 @@ require_once __DIR__.'/cna.php';
 final class CDCA_C2_Enrichment {
     private static function clean(string $s,int $max=64000): string {
         CDCA_C2_Error::need(mb_check_encoding($s,'UTF-8')&&mb_strlen($s)<=$max,'EVIDENCE_INSUFFICIENT');
-        CDCA_C2_Error::need(!preg_match('/\bBearer\s+\S+|(?:password|api[_-]?key|secret|access[_-]?token|authorization)["\x27]?\s*[:=]\s*["\x27]?[A-Za-z0-9_+\/-]{8,}/iu',$s),'EVIDENCE_INSUFFICIENT');
+        CDCA_C2_Error::need(!preg_match('/\bBearer\s+[\"\x27]?(?:(?=\S*\d)[\w.~+\/=-]{16,}|[\w.~+\/=-]{32,})|(?:password|api[_-]?key|secret|access[_-]?token|authorization)["\x27]?\s*[:=]\s*["\x27]?[A-Za-z0-9_+\/-]{8,}/iu',$s),'EVIDENCE_INSUFFICIENT');
         return $s;
     }
     private static function strings(mixed $v): array {

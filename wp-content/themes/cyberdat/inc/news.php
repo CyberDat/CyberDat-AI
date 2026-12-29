@@ -281,7 +281,8 @@ function cyberdat_news_chips( $story ) {
 function cyberdat_news_image( $post, $sizes, $size = 'medium_large', $first = false, $later = false ) {
 	$id = get_post_thumbnail_id( $post );
 	if ( ! $id ) { return ''; }
-	$html = wp_get_attachment_image( $id, $size, false, array( 'alt' => '', 'sizes' => $sizes, 'decoding' => 'async', 'loading' => $first ? 'eager' : 'lazy' ) + ( $first ? array( 'fetchpriority' => 'high' ) : array() ) );
+	$attributes = array( 'alt' => '', 'sizes' => $sizes, 'decoding' => 'async', 'loading' => $first ? 'eager' : 'lazy' ) + ( $first ? array( 'fetchpriority' => 'high' ) : array() );
+	$html       = cyberdat_clean_picture( $post, $attributes ) ?: wp_get_attachment_image( $id, $size, false, $attributes );
 	return $later ? preg_replace( '/ (src|srcset)="/', ' data-$1="', $html ) : $html;
 }
 
