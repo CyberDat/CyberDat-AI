@@ -113,6 +113,13 @@ final class CDCA_AI_Read {
   if(!$time){$time=self::day(mb_substr(self::flat($root->textContent),0,1500));}
   return ['title'=>mb_substr($own,0,300),'published'=>$time,'text'=>$text,'links'=>array_map('strval',array_keys($links))];
  }
+ /** The lines of one cell of a table stay apart: "$4" and "Cache hit $0.20" below it are two prices. */
+ private static function cell(DOMElement $cell): string {
+  $parts=[''];$walk=static function(DOMNode $n)use(&$walk,&$parts): void {foreach($n->childNodes as $c){
+   if($c instanceof DOMText){$parts[count($parts)-1].=$c->nodeValue;continue;}if(!$c instanceof DOMElement){continue;}
+   if($c->nodeName==='br'){$parts[]='';continue;}$block=in_array($c->nodeName,self::BLOCK,true);if($block){$parts[]='';}$walk($c);if($block){$parts[]='';}}};$walk($cell);
+  return implode('; ',array_filter(array_map(self::flat(...),$parts),'strlen'));
+ }
  private static function text(DOMNode $root,string $title,int $most): string {
   $out=[];$has=static function(DOMNode $n)use(&$has): bool {foreach($n->childNodes as $c){if($c instanceof DOMElement&&(in_array($c->nodeName,self::BLOCK,true)||$has($c))){return true;}}return false;};
   $say=static function(string $kind,string $t)use(&$out): void {$t=self::flat($t);if($t===''||$kind==='p'&&!preg_match('/\p{L}{2}/u',$t)){return;}$out[]=($kind==='h'?'## ':($kind==='li'?'- ':'')).$t;};
@@ -123,8 +130,8 @@ final class CDCA_AI_Read {
     if(!in_array($c->nodeName,['body','main','article'],true)&&preg_match(self::NOISE,$c->getAttribute('class').' '.$c->getAttribute('id').' '.$c->getAttribute('role'))&&mb_strlen(self::flat($c->textContent))<4000){continue;}
     if($c->nodeName==='br'){$run.=' ';continue;}if(!in_array($c->nodeName,self::BLOCK,true)&&!$has($c)){$run.=$c->textContent;continue;}$end();
     if(preg_match('/^h[1-6]$/',$c->nodeName)){$say('h',$c->textContent);continue;}
-    if($c->nodeName==='table'){foreach($c->getElementsByTagName('tr') as $r){$cells=[];foreach($r->childNodes as $x){if($x instanceof DOMElement&&in_array($x->nodeName,['td','th'],true)){$cells[]=self::flat($x->textContent);}}if(array_filter($cells,'strlen')){$out[]='| '.implode(' | ',$cells).' |';}}continue;}
-    if($c->nodeName==='pre'){$code=mb_substr(trim($c->textContent),0,400);if($code!==''){$out[]='`'.self::flat($code).'`';}continue;}
+    if($c->nodeName==='table'){foreach($c->getElementsByTagName('tr') as $r){$cells=[];foreach($r->childNodes as $x){if($x instanceof DOMElement&&in_array($x->nodeName,['td','th'],true)){$cells[]=self::cell($x);}}if(array_filter($cells,'strlen')){$out[]='| '.implode(' | ',$cells).' |';}}continue;}
+    if($c->nodeName==='pre'){foreach(preg_split('/\R/u',mb_substr(trim($c->textContent),0,600))?:[] as $code){$code=trim(self::flat($code),'` ');if($code!==''){$out[]='`'.$code.'`';}}continue;}
     if($has($c)){$walk($c);continue;}$say($c->nodeName==='li'?'li':'p',$c->textContent);
    }$end();
   };$walk($root);$key=static fn(string $t)=>preg_replace('/[^\p{L}\p{N}]+/u','',mb_strtolower($t));
@@ -132,7 +139,7 @@ final class CDCA_AI_Read {
   $kept=[];$size=0;$sentences=0;
   for($i=$from;$i<count($out);++$i){$t=$out[$i];$bare=preg_replace('/^(?:## |- )/','',$t);
    if($sentences>2&&mb_strlen($bare)<90&&preg_match(self::STOP,$bare)){break;}if($kept&&end($kept)===$t){continue;}
-   if($t[0]!=='#'&&$t[0]!=='|'&&$t[0]!=='-'&&preg_match_all('/[\p{L}\p{N}]+/u',$bare)<3){continue;}
+   if($t[0]!=='#'&&$t[0]!=='|'&&$t[0]!=='-'&&$t[0]!=='`'&&preg_match_all('/[\p{L}\p{N}]+/u',$bare)<3){continue;}
    if(preg_match('/^(?:listen to article|copy link|download pdf|sign up|min read|skip to)/i',$bare)){continue;}
    $sentences+=(int)preg_match('/[.!?]$/u',$bare);$size+=mb_strlen($t)+1;if($size>$most){break;}$kept[]=$t;}
   while($kept&&str_starts_with(end($kept),'## ')){array_pop($kept);}

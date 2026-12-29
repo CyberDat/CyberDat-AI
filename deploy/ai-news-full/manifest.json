@@ -84,14 +84,14 @@
    "known": [
     null
    ],
-   "sha256": "65503a807cd807367512fea5eb30c8df8b518c06eaa6d535447c025692d5e587"
+   "sha256": "f8e68b6249e3d253fe26f2072ee608fbb5039e134f85c60898c2ffdcb7a6ba67"
   },
   {
    "path": "wp-content/plugins/cyberdat-content/includes/ainews/read.php",
    "known": [
     null
    ],
-   "sha256": "63c8cf33fb88edb3c9c259baec7e9e767b927f25ec8e84ed5c6b13926169b747"
+   "sha256": "b1328c06744b5cab121a7614a73a906a0d50507dd83981afafdb6b95cf9dab70"
   },
   {
    "path": "wp-content/plugins/cyberdat-content/includes/ainews/render.php",
@@ -105,7 +105,7 @@
    "known": [
     null
    ],
-   "sha256": "f48836f5200d91617edea438898593b7f8197534572082839429a23c21b279ad"
+   "sha256": "bb815250caa26310a479fd08b95e02eefa53dcedb5ddfa04daed3a356aeefade"
   },
   {
    "path": "wp-content/plugins/cyberdat-content/includes/ainews/store.php",
@@ -362,7 +362,7 @@
    "known": [
     null
    ],
-   "sha256": "978818c8ad7adc2e0dfb3dec0df502ceb5a6a0a83823c70deda49327baebea81"
+   "sha256": "ae5f9f7fe31ba66e72362fe63dc750125c7363692f07229c36bb1ddacd6867b4"
   },
   {
    "path": "wp-content/plugins/cyberdat-content/resources/c2/auto-import/manifest.json",

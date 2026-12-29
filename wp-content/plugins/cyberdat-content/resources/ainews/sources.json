@@ -18,7 +18,7 @@
   {"id": "qwen", "name": "Qwen on Hugging Face", "publisher": "Qwen", "group": "hf", "kind": "hf_models", "url": "https://huggingface.co/api/models?author=Qwen&sort=createdAt&direction=-1&limit=20", "prefix": ["https://huggingface.co/Qwen/"]},
   {"id": "mistral", "name": "Mistral AI", "publisher": "Mistral AI", "group": "lab", "kind": "feed", "url": "https://mistral.ai/news/rss", "prefix": ["https://mistral.ai/news/"]},
   {"id": "mistral-notes", "name": "Mistral release notes", "publisher": "Mistral AI", "group": "lab", "kind": "list", "url": "https://docs.mistral.ai/resources/release-notes", "prefix": ["https://docs.mistral.ai/resources/release-notes/"]},
-  {"id": "huggingface", "name": "Hugging Face blog", "publisher": "Hugging Face", "group": "hf", "kind": "feed", "url": "https://huggingface.co/blog/feed.xml", "prefix": ["https://huggingface.co/blog/"]},
+  {"id": "huggingface", "name": "Hugging Face blog", "publisher": "Hugging Face", "group": "hf", "kind": "feed", "url": "https://huggingface.co/blog/feed.xml", "prefix": ["https://huggingface.co/blog/"], "authors": true},
   {"id": "vllm-blog", "name": "vLLM blog", "publisher": "vLLM", "group": "lab", "kind": "list", "url": "https://vllm.ai/blog", "prefix": ["https://vllm.ai/blog/"]},
   {"id": "ollama", "name": "Ollama releases", "publisher": "Ollama", "group": "github", "kind": "github", "url": "https://api.github.com/repos/ollama/ollama/releases", "prefix": ["https://github.com/ollama/ollama/releases/tag/"], "versions": "minor"},
   {"id": "vllm", "name": "vLLM releases", "publisher": "vLLM", "group": "github", "kind": "github", "url": "https://api.github.com/repos/vllm-project/vllm/releases", "prefix": ["https://github.com/vllm-project/vllm/releases/tag/"], "versions": "minor"},

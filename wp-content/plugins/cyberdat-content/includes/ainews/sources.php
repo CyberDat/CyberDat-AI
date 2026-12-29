@@ -8,10 +8,14 @@ final class CDCA_AI_Sources {
  /** @return array<string,array> id => source, with its defaults */
  public static function all(): array {
   static $out=null;if($out!==null){return $out;}$out=[];
-  foreach(self::file('sources')['sources'] as $s){$out[$s['id']]=$s+['role'=>'main','text'=>'page','ai_only'=>false,'partner'=>false,'only'=>'','follow'=>'','versions'=>'','seconds'=>3600*self::file('sources')['every_hours'][$s['group']]];}
+  foreach(self::file('sources')['sources'] as $s){$out[$s['id']]=$s+['role'=>'main','text'=>'page','ai_only'=>false,'partner'=>false,'authors'=>false,'only'=>'','follow'=>'','versions'=>'','seconds'=>3600*self::file('sources')['every_hours'][$s['group']]];}
   return $out;
  }
  public static function get(string $id): array {$s=self::all()[$id]??null;cdca_need($s!==null,'ai_source');return $s;}
+ /** Who speaks: on a site where others publish too, the account the address names. */
+ public static function publisher(array $s,string $url): string {
+  if(!empty($s['authors'])){foreach($s['prefix'] as $p){if(str_starts_with($url,$p)&&preg_match('~^([\w.-]{2,60})/[^/]~',substr($url,strlen($p)),$m)){return $m[1].' on '.$s['publisher'];}}}return $s['publisher'];
+ }
  /** Everything one source may be asked for: its list, its articles, the pages of the catalogue its articles lead to. */
  public static function hosts(array $sources): array {
   $out=[];foreach($sources as $s){$pages=$s['text']==='page'&&$s['kind']!=='github'?$s['prefix']:[];foreach(array_merge([$s['url'],$s['follow']],$pages) as $u){$h=(string)parse_url($u,PHP_URL_HOST);if($h!==''){$out[$h]=true;}}}

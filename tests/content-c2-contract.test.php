@@ -47,7 +47,7 @@ check('jcs/types',function(){CDCA_C2_Error::need(CDCA_C2_JSON::canonical(CDCA_C2
 $mutations=[
  'novel-fact'=>['FACT_NOT_IN_EVIDENCE',static function($r){$r->document->summary='There are 987654 deployments.';}],
  'markup'=>['ACTIVE_CONTENT',static function($r){$r->document->summary='<script>run</script>';}],
- 'bearer'=>['CREDENTIAL_LIKE_TEXT',static function($r){$r->provenance->worker_version='Bearer synthetic';}],
+ 'bearer'=>['CREDENTIAL_LIKE_TEXT',static function($r){$r->provenance->worker_version='Bearer '.str_repeat('a1b2',4);}],
  'raw-model-response'=>['INVALID_SCHEMA',static function($r){$r->raw_response='not accepted';}],
  'prompt'=>['INVALID_SCHEMA',static function($r){$r->prompt='not accepted';}],
  'digest'=>['MODEL_NOT_ALLOWED',static function($r){$r->provenance->model_digest='sha256:'.str_repeat('0',64);}],
