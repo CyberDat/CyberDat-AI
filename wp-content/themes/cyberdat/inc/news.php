@@ -50,7 +50,7 @@ function cyberdat_news_no_fix( $post ) {
 function cyberdat_news_index() {
 	static $rows = null;
 	if ( null !== $rows ) { return $rows; }
-	$catalog = cyberdat_kev_view()['cache']['catalog']['catalogVersion'] ?? '';
+	$catalog = ( cyberdat_kev_view()['cache']['catalog']['catalogVersion'] ?? '' ) . ( cyberdat_ai_news_active() ? ' ai' : '' ); // The list follows both.
 	$cached  = get_transient( CYBERDAT_NEWS_INDEX );
 	if ( is_array( $cached ) && ( $cached['catalog'] ?? null ) === $catalog ) { return $rows = $cached['rows']; }
 	global $wpdb;
