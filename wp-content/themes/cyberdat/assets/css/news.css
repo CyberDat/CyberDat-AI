@@ -87,14 +87,14 @@
 .nl-body:empty { display: none; }
 .nl-h2 { margin: 0 0 18px; color: #f7f9fc; font-size: 30px; font-weight: 600; line-height: 1.2; }
 .nl-doors { display: flex; gap: 14px; height: 400px; margin: 0; padding: 0; list-style: none; }
-.nl-door { position: relative; flex: 1; min-width: 0; overflow: hidden; border: 1px solid var(--cd-line); border-radius: 20px; background: radial-gradient(60% 60% at 70% 20%, #00d9f529, transparent), #0b1d30; --door: #8eeefb; }
-.nl-door.is-ai { --door: #d6c9ff; background: radial-gradient(60% 60% at 70% 20%, #b49cff33, transparent), #0b1d30; }
-.nl-door.is-mint { --door: #a5f7dd; background: radial-gradient(60% 60% at 70% 20%, #70f3cb29, transparent), #0b1d30; }
+.nl-door { position: relative; flex: 1; min-width: 0; overflow: hidden; border: 1px solid var(--cd-line); border-radius: 20px; background: radial-gradient(60% 60% at 70% 20%, #00d9f529, transparent), #0b1d30; }
+.nl-door.is-ai { background: radial-gradient(60% 60% at 70% 20%, #b49cff33, transparent), #0b1d30; }
+.nl-door.is-mint { background: radial-gradient(60% 60% at 70% 20%, #70f3cb29, transparent), #0b1d30; }
 .nl-door a { position: absolute; inset: 0; color: #d5e4f3; text-decoration: none; }
 :is(.nl-door, .nl-tile) img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .nl-door a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #07111f33 20%, #07111ff2 82%); }
 .nl-door__text { position: absolute; z-index: 1; inset: auto 22px 20px; display: flex; flex-direction: column; gap: 8px; font-size: 16px; line-height: 1.45; }
-.nl-door b { color: var(--door); font: 600 30px/1.1 var(--nl-head); white-space: nowrap; }
+.nl-door b { color: var(--cd-text); font: 600 30px/1.1 var(--nl-head); white-space: nowrap; }
 .nl-door:hover, .nl-door:focus-within, .nl-doors:not(:hover):not(:focus-within) .nl-door:first-child { flex-grow: 2.1; }
 .nl-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(252px, auto); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .nl-tile { position: relative; display: flex; align-items: flex-end; min-width: 0; overflow: hidden; border: 1px solid var(--cd-line); border-radius: 18px; background: #0b1d30; }

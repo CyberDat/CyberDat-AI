@@ -1,7 +1,7 @@
 # The look of AI News — theme 1.8.0, plugin cyberdat-ai-news 1.1.0
 
-Staging only; owner approval required. Base exactly `4d205b8c3ebbbb8ebff516ffa43828c3457ad1c9` (theme 1.7.4, plugin 1.0.0). 27 paths in
-manifest.json: 19 written, 8 removed (the pages, blocks and share script of the former section `/ai-news/`). `header.php`, `footer.php`,
+Staging only; owner approval required. Base exactly `4d205b8c3ebbbb8ebff516ffa43828c3457ad1c9` (theme 1.7.4, plugin 1.0.0). 28 paths in
+manifest.json: 20 written, 8 removed (the pages, blocks and share script of the former section `/ai-news/`). `header.php`, `footer.php`,
 `logo.php`, `functions.php` and the logo styles in `design.css` stay as they are. No other plugin, table, menu, setting or cache changes.
 
 ## What changes
@@ -10,7 +10,7 @@ manifest.json: 19 written, 8 removed (the pages, blocks and share script of the 
 * The list of AI News is the tab `/news/ai/`, a topic of News like Cybersecurity; its stories stand at `/news/ai/<name>/`.
 * `/ai-news/` and everything below it answers 301 to the new address. While no AI story is published there is no tab and `/news/ai/`
   answers 302 to `/news/` (before, WordPress guessed a page whose name begins with "ai" and led to a tool).
-* Headings are `#f7f9fc` on the whole site. The name of the product is `#ffd24a` in the big story of News, in the lead story of the
+* Headings are `#f7f9fc` on the whole site, also "Tools" and the names of the topics on News. The name of the product is `#ffd24a` in the big story of News, in the lead story of the
   front page and in the headline of an article. It is the stored fact `Product` or `Model`; without a match the headline stays white.
 * New optional field of a story: a technical term with one or two sentences. AI topics have no public page any more.
 
@@ -18,10 +18,10 @@ manifest.json: 19 written, 8 removed (the pages, blocks and share script of the 
 
 ```
 python3 look_package.py check --site /var/www/cyberdat-staging/public
-# expected: 27 original; four not touched: same. Drift: STOP.  (23 original, 4 missing: the plugin is not on the server, it is added)
+# expected: 28 original; four not touched: same. Drift: STOP.  (24 original, 4 missing: the plugin is not on the server, it is added)
 python3 look_package.py apply --site /var/www/cyberdat-staging/public --backup /new/backup/package
 python3 look_package.py check --site /var/www/cyberdat-staging/public
-# expected: 27 installed; four not touched: same
+# expected: 28 installed; four not touched: same
 python3 look_package.py rollback --site /var/www/cyberdat-staging/public --backup /same/backup/package
 ```
 

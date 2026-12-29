@@ -52,7 +52,12 @@
   {
    "path": "wp-content/themes/cyberdat/assets/css/news.css",
    "base_sha256": "43c3e83ee26045e1d00ff4f793eebfca4ab41a73196187e537305a67abaa17a5",
-   "sha256": "87786871e594e90b36d47b798eb3c629be10dabc9964bd72213b3aaf7056cb50"
+   "sha256": "7acb6cf7afab1f32b2acbfeef921ae11d2e8fc15c8026113cf6cb8703f5c32da"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/tools-hub.css",
+   "base_sha256": "eacbab964d8846b39b57923d274c4cbc197808ed1028f866975b594aea46c47d",
+   "sha256": "bee2b1055a0310c24619b16a9da7c222cbeaf8659b8436e44dba8e8fdd06df2e"
   },
   {
    "path": "wp-content/themes/cyberdat/assets/js/share.js",
