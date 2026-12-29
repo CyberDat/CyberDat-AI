@@ -1,0 +1,18 @@
+[Unit]
+Description=CyberDat AI News: read the sources that are due (off: reads nothing)
+After=mariadb.service network-online.target
+[Service]
+Type=oneshot
+User=cyberdat-staging
+Group=cyberdat-staging
+WorkingDirectory=/var/www/cyberdat-staging/public
+ExecStart=/usr/bin/php /usr/local/libexec/cyberdat-c2/wp-cli.phar --path=/var/www/cyberdat-staging/public --user=cyberdat_staging_admin --quiet cyberdat-content ai-collect
+TimeoutStartSec=1200
+Environment=WP_CLI_DISABLE_AUTO_CHECK_UPDATE=1
+UMask=0007
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+MemoryMax=384M
+CPUQuota=50%

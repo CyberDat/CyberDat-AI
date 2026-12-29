@@ -75,7 +75,7 @@ final class CDCA_AI_Queue {
   $rows=$this->a->rows("SELECT * FROM {$this->a->t('items')} WHERE state='taken' ORDER BY weight DESC,published DESC,id LIMIT 300");$events=[];foreach($rows as $r){$events[$r['event']][]=$r;}
   // Of two events that matter alike the one of another publisher comes first: the page is not the blog of one company.
   $of=static fn($i)=>CDCA_AI_Sources::get($i['source'])['publisher'];$recent=array_map($of,$this->a->rows("SELECT DISTINCT source FROM {$this->a->t('items')} WHERE state='used' AND updated>%d",$this->a->now()-2*86400));
-  $order=static fn(array $e)=>max(array_map(static fn($i)=>(int)$i['weight'],$e))-(array_intersect(array_map($of,$e),$recent)?1.5:0);uasort($events,static fn($x,$y)=>$order($y)<=>$order($x));
+  $order=static function(array $e)use($of,$recent): array {$w=max(array_map(static fn($i)=>(int)$i['weight'],$e));return [$w-(array_intersect(array_map($of,$e),$recent)?1:0),$w];};uasort($events,static fn($x,$y)=>$order($y)<=>$order($x));
   foreach($events as $event=>$items){
    $weight=max(array_map(static fn($i)=>(int)$i['weight'],$items));if($weight<(int)CDCA_AI_Sources::policy('weight_least')){continue;}
    $main=array_filter($items,static fn($i)=>CDCA_AI_Sources::get($i['source'])['role']==='main'&&mb_strlen($i['body'])>=(int)CDCA_AI_Sources::policy('text_least'));if(!$main){continue;}

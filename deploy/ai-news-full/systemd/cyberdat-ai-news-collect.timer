@@ -1,0 +1,8 @@
+[Unit]
+Description=Every 20 minutes; each source is read only when its own time has come
+[Timer]
+OnCalendar=*:07/20
+RandomizedDelaySec=60
+Unit=cyberdat-ai-news-collect.service
+[Install]
+WantedBy=timers.target

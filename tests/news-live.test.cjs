@@ -14,9 +14,9 @@ const text = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '
 const sha = data => crypto.createHash('sha256').update(data).digest('hex');
 const manifest = JSON.parse(text('deploy/news-live/manifest.json'));
 
-// A file that the next package (deploy/ai-news-look) changes is compared with the state that package starts from.
-const next = new Map(JSON.parse(text('deploy/ai-news-look/manifest.json')).files.map(f => [f.path, f.base_sha256]));
-for (const f of [...manifest.files, ...manifest.untouched]) assert.equal(next.has(f.path) ? next.get(f.path) : sha(text(f.path)), f.sha256, f.path + ' is the file of the manifest');
+// A file that the next package (deploy/ai-news-full) changes is one of the states that package starts from.
+const next = new Map(JSON.parse(text('deploy/ai-news-full/manifest.json')).files.map(f => [f.path, f.known]));
+for (const f of [...manifest.files, ...manifest.untouched]) assert.ok((next.get(f.path) || [sha(text(f.path))]).includes(f.sha256), f.path + ' is the file of the manifest');
 for (const f of ['header.php', 'footer.php', 'template-parts/components/logo.php', 'assets/css/design.css']) {
   assert.ok(manifest.untouched.some(x => x.path === theme + f) && !manifest.files.some(x => x.path === theme + f), f + ' stays as it is');
 }

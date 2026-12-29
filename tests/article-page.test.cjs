@@ -1,5 +1,5 @@
 /*
- * Every theme file is the one of its package: theme-redesign, theme-article-page on top of it, news-live, then ai-news-look; the article
+ * Every theme file is the one of its package: theme-redesign, theme-article-page on top of it, news-live, then ai-news-full; the article
  * page has its fonts on this server and its styles stay in one file.
  * node tests/article-page.test.cjs   (needs php for the unit test of inc/article.php; without it that part is skipped)
  */
@@ -28,9 +28,9 @@ for (const f of [...originalNews.files, ...JSON.parse(fs.readFileSync(path.join(
   want.set(file, { path: file, sha256: f.sha256 });
 }
 // The look of AI News is the newest layer; it also removes files.
-for (const f of manifest('ai-news-look').files.filter(f => f.path.startsWith(NAME))) {
+for (const f of manifest('ai-news-full').files.filter(f => f.path.startsWith(NAME))) {
   const file = f.path.slice(NAME.length);
-  if (want.has(file)) assert.equal(f.base_sha256, want.get(file).sha256, file + ' builds on the installed file');
+  if (want.has(file)) assert.ok(f.known.includes(want.get(file).sha256), file + ' builds on the installed file');
   if (f.sha256) want.set(file, { path: file, sha256: f.sha256 }); else { want.delete(file); assert.ok(!fs.existsSync(path.join(theme, file)), file + ' is removed'); }
 }
 for (const f of want.values()) {
