@@ -12,7 +12,13 @@ final class CDCA_Cover_Render {
  private static function text($im,string $s,float $size,int $x,int $top,string $hex,bool $bold): void {$m=self::metrics($s,$size,$bold);CDCA_Cover_Policy::need(imagettftext($im,$size,0,$x,$top+$m['ascent'],self::color($im,$hex),self::font($bold),$s)!==false,'COVER_FONT_UNAVAILABLE');}
  private static function logoBox(string $path,int $maxW,int $maxH): array {$i=@getimagesize($path);CDCA_Cover_Policy::need($i&&$i['mime']==='image/png'&&$i[0]<=2048&&$i[1]<=2048,'LOGO_MIME');$scale=min($maxW/$i[0],$maxH/$i[1],1);return ['width'=>(int)round($i[0]*$scale),'height'=>(int)round($i[1]*$scale)];}
  private static function logo($im,string $path,array $box): void {$src=imagecreatefromstring(file_get_contents($path));imagecopyresampled($im,$src,$box['x'],$box['y'],0,0,$box['width'],$box['height'],imagesx($src),imagesy($src));imagedestroy($src);}
+ /** All fixed releases, or none of them: a list with no room on one of the two pictures gives way to "See the table", as beside the text, on both. */
  public static function layout(array $facts,string $line,int $w,int $h,?string $vendorLogo=null): array {
+  $crowded=['COVER_LAYOUT_REQUIRES_EDIT','COVER_CHIP_OVERFLOW'];$many=(bool)array_filter($facts['chips'],static fn($c)=>$c['kind']==='fix'&&count($c['versions']??[])>1);if(!$many){return self::place($facts,$line,$w,$h,$vendorLogo);}
+  try{$other=$w===1200?[1600,900]:[1200,630];$fit=self::place($facts,$line,$w,$h,$vendorLogo);self::place($facts,$line,$other[0],$other[1],$vendorLogo);return $fit;}catch(RuntimeException $e){if(!in_array($e->getMessage(),$crowded,true)){throw $e;}}
+  $facts['chips']=array_map(static fn($c)=>$c['kind']==='fix'?['text'=>'FIX: SEE THE TABLE','versions'=>[]]+$c:$c,$facts['chips']);return self::place($facts,$line,$w,$h,$vendorLogo);
+ }
+ private static function place(array $facts,string $line,int $w,int $h,?string $vendorLogo): array {
   CDCA_Cover_Policy::line($line);CDCA_Cover_Policy::need(in_array([$w,$h],[[1600,900],[1200,630]],true),'COVER_BACKGROUND');$scale=$w/1600;$x=(int)round(72*$scale);$maxW=(int)round(920*$scale);$social=$w===1200;
   $subSize=$social?26.0:26*$scale;$subLines=self::lines($line,$subSize,$maxW,false);CDCA_Cover_Policy::need(count($subLines)<=2&&!array_filter($subLines,static fn($s)=>self::metrics($s,$subSize,false)['width']>$maxW),'COVER_LINE_REQUIRES_EDIT');$subH=(int)ceil($subSize*1.5);
   // Hero is exactly 1.5x the previous 13pt; social also has a native 30pt floor for the 400px preview.

@@ -1,10 +1,10 @@
 {
-  "release": "c2-auto-import-20261219.1",
+  "release": "c2-auto-import-20261229.1",
   "contract_commit": "f1b5743d1a00a93106bd7d4865b721a897ee6634",
   "files": [
     {
       "path": "policy.json",
-      "sha256": "e8ac6f72e1a2ade48e232bc258df0effe605de376b914404e0b785723419234f"
+      "sha256": "42e4db319b3562b48df28173be3a8782e07d18f8019d2051b4581420cbb44f40"
     },
     {
       "path": "assessment.schema.json",

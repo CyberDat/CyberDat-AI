@@ -1,5 +1,5 @@
 {
-  "release": "c2-auto-import-20261219.1",
+  "release": "c2-auto-import-20261229.1",
   "policy": "c2-auto-import/1",
   "protocol": "2.4",
   "facts_policy": "c2-facts/12",
@@ -9,7 +9,14 @@
   "dedup_days": 14,
   "timezone": "Europe/Berlin",
   "summary_time": "08:00",
-  "candidate_age_days": 30,
+  "candidate_age_days": 7,
+  "topic_date_sources": [
+    "nvd",
+    "msrc",
+    "cisa-advisories",
+    "cert-eu",
+    "cisco-advisories"
+  ],
   "scan_limit": 30,
   "reasons": [
     "CISA_KEV",

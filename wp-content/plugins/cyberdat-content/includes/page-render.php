@@ -4,6 +4,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__.'/c2/page.php';
 require_once __DIR__.'/own-title.php';
 require_once __DIR__.'/page-marks.php';
+require_once __DIR__.'/version-view.php';
 function cdca_page_investigation(array $snapshot): ?array {
  $s=$snapshot['sources'][0]??[];return ($s['role']??'')==='vendor_investigation'?['publisher'=>(string)($s['publisher']['name']??''),'url'=>(string)($s['url']??''),'published_at'=>(string)($s['published_at']??'')]:null;
 }
@@ -60,8 +61,9 @@ function cdca_page_facts(array $doc,array $snapshot): array {
  $extra=$doc['extra_rows']??[];$given=array_column($extra,'fixed');$table=is_array($facts['affected_table']??null)?$facts['affected_table']:[];
  // One line is one branch with one fix. A row that packs the fixes of several branches gives way to the rows of the article that take it apart.
  $table=array_values(array_filter($table,static function($row)use($given){$fixes=preg_split('/\s*[,;]\s*|\s+(?:and|or)\s+/u',trim((string)($row['fixed']??'')),-1,PREG_SPLIT_NO_EMPTY);return count($fixes)<2||(bool)array_diff($fixes,$given);}));
- $facts['affected_table']=array_merge($table,$extra);
- if(empty($facts['fixed_versions'])){$facts['fixed_versions']=array_values(array_unique(array_filter(array_column($doc['extra_rows']??[],'fixed'),static fn($v)=>$v!==''&&!str_starts_with($v,'see '))));}
+ $facts['affected_table']=cdca_version_view($table,$extra,$snapshot);$fixes=cdca_version_fixes($facts['affected_table']);
+ // What stands beside the text is what the table says: the frozen list cuts "15.5.5-014" to 15.5.5.
+ if($fixes||$facts['affected_table']){$facts['fixed_versions']=$fixes;}
  return $facts;
 }
 /** What the code knows for the line below the headline: that CISA confirms the attacks, and that there is a fix. */
@@ -75,5 +77,5 @@ function cdca_page_cover_reads(array $doc,array $snapshot): array {
  $s=$snapshot['story_support']??[];$facts=cdca_page_facts($doc,$snapshot);$inv=cdca_page_investigation($snapshot);$product=(string)($s['product']??'');$line=$doc['headline'];
  if(mb_strlen($line)>60){$line=$product!==''&&$doc['impact']!==''?$product.': '.mb_strtolower(mb_substr($doc['impact'],0,1)).mb_substr($doc['impact'],1):$doc['impact'];}if(mb_strlen($line)>60){$line=$doc['impact'];}
  return ['_story_profile'=>true,'schema'=>'cyberdat-content-document/4','headline_hook'=>$doc['headline'],'dek'=>$doc['subheadline'],'cover_line'=>$line,'affected_table'=>$facts['affected_table'],'how_to_check'=>[],'related_cve'=>array_values(array_filter([$s['facts']['cve']??null])),
-  'key_facts'=>$inv?['cve'=>null,'product'=>'Investigation by '.$inv['publisher'],'fixed_in'=>[],'cwe'=>[],'status'=>'reported','impact'=>'']:['cve'=>$s['facts']['cve']??null,'product'=>$product,'fixed_in'=>array_values(array_unique(array_filter(array_column($facts['affected_table'],'fixed')))),'cwe'=>$facts['cwe']??[],'status'=>cdca_story_has_kev($snapshot)?'known_exploited':'reported','impact'=>implode(' / ',$s['attack_types']??[])]];
+  'key_facts'=>$inv?['cve'=>null,'product'=>'Investigation by '.$inv['publisher'],'fixed_in'=>[],'cwe'=>[],'status'=>'reported','impact'=>'']:['cve'=>$s['facts']['cve']??null,'product'=>$product,'fixed_in'=>$facts['fixed_versions']??[],'fixed_whole'=>true,'cwe'=>$facts['cwe']??[],'status'=>cdca_story_has_kev($snapshot)?'known_exploited':'reported','impact'=>implode(' / ',$s['attack_types']??[])]];
 }

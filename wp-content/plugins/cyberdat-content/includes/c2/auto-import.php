@@ -161,16 +161,46 @@ final class CDCA_C2_Auto_Import {
   $n=(int)$this->s->db->get_var($this->s->db->prepare("SELECT COUNT(*) FROM {$this->s->p}c2_import_audit WHERE research_item=%d AND source_hash=%s AND code='HTTP_REQUEST_STARTED'",$item,$hash));
   CDCA_C2_Error::need($n<6,'CAPACITY_UNAVAILABLE');$this->audit($item,$hash,'pending','HTTP_REQUEST_STARTED');
  }
- public function candidates(): array {
-  $db=$this->s->db;$p=$db->prefix.'cdra_';$since=$this->s->now()-86400*CDCA_C2_Auto_Policy::data()['candidate_age_days'];
+ /** Fresh topics, the newest first. What is refused for its age is in topics()['refused']. */
+ public function candidates(): array {return $this->topics()['fresh'];}
+ /**
+  * How old a topic is, is the age of the event, not of the record that brought it: a KEV entry counts from the day CISA added it, any
+  * other CVE from its first official publication. An article of today about a CVE that CISA listed in July is a topic of July.
+  */
+ public function topics(): array {
+  $db=$this->s->db;$p=$db->prefix.'cdra_';$now=$this->s->now();$since=intdiv($now,86400)*86400-86400*CDCA_C2_Auto_Policy::data()['candidate_age_days'];$out=['fresh'=>[],'refused'=>[]];
   // Research SELECT only. Original publication time, not a recently re-seen old feed item.
-  $rows=$db->get_results($db->prepare("SELECT id,source,payload,content_hash,active,kev_confirmed FROM {$p}items WHERE active=1 AND editorial_status NOT IN ('rejected','archived') AND first_seen>=%d ORDER BY kev_confirmed DESC,first_seen DESC,id DESC LIMIT 300",$since),ARRAY_A);CDCA_C2_Auto_Error::need(!$db->last_error,'DATABASE_UNAVAILABLE');$out=[];
-  foreach($rows as $row){$raw=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);$published=strtotime($raw['published']??'');if(!$published||$published<$since||$published>$this->s->now()+300){continue;}$row['published_epoch']=$published;$out[]=$row;}
-  usort($out,static fn($a,$b)=>((int)$b['kev_confirmed']<=>(int)$a['kev_confirmed'])?:($b['published_epoch']<=>$a['published_epoch'])?:((int)$a['id']<=>(int)$b['id']));return $out;
+  $rows=$db->get_results($db->prepare("SELECT id,source,payload,content_hash,active,kev_confirmed FROM {$p}items WHERE active=1 AND editorial_status NOT IN ('rejected','archived') AND first_seen>=%d ORDER BY kev_confirmed DESC,first_seen DESC,id DESC LIMIT 300",$since),ARRAY_A);CDCA_C2_Auto_Error::need(!$db->last_error,'DATABASE_UNAVAILABLE');$cves=[];
+  foreach($rows as $i=>$row){$raw=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);$own=strtotime((string)($raw['published']??''))?:null;if($own!==null&&($own<$since||$own>$now+300)){unset($rows[$i]);continue;}$rows[$i]+=['own'=>$own,'cves'=>array_values(array_unique($raw['cve_ids']??[]))];if(count($rows[$i]['cves'])===1){$cves[$rows[$i]['cves'][0]]=true;}}
+  $dates=$this->topicDates(array_keys($cves));
+  foreach($rows as $row){
+   $cve=count($row['cves'])===1?$row['cves'][0]:null;$date=$cve===null?['basis'=>'publication','at'=>$row['own']]:($dates[$cve]??['basis'=>'none','at'=>null]);
+   if($cve!==null&&(int)$row['kev_confirmed']&&$date['basis']!=='kev'){$date=['basis'=>'kev','at'=>null];}
+   unset($row['cves'],$row['own']);$row['published_epoch']=$date['at'];$row['date_basis']=$date['basis'];
+   if($date['at']===null){$out['refused'][]=['row'=>$row,'code'=>'TOPIC_NO_DATE'];}elseif($date['at']<$since||$date['at']>$now+300){$out['refused'][]=['row'=>$row,'code'=>'TOPIC_TOO_OLD'];}else{$out['fresh'][]=$row;}
+  }
+  // CISA gives a day and no hour, so days are compared first; within one day confirmed attacks come before the rest.
+  usort($out['fresh'],static fn($a,$b)=>(intdiv($b['published_epoch'],86400)<=>intdiv($a['published_epoch'],86400))?:((int)$b['kev_confirmed']<=>(int)$a['kev_confirmed'])?:($b['published_epoch']<=>$a['published_epoch'])?:((int)$a['id']<=>(int)$b['id']));return $out;
+ }
+ /** CVE => day CISA added it, else its first official publication in Research. A listed CVE without that day has no date: the date of another record is not put in its place. */
+ private function topicDates(array $cves): array {
+  $db=$this->s->db;$p=$db->prefix.'cdra_';$sources=CDCA_C2_Auto_Policy::data()['topic_date_sources'];$out=[];
+  foreach(array_chunk($cves,100) as $part){
+   $rows=$db->get_results($db->prepare("SELECT c.cve,i.source,JSON_UNQUOTE(JSON_EXTRACT(i.payload,'$.cisa_original.dateAdded')) AS added,JSON_UNQUOTE(JSON_EXTRACT(i.payload,'$.published')) AS published FROM {$p}cves c JOIN {$p}items i ON i.id=c.item_id WHERE i.active=1 AND c.cve IN (".implode(',',array_fill(0,count($part),'%s')).") AND i.source IN (".implode(',',array_fill(0,count($sources)+1,'%s')).")",...$part,...['kev',...$sources]),ARRAY_A);CDCA_C2_Auto_Error::need(!$db->last_error,'DATABASE_UNAVAILABLE');
+   foreach($rows as $r){
+    $kev=$r['source']==='kev';$text=(string)($kev?$r['added']:$r['published']);$at=preg_match($kev?'/^\d{4}-\d{2}-\d{2}$/D':'/^\d{4}-\d{2}-\d{2}/',$text)?(strtotime($kev?$text.' UTC':$text)?:null):null;$old=$out[$r['cve']]??null;
+    if($kev){$out[$r['cve']]=['basis'=>'kev','at'=>$at];}elseif(($old['basis']??'')!=='kev'&&$at!==null&&($old===null||$at<$old['at'])){$out[$r['cve']]=['basis'=>'official','at'=>$at];}
+   }
+  }
+  return $out;
+ }
+ /** Said once for a record, with the date that decided. It is no card: once CISA or NVD give the date, the record is read at once. */
+ private function refuse(array $refused): void {
+  foreach($refused as ['row'=>$row,'code'=>$code]){if(($this->lastAudit((int)$row['id'],$row['content_hash'])['code']??null)!==$code){$this->audit((int)$row['id'],$row['content_hash'],'skipped',$code,['basis'=>$row['date_basis'],'topic_date'=>$row['published_epoch']===null?null:gmdate('Y-m-d',$row['published_epoch']),'age_days'=>CDCA_C2_Auto_Policy::data()['candidate_age_days']]);}}
  }
  public function tick(bool $dry=false,?callable $read=null,?callable $collect=null): array {
   return $this->lock(function()use($dry,$read,$collect){CDCA_C2_Auto_Trace::context(null,null,'control');$c=$this->control();if(!(int)$c['enabled']){return ['enabled'=>false,'created'=>[],'scanned'=>0];}CDCA_C2_Auto_Error::need($this->s instanceof CDCA_C2_Store,'CAPACITY_UNAVAILABLE');$created=[];$cards=[];$systemErrors=[];$enriched=0;$scanned=0;CDCA_C2_Auto_Trace::context(null,null,'pid_preflight');try{CDCA_C2_Vendor::pid('A local service received a security bulletin.');}catch(CDCA_C2_PID_Infrastructure $e){$error=CDCA_C2_Auto_Trace::error($e);if(!$dry){$this->audit(0,str_repeat('0',64),'system_error',$error['code']);}return ['enabled'=>true,'created'=>[],'cards'=>[],'enriched'=>0,'scanned'=>0,'system_errors'=>[$error]];}
-   $candidateRows=$this->candidates();$batch=new CDCA_C2_Identity_Batch($candidateRows);$absorbed=[];foreach($candidateRows as $row){if($this->remaining()<=0||$enriched>=2||$scanned>=CDCA_C2_Auto_Policy::data()['scan_limit']){break;}$id=(int)$row['id'];if(isset($absorbed[$id])){continue;}CDCA_C2_Auto_Trace::context($id,null,'research_evidence');$diagnostic=[];$startedId=null;$hash=$row['content_hash'];$reviewed=false;
+   $topics=$this->topics();$candidateRows=$topics['fresh'];if(!$dry){$this->refuse($topics['refused']);}$batch=new CDCA_C2_Identity_Batch($candidateRows);$absorbed=[];foreach($candidateRows as $row){if($this->remaining()<=0||$enriched>=2||$scanned>=CDCA_C2_Auto_Policy::data()['scan_limit']){break;}$id=(int)$row['id'];if(isset($absorbed[$id])){continue;}CDCA_C2_Auto_Trace::context($id,null,'research_evidence');$diagnostic=[];$startedId=null;$hash=$row['content_hash'];$reviewed=false;
     // Refusals known before the evidence is read are kept under the item's own hash: said once, not on every pass.
     $seen=$this->lastAudit($id,$hash);$head=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);$head['source']=$row['source'];
     if(self::digest($head)){if(($seen['code']??null)!=='MULTI_CVE_DIGEST'){$cards[]=['research_item'=>$id,'code'=>'MULTI_CVE_DIGEST'];if(!$dry){$this->audit($id,$hash,'card','MULTI_CVE_DIGEST',['cves'=>array_slice(array_values(array_unique($head['cve_ids'])),0,50)]);}}continue;}
