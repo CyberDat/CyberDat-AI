@@ -29,7 +29,8 @@ final class CDCA_C2_Source_Text {
         try{
             $dom=new DOMDocument();self::need($dom->loadHTML('<?xml encoding="UTF-8">'.$body,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING));$xp=new DOMXPath($dom);
             if($barracuda){return self::barracuda($xp,$target,$path);}
-            if($mitel){return self::mitel($xp,$target,$path);}
+            // A bulletin for a joint product ("MiCollab and MiVoice") does not fit the reader made for one product: the general reader has its own conditions.
+            if($mitel){try{return self::mitel($xp,$target,$path);}catch(CDCA_C2_Error $e){if(count($target['family']['members']??[])<2){throw $e;}return null;}}
             $nodes=$xp->query($drupal?'//div['.self::has('node-sa').']':'//article');self::need($nodes->length===1);$article=$nodes->item(0);
             foreach(iterator_to_array($xp->query('.//script|.//style|.//nav|.//aside|.//footer|.//form|.//noscript',$article)) as $node){$node->parentNode->removeChild($node);}
             return $drupal?self::drupal($xp,$article,$target):self::vates($xp,$article,$target);

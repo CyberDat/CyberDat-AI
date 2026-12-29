@@ -53,7 +53,7 @@ function cdca_page_render(array $doc,array $snapshot,array $options=[]): string 
  $about=[];foreach($snapshot['sources']??[] as $s){if(($s['role']??'')==='cyberdat_context'){foreach($s['fragments']??[] as $f){if(($s['context_provenance']['field_map'][$f['id']]??'')==='about'){$about[$f['text']]=true;}}}}
  if($side!==''||$about){$h.='<aside class="cdca-article-sidebar" aria-label="Key facts and product context">'.($side!==''?'<section class="cdca-article-facts"><h2 class="screen-reader-text">Key facts</h2><dl>'.$side.'</dl></section>':'');
   if($about){$h.='<section class="cdca-article-about"><h2>About '.$e($support['product']??'the product').'</h2>';foreach(array_keys($about) as $t){$h.='<p>'.$e($t).'</p>';}$h.='</section>';}$h.='</aside>';}
- return ($box_at===null?$h:substr($h,0,$box_at).cdca_page_marks_box($marks,$snapshot,$anchors).substr($h,$box_at)).'</div></article>';
+ return ($box_at===null?$h:substr($h,0,$box_at).cdca_page_marks_box($marks,$snapshot,$anchors,$options['bulletin_journal']??null).substr($h,$box_at)).'</div></article>';
 }
 /** The frozen facts with the rows the worker read from the vendor's record: versions without a fix, or the whole table. */
 function cdca_page_facts(array $doc,array $snapshot): array {

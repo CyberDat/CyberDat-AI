@@ -18,6 +18,8 @@ final class CDCA_C2_Bulletin_Text {
  private const ASIDE='~^(?:credits?|acknowledge?ments?|timeline|history|revisions?|references?|related|cve ids?|releases|weakness(?:es)?|severity|about|legal|contact|share|tags?|categories|newsletter|feedback|download|virtual patch|obtaining|support)\b~iu';
  private const GENERAL='~\b(?:update|upgrade|install|apply|recommend\w*|mitigat\w*|workaround)\b|\b(?:these|all)\b[^.]*\bvulnerabilit\w+\b[^.]*\b(?:fixed|resolved|addressed|patched)\b~iu';
  private const DIRECTIVE='~\b(?:update|upgrade|install|patch|apply|fixed|mitigat|workaround|remediat)~iu';
+ /** Headings of the sections that say which releases are open and which are safe. */
+ private const VERSIONS='~\b(?:affected|vulnerable|impacted|fixed|patched|updated versions?|solutions?|resolution|remediation)\b~iu';
  private static function need(bool $ok):void {CDCA_C2_Error::need($ok,'EVIDENCE_INSUFFICIENT');}
  private static function flat(string $s):string {return trim(preg_replace('/\s+/u',' ',$s));}
  private static function allowed(array $target):array {$a=$target['covered_cves']??($target['cve']===null?[]:[$target['cve']]);self::need(is_array($a)&&count($a)<=CDCA_C2_Identity_Policy::policy()['max_group_cves']&&($target['cve']===null||in_array($target['cve'],$a,true)));return array_values($a);}
@@ -39,9 +41,9 @@ final class CDCA_C2_Bulletin_Text {
  private static function blocks(DOMNode $root):array {
   $out=[];$isBlock=static fn($n)=>$n instanceof DOMElement&&in_array($n->nodeName,self::BLOCKS,true);
   $has=static function(DOMNode $n)use(&$has,$isBlock):bool {foreach($n->childNodes as $c){if($isBlock($c)||($c instanceof DOMElement&&$has($c))){return true;}}return false;};
-  $row=static function(DOMNode $tr):string {$cells=[];foreach($tr->childNodes as $c){if($c instanceof DOMElement&&in_array($c->nodeName,['td','th'],true)){$cells[]=self::flat($c->textContent);}}return implode(' ',array_filter($cells,static fn($c)=>$c!==''));};
-  $walk=static function(DOMNode $node)use(&$walk,&$out,$isBlock,$has,$row):void {
-   if($node->nodeName==='tr'){$nested=false;foreach($node->childNodes as $c){if($c instanceof DOMElement&&$c->getElementsByTagName('table')->length>0){$nested=true;}}if(!$nested){$t=$row($node);if($t!==''){$out[]=['text'=>$t,'locator'=>'HTML:'.$node->getNodePath(),'tag'=>'tr'];}return;}}
+  $row=static function(DOMNode $tr):string {$cells=[];foreach($tr->childNodes as $c){if($c instanceof DOMElement&&in_array($c->nodeName,['td','th'],true)){$cells[]=self::cell($c);}}return implode(' ',array_filter($cells,static fn($c)=>$c!==''));};
+  $opened=[];$walk=static function(DOMNode $node)use(&$walk,&$out,&$opened,$isBlock,$has,$row):void {
+   if($node->nodeName==='tr'){$nested=false;foreach($node->childNodes as $c){if($c instanceof DOMElement&&$c->getElementsByTagName('table')->length>0){$nested=true;}}if(!$nested){$t=$row($node);if($t!==''){$table=$node;while($table!==null&&$table->nodeName!=='table'){$table=$table->parentNode;}$table=$table?->getNodePath()??'';$out[]=['text'=>$t,'locator'=>'HTML:'.$node->getNodePath(),'tag'=>'tr','table'=>$table,'head'=>!isset($opened[$table])];$opened[$table]=true;}return;}}
    if(($releases=self::versionBox($node))!==null){$out[]=['text'=>'Package Affected versions Patched versions','locator'=>'HTML:'.$node->getNodePath(),'tag'=>'tr'];foreach($releases as $release){$out[]=['text'=>$release['line'],'locator'=>$release['locator'],'tag'=>'tr'];}return;}
    $tag=$node->nodeName;$buffer='';$index=0;$nested=$has($node);
    $flush=static function()use(&$buffer,&$index,$node,&$out,$tag,$nested):void {$lines=array_values(array_filter(array_map([self::class,'flat'],explode("\x1F",$buffer)),static fn($t)=>$t!==''));foreach($lines as $k=>$t){$nested=$nested||count($lines)>1;$out[]=['text'=>$t,'locator'=>'HTML:'.$node->getNodePath().($nested?'#inline='.($index++):''),'tag'=>$tag,'label'=>!$nested&&mb_strlen($t)<=200&&$node instanceof DOMElement&&($node->getElementsByTagName('strong')->length>0||$node->getElementsByTagName('b')->length>0)];}$buffer='';};
@@ -66,7 +68,7 @@ final class CDCA_C2_Bulletin_Text {
    if($allowed&&array_diff($allowed,CDCA_C2_Scope::cves($container->textContent))&&CDCA_C2_Scope::cves($pageTitle)){array_unshift($blocks,['text'=>$pageTitle,'locator'=>'HTML:/html/head/title','tag'=>'title']);}
    $text=implode("\n",array_column($blocks,'text'));self::need($blocks&&mb_strlen($text)>=100&&($target['cve']===null?!CDCA_C2_Scope::cves($text):$covers($text)));
    $title=self::title($xp,$container,$pageTitle,$target,$allowed);
-   $out=self::select($blocks,$target,$allowed,$title,'HTML:'.$container->getNodePath());$out['extraction']['affected_rows']=self::rows($xp,$container,$target,$out['parts']);return ['text'=>$text]+$out;
+   $out=self::select($blocks,$target,$allowed,$title,'HTML:'.$container->getNodePath());$wide=$out['wide'];unset($out['wide']);$out['extraction']['affected_rows']=self::rows($xp,$container,$target,$out['parts'])?:self::paired($xp,$target,$out['parts'],$wide);return ['text'=>$text]+$out;
   }finally{libxml_clear_errors();libxml_use_internal_errors($previous);}
  }
  /** The heading of the bulletin itself. A page may open with the headings of its menu, so the title of the page and the product decide. */
@@ -78,12 +80,33 @@ final class CDCA_C2_Bulletin_Text {
   foreach(count($heads)>1?$rules:[static fn($t)=>true] as $rule){foreach($heads as $t){if($rule($t)){return $t;}}}
   $own=cdca_own_title($pageTitle);return $own!==''?$own:$target['product'];
  }
+ /**
+  * One bulletin, several CVEs, and one list of releases for all of them: "Affected product versions" and "Solution" name no CVE, and
+  * where the CVEs are listed no release is named. Such sections speak for every CVE of the bulletin and are kept whole. As soon as a
+  * line or a table with a CVE names a release of its own, the lists may belong to one CVE only, and nothing is taken.
+  * Returns section index => heading.
+  */
+ private static function wide(array $sections,array $target,string $title):array {
+  $out=[];$named=self::names($title,$target);
+  foreach($sections as $i=>$s){
+   if($with=array_keys(array_filter(array_column($s['blocks'],'cves')))){
+    // What stands before the first CVE belongs to no CVE, unless the CVE is written under its text (then the section ends with one).
+    foreach(end($with)<count($s['blocks'])-1?array_slice($s['blocks'],$with[0]):$s['blocks'] as $b){if($b['tag']==='tr'){if(($b['head']??true)&&preg_match('~\b(?:versions?|releases?|builds?|fixed|patched|solutions?|affected|vulnerable|updates?)\b~iu',$b['text'])){return [];}continue;}
+     $t=preg_replace('~CVSS:\S+|\bCVSS\b[^0-9\n]{0,40}(?:v?[0-9]\.[0-9][^0-9\n]{0,20})?[0-9]{1,2}(?:\.[0-9])?|CVE-[0-9]{4}-[0-9]+~iu',' ',$b['text']);if(preg_match('~(?<![\w.])[0-9]+(?:\.[0-9]+)+|\b(?:version|update|build|release)\s+[0-9]~iu',$t)){return [];}}
+    continue;}
+   $text=implode("\n",array_column($s['blocks'],'text'));if(!preg_match(self::VERSIONS,$s['heading'])||preg_match('~\b(?:not|un)[ -]?(?:affected|vulnerable|impacted)\b~iu',$s['heading'])||!preg_match('/[0-9]/',$text)){continue;}
+   $out[$i]=$s['heading'];$named=$named||self::names($text,$target);
+  }return $named?$out:[];
+ }
  /** Passages of the target CVE(s) and the reasons for everything left out. */
  private static function select(array $blocks,array $target,array $allowed,string $title,string $container):array {
-  $sections=[];foreach($blocks as $b){$heading=in_array($b['tag'],self::HEADINGS,true);if($heading||!$sections){$sections[]=['heading'=>$heading?$b['text']:'','blocks'=>[]];}$b['cves']=CDCA_C2_Scope::cves($b['text']);$sections[count($sections)-1]['blocks'][]=$b;}
-  $all=CDCA_C2_Scope::cves(implode("\n",array_column($blocks,'text')));$single=!array_diff($all,$allowed);$runs=[];$excluded=[];$scoped=[];
+  // Lines written out from fields (template) stand in passages of their own, so that they are never read as sentences of the vendor.
+  $sections=[];$last='';foreach($blocks as $b){$heading=in_array($b['tag'],self::HEADINGS,true);if($heading||!$sections||($b['tag']==='template'&&$last!=='template')){$sections[]=['heading'=>$heading?$b['text']:'','blocks'=>[]];}$b['cves']=CDCA_C2_Scope::cves($b['text']);$sections[count($sections)-1]['blocks'][]=$b;$last=$b['tag'];}
+  $all=CDCA_C2_Scope::cves(implode("\n",array_column($blocks,'text')));$single=!array_diff($all,$allowed);$runs=[];$excluded=[];$scoped=[];$wide=$single?[]:self::wide($sections,$target,$title);$joined=null;
   $drop=static function(array $bs,string $why)use(&$excluded):void {foreach($bs as $b){$excluded[]=['locator'=>$b['locator'],'reason'=>$why,'text_sha256'=>hash('sha256',$b['text'])];}};
-  foreach($sections as $s){$bs=$s['blocks'];$cves=array_values(array_unique(array_merge([],...array_column($bs,'cves'))));$mine=array_intersect($cves,$allowed);$foreign=array_diff($cves,$allowed);$text=implode("\n",array_column($bs,'text'));
+  foreach($sections as $at=>$s){$bs=$s['blocks'];
+   // The list of the open releases and the list of the safe ones stay together when they follow each other.
+   if(isset($wide[$at])){if($joined!==null&&isset($wide[$at-1])){$runs[$joined]['blocks']=array_merge($runs[$joined]['blocks'],$bs);}else{$runs[]=['rank'=>0,'blocks'=>$bs,'own'=>true];$joined=array_key_last($runs);}continue;}$cves=array_values(array_unique(array_merge([],...array_column($bs,'cves'))));$mine=array_intersect($cves,$allowed);$foreign=array_diff($cves,$allowed);$text=implode("\n",array_column($bs,'text'));
    if($single&&preg_match(self::ASIDE,$s['heading'])){$drop($bs,'NON_TARGET_OR_SECONDARY_BLOCK');continue;}
    if($single||($mine&&!$foreign)){$rank=$mine?0:(preg_match(self::USEFUL,$s['heading'])||(self::names($text,$target)&&preg_match(self::USEFUL,$text))?1:(preg_match(self::DIRECTIVE,$text)?2:9));if($rank===9){$drop($bs,'NON_TARGET_OR_SECONDARY_BLOCK');continue;}$runs[]=['rank'=>$rank,'blocks'=>$bs,'own'=>(bool)$mine];continue;}
    if($mine){ // several CVEs under one heading: only the run that is provably the target's own
@@ -94,7 +117,9 @@ final class CDCA_C2_Bulletin_Text {
      if($b['tag']==='tr'){continue;}
      if($starts){for($j=$i+1;$j<count($bs)&&!$bs[$j]['cves'];++$j){$take[$j]=true;}}
      elseif($ends){for($j=$i-1;$j>=0&&!$bs[$j]['cves']&&!in_array($bs[$j]['tag'],['h1','h2','h3','h4','h5','h6'],true);--$j){$take[$j]=true;}}}
-    ksort($take);$group=[];$last=null;foreach(array_keys($take) as $i){if($last!==null&&$i!==$last+1){$runs[]=['rank'=>0,'blocks'=>$group,'own'=>true];$group=[];}$group[]=$bs[$i];$last=$i;}if($group){$runs[]=['rank'=>0,'blocks'=>$group,'own'=>true];}
+    // A row of a table is read with the names of its columns.
+    foreach(array_keys($take) as $i){if($bs[$i]['tag']==='tr'&&isset($bs[$i]['table'])){foreach($bs as $j=>$b){if(($b['head']??false)&&$b['table']===$bs[$i]['table']&&!$b['cves']&&mb_strlen($b['text'])<=600){$take[$j]=true;}}}}
+    ksort($take);$group=[];$last=null;foreach(array_keys($take) as $i){if($last!==null&&$i!==$last+1&&(($bs[$last]['table']??'')===''||($bs[$i]['table']??null)!==$bs[$last]['table'])){$runs[]=['rank'=>0,'blocks'=>$group,'own'=>true];$group=[];}$group[]=$bs[$i];$last=$i;}if($group){$runs[]=['rank'=>0,'blocks'=>$group,'own'=>true];}
     $rest=array_values(array_diff_key($bs,$take));$drop(array_values(array_filter($rest,static fn($b)=>$b['cves'])),'FOREIGN_CVE');$rest=array_values(array_filter($rest,static fn($b)=>!$b['cves']));
    }else{$rest=$bs;$with=array_values(array_filter($rest,static fn($b)=>$b['cves']));$drop($with,'FOREIGN_CVE');$rest=array_values(array_filter($rest,static fn($b)=>!$b['cves']));}
    // A line of a multi-CVE page without any CVE counts only when it names the product and says what to do; next to
@@ -109,10 +134,12 @@ final class CDCA_C2_Bulletin_Text {
   self::need($subject!==null);$tokens=[];foreach($allowed as $cve){$at=null;foreach($blocks as $b){if(in_array($cve,CDCA_C2_Scope::cves($b['text']),true)){$at=$b['locator'];break;}}self::need($at!==null);$tokens[$cve]=$at;}
   $lead=$subject['text'];$locators=[];foreach($tokens as $cve=>$at){if(!in_array($cve,CDCA_C2_Scope::cves($lead),true)){$lead.=' '.$cve;$locators[]=$at;}}
   $parts[]=['text'=>$lead,'locator'=>$subject['locator'].($locators?'#subject='.implode(',',$locators):'')];$used+=mb_strlen($lead);if($single||!$allowed){$scoped[]=$parts[0]['locator'];}else{$scoped[]=$parts[0]['locator'];}
-  $order=array_keys($runs);usort($order,static fn($a,$b)=>[$runs[$a]['rank'],$a]<=>[$runs[$b]['rank'],$b]);$chosen=[];
+  // What says which release is open and which is safe is never the passage that does not fit.
+  $first=static fn($i)=>preg_match(self::VERSIONS,in_array($runs[$i]['blocks'][0]['tag'],self::HEADINGS,true)?$runs[$i]['blocks'][0]['text']:'')?0:1;
+  $order=array_keys($runs);usort($order,static fn($a,$b)=>[$runs[$a]['rank'],$first($a),$a]<=>[$runs[$b]['rank'],$first($b),$b]);$chosen=[];
   foreach($order as $i){foreach(self::pack($runs[$i]['blocks']) as $n=>$part){$len=mb_strlen($part['text']);if($len>self::MAX_PART||$used+$len>self::MAX_SELECTED||count($chosen)>=self::MAX_PARTS-1){$excluded[]=['locator'=>$part['locator'],'reason'=>'SELECTION_LIMIT','text_sha256'=>hash('sha256',$part['text'])];continue;}$used+=$len;$chosen[]=[$i,$n,$part,$runs[$i]['own']||$single];}}
   self::need((bool)$chosen);usort($chosen,static fn($a,$b)=>[$a[0],$a[1]]<=>[$b[0],$b[1]]);foreach($chosen as [$i,$n,$part,$own]){$parts[]=$part;if($own){$scoped[]=$part['locator'];}}
-  return ['parts'=>$parts,'title'=>mb_substr($title,0,500),'extraction'=>['policy'=>self::POLICY,'source'=>'official-bulletin','container'=>$container,'selection_applied'=>true,'covered_cves'=>$allowed,'page_cves'=>count($all),'selected_parts'=>count($parts),'target_locators'=>array_values(array_unique($scoped)),'excluded'=>$excluded,'affected_rows'=>[]]];
+  return ['parts'=>$parts,'title'=>mb_substr($title,0,500),'extraction'=>['policy'=>self::POLICY,'source'=>'official-bulletin','container'=>$container,'selection_applied'=>true,'covered_cves'=>$allowed,'page_cves'=>count($all),'selected_parts'=>count($parts),'target_locators'=>array_values(array_unique($scoped)),'excluded'=>$excluded,'affected_rows'=>[]],'wide'=>array_intersect_key(array_map(static fn($s)=>['heading'=>$s['heading'],'tables'=>array_values(array_unique(array_filter(array_column($s['blocks'],'table'))))],$sections),$wide)];
  }
  /** Consecutive blocks of one run in one part, one source block per line, split only between blocks. */
  private static function pack(array $blocks):array {
@@ -130,6 +157,10 @@ final class CDCA_C2_Bulletin_Text {
    preg_match_all('~'.$pair.'~u',$m[2],$rows,PREG_SET_ORDER);foreach($rows as $r){if(!str_starts_with($r[2],'Not ')){$out[]=['component'=>$own,'vulnerable'=>$r[1],'fixed'=>$r[2],'locator'=>$part['locator'],'line'=>$line];}}}}
   return count($out)>40?[]:$out;
  }
+ /** Rows of the product tree with the passage that holds their line; a table that lost a line is none. */
+ private static function listed(array $rows,array $parts):array {
+  foreach($rows as &$r){$r['locator']=null;foreach($parts as $p){if(str_contains($p['text'],$r['line'])){$r['locator']=$p['locator'];break;}}if($r['locator']===null){return [];}}unset($r);return $rows;
+ }
  /** The release a solution cell names: one number, "upcoming 7.2.10" for a release that is only announced, or a short sentence without a number ("Migrate to a fixed release"). */
  private static function fixedCell(string $cell):?string {
   $n='(?<![\w.])[0-9]+(?:\.[0-9]+)+(?![\w]|\.[0-9])';$count=preg_match_all('~'.$n.'~u',$cell,$m);if(CDCA_C2_Story_Rules::upcoming($cell)){return $count===1&&preg_match('~\b(?:upcoming|forthcoming|future)\b[^.;]{0,60}?'.$n.'~iu',$cell,$k)===1?$k[0]:(mb_strlen($cell)<=80?$cell:null);}
@@ -144,7 +175,7 @@ final class CDCA_C2_Bulletin_Text {
    // "Product | Component | Version | ... | CVE | ... | Fixed Version": the version column says what is affected, the CVE column whose row it is.
    $goods=$find('~^(?:[a-z]+ )?products?$~u');$plain=$find('~^versions?$~u');$cve=$find('~^cves?(?: ids?)?$~u');if($affected===null&&$goods!==null&&$plain!==null&&$cve!==null){[$component,$affected]=[$goods,$plain];}
    if($component===null||$affected===null||$fixed===null||count(array_unique([$component,$affected,$fixed]))!==3){continue;}
-   foreach($rows as $row){$cells=$xp->query('./td',$row);if($cells->length!==count($names)){continue;}$v=array_map(static fn($i)=>self::flat($cells->item($i)->textContent),[$component,$affected,$fixed]);$line=self::flat(implode(' ',array_map(static fn($c)=>self::flat($c->textContent),iterator_to_array($cells))));
+   foreach($rows as $row){$cells=$xp->query('./td',$row);if($cells->length!==count($names)){continue;}$v=array_map(static fn($i)=>self::cell($cells->item($i)),[$component,$affected,$fixed]);$line=self::flat(implode(' ',array_map([self::class,'cell'],iterator_to_array($cells))));
     $own=$cve!==null?(bool)array_intersect(CDCA_C2_Scope::cves($cells->item($cve)->textContent),self::allowed($target)):self::names($v[0],$target);
     if(!$own||in_array('',$v,true)||preg_match('~\bnot (?:affected|applicable|vulnerable)\b~iu',$v[1])||!str_contains($selected,$line)){continue;}
     $fix=self::fixedCell($v[2]);if($fix===null){$torn=true;continue;}$out[]=['component'=>$v[0],'vulnerable'=>$v[1],'fixed'=>$fix,'locator'=>'HTML:'.$row->getNodePath(),'line'=>$line];}}
@@ -154,17 +185,67 @@ final class CDCA_C2_Bulletin_Text {
   foreach($xp->query('.//div[count(./div)=3]',$root) as $box){foreach(self::versionBox($box)??[] as $release){if(str_contains($selected,$release['line'])){$out[]=$release;}}}
   return count($out)>40?[]:$out;
  }
+ /** The cells of a table with every span written out: [row => [column => cell]]. */
+ private static function grid(DOMXPath $xp,DOMNode $table):array {
+  $out=[];$open=[];foreach($xp->query('./tr|./thead/tr|./tbody/tr|./tfoot/tr',$table) as $r=>$row){$line=[];$c=0;foreach($xp->query('./td|./th',$row) as $cell){while(isset($open[$c])&&$open[$c][1]>0){$line[$c]=$open[$c][0];--$open[$c][1];++$c;}
+    for($k=max(1,min(20,(int)$cell->getAttribute('colspan')));$k>0;--$k){$line[$c]=$cell;$open[$c]=[$cell,max(1,min(100,(int)$cell->getAttribute('rowspan')))-1];++$c;}}
+   for(;isset($open[$c])&&$open[$c][1]>0;++$c){$line[$c]=$open[$c][0];--$open[$c][1];}$out[$r]=$line;}
+  return $out;
+ }
+ /**
+  * "Affected versions" and "Solution" as two tables, both with a product and a version column. A row is made only when both lists have
+  * the same length and the same products, and every affected entry is closer to its own fix than to any other: complete or not at all.
+  */
+ private static function paired(DOMXPath $xp,array $target,array $parts,array $wide):array {
+  $lists=['affected'=>[],'fixed'=>[]];
+  foreach($wide as $section){foreach($section['tables'] as $path){$table=$xp->query($path)->item(0);if($table===null){return [];}$rows=self::grid($xp,$table);$names=array_map(static fn($c)=>mb_strtolower(self::flat($c->textContent)),array_shift($rows)??[]);
+    $find=static function(string $re)use($names):?int {foreach($names as $i=>$n){if(preg_match($re,$n)){return $i;}}return null;};$product=$find('~^(?:affected )?(?:products?|software|component)(?: names?)?$~u');$version=$find('~^(?:(?:affected|vulnerable|fixed|patched|updated|product) )?versions?$~u');if($product===null||$version===null){continue;}
+    $says=$names[$version].' '.mb_strtolower($section['heading']);$kind=preg_match('~^(?:fixed|patched|updated)~u',$names[$version])?'fixed':(preg_match('~^(?:affected|vulnerable)~u',$names[$version])||preg_match('~\b(?:affected|vulnerable|impacted)\b~u',$says)?'affected':'fixed');
+    foreach($rows as $row){if(!isset($row[$product],$row[$version])){return [];}$values=array_values(array_filter(array_map([self::class,'flat'],explode("\x1F",self::lines($row[$version]))),static fn($v)=>$v!==''));$component=self::cell($row[$product]);if($component===''||!$values){return [];}
+     foreach($values as $v){$lists[$kind][]=['component'=>$component,'value'=>$v,'locator'=>'HTML:'.$row[$version]->getNodePath()];}}}}
+  [$a,$f]=array_values($lists);if(!$a||count($a)!==count($f)||count($a)>40){return [];}
+  $near=static function(string $x,string $y):int {$x=mb_strtolower($x);$y=mb_strtolower($y);for($n=0;$n<min(mb_strlen($x),mb_strlen($y))&&mb_substr($x,$n,1)===mb_substr($y,$n,1);++$n);return $n;};$out=[];
+  foreach($a as $i=>$one){if($f[$i]['component']!==$one['component']||preg_match('~\bnot (?:affected|applicable|vulnerable)\b~iu',$one['value'])){return [];}
+   foreach($f as $j=>$other){if($j!==$i&&$other['component']===$one['component']&&$near($one['value'],$other['value'])>=$near($one['value'],$f[$i]['value'])){return [];}}
+   $line=null;foreach($parts as $p){if(str_contains($p['text'],$one['component'])&&str_contains($p['text'],$one['value'])&&str_contains($p['text'],$f[$i]['value'])){$line=$one['value'];break;}}if($line===null){return [];}
+   $out[]=['component'=>$one['component'],'vulnerable'=>$one['value'],'fixed'=>$f[$i]['value'],'locator'=>$one['locator'],'line'=>$line];}
+  return array_filter($out,static fn($r)=>self::names($r['component'],$target))?$out:[];
+ }
+ /** The lines of a cell: a line break, a paragraph or an item of a list ends one. */
+ private static function lines(DOMNode $n):string {$out='';foreach($n->childNodes as $c){$out.=$c->nodeName==='br'?"\x1F":($c instanceof DOMElement?(in_array($c->nodeName,self::BLOCKS,true)?"\x1F".self::lines($c)."\x1F":self::lines($c)):$c->textContent);}return $out;}
+ /**
+  * The product tree of a CSAF document says for every product which releases are open ("<16.0.5513") and which one is fixed. Written out
+  * like the records of the CVE Program (template csaf-products/1). Rows only when every open release has its own fix; otherwise the
+  * products are named and no table is made.
+  */
+ private static function products(array $doc,array $v):array {
+  $leaves=[];$walk=static function(array $branches,string $name,int $depth)use(&$walk,&$leaves):void {self::need($depth<=8);foreach($branches as $b){if(!is_array($b)){continue;}$own=($b['category']??'')==='product_name'?self::flat((string)($b['name']??'')):$name;
+    if(is_string($b['product']['product_id']??null)){$leaves[$b['product']['product_id']]=['name'=>$own,'kind'=>(string)($b['category']??''),'release'=>self::flat((string)($b['name']??''))];}if(is_array($b['branches']??null)){$walk($b['branches'],$own,$depth+1);}}};$walk(is_array($doc['product_tree']['branches']??null)?$doc['product_tree']['branches']:[],'',0);
+  $pick=static fn(string $k)=>array_values(array_filter(array_map(static fn($id)=>is_string($id)?($leaves[$id]??null):null,is_array($v['product_status'][$k]??null)?$v['product_status'][$k]:[]),static fn($l)=>$l!==null&&$l['name']!==''));
+  $open=$pick('known_affected');$fixed=$pick('fixed');if(!$open){return ['lines'=>[],'rows'=>[]];}$rows=[];
+  foreach($open as $l){$own=array_values(array_unique(array_column(array_filter($fixed,static fn($f)=>$f['name']===$l['name']&&$f['kind']==='product_version'),'release')));$hit=$l['kind']==='product_version_range'&&preg_match('~^<\s*([0-9]+(?:\.[0-9]+)+)$~D',$l['release'],$m)===1&&in_array($m[1],$own,true)?$m[1]:null;if($hit===null){$rows=[];break;}$rows[$l['name'].' '.$hit]=['component'=>$l['name'],'vulnerable'=>'before '.$hit,'fixed'=>$hit,'line'=>"{$l['name']}: affected before $hit; fixed in $hit."];}
+  if($rows&&count($rows)<=40){return ['lines'=>array_column($rows,'line'),'rows'=>array_values($rows)];}
+  $names=array_values(array_unique(array_column($open,'name')));$line='Affected products: '.implode(', ',$names).'.';return ['lines'=>mb_strlen($line)<=2500?[$line]:[],'rows'=>[]];
+ }
+ /** The text of a cell: two lines of it are never glued into one word. */
+ private static function cell(DOMNode $n):string {return self::flat(str_replace("\x1F",' ',self::lines($n)));}
  /** CSAF 2.0 of the vendor: the notes and remediations of the target CVE; document notes only when it is the only one. */
  public static function csaf(array $doc,array $target):array {
   $allowed=self::allowed($target);self::need($allowed&&is_array($doc['document']??null)&&is_array($doc['vulnerabilities']??null)&&array_is_list($doc['vulnerabilities'])&&($doc['document']['csaf_version']??null)==='2.0'&&($doc['document']['publisher']['category']??null)==='vendor');
   $plain=static function(mixed $s):string {self::need(is_string($s));/* a raised number is a footnote, never a part of the release beside it */$s=preg_replace('~\(?<sup>\s*[0-9a-z*†‡]{1,2}\s*</sup>\)?~iu','',$s);return trim(html_entity_decode(strip_tags(preg_replace('~<(?:br|/p|/li|/tr)[^>]*>~i',"\n",$s)),ENT_QUOTES|ENT_HTML5,'UTF-8'));};
-  $rows=[];$add=static function(string $text,string $locator,string $tag)use(&$rows):void {foreach(preg_split('/\R\s*\R|\R/u',$text) as $i=>$line){$line=self::flat($line);if($line!==''){$rows[]=['text'=>$line,'locator'=>'CSAF:'.$locator.'#line='.$i,'tag'=>$tag];}}};
+  $rows=[];$whole=[];$dropped=[];
+  // A note under the target CVE belongs to it by its place. Where it mentions another CVE only that sentence is left out.
+  $add=static function(string $text,string $locator,string $tag,bool $bound=false)use(&$rows,&$whole,&$dropped,$allowed):void {foreach(preg_split('/\R\s*\R|\R/u',$text) as $i=>$line){$line=self::flat($line);if($line===''){continue;}$whole[]=$line;$at='CSAF:'.$locator.'#line='.$i;
+    if(!$bound||!array_diff(CDCA_C2_Scope::cves($line),$allowed)){$rows[]=['text'=>$line,'locator'=>$at,'tag'=>$tag];continue;}
+    foreach(preg_split('~(?<=[.!?])\s+(?=[\p{Lu}])~u',$line) as $k=>$sentence){if(array_diff(CDCA_C2_Scope::cves($sentence),$allowed)){$dropped[]=['locator'=>"$at;sentence=$k",'reason'=>'FOREIGN_CVE','text_sha256'=>hash('sha256',$sentence)];}else{$rows[]=['text'=>$sentence,'locator'=>"$at;sentence=$k",'tag'=>$tag];}}}};
   $title=self::flat($plain($doc['document']['title']??''));self::need($title!=='');$found=[];$only=!array_diff(array_map(static fn($v)=>strtoupper((string)($v['cve']??'')),$doc['vulnerabilities']),$allowed);
   if($only){foreach($doc['document']['notes']??[] as $i=>$n){if(!in_array($n['category']??'',['summary','description','details','general','faq'],true)){continue;}$add($plain($n['title']??'Note'),"/document/notes/$i/title",'h3');$add($plain($n['text']??''),"/document/notes/$i/text",'p');}}
-  foreach($doc['vulnerabilities'] as $i=>$v){$cve=strtoupper((string)($v['cve']??''));if(!in_array($cve,$allowed,true)){continue;}self::need(!isset($found[$cve]));$found[$cve]=true;$p="/vulnerabilities/$i";
-   $add($cve.' '.$plain($v['title']??$title),$p.'/title','h3');foreach($v['notes']??[] as $j=>$n){$label=$plain($n['title']??'');$text=$plain($n['text']??'');if(($n['category']??'')==='legal_disclaimer'||preg_match('~^(?:assigning cna|affected product comprehensiveness|customer action required)$~iu',$label)){continue;}$add($label!==''?$label.' '.$text:$text,"$p/notes/$j/text",'p');}
-   $seen=[];foreach($v['remediations']??[] as $j=>$r){$text=$plain($r['details']??'');if(!in_array($r['category']??'',['vendor_fix','workaround','mitigation'],true)||$text===''||isset($seen[$text])||count($seen)>=30){continue;}$seen[$text]=true;$add($text,"$p/remediations/$j/details",'p');}}
-  self::need(count($found)===count($allowed));$text=$title."\n".implode("\n",array_column($rows,'text'));self::need(mb_strlen($text)>=100&&self::names($text,$target));
-  $out=self::select(array_merge([['text'=>$title,'locator'=>'CSAF:/document/title','tag'=>'h1']],$rows),$target,$allowed,$title,'CSAF:/document');$out['extraction']['source']='official-csaf';$out['extraction']['affected_rows']=self::flatRows($out['parts'],$target);return ['text'=>$text]+$out;
+  $table=null;foreach($doc['vulnerabilities'] as $i=>$v){$cve=strtoupper((string)($v['cve']??''));if(!in_array($cve,$allowed,true)){continue;}self::need(!isset($found[$cve]));$found[$cve]=true;$p="/vulnerabilities/$i";$listed=self::products($doc,$v);
+   // Several CVEs of one topic share a table only when it is the same one.
+   $table=$table===null||$table===$listed['rows']?$listed['rows']:[];
+   $add($cve.' '.$plain($v['title']??$title),$p.'/title','h3');foreach($v['notes']??[] as $j=>$n){$label=$plain($n['title']??'');$text=$plain($n['text']??'');if(($n['category']??'')==='legal_disclaimer'||preg_match('~^(?:assigning cna|affected product comprehensiveness|customer action required)$~iu',$label)){continue;}$add($label!==''?$label.' '.$text:$text,"$p/notes/$j/text",'p',true);}
+   $seen=[];foreach($v['remediations']??[] as $j=>$r){$text=$plain($r['details']??'');if(!in_array($r['category']??'',['vendor_fix','workaround','mitigation'],true)||$text===''||isset($seen[$text])||count($seen)>=30){continue;}$seen[$text]=true;$add($text,"$p/remediations/$j/details",'p',true);}}
+  self::need(count($found)===count($allowed));if($listed['lines']&&count($found)===1){foreach($listed['lines'] as $i=>$line){$rows[]=['text'=>$line,'locator'=>"CSAF:/product_tree#template=csaf-products/1;line=$i",'tag'=>'template'];$whole[]=$line;}}$text=$title."\n".implode("\n",$whole);self::need(mb_strlen($text)>=100&&self::names($text,$target));
+  $out=self::select(array_merge([['text'=>$title,'locator'=>'CSAF:/document/title','tag'=>'h1']],$rows),$target,$allowed,$title,'CSAF:/document');$out['extraction']['source']='official-csaf';$out['extraction']['excluded']=array_merge($out['extraction']['excluded'],$dropped);unset($out['wide']);$out['extraction']['affected_rows']=self::flatRows($out['parts'],$target);if(!$out['extraction']['affected_rows']){$out['extraction']['affected_rows']=self::listed($table??[],$out['parts']);$out['extraction']['rows_from']='product-tree';}return ['text'=>$text]+$out;
  }
 }

@@ -5,7 +5,7 @@
  * certain. It says in Russian what is wrong and what to do, leads to its place in the article and to the source. Everything else is a
  * note of the machine about its own work and stands folded below, so that nothing is lost.
  */
-defined('ABSPATH') || exit;
+defined('ABSPATH') || exit;require_once __DIR__.'/bulletin-reason.php';
 /** code => [what is wrong, what to do] */
 function cdca_page_mark_words(): array {
  $check='Откройте источник и сверьте. Если там этого нет, исправьте текст или уберите его.';
@@ -43,6 +43,8 @@ function cdca_page_marks(array $doc,array $snapshot): array {
  };
  foreach(CDCA_C2_Page::check($doc,CDCA_C2_Page::source($snapshot)) as $f){$add(['code'=>strtoupper($f['kind']),'place'=>$f['place'],'text'=>$f['sentence'],'why'=>$f['what']]);}
  $mine=array_values(array_filter($doc['marks']??[],static fn($m)=>!in_array($m['code'],$five,true)));foreach($mine as &$m){$m=['code'=>cdca_page_mark_code($m)]+$m;}unset($m);
+ // The material has no word of the vendor itself, or only its record in the CVE list, and the worker did not say so.
+ if(!in_array('NO_BULLETIN',array_column($mine,'code'),true)&&!array_filter($snapshot['sources']??[],static fn($s)=>($s['role']??'')==='vendor_investigation'||(($s['role']??'')==='vendor_advisory'&&empty($s['cna_record'])))){$mine[]=['code'=>'NO_BULLETIN','place'=>'','text'=>'','why'=>'the material holds no bulletin of the vendor'];}
  // Without the bulletin the table is not certain either, and one look into the bulletin settles both.
  $no=in_array('NO_BULLETIN',array_column($mine,'code'),true);foreach($mine as $m){if($no&&in_array($m['code'],['TABLE_GAP','TABLE_GUESSED'],true)){$m['code']='UNSURE';}$add($m);}
  return $out;
@@ -57,13 +59,15 @@ function cdca_page_mark_sources(string $code,array $snapshot): array {
  return $have?[[reset($have),'Открыть источник']]:[];
 }
 /** The box above the draft. $anchors: place => id of its element on the page. */
-function cdca_page_marks_box(array $marks,array $snapshot,array $anchors): string {
+function cdca_page_marks_box(array $marks,array $snapshot,array $anchors,?array $journal=null): string {
  $e='cdca_article_escape';$visible=array_values(array_filter($marks,static fn($m)=>$m['visible']));$rest=array_values(array_filter($marks,static fn($m)=>!$m['visible']));
  $link='color:#0a4b78;text-decoration:underline';$h='<section class="cdca-article-marks'.($visible?'':' is-clear').'" lang="ru" style="padding:16px 20px;border-radius:12px;'.($visible?'background:#fff1a8;color:#352900':'background:#d9f5e1;color:#0b3d1e').'">';
  if($visible){
   $h.='<h2 style="margin:0 0 8px;color:#352900;font-size:1rem">Проверьте перед публикацией: '.count($visible).'</h2><ul style="margin:0;padding-left:20px">';
   foreach($visible as $m){
    $id=$anchors[$m['place']]??$anchors[explode('/',$m['place'])[0]]??null;$where=cdca_page_mark_place($m['place']);$h.='<li style="margin:0 0 10px;color:#352900">'.($id!==null?'<a class="cdca-mark-jump" href="#'.$e($id).'" style="'.$link.'"><strong>'.$e($where).'</strong></a>':'<strong>'.$e($where).'</strong>').'. '.$e($m['wrong']).' '.$e($m['todo']);
+   // A bulletin that did not come: every address with its reason.
+   if($m['code']==='NO_BULLETIN'){$links=[];foreach(cdca_bulletin_missing($snapshot,$journal) as [$url,$why]){$links[]=' '.$e($why).($url!==''?' <a href="'.$e($url).'" target="_blank" rel="noopener noreferrer" style="'.$link.'">Открыть бюллетень</a>':'');}$h.=implode('',$links).'</li>';continue;}
    foreach(cdca_page_mark_sources($m['code'],$snapshot) as [$url,$words]){$h.=' <a href="'.$e($url).'" target="_blank" rel="noopener noreferrer" style="'.$link.'">'.$e($words).'</a>';}$h.='</li>';
   }
   $h.='</ul>';
