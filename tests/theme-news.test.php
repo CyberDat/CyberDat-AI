@@ -4,7 +4,7 @@ define( 'ABSPATH', __DIR__ );
 function user_trailingslashit( $s ) { return rtrim( $s, '/' ) . '/'; }
 function add_query_arg( $k, $v, $url ) { return $url . '?' . $k . '=' . $v; }
 function cyberdat_ai_news_active() { return true; }
-function get_transient() { return array( 'catalog' => '', 'rows' => $GLOBALS['rows'] ); }
+function get_transient() { return array( 'catalog' => ' ai', 'rows' => $GLOBALS['rows'] ); }
 require __DIR__ . '/lib/theme-stubs.php';
 $GLOBALS['rows'] = array( array( 9, 'cyber', 900, true, 'vulnerabilities', false ), array( 8, 'ai', 800, false, '', false ), array( 7, 'cyber', 700, false, 'investigations', false ), array( 6, 'cyber', 600, false, '', false ) );
 require __DIR__ . '/../wp-content/themes/cyberdat/inc/news.php';
