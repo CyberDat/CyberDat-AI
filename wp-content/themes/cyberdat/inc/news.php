@@ -1,6 +1,6 @@
 <?php
 /**
- * News: /news/ with everything, one address per topic below it, AI on its own page /ai-news/. Lists, labels and filters are
+ * News: /news/ with everything and one address per topic below it, also /news/ai/ with its stories below. Lists, labels and filters are
  * read from the published stories; the menu, the database and the older addresses stay as they are.
  */
 defined( 'ABSPATH' ) || exit;
@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
 function cyberdat_news_topics() {
 	return array(
 		'cyber'  => array( 'slug' => 'cybersecurity', 'label' => __( 'Cybersecurity', 'cyberdat' ), 'title' => __( 'Cybersecurity News', 'cyberdat' ), 'about' => __( 'Vulnerabilities, attacks and what to do about them.', 'cyberdat' ), 'tone' => 'cyber', 'always' => true ),
-		'ai'     => array( 'type' => 'ai_news', 'label' => __( 'AI', 'cyberdat' ), 'title' => __( 'AI News', 'cyberdat' ), 'about' => __( 'Models, tools and the rules for them.', 'cyberdat' ), 'tone' => 'ai' ),
+		'ai'     => array( 'slug' => 'ai', 'label' => __( 'AI', 'cyberdat' ), 'title' => __( 'AI News', 'cyberdat' ), 'about' => __( 'Models, tools and the rules for them.', 'cyberdat' ), 'tone' => 'ai' ),
 		'crypto' => array( 'slug' => 'crypto-security', 'label' => __( 'Crypto security', 'cyberdat' ), 'title' => __( 'Crypto Security News', 'cyberdat' ), 'about' => __( 'Wallets, contracts and exchanges under attack.', 'cyberdat' ), 'tone' => 'mint', 'categories' => array( 'crypto-security', 'crypto' ) ),
 	);
 }
@@ -87,10 +87,9 @@ function cyberdat_news_rows( $topic = '', $show = '' ) {
 	} ) );
 }
 
-/** Address of a topic, view and page. AI has its own page. */
+/** Address of a topic, view and page. */
 function cyberdat_news_url( $topic = '', $show = '', $page = 1 ) {
 	$entry = cyberdat_news_topics()[ $topic ] ?? array();
-	if ( 'ai' === $topic ) { return cyberdat_ai_news_url(); }
 	$url = home_url( user_trailingslashit( 'news' . ( $entry ? '/' . $entry['slug'] : '' ) . ( $page > 1 ? '/page/' . $page : '' ) ) );
 	return $show ? add_query_arg( 'show', $show, $url ) : $url;
 }
@@ -102,12 +101,18 @@ function cyberdat_news_url( $topic = '', $show = '', $page = 1 ) {
 add_filter( 'option_rewrite_rules', static function ( $rules ) {
 	if ( ! is_array( $rules ) || ! $rules ) { return $rules; }
 	$slugs = implode( '|', array_filter( array_column( cyberdat_news_topics(), 'slug' ) ) );
+	// The stories of the plugin cyberdat-ai-news; without it WordPress would not know the variable and show its front page.
+	$ai = cyberdat_ai_news_active() ? array(
+		'^news/ai/feed/?$' => 'index.php?post_type=ai_news&feed=rss2',
+		'^news/ai/([^/]+)/embed/?$' => 'index.php?ai_news=$matches[1]&embed=true',
+		'^news/ai/([^/]+)/?$' => 'index.php?ai_news=$matches[1]',
+	) : array();
 	return array(
 		'^news/?$' => 'index.php?editorial_format=news',
 		'^news/page/([0-9]{1,5})/?$' => 'index.php?editorial_format=news&paged=$matches[1]',
 		'^news/(' . $slugs . ')/page/([0-9]{1,5})/?$' => 'index.php?editorial_format=news&cyberdat_news_topic=$matches[1]&paged=$matches[2]',
 		'^news/(' . $slugs . ')/?$' => 'index.php?editorial_format=news&cyberdat_news_topic=$matches[1]',
-	) + $rules;
+	) + $ai + $rules;
 } );
 add_filter( 'query_vars', static function ( $vars ) { $vars[] = 'cyberdat_news_topic'; return $vars; } );
 
@@ -153,10 +158,29 @@ add_filter( 'the_posts', static function ( $posts, $query ) {
 	return $posts;
 }, 10, 2 );
 
-/** An empty topic has no page; an old page number moves; the topic address has one spelling. */
+/** Where an address of the former section /ai-news/ is now, '' for any other path. $path: below the home address. */
+function cyberdat_news_moved( $path ) {
+	if ( ! preg_match( '~^/ai-news(?:/(.*))?$~s', $path, $m ) ) { return ''; }
+	$rest = trim( $m[1] ?? '', '/' );
+	// A story and the feed keep their name; the topic pages and page numbers of that section do not exist any more.
+	return cyberdat_news_url( 'ai' ) . ( '' !== $rest && ! str_contains( $rest, '/' ) ? user_trailingslashit( $rest ) : '' );
+}
+add_action( 'template_redirect', static function () {
+	$home = untrailingslashit( (string) wp_parse_url( home_url(), PHP_URL_PATH ) );
+	$path = (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ); // Only compared; the new address is escaped by the redirect.
+	$to   = '' === $home || str_starts_with( $path, $home . '/' ) ? cyberdat_news_moved( substr( $path, strlen( $home ) ) ) : '';
+	if ( $to && wp_safe_redirect( $to, 301 ) ) { exit; }
+}, 1 );
+
+/** An empty topic has no page, AI without stories leads to /news/ until there are some; an old page number moves; the topic address has one spelling. */
 add_action( 'template_redirect', static function () {
 	$news = cyberdat_news_request();
 	if ( ! $news ) { return; }
+	if ( 'ai' === $news['topic'] && ! $news['total'] ) {
+		nocache_headers();
+		wp_safe_redirect( cyberdat_news_url(), 302 );
+		exit;
+	}
 	if ( $news['move'] ) {
 		wp_safe_redirect( cyberdat_news_url( $news['topic'], $news['show'], $news['move'] ), 302 );
 		exit;
@@ -234,17 +258,16 @@ function cyberdat_news_story( $post, $row ) {
 	if ( $row[5] ) { $labels[] = array( __( 'No fix yet', 'cyberdat' ), 'alert' ); }
 	if ( 'investigations' === $row[4] ) { $labels[] = array( __( 'Investigation', 'cyberdat' ), '' ); }
 	if ( $ai ) { $labels[] = array( $ai['label'], '' ); }
-	$about = '';
-	foreach ( array( 'product', 'investigation_by' ) as $fact ) {
-		if ( '' === $about && preg_match( '~<dd class="cdca-article-fact-' . $fact . '">(.*?)</dd>~s', $post->post_content, $m ) ) { $about = cyberdat_signal_cut( html_entity_decode( wp_strip_all_tags( $m[1] ), ENT_QUOTES, 'UTF-8' ), 48 ); }
-	}
+	$product = $ai ? cyberdat_ai_news_product( $ai ) : cyberdat_story_product( $post->post_content );
+	$about   = $ai ? '' : cyberdat_signal_cut( $product, 48 );
+	if ( '' === $about && preg_match( '~<dd class="cdca-article-fact-investigation_by">(.*?)</dd>~s', $post->post_content, $m ) ) { $about = cyberdat_signal_cut( html_entity_decode( wp_strip_all_tags( $m[1] ), ENT_QUOTES, 'UTF-8' ), 48 ); }
 	if ( '' === $about ) { $about = $ai ? ( $ai['topic']->name ?? '' ) : cyberdat_editorial_category( $post->ID ); }
 	$minutes = preg_match( '~\b(\d{1,2}) min read</span>~', $post->post_content, $m ) ? (int) $m[1] : cyberdat_reading_minutes( $post );
 	return array(
 		'post' => $post, 'topic' => $row[1], 'chip' => $topics[ $row[1] ]['label'], 'chip_tone' => $topics[ $row[1] ]['tone'], 'labels' => $labels,
 		'tone' => $row[3] ? 'exploited' : ( 'ai' === $row[1] ? 'ai' : 'cyber' ), 'title' => html_entity_decode( get_the_title( $post ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ), 'url' => get_permalink( $post ),
 		/* translators: %d: minutes of reading. */
-		'time' => cyberdat_news_time( $post ), 'about' => $about, 'minutes' => sprintf( __( '%d min', 'cyberdat' ), max( 1, $minutes ) ),
+		'time' => cyberdat_news_time( $post ), 'about' => $about, 'product' => $product, 'minutes' => sprintf( __( '%d min', 'cyberdat' ), max( 1, $minutes ) ),
 	);
 }
 

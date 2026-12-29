@@ -3,7 +3,6 @@
 define( 'ABSPATH', __DIR__ );
 function user_trailingslashit( $s ) { return rtrim( $s, '/' ) . '/'; }
 function add_query_arg( $k, $v, $url ) { return $url . '?' . $k . '=' . $v; }
-function cyberdat_ai_news_url() { return 'https://staging.cyberdat.eu/ai-news/'; }
 function cyberdat_ai_news_active() { return true; }
 function get_transient() { return array( 'catalog' => '', 'rows' => $GLOBALS['rows'] ); }
 require __DIR__ . '/lib/theme-stubs.php';
@@ -21,7 +20,7 @@ same( array(), $ids( 'crypto' ), 'Crypto security waits for its first story' );
 same( array( array( 9 ), array( 9 ), array( 7 ) ), array( $ids( 'cyber', 'exploited' ), $ids( 'cyber', 'vulnerabilities' ), $ids( 'cyber', 'investigations' ) ), 'views' );
 
 $base = 'https://staging.cyberdat.eu/';
-same( array( "{$base}news/", "{$base}news/page/2/", "{$base}news/cybersecurity/", "{$base}news/cybersecurity/page/3/?show=exploited", "{$base}news/crypto-security/", "{$base}ai-news/" ),
+same( array( "{$base}news/", "{$base}news/page/2/", "{$base}news/cybersecurity/", "{$base}news/cybersecurity/page/3/?show=exploited", "{$base}news/crypto-security/", "{$base}news/ai/" ),
 	array( cyberdat_news_url(), cyberdat_news_url( '', '', 2 ), cyberdat_news_url( 'cyber' ), cyberdat_news_url( 'cyber', 'exploited', 3 ), cyberdat_news_url( 'crypto' ), cyberdat_news_url( 'ai' ) ), 'addresses' );
 foreach ( cyberdat_news_topics() as $key => $topic ) { same( true, isset( $topic['label'], $topic['title'], $topic['about'], $topic['tone'] ) && ( isset( $topic['slug'] ) || isset( $topic['type'] ) ), "topic $key is complete" ); }
 

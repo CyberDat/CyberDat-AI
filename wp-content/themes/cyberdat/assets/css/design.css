@@ -9,7 +9,8 @@ body, button, input, select, textarea { font-family: var(--cd-font); }
 	--cd-line: #24405c;
 	--cd-panel: linear-gradient(145deg, #142c46ba, #091a2b 65%, #123047a8);
 	--cd-alert: #ff9a8d;
-	--cd-heading: #a9e6ea;
+	--cd-heading: #f7f9fc;
+	--cd-product: #ffd24a;
 	--cd-ok: #70f3cb;
 	--cd-shadow: inset 0 1px 0 #a6bdd514;
 	--cd-radius: 1.1rem;
@@ -20,6 +21,9 @@ html { scroll-padding-top: 5.5rem; }
 body { font-size: 1rem; line-height: 1.6; }
 /* Headings: one colour, letters at their natural distance, not too heavy. Links are cyan and underlined, or white in a list. */
 :is(h1, h2, h3, h4, h5, h6) { color: var(--cd-heading); font-weight: 600; letter-spacing: normal; }
+
+/* The product in the large headline of a story and of its article (cyberdat_headline). */
+.cd-product { color: var(--cd-product); }
 
 /* Header */
 .site-header { position: sticky; top: 0; z-index: 50; background: #07111ff2; border-bottom: 1px solid var(--cd-line); }

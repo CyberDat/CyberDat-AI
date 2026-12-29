@@ -12,12 +12,14 @@ for (const build of ['deploy/ai-news']) { // the theme files: tests/article-page
 const php = fs.readdirSync(dir, { recursive: true }).filter(f => f.endsWith('.php')).map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
 assert.ok(!/wp_remote_|curl_|file_get_contents|fsockopen|wp_schedule|register_rest_route|wp_ajax_|wp_publish_post|\beval\s*\(|shell_exec|\$wpdb/.test(php), 'no requests, jobs, routes or direct queries');
 console.log('PASS: the plugin has no network access, cron job, route or publishing call');
-const theme = ['archive-ai_news.php', 'taxonomy-ai_topic.php', 'single-ai_news.php', 'inc/ai-news.php', ...fs.readdirSync(path.join(root, 'wp-content/themes/cyberdat/template-parts/ai-news')).map(f => 'template-parts/ai-news/' + f)].map(f => fs.readFileSync(path.join(root, 'wp-content/themes/cyberdat', f), 'utf8')).join('\n');
+const theme = ['single-ai_news.php', 'inc/ai-news.php', ...fs.readdirSync(path.join(root, 'wp-content/themes/cyberdat/template-parts/ai-news')).map(f => 'template-parts/ai-news/' + f)].map(f => fs.readFileSync(path.join(root, 'wp-content/themes/cyberdat', f), 'utf8')).join('\n');
 assert.ok(!/Coder-32B|Vision-S|Frontier-X|Speech-2|Embed-Large|sample data|09:42|14 stories/i.test(theme), 'nothing of the mockup');
 console.log('PASS: no figure or event of the mockup in the templates');
 const unit = spawnSync('php', [path.join(__dirname, 'ai-news.test.php')], { encoding: 'utf8' });
 if (unit.error && unit.error.code === 'ENOENT') console.log('SKIP: php is not installed here');
 else { assert.equal(unit.status, 0, unit.stderr || unit.stdout); process.stdout.write(unit.stdout); }
+const headline = spawnSync('php', [path.join(__dirname, 'headline.test.php')], { encoding: 'utf8' });
+if (!headline.error) { assert.equal(headline.status, 0, headline.stderr || headline.stdout); process.stdout.write(headline.stdout); }
 
 // Install and roll back in a temporary plugins directory.
 const os = require('os');

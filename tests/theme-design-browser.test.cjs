@@ -152,13 +152,13 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
 
   // The big story of News has the size and colour of its own approved design.
   // Headings: one colour, letters at their natural distance, not heavier than 600; a link in the text looks different.
-  for (const url of ['/', '/news/', '/tools/', '/threat-intelligence/', '/ai-news/']) {
+  for (const url of ['/', '/news/', '/tools/', '/threat-intelligence/', '/news/ai/']) {
     page = await open(url);
-    const wrong = await page.locator('main :is(h1, h2):not(.ai-label, .nl-slide h2)').evaluateAll(all => all.map(h => { const s = getComputedStyle(h.querySelector('a') || h); return [h.textContent.trim().slice(0, 40), s.color, s.letterSpacing, +s.fontWeight]; }).filter(([, color, gap, weight]) => color !== 'rgb(169, 230, 234)' || gap !== 'normal' || weight > 600));
+    const wrong = await page.locator('main :is(h1, h2):not(.ai-label, .nl-slide h2)').evaluateAll(all => all.map(h => { const s = getComputedStyle(h.querySelector('a') || h); return [h.textContent.trim().slice(0, 40), s.color, s.letterSpacing, +s.fontWeight]; }).filter(([, color, gap, weight]) => color !== 'rgb(247, 249, 252)' || gap !== 'normal' || weight > 600));
     assert.deepEqual(wrong, [], 'headings of ' + url);
   }
   page = await open('/');
-  check(await page.locator('.cd-section-head a').first().evaluate(a => { const s = getComputedStyle(a); return s.color !== 'rgb(169, 230, 234)' && s.textDecorationLine === 'underline'; }), 'headings in one colour, links differ from them');
+  check(await page.locator('.cd-section-head a').first().evaluate(a => { const s = getComputedStyle(a); return s.color !== 'rgb(247, 249, 252)' && s.textDecorationLine === 'underline'; }), 'headings in one colour, links differ from them');
 
   // The live feed: the product and the danger, no bare CVE number, the newest record on top.
   const signals = await page.locator('.home-signals .cd-live__row').evaluateAll(all => all.map(x => ({ title: x.querySelector('b').textContent, time: Number(x.querySelector('time').dataset.time) })));

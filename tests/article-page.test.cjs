@@ -1,5 +1,5 @@
 /*
- * Every theme file is the one of its package: theme-redesign, theme-article-page on top of it, then news-live; the article
+ * Every theme file is the one of its package: theme-redesign, theme-article-page on top of it, news-live, then ai-news-look; the article
  * page has its fonts on this server and its styles stay in one file.
  * node tests/article-page.test.cjs   (needs php for the unit test of inc/article.php; without it that part is skipped)
  */
@@ -27,6 +27,12 @@ for (const f of [...originalNews.files, ...JSON.parse(fs.readFileSync(path.join(
   if (want.has(file)) assert.equal(f.base_sha256, want.get(file).sha256, file + ' builds on the installed file');
   want.set(file, { path: file, sha256: f.sha256 });
 }
+// The look of AI News is the newest layer; it also removes files.
+for (const f of manifest('ai-news-look').files.filter(f => f.path.startsWith(NAME))) {
+  const file = f.path.slice(NAME.length);
+  if (want.has(file)) assert.equal(f.base_sha256, want.get(file).sha256, file + ' builds on the installed file');
+  if (f.sha256) want.set(file, { path: file, sha256: f.sha256 }); else { want.delete(file); assert.ok(!fs.existsSync(path.join(theme, file)), file + ' is removed'); }
+}
 for (const f of want.values()) {
   let data = /\.(woff2|png|webp|ico|jpe?g)$/.test(f.path) ? fs.readFileSync(path.join(theme, f.path)) : text(f.path);
   if (f.path === 'functions.php') { // the threat map (1c4b6ca) adds exactly this one line, the rest is the file of the package
@@ -41,8 +47,9 @@ console.log('PASS: ' + want.size + ' theme files are those of the packages, ' + 
 const article = read('assets/css/article-v3.css');
 for (const name of ['Space Grotesk', 'JetBrains Mono']) assert.match(article, new RegExp('font-family: "' + name + '"; src: url\\("\\.\\./fonts/'), name + ' is served from the theme');
 assert.ok(!/https?:\/\/(?!www\.w3\.org\/2000\/svg)/.test(article), 'no address of another server');
-assert.match(read('assets/css/design.css'), /--cd-heading: #a9e6ea;[\s\S]*:is\(h1, h2, h3, h4, h5, h6\) \{ color: var\(--cd-heading\); font-weight: 600; letter-spacing: normal; \}/);
-for (const file of ['design.css', 'home.css', 'tool-card.css', 'tools-hub.css', 'ai-news.css', 'home-pulse.css']) {
+assert.match(read('assets/css/design.css'), /--cd-heading: #f7f9fc;[\s\S]*:is\(h1, h2, h3, h4, h5, h6\) \{ color: var\(--cd-heading\); font-weight: 600; letter-spacing: normal; \}/);
+for (const file of ['design.css', 'editor.css', 'news.css', 'ai-news.css', 'article-v3.css', 'home.css']) assert.ok(!/#(a9e6ea|c4f1f3)/i.test(read('assets/css/' + file)), file + ' has the former heading colour');
+for (const file of ['design.css', 'home.css', 'tool-card.css', 'tools-hub.css', 'home-pulse.css']) {
   for (const [, selectors, rules] of read('assets/css/' + file).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     if (/\bh[1-6]\b|__title/.test(selectors)) assert.ok(!/letter-spacing:\s*-/.test(rules), file + ' squeezes a heading: ' + selectors.trim());
   }

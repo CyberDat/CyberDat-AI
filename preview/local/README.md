@@ -23,9 +23,9 @@ docker compose down -v                                  # removes everything
   `NAME.webp`, then `wp eval-file /preview/local/seed-drafts.php` makes `/draft-NAME/`; `?approved=1` shows it as an approved article.
 * `wp eval-file tests/theme-menu.test.php` checks the marked menu item, also for links written as `?page_id=N`.
 * `wp eval-file /preview/local/section.php N` shows exactly N stories in Learning and in the topic Basics, `all` restores.
-* AI News: `node preview/local/fetch-ai-news.cjs <prototype output directory>` copies the five prototype stories and covers into
+* AI News: `node preview/local/fetch-ai-news.cjs <prototype output directory> [file with changes]` copies the five prototype stories and covers into
   `ai-news/` (not in git); `setup.sh` activates the plugin and publishes them. `wp eval-file /preview/local/ai-news-test.php`
-  checks the plugin, `ai-news-states.php full` adds synthetic stories for the blocks that need more data, `clean` removes them.
+  checks the plugin, `ai-news-states.php full` adds synthetic stories, `empty` parks all of them, `clean` goes back.
 * `covers/` (not in git) may hold `*.jpeg` test covers; without them the posts show the empty cover.
 * A second stand beside the first: `export CD_LOCAL_NAME=cyberdat-news-live CD_LOCAL_PORT=8097 CD_LOCAL_NOW=today` before the commands above.
   `CD_LOCAL_NOW=today` moves the days of the fixture so that the newest record is of today.

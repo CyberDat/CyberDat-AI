@@ -21,6 +21,15 @@ same( 'one bar is no chart', cdan_clean( array( 'numbers' => array( 'rows' => ar
 same( 'a chart names its data', cdan_problems( cdan_clean( array( 'numbers' => array( 'rows' => $rows ) ) + $doc ), 'T', 'D' ), array( 'The chart must say whose data it shows.' ) );
 $print = cdan_fingerprint( $doc, 'T', 'D' );
 same( 'the fingerprint follows the text', array( cdan_fingerprint( $doc, 'T', 'D' ) === $print, cdan_fingerprint( $doc, 'T2', 'D' ) === $print, cdan_fingerprint( array( 'commands' => 'x' ) + $doc, 'T', 'D' ) === $print ), array( true, false, false ) );
+same( 'without an explained term nothing changes, the key is not even there', array( isset( $doc['term'] ), cdan_clean( array( 'term' => array( 'name' => ' ', 'text' => array() ) ) + $doc ) === $doc ), array( false, true ) );
+$with = cdan_clean( array( 'term' => array( 'name' => ' Mixture of  experts', 'text' => "A model of parts.\nSome work." ) ) + $doc );
+same( 'an explained term', $with['term'], array( 'name' => 'Mixture of experts', 'text' => 'A model of parts. Some work.' ) );
+same( 'the other fields stay', array_diff_key( $with, array( 'term' => 1 ) ), $doc );
+same( 'complete with a term', cdan_problems( $with, 'T', 'D' ), array() );
+same( 'the term is part of the text a review counts for', cdan_fingerprint( $with, 'T', 'D' ) === $print, false );
+same( 'a term needs both parts', count( cdan_problems( cdan_clean( array( 'term' => array( 'name' => 'X' ) ) + $doc ), 'T', 'D' ) ), 1 );
+same( 'a long explanation', count( cdan_problems( cdan_clean( array( 'term' => array( 'name' => 'X', 'text' => str_repeat( 'word ', 80 ) ) ) + $doc ), 'T', 'D' ) ), 1 );
+same( 'the HTML copy has the term', str_contains( cdan_html( $with ), '<h2>Mixture of experts</h2><p>A model of parts. Some work.</p>' ), true );
 $html = cdan_html( cdan_clean( array( 'short_version' => array( '<img src=x onerror=alert(1)>', '[gallery]', '<5 ms' ) ) + $doc ) );
 same( 'the HTML copy is inert', array( str_contains( $html, '<img' ), str_contains( $html, '[' ), str_contains( $html, '&lt;5 ms' ) ), array( false, false, true ) );
 echo "PASS: $n checks of the AI News document\n";

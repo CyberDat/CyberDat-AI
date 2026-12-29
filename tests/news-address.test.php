@@ -8,7 +8,6 @@ function is_404(){return false;}
 function get_bloginfo(...$a){return 'CyberDat';}
 function user_trailingslashit($s){return rtrim($s,'/').'/';}
 function cyberdat_ai_news_active(){return true;}
-function cyberdat_ai_news_url(){return 'https://staging.cyberdat.eu/ai-news/';}
 require __DIR__.'/lib/theme-stubs.php';
 require __DIR__.'/../wp-content/themes/cyberdat/inc/news.php';
 $n=0;function same($a,$b,$why){global $n;++$n;if($a!==$b){throw new RuntimeException($why.' '.json_encode([$a,$b]));}}
@@ -18,7 +17,12 @@ $route=static function($url)use($rules){foreach($rules as $pattern=>$query){if(p
 foreach(['news','news/'] as $url){same('index.php?editorial_format=news',$route($url),'category 13 must lose root News');}
 same('index.php?editorial_format=news&paged=2',$route('news/page/2/'),'pagination');
 same('index.php?cat=13&feed=rss2',$route('news/feed/'),'existing category feed unchanged');
-same('index.php?post_type=ai_news',$route('ai-news/'),'AI archive unchanged');
+same('index.php?editorial_format=news&cyberdat_news_topic=ai',$route('news/ai/'),'the tab AI');
+same('index.php?editorial_format=news&cyberdat_news_topic=ai&paged=2',$route('news/ai/page/2/'),'the second page of AI');
+same('index.php?ai_news=example-story',$route('news/ai/example-story/'),'an AI story');
+same('index.php?post_type=ai_news&feed=rss2',$route('news/ai/feed/'),'the feed of AI is not a story');
+foreach(['/ai-news'=>'','/ai-news/'=>'','/ai-news/page/2/'=>'','/ai-news/topic/models/'=>'','/ai-news/example-story/'=>'example-story/','/ai-news/feed/'=>'feed/'] as $path=>$rest){same('https://staging.cyberdat.eu/news/ai/'.$rest,cyberdat_news_moved($path),'moved '.$path);}
+foreach(['/','/news/','/ai-newsletter/','/tools/ai-news/'] as $path){same('',cyberdat_news_moved($path),'not moved '.$path);}
 same('index.php?name=example',$route('story/example/'),'article URL unchanged');
 same('index.php?editorial_format=news&cyberdat_news_topic=cybersecurity',$route('news/cybersecurity/'),'topic unchanged');
 foreach($old as $key=>$value){same($value,$rules[$key],'stored rule not changed');}

@@ -14,7 +14,9 @@ const text = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '
 const sha = data => crypto.createHash('sha256').update(data).digest('hex');
 const manifest = JSON.parse(text('deploy/news-live/manifest.json'));
 
-for (const f of [...manifest.files, ...manifest.untouched]) assert.equal(sha(text(f.path)), f.sha256, f.path + ' is the file of the manifest');
+// A file that the next package (deploy/ai-news-look) changes is compared with the state that package starts from.
+const next = new Map(JSON.parse(text('deploy/ai-news-look/manifest.json')).files.map(f => [f.path, f.base_sha256]));
+for (const f of [...manifest.files, ...manifest.untouched]) assert.equal(next.has(f.path) ? next.get(f.path) : sha(text(f.path)), f.sha256, f.path + ' is the file of the manifest');
 for (const f of ['header.php', 'footer.php', 'template-parts/components/logo.php', 'assets/css/design.css']) {
   assert.ok(manifest.untouched.some(x => x.path === theme + f) && !manifest.files.some(x => x.path === theme + f), f + ' stays as it is');
 }
@@ -28,10 +30,10 @@ assert.equal(showCve({ id:'CVE-2026-1234', title:'A router flaw' }),true);
 assert.equal(showCve({ id:'CVE-2026-1234', title:'CVE-2026-12345 is another CVE' }),true);
 
 // The script of the live lists.
-const { ago, next, clean, row } = require('../' + theme + 'assets/js/live-feed.js');
+const { ago, next: step, clean, row } = require('../' + theme + 'assets/js/live-feed.js');
 const now = Date.UTC(2026, 11, 27, 12) / 1000;
 for (const [age, dated, want] of [[20, false, 'just now'], [725, false, '12 min ago'], [10860, false, '3 h ago'], [86399, false, '23 h ago'], [86400, false, 'Dec 26'], [43200, true, 'Dec 27'], [-60, false, 'Dec 27']]) assert.equal(ago(now - age, dated, now), want);
-assert.deepEqual([next(0, 20, 5), next(15, 20, 5), next(1, 20, 5), next(0, 5, 5), next(0, 3, 5)], [{ top: 15, jump: true }, { top: 14, jump: false }, { top: 0, jump: false }, { top: 0, jump: false }, { top: 0, jump: false }]);
+assert.deepEqual([step(0, 20, 5), step(15, 20, 5), step(1, 20, 5), step(0, 5, 5), step(0, 3, 5)], [{ top: 15, jump: true }, { top: 14, jump: false }, { top: 0, jump: false }, { top: 0, jump: false }, { top: 0, jump: false }]);
 const good = { id: 'nvd:1', tone: 'cve', source: 'NVD', title: '<b>x</b>', text: 'y', url: 'https://example.org/', time: now, dated: false };
 assert.deepEqual(clean([good, { ...good, url: 'javascript:alert(1)' }, { ...good, title: '' }, { ...good, tone: 'x" onload' }, { ...good, time: '1' }, null, 'x']), [good]);
 assert.deepEqual([clean(null), clean({}), clean(Array(50).fill(good)).length], [[], [], 20]);
@@ -64,12 +66,15 @@ const python = [process.env.PYTHON, 'python3', 'python'].filter(Boolean).find(p 
 const git = (...a) => { const r = spawnSync('git', ['-C', root, ...a], { maxBuffer: 1 << 26 }); return r.status ? null : r.stdout; };
 const tree = String((manifest.base_commits.length === 1 ? git('rev-parse', manifest.base_commits[0] + '^{tree}') : git('merge-tree', '--write-tree', ...manifest.base_commits)) || '').trim();
 const old = f => git('show', tree + ':' + f);
-if (!python || !/^[0-9a-f]{40}$/.test(tree)) console.log('SKIP: installation on a copy needs python3 and the base commits');
+const AFTER = '4d205b8c3ebbbb8ebff516ffa43828c3457ad1c9'; // the commit of this package: its files, before later packages
+if (!python || !/^[0-9a-f]{40}$/.test(tree) || !git('cat-file', '-e', AFTER)) console.log('SKIP: installation on a copy needs python3 and the base commits');
 else {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cd-news-')), site = path.join(dir, 'site'), backup = path.join(dir, 'backup');
   const put = (f, data) => { fs.mkdirSync(path.dirname(path.join(site, f)), { recursive: true }); fs.writeFileSync(path.join(site, f), data); };
   const all = () => fs.readdirSync(site, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map(e => { const p = path.join(e.parentPath || e.path, e.name); return path.relative(site, p) + ' ' + sha(fs.readFileSync(p)); }).sort();
-  const run = (command, ...more) => spawnSync(python, [path.join(root, 'deploy/news-live/news_package.py'), command, '--site', site, ...more], { encoding: 'utf8' });
+  const source = path.join(dir, 'source');
+  for (const f of manifest.files) { fs.mkdirSync(path.dirname(path.join(source, f.path)), { recursive: true }); fs.writeFileSync(path.join(source, f.path), git('show', AFTER + ':' + f.path)); }
+  const run = (command, ...more) => spawnSync(python, [path.join(root, 'deploy/news-live/news_package.py'), command, '--site', site, '--source', source, ...more], { encoding: 'utf8' });
   try {
     for (const f of [...manifest.files.filter(x => x.base_sha256), ...manifest.untouched, ...['functions.php', 'inc/threat-map.php', 'template-parts/threat-map.php'].map(f => ({ path: theme + f }))]) put(f.path, old(f.path));
     const before = all();

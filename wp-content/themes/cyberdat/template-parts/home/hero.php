@@ -13,7 +13,7 @@ $intel     = get_page_by_path( 'threat-intelligence' );
 			<?php cyberdat_cover( $story, array( 'eager' => true, 'size' => 'large', 'sizes' => '(min-width: 80rem) 740px, (min-width: 60rem) 60vw, 92vw' ) ); ?>
 			<div class="cd-card__body">
 				<p class="cd-badges"><?php $kev ? cyberdat_badge( /* translators: %s: CVE id. */ sprintf( __( 'Top threat · %s is in CISA KEV', 'cyberdat' ), $kev ), 'alert' ) : cyberdat_badge( __( 'Top story', 'cyberdat' ) ); ?></p>
-				<h1 class="cd-card__title"><a href="<?php echo esc_url( get_permalink( $story ) ); ?>"><?php echo esc_html( get_the_title( $story ) ); ?></a></h1>
+				<h1 class="cd-card__title"><a href="<?php echo esc_url( get_permalink( $story ) ); ?>"><?php echo cyberdat_headline( html_entity_decode( get_the_title( $story ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ), cyberdat_story_product( $story->post_content ) ); // Escaped there. ?></a></h1>
 				<p class="cd-card__excerpt"><?php echo esc_html( cyberdat_teaser( $story, 34 ) ); ?></p>
 				<p class="home-lead__actions"><span class="cd-button" aria-hidden="true"><?php esc_html_e( 'Read the story', 'cyberdat' ); ?></span><a class="cd-button cd-button--quiet" href="#am-i-affected"><?php esc_html_e( 'Am I affected?', 'cyberdat' ); ?></a></p>
 			</div>

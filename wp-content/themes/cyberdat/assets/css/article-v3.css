@@ -17,7 +17,7 @@
 .cdca-article a { color: var(--cd-a-accent); text-decoration: underline; text-underline-offset: 3px; }
 .cdca-article a:hover { color: #b8f5ee; }
 .cdca-article :focus-visible { outline: 2px solid var(--cd-a-accent); outline-offset: 4px; }
-.cdca-article :is(h1, h2, h3) { color: var(--cd-a-text); font-family: var(--cd-a-head); font-weight: 700; line-height: 1.2; letter-spacing: 0; }
+.cdca-article :is(h1, h2, h3) { color: #f7f9fc; font-family: var(--cd-a-head); font-weight: 700; line-height: 1.2; letter-spacing: 0; }
 .cdca-article :is(h1, h2) { text-wrap: balance; }
 .cdca-article h1 { max-width: 900px; margin: 18px 0; font-size: clamp(2rem, 4.6vw, 3.375rem); line-height: 1.06; letter-spacing: -.02em; }
 .cdca-article h2 { margin: 0 0 16px; font-size: clamp(1.5rem, 2.6vw, 1.875rem); }

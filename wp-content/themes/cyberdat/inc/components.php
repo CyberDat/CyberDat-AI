@@ -24,6 +24,48 @@ function cyberdat_story_labels( $story ) {
 	return array( cyberdat_editorial_format( $story->ID ), '', cyberdat_editorial_category( $story->ID ) );
 }
 
+/**
+ * A headline as HTML, the name of its product marked. $product is the stored fact of the story ("SharePoint Server",
+ * "Secure Firewall Management Center (FMC)"); the headline may use it in full, without the brackets, only what stands in them,
+ * or its beginning. One word alone counts only when nothing but a general word was left out. Nothing is guessed: without a match
+ * the headline stays plain.
+ */
+function cyberdat_headline( $title, $product = '' ) {
+	$name  = trim( preg_replace( '/\s*\([^()]*\)/u', '', $product ) );
+	$names = array( trim( $product ), $name );
+	$words = preg_split( '/\s+/u', $name, -1, PREG_SPLIT_NO_EMPTY );
+	$plain = true; // Only general words were left out so far.
+	while ( count( $words ) > 1 ) {
+		$left  = array_pop( $words );
+		$plain = $plain && preg_match( '/^(?:\p{Ll}.*|(?i:server|software|appliances?|firmware|platform|services?|models?|family|series|api))$/u', $left );
+		if ( $plain || count( $words ) > 1 ) { $names[] = implode( ' ', $words ); }
+	}
+	if ( preg_match_all( '/\(([^()\s]{3,})\)/u', $product, $short ) ) { $names = array_merge( $names, $short[1] ); }
+	foreach ( $names as $try ) {
+		if ( mb_strlen( $try ) < 2 || ! preg_match( '/\p{L}/u', $try ) ) { continue; }
+		// Several words are found in any case, one word only as it is written: "Dawn" is not "dawn".
+		$pattern = '/(?<![\p{L}\p{N}])' . preg_replace( '/\s+/u', '\s+', preg_quote( $try, '/' ) ) . '(?![\p{L}\p{N}])/u' . ( preg_match( '/\s/u', $try ) ? 'i' : '' );
+		if ( preg_match( $pattern, $title, $m, PREG_OFFSET_CAPTURE ) ) {
+			return esc_html( substr( $title, 0, $m[0][1] ) ) . '<span class="cd-product">' . esc_html( $m[0][0] ) . '</span>' . esc_html( substr( $title, $m[0][1] + strlen( $m[0][0] ) ) );
+		}
+	}
+	return esc_html( $title );
+}
+
+/** The product a stored C2 article names among its key facts, or ''. */
+function cyberdat_story_product( $html ) {
+	return preg_match( '~<dt>Product</dt><dd\b[^>]*>(.*?)</dd>~s', (string) $html, $m ) ? trim( html_entity_decode( wp_strip_all_tags( $m[1] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) : '';
+}
+
+/** The finished HTML of a C2 article with the product marked in its headline. The content plugin draws the article and stays as it is. */
+function cyberdat_mark_headline( $html ) {
+	$product = cyberdat_story_product( $html );
+	if ( '' === $product ) { return $html; }
+	return preg_replace_callback( '~(<h1\b[^>]*>)([^<]+)(</h1>)~', static function ( $m ) use ( $product ) {
+		return $m[1] . cyberdat_headline( html_entity_decode( $m[2], ENT_QUOTES | ENT_HTML5, 'UTF-8' ), $product ) . $m[3];
+	}, $html, 1 ) ?? $html;
+}
+
 /** Minutes at 220 words, counted in the stored text. */
 function cyberdat_reading_minutes( $post ) {
 	$words = preg_split( '/\s+/u', trim( wp_strip_all_tags( strip_shortcodes( $post->post_content ) ) ), -1, PREG_SPLIT_NO_EMPTY );

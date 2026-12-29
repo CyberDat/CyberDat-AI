@@ -3,14 +3,17 @@
  * The document of one story: plain text fields, no HTML. Pure functions, no database.
  *
  * type, format (article|card), short_version[3], sections{key: paragraphs[]}, key_facts{field: value},
- * numbers{caption, by, unit, rows[{label, value, amount}]}, commands, sources[{publisher, title, url, published, role}]
+ * numbers{caption, by, unit, rows[{label, value, amount}]}, commands, sources[{publisher, title, url, published, role}],
+ * and only when a word is explained: term{name, text}
  */
 defined( 'ABSPATH' ) || exit;
+
+const CDAN_TERM_LENGTH = 320;
 
 /** Types with their own sections (after the common ones) and the facts their side card may show. */
 function cdan_types() {
 	return array(
-		'model_release' => array( 'label' => 'Model release', 'sections' => array( 'the_numbers' => 'The numbers', 'how_to_try' => 'How to try it' ), 'facts' => array( 'Model', 'Maker', 'Size', 'Context', 'License', 'Released', 'Runs locally' ) ),
+		'model_release' => array( 'label' => 'New model', 'sections' => array( 'the_numbers' => 'The numbers', 'how_to_try' => 'How to try it' ), 'facts' => array( 'Model', 'Maker', 'Size', 'Context', 'License', 'Released', 'Runs locally' ) ),
 		'pricing'       => array( 'label' => 'Pricing', 'sections' => array( 'changes_on_bill' => 'What changes on your bill' ), 'facts' => array( 'Product', 'Old price', 'New price', 'Effective date', 'Who is affected' ) ),
 		'research'      => array( 'label' => 'Research', 'sections' => array( 'how_it_works' => 'How it works', 'the_numbers' => 'The numbers' ), 'facts' => array( 'Authors/Lab', 'Venue', 'Code released', 'Main result' ) ),
 		'regulation'    => array( 'label' => 'Regulation', 'sections' => array( 'dates_that_matter' => 'Dates that matter', 'who_must_act' => 'Who must act' ), 'facts' => array( 'Law', 'Body', 'Status', 'Next deadline' ) ),
@@ -20,7 +23,7 @@ function cdan_types() {
 
 /** Section keys and headings of a type in reading order. */
 function cdan_sections( $type ) {
-	return array( 'what_is_new' => 'What is new', 'why_it_matters' => 'Why it matters' ) + ( cdan_types()[ $type ]['sections'] ?? array() ) + array( 'unknowns' => 'What we do not know yet' );
+	return array( 'what_is_new' => 'What is new', 'why_it_matters' => 'Why it matters' ) + ( cdan_types()[ $type ]['sections'] ?? array() ) + array( 'unknowns' => 'What we don’t know yet' );
 }
 
 function cdan_source_roles() {
@@ -67,6 +70,9 @@ function cdan_clean( $in ) {
 		if ( '' === $title || ! is_array( $parts ) || 'https' !== ( $parts['scheme'] ?? '' ) || empty( $parts['host'] ) || isset( $parts['user'] ) || preg_match( '/[\s<>"]/', $url ) ) { continue; }
 		$out['sources'][] = array( 'publisher' => cdan_line( $source['publisher'] ?? '' ), 'title' => $title, 'url' => $url, 'published' => cdan_date( $source['published'] ?? '' ), 'role' => isset( cdan_source_roles()[ $source['role'] ?? '' ] ) ? $source['role'] : '' );
 	}
+	// The key exists only with an explanation, so the fingerprint of every other story stays the same.
+	$term = array( 'name' => cdan_line( $in['term']['name'] ?? '' ), 'text' => cdan_line( $in['term']['text'] ?? '' ) );
+	if ( '' !== $term['name'] . $term['text'] ) { $out['term'] = $term; }
 	return $out;
 }
 
@@ -90,6 +96,8 @@ function cdan_problems( $doc, $title, $dek ) {
 		}
 	}
 	if ( $doc['numbers'] && '' === $doc['numbers']['by'] ) { $out[] = 'The chart must say whose data it shows.'; }
+	if ( isset( $doc['term'] ) && ( '' === $doc['term']['name'] || '' === $doc['term']['text'] ) ) { $out[] = 'An explained term needs both the term and its explanation.'; }
+	if ( isset( $doc['term'] ) && mb_strlen( $doc['term']['text'] ) > CDAN_TERM_LENGTH ) { $out[] = 'The explanation of a term is one or two sentences, up to ' . CDAN_TERM_LENGTH . ' characters.'; }
 	return $out;
 }
 
@@ -102,7 +110,7 @@ function cdan_fingerprint( $doc, $title, $dek ) {
 function cdan_html( $doc ) {
 	$e    = static function ( $s ) { return str_replace( array( '[', ']' ), array( '&#91;', '&#93;' ), htmlspecialchars( $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' ) ); };
 	$list = static function ( $items ) { return $items ? '<ul><li>' . implode( '</li><li>', $items ) . '</li></ul>' : ''; };
-	$html = $doc['short_version'] ? '<h2>The short version</h2>' . $list( array_map( $e, $doc['short_version'] ) ) : '';
+	$html = $doc['short_version'] ? '<h2>In 30 seconds</h2>' . $list( array_map( $e, $doc['short_version'] ) ) : '';
 	foreach ( cdan_sections( $doc['type'] ) as $key => $label ) {
 		foreach ( $doc['sections'][ $key ] ?? array() as $i => $text ) { $html .= ( 0 === $i ? '<h2>' . $e( $label ) . '</h2>' : '' ) . '<p>' . $e( $text ) . '</p>'; }
 	}
@@ -111,5 +119,6 @@ function cdan_html( $doc ) {
 		foreach ( $doc['key_facts'] as $field => $value ) { $facts[] = $e( $field . ': ' . $value ); }
 		$html .= '<h2>Key facts</h2>' . $list( $facts );
 	}
+	if ( isset( $doc['term'] ) ) { $html .= '<h2>' . $e( $doc['term']['name'] ) . '</h2><p>' . $e( $doc['term']['text'] ) . '</p>'; }
 	return $html . ( $doc['sources'] ? '<h2>Sources</h2>' . $list( array_map( static function ( $s ) use ( $e ) { return '<a href="' . $e( $s['url'] ) . '">' . $e( $s['title'] ) . '</a>'; }, $doc['sources'] ) ) : '' );
 }

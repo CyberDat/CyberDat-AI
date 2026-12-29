@@ -38,8 +38,9 @@ try {
 	$same( 'a contributor cannot review', cdan_mark_reviewed( $id, $writer ), false );
 	$same( 'an editor can', cdan_mark_reviewed( $id, $editor ), true );
 	$same( 'the review counts', cdan_review( $id )['user'], $editor );
-	cdan_save_placement( $id, array( 'rank' => 3, 'lead' => false ) );
-	$same( 'a new place keeps it', null !== cdan_review( $id ), true );
+	$same( 'saving the same text keeps it', null !== cdan_review( $id ) && null !== cdan_save_document( $id, $doc ) && null !== cdan_review( $id ), true );
+	cdan_save_document( $id, array( 'term' => array( 'name' => 'Term', 'text' => 'What it means.' ) ) + $doc );
+	$same( 'an explained term is part of the reviewed text', array( cdan_review( $id ), cdan_document( $id )['term']['name'] ), array( null, 'Term' ) );
 	$other = $doc;
 	$other['sections']['why_it_matters'] = array( 'Something else.' );
 	cdan_save_document( $id, $other );
@@ -51,7 +52,7 @@ try {
 
 	// The form as the edit screen sends it.
 	$term  = (int) get_term_by( 'slug', 'models', 'ai_topic' )->term_id;
-	$post  = array( 'type' => 'model_release', 'topic' => (string) $term, 'format' => 'article', 'short_version' => "A.\r\nB.\r\nC.", 'section_what_is_new' => "First.\r\n\r\nSecond \"quoted\".", 'section_why_it_matters' => 'W.', 'section_unknowns' => 'U.', 'fact_0' => "It's Test-2", 'numbers_by' => 'Test data', 'numbers_unit' => 'percent', 'numbers_rows' => "Old | 10 % | 10\nNew | 20 % | 20", 'sources' => "T | P | https://example.com/x | 2026-02-03 | first_party\nBad | P | javascript:alert(1) | | ", 'rank' => '9', 'reviewed' => '1' );
+	$post  = array( 'type' => 'model_release', 'topic' => (string) $term, 'format' => 'article', 'short_version' => "A.\r\nB.\r\nC.", 'section_what_is_new' => "First.\r\n\r\nSecond \"quoted\".", 'section_why_it_matters' => 'W.', 'section_unknowns' => 'U.', 'fact_0' => "It's Test-2", 'numbers_by' => 'Test data', 'numbers_unit' => 'percent', 'numbers_rows' => "Old | 10 % | 10\nNew | 20 % | 20", 'sources' => "T | P | https://example.com/x | 2026-02-03 | first_party\nBad | P | javascript:alert(1) | | ", 'term_name' => ' Token ', 'term_text' => "A piece\r\nof a word.", 'reviewed' => '1' );
 	$_POST = array( 'post_ID' => (string) $id, 'cdan_nonce' => 'wrong', 'cdan' => wp_slash( $post ) );
 	wp_update_post( array( 'ID' => $id ) );
 	$same( 'a wrong nonce changes nothing', cdan_document( $id )['key_facts']['Model'], 'Test-1' );
@@ -62,10 +63,14 @@ try {
 	$same( 'form: facts', $saved['key_facts'], array( 'Model' => "It's Test-2" ) );
 	$same( 'form: only https sources', array_column( $saved['sources'], 'url' ), array( 'https://example.com/x' ) );
 	$same( 'form: chart', array_column( $saved['numbers']['rows'], 'amount' ), array( 10.0, 20.0 ) );
-	$same( 'form: place within 1 to 5', get_post_meta( $id, '_cdan_rank', true ), '5' );
+	$same( 'form: term', $saved['term'], array( 'name' => 'Token', 'text' => 'A piece of a word.' ) );
+	$same( 'the address', get_permalink( $id ), home_url( '/news/ai/' . get_post( $id )->post_name . '/' ) );
 	$same( 'form: topic', wp_get_object_terms( $id, 'ai_topic', array( 'fields' => 'ids' ) ), array( $term ) );
 	$same( 'form: review of the text just saved', cdan_review( $id )['user'] ?? 0, $editor );
 	$same( 'form: still public', get_post_status( $id ), 'publish' );
+	$_POST['cdan'] = wp_slash( array( 'term_text' => '' ) + $post );
+	wp_update_post( array( 'ID' => $id ) );
+	$same( 'form: a term without its explanation goes back to draft', get_post_status( $id ), 'draft' );
 	$_POST['cdan'] = wp_slash( array( 'sources' => '' ) + $post );
 	wp_update_post( array( 'ID' => $id ) );
 	$same( 'form: without a source it goes back to draft', get_post_status( $id ), 'draft' );

@@ -74,7 +74,7 @@ const same = (got, want, name) => { assert.deepEqual(got, want, name); passed++;
       const want = await p.locator('.nl-beat[data-story="3"]').getAttribute('formaction');
       await p.locator('.nl-beat[data-story="3"]').click();
       check(p.url().replace(/\?$/, '') === want, 'a beat then opens the article');
-      for (const [tab, path, title] of [['Cybersecurity', '/news/cybersecurity/', 'Cybersecurity News'], ['AI', '/ai-news/', null], ['All news', '/news/', 'News']]) {
+      for (const [tab, path, title] of [['Cybersecurity', '/news/cybersecurity/', 'Cybersecurity News'], ['AI', '/news/ai/', 'AI News'], ['All news', '/news/', 'News']]) {
         const q = await open(tab === 'All news' ? '/news/cybersecurity/' : '/news/', { javaScriptEnabled: false });
         await q.locator('.nl-tabs a', { hasText: new RegExp('^' + tab + '$') }).click();
         assert.equal(q.url(), BASE + path);

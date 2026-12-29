@@ -11,10 +11,9 @@ foreach ( json_decode( file_get_contents( $dir . 'stories.json' ), true ) as $st
 	$date = gmdate( 'Y-m-d H:i:s', strtotime( $story['written'] ) ); // When the text was really finished.
 	$id   = wp_insert_post( wp_slash( array( 'post_type' => 'ai_news', 'post_status' => 'draft', 'post_title' => $story['title'], 'post_name' => $story['slug'], 'post_excerpt' => $story['dek'], 'post_date' => $date, 'post_date_gmt' => $date ) ) );
 	cdan_save_document( $id, $story['document'] );
-	cdan_save_placement( $id, $story['placement'] );
 	wp_set_object_terms( $id, $story['topic'], 'ai_topic' );
 	$file  = wp_upload_bits( $story['cover'], null, file_get_contents( $dir . $story['cover'] ) );
-	$image = wp_insert_attachment( array( 'post_mime_type' => 'image/webp', 'post_title' => 'AI News cover', 'post_excerpt' => 'Illustration: AI-generated', 'post_status' => 'inherit' ), $file['file'], $id );
+	$image = wp_insert_attachment( array( 'post_mime_type' => str_ends_with( $story['cover'], '.jpg' ) ? 'image/jpeg' : 'image/webp', 'post_title' => 'AI News cover', 'post_excerpt' => 'Illustration: AI-generated', 'post_status' => 'inherit' ), $file['file'], $id );
 	wp_update_attachment_metadata( $image, wp_generate_attachment_metadata( $image, $file['file'] ) );
 	update_post_meta( $image, '_wp_attachment_image_alt', $story['alt'] );
 	set_post_thumbnail( $id, $image );
