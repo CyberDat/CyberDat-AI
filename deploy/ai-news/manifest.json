@@ -12,11 +12,11 @@
   },
   {
    "path": "includes/document.php",
-   "sha256": "e01e9c3ee04867a82a7602b3fdbec0ef3ef983c64ca896f0aac5a4e90189be7c"
+   "sha256": "8118cd3d386be3599406dfb5186dc23ce2c00e33b664b1e28aa2759642016240"
   },
   {
    "path": "includes/items.php",
-   "sha256": "5c90e89519d5f550691fbcd0cfd95453b374f72b7cbaf753386989f9942798cd"
+   "sha256": "7431728fad033f3a6e47a4a98a2787478915c0465b817061b963f7172c8102c9"
   }
  ]
 }

@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory() as tmp:
  for i,(content,look,news) in enumerate([(A[0],B[0],True),(A[0],B[0],False),(A[1],B[1],True),(A[1],B[0],True),(A[0],B[1],True)]):
   s=site('s%d'%i,content,look,news);before=snap(s);b=['--backup',str(T/('b%d'%i))]
   code,out=tool('check',s);ok(code==0 and 'CHANGED' not in out,out);code,out=tool('apply',s,*b);ok(code==0,out)
-  after=snap(s);have={k:v[0] for k,v in after.items() if v and not k.startswith(CONTENT+'/vendor/')};ok(have==now,'the site has exactly the files of this commit: '+str(sorted(set(have)^set(now))[:5]))
+  after=snap(s);have={k:text(v[0]) for k,v in after.items() if v and not k.startswith(CONTENT+'/vendor/')};ok(have==now,'the site has exactly the files of this commit: '+str(sorted(set(have)^set(now))[:5]))
   ok(tool('apply',s,'--backup',str(T/('x%d'%i)))[1].endswith('Already installed.\n') and snap(s)==after,'a second run does nothing');ok(tool('rollback',s,*b)[0]==0 and snap(s)==before,'the rollback gives every byte and every directory back')
  # Drift, an old backup, a later edit and a damaged package stop everything before the first write.
  for path in [CONTENT+'/includes/store.php',CONTENT+'/includes/c2/schema.php',THEME+'/inc/news.php',THEME+'/archive-ai_news.php',NEWS+'/includes/items.php']:
