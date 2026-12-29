@@ -23,7 +23,8 @@ BODY_LIMIT = 65000
 PRIMARY, BACKUP = 'gemma4:31b', 'qwen3.8:27b'
 FALLBACK_FOR = {'unavailable': 'primary_unavailable', 'timeout': 'primary_timeout', 'invalid_json': 'primary_invalid_json'}
 _PEM = re.compile(r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----')
-_BEARER = re.compile(r'Bearer\s+\S')
+# “bearer token” and “Bearer <your key>” are words of a text; a key is long and has digits, or is very long
+_BEARER = re.compile(r'''\bBearer\s+\\?["']?(?:(?=\S*\d)[\w.~+/=-]{16,}|[\w.~+/=-]{32,})''')
 
 
 class Invalid(Exception):

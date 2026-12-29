@@ -33,6 +33,7 @@ from .storage import StorageError
 from .transport import SYSTEM_ERROR, ApiError, AuthFailure, TransportError
 from . import telegram
 from .illustrations import UploadFailed
+from .ainews.steps import Steps as AINews
 from .worker import DEFINITIVE_STALE, INPUT_UNREADABLE, MODELS, Heartbeat, Stop, Worker, _LeaseLost
 
 log = logging.getLogger('c2worker.step')
@@ -307,6 +308,7 @@ class StepRunner:
         self.last_step = None               # when the last step was answered (monotonic); None: none in this process
         self.gen_stats = None               # daily statistics of the last generation (daystats: ms, rule codes)
         self._inflight_lock = threading.Lock()
+        self.ai = AINews(self)              # AI News: asked for work only when Cybersecurity has none
 
     # ---------------------------------------------------------------- stop flag
     def check_stop(self):
@@ -406,6 +408,8 @@ class StepRunner:
         self._save(rec)
         self.w.event('work_discarded', reason=reason)
         base = self._base(rec)
+        if rec.get('ai'):
+            raise StepError(409, 'LEASE_LOST', {'why': reason})
         if base['attempt'] >= ATTEMPTS and self.notifier is not None and self.notifier.chat_id is not None:      # the VPS gives it to nobody again: the owner has to know
             try:
                 self.notifier.send(telegram.failure_message(base['job_id'], 'LEASE_LOST', 'worker', 'needs_human_review', self.queue_link))
@@ -414,6 +418,8 @@ class StepRunner:
         raise StepError(409, 'LEASE_LOST', {'why': reason})
 
     def _check_lease(self, rec):
+        if rec.get('ai'):                                # an hour, longer than any story; the server says so when it is over
+            return
         if self.hb is not None and self.hb.cancel.is_set():
             if getattr(self.hb, 'auth', False):
                 self.halted = 'AUTH_' + str(self.hb.reason)
@@ -427,7 +433,8 @@ class StepRunner:
         self.store.cleanup_journal()
         rec = self.store.step()
         live = rec is not None and rec['state'] in LIVE
-        self.w.status(rec['job']['input']['job_id'] if live else None)
+        ai = live and rec.get('ai')                      # C2 has no lease for a story of AI News
+        self.w.status(rec['job']['input']['job_id'] if live and not ai else None)
         if self.store.pending() is not None:
             self.w.event('spool_replay')
             try:
@@ -440,6 +447,11 @@ class StepRunner:
         if not live:
             if self.store.pending() is None:
                 self.store.clear_active()
+            return
+        if ai:
+            if rec['state'] == 'generating':
+                rec['state'] = 'claimed'
+                self._save(rec)
             return
         lease = self.w.server_lease
         ours = lease is not None and lease['job_id'] == rec['job']['input']['job_id'] and lease['lease_id'] == rec['job']['lease']['lease_id']
@@ -461,7 +473,7 @@ class StepRunner:
     # ---------------------------------------------------------------- steps
     def step_status(self, _body):
         rec = self.store.step()
-        live = rec is not None and rec['state'] in LIVE
+        live = rec is not None and rec['state'] in LIVE and not rec.get('ai')
         r = self.w.status(rec['job']['input']['job_id'] if live else None)
         self.halted = None                               # the key is accepted and the clock is right
         out = {'status': 'ok', 'mode': r['control']['mode'], 'poll_after_seconds': r['control']['poll_after_seconds'],
@@ -503,6 +515,11 @@ class StepRunner:
                                                          'tried': [WARM_MODEL, WARM_BACKUP]})
         self.store.check_free_space()                    # a job that cannot be saved is not taken
         job = self.w.claim()
+        if job is None and self.w.control['mode'] == 'running':
+            rec = self.ai.claim()
+            if rec is not None:
+                self._save(rec)
+                return dict(self._claim_summary(rec), status='claimed', repeated=False)
         if job is None:
             return {'status': 'no_job', 'reason': self.w.control['mode'] if self.w.control['mode'] != 'running' else 'queue_empty',
                     'poll_after_seconds': self.w.control['poll_after_seconds']}
@@ -533,6 +550,8 @@ class StepRunner:
         return dict(self._claim_summary(rec), status='claimed', repeated=False)
 
     def _claim_summary(self, rec):
+        if rec.get('ai'):
+            return self.ai.summary(rec, self._base(rec))
         inp = rec['job']['input']
         if rec.get('code') == INPUT_UNREADABLE:            # nothing is read from the input
             return dict(self._base(rec), lease_expires_at=rec['job']['lease']['expires_at'],
@@ -580,6 +599,16 @@ class StepRunner:
         return dict(rec['generation'], repeated=repeated, **self._base(rec))
 
     def _generate(self, rec):
+        if rec.get('ai'):
+            self.gen_stats = None
+            try:
+                self.ai.generate(rec)
+            except AuthFailure as e:
+                self.halted = 'AUTH_' + e.code
+                self._generation_error(rec, e)
+            except Exception as e:  # noqa: BLE001 - as below: the job stays claimed and the step can be repeated
+                self._generation_error(rec, e)
+            return
         job = rec['job']
         ident = Worker.identity_of(job)
         t0 = time.monotonic()
@@ -776,6 +805,8 @@ class StepRunner:
             raise StepError(409, 'VERDICT_MISMATCH', {'verdict': rec['verdict'], 'code': rec.get('code')})
         if route == 'fail' and body.get('code') not in (None, rec['code']):
             raise StepError(409, 'FAIL_CODE_MISMATCH', {'code': rec['code']})
+        if rec.get('ai'):
+            return self.ai.send(rec, route)
         repeated = rec['state'] == 'submitting'
         if not repeated:
             self._check_lease(rec)
@@ -827,7 +858,7 @@ class StepRunner:
             doc = rec['outcome'][1]['result']['document']
             # kept (encrypted) for the illustrate step: the accepted document version and its JCS hash
             rec['draft'] = {'doc': doc, 'document_sha256': sha256_jcs(doc), 'version': ack['version']}
-        if rec.get('outcome'):
+        if rec.get('outcome') and not rec.get('ai'):
             keep_result(self.store, rec, summary, self.w.event)
         rec.update(state='done', ack=summary, done_at=int(self.w.clock()))
         rec.pop('outcome', None)
@@ -856,7 +887,7 @@ class StepRunner:
         d = rec.get('draft')
         if not d:
             raise StepError(409, 'NO_DRAFT')
-        jid = base['job_id']
+        jid = rec['ai']['job'] if rec.get('ai') else base['job_id']
         inp = rec['job']['input']
         topic = inp.get('topic') or (inp.get('evidence_snapshot') or {}).get('topic') or {}
         names = [topic.get('product') or '', topic.get('vendor') or '']
@@ -867,7 +898,7 @@ class StepRunner:
         ctx = [(s.get('context_provenance') or {}).get('key') for s in snap.get('sources') or []
                if s.get('role') == 'cyberdat_context']
         try:
-            variants, timings = self.illustrator.make(jid, d['version'], d['doc'], d['document_sha256'], names, topic=topic,
+            variants, timings = self.ai.draw(rec, self.illustrator) if rec.get('ai') else self.illustrator.make(jid, d['version'], d['doc'], d['document_sha256'], names, topic=topic,
                                                       context_keys=[k for k in ctx if k])
         except (StorageError, StepError):
             raise
@@ -909,7 +940,9 @@ class StepRunner:
         ack, gen = rec['ack'], rec.get('generation') or {}
         jid = base['job_id']
         accepted = ack['route'] == 'complete' and ack.get('version') is not None
-        if ack['route'] == 'system_error' and ack.get('disposition') == 'not_sent' and rec.get('claim_hold'):
+        if rec.get('ai'):
+            text = self.ai.message(rec, accepted)
+        elif ack['route'] == 'system_error' and ack.get('disposition') == 'not_sent' and rec.get('claim_hold'):
             text = telegram.claim_hold_message(jid, ack.get('server_code'), (rec.get('verify') or {}).get('reason'), self.queue_link)
         elif ack['route'] == 'system_error' and ack.get('disposition') == 'not_sent' and ack.get('server_code') == 'MODEL_UNAVAILABLE':
             text = telegram.model_held_message(jid, gen.get('models') or [], self.queue_link)

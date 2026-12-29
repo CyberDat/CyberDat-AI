@@ -373,7 +373,7 @@ class Credentials(unittest.TestCase):
             env.close()
 
     def test_credential_like_model_text_never_reaches_the_vps(self):
-        secret_like = 'Bearer ' + 'x' * 24
+        secret_like = 'Bearer ' + 'a1b2c3' * 4
         env = Env(ollama=FakeOllama(verify_text={'/about_product': plain(DOC['about_product']) + ' ' + secret_like + '.'}))
         try:
             run_until_stop(env.worker)
@@ -388,7 +388,7 @@ class Credentials(unittest.TestCase):
         try:
             job = copy.deepcopy(CYCLE['claim_response']['job'])
             result = copy.deepcopy(CYCLE['complete']['result'])
-            for leak in (env.token, 'Bearer ' + 'x' * 24):
+            for leak in (env.token, 'Bearer ' + 'a1b2c3' * 4):
                 doc = copy.deepcopy(result['document'])
                 doc['about_product'] = doc['about_product'] + ' ' + leak
                 route, body = env.worker.local_checks(job, env.worker.identity_of(job), doc, result['provenance'], {})

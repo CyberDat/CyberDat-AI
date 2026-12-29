@@ -217,7 +217,7 @@ def render(comfy, scenes, style, document_sha256, prefer='image/webp', on_image=
     deck = montage.ScreenDeck(style, seeds(document_sha256, 0)[0])     # one deck per article: no repeat until all used
     for i, scene in enumerate(scenes):
         seed, up_seed = seeds(document_sha256, i)
-        prompt = (realistic.flux_prompt_tech(scene, style) if scene.get('shot') else realistic.flux_prompt(scene, style)) \
+        prompt = scene['prompt'] if scene.get('prompt') else (realistic.flux_prompt_tech(scene, style) if scene.get('shot') else realistic.flux_prompt(scene, style)) \
             if look == 'realistic' else flux_prompt(scene, style)
         t0 = time.monotonic()
         png, caption = comfy.generate(prompt, seed, up_seed)
@@ -371,6 +371,11 @@ class Illustrator:
             entry = {'job_id': job_id, 'product_type': timings.get('scenes', {}).get('product_type'),
                      'settings': [v['local'].get('setting') for v in variants]}
             self.store.put_scene_history([h for h in history if h.get('job_id') != job_id][-9:] + [entry])
+        self.keep(job_id, version, document_sha256, variants, timings, policy)
+        return variants, timings
+
+    def keep(self, job_id, version, document_sha256, variants, timings, policy):
+        """The drawn files and what is known about them, for a repeated upload."""
         manifest = {'document_sha256': document_sha256, 'timings': timings, 'policy': policy, 'look': self.look,
                     'variants': [{k: v[k] for k in ('variant_id', 'section_style', 'scene', 'alt', 'caption')} |
                                  {'hero': {k: v['hero'][k] for k in ('mime', 'width', 'height', 'bytes', 'sha256')},
@@ -378,7 +383,6 @@ class Illustrator:
                                   'local': {k: v['local'][k] for k in v['local'] if k != 'full'}}
                                  for v in variants]}
         self.store.save_illustrations(job_id, version, variants, manifest)
-        return variants, timings
 
     def upload(self, job_id, version, document_sha256, variants):
         return self.uploader.upload(job_id, version, document_sha256, variants)

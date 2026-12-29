@@ -129,8 +129,12 @@ LINES = shape_of(lines={'type': 'array', 'maxItems': 60, 'items': {'type': 'inte
 
 
 def prompts():
-    """{name: (tokens of the answer, text)} of writer.txt."""
-    text = (Path(__file__).parent / 'writer.txt').read_text(encoding='utf-8').replace('\r\n', '\n')
+    return prompts_of(Path(__file__).with_name('writer.txt'))
+
+
+def prompts_of(path):
+    """{name: (tokens of the answer, text)} of writer.txt or another file like it."""
+    text = path.read_text(encoding='utf-8').replace('\r\n', '\n')
     parts = re.split(r'(?m)^=== (\w+) (\d+)\n', text)
     return {name: (int(limit), body.strip()) for name, limit, body in zip(parts[1::3], parts[2::3], parts[3::3])}
 

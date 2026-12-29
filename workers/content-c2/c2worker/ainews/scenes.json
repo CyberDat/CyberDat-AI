@@ -1,0 +1,229 @@
+{
+ "note": "Backgrounds of AI News: real objects in macro and product shots, or the glowing structure of a neural network. Teal light with warm amber, the left part of the frame dark for the plate.",
+ "style": "Photo-realistic macro and product photograph, shot on a 100mm macro lens, the main object in crisp sharp focus with clean well-defined edges, dark studio scene lit by teal light with warm amber accents, clear air without smoke, fog or haze, high contrast, deep black background.",
+ "composition": "Main subject on the right side of the frame, calm dark negative space on the left: the left two fifths of the frame are pure unlit black with nothing in it.",
+ "framing": {
+  "macro": "Framing: a close-up where the object begins exactly at the vertical centre line of the frame and fills only the right half, its left edge cut sharply against black; the whole left half of the frame is an unlit matte black background with no part of the object, no reflection and no light in it.",
+  "object": "Framing: the single object stands entirely in the right half of the frame on a dark surface, with black space between it and the centre line; the whole left half is an unlit matte black background, no light falls there.",
+  "structure": "Framing: the glowing structure floats in the right half of the frame only; the whole left half is pure black empty space with no light, no node and no line in it.",
+  "robot": "Framing: the robotic arm stands in the right half of the frame, reaching towards the centre from the right; the whole left half is an unlit matte black wall with nothing in it."
+ },
+ "scenes": [
+  {
+   "id": "models_die_macro",
+   "family": "chip",
+   "kind": "macro",
+   "label": "processor die macro",
+   "light": "raking teal light across the die",
+   "prompt": "A macro photograph of a bare processor die, a mirror-like silicon rectangle covered in a dense grid of microscopic circuit blocks and copper-colored interconnect lines, bonded on a dark green package substrate with rows of tiny gold contact pads at its edge, raking light revealing the fine texture of the circuit layers, a few specks of dust on the glossy surface, extreme sharpness on the near edge of the die."
+  },
+  {
+   "id": "research_board_on_bench",
+   "family": "chip",
+   "kind": "object",
+   "label": "board on a test bench",
+   "light": "warm amber task light from above",
+   "prompt": "A bare prototype circuit board clamped in a test fixture on a lab bench, spring-loaded test probes touching its contact points, a large chip in the middle and rows of small components, thin colored test wires running out of the frame to the right, an oscilloscope probe clipped to one pin, anti-static mat with fine texture, sharp macro detail."
+  },
+  {
+   "id": "hardware_chip_macro",
+   "family": "chip",
+   "kind": "macro",
+   "label": "chip package macro",
+   "light": "raking teal light from the right",
+   "prompt": "A macro photograph of a single chip package on a circuit board, the dark epoxy surface with a faint laser-etched texture and no readable marks, tiny solder balls and copper traces leading away from it, small capacitors around it like a city seen from above, raking light showing every edge, extremely sharp detail."
+  },
+  {
+   "id": "coding_chip_traces",
+   "family": "chip",
+   "kind": "macro",
+   "label": "chip with spreading light traces",
+   "light": "teal light running along the traces",
+   "prompt": "A single chip on a dark circuit board with glowing lines of light spreading outward from it along the copper traces in every direction, like streams of data leaving the chip, the traces branching and turning at right angles, small components along the paths, macro photograph with crisp focus on the chip and the lines fading into black at the far ends."
+  },
+  {
+   "id": "coding_processor_socket",
+   "family": "chip",
+   "kind": "macro",
+   "label": "processor in its socket",
+   "light": "raking teal light from the right",
+   "prompt": "A processor seated in its socket on a motherboard, seen close up at a low angle, the metal heat spreader with a fine brushed texture and no readable marks, the retention frame around it, rows of tiny capacitors and copper traces around it, crisp macro detail with a shallow depth of field."
+  },
+  {
+   "id": "pricing_chip_row",
+   "family": "chip",
+   "kind": "object",
+   "label": "row of chips, one lit",
+   "light": "a narrow warm amber beam on one chip",
+   "prompt": "A long row of identical chip packages standing on edge on a dark surface, receding to the right, all in shadow except one chip in the middle caught in a bright beam of light that shows its gold contacts and glossy package, the others only outlined by a faint rim, product photograph with deep shadows and crisp focus on the lit chip."
+  },
+  {
+   "id": "pricing_tray",
+   "family": "chip",
+   "kind": "macro",
+   "label": "tray of identical chips",
+   "light": "warm amber side light on one row",
+   "prompt": "A chip tray holding rows of identical processors in square pockets, seen close up at an angle, all of them in soft shadow except one row lit from the side, the gold contact pads and smooth packages showing fine texture, macro photograph with a shallow depth of field."
+  },
+  {
+   "id": "regulation_glass_dome",
+   "family": "chip",
+   "kind": "object",
+   "label": "chip under a glass dome",
+   "light": "a teal highlight on the glass",
+   "prompt": "A single processor chip resting on a dark stand under a clear glass dome, like an object kept for inspection, the curved glass catching a thin highlight, the chip's gold contacts and package sharp inside, the base of the stand matte black, product photograph with deep shadows."
+  },
+  {
+   "id": "regulation_test_clamp",
+   "family": "chip",
+   "kind": "macro",
+   "label": "chip in a measuring clamp",
+   "light": "a cool teal inspection light",
+   "prompt": "A chip held in a precision measuring clamp with fine metal jaws, a micrometer screw and calibrated scale without readable numbers beside it, the chip tilted slightly to show its contacts, everything on a dark inspection plate, macro photograph with crisp focus on the jaws and the chip edge."
+  },
+  {
+   "id": "regulation_microscope",
+   "family": "chip",
+   "kind": "macro",
+   "label": "die under inspection microscope",
+   "light": "the teal ring light of the microscope",
+   "prompt": "A silicon die under the objective of an inspection microscope, the metal objective lens close above the mirror-like die, a ring light reflecting in the polished surface, the grid of circuit blocks visible on the die, the stage dark and matte, macro photograph with a very shallow depth of field."
+  },
+  {
+   "id": "regulation_inspection_tray",
+   "family": "chip",
+   "kind": "object",
+   "label": "chip in an inspection tray under a magnifier",
+   "light": "a cool teal inspection light",
+   "prompt": "A single processor chip lying in a black inspection tray on a calibration plate, a round magnifying lens on a jointed stand held above it, the chip's gold contacts and dark package enlarged in the lens, fine engraved grid lines on the plate without numbers, the scene calm and documentary, product photograph with deep shadows."
+  },
+  {
+   "id": "research_wafer_probe",
+   "family": "wafer",
+   "kind": "macro",
+   "label": "wafer under probe needles",
+   "light": "a teal ring light around the probes",
+   "prompt": "A silicon wafer under a probe station, fine metal probe needles touching one die on its mirror-like surface, the wafer covered with a grid of identical square dies showing a rainbow diffraction sheen, the chuck below dark and matte, macro photograph with a very shallow depth of field, crisp focus on the needle tips."
+  },
+  {
+   "id": "hardware_wafer",
+   "family": "wafer",
+   "kind": "macro",
+   "label": "silicon wafer",
+   "light": "a teal light reflected in the wafer",
+   "prompt": "A polished silicon wafer held upright in a wafer carrier, its surface covered with a dense grid of identical square dies, a rainbow diffraction sheen sweeping across the mirror-like surface, the edge of the wafer catching a thin highlight, dark matte background, macro photograph with crisp focus on the near dies."
+  },
+  {
+   "id": "pricing_wafer_stack",
+   "family": "wafer",
+   "kind": "object",
+   "label": "stack of wafers",
+   "light": "a narrow teal beam across the stack",
+   "prompt": "A stack of polished silicon wafers lying on a dark surface, each disc separated by a thin spacer, their edges forming a neat column, the top wafer showing a rainbow diffraction sheen across its grid of dies, one wafer in the middle of the stack lit by a narrow beam, crisp detail on the edges."
+  },
+  {
+   "id": "models_neural_structure",
+   "family": "neural",
+   "kind": "structure",
+   "label": "glowing neural structure",
+   "light": "teal glow of the light threads",
+   "prompt": "A three-dimensional neural network made of glowing points of light connected by thin luminous threads, arranged in several layered sheets that recede into depth, the nodes brighter where many threads meet, fine sparks travelling along a few links, the structure floating in black space like a sculpture of light, teal threads with warm amber nodes, sharp focus on the nearest layer and the far layers softly out of focus."
+  },
+  {
+   "id": "models_brain_traces",
+   "family": "neural",
+   "kind": "structure",
+   "label": "brain shape of circuit traces",
+   "light": "teal light running through the traces",
+   "prompt": "A rounded brain-like shape formed entirely from glowing circuit board traces and tiny solder points, the traces branching and folding like the surface of a walnut, light pulses running along some of the paths, the whole form hovering above a dark reflective surface that mirrors part of it, teal light in the traces and warm amber at the junctions, crisp detail on the near traces."
+  },
+  {
+   "id": "research_layers",
+   "family": "neural",
+   "kind": "structure",
+   "label": "layered neural structure",
+   "light": "teal glow of the node layers",
+   "prompt": "Several flat translucent layers of glowing nodes stacked one behind another like glass plates, each layer a grid of small points of light, thin luminous connections crossing from one layer to the next, a few pathways brighter than the rest as if a signal is travelling through them, floating in black space, teal points with amber highlights on the active path, precise and clean."
+  },
+  {
+   "id": "coding_board_paths",
+   "family": "neural",
+   "kind": "structure",
+   "label": "circuit paths of light",
+   "light": "teal glow of the paths",
+   "prompt": "A dense pattern of luminous circuit paths forming a three-dimensional grid of right-angled lines and junction points, some paths pulsing brighter as if instructions are flowing through them, floating above a dark reflective surface, teal lines with warm amber junctions, sharp detail on the near lines."
+  },
+  {
+   "id": "agents_linked_nodes",
+   "family": "neural",
+   "kind": "structure",
+   "label": "connected spheres of light",
+   "light": "teal glow of the spheres",
+   "prompt": "Several bright spheres of light floating in black space, each connected to the others by thin luminous threads that carry small pulses back and forth, the spheres of slightly different sizes like a small team, faint fine lines branching from each sphere into the dark, teal light with warm amber pulses, crisp and clean."
+  },
+  {
+   "id": "models_accelerator_hero",
+   "family": "accelerator",
+   "kind": "object",
+   "label": "AI accelerator module",
+   "light": "a narrow teal strip light from the right",
+   "prompt": "A single AI accelerator module without its heatsink lying on a dark anti-static mat, a large central silicon package surrounded by stacked memory chips, rows of small capacitors and power stages around it, gold contact fingers along one edge, the polished package catching a thin line of light, fine scratches on the black circuit board, studio product photograph with deep shadows."
+  },
+  {
+   "id": "hardware_module_hero",
+   "family": "accelerator",
+   "kind": "object",
+   "label": "the hardware itself",
+   "light": "a narrow teal strip light from the right",
+   "prompt": "The hardware product of the news shown alone as the hero of the frame: an accelerator card or module lying on a dark anti-static mat, its central chip package, memory chips, capacitors and gold contact fingers in crisp detail, fine scratches on the black board, a thin line of light along its edge, studio product photograph with deep shadow around it."
+  },
+  {
+   "id": "local_gpu_card",
+   "family": "accelerator",
+   "kind": "object",
+   "label": "graphics card close-up",
+   "light": "a teal rim light along the card",
+   "prompt": "A large graphics card lying on a dark surface, seen from a low angle, its heavy heatsink fins and three fans, a metal backplate with fine texture, the power connector and the row of display ports at one end, a thin line of light along the shroud edge, product photograph with deep shadows and crisp detail."
+  },
+  {
+   "id": "local_gpu_in_pc",
+   "family": "accelerator",
+   "kind": "macro",
+   "label": "graphics card inside a PC",
+   "light": "teal light from inside the case",
+   "prompt": "The inside of an open desktop computer seen close up, a large graphics card seated in its slot, fans and heatsink fins, braided power cables, memory modules beside the processor cooler, small status lights reflecting on the metal, crisp macro detail on the card connector."
+  },
+  {
+   "id": "pricing_card_row",
+   "family": "accelerator",
+   "kind": "object",
+   "label": "row of accelerator cards, one lit",
+   "light": "a narrow warm amber beam on one card",
+   "prompt": "A row of identical AI accelerator cards standing upright side by side in the dark foam slots of a shipping case, all of them in shadow except one card in the middle caught by a narrow beam of light, its gold contact fingers and black heatsink edge gleaming, the other cards only faint outlines, product photograph with deep shadows and crisp detail on the lit card."
+  },
+  {
+   "id": "research_robot_arm",
+   "family": "robot",
+   "kind": "robot",
+   "label": "robotic arm in a lab",
+   "light": "a teal spotlight on the gripper",
+   "prompt": "An industrial robotic arm in a dark research lab, a six-axis manipulator with brushed aluminium segments and black joint housings, a two-finger gripper holding a small circuit board above a test fixture, thin cables running along the arm, small status lights on the joints, a polished dark floor reflecting the arm, crisp focus on the gripper."
+  },
+  {
+   "id": "agents_robot_arm",
+   "family": "robot",
+   "kind": "robot",
+   "label": "robotic manipulator at work",
+   "light": "a teal spotlight on the gripper",
+   "prompt": "A compact robotic manipulator on a dark workbench picking a small electronic component from a tray, a slim arm with black joints and aluminium links, a suction gripper, thin cables along the arm, small status lights on each joint, crisp focus on the gripper and the component."
+  },
+  {
+   "id": "agents_sensor_head",
+   "family": "robot",
+   "kind": "object",
+   "label": "robot sensor head",
+   "light": "teal light reflected in the lenses",
+   "prompt": "A robot sensor head mounted on a small pan-tilt base, a pair of camera lenses and a depth sensor in a dark metal housing, small lights around the lenses, cables leaving from the back, standing on a dark surface, product photograph with deep shadows and crisp detail on the lenses."
+  }
+ ]
+}

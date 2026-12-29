@@ -266,13 +266,13 @@ class Store:
         return Beginnings(self.root / 'told-sentences.jsonl')
 
     # settings of the last realistic covers (realistic.recent_settings): not offered again to the next articles
-    def scene_history(self):
-        got = self._read(self.root / 'illustrations' / 'history.bin', _ENTROPY_JOURNAL)
+    def scene_history(self, name='history'):
+        got = self._read(self.root / 'illustrations' / (name + '.bin'), _ENTROPY_JOURNAL)
         return list(got) if isinstance(got, list) else []
 
-    def put_scene_history(self, entries):
+    def put_scene_history(self, entries, name='history'):
         (self.root / 'illustrations').mkdir(exist_ok=True)
-        self._write(self.root / 'illustrations' / 'history.bin', list(entries), _ENTROPY_JOURNAL)
+        self._write(self.root / 'illustrations' / (name + '.bin'), list(entries), _ENTROPY_JOURNAL)
 
     # ---------------------------------------------------------------- journal (prompts, raw responses)
     def journal(self, job_id, attempt, index, stage, record):
