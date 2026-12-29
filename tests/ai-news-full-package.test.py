@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as tmp:
   (s/CONTENT/'vendor').mkdir();(s/CONTENT/'vendor/autoload.php').write_bytes(b'<?php // not of git\n');return s
  def tool(cmd,s,*more):r=subprocess.run([sys.executable,str(D/'package.py'),cmd,'--site',str(s),*more],capture_output=True,text=True);return r.returncode,r.stdout+r.stderr
  A,B=m['bases'][CONTENT],m['bases'][THEME]
- for i,(content,look,news) in enumerate([(A[0],B[0],True),(A[0],B[0],False),(A[1],B[1],True),(A[1],B[0],True),(A[0],B[1],True)]):
+ for i,(content,look,news) in enumerate([(A[0],B[0],False),(A[1],B[1],True),(A[1],B[0],True),(A[0],B[1],True),(A[0],B[0],True)]):
   s=site('s%d'%i,content,look,news);before=snap(s);b=['--backup',str(T/('b%d'%i))]
   code,out=tool('check',s);ok(code==0 and 'CHANGED' not in out,out);code,out=tool('apply',s,*b);ok(code==0,out)
   after=snap(s);have={k:text(v[0]) for k,v in after.items() if v and not k.startswith(CONTENT+'/vendor/')};ok(have==now,'the site has exactly the files of this commit: '+str(sorted(set(have)^set(now))[:5]))

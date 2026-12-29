@@ -7,7 +7,11 @@ cd "$(dirname "$0")/../.."
 
 # Explicit skip list: "<pattern>|<reason>". Keep it in step with .github/workflows/README.md.
 SKIP=(
-	'^tests/content-c2-(decisions|owner-edit|review-forms|review-versions|rewrite)\.test\.cjs$|needs Playwright browsers and pages made by the PHP tests: content-c2.yml runs it'
+	'^tests/content-c2-decisions\.test\.cjs$|needs Playwright browsers and pages made by the PHP tests: content-c2.yml runs it'
+	'^tests/content-c2-owner-edit\.test\.cjs$|needs Playwright browsers and pages made by the PHP tests: content-c2.yml runs it'
+	'^tests/content-c2-review-forms\.test\.cjs$|needs Playwright browsers and pages made by the PHP tests: content-c2.yml runs it'
+	'^tests/content-c2-review-versions\.test\.cjs$|needs Playwright browsers and pages made by the PHP tests: content-c2.yml runs it'
+	'^tests/content-c2-rewrite\.test\.cjs$|needs Playwright browsers and pages made by the PHP tests: content-c2.yml runs it'
 	'-browser\.test\.cjs$|needs Playwright browsers and a running page (local sandbox or staging)'
 	'-xbrowser\.test\.cjs$|needs Playwright browsers and a running page (local sandbox or staging)'
 	'^tests/d14-remediation\.test\.cjs$|needs the owner-private frozen fixture directory (argument)'
