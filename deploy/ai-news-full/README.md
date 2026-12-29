@@ -60,7 +60,9 @@ refuses a list with names it does not know); put the old gate back; then
 python3 deploy/ai-news-full/package.py rollback --site SITE --backup THAT_DIR
 ```
 
-The files are then what they were, byte for byte. The four tables and the jobs of AI News stay; the older plugin does not touch them.
+The files are then what they were, byte for byte. The four tables and the jobs of AI News stay; the Content Queue of the older plugin
+shows such a job and works (tested). If an approved AI story still holds a slot, take it off the schedule before the rollback: the older
+plugin does not know how to publish it.
 
 ## For developers
 
