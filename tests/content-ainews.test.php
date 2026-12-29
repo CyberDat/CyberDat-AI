@@ -66,6 +66,10 @@ foreach(['$1,200.50'=>1200.5,'48 GB'=>48.0,'61%'=>61.0,'2 to 4'=>null,'many'=>nu
 $html=cdca_ai_render(['dek'=>'5 < 6 & more']+$doc,$snapshot,['edit'=>true]);$ok('the draft: escaped, every text open for a correction, the wrong sentence marked',str_contains($html,'5 &lt; 6 &amp; more')&&str_contains($html,'data-cdca-own="what_is_new/0"')&&str_contains($html,'>It has 90 billion parameters.</mark>'));
 $ok('approved: no marks, no box of the owner',!str_contains(cdca_ai_render($doc,$snapshot,['reviewed'=>true]),'<mark'));
 
+$rule_doc=['type'=>'regulation','key_facts'=>[['name'=>'Project','value'=>'AI test beds'],['name'=>'Body','value'=>'Halden Labs']],'marks'=>[['code'=>'AS_DUTY','place'=>'dek','text'=>'Halden Labs has a new model.','why'=>'We recommend 48 GB & more.']]]+$doc;unset($rule_doc['the_numbers'],$rule_doc['how_to_try']);
+$check($rule_doc);$ok('a project is no law: it stands under its own name',CDCA_AI_Document::post($rule_doc,$snapshot)['key_facts']===['Project'=>'AI test beds','Body'=>'Halden Labs']);
+$html=cdca_ai_render($rule_doc,$snapshot);$ok('a text stronger than the source: said plainly, with the words of the source beside it, and marked in the draft',str_contains($html,'а здесь звучит как обязанность')&&str_contains($html,'В источнике: <q lang="en">We recommend 48 GB &amp; more.</q>')&&str_contains($html,'>Halden Labs has a new model.</mark>')&&!str_contains($html,'AS_DUTY'),$html);
+
 // ---- keys: a word is no key, a key is refused as before
 $files=['c2/enrichment.php','c2/image.php','c2/result.php','evidence.php'];$rules=[];foreach($files as $f){preg_match_all('/Bearer\\\\s\+.*?\{32,\}\)/',file_get_contents($c.$f),$m);foreach($m[0] as $x){$rules[]=[$f,$x];}}
 $ok('one rule everywhere',count($rules)===5&&count(array_unique(array_column($rules,1)))===1,$rules);$rule='/\b'.strtr($rules[0][1],['\\x27'=>"'"]).'/i';

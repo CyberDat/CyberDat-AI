@@ -17,7 +17,7 @@ function cdan_types() {
 		'product'       => array( 'label' => 'Product update', 'sections' => array( 'how_it_works' => 'How it works', 'how_to_try' => 'How to try it' ), 'facts' => array( 'Product', 'Maker', 'What changed', 'Works with', 'Price', 'License', 'Availability', 'Released' ) ),
 		'pricing'       => array( 'label' => 'Pricing', 'sections' => array( 'changes_on_bill' => 'What changes on your bill' ), 'facts' => array( 'Product', 'Old price', 'New price', 'Effective date', 'Who is affected' ) ),
 		'research'      => array( 'label' => 'Research', 'sections' => array( 'how_it_works' => 'How it works', 'the_numbers' => 'The numbers' ), 'facts' => array( 'Authors/Lab', 'Venue', 'Code released', 'Main result' ) ),
-		'regulation'    => array( 'label' => 'Regulation', 'sections' => array( 'dates_that_matter' => 'Dates that matter', 'who_must_act' => 'Who must act' ), 'facts' => array( 'Law', 'Body', 'Status', 'Next deadline' ) ),
+		'regulation'    => array( 'label' => 'Regulation', 'sections' => array( 'dates_that_matter' => 'Dates that matter', 'who_must_act' => 'Who must act' ), 'facts' => array( 'Law', 'Project', 'Standard', 'Statement', 'Body', 'Status', 'Next deadline' ) ),
 		'hardware'      => array( 'label' => 'Hardware', 'sections' => array( 'specs' => 'Specs', 'who_it_is_for' => 'Who it is for' ), 'facts' => array( 'Product', 'Maker', 'Form factor', 'Key spec', 'Availability' ) ),
 	);
 }

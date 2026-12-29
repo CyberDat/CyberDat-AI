@@ -8,7 +8,7 @@
 defined('ABSPATH') || exit;require_once __DIR__.'/bulletin-reason.php';
 /** code => [what is wrong, what to do] */
 function cdca_page_mark_words(): array {
- $check='Откройте источник и сверьте. Если там этого нет, исправьте текст или уберите его.';
+ $check='Откройте источник и сверьте. Если там этого нет, исправьте текст или уберите его.';$soften='Сравните с местом из источника и смягчите текст или уберите его.';
  return [
   'UNCONFIRMED'=>['Этот текст не удалось подтвердить по источнику.',$check],
   'NUMBER'=>['Здесь есть число, которого нет в источнике.',$check],'VERSION'=>['Здесь есть номер версии, которого нет в источнике.',$check],'DATE'=>['Здесь есть дата, которой нет в источнике.',$check],
@@ -18,9 +18,13 @@ function cdca_page_mark_words(): array {
   'TABLE_GAP'=>['Для одной из веток исправленная версия неизвестна.','Проверьте в источнике, вышло ли для неё обновление, и дополните раздел «Что делать».'],
   'CLAIM'=>['Это слова самой компании о себе, а здесь они звучат как факт.','Допишите, чьи это слова, или уберите оценку.'],
   'CAVEAT'=>['Источник говорит об этом с оговоркой, в статье её нет.','Сверьте с источником и верните оговорку.'],
+  'AS_DUTY'=>['В источнике это совет или описание, а здесь звучит как обязанность.',$soften],'AS_DONE'=>['В источнике это только план, ожидание или проба, а здесь звучит как готовое.',$soften],
+  'AS_RULE'=>['В источнике это один случай, а здесь звучит как общее правило.',$soften],'AS_SEVERAL'=>['В источнике это сказано об одном, а здесь сразу о нескольких.',$soften],'AS_MORE'=>['Здесь сказано сильнее, чем в источнике.',$soften],
   'TABLE_GUESSED'=>['Источник называет только исправленные версии, уязвимые выведены из них.','Проверьте, затронуты ли более старые ветки, которых в таблице нет.'],
  ];
 }
+/** A text that says more than the source: its mark carries the words of the source, and the owner reads them side by side. */
+function cdca_page_mark_stronger(string $code): bool {return in_array($code,['AS_DUTY','AS_DONE','AS_RULE','AS_SEVERAL','AS_MORE'],true);}
 /** The place in the words of the owner. */
 function cdca_page_mark_place(string $place): string {
  $p=explode('/',$place);$n=(int)($p[1]??0)+1;
@@ -69,6 +73,7 @@ function cdca_page_marks_box(array $marks,array $snapshot,array $anchors,?array 
   $h.='<h2 style="margin:0 0 8px;color:#352900;font-size:1rem">Проверьте перед публикацией: '.count($visible).'</h2><ul style="margin:0;padding-left:20px">';
   foreach($visible as $m){
    $id=$anchors[$m['place']]??$anchors[explode('/',$m['place'])[0]]??null;$where=cdca_page_mark_place($m['place']);$h.='<li style="margin:0 0 10px;color:#352900">'.($id!==null?'<a class="cdca-mark-jump" href="#'.$e($id).'" style="'.$link.'"><strong>'.$e($where).'</strong></a>':'<strong>'.$e($where).'</strong>').'. '.$e($m['wrong']).' '.$e($m['todo']);
+   if(cdca_page_mark_stronger($m['code'])&&$m['why']!==''){$h.=' В источнике: <q lang="en">'.$e($m['why']).'</q>';}
    // A bulletin that did not come: every address with its reason.
    if($m['code']==='NO_BULLETIN'){$links=[];foreach(cdca_bulletin_missing($snapshot,$journal) as [$url,$why]){$links[]=' '.$e($why).($url!==''?' <a href="'.$e($url).'" target="_blank" rel="noopener noreferrer" style="'.$link.'">Открыть бюллетень</a>':'');}$h.=implode('',$links).'</li>';continue;}
    foreach(cdca_page_mark_sources($m['code'],$snapshot) as [$url,$words]){$h.=' <a href="'.$e($url).'" target="_blank" rel="noopener noreferrer" style="'.$link.'">'.$e($words).'</a>';}$h.='</li>';
