@@ -185,9 +185,10 @@ class TheStory(unittest.TestCase):
 
     def test_must_is_only_for_what_the_source_demands(self):
         page = dict(PAGE, why_it_matters=['You can run Larch 3 on your own hardware because the weights are published. Developers must now check their agents.'])
-        m = Model(page, yes={'SENTENCE: Developers must now check their agents.\n\nDoes': 9.0, 'SENTENCE: Developers must now check their agents.\n\nSENTENCE stands in a news story about SOURCE. Does SOURCE bear it out': -9.0,
-                             'says that somebody must do something': -9.0}, told={'without “must”': 'Developers can now check their agents.'})
-        self.assertNotIn('must', texts(write(m)['why_it_matters']))
+        for bear in (9.0, -9.0):                         # also when everything else about the sentence is right
+            m = Model(page, yes={'Developers must now check their agents.\n\nSENTENCE stands in a news story about SOURCE. Does SOURCE bear it out': bear,
+                                 'says that somebody must do something': -9.0}, told={'without “must”': 'Developers can now check their agents.'})
+            self.assertNotIn('must', texts(write(m)['why_it_matters']))
 
     def test_what_only_comes_later_is_not_told_as_there(self):
         page = dict(PAGE, how_to_try=['Larch 3 reads audio files.'])

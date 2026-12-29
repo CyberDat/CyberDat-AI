@@ -46,7 +46,7 @@ AD = re.compile(r'(?i)\b(?:seamless(?:ly)?|cutting[- ]edge|revolution\w*|game[- 
 COMMAND = re.compile(r'(?m)(?:^|[\s`$])(?:pip3? install|uv pip|uv add|npm (?:i|install)|npx |docker (?:run|pull)|ollama (?:run|pull)|brew install|curl -|vllm serve|git clone|hf download)\b')
 WEAK = re.compile(r'(?i)^\W*(?:the )?[\w.’\'-]+(?: [A-Z][\w.’\'-]*)* (?:releases?|launche?s?|introduces?|announces?|unveils?)\b')
 AMOUNT = re.compile(r'^([^\d]{0,3})(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*([^\d]{0,16})$')
-DUTY = re.compile(r"(?i)\b(?:must|ha(?:ve|s) to|needs? to)\b")
+DUTY = re.compile(r"(?i)(?<!\bmay )(?<!\bmight )(?<!\bcould )\b(?:must|ha(?:ve|s) to|needs? to)\b")
 OWN = re.compile(r'(?i)\b(?:the|this|its|their) (?:new |latest )?(?:models?|company|system|tool|product|version|release|update|announcement)\b')
 WHOSE = re.compile(r'(?:A|An|The) (?:AI |new )?(?:model|system|tool|platform|service|assistant)\b')      # “A model checks the input …”: whose?
 IN_GENERAL = re.compile(r'(?i)\b(?:such|usual(?:ly)?|typical(?:ly)?|in general|general(?:ly)?|often|normally|commonly|most|like this|of this kind)\b')
@@ -250,12 +250,12 @@ class Writer:
             return None if not WHOSE.match(sentence) or IN_GENERAL.search(sentence) or before and self.general('', before) else {'code': 'WHOSE', 'why': self.prompts['why_whose'][1], 'weight': 1}
         if self.partner and part in LISTS and self.yes('is_platform', sentence=sentence) > DOUBT:
             return {'code': 'PLATFORM', 'why': self.prompts['why_platform'][1], 'weight': 2}
+        if DUTY.search(sentence) and self.yes('is_duty', sentence=sentence) < DOUBT:      # asked by itself: “borne out” is sure of a “must” the source has as advice
+            return {'code': 'DUTY', 'why': self.prompts['why_duty'][1], 'weight': 2}
         holds, fix = self.yes('borne_out', sentence=sentence), self.yes('to_correct', before=before or '(nothing)', sentence=sentence)
         if part == 'why_it_matters' and holds < SURE:
             if self.yes('follows', before=before or '(nothing)', sentence=sentence) < DOUBT:
                 return {'code': 'UNCONFIRMED', 'why': self.prompts['why_follows'][1], 'weight': 2}
-            if DUTY.search(sentence) and self.yes('is_duty', sentence=sentence) < DOUBT:
-                return {'code': 'DUTY', 'why': self.prompts['why_duty'][1], 'weight': 2}
         elif holds < DOUBT or fix > SURE or holds < SURE and fix > DOUBT:
             return {'code': 'UNCONFIRMED', 'why': self.prompts['why_wrong'][1], 'weight': 3}
         if self.praise(before, sentence):
