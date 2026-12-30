@@ -54,7 +54,7 @@ the calculator page as published):
 1. Reload PHP-FPM if OPcache does not check timestamps. Clear the page cache, if there is one, for `/`, `/news/` and everything below it.
 2. The network gate: `gate_patch.py check --file GATE.php`, `gate_patch.py write --file GATE.php --out GATE.new.php`, lint, compare, put it
    in place. It lets only the tagged CVE search read exactly the two official records of one CVE number. The order with the gate patch of
-   `ai-news-full` does not matter. If the gate decides more after `$c2allowed`, check that these web requests really pass (step 4).
+   `ai-news-full` does not matter. If the gate decides more after `$c2allowed`, check that these web requests really pass (step 5).
 3. The page and the search titles. Send the output of `check` to the owner: it is the table "was / becomes" with the live old values.
 
    ```sh
