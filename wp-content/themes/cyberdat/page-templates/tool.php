@@ -21,6 +21,10 @@ while ( have_posts() ) :
 			<?php endif; ?>
 		</section>
 		<?php
+		$about = cyberdat_tool_search_text( get_post_field( 'post_name', get_the_ID() ) );
+		if ( $about ) : ?>
+			<section class="prose" aria-labelledby="tool-about"><h2 id="tool-about"><?php echo esc_html( $about['heading'] ); ?></h2><p><?php echo esc_html( $about['text'] ); ?></p></section>
+		<?php endif;
 		if ( '' !== trim( get_post_field( 'post_content', get_the_ID() ) ) ) : ?>
 			<div class="cyberdat-tool-editorial"><?php the_content(); ?></div>
 		<?php else :

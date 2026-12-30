@@ -18,7 +18,7 @@ const check = (ok, msg) => { console.log((ok ? 'PASS: ' : 'FAIL: ') + msg); if (
 check(tpl.includes("'/assets/images/tools-hub/' . basename( $tool['slug'] ) . '.svg'"), 'template maps each catalogue slug to its preview file');
 check(/<img src="[^"]*" width="480" height="260" alt="" aria-hidden="true"/u.test(tpl), 'previews are rendered decorative: alt="", aria-hidden, 480x260');
 
-const NEW = ['agent-leak-inspector', 'ai-model-bom', 'mitre-atlas-mapper', 'prompt-injection-test-bench', 'yara-sigma-validator', 'container-hardening-audit', 'email-header-analyzer'];
+const NEW = ['agent-leak-inspector', 'ai-model-bom', 'mitre-atlas-mapper', 'prompt-injection-test-bench', 'yara-sigma-validator', 'container-hardening-audit', 'email-header-analyzer', 'cvss-calculator'];
 const texts = s => [...s.matchAll(/<text\b[^>]*>([^<]*)<\/text>/gu)].map(m => m[1].replace(/&lt;/gu, '<').replace(/&gt;/gu, '>').replace(/&amp;/gu, '&'));
 for (const tool of catalog) {
 	const f = path.join(DIR, tool.slug + '.svg');
@@ -64,6 +64,6 @@ for (const { slug } of catalog) {
 	const kinds = new Set([...s.matchAll(/class="(art-[a-z]+)"/gu)].map(m => m[1]));
 	check(kinds.size > 0 && [...kinds].every(k => frames.some(f => f[1] === k)), slug + ': every animated part has its keyframes');
 }
-check(catalog.length === 11, 'eleven catalogue entries checked');
+check(catalog.length === 12, 'twelve catalogue entries checked');
 console.log(failed ? failed + ' check(s) failed' : 'PASS: Hub card previews');
 process.exit(failed ? 1 : 0);

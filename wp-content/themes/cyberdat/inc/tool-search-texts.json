@@ -1,0 +1,47 @@
+{
+ "_note": "A few lines under the workspace of each tool, in the words people search for. Only what the tool really does (owner order of 2026-12-30). The CVSS Calculator has its own text.",
+ "email-header-analyzer": {
+  "heading": "Check a suspicious email by its headers",
+  "text": "Use it as an email header checker when a message looks wrong. The message header analyzer puts the Received lines in order from the sender to you, shows the SPF, DKIM and DMARC results your mail server wrote down, and points out signs such as a Reply-To on another domain. It is also an EML analyzer for headers: open a saved .eml file and it reads the header part. The body, links and attachments are ignored."
+ },
+ "log-anonymizer": {
+  "heading": "Log sanitizer, log scrubber and PII redactor",
+  "text": "Before you post a log in a ticket or a forum, let this log sanitizer replace IP addresses, emails, hostnames, usernames, tokens and API keys with labels. The log scrubber keeps the lines and their order, so the log can still be read. As a PII redactor it also covers formats such as IBANs and US SSNs. Names and phone numbers are found only in fields that say so, so read the result once before you share it."
+ },
+ "prompt-injection-detector": {
+  "heading": "Scan a text for prompt injection",
+  "text": "Paste a web page, an email or a document before an AI assistant reads it. The prompt injection scanner looks for instructions that try to take over the model, for hidden text and for encoded parts, and shows the line of each finding. It works with rules, not with an AI model. A prompt injection detector of this kind misses attacks written in new words, so no finding does not mean the text is safe."
+ },
+ "lotl-command-analyzer": {
+  "heading": "LOLBAS lookup and PowerShell decoder",
+  "text": "Living off the land binaries are normal Windows programs, such as certutil or mshta, that attackers use for their own purposes. LOLBAS is the public list of them. Paste a command line from an alert and see which LOLBAS entry it resembles. The tool is a PowerShell decoder too: it decodes -EncodedCommand values and FromBase64String texts and checks the command inside. Nothing is executed."
+ },
+ "mcp-security-checker": {
+  "heading": "MCP server security, checked in the configuration",
+  "text": "MCP servers give an AI assistant access to files, programs and accounts. This MCP scanner reads the JSON configuration or the tool list you paste and reports secrets, risky launch commands, wide file access and tool descriptions with hidden instructions. It covers the part of MCP security you can see in the text: it does not connect to a server and does not read its code."
+ },
+ "agent-leak-inspector": {
+  "heading": "Find a system prompt leak",
+  "text": "The system prompt holds the instructions an AI agent works by. A system prompt leak happens when the agent repeats them to a user. Check two things here: what in your prompt would do harm if it became public, such as keys or internal addresses, and whether an answer contains parts of the prompt, also in encoded form. This is one piece of AI agent security. It compares words, so a system prompt leakage in other words can be missed."
+ },
+ "ai-model-bom": {
+  "heading": "What is an AI BOM?",
+  "text": "An AI bill of materials (AI BOM, also called AI SBOM) lists what an AI model is made of: its version, base model, training data, licenses, libraries and the hash of its weights. Fill in the form and download it as CycloneDX JSON, or paste an existing AI BOM and see what is missing. The tool records what you enter. It does not check whether it is true, and it does not read or write SPDX."
+ },
+ "mitre-atlas-mapper": {
+  "heading": "Search the MITRE ATLAS matrix",
+  "text": "MITRE ATLAS is a public catalog of attacks on AI systems, built like MITRE ATT&CK. The MITRE ATLAS matrix sorts the techniques by tactic, which means by what the attacker wants to reach. Here you can open the tactics, techniques and mitigations as lists, or describe your AI system or an incident and get techniques that may fit. They are proposed by CyberDat rules, not by MITRE."
+ },
+ "prompt-injection-test-bench": {
+  "heading": "Prompt injection testing for your own application",
+  "text": "A prompt injection test hides an instruction in the input and checks whether your application follows it. This tool builds a set of such tests. Each one asks only for something harmless, for example to print a code. You run them in your own application and paste the answers back, and the tool shows which tests got through. It sends nothing itself. Test only systems you are allowed to test."
+ },
+ "yara-sigma-validator": {
+  "heading": "Sigma rule converter and YARA validator",
+  "text": "A Sigma rule describes suspicious log events in a form that does not depend on one product. The Sigma rule converter turns it into a query for Splunk (SPL), Microsoft products (KQL) or Elastic (Lucene) and names what it cannot convert. The YARA validator checks the syntax of a YARA rule and gives advice on slow or weak parts. It does not run the rule against files."
+ },
+ "container-hardening-audit": {
+  "heading": "Dockerfile linter and container hardening checks",
+  "text": "Container hardening means giving a container only the rights it needs. Paste a Dockerfile, a Docker Compose file or Kubernetes YAML and get a checklist: root users, privileged mode, missing resource limits, secrets in ENV and more, each with its line. It works as a Dockerfile linter and as a Docker security scanner for these files. It does not scan images for known vulnerabilities."
+ }
+}

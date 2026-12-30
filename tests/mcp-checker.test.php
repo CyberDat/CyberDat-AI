@@ -103,7 +103,7 @@ check( array() === $GLOBALS['enqueued'], 'checker assets not loaded on other too
 
 // Catalogue ------------------------------------------------------------------------
 $catalog = json_decode( file_get_contents( __DIR__ . '/../wp-content/themes/cyberdat/inc/tools-catalog.json' ), true );
-check( 'mcp-security-checker' === $catalog[3]['slug'] && '/tools/mcp-security-checker/' === $catalog[3]['url'] && 'available' === $catalog[3]['status'] && '1.2' === $catalog[3]['release'] && 'MCP Security & Policy Checker' === $catalog[3]['title'], 'catalogue: tool 4 (first of release 1.2) points to /tools/mcp-security-checker/, name and release unchanged' );
+check( 'mcp-security-checker' === $catalog[4]['slug'] && '/tools/mcp-security-checker/' === $catalog[4]['url'] && 'available' === $catalog[4]['status'] && '1.2' === $catalog[4]['release'] && 'MCP Security & Policy Checker' === $catalog[4]['title'], 'catalogue: tool 4 (first of release 1.2) points to /tools/mcp-security-checker/, name and release unchanged' );
 $editorial = json_decode( file_get_contents( __DIR__ . '/../deploy/tools-mcp-checker/editorial.json' ), true );
 check( is_array( $editorial ) && 'MCP Security & Policy Checker' === $editorial['title'] && ! preg_match( '/[\x{0400}-\x{04FF}]/u', implode( ' ', $editorial ) ), 'editorial fields: English, tool name unchanged' );
 echo "All MCP Security & Policy Checker server checks passed.\n";

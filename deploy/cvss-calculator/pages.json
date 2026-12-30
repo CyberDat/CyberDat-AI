@@ -1,0 +1,84 @@
+{
+ "_note": "The page of the CVSS Calculator, and the new search titles and descriptions of the 11 older tools. Written by pages.php, which first stores what was there.",
+ "page": {
+  "title": "CVSS Calculator",
+  "summary": "Calculate a CVSS 3.1 or 4.0 score, or look up the published scores of a CVE. Every choice is explained in plain words. The score is calculated in your browser; only the CVE number you search for goes to our server.",
+  "how_it_works": "<p>There are three ways to start.</p><ul><li><strong>With a CVE number.</strong> You see every published score with its version and its source, for example the vendor, NVD or CISA. Select one, and its vector opens in the calculator.</li><li><strong>With a vector.</strong> Paste it as it stands in an advisory. If a part is wrong, the page marks it and says why.</li><li><strong>From zero.</strong> Choose one value for each base metric. The score, the level and the vector change at once.</li></ul><p>The base metrics describe the flaw itself. The other groups are optional: they add whether an exploit exists and how important the system is in your network. Leave them closed if you do not know the answer.</p>",
+  "documentation": "<h3>How to read a vector</h3><p>A vector is a list of answers. It starts with the version, and each part after it is one metric with its value.</p><pre>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H</pre><p>AV:N means Attack Vector: Network. C:H means Confidentiality: High. A 3.1 vector needs all 8 base metrics, a 4.0 vector all 11. Version 4.0 also has a fixed order.</p><h3>Which score is shown</h3><p>With the base metrics alone you see the base score. As soon as you set an optional metric, the page shows the score with it and keeps the base score beside it. In version 4.0 the name changes too: CVSS-B, CVSS-BT, CVSS-BE or CVSS-BTE.</p><h3>Where the published scores come from</h3><p>First from the CVE index of CyberDat, then from the records of the CVE Program and NVD. The page names each source and does not choose a score for you. If a CVE has no record or no score, the page says so.</p>",
+  "examples": "<h3>Log4Shell, CVE-2021-44228</h3><pre>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H   10.0 Critical</pre><p>The attack works over the network without an account, and the damage reaches beyond the vulnerable part (S:C).</p><h3>Reflected cross-site scripting</h3><pre>CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N   6.1 Medium</pre><p>A user has to open a prepared link (UI:R), and the attacker reads or changes only a part of the data.</p><h3>A local user becomes administrator</h3><pre>CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H   7.8 High</pre><p>The attacker already has an account on the machine (AV:L, PR:L). That keeps the score below Critical, although the damage is complete.</p><h3>The same choices in version 4.0</h3><pre>CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N   8.5 High</pre>",
+  "faq": "<h3>What does a CVSS score of 9.8 mean?</h3><p>9.8 is Critical, the highest level. In version 3.1 it usually stands for a flaw that works over the network, needs no account and no action by a user, and gives the attacker full control of the vulnerable part. It does not say that somebody is attacking it.</p><h3>Why does one CVE have several CVSS scores?</h3><p>Different organizations score the same flaw, and they can answer the questions differently. Often the vendor scores first and NVD later, and there can be one score per version of CVSS. Compare the vectors to see where they disagree.</p><h3>Should I use CVSS 3.1 or CVSS 4.0?</h3><p>Use the version your source used. Version 4.0 came out in November 2023, but many CVEs still have only a 3.1 score. Do not compare a 3.1 score with a 4.0 score.</p><h3>Is my vector sent to CyberDat?</h3><p>No. The score is calculated in your browser. Only when you search for a CVE, its number goes to our server.</p><h3>How do I share a result?</h3><p>Select “Copy link”. The link holds the vector after the # sign and opens the calculator with the same choices.</p>",
+  "questions": [
+   {
+    "question": "What does a CVSS score of 9.8 mean?",
+    "answer": "9.8 is Critical, the highest level. In version 3.1 it usually stands for a flaw that works over the network, needs no account and no action by a user, and gives the attacker full control of the vulnerable part. It does not say that somebody is attacking it."
+   },
+   {
+    "question": "Why does one CVE have several CVSS scores?",
+    "answer": "Different organizations score the same flaw, and they can answer the questions differently. Often the vendor scores first and NVD later, and there can be one score per version of CVSS. Compare the vectors to see where they disagree."
+   },
+   {
+    "question": "Should I use CVSS 3.1 or CVSS 4.0?",
+    "answer": "Use the version your source used. Version 4.0 came out in November 2023, but many CVEs still have only a 3.1 score. Do not compare a 3.1 score with a 4.0 score."
+   },
+   {
+    "question": "Is my vector sent to CyberDat?",
+    "answer": "No. The score is calculated in your browser. Only when you search for a CVE, its number goes to our server."
+   },
+   {
+    "question": "How do I share a result?",
+    "answer": "Select “Copy link”. The link holds the vector after the # sign and opens the calculator with the same choices."
+   }
+  ],
+  "seo": {
+   "title": "CVSS Calculator 4.0 & 3.1: CVSS Score Explained | CyberDat",
+   "description": "Free CVSS calculator for versions 4.0 and 3.1. Every metric is explained. Paste a vector, or look up all published CVSS scores of a CVE with their source.",
+   "keywords": "cvss calculator,cvss score,cvss 4.0 calculator,cvss 3.1 calculator"
+  }
+ },
+ "seo": {
+  "email-header-analyzer": {
+   "title": "Email Header Analyzer & Email Header Checker | CyberDat",
+   "description": "Free email header analyzer: paste message headers or open an .eml file to see the route, the SPF, DKIM and DMARC results and phishing signs. In your browser."
+  },
+  "log-anonymizer": {
+   "title": "Log Anonymizer: Log Sanitizer & PII Redactor | CyberDat",
+   "description": "Log sanitizer that runs in your browser. The log scrubber replaces IPs, emails, usernames, tokens and API keys with labels, so you can share the log."
+  },
+  "prompt-injection-detector": {
+   "title": "Prompt Injection Detector & Scanner | CyberDat",
+   "description": "Prompt injection scanner for web pages, emails and documents. Finds override phrases, hidden text and encoded instructions with rules, in your browser."
+  },
+  "lotl-command-analyzer": {
+   "title": "LOLBAS Analyzer & PowerShell Decoder | CyberDat",
+   "description": "Check Windows commands against LOLBAS, the list of living off the land binaries, and decode PowerShell -EncodedCommand. Nothing is run or uploaded."
+  },
+  "mcp-security-checker": {
+   "title": "MCP Security Checker: MCP Config Scanner | CyberDat",
+   "description": "MCP scanner for your configuration: finds secrets, risky launch commands and poisoned tool descriptions. Check MCP server security in your browser."
+  },
+  "agent-leak-inspector": {
+   "title": "System Prompt Leak & AI Agent Security Check | CyberDat",
+   "description": "Find a system prompt leak: check a prompt for secrets and weak spots, or compare it with an answer of your AI agent. Runs in your browser, no AI service."
+  },
+  "ai-model-bom": {
+   "title": "AI BOM Generator: AI Bill of Materials | CyberDat",
+   "description": "Create an AI bill of materials (AI BOM or AI SBOM) for a model as CycloneDX JSON, or review an existing one for gaps and risks. Runs in your browser."
+  },
+  "mitre-atlas-mapper": {
+   "title": "MITRE ATLAS Matrix Search & Mapper | CyberDat",
+   "description": "Search the tactics, techniques and mitigations of the MITRE ATLAS matrix, or describe an AI system or incident and get techniques that may fit."
+  },
+  "prompt-injection-test-bench": {
+   "title": "Prompt Injection Test Bench for LLM Apps | CyberDat",
+   "description": "Prompt injection testing for your own LLM application: build harmless tests with marker codes, run them yourself, paste the answers, see what got through."
+  },
+  "yara-sigma-validator": {
+   "title": "Sigma Rule Converter & YARA Validator | CyberDat",
+   "description": "Convert Sigma rules to Splunk SPL, Microsoft KQL or Elastic Lucene and check YARA rules for syntax errors and slow parts. Runs in your browser."
+  },
+  "container-hardening-audit": {
+   "title": "Dockerfile Linter & Container Hardening Audit | CyberDat",
+   "description": "Dockerfile linter and Docker security scanner for config files: checks Dockerfile, Compose and Kubernetes YAML for root users, privileged mode and secrets."
+  }
+ }
+}

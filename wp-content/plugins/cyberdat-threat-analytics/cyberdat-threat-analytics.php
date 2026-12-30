@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CyberDat Threat Analytics
  * Description: Staging-only read adapter and paginated public-field drill-down for Research Agent data.
- * Version: 2.2.0
+ * Version: 2.2.1
  * Requires PHP: 8.0
  */
 defined('ABSPATH') || exit;

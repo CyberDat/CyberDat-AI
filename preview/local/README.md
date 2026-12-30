@@ -1,6 +1,6 @@
 # Local WordPress for theme work
 
-A throw-away WordPress with the theme of this checkout, test posts and all eleven tool pages. It listens on 127.0.0.1
+A throw-away WordPress with the theme of this checkout, test posts and all tool pages. It listens on 127.0.0.1
 only, sends no mail and makes no outgoing WordPress requests. Nothing here is installed on staging or production.
 
 ```sh
@@ -33,3 +33,5 @@ docker compose down -v                                  # removes everything
   its counts come from the plugin's real queries.
 * `wp eval-file /preview/local/news-states.php N` shows News with exactly N synthetic stories (`N long`, `N nocover`), `all` restores.
 * `tests/news-live-browser.test.cjs` checks News, the live lists and the figures on the stand.
+* CVSS Calculator: `export CD_LOCAL_HOSTS=raw.githubusercontent.com,services.nvd.nist.gov` lets the stand read the two official CVE
+  addresses of `inc/cvss-lookup.php`; without it the search says that the official records did not answer.

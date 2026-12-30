@@ -1,5 +1,18 @@
 [
   {
+    "release": "utilities-1",
+    "phase": 4,
+    "kind": "utility",
+    "title": "Email Header Analyzer",
+    "slug": "email-header-analyzer",
+    "url": "/tools/email-header-analyzer/",
+    "status": "available",
+    "category": "Quick Utilities",
+    "category_slug": "utilities",
+    "description": "Paste email headers to see where a message really came from, which authentication checks it passed and what looks suspicious, locally in your browser. No DNS or reputation lookups; the message body is ignored.",
+    "icon_path": "M3 6h18v12H3Z M3 6l9 7 9-7"
+  },
+  {
     "release": "1.1",
     "phase": 1,
     "title": "Privacy Shield Log Anonymizer",
@@ -120,16 +133,16 @@
     "icon_path": "M3 10h18v8H3Z M6 6h4v4H6Z M10 6h4v4h-4Z M14 6h4v4h-4Z"
   },
   {
-    "release": "utilities-1",
+    "release": "utilities-2",
     "phase": 4,
     "kind": "utility",
-    "title": "Email Header Analyzer",
-    "slug": "email-header-analyzer",
-    "url": "/tools/email-header-analyzer/",
+    "title": "CVSS Calculator",
+    "slug": "cvss-calculator",
+    "url": "/tools/cvss-calculator/",
     "status": "available",
     "category": "Quick Utilities",
     "category_slug": "utilities",
-    "description": "Paste email headers to see where a message really came from, which authentication checks it passed and what looks suspicious, locally in your browser. No DNS or reputation lookups; the message body is ignored.",
-    "icon_path": "M3 6h18v12H3Z M3 6l9 7 9-7"
+    "description": "Calculate a CVSS 3.1 or 4.0 score, or look up the published scores of a CVE. Every choice is explained in plain words. The score is calculated in your browser; only the CVE number you search for goes to our server.",
+    "icon_path": "M4 17a8 8 0 1 1 16 0 M12 17l4-6 M4 17h2 M18 17h2"
   }
 ]

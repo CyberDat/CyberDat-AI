@@ -30,5 +30,6 @@ function esc_attr($s){return esc_html($s);}
 function esc_url($s){return esc_html($s);}
 function esc_html_e($s,$domain=null){echo esc_html($s);}
 function esc_attr_e($s,$domain=null){echo esc_attr($s);}
+function cyberdat_cvss_link($text,$vector){return esc_html($text);} // without a calculator page a score is plain text
 function number_format_i18n($v){return number_format($v);}
 function get_template_part($path,$name=null,$args=[]){require __DIR__.'/../wp-content/themes/cyberdat/'.$path.'.php';}

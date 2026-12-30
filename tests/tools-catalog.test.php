@@ -50,30 +50,30 @@ $html=render();
 if(in_array('--html',$argv??[],true)){echo $html;exit;}
 $catalog=cyberdat_planned_tools();
 $ten=array_values(array_filter($catalog,static fn($t)=>in_array($t['release'],['1.1','1.2','1.3'],true)));
-$util=array_values(array_filter($catalog,static fn($t)=>$t['release']==='utilities-1'));
-check(count($ten)===10&&count($util)===1&&count($catalog)===11,'full ten-tool catalogue retained; one quick utility added');
-check(array_slice($catalog,0,10)===$ten&&end($catalog)['slug']==='email-header-analyzer'&&$util[0]['status']==='available'&&$util[0]['category_slug']==='utilities','the ten tools keep their place; the utility is last, available, category Quick Utilities');
+$util=array_values(array_filter($catalog,static fn($t)=>str_starts_with($t['release'],'utilities-')));
+check(count($ten)===10&&count($util)===2&&count($catalog)===12,'full ten-tool catalogue retained; two quick utilities added');
+check(array_slice($catalog,1,10)===$ten&&$catalog[0]['slug']==='email-header-analyzer'&&end($catalog)['slug']==='cvss-calculator'&&array_unique(array_column($util,'status'))===['available']&&array_unique(array_column($util,'category_slug'))===['utilities'],'Email Header Analyzer first, the ten tools in their order, CVSS Calculator last (owner decision 2026-12-30)');
 preg_match_all('/<article class="cyberdat-tool-card tools-roadmap-card[^"]*".*?<\/article>/s',$html,$cards);
-check(count($cards[0])===11,'all ten tool cards and the utility card server-rendered without JavaScript');
+check(count($cards[0])===12,'all ten tool cards and the two utility cards server-rendered without JavaScript');
 foreach($catalog as $tool){check(str_contains($html,esc_html($tool['title'])),'card retained: '.$tool['slug']);}
 check(str_contains($html,'data-tools-filters hidden')&&str_contains($html,'data-tools-count'),'progressive-enhancement filter controls and live count restored');
 check(substr_count($html,'data-tools-filter=')===7,'All, five tool categories and Quick Utilities');
-check(str_contains($html,'11 / 11 tools shown'),'initial counter reflects all cards');
-check(substr_count($html,'class="tools-status">Coming soon')===11,'unpublished cards honestly remain Coming soon');
+check(str_contains($html,'12 / 12 tools shown'),'initial counter reflects all cards');
+check(substr_count($html,'class="tools-status">Coming soon')===12,'unpublished cards honestly remain Coming soon');
 foreach($cards[0] as $card){check(!str_contains($card,'<a '),'unavailable card stays non-clickable');}
-check(str_contains(end($cards[0]),'<p class="tools-card-release">Quick utility</p>')&&substr_count($html,'tools-card-release">Quick utility<')===1&&substr_count($html,'tools-card-release">Phase ')===10,'utility card labelled Quick utility; the ten tool cards keep Phase · Release');
+check(str_contains($cards[0][0],'<p class="tools-card-release">Quick utility</p>')&&str_contains(end($cards[0]),'<p class="tools-card-release">Quick utility</p>')&&substr_count($html,'tools-card-release">Quick utility<')===2&&substr_count($html,'tools-card-release">Phase ')===10,'utility cards labelled Quick utility; the ten tool cards keep Phase · Release');
 foreach([1,2,3,4] as $count){
  $GLOBALS['ready_posts']=array_slice([$GLOBALS['tool_post'],$GLOBALS['pi_post'],$GLOBALS['lotl_post'],$GLOBALS['mcp_post']],0,$count);
  $rendered=render();
- check(substr_count($rendered,'data-tool-category=')===11,'readiness never hides other catalogue cards');
+ check(substr_count($rendered,'data-tool-category=')===12,'readiness never hides other catalogue cards');
  check(substr_count($rendered,'class="tools-status">Available')===$count,'only ready tools advertise availability');
- check(substr_count($rendered,'class="tools-status">Coming soon')===11-$count,'remaining cards stay non-clickable planned entries');
+ check(substr_count($rendered,'class="tools-status">Coming soon')===12-$count,'remaining cards stay non-clickable planned entries');
 }
 check(str_contains($rendered,'href="https://staging.cyberdat.eu/tools/mcp-security-checker/"'),'MCP readiness and canonical link preserved');
 $road=json_decode(file_get_contents(__DIR__.'/../deploy/tools-release-1/route-catalog.json'),true);
-check(array_column($catalog,'slug')===array_column($road,'slug'),'catalogue order unchanged');
-check(array_count_values(array_column($catalog,'release'))===['1.1'=>3,'1.2'=>4,'1.3'=>3,'utilities-1'=>1],'original release split unchanged; utility outside the ten');
-check(count(array_filter($catalog,static fn($t)=>$t['status']==='available'))===11,'tools 1-10 and the utility are available in the catalogue (owner decision 2026-11-21); the Hub still shows Available only for a ready page');
+check(array_column($ten,'slug')===array_values(array_diff(array_column($road,'slug'),['email-header-analyzer'])),'order of the ten tools unchanged');
+check(array_count_values(array_column($catalog,'release'))===['utilities-1'=>1,'1.1'=>3,'1.2'=>4,'1.3'=>3,'utilities-2'=>1],'original release split unchanged; utilities outside the ten');
+check(count(array_filter($catalog,static fn($t)=>$t['status']==='available'))===12,'tools 1-10 and the utilities are available in the catalogue (owner decision 2026-11-21); the Hub still shows Available only for a ready page');
 $items='<li><a href="/">Home</a></li><li><a href="/topics/">Topics</a></li><li><a href="/news/">News</a></li><li><a href="/analysis/">Analysis</a></li><li><a href="/guides/">Guides</a></li><li><a href="/learning/">Learning</a></li>';
 $args=(object)['theme_location'=>'primary'];$menu=cyberdat_tools_menu_item($items,$args);
 check(str_starts_with($menu,$items)&&substr_count($menu,'<li')===7,'all six primary items preserved and Tools appended');

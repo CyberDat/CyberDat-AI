@@ -6,7 +6,9 @@
   return names[group]?.[value]||'Verified source records';
  };
  const showCve=record=>/^CVE-\d{4}-\d{4,}$/i.test(record.id||'')&&!new RegExp('\\b'+record.id+'\\b','i').test(record.title||'');
- if(typeof module!=='undefined'&&module.exports)module.exports={selectionLabel,showCve};
+ // The calculator with this vector, or '' when there is no page or no vector it can read.
+ const calculator=(page,vector)=>page&&/^CVSS:(?:3\.1|4\.0)(?:\/[A-Z]{1,3}:[A-Za-z]{1,5}){8,32}$/.test(vector||'')?page+'#'+vector:'';
+ if(typeof module!=='undefined'&&module.exports)module.exports={selectionLabel,showCve,calculator};
  if(typeof document==='undefined')return;
  const initialized=new WeakSet();const initialize=()=>{
  const dialog=document.querySelector('[data-analytics-dialog]');
@@ -42,8 +44,9 @@
     link.href=target.href;link.rel='noopener noreferrer';heading.append(link);card.append(heading);
     if(showCve(record))card.append(el('p',record.id,'ta-cve'));
     // CISA lists a flaw as exploited and gives no score: nothing is missing there.
-    const metric=record.score!==null?record.severity+' · CVSS '+record.cvss_version+' · '+record.score+' · ':record.source==='kev'?'':'Unrated · ';
-    card.append(el('p',metric+record.source_name,'ta-meta'));
+    const metric=record.score!==null?record.severity+' · ':record.source==='kev'?'':'Unrated · ';
+    const meta=el('p',metric,'ta-meta');if(record.score!==null){const text='CVSS '+record.cvss_version+' · '+record.score,href=calculator(dialog.dataset.cvssPage,record.cvss_vector);if(href){const score=el('a',text,'cd-cvss-link');score.href=href;score.title='Open this score in the CVSS Calculator';meta.append(score,' · ');}else meta.append(text+' · ');}
+    meta.append(record.source_name);card.append(meta);
     card.append(el('p',record.date_added?'Added to CISA KEV: '+new Date(record.date_added+'T00:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):'Published: '+record.published+' UTC','ta-meta'));
     if(record.description)card.append(el('p',record.description));list.append(card);
    }

@@ -29,6 +29,7 @@ services:
         define('WP_ENVIRONMENT_TYPE', 'local');
         define('CYBERDAT_PLAYGROUND', true);
         define('WP_HTTP_BLOCK_EXTERNAL', true);
+        define('WP_ACCESSIBLE_HOSTS', '${CD_LOCAL_HOSTS:-}');
         define('DISABLE_WP_CRON', true);
         define('AUTOMATIC_UPDATER_DISABLED', true);
         define('DISALLOW_FILE_EDIT', true);

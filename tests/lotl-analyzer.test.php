@@ -105,5 +105,5 @@ check( array() === $GLOBALS['enqueued'], 'analyzer assets not loaded on other to
 
 // Catalogue ------------------------------------------------------------------------
 $catalog = json_decode( file_get_contents( __DIR__ . '/../wp-content/themes/cyberdat/inc/tools-catalog.json' ), true );
-check( 'lotl-command-analyzer' === $catalog[2]['slug'] && '/tools/lotl-command-analyzer/' === $catalog[2]['url'] && 'available' === $catalog[2]['status'] && '1.1' === $catalog[2]['release'] && 'LotL / LOLBAS Command Analyzer' === $catalog[2]['title'], 'catalogue: tool 3 of release 1.1 points to /tools/lotl-command-analyzer/, name unchanged' );
+check( 'lotl-command-analyzer' === $catalog[3]['slug'] && '/tools/lotl-command-analyzer/' === $catalog[3]['url'] && 'available' === $catalog[3]['status'] && '1.1' === $catalog[3]['release'] && 'LotL / LOLBAS Command Analyzer' === $catalog[3]['title'], 'catalogue: the third tool of release 1.1, after the Email Header Analyzer, points to /tools/lotl-command-analyzer/, name unchanged' );
 echo "All LotL Command Analyzer server checks passed.\n";

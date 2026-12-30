@@ -64,5 +64,11 @@
     "input": ["From: Demo Bank <info@example.net>\nReply-To: ", ["pay@example.org"]],
     "result": "EHA-REPLY-001 · medium",
     "note": "Reply-To on another domain"
+  },
+  "cvss-calculator": {
+    "question": "How severe is this vulnerability?",
+    "input": ["CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/", ["C:H/I:H/A:H"]],
+    "result": "9.8 · Critical",
+    "note": "Base score, CVSS 3.1"
   }
 }

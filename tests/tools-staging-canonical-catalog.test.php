@@ -29,8 +29,8 @@ $failed = 0; $n = 0;
 function check( $ok, $label ) { global $failed, $n; $n++; echo ( $ok ? 'PASS: ' : 'FAIL: ' ) . $label . "\n"; if ( ! $ok ) { $failed++; } }
 function canonical_for( $s ) { global $slug, $head; $slug = $s; $before = $head->calls; cyberdat_tools_staging_canonical(); return $head->calls - $before; }
 
-// 1. the catalogue as shipped: tools 1-10 and the Email Header Analyzer are available, each gets exactly one canonical
-check( count( $real ) === 11 && count( array_filter( $real, static fn( $t ) => 'available' === $t['status'] ) ) === 11, 'shipped catalogue: tools 1-10 and the utility are "available"' );
+// 1. the catalogue as shipped: tools 1-10, the Email Header Analyzer and the CVSS Calculator are available, each gets exactly one canonical
+check( count( $real ) === 12 && count( array_filter( $real, static fn( $t ) => 'available' === $t['status'] ) ) === 12, 'shipped catalogue: tools 1-10 and the two utilities are "available"' );
 foreach ( $real as $tool ) { check( 1 === canonical_for( $tool['slug'] ), 'available: canonical for ' . $tool['slug'] ); }
 check( 0 === canonical_for( 'other-page' ) && 0 === canonical_for( 'lolbas-analyzer' ), 'a page that is not in the catalogue gets no canonical' );
 

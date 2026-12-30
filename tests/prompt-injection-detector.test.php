@@ -109,7 +109,7 @@ check( 'defer' === $GLOBALS['enqueued'][2][3]['strategy'], 'script deferred' );
 
 // Catalogue ------------------------------------------------------------------------
 $catalog = json_decode( file_get_contents( __DIR__ . '/../wp-content/themes/cyberdat/inc/tools-catalog.json' ), true );
-$entry = $catalog[1];
+$entry = $catalog[2]; // the Email Header Analyzer is first since 2026-12-30
 check( 'prompt-injection-detector' === $entry['slug'] && '/tools/prompt-injection-detector/' === $entry['url'] && 'available' === $entry['status'] && '1.1' === $entry['release'], 'catalogue: tool 2 of release 1.1 points to /tools/prompt-injection-detector/' );
 check( 'Indirect Prompt Injection Sanitizer & Detector' === $entry['title'], 'catalogue: tool name unchanged' );
 echo "All Prompt Injection Detector server checks passed.\n";

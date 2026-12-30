@@ -5,7 +5,8 @@
  * Tools process sensitive input in the browser, so their pages get a strict
  * Content Security Policy: first-party scripts only (plus a per-response nonce
  * for WordPress' own inline scripts), no outbound connections from scripts,
- * no third-party fonts, frames or images.
+ * no third-party fonts, frames or images. One exception: the CVSS Calculator may
+ * ask this site for the scores of a CVE number (connect-src 'self').
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -21,6 +22,11 @@ function cyberdat_tool_csp_nonce() {
 	return $nonce;
 }
 
+/** Scripts of a tool page open no connections; only the CVSS Calculator may call this site. */
+function cyberdat_tool_connect_src() {
+	return function_exists( 'cyberdat_cvss_is_page' ) && cyberdat_cvss_is_page( get_queried_object_id() ) ? "'self'" : "'none'";
+}
+
 /** The policy as a single header value. 'unsafe-inline' styles are kept for WordPress core inline CSS only. */
 function cyberdat_tool_csp_policy() {
 	$directives = array(
@@ -29,7 +35,7 @@ function cyberdat_tool_csp_policy() {
 		'style-src'       => "'self' 'unsafe-inline'",
 		'img-src'         => "'self' data:",
 		'font-src'        => "'self'",
-		'connect-src'     => "'none'",
+		'connect-src'     => cyberdat_tool_connect_src(),
 		'worker-src'      => "'self'",
 		'manifest-src'    => "'self'",
 		'media-src'       => "'none'",

@@ -1,0 +1,9 @@
+<svg class="tool-art" viewBox="0 0 120 120" width="120" height="120" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><linearGradient id="art-cvss-calculator-e" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop stop-color="#00d9f5"/><stop offset=".55" stop-color="#4b91ff"/><stop offset="1" stop-color="#a47bff"/></linearGradient>
+<path d="M10 74a50 50 0 0 1 100 0v22a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8Z" fill="#0b2233" stroke="url(#art-cvss-calculator-e)"/>
+<path class="art-in" style="--t:0.25s;--s:.9" d="M22.0 74.0A38 38 0 0 1 32.2 48.1" stroke="#70f3cb" stroke-width="8" stroke-linecap="butt"/>
+<path class="art-in" style="--t:0.40s;--s:.9" d="M35.1 45.3A38 38 0 0 1 55.4 36.3" stroke="#f5c76a" stroke-width="8" stroke-linecap="butt"/>
+<path class="art-in" style="--t:0.55s;--s:.9" d="M59.3 36.0A38 38 0 0 1 80.7 42.1" stroke="#ffab70" stroke-width="8" stroke-linecap="butt"/>
+<path class="art-in" style="--t:0.70s;--s:.9" d="M83.9 44.5A38 38 0 0 1 98.0 74.0" stroke="#ff6b5a" stroke-width="8" stroke-linecap="butt"/>
+<g class="art-in" style="--t:0.95s;--d:0.4s;--x:-12px;--y:6px"><path d="M60 74 85 53" stroke="#eaf6ff" stroke-width="4"/><circle cx="60" cy="74" r="6" fill="#123047" stroke="#eaf6ff"/></g>
+<path d="M26 92h22M58 92h14M82 92h12" stroke="#a6bdd5" stroke-opacity=".7" stroke-width="3"/>
+</svg>

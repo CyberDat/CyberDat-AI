@@ -73,6 +73,13 @@ const run = {
     const f = finding(r.findings, p), domain = marked(p)[0].split('@')[1];
     assert.ok(JSON.stringify(f).includes(domain), 'the finding is about the marked address: ' + JSON.stringify(f));
   },
+  'cvss-calculator': p => {
+    const e = engine('cvss-calculator'), vector = e.parse(text(p));
+    assert.ok(vector.ok, JSON.stringify(vector.errors));
+    const base = e.score(vector.version, vector.metrics).all[0];
+    assert.equal(base.score.toFixed(1) + ' · ' + base.severity, p.result);
+    assert.equal('Base score, CVSS ' + vector.version, p.note);
+  },
 };
 
 assert.deepEqual(Object.keys(previews).sort(), catalog.map(t => t.slug).sort(), 'one preview for every catalogue tool');

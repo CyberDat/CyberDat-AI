@@ -45,6 +45,16 @@ function cyberdat_tool_data( $post_id ) {
 	return cyberdat_tool_sanitize( get_post_meta( $post_id, '_cyberdat_tool', true ) );
 }
 
+/** A few lines below the workspace, in the words people search for (inc/tool-search-texts.json), or null. */
+function cyberdat_tool_search_text( $slug ) {
+	static $texts = null;
+	if ( null === $texts ) {
+		$texts = json_decode( (string) file_get_contents( get_theme_file_path( '/inc/tool-search-texts.json' ) ), true );
+	}
+	$text = $texts[ $slug ] ?? null;
+	return is_array( $text ) ? $text : null;
+}
+
 /** Renderers are PHP callbacks registered by reviewed code, never by REST/meta. */
 function cyberdat_tool_renderer( $post_id ) {
 	$renderer = apply_filters( 'cyberdat/tool/renderer', null, $post_id );

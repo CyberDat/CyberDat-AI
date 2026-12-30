@@ -1,0 +1,1186 @@
+{
+ "_note": "Metrics of the CVSS Calculator page (template-parts/tools/cvss-calculator.php) in the order of the FIRST specifications 3.1 and 4.0. Explanations and examples are written by CyberDat; \"same\" takes the values of a base metric. tests/cvss-calculator-engine.test.cjs compares keys and values with the official code.",
+ "3.1": [
+  {
+   "key": "base",
+   "name": "Base metrics",
+   "note": "What the flaw is like everywhere. All eight are needed.",
+   "open": true,
+   "parts": [
+    {
+     "name": "How hard is the attack?",
+     "metrics": [
+      {
+       "key": "AV",
+       "name": "Attack Vector",
+       "ask": "Where does the attacker have to be?",
+       "values": {
+        "N": [
+         "Network",
+         "The attack works over a network, also from the internet.",
+         "a request sent to a web server."
+        ],
+        "A": [
+         "Adjacent",
+         "The attacker has to be in the same local network or in radio range.",
+         "someone in the same Wi-Fi or in Bluetooth range."
+        ],
+        "L": [
+         "Local",
+         "The attacker works on the machine itself, or gets a user to open a file there.",
+         "a logged-in user who makes themselves administrator."
+        ],
+        "P": [
+         "Physical",
+         "The attacker has to touch the device.",
+         "a prepared USB stick plugged into a laptop."
+        ]
+       }
+      },
+      {
+       "key": "AC",
+       "name": "Attack Complexity",
+       "ask": "Does the attack work every time?",
+       "values": {
+        "L": [
+         "Low",
+         "It works whenever the attacker tries.",
+         "the same request works on every vulnerable server."
+        ],
+        "H": [
+         "High",
+         "It works only under conditions the attacker cannot fully control.",
+         "the attacker has to win a race condition, or sit in the traffic between two systems."
+        ]
+       }
+      },
+      {
+       "key": "PR",
+       "name": "Privileges Required",
+       "ask": "Which account does the attacker need before the attack?",
+       "values": {
+        "N": [
+         "None",
+         "No account is needed.",
+         "the login page itself is vulnerable."
+        ],
+        "L": [
+         "Low",
+         "An ordinary user account is enough.",
+         "any registered customer of a web shop can do it."
+        ],
+        "H": [
+         "High",
+         "The attacker already needs administrator rights.",
+         "only an administrator can open the vulnerable page."
+        ]
+       }
+      },
+      {
+       "key": "UI",
+       "name": "User Interaction",
+       "ask": "Does another person have to do something?",
+       "values": {
+        "N": [
+         "None",
+         "Nobody else has to take part.",
+         "a worm that spreads on its own."
+        ],
+        "R": [
+         "Required",
+         "Another person has to do something first.",
+         "a user has to open a file or click a link."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "How far does it reach?",
+     "metrics": [
+      {
+       "key": "S",
+       "name": "Scope",
+       "ask": "Does the damage stay in the part that has the flaw?",
+       "values": {
+        "U": [
+         "Unchanged",
+         "The damage stays in the vulnerable part, or in parts under the same control.",
+         "a flaw in a database exposes the data of that database."
+        ],
+        "C": [
+         "Changed",
+         "The attack crosses a security border and harms a part under other control.",
+         "code in a virtual machine takes over the host."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "What damage does it do?",
+     "metrics": [
+      {
+       "key": "C",
+       "name": "Confidentiality",
+       "ask": "Can the attacker read data of the vulnerable part?",
+       "values": {
+        "H": [
+         "High",
+         "The attacker can read everything there, or data that does serious damage on its own.",
+         "the password of an administrator is exposed."
+        ],
+        "L": [
+         "Low",
+         "The attacker can read some data, but cannot choose which, or gets only a little.",
+         "an error page shows a small piece of memory."
+        ],
+        "N": [
+         "None",
+         "No data can be read.",
+         "the attack only crashes the service."
+        ]
+       }
+      },
+      {
+       "key": "I",
+       "name": "Integrity",
+       "ask": "Can the attacker change data of the vulnerable part?",
+       "values": {
+        "H": [
+         "High",
+         "The attacker can change everything there, or exactly what does serious damage.",
+         "the program files of a server are replaced."
+        ],
+        "L": [
+         "Low",
+         "The attacker can change some data, without serious damage.",
+         "a text on a profile page is changed."
+        ],
+        "N": [
+         "None",
+         "Nothing can be changed.",
+         "the attacker can only read files."
+        ]
+       }
+      },
+      {
+       "key": "A",
+       "name": "Availability",
+       "ask": "Can the attacker stop the vulnerable part?",
+       "values": {
+        "H": [
+         "High",
+         "The attacker can take it down completely, or block what matters most.",
+         "one packet crashes a firewall."
+        ],
+        "L": [
+         "Low",
+         "It becomes slower or fails from time to time, but keeps working.",
+         "answers of a web server take several seconds."
+        ],
+        "N": [
+         "None",
+         "It keeps running as before.",
+         "data leaks without any outage."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "temporal",
+   "name": "Temporal metrics",
+   "note": "What changes over time: exploits, fixes and how sure the reports are. They can only lower the score. All are optional.",
+   "open": false,
+   "parts": [
+    {
+     "name": "",
+     "metrics": [
+      {
+       "key": "E",
+       "name": "Exploit Code Maturity",
+       "ask": "How far are the tools for the attack?",
+       "values": {
+        "X": [
+         "Not Defined",
+         "No information. The score does not change.",
+         "you do not know whether an exploit exists."
+        ],
+        "H": [
+         "High",
+         "Reliable tools are widely available, or no tool is needed.",
+         "an exploit is part of a common attack framework."
+        ],
+        "F": [
+         "Functional",
+         "Published exploit code works in most situations.",
+         "a script on GitHub works against a standard installation."
+        ],
+        "P": [
+         "Proof-of-Concept",
+         "There is demonstration code that needs work before it is useful in an attack.",
+         "a researcher shows code that only crashes the program."
+        ],
+        "U": [
+         "Unproven",
+         "No exploit code is known, or the attack is only theory.",
+         "there is a patch note and nothing else."
+        ]
+       }
+      },
+      {
+       "key": "RL",
+       "name": "Remediation Level",
+       "ask": "Is there a fix?",
+       "values": {
+        "X": [
+         "Not Defined",
+         "No information. The score does not change.",
+         "you did not check whether a fix exists."
+        ],
+        "U": [
+         "Unavailable",
+         "There is no fix, or it cannot be installed.",
+         "the product is no longer maintained."
+        ],
+        "W": [
+         "Workaround",
+         "There is an unofficial way to block the attack, not from the vendor.",
+         "users publish a setting that closes the hole."
+        ],
+        "T": [
+         "Temporary Fix",
+         "The vendor offers an official but temporary fix.",
+         "the vendor names a setting to use until the update is ready."
+        ],
+        "O": [
+         "Official Fix",
+         "The vendor has released a complete fix.",
+         "a fixed version can be downloaded."
+        ]
+       }
+      },
+      {
+       "key": "RC",
+       "name": "Report Confidence",
+       "ask": "How sure is it that the flaw is real?",
+       "values": {
+        "X": [
+         "Not Defined",
+         "No information. The score does not change.",
+         "you did not judge the report."
+        ],
+        "C": [
+         "Confirmed",
+         "The vendor confirms it, or others can reproduce it.",
+         "the vendor has published an advisory."
+        ],
+        "R": [
+         "Reasonable",
+         "Important details are public, but the cause is not fully confirmed.",
+         "a researcher shows the effect and guesses the cause."
+        ],
+        "U": [
+         "Unknown",
+         "There are signs of a flaw, but the reports are unclear or contradict each other.",
+         "an anonymous post without details."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "environmental",
+   "name": "Environmental metrics",
+   "note": "What is different on your own systems. All are optional.",
+   "open": false,
+   "parts": [
+    {
+     "name": "How important is this system to you?",
+     "metrics": [
+      {
+       "key": "CR",
+       "name": "Confidentiality Requirement",
+       "ask": "How much do you depend on the confidentiality of this system?",
+       "values": {
+        "X": [
+         "Not Defined",
+         "No information. It counts like Medium.",
+         "you score for everybody, not for one system."
+        ],
+        "H": [
+         "High",
+         "Losing it would be a catastrophe for you.",
+         "patient records."
+        ],
+        "M": [
+         "Medium",
+         "Losing it would be serious.",
+         "an internal price list."
+        ],
+        "L": [
+         "Low",
+         "Losing it would do little harm.",
+         "a public web page."
+        ]
+       }
+      },
+      {
+       "key": "IR",
+       "name": "Integrity Requirement",
+       "ask": "How much do you depend on the integrity of this system?",
+       "values": {
+        "X": [
+         "Not Defined",
+         "No information. It counts like Medium.",
+         "you score for everybody, not for one system."
+        ],
+        "H": [
+         "High",
+         "Losing it would be a catastrophe for you.",
+         "account balances of a bank."
+        ],
+        "M": [
+         "Medium",
+         "Losing it would be serious.",
+         "an internal wiki."
+        ],
+        "L": [
+         "Low",
+         "Losing it would do little harm.",
+         "a test server."
+        ]
+       }
+      },
+      {
+       "key": "AR",
+       "name": "Availability Requirement",
+       "ask": "How much do you depend on the availability of this system?",
+       "values": {
+        "X": [
+         "Not Defined",
+         "No information. It counts like Medium.",
+         "you score for everybody, not for one system."
+        ],
+        "H": [
+         "High",
+         "Losing it would be a catastrophe for you.",
+         "the phone system of emergency services."
+        ],
+        "M": [
+         "Medium",
+         "Losing it would be serious.",
+         "the mail server of an office."
+        ],
+        "L": [
+         "Low",
+         "Losing it would do little harm.",
+         "a machine that is used once a month."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "What is different on your systems?",
+     "metrics": [
+      {
+       "key": "MAV",
+       "name": "Modified Attack Vector",
+       "ask": "Is this different on your systems?",
+       "same": "AV",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when the system is reachable as described. If yours is reachable only from the local network, choose Adjacent."
+       ]
+      },
+      {
+       "key": "MAC",
+       "name": "Modified Attack Complexity",
+       "ask": "Is this different on your systems?",
+       "same": "AC",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when nothing extra stands in the way. If an extra condition does, choose High."
+       ]
+      },
+      {
+       "key": "MPR",
+       "name": "Modified Privileges Required",
+       "ask": "Is this different on your systems?",
+       "same": "PR",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when the page is open to all. If yours is behind a login, choose Low."
+       ]
+      },
+      {
+       "key": "MUI",
+       "name": "Modified User Interaction",
+       "ask": "Is this different on your systems?",
+       "same": "UI",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when your users work as usual."
+       ]
+      },
+      {
+       "key": "MS",
+       "name": "Modified Scope",
+       "ask": "Is this different on your systems?",
+       "same": "S",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when your setup has no other security borders."
+       ]
+      },
+      {
+       "key": "MC",
+       "name": "Modified Confidentiality",
+       "ask": "Is this different on your systems?",
+       "same": "C",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when real data is stored there. If the system holds only public data, choose None."
+       ]
+      },
+      {
+       "key": "MI",
+       "name": "Modified Integrity",
+       "ask": "Is this different on your systems?",
+       "same": "I",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when changed data would matter."
+       ]
+      },
+      {
+       "key": "MA",
+       "name": "Modified Availability",
+       "ask": "Is this different on your systems?",
+       "same": "A",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when the system runs alone. If a second one takes over at once, choose Low."
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "4.0": [
+  {
+   "key": "base",
+   "name": "Base metrics",
+   "note": "What the flaw is like everywhere. All eleven are needed.",
+   "open": true,
+   "parts": [
+    {
+     "name": "How hard is the attack?",
+     "metrics": [
+      {
+       "key": "AV",
+       "name": "Attack Vector",
+       "ask": "Where does the attacker have to be?",
+       "values": {
+        "N": [
+         "Network",
+         "The attack works over a network, also from the internet.",
+         "a request sent to a web server."
+        ],
+        "A": [
+         "Adjacent",
+         "The attacker has to be in the same local network or in radio range.",
+         "someone in the same Wi-Fi or in Bluetooth range."
+        ],
+        "L": [
+         "Local",
+         "The attacker works on the machine itself, or gets a user to open a file there.",
+         "a logged-in user who makes themselves administrator."
+        ],
+        "P": [
+         "Physical",
+         "The attacker has to touch the device.",
+         "a prepared USB stick plugged into a laptop."
+        ]
+       }
+      },
+      {
+       "key": "AC",
+       "name": "Attack Complexity",
+       "ask": "Does the attacker have to get around a protection?",
+       "values": {
+        "L": [
+         "Low",
+         "No built-in protection stands in the way.",
+         "one ordinary request is enough."
+        ],
+        "H": [
+         "High",
+         "The attacker first has to defeat a protection, or find out a secret of the target.",
+         "the exploit has to get around memory protection such as ASLR."
+        ]
+       }
+      },
+      {
+       "key": "AT",
+       "name": "Attack Requirements",
+       "ask": "Does the target have to be in a certain state?",
+       "values": {
+        "N": [
+         "None",
+         "The attack works on all or most installations.",
+         "the standard settings are vulnerable."
+        ],
+        "P": [
+         "Present",
+         "It works only with a certain setup, or when something happens that the attacker does not control.",
+         "the attacker has to win a race condition, or sit in the network traffic."
+        ]
+       }
+      },
+      {
+       "key": "PR",
+       "name": "Privileges Required",
+       "ask": "Which account does the attacker need before the attack?",
+       "values": {
+        "N": [
+         "None",
+         "No account is needed.",
+         "the login page itself is vulnerable."
+        ],
+        "L": [
+         "Low",
+         "An ordinary user account is enough.",
+         "any registered customer of a web shop can do it."
+        ],
+        "H": [
+         "High",
+         "The attacker already needs administrator rights.",
+         "only an administrator can open the vulnerable page."
+        ]
+       }
+      },
+      {
+       "key": "UI",
+       "name": "User Interaction",
+       "ask": "Does another person have to do something?",
+       "values": {
+        "N": [
+         "None",
+         "Nobody else has to take part.",
+         "a worm that spreads on its own."
+        ],
+        "P": [
+         "Passive",
+         "A person only does something ordinary, without noticing the attack.",
+         "a user visits a page that already holds the attack script."
+        ],
+        "A": [
+         "Active",
+         "A person has to do something deliberate that lets the attack in.",
+         "a user imports a prepared file or clicks a security warning away."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Damage to the vulnerable system",
+     "metrics": [
+      {
+       "key": "VC",
+       "name": "Vulnerable System Confidentiality",
+       "ask": "Can the attacker read data of the vulnerable system?",
+       "values": {
+        "H": [
+         "High",
+         "The attacker can read everything there, or data that does serious damage on its own.",
+         "the password of an administrator is exposed."
+        ],
+        "L": [
+         "Low",
+         "The attacker can read some data, but cannot choose which, or gets only a little.",
+         "an error page shows a small piece of memory."
+        ],
+        "N": [
+         "None",
+         "No data can be read.",
+         "the attack only crashes the service."
+        ]
+       }
+      },
+      {
+       "key": "VI",
+       "name": "Vulnerable System Integrity",
+       "ask": "Can the attacker change data of the vulnerable system?",
+       "values": {
+        "H": [
+         "High",
+         "The attacker can change everything there, or exactly what does serious damage.",
+         "the program files of a server are replaced."
+        ],
+        "L": [
+         "Low",
+         "The attacker can change some data, without serious damage.",
+         "a text on a profile page is changed."
+        ],
+        "N": [
+         "None",
+         "Nothing can be changed.",
+         "the attacker can only read files."
+        ]
+       }
+      },
+      {
+       "key": "VA",
+       "name": "Vulnerable System Availability",
+       "ask": "Can the attacker stop the vulnerable system?",
+       "values": {
+        "H": [
+         "High",
+         "The attacker can take it down completely, or block what matters most.",
+         "one packet crashes a firewall."
+        ],
+        "L": [
+         "Low",
+         "It becomes slower or fails from time to time, but keeps working.",
+         "answers of a web server take several seconds."
+        ],
+        "N": [
+         "None",
+         "It keeps running as before.",
+         "data leaks without any outage."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Damage to other systems behind it",
+     "metrics": [
+      {
+       "key": "SC",
+       "name": "Subsequent System Confidentiality",
+       "ask": "Can the attacker read data of other systems behind the vulnerable one?",
+       "values": {
+        "H": [
+         "High",
+         "The attacker can read everything on another system, or data that does serious damage.",
+         "through a VPN gateway the attacker reads the files of internal servers."
+        ],
+        "L": [
+         "Low",
+         "The attacker can read some data of another system.",
+         "a script in a web page reads part of the data in the browser of a visitor."
+        ],
+        "N": [
+         "None",
+         "No data of other systems can be read.",
+         "the attack ends at the vulnerable system."
+        ]
+       }
+      },
+      {
+       "key": "SI",
+       "name": "Subsequent System Integrity",
+       "ask": "Can the attacker change data of other systems behind the vulnerable one?",
+       "values": {
+        "H": [
+         "High",
+         "The attacker can change everything on another system, or exactly what does serious damage.",
+         "a management server sends changed settings to every device."
+        ],
+        "L": [
+         "Low",
+         "The attacker can change some data of another system.",
+         "a script in a web page changes what the browser of a visitor shows."
+        ],
+        "N": [
+         "None",
+         "No data of other systems can be changed.",
+         "the attack ends at the vulnerable system."
+        ]
+       }
+      },
+      {
+       "key": "SA",
+       "name": "Subsequent System Availability",
+       "ask": "Can the attacker stop other systems behind the vulnerable one?",
+       "values": {
+        "H": [
+         "High",
+         "Another system goes down completely.",
+         "a crashed virtualisation host takes all its virtual machines with it."
+        ],
+        "L": [
+         "Low",
+         "Another system becomes slower or fails from time to time.",
+         "a flooded DNS server slows down the network."
+        ],
+        "N": [
+         "None",
+         "Other systems keep running.",
+         "only the vulnerable system stops."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "threat",
+   "name": "Threat metric",
+   "note": "Is the flaw being attacked? This changes over time. It can only lower the score. Optional.",
+   "open": false,
+   "parts": [
+    {
+     "name": "",
+     "metrics": [
+      {
+       "key": "E",
+       "name": "Exploit Maturity",
+       "ask": "Is the flaw being attacked?",
+       "values": {
+        "X": [
+         "Not Defined",
+         "No information. It counts like Attacked, the worst case.",
+         "you did not check for attacks."
+        ],
+        "A": [
+         "Attacked",
+         "Attacks have been reported, or easy tools for the attack exist.",
+         "the CVE is in the KEV catalog of CISA."
+        ],
+        "P": [
+         "Proof-of-Concept",
+         "Demonstration code is public, and no attacks are known.",
+         "a researcher has published a script."
+        ],
+        "U": [
+         "Unreported",
+         "Neither public code nor attacks are known.",
+         "there is only the advisory of the vendor."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "environmental",
+   "name": "Environmental metrics",
+   "note": "What is different on your own systems. All are optional.",
+   "open": false,
+   "parts": [
+    {
+     "name": "How important is this system to you?",
+     "metrics": [
+      {
+       "key": "CR",
+       "name": "Confidentiality Requirement",
+       "ask": "How much do you depend on the confidentiality of this system?",
+       "values": {
+        "X": [
+         "Not Defined",
+         "No information. It counts like High, the worst case.",
+         "you score for everybody, not for one system."
+        ],
+        "H": [
+         "High",
+         "Losing it would be a catastrophe for you.",
+         "patient records."
+        ],
+        "M": [
+         "Medium",
+         "Losing it would be serious.",
+         "an internal price list."
+        ],
+        "L": [
+         "Low",
+         "Losing it would do little harm.",
+         "a public web page."
+        ]
+       }
+      },
+      {
+       "key": "IR",
+       "name": "Integrity Requirement",
+       "ask": "How much do you depend on the integrity of this system?",
+       "values": {
+        "X": [
+         "Not Defined",
+         "No information. It counts like High, the worst case.",
+         "you score for everybody, not for one system."
+        ],
+        "H": [
+         "High",
+         "Losing it would be a catastrophe for you.",
+         "account balances of a bank."
+        ],
+        "M": [
+         "Medium",
+         "Losing it would be serious.",
+         "an internal wiki."
+        ],
+        "L": [
+         "Low",
+         "Losing it would do little harm.",
+         "a test server."
+        ]
+       }
+      },
+      {
+       "key": "AR",
+       "name": "Availability Requirement",
+       "ask": "How much do you depend on the availability of this system?",
+       "values": {
+        "X": [
+         "Not Defined",
+         "No information. It counts like High, the worst case.",
+         "you score for everybody, not for one system."
+        ],
+        "H": [
+         "High",
+         "Losing it would be a catastrophe for you.",
+         "the phone system of emergency services."
+        ],
+        "M": [
+         "Medium",
+         "Losing it would be serious.",
+         "the mail server of an office."
+        ],
+        "L": [
+         "Low",
+         "Losing it would do little harm.",
+         "a machine that is used once a month."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "What is different on your systems?",
+     "metrics": [
+      {
+       "key": "MAV",
+       "name": "Modified Attack Vector",
+       "ask": "Is this different on your systems?",
+       "same": "AV",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when the system is reachable as described. If yours is reachable only from the local network, choose Adjacent."
+       ]
+      },
+      {
+       "key": "MAC",
+       "name": "Modified Attack Complexity",
+       "ask": "Is this different on your systems?",
+       "same": "AC",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when you have no extra protection. If you have one, choose High."
+       ]
+      },
+      {
+       "key": "MAT",
+       "name": "Modified Attack Requirements",
+       "ask": "Is this different on your systems?",
+       "same": "AT",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when your setup is the usual one."
+       ]
+      },
+      {
+       "key": "MPR",
+       "name": "Modified Privileges Required",
+       "ask": "Is this different on your systems?",
+       "same": "PR",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when the page is open to all. If yours is behind a login, choose Low."
+       ]
+      },
+      {
+       "key": "MUI",
+       "name": "Modified User Interaction",
+       "ask": "Is this different on your systems?",
+       "same": "UI",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when your users work as usual."
+       ]
+      },
+      {
+       "key": "MVC",
+       "name": "Modified Vulnerable System Confidentiality",
+       "ask": "Is this different on your systems?",
+       "same": "VC",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when real data is stored there. If the system holds only public data, choose None."
+       ]
+      },
+      {
+       "key": "MVI",
+       "name": "Modified Vulnerable System Integrity",
+       "ask": "Is this different on your systems?",
+       "same": "VI",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when changed data would matter."
+       ]
+      },
+      {
+       "key": "MVA",
+       "name": "Modified Vulnerable System Availability",
+       "ask": "Is this different on your systems?",
+       "same": "VA",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when the system runs alone. If a second one takes over at once, choose Low."
+       ]
+      },
+      {
+       "key": "MSC",
+       "name": "Modified Subsequent System Confidentiality",
+       "ask": "Is this different on your systems?",
+       "same": "SC",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when other systems are connected. If the system is isolated, choose None."
+       ]
+      },
+      {
+       "key": "MSI",
+       "name": "Modified Subsequent System Integrity",
+       "ask": "Is this different on your systems?",
+       "same": "SI",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when nobody can be hurt."
+       ],
+       "extra": {
+        "S": [
+         "Safety",
+         "People can be injured when data is changed.",
+         "a changed dose in an insulin pump."
+        ]
+       }
+      },
+      {
+       "key": "MSA",
+       "name": "Modified Subsequent System Availability",
+       "ask": "Is this different on your systems?",
+       "same": "SA",
+       "none": [
+        "Not Defined",
+        "Nothing is different: the value from the base metrics counts.",
+        "leave it when nobody can be hurt."
+       ],
+       "extra": {
+        "S": [
+         "Safety",
+         "People can be injured when the system stops.",
+         "the brake control of a vehicle fails."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "supplemental",
+   "name": "Supplemental metrics",
+   "note": "Extra information for people who plan the work. They never change the score. Optional.",
+   "open": false,
+   "parts": [
+    {
+     "name": "",
+     "metrics": [
+      {
+       "key": "S",
+       "name": "Safety",
+       "ask": "Can people be hurt?",
+       "values": {
+        "X": [
+         "Not Defined",
+         "No information.",
+         "the vendor says nothing about it."
+        ],
+        "N": [
+         "Negligible",
+         "At most minor injuries are possible.",
+         "a flaw in a web shop."
+        ],
+        "P": [
+         "Present",
+         "People can be injured seriously.",
+         "a flaw in the control of a machine."
+        ]
+       }
+      },
+      {
+       "key": "AU",
+       "name": "Automatable",
+       "ask": "Can one attacker hit many targets automatically?",
+       "values": {
+        "X": [
+         "Not Defined",
+         "No information.",
+         "nobody has judged it."
+        ],
+        "N": [
+         "No",
+         "Some step has to be done by hand for every target.",
+         "every victim needs its own phishing mail."
+        ],
+        "Y": [
+         "Yes",
+         "All steps can run automatically.",
+         "a script finds and attacks thousands of servers."
+        ]
+       }
+      },
+      {
+       "key": "R",
+       "name": "Recovery",
+       "ask": "How does the system come back after an attack?",
+       "values": {
+        "X": [
+         "Not Defined",
+         "No information.",
+         "nobody has tested it."
+        ],
+        "A": [
+         "Automatic",
+         "It recovers by itself.",
+         "the service restarts on its own."
+        ],
+        "U": [
+         "User",
+         "Somebody has to step in.",
+         "an administrator has to restart the device."
+        ],
+        "I": [
+         "Irrecoverable",
+         "It cannot be brought back by its user.",
+         "the device is broken for good."
+        ]
+       }
+      },
+      {
+       "key": "V",
+       "name": "Value Density",
+       "ask": "How much does one successful attack give the attacker?",
+       "values": {
+        "X": [
+         "Not Defined",
+         "No information.",
+         "nobody has judged it."
+        ],
+        "D": [
+         "Diffuse",
+         "One target holds little.",
+         "the laptop of one person."
+        ],
+        "C": [
+         "Concentrated",
+         "One target holds a lot.",
+         "the mail server of a whole company."
+        ]
+       }
+      },
+      {
+       "key": "RE",
+       "name": "Vulnerability Response Effort",
+       "ask": "How much work is the answer to this flaw?",
+       "values": {
+        "X": [
+         "Not Defined",
+         "No information.",
+         "the vendor says nothing about it."
+        ],
+        "L": [
+         "Low",
+         "Little work.",
+         "one setting has to be changed."
+        ],
+        "M": [
+         "Moderate",
+         "Some work, with a short interruption.",
+         "a remote update with a restart."
+        ],
+        "H": [
+         "High",
+         "A lot of work or a long interruption.",
+         "someone has to visit every device."
+        ]
+       }
+      },
+      {
+       "key": "U",
+       "name": "Provider Urgency",
+       "ask": "How urgent does the vendor say it is?",
+       "values": {
+        "X": [
+         "Not Defined",
+         "No information.",
+         "the advisory names no urgency."
+        ],
+        "Clear": [
+         "Clear",
+         "No urgency, for information only.",
+         "the vendor asks for nothing."
+        ],
+        "Green": [
+         "Green",
+         "Low urgency.",
+         "install the fix with the next regular update."
+        ],
+        "Amber": [
+         "Amber",
+         "Medium urgency.",
+         "plan the fix soon."
+        ],
+        "Red": [
+         "Red",
+         "Highest urgency.",
+         "install the fix now."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

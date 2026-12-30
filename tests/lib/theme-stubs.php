@@ -12,4 +12,5 @@ foreach ( array(
 	eval( "function $name($arguments){ $code }" ); // Fixed text above.
 }
 foreach ( array( 'MINUTE_IN_SECONDS' => 60, 'HOUR_IN_SECONDS' => 3600, 'DAY_IN_SECONDS' => 86400, 'WEEK_IN_SECONDS' => 604800 ) as $name => $value ) { defined( $name ) || define( $name, $value ); }
+if ( ! function_exists( 'cyberdat_cvss_link' ) ) { function cyberdat_cvss_link( $text, $vector ) { return esc_html( $text ); } } // Without a calculator page a score is plain text.
 foreach ( array( 'home-signals', 'live-feed', 'records' ) as $file ) { require_once __DIR__ . '/../../wp-content/themes/cyberdat/inc/' . $file . '.php'; }
