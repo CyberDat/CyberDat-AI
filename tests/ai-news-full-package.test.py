@@ -1,6 +1,9 @@
 """The one package of AI News on a copy of the site: every release it may meet, byte for byte there and back. No network, no database."""
 import hashlib,io,json,pathlib,shutil,subprocess,sys,tarfile,tempfile
-R=pathlib.Path(__file__).resolve().parents[1];D=R/'deploy/ai-news-full';m=json.loads((D/'manifest.json').read_text());n=0
+HERE=pathlib.Path(__file__).resolve().parents[1];BASE='49da31a758a6c4af5c8c48ecbf3d91f7a9625254';keep=tempfile.TemporaryDirectory(ignore_cleanup_errors=True);R=pathlib.Path(keep.name)/'repo'
+# The package is accepted and frozen: it is tested from its own commit, later packages change files of the theme.
+for a in (['clone','-q','--shared','--no-checkout',str(HERE),str(R)],['-C',str(R),'-c','core.autocrlf=false','checkout','-q',BASE]):subprocess.run(['git',*a],check=True,capture_output=True)
+D=R/'deploy/ai-news-full';m=json.loads((D/'manifest.json').read_text());n=0
 subprocess.run([sys.executable,str(D/'build.py'),'--check'],check=True,capture_output=True)
 CONTENT,NEWS,THEME=list(m['bases']);sha=lambda b:hashlib.sha256(b).hexdigest();text=lambda b:b if b'\0' in b else b.replace(b'\r\n',b'\n')
 def ok(v,label):

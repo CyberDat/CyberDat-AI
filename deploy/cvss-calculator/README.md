@@ -1,7 +1,7 @@
 # CVSS Calculator, search words of the 11 older tools, order of Tools — one installation package
 
 For Codex. Staging only, and **the installation needs the owner's word**. The base is the state after `ai-news-full`
-(49da31a758a6c4af5c8c48ecbf3d91f7a9625254): install that package first. Anything else is reported as `CHANGED` and nothing is written.
+(49da31a758a6c4af5c8c48ecbf3d91f7a9625254): install that package first, from its own commit. Anything else is reported as `CHANGED` and nothing is written.
 
 ## What is new
 

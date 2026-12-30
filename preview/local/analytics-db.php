@@ -18,7 +18,7 @@ $id      = 0;
 $items   = array();
 $cves    = array();
 foreach ( array_reverse( $fixture['rows'] ) as $row ) {
-	$payload = array( 'original_title' => $row['title'], 'summary' => $row['summary'], 'assessment' => $row['assessment'], 'cve_ids' => $row['cve_ids'] );
+	$payload = array( 'source_id' => $row['source_id'], 'original_title' => $row['title'], 'summary' => $row['summary'], 'assessment' => $row['assessment'], 'cve_ids' => $row['cve_ids'] );
 	if ( isset( $row['cisa_original'] ) ) { $payload['cisa_original'] = $row['cisa_original']; }
 	$items[] = $wpdb->prepare( '(%d,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)', ++$id, $row['source'], hash( 'sha256', $row['source_id'] ), $row['source_id'], hash( 'sha256', $row['source'] . $id ), $row['canonical_url'], hash( 'sha256', (string) $id ), wp_json_encode( $payload ), $row['published'], $row['published'], $row['published'], $row['published'], '' );
 	foreach ( 'nvd' === $row['source'] ? array( $row['source_id'] ) : $row['cve_ids'] as $cve ) { $cves[] = $wpdb->prepare( '(%d,%s)', $id, $cve ); }

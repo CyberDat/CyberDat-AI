@@ -33,12 +33,21 @@ for (const f of manifest('ai-news-full').files.filter(f => f.path.startsWith(NAM
   if (want.has(file)) assert.ok(f.known.includes(want.get(file).sha256), file + ' builds on the installed file');
   if (f.sha256) want.set(file, { path: file, sha256: f.sha256 }); else { want.delete(file); assert.ok(!fs.existsSync(path.join(theme, file)), file + ' is removed'); }
 }
+// The CVSS Calculator is the newest layer.
+let functions = '';
+for (const f of manifest('cvss-calculator').files.filter(f => f.path.startsWith(NAME))) {
+  const file = f.path.slice(NAME.length);
+  if (file === 'functions.php') { functions = "require_once __DIR__ . '/inc/tool-cvss-calculator.php';\n"; continue; }
+  if (want.has(file)) assert.ok(f.known.includes(want.get(file).sha256), file + ' builds on the installed file');
+  want.set(file, { path: file, sha256: f.sha256 });
+}
 for (const f of want.values()) {
   let data = /\.(woff2|png|webp|ico|jpe?g)$/.test(f.path) ? fs.readFileSync(path.join(theme, f.path)) : text(f.path);
-  if (f.path === 'functions.php') { // the threat map (1c4b6ca) adds exactly this one line, the rest is the file of the package
-    const line = "require_once __DIR__ . '/inc/threat-map.php';\n";
-    assert.equal(data.split(line).length, 2, 'functions.php loads the threat map once');
-    data = data.replace(line, '');
+  if (f.path === 'functions.php') { // the threat map (1c4b6ca) and the calculator add exactly one line each, the rest is the file of the package
+    for (const line of ["require_once __DIR__ . '/inc/threat-map.php';\n", functions]) {
+      assert.equal(data.split(line).length, 2, 'functions.php has once: ' + line);
+      data = data.replace(line, '');
+    }
   }
   assert.equal(crypto.createHash('sha256').update(data).digest('hex'), f.sha256, f.path + ' is the file of its package');
 }

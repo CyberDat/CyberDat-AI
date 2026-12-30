@@ -113,11 +113,24 @@ const ANSWER = {
       await shot(m, 'calculator-3.1-' + file);
       await m.locator('[data-cv-form="3.1"] [data-cv-metric="S"]').scrollIntoViewIfNeeded();
       await m.evaluate(() => document.querySelector('[data-cv-form="3.1"] [data-cv-metric="C"]').scrollIntoView({ block: 'center' }));
-      const box = await m.evaluate(() => { const s = document.querySelector('[data-cv-score]').getBoundingClientRect(), t = document.querySelector('.site-header').getBoundingClientRect(); return [Math.round(s.top - t.bottom), s.bottom < innerHeight / 2]; });
+      const box = await m.evaluate(() => { const s = document.querySelector('.cd-cv-number').getBoundingClientRect(), t = document.querySelector('.site-header').getBoundingClientRect(); return [Math.round(s.top - t.bottom), s.bottom < innerHeight / 2]; });
       check(box[0] >= 0 && box[0] < 40 && box[1], 'on a phone the score stays in sight below the header: ' + box);
       await shot(m, 'calculator-scrolled-' + file, false);
     }
   }
+  // The scores elsewhere on the site: seed-cvss-post.php and the synthetic records of the stand.
+  const links = await open();
+  await links.goto(BASE + '/cvss-links/');
+  same(await links.locator('a.cd-cvss-link').allTextContents(), ['CVSS score of 9.8'], 'in a post the score with a vector is a link, the one without stays text');
+  await links.locator('a.cd-cvss-link').click();
+  await links.waitForFunction(() => document.querySelector('[data-ready] [data-cv-score], [data-cv-score][data-ready]') && location.hash);
+  same((await read(links)).score, '9.8', 'the link of a post opens the calculator with this score');
+  await links.goto(BASE + '/');
+  await links.locator('button.cd-figure[data-drill-value="critical"]').first().click();
+  const inRecord = links.locator('[data-analytics-dialog] a[href*="/tools/cvss-calculator/#CVSS:"]').first();
+  await inRecord.waitFor();
+  same(await inRecord.textContent(), 'CVSS 3.1 · 9.8', 'in the records window the score is a link');
+  await shot(links, 'records-window', false);
   const k = await open();
   await k.locator('[data-cv-form="3.1"] [data-cv-metric="AV"] input[value="N"]').focus();
   await k.keyboard.press('ArrowRight');
