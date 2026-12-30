@@ -41,7 +41,7 @@
   }
 
   form.addEventListener('animationend', (event) => {
-    if (event.animationName !== 'nl-bar' || hero.classList.contains('is-paused')) return;
+    if (event.animationName !== 'nl-bar' || slides.length < 2 || hero.classList.contains('is-paused')) return; // one story has no next one
     go(current + 1);
   });
   form.addEventListener('animationstart', (event) => { if (event.animationName === 'nl-bar') setTimeout(() => load((current + 1) % slides.length), 3500); });

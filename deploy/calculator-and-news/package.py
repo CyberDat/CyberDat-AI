@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Install or roll back the files of the CVSS Calculator package: the theme and one file of cyberdat-threat-analytics. Standard library
-only, no network, no database. The page and the search titles are a second step: pages.php.
+"""Install or roll back the files of this package, the CVSS Calculator and the News page: the theme and one file of cyberdat-threat-analytics.
+Standard library only, no network, no database. The page and the search titles are a second step: pages.php. The files may be those after
+ai-news-full or those of the CVSS Calculator package that this one replaces.
 
   package.py check    --site DIR                      compare the live files with manifest.json, change nothing
   package.py apply    --site DIR --backup NEW_DIR     check, back up, write, verify; a failure puts the old files back
@@ -24,7 +25,7 @@ installer.FILES = {item['path']: item for item in installer.MANIFEST['files']}
 
 def order(path):
     """No request may meet a call to code that is not there: new files, then the functions, then the templates that use them."""
-    if installer.FILES[path]['known'] == [None]:
+    if None in installer.FILES[path]['known']:
         return (0, path)
     part = path.removeprefix(installer.THEME)
     return ({True: 1}.get(part.startswith('inc/'), 2 if part == 'functions.php' else 3), path)

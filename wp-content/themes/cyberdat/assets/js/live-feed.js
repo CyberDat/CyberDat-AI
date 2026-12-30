@@ -58,7 +58,7 @@
     const phone = matchMedia('(max-width: 640px)');
     const state = scope.querySelector('[data-live-state]');
     let top = 0, wait = 0, started = false, seen = true, busy = false, waiting = null;
-    const visible = () => (phone.matches ? Math.min(3, Number(list.dataset.visible)) : Number(list.dataset.visible)) || 5;
+    const visible = () => Math.min(Number(list.dataset.visible) || 5, Number(getComputedStyle(list).getPropertyValue('--rows')) || 5); // the box may be lower on a phone
     const paused = () => scope.classList.contains('is-paused');
     const times = () => { const now = Date.now() / 1000; for (const time of list.querySelectorAll('time[data-time]')) { const text = ago(Number(time.dataset.time), 'dated' in time.dataset, now); if (time.textContent !== text) time.textContent = text; } };
 

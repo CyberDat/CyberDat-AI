@@ -1,5 +1,5 @@
 <?php
-/** /news/ and its topics: the big story, the pulse, the live wire, then the rest. Data: inc/news.php. */
+/** /news/ and its topics: the big story, the live wire, the pulse, then the cards of the list. Data: inc/news.php. */
 defined( 'ABSPATH' ) || exit;
 $news    = cyberdat_news_request();
 $stories = array();
@@ -12,6 +12,7 @@ get_template_part( 'template-parts/news/hero', null, array( 'stories' => $big, '
 ?>
 <div class="nl-body">
 	<?php
+	if ( $rest ) { get_template_part( 'template-parts/news/tiles', null, array( 'stories' => $rest, 'title' => $news['page'] > 1 ? __( 'Older stories', 'cyberdat' ) : __( 'Latest stories', 'cyberdat' ) ) ); }
 	$doors = '' === $news['topic'] && 1 === $news['page'] ? cyberdat_news_doors( wp_list_pluck( $wp_query->posts, 'ID' ) ) : array();
 	if ( $doors ) :
 		?>
@@ -25,11 +26,6 @@ get_template_part( 'template-parts/news/hero', null, array( 'stories' => $big, '
 		</section>
 	<?php endif; ?>
 	<?php
-	if ( $rest ) :
-		$week  = (int) get_post_time( 'U', true, end( $rest )['post'] ) >= time() - WEEK_IN_SECONDS;
-		$title = $news['page'] > 1 ? __( 'Older stories', 'cyberdat' ) : ( $week ? __( 'Earlier this week', 'cyberdat' ) : __( 'Earlier', 'cyberdat' ) );
-		get_template_part( 'template-parts/news/tiles', null, array( 'stories' => $rest, 'title' => $title ) );
-	endif;
 	if ( 1 === $news['page'] && $news['pages'] > 1 ) :
 		?>
 		<nav class="nl-more" aria-label="<?php esc_attr_e( 'Pages', 'cyberdat' ); ?>"><a href="<?php echo esc_url( cyberdat_news_url( $news['topic'], $news['show'], 2 ) ); ?>"><?php esc_html_e( 'Older stories', 'cyberdat' ); ?> <span aria-hidden="true">→</span></a></nav>

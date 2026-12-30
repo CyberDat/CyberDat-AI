@@ -33,4 +33,5 @@ foreach ( array(
 	'The source names no fix.' => false, 'No fix named.' => false, 'A patch is available.' => false, 'It fixes a flaw.' => false,
 ) as $text => $want ) { same( $want, cyberdat_news_no_fix( $story( "<p>$text</p>" ) ), $text ); }
 same( false, cyberdat_news_no_fix( $story( '<dd class="cdca-article-fact-fixed_in">7.2</dd><p>There is no patch yet.</p>' ) ), 'never beside a fixed version' );
+same( array( 0, 1, 1, 1, 1, 2, 3, 4, 4, 4 ), array_map( 'cyberdat_news_top', array( 0, 1, 2, 3, 4, 5, 6, 7, 8, 100 ) ), 'at the top: at most four, and at least three stories stay in the list as long as there are enough' );
 echo "PASS theme-news: $n checks\n";

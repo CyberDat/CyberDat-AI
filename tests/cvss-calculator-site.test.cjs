@@ -17,7 +17,7 @@ for (const [program, file] of [['php', 'cvss-calculator.test.php'], ['php', 'too
 }
 
 const catalog = json('wp-content/themes/cyberdat/inc/tools-catalog.json').map(t => t.slug);
-const texts = json('wp-content/themes/cyberdat/inc/tool-search-texts.json'), pages = json('deploy/cvss-calculator/pages.json');
+const texts = json('wp-content/themes/cyberdat/inc/tool-search-texts.json'), pages = json('deploy/calculator-and-news/pages.json');
 const old = catalog.filter(slug => slug !== 'cvss-calculator').sort();
 assert.deepEqual(Object.keys(texts).filter(k => k !== '_note').sort(), old, 'a few lines for each of the 11 older tools');
 assert.deepEqual(Object.keys(pages.seo).sort(), old, 'a title and a description for each of the 11 older tools');

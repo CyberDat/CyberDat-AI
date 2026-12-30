@@ -138,7 +138,7 @@ function cyberdat_cvss_read_nvd( $data, $cve ) {
 	return array( 'found', $rows );
 }
 
-/** One GET to a fixed address. The tag lets the staging network gate recognise this lookup (deploy/cvss-calculator/gate_patch.py). */
+/** One GET to a fixed address. The tag lets the staging network gate recognise this lookup (deploy/calculator-and-news/gate_patch.py). */
 function cyberdat_cvss_fetch( $url, $headers = array() ) {
 	$r    = wp_safe_remote_get( $url, array( 'timeout' => 7, 'redirection' => 0, 'sslverify' => true, 'reject_unsafe_urls' => true, 'limit_response_size' => 6291456, 'headers' => array( 'Accept' => 'application/json' ) + $headers, 'user-agent' => 'CyberDat-CVSS/1.0', 'cyberdat_cvss_lookup' => true ) );
 	$code = is_wp_error( $r ) ? 0 : (int) wp_remote_retrieve_response_code( $r );

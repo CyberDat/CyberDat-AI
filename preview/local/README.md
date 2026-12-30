@@ -31,7 +31,8 @@ docker compose down -v                                  # removes everything
   `CD_LOCAL_NOW=today` moves the days of the fixture so that the newest record is of today.
 * `analytics-db.php` (run by `setup.sh`) fills the tables of the Research plugin from the same fixture, so that the records window and
   its counts come from the plugin's real queries.
-* `wp eval-file /preview/local/news-states.php N` shows News with exactly N synthetic stories (`N long`, `N nocover`), `all` restores.
+* `wp eval-file /preview/local/news-states.php N` shows News with exactly N synthetic stories (`N long`, `N nocover`, `N small`), `all` restores.
+  `list` publishes `covers/stories.json`, with the pictures beside it. `tests/news-list-browser.test.cjs` checks each of these states.
 * `tests/news-live-browser.test.cjs` checks News, the live lists and the figures on the stand.
 * CVSS Calculator: `export CD_LOCAL_HOSTS=raw.githubusercontent.com,services.nvd.nist.gov` lets the stand read the two official CVE
   addresses of `inc/cvss-lookup.php`; without it the search says that the official records did not answer.

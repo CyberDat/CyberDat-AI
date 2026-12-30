@@ -2,9 +2,9 @@
 /**
  * The page /tools/cvss-calculator/ and the search titles and descriptions of the 11 older tools (pages.json).
  *
- *   wp --user=ADMIN eval-file deploy/cvss-calculator/pages.php check               was / becomes, changes nothing
- *   wp --user=ADMIN eval-file deploy/cvss-calculator/pages.php apply NEW.json      stores the old values in NEW.json, then writes
- *   wp --user=ADMIN eval-file deploy/cvss-calculator/pages.php rollback NEW.json   puts the old values back, removes the new page
+ *   wp --user=ADMIN eval-file deploy/calculator-and-news/pages.php check               was / becomes, changes nothing
+ *   wp --user=ADMIN eval-file deploy/calculator-and-news/pages.php apply NEW.json      stores the old values in NEW.json, then writes
+ *   wp --user=ADMIN eval-file deploy/calculator-and-news/pages.php rollback NEW.json   puts the old values back, removes the new page
  *
  * Titles, addresses and texts of the older pages stay as they are; only their Rank Math title and description change, and the
  * Facebook copies of both where the page has them. Everything happens in one transaction. Staging and local only.

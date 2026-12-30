@@ -23,8 +23,10 @@ function cyberdat_news_views() {
 	return array( 'exploited' => __( 'Actively exploited', 'cyberdat' ), 'vulnerabilities' => __( 'Vulnerabilities', 'cyberdat' ), 'investigations' => __( 'Investigations', 'cyberdat' ) );
 }
 
-const CYBERDAT_NEWS_TILES = 5;  // below the big story on a first page
-const CYBERDAT_NEWS_PAGE  = 12; // on the pages after it
+const CYBERDAT_NEWS_TOP   = 4;  // big stories of a first page, at most
+const CYBERDAT_NEWS_KEEP  = 3;  // stories that stay in the list below before a second one goes to the top
+const CYBERDAT_NEWS_CARDS = 8;  // cards below the big stories
+const CYBERDAT_NEWS_PAGE  = 12; // cards on the pages after it
 const CYBERDAT_NEWS_INDEX = 'cyberdat_news_index_1';
 
 /** What the stored text of a story says about it: investigation, vulnerability or '', and whether it states that no fix exists. */
@@ -123,6 +125,9 @@ function cyberdat_news_request( $set = false ) {
 	return $request;
 }
 
+/** How many of $total stories stand at the top: one, and more only while enough are left for the list. */
+function cyberdat_news_top( $total ) { return min( $total, max( 1, min( CYBERDAT_NEWS_TOP, $total - CYBERDAT_NEWS_KEEP ) ) ); }
+
 /** The main query of /news/ gets the stories of the list. Its archive object stays the term "news", so titles and menus keep working. */
 function cyberdat_news_main_query( $query ) {
 	if ( is_admin() || ! $query->is_main_query() || $query->is_feed() || ! $query->is_tax( 'editorial_format', 'news' ) ) { return; }
@@ -131,13 +136,14 @@ function cyberdat_news_main_query( $query ) {
 	$show  = 'cyber' === $topic && isset( $_GET['show'] ) && is_string( $_GET['show'] ) && isset( cyberdat_news_views()[ $_GET['show'] ] ) ? $_GET['show'] : ''; // Chosen from the fixed list.
 	$rows  = cyberdat_news_rows( $topic, $show );
 	$total = count( $rows );
-	$big   = '' === $topic ? 6 : 4;
-	$first = $big + CYBERDAT_NEWS_TILES;
+	$big   = cyberdat_news_top( $total );
+	$first = $big + CYBERDAT_NEWS_CARDS;
 	$pages = 1 + (int) ceil( max( 0, $total - $first ) / CYBERDAT_NEWS_PAGE );
 	$page  = max( 1, (int) $query->get( 'paged' ) );
 	$slice = 1 === $page ? array_slice( $rows, 0, $first ) : array_slice( $rows, $first + ( $page - 2 ) * CYBERDAT_NEWS_PAGE, CYBERDAT_NEWS_PAGE );
-	// A page number that the older, shorter pages had keeps working: it leads to the last page.
-	$move  = $page > $pages && $page <= (int) ceil( $total / max( 1, (int) get_option( 'posts_per_page' ) ) ) ? $pages : 0;
+	// A page number that an older division of the list had (posts_per_page, or nine on the first page) keeps working: it leads to the last page.
+	$old   = max( (int) ceil( $total / max( 1, (int) get_option( 'posts_per_page' ) ) ), 1 + (int) ceil( max( 0, $total - 9 ) / CYBERDAT_NEWS_PAGE ) );
+	$move  = $page > $pages && $page <= $old ? $pages : 0;
 	cyberdat_news_request( array(
 		'topic' => $topic, 'show' => $show, 'page' => $page, 'pages' => $pages, 'total' => $total, 'big' => $big, 'rows' => array_column( $slice, null, 0 ), 'move' => $move,
 		'missing' => ( $page > 1 && ! $slice ) || ( '' !== $slug && ! $total && ( '' === $topic || '' !== $show || empty( cyberdat_news_topics()[ $topic ]['always'] ) ) ),
@@ -277,12 +283,22 @@ function cyberdat_news_chips( $story ) {
 	echo '</span>';
 }
 
-/** A decorative cover; '' without one. $later: the address waits in data attributes until news.js needs it. */
+/**
+ * A decorative cover, never drawn larger than the picture is; '' without one. $sizes is the width the picture is drawn at, not that of
+ * its box, which may cut it. $later: the address waits in data attributes until news.js needs it.
+ */
 function cyberdat_news_image( $post, $sizes, $size = 'medium_large', $first = false, $later = false ) {
 	$id = get_post_thumbnail_id( $post );
 	if ( ! $id ) { return ''; }
 	$attributes = array( 'alt' => '', 'sizes' => $sizes, 'decoding' => 'async', 'loading' => $first ? 'eager' : 'lazy' ) + ( $first ? array( 'fetchpriority' => 'high' ) : array() );
-	$html       = cyberdat_clean_picture( $post, $attributes ) ?: wp_get_attachment_image( $id, $size, false, $attributes );
+	$html       = cyberdat_clean_picture( $post, $attributes );
+	if ( '' === $html ) {
+		$full = wp_get_attachment_image_src( $id, 'full' );
+		if ( $full && $full[1] && $full[2] ) { $attributes['style'] = sprintf( 'max-width:%dpx;max-height:%dpx', $full[1], $full[2] ); }
+		$html = str_replace( 'sizes="auto, ', 'sizes="', wp_get_attachment_image( $id, $size, false, $attributes ) ); // "auto" would be the box.
+	} else {
+		$html = str_replace( '<img ', '<img style="max-width:1600px;max-height:900px" ', $html );
+	}
 	return $later ? preg_replace( '/ (src|srcset)="/', ' data-$1="', $html ) : $html;
 }
 
@@ -319,7 +335,7 @@ function cyberdat_news_doors( $shown ) {
 		$ids     = array_column( $rows, 0 );
 		$image   = '';
 		foreach ( array_slice( array_merge( array_diff( $ids, $shown ), array_reverse( array_intersect( $ids, $shown ) ) ), 0, 12 ) as $id ) {
-			$image = cyberdat_news_image( $id, '(min-width: 60rem) 600px, 92vw' );
+			$image = cyberdat_news_image( $id, '(min-width: 40.01rem) 600px, 92vw' );
 			if ( $image ) { break; }
 		}
 		$doors[] = $topic + array( 'url' => $url, 'image' => $image );

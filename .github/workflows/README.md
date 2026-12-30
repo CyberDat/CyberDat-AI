@@ -32,7 +32,7 @@ EHA-LOOK-001; `tests/email-header-analyzer-idn-strict.test.cjs`), so the pin alo
 | Tests | Why |
 |---|---|
 | `tests/content-c2-{decisions,owner-edit,review-forms,review-versions,rewrite}.test.cjs` | Playwright and pages made by the PHP tests: `content-c2.yml` runs them |
-| `tests/*-browser.test.cjs` (23) | Playwright browsers and a running page (local sandbox `tests/tools-sandbox-server.py` or staging) |
+| `tests/*-browser.test.cjs` (24) | Playwright browsers and a running page (local sandbox `tests/tools-sandbox-server.py` or staging) |
 | `tests/*-xbrowser.test.cjs` (11) | the same, Firefox and WebKit |
 | `tests/d14-remediation.test.cjs` | the owner-private frozen fixture directory (passed as an argument; not in the repository) |
 | `tests/log-anonymizer-stage1-frozen.test.cjs` | the owner-private frozen Stage1 baseline and a fresh report (two arguments; came with the staging snapshot `cd06239`) |

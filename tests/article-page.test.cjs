@@ -35,7 +35,7 @@ for (const f of manifest('ai-news-full').files.filter(f => f.path.startsWith(NAM
 }
 // The CVSS Calculator is the newest layer.
 let functions = '';
-for (const f of manifest('cvss-calculator').files.filter(f => f.path.startsWith(NAME))) {
+for (const f of manifest('calculator-and-news').files.filter(f => f.path.startsWith(NAME))) {
   const file = f.path.slice(NAME.length);
   if (file === 'functions.php') { functions = "require_once __DIR__ . '/inc/tool-cvss-calculator.php';\n"; continue; }
   if (want.has(file)) assert.ok(f.known.includes(want.get(file).sha256), file + ' builds on the installed file');

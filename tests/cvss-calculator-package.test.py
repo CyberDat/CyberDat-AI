@@ -1,7 +1,8 @@
-"""The package of the CVSS Calculator on a copy of the site, byte for byte there and back, and its change of the network gate. No network,
+"""The package of the CVSS Calculator and the News page on copies of the site, one after ai-news-full and one with the calculator already
+there: byte for byte there and back, and its change of the network gate. No network,
 no database. The gate is a synthetic one, or a private copy of the real one: cvss-calculator-package.test.py [GATE.php]"""
 import hashlib,importlib.util,io,json,pathlib,subprocess,sys,tarfile,tempfile
-R=pathlib.Path(__file__).resolve().parents[1];D=R/'deploy/cvss-calculator';m=json.loads((D/'manifest.json').read_text());n=0
+R=pathlib.Path(__file__).resolve().parents[1];D=R/'deploy/calculator-and-news';m=json.loads((D/'manifest.json').read_text());n=0
 subprocess.run([sys.executable,str(D/'build.py'),'--check'],check=True,capture_output=True)
 THEME,PLUGIN,CONTENT='wp-content/themes/cyberdat','wp-content/plugins/cyberdat-threat-analytics','wp-content/plugins/cyberdat-content'
 text=lambda b:b if b'\0' in b else b.replace(b'\r\n',b'\n')
@@ -11,32 +12,33 @@ def git(*a):return subprocess.run(['git','-C',str(R),'-c','core.autocrlf=false',
 def snap(root):return {p.relative_to(root).as_posix():(p.read_bytes(),p.stat().st_mode) if p.is_file() else None for p in root.rglob('*')}
 now={p:text((R/p).read_bytes()) for part in (THEME,PLUGIN) for p in git('ls-files','--cached','--others','--exclude-standard',part).decode().splitlines() if (R/p).is_file()}
 ok({f['path'].split('/')[2] for f in m['files']}=={'cyberdat','cyberdat-threat-analytics'} and all(f['sha256'] for f in m['files']),'theme and Threat Analytics only, nothing removed')
-with tempfile.TemporaryDirectory() as tmp:
- T=pathlib.Path(tmp);s=T/'site'
- for part in (THEME,PLUGIN,CONTENT):tarfile.open(fileobj=io.BytesIO(git('archive',m['base'],part))).extractall(s,filter='data')
- def tool(cmd,*more):r=subprocess.run([sys.executable,str(D/'package.py'),cmd,'--site',str(s),*more],capture_output=True,text=True);return r.returncode,r.stdout+r.stderr
- before=snap(s);b=['--backup',str(T/'b')]
- code,out=tool('check');ok(code==0 and 'CHANGED' not in out,out);ok(snap(s)==before,'check changes nothing');code,out=tool('apply',*b);ok(code==0,out)
- after=snap(s);ok({k:text(v[0]) for k,v in after.items() if v and k.startswith((THEME+'/',PLUGIN+'/'))}==now,'the site has exactly the files of this commit')
- ok(tool('apply','--backup',str(T/'x'))[1].endswith('Already installed.\n') and snap(s)==after,'a second run does nothing')
- ok(tool('rollback',*b)[0]==0 and snap(s)==before,'the rollback gives every byte and every directory back')
- ok(tool('apply',*b)[0]==1 and snap(s)==before,'an old backup is never overwritten')
- for path in [THEME+'/inc/tool-security.php',THEME+'/functions.php',PLUGIN+'/query.php',THEME+'/inc/news.php']:
-  p=s/path;was=p.read_bytes();p.write_bytes(was+b'\n// edited\n');state=snap(s);code,out=tool('apply','--backup',str(T/'no'));ok(code==1 and path in out and snap(s)==state and not (T/'no').exists(),'drift: '+path);p.write_bytes(was)
- code='''import sys;sys.path.insert(0,%r);import package as p
+for base in m['bases']:
+ with tempfile.TemporaryDirectory() as tmp:
+  T=pathlib.Path(tmp);s=T/'site'
+  for part in (THEME,PLUGIN,CONTENT):tarfile.open(fileobj=io.BytesIO(git('archive',base,part))).extractall(s,filter='data')
+  def tool(cmd,*more):r=subprocess.run([sys.executable,str(D/'package.py'),cmd,'--site',str(s),*more],capture_output=True,text=True);return r.returncode,r.stdout+r.stderr
+  before=snap(s);b=['--backup',str(T/'b')]
+  code,out=tool('check');ok(code==0 and 'CHANGED' not in out,out);ok(snap(s)==before,'check changes nothing');code,out=tool('apply',*b);ok(code==0,out)
+  after=snap(s);ok({k:text(v[0]) for k,v in after.items() if v and k.startswith((THEME+'/',PLUGIN+'/'))}==now,'the site has exactly the files of this commit')
+  ok(tool('apply','--backup',str(T/'x'))[1].endswith('Already installed.\n') and snap(s)==after,'a second run does nothing')
+  ok(tool('rollback',*b)[0]==0 and snap(s)==before,'the rollback gives every byte and every directory back')
+  ok(tool('apply',*b)[0]==1 and snap(s)==before,'an old backup is never overwritten')
+  for path in [THEME+'/inc/tool-security.php',THEME+'/functions.php',PLUGIN+'/query.php',THEME+'/inc/news.php']:
+   p=s/path;was=p.read_bytes();p.write_bytes(was+b'\n// edited\n');state=snap(s);code,out=tool('apply','--backup',str(T/'no'));ok(code==1 and path in out and snap(s)==state and not (T/'no').exists(),'drift: '+path);p.write_bytes(was)
+  code='''import sys;sys.path.insert(0,%r);import package as p
 real,count=p.installer.write,[0]
 def broken(*a):
  count[0]+=1
- if count[0]==20:raise OSError('disk')
+ if count[0]==5:raise OSError('disk')
  return real(*a)
 p.installer.write=broken;sys.argv=['package.py','apply','--site',%r,'--backup',%r];sys.exit(p.installer.main())'''%(str(D),str(s),str(T/'e'))
- r=subprocess.run([sys.executable,'-c',code],capture_output=True,text=True);ok(r.returncode==1 and 'the old files are back' in r.stdout and snap(s)==before,'a failure in the middle: '+r.stdout+r.stderr)
- sys.path.insert(0,str(D));import package as P
- names=[f.removeprefix(THEME+'/') for f in sorted(P.installer.FILES,key=P.order)]
- at=names.index;ok(at('inc/tool-cvss-calculator.php')<at('inc/tools.php')<at('functions.php')<at('page-templates/tool.php') and at('functions.php')<at('template-parts/home/nvd-cell.php'),'a function is there before the template that calls it')
+  r=subprocess.run([sys.executable,'-c',code],capture_output=True,text=True);ok(r.returncode==1 and 'the old files are back' in r.stdout and snap(s)==before,'a failure in the middle: '+r.stdout+r.stderr)
+  sys.path.insert(0,str(D));import package as P
+  names=[f.removeprefix(THEME+'/') for f in sorted(P.installer.FILES,key=P.order)]
+  at=names.index;ok(at('inc/tool-cvss-calculator.php')<at('inc/tools.php')<at('functions.php')<at('page-templates/tool.php') and at('functions.php')<at('template-parts/home/nvd-cell.php'),'a function is there before the template that calls it')
 # The gate.
 def load(name,path):spec=importlib.util.spec_from_file_location(name,R/path);x=importlib.util.module_from_spec(spec);spec.loader.exec_module(x);return x
-G=load('cvss_gate','deploy/cvss-calculator/gate_patch.py');AI=load('ai_gate','deploy/ai-news-full/gate_patch.py');E=AI.EGRESS
+G=load('cvss_gate','deploy/calculator-and-news/gate_patch.py');AI=load('ai_gate','deploy/ai-news-full/gate_patch.py');E=AI.EGRESS
 synthetic="<?php\n$enrich = PHP_SAPI === 'cli' && class_exists('WP_CLI', false) "+E.GATE.NEW_COMMAND+" && ($args['cyberdat_c2_enrichment'] ?? false) === true;\n    $c2caller = $enrich && $caller;\n$c2allowed = $enrich && $c2caller && is_array($u) && ($u['scheme'] ?? '') === 'https' "+E.CURRENT_HOSTS+";\n    // Owner-approved C2 branding\n"
 old=pathlib.Path(sys.argv[1]).read_text() if len(sys.argv)>1 else synthetic
 new,changed=G.patch(old);ok(changed and G.patch(new)==(new,False),'a second run changes nothing');ok(new.replace(G.BLOCK,'',1)==old,'every other byte stays')
