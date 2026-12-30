@@ -87,7 +87,7 @@ def event(name, status, out, extra=None):
         if out.get('status') != 'claimed':
             return None
         return {'ev': 'claim', 'job': job, 'attempt': attempt, 'precheck': out.get('precheck'),
-                'assessment': out.get('assessment')}
+                'assessment': out.get('assessment'), **({'section': out['section']} if out.get('section') else {})}
     if name == 'generate':
         if out.get('status') == 'not_run':
             return None
@@ -126,8 +126,8 @@ def day_of(ts, localtime=time.localtime):
     return time.strftime('%Y-%m-%d', localtime(ts))
 
 
-def attempts(rows, day, localtime=time.localtime):
-    """{(job, attempt): {claim, generate, verify, done, errors}} for attempts claimed on the local day."""
+def attempts(rows, day, localtime=time.localtime, pick=None):
+    """{(job, attempt): {claim, generate, verify, done, errors}} for attempts claimed on the local day (or at a time pick(at) accepts)."""
     out, last = {}, {}
     for r in rows:
         key = (r.get('job'), r.get('attempt'))
@@ -135,7 +135,7 @@ def attempts(rows, day, localtime=time.localtime):
             key = (key[0], last.get(key[0]))
         if r['ev'] == 'claim':
             last[key[0]] = key[1]
-            if day_of(r['at'], localtime) == day:
+            if pick(r['at']) if pick else day_of(r['at'], localtime) == day:
                 out[key] = {'claim': r, 'errors': []}
             else:
                 out.pop(key, None)     # the same id claimed another day belongs to that day

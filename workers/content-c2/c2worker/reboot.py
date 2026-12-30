@@ -183,30 +183,33 @@ def serve_up(port):
 
 
 def boot_report(root, port, send, probes=None, wait_s=900, sleep=time.sleep, monotonic=time.monotonic, now=None,
-                boot_time=None, signed_in=None, log=print):
-    """Wait (up to wait_s) for Ollama, serve and gemma, then report. Returns (ok, text)."""
+                boot_time=None, signed_in=None, log=print, later=None):
+    """Wait (up to wait_s) for Ollama, serve and gemma, then report. Returns (ok, text). later: night mode, the model must
+    not be loaded now (by day, or the owner is at the PC); its words say when it will be."""
     p = probes or {'ollama': ollama_version, 'serve': lambda: serve_up(port), 'loaded': model_loaded, 'load': load_model}
     end = monotonic() + wait_s
     version = serve = loaded = None
     while True:
         version = version or p['ollama']()
         serve = serve or p['serve']()
-        loaded = loaded or (bool(version) and p['loaded']())
-        if (version and serve and loaded) or monotonic() >= end:
+        loaded = loaded or (not later and bool(version) and p['loaded']())
+        if (version and serve and (loaded or later)) or monotonic() >= end:
             break
         sleep(15)
     load = None
-    if version and not loaded:
+    if version and not loaded and not later:
         load = p['load']()
         loaded = isinstance(load, float)
-    ok = bool(version and serve and loaded)
+    ok = bool(version and serve and (loaded or later))
     state = read_json(Path(root) / STATE_FILE)
     planned = state.get('outcome') == 'rebooted' and now is not None and now - state.get('last_run', 0) < 3600
     lines = ['%s ПК запущен%s%s' % ('✅' if ok else '⚠️', ' в %s' % boot_time if boot_time else '',
                                     ' (плановая перезагрузка)' if planned else '')]
     lines.append('Ollama: %s' % ('OK, версия %s' % version if version else 'не отвечает'))
     lines.append('serve: %s' % ('OK' if serve else 'не отвечает'))
-    if loaded:
+    if later:
+        lines.append(later)
+    elif loaded:
         lines.append('gemma4:31b: в видеопамяти' + (' (загрузка %.1f с)' % load if isinstance(load, float) else ''))
     else:
         lines.append('gemma4:31b: не загрузилась (%s)' % (load or 'Ollama не отвечает'))

@@ -303,6 +303,53 @@ installs updates by itself. `install-boot-tasks.ps1 -Rollback` restores start-at
   records `stats_sent_on` in the watchdog state; the watchdog then does not send it again. When the session stays
   awake (owner at the PC), the watchdog sends it at 21:00 as before.
 
+## Night mode: `night on|off|now|status`
+
+Articles are written from 00:00 to 10:00 local time, by day the PC is free. The loop lives in `serve`, which starts without a
+sign-in; neither n8n nor Docker is needed. `nightmode.py` hours, switch, files; `night.py` the loop; `owner.py` the owner at the
+PC; `nightswitch.py` on and off.
+
+```json
+"night": {"from": "00:00", "to": "10:00", "input_minutes": 15, "gpu_busy_percent": 30}
+```
+
+All keys are optional (these are the defaults). A change needs a new start of `serve`; after `from` also `wake install`.
+
+* **On:** `python -X utf8 -m c2worker night on --config <config>`. Switches the n8n schedule off (scenario and container stay), gives
+  the wake task one trigger at 00:00 with a limit of 14 hours, takes Docker Desktop out of the autostart when n8n is the only
+  running container (otherwise it names the others and leaves it), puts the shortcut "Написать статьи сейчас" on the desktop.
+* **Back:** `python -X utf8 -m c2worker night off --config <config>`. The old order: n8n every 30 minutes, the windows of `wake.times`
+  with a limit of 4 hours, Docker Desktop in the autostart if `night on` took it out, evening statistics. When Docker does not
+  run, it is started first. Nothing else has to be changed; `serve` notices the switch by itself.
+* **The windows on the site** (admin page "PC wake windows") are set by the owner: one window 00:00 with night mode, 06:30, 12:30 and
+  18:30 without. Otherwise the server reports a PC that did not wake up.
+* **The night.** `serve` takes a job, does the same steps as the n8n scenario and takes the next one at once; AI News comes in the
+  same claim. An empty queue is asked again every 15 minutes until 10:00. After an error no new job for 15 minutes; an article
+  already begun is saved by `Finisher` as before. The error message goes out at most once in six hours, as before. At 10:00 nothing
+  new is taken, the article in work is finished, then Gemma and ComfyUI leave the video memory.
+* **`/status`** goes out right after 00:00, in a thread of its own, without a model and also with the owner at the PC.
+* **By day** `claim` answers `no_job` / `night_only` to everybody, without a call to the server and without a model. The start of
+  `serve` and the boot report load no model by day. `c2worker run` and `schedule on` refuse while night mode is on; `install`
+  leaves n8n alone.
+* **The owner at the PC** (checked before each article, then every 5 minutes): keyboard or mouse in the last 15 minutes, or the
+  video card at 30 % or more (the middle of 7 samples). Then no new job, and the models leave the video memory. Claude Code, Codex
+  and VS Code do not count. How session 0 sees the input: `KUSER_SHARED_DATA.LastSystemRITEventTickCount`, the time of the last
+  input at this PC, readable in every session. `WTSINFO.LastInputTime` is always 0 for the console, `GetLastInputInfo` knows only
+  its own session. The watchdog task runs in the session of the owner and notes both values every 15 minutes
+  (`owner-input.json`); when they differ by more than a minute the counter is not used. Nobody signed in: no owner. Not
+  readable: the work goes on and the morning message says so. The trace of our own wake timer does not count as input.
+* **`night now`** (the shortcut) writes the whole queue at any time, also with the owner at the PC, then unloads the models. With
+  `--follow` it shows the steps; the window may be closed. After three errors in a row it ends.
+* **Sleep.** `serve` keeps the PC awake in the night. The wake session waits for the end of the night and the morning message only
+  when our timer woke the PC, and then decides by the rules below. It needs neither Docker nor n8n and sends nothing.
+* **Weekly reboot.** From 20 minutes before each of its hours until 5 minutes after, no new article is begun, so that the reboot is not
+  put off; `serve` goes on after it.
+* **Telegram.** Messages about articles as before; one message in the morning after the last article: how many of Cybersecurity and
+  AI News, what failed, how long the work waited for the owner. No evening statistics.
+* **Watchdog.** Not a word about Docker, n8n and the schedule. `night_silent`: `serve` has not asked for a job for more than an hour of
+  the night, without work, the owner or a pause as the reason; sent at once.
+* Files in the data directory: `night-mode.json` (the switch), `night-now.json` (an open request), `night.json` (the current night).
+
 ## Sleep + wake mode: `wake` and `session`
 
 The PC sleeps between work sessions; Windows wakes it on a timer. No inbound connection, no Wake-on-LAN, no reboot.

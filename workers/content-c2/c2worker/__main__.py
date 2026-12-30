@@ -14,6 +14,7 @@ Manager target names. Output never contains credential values, prompts or model 
                (re)register the watchdog scheduled task
   watchdog     one check of Docker / n8n / Ollama / ComfyUI / serve / n8n calls; Telegram message per reason, max 1/hour
   check-stats  weekly local-check statistics (block / warn / repaired per rule, and the words), from <data>/check-stats.json
+  night        on | off | now | status: write from 00:00 to 10:00 without n8n; now = the whole queue at once
   stats        daily job statistics (--day [YYYY-MM-DD]): claimed / accepted / refused with codes, times,
                backup model, from <data>/job-stats.jsonl (written by serve); --telegram sends the short evening text
 """
@@ -34,16 +35,16 @@ from .contexts import Contexts
 from .ollama import Ollama
 from .schemas import Schemas
 from .storage import Store, StorageError
-from . import checklevels, rejects
+from . import checklevels, nightmode, rejects
 from .transport import ApiError, AuthFailure, Transport, TransportError, check_origin
-from .stepapi import MAX_REPAIRS, Finisher, StepRunner, StepServer, clear_stop, read_stop, request_stop, selfcheck_at_start
+from .stepapi import MAX_REPAIRS, StepRunner, StepServer, clear_stop, read_stop, request_stop, selfcheck_at_start
 from .telegram import Telegram, TelegramError, queue_url
 from .vault import Secret, VaultError, WindowsVault
 from .worker import MODELS, Stop, Worker
 
 CONFIG_KEYS = {'profile', 'origin', 'worker_id', 'key_id', 'vault', 'data_dir', 'step_port', 'telegram_chat_id', 'illustrations',
                'presubmit_validate', 'soft_unknown_names', 'wake', 'protocol', 'wake_status',
-               'story_scenario', 'story_writer'}                 # of the writer before 26.12.2026: accepted and without effect
+               'night', 'story_scenario', 'story_writer'}                 # of the writer before 26.12.2026: accepted and without effect
 VAULT_KEYS = {'worker_token', 'basic'}
 
 
@@ -73,7 +74,8 @@ def load_config(path):
     from . import wake
     try:
         wake.settings(c)
-    except wake.ConfigError as e:
+        nightmode.settings(c)
+    except (wake.ConfigError, nightmode.ConfigError) as e:
         raise SystemExit('BLOCKED: %s' % e)
     ill = c.get('illustrations')
     if ill is not None:
@@ -182,6 +184,7 @@ def cmd_check(a):
             ok &= check_server(c)
         if a.status:
             print_sleep_preview(c)
+            print_night(c)
     elif a.status:
         print('--status needs --config')
         ok = False
@@ -207,6 +210,68 @@ def print_sleep_preview(c):
         print('last session %s: woke by worker=%s, sleep=%s%s' % (
             hm(ls['started_at']), ls.get('woke_by_worker'), ls.get('will_sleep'),
             '' if ls.get('will_sleep') else ' (%s)' % '; '.join(ls.get('sleep_blockers') or ['-'])))
+
+
+def night_presence(c, root):
+    """owner.Presence with the wake events of Windows: (time, source, woken by our own timer)."""
+    from . import owner, wake
+    comfy, wf = comfy_paths(c)
+    probes = wake.Probes(c.get('step_port', 8765), comfy, wf)
+
+    def last_wake():
+        w = probes.last_wake()
+        return w and (w[0], w[1], w[2] == wake.WAKE_TIMER_TYPE and wake.TASK_NAME.lower() in (w[1] or '').lower())
+    return owner.Presence(root, nightmode.settings(c), last_wake=last_wake)
+
+
+def print_night(c):
+    from . import nightswitch
+    root = Store(c.get('data_dir')).root
+    nightswitch.status(root, c, night_presence(c, root).check)
+
+
+def cmd_night(a):
+    """on | off: the mode and everything around it; now: write the whole queue at any time; status."""
+    from . import nightswitch, watchdog
+    c = load_config(a.config)
+    store = Store(c.get('data_dir'))
+    root, py = store.root, Path(sys.executable)
+    if a.action == 'status':
+        print_night(c)
+        return 0
+    if a.action == 'now':
+        code = night_now(a, c, root)
+        if a.follow and sys.stdin and sys.stdin.isatty():
+            input('Нажмите Enter, чтобы закрыть окно.')
+        return code
+    logs = default_log_dir()
+    logs.mkdir(parents=True, exist_ok=True)
+    workdir, config = Path(__file__).resolve().parent.parent, Path(a.config).resolve()
+    pyw = py.with_name('pythonw.exe') if py.with_name('pythonw.exe').is_file() else py
+    say = lambda m: print(m, flush=True)   # noqa: E731
+    register = lambda times, hours: nightswitch.register_wake(c, config, times, hours, logs / 'wake.log', pyw, workdir)   # noqa: E731
+    if a.action == 'on':
+        bad = nightswitch.switch_on(root, c, store, register, lambda: nightswitch.ps(nightswitch.shortcut_script(py, workdir, config)), say=say)
+    else:
+        bad = nightswitch.switch_off(root, c, store, register, say=say)
+    for line in bad:
+        print('НЕ СДЕЛАНО: ' + line)
+    return 1 if bad else 0
+
+
+def night_now(a, c, root):
+    from . import nightswitch
+    from .reboot import serve_up
+    up = lambda: serve_up(c.get('step_port', 8765))   # noqa: E731
+    if not nightmode.is_on(root):
+        print('Ночной режим выключен: статьи пишет n8n каждые 30 минут, команда не нужна.')
+        return 1
+    if not up():
+        print('Worker не отвечает: запустите задачу Windows «CyberDat C2 worker serve» и повторите.')
+        return 1
+    request, new = nightmode.request_now(root, time.time())
+    print('Пишу всё из очереди. Окно можно закрыть, работа пойдёт дальше.' if new else 'Уже пишу всё из очереди.', flush=True)
+    return nightswitch.follow(root, request, up, say=lambda m: print(m, flush=True)) if a.follow else 0
 
 
 def cmd_sleep_guard(a):
@@ -352,6 +417,9 @@ def unload_models():
 def cmd_run(a):
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
     c = load_config(a.config)
+    if nightmode.is_on(Store(c.get('data_dir')).root):
+        print('BLOCKED: night mode is on, only serve takes jobs; use `c2worker night now`')
+        return 1
     w, why = build_worker(c)
     if w is None:
         print('BLOCKED: ' + why)
@@ -434,8 +502,12 @@ def cmd_serve(a):
               '(fix the worker, restart serve)')
     import time
     from .stepapi import WARM_MODEL
+    from . import night
+    gate = night.Gate(w.store.root, nightmode.settings(c), night_presence(c, w.store.root))
     t0 = time.monotonic()
-    if runner.warm_model(600):
+    if gate.on():
+        print('night mode: the model is loaded before the first article (%s to %s, or `night now`)' % (gate.cfg['from'], gate.cfg['to']), flush=True)
+    elif runner.warm_model(600):
         how = runner.warm_result and runner.warm_result[0] and 'loaded in %.1f s' % (runner.warm_result[1] / 1000)
         print('model %s in video memory (%s); no job is claimed before that' % (WARM_MODEL, how or 'already loaded'), flush=True)
     else:
@@ -453,7 +525,15 @@ def cmd_serve(a):
     try:
         server.serve(block=False)
         server.watch_stop()
-        Finisher(runner).start()
+        def free():
+            for m in w.ollama.loaded():
+                if m in MODELS:
+                    w.ollama.unload(m)
+            if illustrator is not None:
+                illustrator.comfy.free()
+        loop = night.Night(runner, gate, free)           # with the mode off it is the Finisher and nothing else
+        loop.start()
+        night.StatusCall(loop).start()
         while server.thread.is_alive():                  # ends when watch_stop shuts the HTTP server down
             _time.sleep(0.5)
     except KeyboardInterrupt:
@@ -596,8 +676,11 @@ def cmd_watchdog(a):
     store = Store(c.get('data_dir'))
     root, wf = comfy_paths(c)
     probes = watchdog.Probes(c.get('step_port', 8765), root, wf)
+    if nightmode.is_on(store.root):
+        from . import owner
+        owner.note_input(store.root, time.time())         # this task runs in the session of the owner, serve does not
     r = watchdog.run(store.root, probes, notifier.send, illustrations_on=bool((c.get('illustrations') or {}).get('enabled')),
-                     log=log)
+                     log=log, night_cfg=nightmode.settings(c))
     return 1 if r['send_error'] else 0
 
 
@@ -644,9 +727,15 @@ def cmd_boot_report(a):
         log('boot report: telegram ' + why)
     store = Store(c.get('data_dir'))
     import time as _t
+    later = None
+    if nightmode.is_on(store.root):
+        if nightmode.key(_t.time(), nightmode.settings(c)) is None:
+            later = 'Gemma загрузится ночью'
+        elif night_presence(c, store.root).check()['why']:
+            later = 'Gemma загрузится, когда вы отойдёте от ПК'
     ok, _text = reboot.boot_report(store.root, c.get('step_port', 8765), notifier.send if notifier else (lambda t: None),
                                    wait_s=a.wait, now=_t.time(), boot_time=reboot.boot_time_text(),
-                                   signed_in=reboot.signed_in_now(), log=log)
+                                   signed_in=reboot.signed_in_now(), log=log, later=later)
     return 0 if ok else 1
 
 
@@ -663,6 +752,9 @@ def cmd_schedule(a):
         print('schedule (recorded): %s' % (json.dumps(s, ensure_ascii=False) if s else 'none'))
         return 0
     on = a.action == 'on'
+    if on and nightmode.is_on(store.root):
+        print('BLOCKED: night mode is on, n8n is not needed; `c2worker night off` brings the schedule back')
+        return 1
     try:
         r = n8nsync.set_schedule(on, store=store, log=lambda m: print(m, flush=True))
     except n8nsync.SyncError as e:
@@ -682,22 +774,31 @@ def cmd_schedule(a):
     return 0
 
 
-def cmd_install(a):
+def sync_n8n(a, store):
     from . import n8nsync, watchdog
-    c = load_config(a.config)
-    store = Store(c.get('data_dir'))
     backup_dir = Path(a.backup_dir) if a.backup_dir else Path.home() / 'Documents' / 'n8n-backups'
     try:
         r = n8nsync.sync(backup_dir, store=store, log=lambda m: print(m, flush=True))
     except n8nsync.SyncError as e:
         print('BLOCKED: n8n scenario sync: %s' % e)
-        return 1
-    watchdog.record_schedule(store.root, 'on', 'install')          # install always leaves the schedule published
+        return False
+    watchdog.record_schedule(store.root, 'on', 'install')          # without night mode install always leaves the schedule published
     print('n8n scenario %s: %s (repo %s, n8n before %s%s); published=%s%s' % (
         r['workflow_id'], r['action'], r['repo_digest'][:12], r['n8n_digest_before'][:12],
         ', after %s' % r['n8n_digest_after'][:12] if 'n8n_digest_after' in r else '',
         r.get('active_after', r.get('published', r['active_before'])),
         '; backup ' + r['backup'] if r.get('backup') else ''))
+    return True
+
+
+def cmd_install(a):
+    from . import watchdog
+    c = load_config(a.config)
+    store = Store(c.get('data_dir'))
+    if nightmode.is_on(store.root):
+        print('night mode is on: the n8n scenario and its schedule are left as they are')
+    elif not sync_n8n(a, store):
+        return 1
     if a.no_watchdog_task:
         return 0
     logs = default_log_dir()
@@ -760,8 +861,11 @@ def cmd_wake(a):
     logs.mkdir(parents=True, exist_ok=True)
     py = Path(sys.executable)
     pyw = py.with_name('pythonw.exe') if py.with_name('pythonw.exe').is_file() else py
+    on = nightmode.is_on(Store(c.get('data_dir')).root)
+    if on:
+        s = dict(s, times=[nightmode.settings(c)['from']])
     p = _ps(wake.task_script(pyw, Path(__file__).resolve().parent.parent, Path(a.config).resolve(), logs / 'wake.log',
-                             s['times']))
+                             s['times'], nightmode.TASK_HOURS if on else 4))
     if p.returncode != 0:
         print('BLOCKED: wake task not registered (exit %d)' % p.returncode)
         return 1
@@ -799,7 +903,7 @@ def cmd_session(a):
     store = Store(c.get('data_dir'))
     root, wf = comfy_paths(c)
     session = wake.Session(store.root, s, wake.Probes(c.get('step_port', 8765), root, wf, step_secret=secret), send,
-                           store=store, log=log)
+                           store=store, log=log, night=nightmode.settings(c) if nightmode.is_on(store.root) else None)
     r = session.run(test=a.test, do_sleep=not a.no_sleep)
     return 0 if r.get('sent') is not False else 1
 
@@ -938,6 +1042,10 @@ def main(argv=None):
     pc = sub.add_parser('claims', help='status | resume: the pause after a job this worker could not read')
     pc.add_argument('action', choices=('status', 'resume'))
     pc.add_argument('--config', required=True)
+    ph = sub.add_parser('night', help='on | off: write from 00:00 to 10:00 without n8n; now: the whole queue at once; status')
+    ph.add_argument('action', choices=('on', 'off', 'now', 'status'))
+    ph.add_argument('--config', required=True)
+    ph.add_argument('--follow', action='store_true', help='with now: show what is done until the queue is empty')
     pw = sub.add_parser('watchdog')
     pw.add_argument('--config', required=True)
     pw.add_argument('--log')
@@ -955,7 +1063,7 @@ def main(argv=None):
             'telegram-test': cmd_telegram_test, 'install': cmd_install, 'watchdog': cmd_watchdog,
             'schedule': cmd_schedule, 'check-stats': cmd_check_stats, 'wake': cmd_wake, 'session': cmd_session,
             'reboot-weekly': cmd_reboot_weekly, 'boot-report': cmd_boot_report, 'serve-stop': cmd_serve_stop, 'stats': cmd_stats,
-            'sleep-guard': cmd_sleep_guard, 'claims': cmd_claims, 'lab': cmd_lab}[a.cmd](a) or 0
+            'sleep-guard': cmd_sleep_guard, 'claims': cmd_claims, 'lab': cmd_lab, 'night': cmd_night}[a.cmd](a) or 0
 
 
 if __name__ == '__main__':

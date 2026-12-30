@@ -36,6 +36,11 @@ Reasons:
 Sleep + wake mode: while a wake session (wake.py) is still bringing the services up after a timer wake (state
 'starting', at most 15 minutes) the pass is skipped: Docker and n8n coming back from sleep are not an alarm.
 
+Night mode (nightmode.py): Docker, n8n and the schedule are not looked at, and there are no evening statistics (serve sends one
+message in the morning). Instead:
+  night_silent         it is night, and serve has not asked for a job for more than an hour although it neither writes nor has
+                       a reason to wait (the owner is at the PC, the queue is paused). Sent at once, also in the quiet hours
+
 Sending (state in watchdog-state.json):
   * one message per pass, one line per reason; a reason that is still present is repeated at most every 6 hours;
   * quiet hours 23:00-07:00 local time: nothing is sent, except an emergency - docker_down, serve_down, ollama_down,
@@ -55,7 +60,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from . import n8nsync
+from . import n8nsync, nightmode
 from .telegram import clean
 
 WATCH_FILE = 'watch.json'
@@ -99,6 +104,7 @@ TEXT = {
     'images_failed': 'Картинки не нарисованы ({code}: {why}, {at}). ComfyUI тут ни при чём.',
     'images_vps_refused': 'Картинки не рисовались: VPS не принял статью #{job} ({code}).',
     'serve_down': 'Worker (serve) не отвечает на 127.0.0.1:{port}: задания не обрабатываются.',
+    'night_silent': 'Сейчас ночь, но worker уже {minutes} мин не спрашивает новые задания, и причины для ожидания нет.',
 }
 
 RECOVERED = {
@@ -116,6 +122,7 @@ RECOVERED = {
     'comfy_failed': 'картинки снова рисуются (#{job}).',
     'images_failed': 'картинки снова рисуются (#{job}).',
     'serve_down': 'worker (serve) снова отвечает.',
+    'night_silent': 'worker снова спрашивает задания.',
 }
 
 
@@ -306,9 +313,24 @@ def _illustration_reason(li, now, localtime):
     return None
 
 
-def check(probes, watch, schedule, now, illustrations_on=True, localtime=time.localtime):
+def night_silent(watch, state, cfg, now, localtime=time.localtime):
+    """(text, key) when serve is silent in the night without a reason, else None. state: night.json."""
+    key = nightmode.key(now, cfg, localtime)
+    if key is None or nightmode.key(now - SILENT_S, cfg, localtime) != key:       # by day, or the first hour
+        return None
+    if state.get('waiting') in ('owner_present', 'paused') and now - (state.get('waiting_at') or 0) <= SILENT_S:
+        return None
+    if (watch.get('mode') or 'running') != 'running':
+        return None
+    last = max([state.get('asked_at') or 0] + [watch.get(k) or 0 for k in ('last_step_at', 'step_started_at', 'serve_started_at')])
+    return (TEXT['night_silent'].format(minutes=int((now - last) // 60)), None) if last and now - last > SILENT_S else None
+
+
+def check(probes, watch, schedule, now, illustrations_on=True, localtime=time.localtime, night=None):
     c = Check()
-    if not probes.docker_ok():
+    if night is not None:                    # (settings, night.json)
+        c.explained.update(('docker_down',) + N8N_REASONS)
+    elif not probes.docker_ok():
         c.add('docker_down', TEXT['docker_down'])
         c.unchecked.update(N8N_REASONS)
     elif not probes.n8n_ok():
@@ -352,6 +374,12 @@ def check(probes, watch, schedule, now, illustrations_on=True, localtime=time.lo
         c.add(*il)
     if not probes.serve_ok():
         c.add('serve_down', TEXT['serve_down'].format(port=probes.step_port))
+    elif night is not None:
+        silent = night_silent(watch, night[1], night[0], now, localtime)
+        if silent:
+            c.add('night_silent', *silent)
+    if night is not None:
+        return c
     sched = schedule or {}
     activity = max(watch.get('step_started_at') or 0, watch.get('last_step_at') or 0)
     if sched.get('state') == 'on' and sched.get('expect_call_by') and 'schedule_no_calls' not in c.unchecked:
@@ -423,7 +451,7 @@ def _migrate(state):
     return state
 
 
-def run(root, probes, send, now=None, illustrations_on=True, log=print, localtime=time.localtime):
+def run(root, probes, send, now=None, illustrations_on=True, log=print, localtime=time.localtime, night_cfg=None):
     """One watchdog pass. send(text) delivers one Telegram message (raises on failure). Returns a summary dict."""
     now = int(now if now is not None else time.time())
     root = Path(root)
@@ -438,12 +466,13 @@ def run(root, probes, send, now=None, illustrations_on=True, log=print, localtim
     state = _migrate(read_json(root / STATE_FILE))
     opened = state['open']
     events = state.setdefault('events_sent', {})
-    c = check(probes, watch, schedule, now, illustrations_on, localtime)
+    night = (night_cfg or nightmode.DEFAULTS, read_json(root / nightmode.STATE_FILE)) if nightmode.is_on(root) else None
+    c = check(probes, watch, schedule, now, illustrations_on, localtime, night)
     if c.first_call and not schedule.get('first_call_at'):
         _atomic_json(root / SCHEDULE_FILE, dict(schedule, first_call_at=int(c.first_call)))   # `schedule status` shows it
     schedule_on = c.schedule_on if c.schedule_on is not None else state.get('last_schedule_on')
     is_quiet = quiet(now, localtime)
-    emergency_ok = bool(schedule_on) and queue_may_wait(watch)
+    emergency_ok = (night is not None or bool(schedule_on)) and queue_may_wait(watch)
     today = time.strftime('%Y-%m-%d', localtime(now))
 
     lines, sent_reasons, held, recovered = [], [], [], []
@@ -460,7 +489,7 @@ def run(root, probes, send, now=None, illustrations_on=True, log=print, localtim
             key = (c.pause or {}).get('at')
         else:
             due = o is None or now - int(o.get('sent_at') or 0) >= REPEAT_S
-        if due and is_quiet and not (reason in EMERGENCY and emergency_ok):
+        if due and is_quiet and reason != 'night_silent' and not (reason in EMERGENCY and emergency_ok):
             due = False
         if due:
             lines.append((reason, text, key))
@@ -515,7 +544,7 @@ def run(root, probes, send, now=None, illustrations_on=True, log=print, localtim
         except Exception as e:  # noqa: BLE001 - kept unsent: the next pass tries again
             result['send_error'] = getattr(e, 'code', type(e).__name__)
             result['recovered'] = []
-    result['stats'] = evening_stats(root, send, state, now, schedule_on, localtime)
+    result['stats'] = evening_stats(root, send, state, now, schedule_on, localtime) if night is None else None
     if len(events) > 50:
         for k in sorted(events, key=events.get)[:-50]:
             events.pop(k)

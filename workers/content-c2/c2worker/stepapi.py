@@ -305,6 +305,7 @@ class StepRunner:
         self.stopping = None                # the stop request (STOP_FILE) once seen: no new claim
         self.closing = False                # set just before the HTTP server shuts down: every step refused
         self.inflight = 0                   # steps being answered right now
+        self.gate = None                    # night.Gate in serve: when a new job may be taken (None: always)
         self.last_step = None               # when the last step was answered (monotonic); None: none in this process
         self.gen_stats = None               # daily statistics of the last generation (daystats: ms, rule codes)
         self._inflight_lock = threading.Lock()
@@ -486,6 +487,9 @@ class StepRunner:
         rec = self.store.step()
         if rec is not None and rec['state'] in LIVE:
             return dict(self._claim_summary(rec), status='claimed', repeated=True)
+        why = self.gate.reason(fresh=60) if self.gate is not None else None
+        if why:                                          # by day, or the owner is at the PC: nothing is asked, no model is loaded
+            return {'status': 'no_job', 'reason': why, 'poll_after_seconds': 1800}
         pause = claims_paused(self.store.root)
         if pause is not None:
             # a job this worker could not read was held (below): no new claim until `c2worker claims resume`
@@ -508,7 +512,8 @@ class StepRunner:
             return {'status': 'no_job', 'reason': mode, 'poll_after_seconds': r['control']['poll_after_seconds']}
         if r['current_lease'] is not None:
             raise StepError(409, 'SERVER_LEASE_ACTIVE', {'job_id': r['current_lease']['job_id'], 'expires_at': r['current_lease']['expires_at']})
-        if not self.warm_model(CLAIM_WARM_WAIT):      # no job is taken before the main model is in memory
+        wait = self.gate.WARM_WAIT if self.gate is not None and self.gate.on() else CLAIM_WARM_WAIT
+        if not self.warm_model(wait):      # no job is taken before the main model is in memory
             if self.warm_thread is not None and self.warm_thread.is_alive():
                 raise StepError(503, 'MODEL_WARMING', {'model': WARM_MODEL})
             raise StepError(503, 'MODEL_WARMUP_FAILED', {'model': WARM_MODEL, 'outcome': (self.warm_result or (None, None))[1],
@@ -1099,7 +1104,7 @@ class Finisher(threading.Thread):
     def __init__(self, runner, interval=15, monotonic=time.monotonic):
         super().__init__(daemon=True)
         self.r, self.interval, self.monotonic = runner, interval, monotonic
-        self.failed, self.tried = 0, None
+        self.failed, self.tried, self.answer = 0, None, None
 
     def next_step(self):
         if self.r.needs_startup or self.r.halted:
@@ -1131,18 +1136,20 @@ class Finisher(threading.Thread):
             return None
         rec = r.store.step()
         r.w.event('finisher', step=name)
-        status, _out = r.run_step(name, {'job_id': rec['job']['input']['job_id']} if rec is not None and name != 'status' else {})
+        self.answer = status, _out = r.run_step(name, {'job_id': rec['job']['input']['job_id']} if rec is not None and name != 'status' else {})
         self.failed = 0 if status == 200 else self.failed + 1
         self.tried = r.last_step
         return name
 
     def run(self):
         while True:
-            time.sleep(self.interval)
+            done = None
             try:
-                self.tick()
+                done = self.tick()
             except Exception:  # noqa: BLE001 - it only helps; whatever happens, the next round comes
                 log.exception('finisher')
+            if done is None:
+                time.sleep(self.interval)
 
 
 class StepServer:

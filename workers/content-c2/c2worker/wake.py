@@ -25,6 +25,10 @@ wake.times and the setting "wake the computer to run this task". Each run is one
      сделано N статей, ушёл в сон." A cancelled sleep is not sent on its own: its reason is in wake.log,
      wake-history.jsonl and the evening day statistics ("сон отменён: 12:30 — ПК был включён до окна").
 
+Night mode (nightmode.py): one trigger at 00:00. The session then needs neither Docker nor n8n and drains nothing (serve
+writes by itself). When our timer woke the PC it keeps it awake until the night is over, the last article is done and the
+morning message is sent, and then decides about the sleep by the same rules; otherwise it ends at once. It sends nothing.
+
 Outbound only: no listening port, no Wake-on-LAN, no reboot. A wake the PC misses (switched off, no power) is noticed
 by the VPS watchdog: no /status call from this worker inside the wake window (see README).
 """
@@ -35,7 +39,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import n8nsync, watchdog
+from . import n8nsync, nightmode, watchdog
 from .telegram import clean
 
 TASK_NAME = 'CyberDat C2 wake'
@@ -55,6 +59,8 @@ TIME_RE = re.compile(r'^([01]\d|2[0-3]):[0-5]\d$')
 ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
 VPS_MODES = ('running', 'paused', 'draining')
 SERVICES = (('docker', 'Docker'), ('n8n', 'n8n'), ('ollama', 'Ollama'), ('serve', 'worker serve'), ('comfy', 'ComfyUI'))
+NIGHT_LONGEST_S = 13 * 3600       # a session of the night never waits longer (11 hours in autumn, then the last article)
+NIGHT_REPORT_WAIT_S = 20 * 60    # for the morning message after the end
 
 
 class ConfigError(ValueError):
@@ -82,7 +88,7 @@ def settings(c):
 
 
 # ---------------------------------------------------------------- the Windows task
-def task_script(python, workdir, config, log_file, times):
+def task_script(python, workdir, config, log_file, times, hours=4):
     """PowerShell that (re)registers the wake task for the current user: one daily trigger per time, WakeToRun,
     runs only while the user is logged on (interactive: GetLastInputInfo sees the owner's input), no missed-run catch-up
     (a missed wake is the VPS watchdog's business, a late session must not surprise the owner)."""
@@ -92,11 +98,11 @@ def task_script(python, workdir, config, log_file, times):
     return ('$a = New-ScheduledTaskAction -Execute %s -Argument %s -WorkingDirectory %s; '
             '$t = @(%s); '
             '$s = New-ScheduledTaskSettingsSet -WakeToRun -MultipleInstances IgnoreNew -AllowStartIfOnBatteries '
-            '-DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 4); '
+            '-DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours %d); '
             '$p = New-ScheduledTaskPrincipal -UserId ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name) '
             '-LogonType Interactive -RunLevel Limited; '
             'Register-ScheduledTask -TaskName %s -Action $a -Trigger $t -Settings $s -Principal $p -Force | Out-Null'
-            % (q(python), q(args), q(workdir), triggers, q(TASK_NAME)))
+            % (q(python), q(args), q(workdir), triggers, hours, q(TASK_NAME)))
 
 
 def remove_script():
@@ -112,7 +118,7 @@ def status_script():
             "[pscustomobject]@{state=[string]$t.State; wake=$t.Settings.WakeToRun; "
             "times=@($t.Triggers | ForEach-Object { ([datetime]$_.StartBoundary).ToString('HH:mm') }); "
             "next=if ($i.NextRunTime) { $i.NextRunTime.ToString('s') } else { $null }; "
-            "last=if ($i.LastRunTime) { $i.LastRunTime.ToString('s') } else { $null }; last_result=$i.LastTaskResult} "
+            "last=if ($i.LastRunTime) { $i.LastRunTime.ToString('s') } else { $null }; last_result=$i.LastTaskResult; limit=[string]$t.Settings.ExecutionTimeLimit} "
             "| ConvertTo-Json -Compress" % TASK_NAME.replace("'", "''"))
 
 
@@ -360,8 +366,10 @@ def hard_blockers(root, by_worker, woke_at, source):
 
 class Session:
     def __init__(self, root, cfg, probes, send, store=None, clock=time.time, sleep=time.sleep, log=print,
-                 localtime=time.localtime):
+                 localtime=time.localtime, night=None):
         self.root, self.cfg, self.p, self.send, self.store = Path(root), cfg, probes, send, store
+        self.night = night               # nightmode.settings while night mode is on
+        self.services = [s for s in SERVICES if not night or s[0] not in ('docker', 'n8n')]
         self.clock, self.sleep, self.log, self.localtime = clock, sleep, log, localtime
 
     def _write(self, rec):
@@ -378,9 +386,10 @@ class Session:
                 wake_origin(self.p.last_wake(), start)
             rec['services'] = self.wait_services()
             rec['vps_status'] = self.p.vps_status() if rec['services']['serve']['ok'] else 'serve_down'
-            rec['state'] = 'draining'
+            hard = hard_blockers(self.root, rec['woke_by_worker'], rec['woke_at'], rec['wake_source'])
+            rec['state'] = 'night' if self.night else 'draining'
             self._write(rec)
-            rec.update(self.drain())
+            rec.update(self.drain() if not self.night else self.wait_night(start, not hard and do_sleep))
             rec['state'] = 'deciding'
             self._write(rec)
             woke = rec['woke_at'] if rec['woke_by_worker'] else None
@@ -393,11 +402,11 @@ class Session:
             rec['will_sleep'] = bool(do_sleep) and not rec['sleep_blockers']
             if not rec['will_sleep'] and do_sleep:
                 self.log('session: сон отменён: %s' % '; '.join(rec['sleep_blockers']))
-            if rec['will_sleep'] and self.last_of_day(start):
+            if rec['will_sleep'] and not self.night and self.last_of_day(start):
                 rec['day_stats'] = watchdog.stats_before_sleep(self.root, self.send, int(self.clock()),
                                                                rec['drain_stop'] != 'schedule_off', self.localtime)
             rec['message'] = self.message(rec)
-            if rec['will_sleep'] or self.problems(rec) or rec.get('test') or not do_sleep:
+            if not self.night and (rec['will_sleep'] or self.problems(rec) or rec.get('test') or not do_sleep):
                 try:
                     self.send(rec['message'])
                     rec['sent'] = True
@@ -436,14 +445,28 @@ class Session:
         """{name: {'ok': bool, 'after_s': seconds until it answered or None}} - waits up to services_wait_minutes."""
         t0 = self.clock()
         limit = self.cfg['services_wait_minutes'] * 60
-        out = {name: {'ok': False, 'after_s': None} for name, _ in SERVICES}
+        out = {name: {'ok': False, 'after_s': None} for name, _ in self.services}
         while True:
-            for name, _ in SERVICES:
+            for name, _ in self.services:
                 if not out[name]['ok'] and self.p.service(name):
                     out[name] = {'ok': True, 'after_s': int(self.clock() - t0)}
             if all(v['ok'] for v in out.values()) or self.clock() - t0 >= limit:
                 return out
             self.sleep(15)
+
+    def wait_night(self, start, stay):
+        """Until serve has finished the night and told about it. stay: our timer woke the PC, so it may sleep afterwards."""
+        over_at = None
+        while stay and self.clock() - start < NIGHT_LONGEST_S:
+            now = self.clock()
+            if nightmode.key(now, self.night, self.localtime) is None and not n8nsync.worker_busy(self.store) \
+                    and not nightmode.requested(self.root, now):
+                over_at = over_at or now
+                d = watchdog.read_json(self.root / nightmode.STATE_FILE)
+                if d.get('reported_at') or not d.get('night') or now - over_at >= NIGHT_REPORT_WAIT_S:
+                    break
+            self.sleep(60)
+        return {'jobs': 0, 'articles': 0, 'drain_stop': 'night'}
 
     def drain(self):
         """Runs the workflow job by job while the owner's schedule is on. {'jobs', 'articles', 'drain_stop'}."""
@@ -533,10 +556,10 @@ class Session:
 
     def problems(self, rec):
         """Lines worth a Telegram message even without a sleep: services down, no VPS status, a stopped drain."""
-        out = [label for name, label in SERVICES if not rec['services'][name]['ok']]
+        out = [label for name, label in self.services if not rec['services'][name]['ok']]
         if rec.get('vps_status') not in VPS_MODES:
             out.append('VPS /status')
-        if rec['drain_stop'] not in ('no_job', 'max_jobs', 'schedule_off', None):
+        if rec['drain_stop'] not in ('no_job', 'max_jobs', 'schedule_off', 'night', None):
             out.append(rec['drain_stop'])
         return out
 
@@ -549,14 +572,14 @@ class Session:
         lines = ['%s, сделано %d %s, %s.' % (head, n, articles_word(n),
                                              'ушёл в сон' if rec['will_sleep'] else
                                              'остался включённым: ' + '; '.join(rec['sleep_blockers'] or ['сон выключен']))]
-        down = [label for name, label in SERVICES if not rec['services'][name]['ok']]
+        down = [label for name, label in self.services if not rec['services'][name]['ok']]
         if down:
             lines.append('Не поднялись за %d мин: %s.' % (self.cfg['services_wait_minutes'], ', '.join(down)))
         if rec.get('vps_status') not in VPS_MODES:
             lines.append('VPS /status не получен: %s.' % rec.get('vps_status'))
         if rec['drain_stop'] == 'schedule_off':
             lines.append('Очередь не разбиралась: расписание выключено.')
-        elif rec['drain_stop'] not in ('no_job', 'max_jobs') and rec['drain_stop']:
+        elif rec['drain_stop'] not in ('no_job', 'max_jobs', 'night') and rec['drain_stop']:
             lines.append('Разбор очереди остановлен: %s.' % rec['drain_stop'])
         if rec.get('test'):
             lines[0] = '[проверка] ' + lines[0]
