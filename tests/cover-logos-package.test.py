@@ -1,4 +1,4 @@
-"""The package of the logos in colour on a copy of the site after ai-news-full, byte for byte there and back. No network, no database."""
+"""The package of the logos in colour on a copy of the site after calculator-and-news, byte for byte there and back. No network, no database."""
 import hashlib,io,json,pathlib,subprocess,sys,tarfile,tempfile
 R=pathlib.Path(__file__).resolve().parents[1];D=R/'deploy/cover-logos';m=json.loads((D/'manifest.json').read_text());n=0
 subprocess.run([sys.executable,str(D/'build.py'),'--check'],check=True,capture_output=True)
@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as tmp:
 real,count=p.installer.write,[0]
 def broken(*a):
  count[0]+=1
- if count[0]==167:raise OSError('disk')
+ if count[0]==len(p.installer.FILES)-5:raise OSError('disk')
  return real(*a)
 p.installer.write=broken;sys.argv=['package.py','apply','--site',%r,'--backup',%r];sys.exit(p.installer.main())'''%(str(D),str(s),str(T/'e'))
  r=subprocess.run([sys.executable,'-c',code],capture_output=True,text=True);ok(r.returncode==1 and 'the old files are back' in r.stdout and snap(s)==before,'a failure in the middle: '+r.stdout+r.stderr)

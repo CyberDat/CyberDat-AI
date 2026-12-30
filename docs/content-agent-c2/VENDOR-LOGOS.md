@@ -24,6 +24,8 @@ A mark of one colour with a contrast below 3:1 against the dark side of a cover 
 
 `wp --user=ADMIN cyberdat-content vendor-logos colors`, or the button «Предложить цветные логотипы», proposes these logos for vendors whose logo came from Simple Icons and for vendors without one, and adds the AI companies and products of the owner's list. Every proposal is a pending candidate. An approved logo stays in use until its successor is approved, a rejected picture is not proposed again, and a logo from a vendor's own site is never touched. `vendor-logos dark` and the page list those of them that can hardly be seen on a cover.
 
+A line that ends in `none` in `tools/brand-logos/brands.txt` is a brand the owner does not want: Microsoft and its products, Adobe with Magento, Oracle with Java and MySQL, OpenAI with ChatGPT, xAI with Grok. No set proposes it, also not Simple Icons, and its cover shows the name only, whatever was approved before.
+
 A name finds its entry by the exact name, then without legal forms ("Fortinet, Inc."), then as another name of the same brand. Two different approved logos on the same step are no answer. A Cybersecurity cover shows the logo of the vendor, else of the product under exactly its name. An AI News cover shows the logo of the product (`Gemini 3.1 Pro` is Gemini), else of the company. No logo: the cover is made without one. A name too long to stand beside the logo wins over it, on both sizes.
 
 A newly approved logo rebuilds the covers of drafts, which then need the editor's approval again. An approved or published article keeps its cover as long as the logo on it was not rejected.

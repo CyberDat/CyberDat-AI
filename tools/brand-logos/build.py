@@ -73,7 +73,7 @@ def brands():
         for n in names:
             k = re.sub(r'[\W_]+', '', n.lower())
             assert k and seen.setdefault(k, part[0]) == part[0], 'one name, two brands: ' + n
-        package, icon = part[2].split(':')
+        package, icon = part[2].split(':') if part[2] != 'none' else ('none', '')
         out.append({'id': part[0], 'names': names, 'package': package, 'icon': icon, 'new': part[3:] == ['new']})
     assert len({b['id'] for b in out}) == len(out)
     return out
@@ -122,6 +122,9 @@ def build(folder):
         entry = {k: b[k] for k in ('id', 'names', 'package', 'icon', 'new')}
         if b['package'] == 'simple':
             assert b['icon'] in hexes, 'not in simple-icons: ' + b['icon']
+            out.append(entry)
+            continue
+        if b['package'] == 'none':
             out.append(entry)
             continue
         if b['package'] == 'lobehub':

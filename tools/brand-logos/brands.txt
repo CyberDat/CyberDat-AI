@@ -1,6 +1,7 @@
 # One brand per line: id | names, the first is the one shown | where its logo comes from
 #   lobehub:NAME   @lobehub/icons-static-svg, icons/NAME.svg       logos:NAME   @iconify-json/logos, the icon; a brand with nothing but an inscription is left out
 #   simple:SLUG    simple-icons, drawn on the server in the colour of the brand (field hex); no file here
+#   none           the owner does not want it: never proposed, also not from simple-icons, never on a cover
 # A name is matched without regard to case, punctuation and legal forms (Inc., GmbH, ...). A name belongs to one brand only.
 # "new" at the end: the entry is added to Vendor logos if it is not there. All the others only serve vendors that are.
 # AI
@@ -27,10 +28,7 @@ owasp | OWASP, OWASP Foundation, Open Worldwide Application Security Project, OW
 european-union | European Union, EU, European Commission | simple:europeanunion | new
 meta-ai | Meta AI | lobehub:metaai-color | new
 meta | Meta, Meta Platforms, Facebook | lobehub:meta-color
-openai | OpenAI, ChatGPT | lobehub:openai
-xai | xAI, Grok | lobehub:xai
 moonshot-ai | Moonshot AI, Kimi | lobehub:kimi
-microsoft-copilot | Microsoft Copilot | lobehub:copilot-color
 langchain | LangChain, LangChain AI | lobehub:langchain-color
 langflow | Langflow, Langflow AI | simple:langflow
 llamaindex | LlamaIndex, Llama Index | lobehub:llamaindex-color
@@ -49,14 +47,8 @@ tensorflow | TensorFlow | logos:tensorflow
 mlflow | MLflow | simple:mlflow
 ray | Ray, Ray Project | simple:ray
 # vendors
-microsoft | Microsoft, Microsoft Corporation | lobehub:microsoft-color
-microsoft-azure | Microsoft Azure, Azure | lobehub:azure-color
-microsoft-windows | Microsoft Windows, Windows | logos:microsoft-windows-icon
-microsoft-teams | Microsoft Teams | logos:microsoft-teams
-microsoft-edge | Microsoft Edge | logos:microsoft-edge
 aws | Amazon Web Services, AWS, Amazon | lobehub:aws
 apple | Apple | simple:apple
-adobe | Adobe, Adobe Systems | lobehub:adobe-color
 ibm | IBM, International Business Machines | logos:ibm
 sap | SAP, SAP SE | logos:sap
 salesforce | Salesforce | logos:salesforce
@@ -137,7 +129,6 @@ wordpress | WordPress, WordPress.org | simple:wordpress
 woocommerce | WooCommerce | logos:woocommerce-icon
 joomla | Joomla!, Joomla | logos:joomla
 typo3 | TYPO3 | logos:typo3-icon
-magento | Magento, Adobe Commerce | logos:magento
 shopify | Shopify | logos:shopify
 modx | MODX | logos:modx-icon
 craft-cms | Craft CMS, CraftCMS | simple:craftcms
@@ -152,10 +143,9 @@ yarn | Yarn | logos:yarn
 deno | Deno | logos:deno
 bun | Bun | logos:bun
 go | Go, Golang | logos:go
-java | Java | logos:java
 kotlin | Kotlin | logos:kotlin-icon
 swift | Swift | logos:swift
-ruby | Ruby | simple:ruby
+ruby | Ruby, Ruby-lang | simple:ruby
 rails | Ruby on Rails, Rails | logos:rails
 erlang | Erlang, Erlang/OTP | logos:erlang
 electron | Electron | logos:electron
@@ -185,7 +175,6 @@ redis | Redis, Redis Labs | logos:redis
 valkey | Valkey | logos:valkey-icon
 mongodb | MongoDB | logos:mongodb-icon
 postgresql | PostgreSQL | logos:postgresql
-mysql | MySQL | simple:mysql
 mariadb | MariaDB | logos:mariadb-icon
 couchdb | CouchDB, Apache CouchDB | logos:couchdb-icon
 elastic | Elastic, Elasticsearch | logos:elasticsearch
@@ -207,3 +196,22 @@ teamcity | TeamCity, JetBrains TeamCity | logos:teamcity
 jetbrains | JetBrains | simple:jetbrains
 gitkraken | GitKraken | logos:gitkraken
 vite | Vite, ViteJS | simple:vite
+fedora | Fedora, Fedora Project | simple:fedora
+yii | Yii, Yiiframework, Yii Framework | simple:yii
+aqua | Aqua, Aqua Security | simple:aqua
+# Left out by the owner on 30 December 2026: no logo from any set, a cover shows the name only
+microsoft | Microsoft, Microsoft Corporation | none
+microsoft-azure | Microsoft Azure, Azure | none
+microsoft-windows | Microsoft Windows, Windows | none
+microsoft-teams | Microsoft Teams | none
+microsoft-edge | Microsoft Edge | none
+microsoft-copilot | Microsoft Copilot | none
+microsoft-developer | .NET, Microsoft .NET, .NET Aspire, Aspire, Blazor, NuGet, TypeScript | none
+adobe | Adobe, Adobe Systems, Behance | none
+magento | Magento, Adobe Commerce | none
+oracle | Oracle, Oracle Corporation | none
+java | Java, OpenJDK | none
+mysql | MySQL | none
+virtualbox | VirtualBox, Oracle VirtualBox | none
+openai | OpenAI, ChatGPT, OpenAI Gym | none
+xai | xAI, Grok | none

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Developer tool: manifest.json of this package from git. build.py [--check]
 
-Every file of the plugin cyberdat-content that differs from the base, the accepted state after the package ai-news-full, with the SHA-256
-it may have on the server now and the one it gets (LF as in git, pictures byte for byte).
+Every file of the plugin cyberdat-content that differs from the base, the state on staging after the package calculator-and-news, with
+the SHA-256 it may have on the server now and the one it gets (LF as in git, pictures byte for byte).
 """
 import hashlib
 import json
@@ -12,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-BASES = ['49da31a758a6c4af5c8c48ecbf3d91f7a9625254']
+BASES = ['9e72a3fd979c7d691e8bc378cc115ba8b4c18341']
 PARTS = ['wp-content/plugins/cyberdat-content']
 # Not changed here; if one of them differs, the package ai-news-full is not on the server yet.
 SAME = ['wp-content/plugins/cyberdat-content/includes/ainews/store.php', 'wp-content/plugins/cyberdat-content/includes/c2/bootstrap.php']

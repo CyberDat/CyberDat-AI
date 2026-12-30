@@ -1,13 +1,14 @@
 # Logos in colour on covers, yellow product in the Content Queue — one installation package
 
 For Codex. Staging only, and **the installation needs the owner's word**. It changes the plugin `cyberdat-content` and nothing else.
-It installs on the state after `ai-news-full` (49da31a758a6c4af5c8c48ecbf3d91f7a9625254). Whether `calculator-and-news` is installed
-does not matter: the two packages have no file in common. Anything else is reported as `CHANGED` and nothing is written.
+It installs on 9e72a3fd979c7d691e8bc378cc115ba8b4c18341, the state on staging after `calculator-and-news`. Anything else is reported as `CHANGED` and nothing is written.
 
 ## What is new
 
-* 160 logos in colour lie in the plugin, made from two pinned packages (LobeHub icons, MIT; Iconify logos, CC0), with source, license and
+* 149 logos in colour lie in the plugin, made from two pinned packages (LobeHub icons, MIT; Iconify logos, CC0), with source, license and
   checksum. The Simple Icons on the server are drawn in the colour of the brand, or in white where that cannot be seen on a cover.
+* Left out by the owner: Microsoft and its products, Adobe with Magento, Oracle with Java and MySQL, OpenAI with ChatGPT, xAI with Grok. No set
+  proposes them, and a cover shows the name only, even if such a logo was approved before.
 * AI News covers have a logo too: that of the product, else of the company.
 * A vendor stored under another name ("Fortinet, Inc.") is found.
 * A long name that does not fit beside the logo gives a cover without the logo; no article is stopped by it.
@@ -27,13 +28,14 @@ git rev-parse HEAD                                                       # print
 python3 deploy/cover-logos/package.py check --site SITE                  # known and missing, no CHANGED
 wp option get cdca_cover_vendors_v1 --format=json > /PRIVATE/vendors-before.json                   # a file that does not exist yet
 python3 deploy/cover-logos/package.py apply --site SITE --backup NEW_DIR # NEW_DIR must not exist yet
-python3 deploy/cover-logos/package.py check --site SITE                  # 175 installed
+python3 deploy/cover-logos/package.py check --site SITE                  # 164 installed
 ```
 
 Then:
 
 1. Reload PHP-FPM if OPcache does not check timestamps.
-2. `wp --user=ADMIN cyberdat-content vendor-logos colors` proposes the logos and prints what it did. `from_vendor_site` were not touched. If
+2. `wp --user=ADMIN cyberdat-content vendor-logos colors` proposes the logos and prints what it did. `from_vendor_site` were not touched,
+   `left_out_by_owner` are the brands without a logo by decision. If
    `failed` is not empty, send it to the owner.
 3. `wp --user=ADMIN cyberdat-content vendor-logos dark` prints the approved logos from vendors' own sites that can hardly be seen on a dark
    cover. **Send this list to the owner.** Change nothing.

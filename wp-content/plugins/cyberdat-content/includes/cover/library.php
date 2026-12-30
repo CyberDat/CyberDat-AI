@@ -46,6 +46,8 @@ final class CDCA_Logo_Library {
   * product ("Gemini 3.1 Pro" is Gemini), else the company.
   */
  public static function pick(array $catalogue,array $facts): ?array {
+  // A brand the owner does not want keeps its entry, but its cover shows the name only, whatever was approved before.
+  foreach($catalogue as $id=>$v){if(isset($v['logo'])&&CDCA_Logo_Brands::unwanted($v)){unset($catalogue[$id]['logo']);}}
   $ready=static fn(?array $v)=>($v['logo']['status']??'')==='approved';
   if(!isset($facts['logo'])){$v=self::find($catalogue,$facts['vendor']);if($facts['vendor']===''||$ready($v)){return $v;}$p=self::find($catalogue,$facts['product']);return $ready($p)?$p:$v;}
   $company=self::start($catalogue,$facts['logo']['company'])['vendor']??null;$own=array_flip(array_map('mb_strtolower',preg_split('/\s+/u',$facts['logo']['company'],-1,PREG_SPLIT_NO_EMPTY)));

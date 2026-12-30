@@ -10,6 +10,7 @@ final class CDCA_Simple_Icons {
  }
  public static function lock(): array {if(defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&PHP_SAPI==='cli'&&isset($GLOBALS['cdca_test_simple_icons_lock'])){return $GLOBALS['cdca_test_simple_icons_lock'];}static $v;return $v??=json_decode(file_get_contents(dirname(__DIR__,2).'/resources/cover/simple-icons-lock.json'),true,16,JSON_THROW_ON_ERROR);}
  public function match(array $vendor): ?array {
+  if(CDCA_Logo_Brands::unwanted($vendor)){return null;}
   $names=array_map([CDCA_Logo_Seed::class,'key'],array_merge([$vendor['display_name']],$vendor['aliases']??[]));$matches=[];
   foreach($names as $key){foreach($this->names[$key]??[] as $slug=>$icon){$matches[$slug]=$icon;}}if(count($matches)===1){return array_values($matches)[0];}
   $brand=CDCA_Logo_Brands::of($vendor);if($brand&&$brand['package']==='simple'){foreach($this->index as $icon){if($icon['slug']===$brand['icon']){return $icon;}}}return null;

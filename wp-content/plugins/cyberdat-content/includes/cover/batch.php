@@ -33,11 +33,12 @@ final class CDCA_Logo_Batch {
   * approved logo stays in use until the owner approves the new one, and a rejected picture does not come back. No network.
   */
  public static function colors(): array {
-  cdca_need(cdca_stage()&&current_user_can('manage_options'),'branding_owner_required');$out=['added'=>[],'proposed'=>[],'already'=>0,'from_vendor_site'=>0,'rejected_before'=>0,'not_in_library'=>0,'failed'=>[]];$ready=[];$c=cdca_cover_catalogue();$vendors=$c['vendors'];
+  cdca_need(cdca_stage()&&current_user_can('manage_options'),'branding_owner_required');$out=['added'=>[],'proposed'=>[],'already'=>0,'from_vendor_site'=>0,'rejected_before'=>0,'left_out_by_owner'=>0,'not_in_library'=>0,'failed'=>[]];$ready=[];$c=cdca_cover_catalogue();$vendors=$c['vendors'];
   foreach(CDCA_Logo_Brands::data()['brands'] as $b){if(!$b['new']||array_filter($vendors,static fn($v)=>(CDCA_Logo_Brands::of($v)['id']??null)===$b['id'])){continue;}
    $id=CDCA_Logo_Seed::id($b['names'][0]);if(isset($vendors[$id])){continue;}$vendors[$id]=['id'=>$id,'display_name'=>$b['names'][0],'domains'=>[],'aliases'=>array_slice($b['names'],1),'brand_url'=>'','press_url'=>'','registration_status'=>'pending_owner_review','registered_from'=>['brand_list'=>CDCA_Logo_Brands::data()['version']],'created_at'=>time()];$out['added'][$id]=$b['names'][0];}
   $site=static fn(?array $x)=>$x!==null&&!in_array($x['origin']??'official',['simple_icons','brand_library'],true)&&($x['status']??'')!=='rejected';
   foreach($vendors as $id=>$v){
+   if(CDCA_Logo_Brands::unwanted($v)){++$out['left_out_by_owner'];continue;}
    if($site($v['logo']??null)||$site($v['candidate']??null)){++$out['from_vendor_site'];continue;}
    try{$image=CDCA_Logo_Brands::image($v);}catch(Throwable $e){$out['failed'][$v['display_name']]=$e->getMessage();continue;}
    if($image===null){++$out['not_in_library'];continue;}$sha=$image['sha256'];
@@ -53,7 +54,7 @@ final class CDCA_Logo_Batch {
   $known=get_option(self::VISIBLE,[]);$known=is_array($known)?$known:[];$now=[];$out=[];
   foreach(cdca_cover_catalogue()['vendors'] as $id=>$v){$l=$v['logo']??null;if(($l['status']??'')!=='approved'||in_array($l['origin']??'official',['simple_icons','brand_library'],true)){continue;}
    try{$share=$now[$l['sha256']]=$known[$l['sha256']]??round(CDCA_Logo_Brands::visible(cdca_logo_library()->file($l['sha256'])),3);}catch(Throwable $e){continue;}
-   if($share<CDCA_Logo_Brands::MIN_VISIBLE){$out[$id]=['name'=>$v['display_name'],'visible'=>$share,'source_url'=>$l['source_url'],'in_library'=>CDCA_Logo_Brands::of($v)!==null];}}
+   if($share<CDCA_Logo_Brands::MIN_VISIBLE){$out[$id]=['name'=>$v['display_name'],'visible'=>$share,'source_url'=>$l['source_url'],'in_library'=>CDCA_Logo_Brands::has($v)];}}
   if($now!=$known){update_option(self::VISIBLE,$now,false);}uasort($out,static fn($a,$b)=>$a['visible']<=>$b['visible']);return $out;
  }
  public static function approve(array $selected,int $revision,int $owner,bool $confirmed): array {

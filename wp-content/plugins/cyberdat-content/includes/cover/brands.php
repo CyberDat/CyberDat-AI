@@ -24,6 +24,10 @@ final class CDCA_Logo_Brands {
  public static function of(array $vendor): ?array {
   $b=self::named($vendor['display_name']);if($b){return $b;}$found=[];foreach($vendor['aliases']??[] as $a){if($b=self::named($a)){$found[$b['id']]=$b;}}return count($found)===1?reset($found):null;
  }
+ /** The owner does not want the logo of this brand: no set proposes it and no cover shows it. */
+ public static function unwanted(array $vendor): bool {return (self::of($vendor)['package']??'')==='none';}
+ /** The package or simple-icons has the logo of this brand. */
+ public static function has(array $vendor): bool {$b=self::of($vendor);return $b!==null&&$b['package']!=='none';}
  private static function light(int $r,int $g,int $b): float {$c=static fn(int $v)=>$v/255<=.04045?$v/255/12.92:(($v/255+.055)/1.055)**2.4;return .2126*$c($r)+.7152*$c($g)+.0722*$c($b);}
  private static function contrast(int $r,int $g,int $b): float {static $ground=null;$ground??=self::light(...array_map('hexdec',str_split(self::GROUND,2)));$a=self::light($r,$g,$b);return (max($a,$ground)+.05)/(min($a,$ground)+.05);}
  /** The colour a one-colour mark is drawn in: that of the brand, or white where the brand's cannot be seen on a cover. */
@@ -39,9 +43,9 @@ final class CDCA_Logo_Brands {
  private static function proof(array $b): array {$p=self::data()['packages'][$b['package']];return ['brand'=>$b['id'],'package'=>$p['name'],'version'=>$p['version'],'package_sha256'=>$p['sha256'],'path'=>$b['path'],'source_sha256'=>$b['source_sha256'],'png_sha256'=>$b['png_sha256'],'tone'=>$b['tone'],'library_license'=>$p['license'].' for the drawing; the brand keeps its rights'];}
  /** The logo for a vendor, in the owner's order: the coloured original, then the mark of simple-icons in the colour of the brand. */
  public static function image(array $vendor): ?array {
-  $b=self::of($vendor);if($b===null||$b['package']==='simple'){return cdca_simple_icons()->image($vendor);}
+  $b=self::of($vendor);if($b!==null&&$b['package']==='none'){return null;}if($b===null||$b['package']==='simple'){return cdca_simple_icons()->image($vendor);}
   $file=self::root().'/png/'.$b['id'].'.png';CDCA_Cover_Policy::need(is_file($file)&&!is_link($file)&&filesize($file)<=262144&&hash_equals($b['png_sha256'],hash_file('sha256',$file)),'BRAND_LOGOS_INTEGRITY');
   $image=CDCA_Logo_Image::clean(file_get_contents($file),'image/png');$image['source_url']=self::url($b);$image['origin']='brand_library';$image['provenance']=self::proof($b);return $image;
  }
- public static function verify(array $vendor,array $item): bool {$b=self::of($vendor);return $b!==null&&$b['package']!=='simple'&&($item['source_url']??'')===self::url($b)&&($item['provenance']??null)==self::proof($b);}
+ public static function verify(array $vendor,array $item): bool {$b=self::of($vendor);return $b!==null&&isset($b['path'])&&($item['source_url']??'')===self::url($b)&&($item['provenance']??null)==self::proof($b);}
 }
