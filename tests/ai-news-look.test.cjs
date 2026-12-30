@@ -11,8 +11,8 @@ const root = path.join(__dirname, '..'), theme = 'wp-content/themes/cyberdat/', 
 const text = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
 const sha = data => crypto.createHash('sha256').update(data).digest('hex');
 const manifest = JSON.parse(text('deploy/ai-news-full/manifest.json'));
-// The next package (deploy/calculator-and-news) starts from the files of this one; what it changes has its checksum.
-const next = new Map(JSON.parse(text('deploy/calculator-and-news/manifest.json')).files.map(f => [f.path, f]));
+// The next packages start from the files of this one; what they change has their checksum.
+const next = new Map(['calculator-and-news', 'cover-logos'].flatMap(p => JSON.parse(text('deploy/' + p + '/manifest.json')).files).map(f => [f.path, f]));
 const now = f => (next.has(f.path) && next.get(f.path).known.includes(f.sha256) ? next.get(f.path).sha256 : f.sha256);
 
 for (const f of manifest.files) assert.equal(fs.existsSync(path.join(root, f.path)) ? sha(text(f.path)) : null, now(f), f.path + ' is the file of the manifest');
