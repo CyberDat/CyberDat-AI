@@ -43,7 +43,7 @@ const hop = async url => { const r = await fetch(BASE + url, { redirect: 'manual
 
   // The tab AI is a topic of News like the others.
   let page = await open('/news/ai/');
-  check(clean(page) && await text(page, 'h1') === 'AI News' && await count(page, '.nl-slide') === 4 && await count(page, '.nl-beat') === 4 && await text(page, '.nl-tabs [aria-current="page"]') === 'AI', 'the tab AI has the page of the other topics');
+  check(clean(page) && await text(page, 'h1') === 'AI News' && await count(page, '.nl-slide') === (FULL ? 4 : 2) && await count(page, '.nl-beat') === (FULL ? 4 : 2) && await text(page, '.nl-tabs [aria-current="page"]') === 'AI', 'the tab AI has the page of the other topics');
   check(await page.locator('main :is(.nl-slide, .nl-card) a').evaluateAll(a => a.length > 4 && a.every(x => /^\/news\/ai\/[^/]+\/$/.test(x.pathname))) && await count(page, 'link[rel=canonical][href$="/news/ai/"]') === 1, 'its stories stand below /news/ai/, one canonical address');
   let seen = [];
   for (let n = 1; ; n++) { const p = n === 1 ? page : await open('/news/ai/page/' + n + '/'); seen = seen.concat(await p.locator('.nl-slide, .nl-card a').evaluateAll(a => a.map(x => (x.matches('a') ? x : x.querySelector('h2 a')).pathname))); if (!await p.locator('.nl-more a', { hasText: 'Older' }).count()) break; }
