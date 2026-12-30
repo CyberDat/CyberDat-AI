@@ -55,7 +55,7 @@ Rollback disables the new compositor through an operator-reviewed rollback, rest
 
 ## Logo use rule
 
-Official unmodified logos only. Preserve original colors and aspect ratio. Small editorial identification badge only; never advertising, endorsement or promotion of CyberDat. The library stores source provenance and owner approval; it does not claim that domain membership or an og:image proves logo authenticity. No vendor asset is bundled as pre-approved production data.
+Official logos in their original colours only; a mark of one colour that cannot be seen on the dark cover is white (VENDOR-LOGOS.md, "Logos in colour"). Preserve original colors and aspect ratio. Small editorial identification badge only; never advertising, endorsement or promotion of CyberDat. The library stores source provenance and owner approval; it does not claim that domain membership or an og:image proves logo authenticity. No vendor asset is bundled as pre-approved production data.
 
 Source references for demo assets: [Drupal official logo materials](https://www.drupal.org/about/media-kit/logos), [Vates official brand guidelines](https://vates.tech/blog/vates-brand-guidelines/), [Microsoft official site](https://www.microsoft.com/). Vendor demo files remain local review artifacts; they are not committed as library entries or recorded as actual owner approvals.
 

@@ -1,0 +1,1245 @@
+{
+ "package": "cover-logos-20261230",
+ "base": "49da31a758a6c4af5c8c48ecbf3d91f7a9625254",
+ "bases": [
+  "49da31a758a6c4af5c8c48ecbf3d91f7a9625254"
+ ],
+ "files": [
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/admin.php",
+   "known": [
+    "b055b57f047eba5bf60a6e4d7a25a8bdb3fe3821dc6ab99ea83d22d8c6de5570"
+   ],
+   "sha256": "4d1ef13aca73fbcf4867ef97e8e79ff02b35fe94c55b7f0b7740616a1cd402c2"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/ainews/document.php",
+   "known": [
+    "4abb59840d1db5a24291e41dc9ad02ba7972a38f32ad05f526e54a9c9a91e1e1"
+   ],
+   "sha256": "c3f4cba1f2dd84b631750479b3bd7b9a03de82d1d7d09668d310bd7152142676"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/batch.php",
+   "known": [
+    "4ce8848c1dc13807b76427ddf4722e96a444ad842f4bbbc28a652001fc3bea20"
+   ],
+   "sha256": "4ad651371a158d40f9a3a3fafaf667e3c794e23b8b453919df30cc556256feec"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/bootstrap.php",
+   "known": [
+    "dc0c803dcc8d0d25156f372596c05f39463ecc539f84a11b56594fc56e1416a0"
+   ],
+   "sha256": "6aced1a5546a4cd5118bc4b2b8a122ce3cae3edd02a94e58096369770a309501"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/brands.php",
+   "known": [
+    null
+   ],
+   "sha256": "444d245c4f0f06fa6d8688b5ae73990b40165f49015c85541533e815aa0c417a"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/hooks.php",
+   "known": [
+    "7375f49f80d0868bfda79775731bc9afd68b46c3e2deef439c93a8033af835b2"
+   ],
+   "sha256": "10f94b921fa7c0deda47a413d6c456004963f6ee22f2f069f7e1c967fc83d6e2"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/library.php",
+   "known": [
+    "525295ed23907041b92a4e0ca1e68a480a9b8d17506e1ddfc16c3520ff3fb51c"
+   ],
+   "sha256": "14452c517ce5c712c1ae96beb361ca921842de5fb5074f56e2dd244e4a8f4827"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/policy.php",
+   "known": [
+    "41c220821c3d6e56db3f41a887c2c03cc58e5b3a01d86545de88765598a90a04"
+   ],
+   "sha256": "2df3e19b09856f51d832758a7d8421bcb1a8b96138cffc1e8cd2ed3b65d58bcb"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/render.php",
+   "known": [
+    "163a48e11348b0286ce937f1864f4b7830a4a4444ccad7b376c03e3f67807d4f"
+   ],
+   "sha256": "26e7b80fa62e186a68f149ca05871ed35445fcffa07236817c8c79c241a96cce"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/service.php",
+   "known": [
+    "75fa419b333de437edeaf3120d3832f60f91a52e47045f7a8260b42adb16c28d"
+   ],
+   "sha256": "3084ce8cb10cde508999aa8e427fffd7ec37454abe5dcc8d5fdeb13c38ff54ac"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/simple-icons.php",
+   "known": [
+    "1e467080d447b292caa051344277b95b8fd818fa412997d2463642cddef626f3"
+   ],
+   "sha256": "81d384bc29aeb2b72874ef65f051816ff4ade6a75f07a642cfdaec4b678eb9d0"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/queue-headline.php",
+   "known": [
+    null
+   ],
+   "sha256": "0e499ae3d3d4a035f61672392dd72026a203d1706c0ca5cc6cbe78aa7f8d3df3"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/LICENSES.txt",
+   "known": [
+    null
+   ],
+   "sha256": "e548ffae61fb704d3e3de8359459045ada2bb5a264cc5ed9254148378b88b4ef"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/brands.json",
+   "known": [
+    null
+   ],
+   "sha256": "cd303f3ec437510f48a019f505e1991d0772393415f4719b1168e9b5602cd0a7"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/adobe.png",
+   "known": [
+    null
+   ],
+   "sha256": "e72a5eb9e6b2dd770f77aad2b675f328f73e1a7f0e4123f0a256aa9b75227eb6"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/airflow.png",
+   "known": [
+    null
+   ],
+   "sha256": "8ca2f7a979d0e4bcfc54224802d377398280fcb1862889aa2b3d342c6b518c6e"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/alibaba-cloud.png",
+   "known": [
+    null
+   ],
+   "sha256": "b7dec7f51ab5ec4f7fcc3be69c6d2acfe3e6515dcfb4df2f0c2af1fe4e8c833f"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/alibaba.png",
+   "known": [
+    null
+   ],
+   "sha256": "541536b9dcfbbe5907cab65a60277e810985151d5f7799cf9a8e50372d4f1373"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/android.png",
+   "known": [
+    null
+   ],
+   "sha256": "ed247313b3b496590a6d992edc138e306f50471d1b51d2eb5607b2130466e2d2"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/angular.png",
+   "known": [
+    null
+   ],
+   "sha256": "43627b25776f92ea0db2f4a210d879d719ffd224f81bd24eb2e9e06ee5e865c3"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/apache-http.png",
+   "known": [
+    null
+   ],
+   "sha256": "25f678f45f6a71dc368c8b5cbd6d075dae1af682db535d1f5112e3deadab4780"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/apache.png",
+   "known": [
+    null
+   ],
+   "sha256": "0c4bed90004a7dba11331a05228b3d8307e7fdf037b3d9645861990b70ad12d7"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/arch-linux.png",
+   "known": [
+    null
+   ],
+   "sha256": "51e6aa1549b4d5d6dfb11f948b540e20fd4aa9908ef4dc78578675d80362965e"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/argo.png",
+   "known": [
+    null
+   ],
+   "sha256": "8eaba3e9ac296f59b9b42d997d0b5443030b3f9f2c489e84ede2c39439108fa5"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/atlassian.png",
+   "known": [
+    null
+   ],
+   "sha256": "493f28fdea082ba38d277cd239406c4e6fd5e97f0a52998802bb72bcf9b0dcc8"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/aws.png",
+   "known": [
+    null
+   ],
+   "sha256": "c31ac36a43e929db138696e67e433721287bbb3ca39835f264e5b7c6c2e868ea"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/bitbucket.png",
+   "known": [
+    null
+   ],
+   "sha256": "318eabc84c019b087d7ec1343eb27c8e3d441f6c53c376e514438c36211da7f7"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/brave.png",
+   "known": [
+    null
+   ],
+   "sha256": "bf5256a07a4a8d8978e48c82d8047c4475b51bdcfcec2b553e1d719b3bc1579d"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/broadcom.png",
+   "known": [
+    null
+   ],
+   "sha256": "fc5d36672cf3f0d15a2af9805342254f67d36a6ff8a47e4fac90bc19a32c2e9b"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/bun.png",
+   "known": [
+    null
+   ],
+   "sha256": "95c51dd2ba9d4038ffdf9e807834a8b732eddd6e5674e07b94128ca229de2234"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/bytedance.png",
+   "known": [
+    null
+   ],
+   "sha256": "91fe54631944b0dea9e6cfca229f7aae6c33820e7c87a51c65649d8569de82b5"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/cakephp.png",
+   "known": [
+    null
+   ],
+   "sha256": "6fc51738a1a5a252857c88019df7d2c935d5e50d9ceec1694666a320e8f755ef"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/centos.png",
+   "known": [
+    null
+   ],
+   "sha256": "ea7f3c4289b1146f43a8850c1db828f1084e8504609a6d25d7dcb0183781a810"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/chrome.png",
+   "known": [
+    null
+   ],
+   "sha256": "ba0cddd4bee352373e4510c62f0b6bbd810c970279fb841199e771f4a2bb3d38"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/claude.png",
+   "known": [
+    null
+   ],
+   "sha256": "f12c353ad9b38a2b52991be2ebaaa11ae1a6260c835571d1ad7e64c236cf7d09"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/cloudflare.png",
+   "known": [
+    null
+   ],
+   "sha256": "4d404da2a88dd0f916f7984cff41681f5ca6dc718d226b6df8f5aafb23082fcd"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/codeigniter.png",
+   "known": [
+    null
+   ],
+   "sha256": "b37aca41e606725036b2bce1dde58633d44265ee49cc8bfa0b46a42abc2da7bd"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/cohere.png",
+   "known": [
+    null
+   ],
+   "sha256": "0b71134e40443a596fe3839a064b075e4d8de09d582957bc326a81fcc6f0b175"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/comfyui.png",
+   "known": [
+    null
+   ],
+   "sha256": "41062ed8350b34098090ea30edfc93a7fa3b771ee9429cc12d49aff28d0d5f4e"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/confluence.png",
+   "known": [
+    null
+   ],
+   "sha256": "cf8bace89d207caccd2b603991f26a1aeb5f2d4714c2e4da3d32ccb18313323f"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/consul.png",
+   "known": [
+    null
+   ],
+   "sha256": "5f317703d6cf2b4e133a0cf8592e859694b888a6d2363df78426bf5234ff7457"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/couchdb.png",
+   "known": [
+    null
+   ],
+   "sha256": "bd66a3889e6039d8bb39ab16856de0494092036f2d8aabe4498545c995ea2f58"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/crewai.png",
+   "known": [
+    null
+   ],
+   "sha256": "7e6cb23b3cadc1d4191b5310c138fb2a578866256dbf1c8d19b664764bb2150c"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/deepseek.png",
+   "known": [
+    null
+   ],
+   "sha256": "cb69aa09b51e9235e73b4a3b43001a6b2c86d551773bb2173e6ab539f12312bd"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/deno.png",
+   "known": [
+    null
+   ],
+   "sha256": "6af609bc69c2d899125990cb8ee4b2219fbae565d3151cc793da5ead9ced9e4f"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/digitalocean.png",
+   "known": [
+    null
+   ],
+   "sha256": "f23445974d889d59612fe51e1ffb6cd1e7ceb709f06188a61dce9ec1b5c5281a"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/discord.png",
+   "known": [
+    null
+   ],
+   "sha256": "90c009b843b59b39b61ee07ab3bc7932436cc1a17f3f359bce835f12cacf42d9"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/docker.png",
+   "known": [
+    null
+   ],
+   "sha256": "2d4554b8d136776e4fa28eb3d729879fbdd25ae98fe73a9024827c7f23b6f9e9"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/dropbox.png",
+   "known": [
+    null
+   ],
+   "sha256": "4abe25450e0bd8b1da1680f408c4ad92a535b761110c5c1fb6059a11036c758a"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/drupal.png",
+   "known": [
+    null
+   ],
+   "sha256": "3bc76a2255d982d1519b61678e483657b5ca261b782c980726b9731b77b888ee"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/dynatrace.png",
+   "known": [
+    null
+   ],
+   "sha256": "f080a4346af0f2b5d91191bcf2a01b036b1e2433a86a6c1479ad713789b8a703"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/elastic.png",
+   "known": [
+    null
+   ],
+   "sha256": "df922da1737356f26aaf6373151ca99dba5c8258b9ed5961c9e7454754e3ca22"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/electron.png",
+   "known": [
+    null
+   ],
+   "sha256": "20b18969037720c7b56dde346856b1371ba938fc6245002aa5fa1062837c5665"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/envoy.png",
+   "known": [
+    null
+   ],
+   "sha256": "5b906baab4eec6b7eebed897716758caf4024fe2e755617742b420c20b1b89a1"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/erlang.png",
+   "known": [
+    null
+   ],
+   "sha256": "9094a4f08058e5f646222537a598e4e8411386d6f6750cd16503d2388984404b"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/fastapi.png",
+   "known": [
+    null
+   ],
+   "sha256": "915cd5ae7a1f2590dca98aa58f35f2357169c1f53dd544be487babc3247327c1"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/figma.png",
+   "known": [
+    null
+   ],
+   "sha256": "a1791e668623aa95813d8164ef22b146b9c8a400e474c79a2dbba97d9e89bf3b"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/firefox.png",
+   "known": [
+    null
+   ],
+   "sha256": "0f1929e119d94b7260455f6152a6bbd4a04cb2e1f9746bc7c248fa53db4b29b4"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/freebsd.png",
+   "known": [
+    null
+   ],
+   "sha256": "6a1a66b1d5dcc094368832e9820a4d4df67b46235e1dd17d77122cee3e337919"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/gemma.png",
+   "known": [
+    null
+   ],
+   "sha256": "bc7fc8b4b67e61c88de2f864f452be1f56bc96118a3ba8da501ab2ca14ff1409"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/git.png",
+   "known": [
+    null
+   ],
+   "sha256": "46e5b7ccb91250a5143ca485643ca0d508fafe055e29291571816cf023ec8837"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/gitkraken.png",
+   "known": [
+    null
+   ],
+   "sha256": "80e95325da93781483b068e358a337bd4150ae72855ff9b299e707c43789e66e"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/gitlab.png",
+   "known": [
+    null
+   ],
+   "sha256": "72feb6fd5cce5672e097921b40bd54d7588e0638b646697e218222270644ee65"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/go.png",
+   "known": [
+    null
+   ],
+   "sha256": "a54a8343152fc002fef9d2dae70b879911463ee7fee8bd92d993bd0ddd5377ee"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/google-cloud.png",
+   "known": [
+    null
+   ],
+   "sha256": "3cf91b3a3ba0f3f752af4419a49190519b42caa02b2cf3af65b6ba9da7d872a5"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/google-gemini.png",
+   "known": [
+    null
+   ],
+   "sha256": "92b9d5652488a0c96d6ed71dd2eb972ea6a1f7247b1596a2f49bc882e09a4709"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/google.png",
+   "known": [
+    null
+   ],
+   "sha256": "e9166a8af566b56cfc1a7a8c546138b47b05e851b60749f193be2b21b1bbf095"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/gradio.png",
+   "known": [
+    null
+   ],
+   "sha256": "995c2cd388740779d1ab489dbb4e3dc48bd23d7b06b4542bf8a301ecb4aa1832"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/grafana.png",
+   "known": [
+    null
+   ],
+   "sha256": "614186e7366183e4d1b6bcef2d82ad952138b648e98b65f13a9e1665f6456232"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/hadoop.png",
+   "known": [
+    null
+   ],
+   "sha256": "8bde5036e1c4f9507322eef7b5449b8e11809b60ea723f576bcf707e1930cf72"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/hashicorp.png",
+   "known": [
+    null
+   ],
+   "sha256": "5c0422df0fa50d93d92198eb0c6d75c572d588f5cf2a3e3ee7fbe023957d23c4"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/huawei.png",
+   "known": [
+    null
+   ],
+   "sha256": "072cff9ec735a52bccf6ce921c66a460b599f2f5c1a51613ec737a4ca5da6f07"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/hugging-face.png",
+   "known": [
+    null
+   ],
+   "sha256": "43d4483012fee2c1c7410e3329ab1e7ec4f04249c3c3f10f8544b101da070679"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/ibm.png",
+   "known": [
+    null
+   ],
+   "sha256": "c703843bf9aac0a666bb702d475445ca0e7c101998f00fe596f93bdb221b143d"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/java.png",
+   "known": [
+    null
+   ],
+   "sha256": "a4d305dc6152fca8b2ad97b460408a69e4633f772f74c0cab7feb6bfb2fc872a"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/jenkins.png",
+   "known": [
+    null
+   ],
+   "sha256": "82c773f2042b5b85741950067ff828f7972e2c76fa264cd7e1f6775aeaffd360"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/jfrog.png",
+   "known": [
+    null
+   ],
+   "sha256": "b11065b11b2a2810a5a9c6646a285a7eb7150b75d7952f6a2043217ec77b1733"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/jira.png",
+   "known": [
+    null
+   ],
+   "sha256": "65a3ab9ebfa6eefadd11bc1e4f3611a207a257f5dbfffc8598655fbb5f17833e"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/joomla.png",
+   "known": [
+    null
+   ],
+   "sha256": "a21fbbd694057098637ceb51303eee535b045f4408c79e7b97fd743e49fa1cb8"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/kibana.png",
+   "known": [
+    null
+   ],
+   "sha256": "1602ae67286ef6c150e8ac2f7a4b26790945d8497ee98b6f6492ac144f5b08ba"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/kong.png",
+   "known": [
+    null
+   ],
+   "sha256": "46ac7e48dfc5511103f01183642fa52a5bdb8002c5c92a153395dfec9ddaa23d"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/kotlin.png",
+   "known": [
+    null
+   ],
+   "sha256": "7fc72be10fbb260d1a281768295cb960e2b9cb449b042f1fc57f9699ace28325"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/kubernetes.png",
+   "known": [
+    null
+   ],
+   "sha256": "57cf2b2611fdf272b783af551cd4e43b7bff7ad5bb45066115425f01af955049"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/langchain.png",
+   "known": [
+    null
+   ],
+   "sha256": "9e55217844c2c31742569f6ec496fd4628cc8c97f8b8e6252e1dc21fe0241a4a"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/laravel.png",
+   "known": [
+    null
+   ],
+   "sha256": "8928fc3ec9c0f07f10bc03dbeaec6e17e8603fd4b0b987089db9d25e444b1036"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/linux.png",
+   "known": [
+    null
+   ],
+   "sha256": "fb401c80716523cae8e9a697b6566a1526acb5634b5aef58cd45f7b138c629db"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/llamaindex.png",
+   "known": [
+    null
+   ],
+   "sha256": "5207037dd6730ac07303bb4f07cfbe6c0dc5cad0d3a43a5637b562a6c466bac6"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/magento.png",
+   "known": [
+    null
+   ],
+   "sha256": "34ff66c54fda06feac76be468c8344f145558366095d0d1f5fe13aa967e10491"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/mariadb.png",
+   "known": [
+    null
+   ],
+   "sha256": "bc7fde782d7f0b0e0c440f237e7ee46d91db63c3ee9caabfae93b179513c66b5"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/matomo.png",
+   "known": [
+    null
+   ],
+   "sha256": "e53568fc6629958158a8b0f7d03c2bd7849e788194c211a4e45ee44a0fb507f8"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/mattermost.png",
+   "known": [
+    null
+   ],
+   "sha256": "8473ec61b6075afce9287eb1ec9f33aa78f55e56b848c1496b6f56a81300c1a1"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/mautic.png",
+   "known": [
+    null
+   ],
+   "sha256": "c9c6d0d8154f352871e0173703771e6cdd5a2c4671b97d47ad43683dda4399a2"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/meta-ai.png",
+   "known": [
+    null
+   ],
+   "sha256": "1316c0c907d07c0c641f3a0bc4bf3223b8da530734a87db6ce78ff86bc984414"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/meta.png",
+   "known": [
+    null
+   ],
+   "sha256": "c2ba0947a0fc18251a0bc9de1cef188450371853c30141043749db979110a1cc"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/microsoft-azure.png",
+   "known": [
+    null
+   ],
+   "sha256": "45492d58dade0a0ef6e5c10b04b495e1f395ff8df3571f81a0ba32122f56bda7"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/microsoft-copilot.png",
+   "known": [
+    null
+   ],
+   "sha256": "06224ab09c49b55b2649887b0c43fe5f7d2611e1c1de9d886271eb46d72465ee"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/microsoft-edge.png",
+   "known": [
+    null
+   ],
+   "sha256": "08ec48dd99f6295fa02035685eafb5426f74f74b3a5e136a4c51cf25686b2af6"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/microsoft-teams.png",
+   "known": [
+    null
+   ],
+   "sha256": "45c98667816229964a526ed69f1b92ec4480365a0ecf6d6253f7ba4b43edfa0f"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/microsoft-windows.png",
+   "known": [
+    null
+   ],
+   "sha256": "30dab6920eccd77dab26278b6b53abaac64a167587a6210e594346c60649f03f"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/microsoft.png",
+   "known": [
+    null
+   ],
+   "sha256": "ff7196d3212895255ff380897afabe30ae7f317bdd4580bcf18a38b909373417"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/minimax.png",
+   "known": [
+    null
+   ],
+   "sha256": "c538006373fe6b7bab315d5ec60248c485acf2f32132afa1e0e12570fcbbfe80"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/mistral-ai.png",
+   "known": [
+    null
+   ],
+   "sha256": "1dfee541bfff69b9b92b9815f3f6f06e322cc2003af2b88db2f5e903f1f920e7"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/modx.png",
+   "known": [
+    null
+   ],
+   "sha256": "7267206e82f5ac293c71ed1e27c516cc1c4347d3779b517a4f38bbf6c593c950"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/mongodb.png",
+   "known": [
+    null
+   ],
+   "sha256": "9eeb108905951e8af161a0e3b67e92b1d0e1a68eabbae9a15d864b78c3044736"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/moonshot-ai.png",
+   "known": [
+    null
+   ],
+   "sha256": "7a9bdd0ada24841108ef7e0baa372c78fcad4cb6af666faac83d7d09c295df36"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/n8n.png",
+   "known": [
+    null
+   ],
+   "sha256": "29b07a5f6c16e762d28bdec537b961b28a4e5bcd832ce75543746ab32012733f"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/nginx.png",
+   "known": [
+    null
+   ],
+   "sha256": "60d2491358201f19ef8d89516b0fff5ed5c65b04a081048dbf68e08ca02b099d"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/nodejs.png",
+   "known": [
+    null
+   ],
+   "sha256": "f8ba6b4dbd4c427e577f41387ad98079ab845173a43f74628f7efeec1fc2a05d"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/npm.png",
+   "known": [
+    null
+   ],
+   "sha256": "98740e20bab1561fa4df1bf0258280f1b484afe9e8d6dfc67cfb1cb6574d684c"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/nuxt.png",
+   "known": [
+    null
+   ],
+   "sha256": "a8fad14913c92e34053e17995367a3491fe432d169556cb1d8572303cfeaf099"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/nvidia.png",
+   "known": [
+    null
+   ],
+   "sha256": "859a1aef6b229ae709e51f1121cde28fa586f99a0548c1ee7ecfef232cc749e4"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/openai.png",
+   "known": [
+    null
+   ],
+   "sha256": "137c19caa46941beb68369fd760c26367779701607e0db0afea8e0a6c00ae291"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/openclaw.png",
+   "known": [
+    null
+   ],
+   "sha256": "bf7f1798d852d39607fb24a21e76cf8892544038a2738c6ad321e8e91c73914e"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/openrouter.png",
+   "known": [
+    null
+   ],
+   "sha256": "25458298aa3580d2748417e2f36443825016c3d77dbced1d32c586f73f69686b"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/openshift.png",
+   "known": [
+    null
+   ],
+   "sha256": "5f1612fc7818f3b9046a064c4267574c8f46347ff3d9ef46e4b4793111210137"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/openstack.png",
+   "known": [
+    null
+   ],
+   "sha256": "4c15dfcb2d7800f457b184ca7e49e5264f183e217f395910fa84353506c2cf37"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/opentelemetry.png",
+   "known": [
+    null
+   ],
+   "sha256": "44d03b3d01f79fe177cdefc2fcc29b50b8033c6447f710c2b106e1388f1acc1a"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/opera.png",
+   "known": [
+    null
+   ],
+   "sha256": "52a3b53c75af51c1a6d29cff352e9d5bdddaeaa9dbd25435ba860661d0a88014"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/optimizely.png",
+   "known": [
+    null
+   ],
+   "sha256": "ce2a4eabff92ca215b670ec1bf2e89d57803a24bdd691f8b39559d1562235e8d"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/perplexity.png",
+   "known": [
+    null
+   ],
+   "sha256": "b7102d6ddcade8b9d1637d8cb5b8539b5831463fd5545f17a656c9c505df0b10"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/php.png",
+   "known": [
+    null
+   ],
+   "sha256": "15804d5d1dccff72147396af78d6f0e677bf93edaabb7df904c3911543ea75fb"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/postgresql.png",
+   "known": [
+    null
+   ],
+   "sha256": "7335f7f9736b0a2711e204ecace61dcb74024159621deb2b7ec98d687525269c"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/progress.png",
+   "known": [
+    null
+   ],
+   "sha256": "82b1982756d0934c9c961b8bbd4e3dd459a093780e586623f337abc90f173dd3"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/prometheus.png",
+   "known": [
+    null
+   ],
+   "sha256": "c15dce49b467a956e5ec1ab14e2d3ac4695e36b5e106d6609a54fbbf184ab6a0"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/puppet.png",
+   "known": [
+    null
+   ],
+   "sha256": "ec10df0ca39765218395868bc24bfcbd145e04fe0f94c8d52df4e68c3b0a8458"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/python.png",
+   "known": [
+    null
+   ],
+   "sha256": "7808675e63d87bc2486ed60e27739df11ab828b9292d08fd0798e9e6944f2e75"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/pytorch.png",
+   "known": [
+    null
+   ],
+   "sha256": "9822670a92391254c34042c4e3ebcae278816431c9226cb5888bc7c291217463"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/rabbitmq.png",
+   "known": [
+    null
+   ],
+   "sha256": "73ab14b0b404a7eb000de3fbc2132d13c18157a007946b88969ba470c3e1ea2b"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/rails.png",
+   "known": [
+    null
+   ],
+   "sha256": "a617c267b746c482ba485a6f702a196f3fdee059df1e1833877f9e59e46ace07"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/react.png",
+   "known": [
+    null
+   ],
+   "sha256": "02514fc4b20d9276ac2626eab23ec837a878dfeba3e84f0380a2b59d15ed05fa"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/red-hat.png",
+   "known": [
+    null
+   ],
+   "sha256": "268c48952620a09e7c1093eda6232ef9f10bf8dab988baf0cd716d987f80d0b1"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/redis.png",
+   "known": [
+    null
+   ],
+   "sha256": "79d6494c47a4adb692f57edde610138ff9b632ad04c3546fbdfe199ed08a2722"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/rocket-chat.png",
+   "known": [
+    null
+   ],
+   "sha256": "730df492021210b5ae1da26ac38b3aa7cef14d4d0b520cbfc2aca4978bc6ea8a"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/rocky-linux.png",
+   "known": [
+    null
+   ],
+   "sha256": "e5af147ff3b60cc062492d57486f99b31ad40dc4c5be776c2d1b71f53fe8a5eb"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/safari.png",
+   "known": [
+    null
+   ],
+   "sha256": "949da4c82af7968aae041ea7f832cec75c3d1c0aa8c02976c865aa7a4b1f1790"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/salesforce.png",
+   "known": [
+    null
+   ],
+   "sha256": "4e6dd9bd5db00ca76e4746ba1aa1de9443067a92bcc070dd576529795ab8bf7e"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/sambanova.png",
+   "known": [
+    null
+   ],
+   "sha256": "b950a6f6e6fb8ba8d643c37ca4af25c7f4b781985a460534a956af11957bf8df"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/sap.png",
+   "known": [
+    null
+   ],
+   "sha256": "30157ec5a2d3a4e4172c36fcd48420283d63e65315e2dd1704ea3e6e3e331306"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/shopify.png",
+   "known": [
+    null
+   ],
+   "sha256": "eef525d131d1ee555b1e31c16f1ba87134c061545e6f4cb1d583324265561671"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/signal.png",
+   "known": [
+    null
+   ],
+   "sha256": "b1737fbc0d6186284481070c361f31a3f3174a903bdc1b738f05e37689b18eae"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/slack.png",
+   "known": [
+    null
+   ],
+   "sha256": "5e05824c6e674fad469f7ce46344eefac9eee712ab31e6862dc9842154cb1cd7"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/snowflake.png",
+   "known": [
+    null
+   ],
+   "sha256": "ffc74d38083b4901020349bb7a32313f074db89b7b732845a95e4f28c96a9ff1"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/snyk.png",
+   "known": [
+    null
+   ],
+   "sha256": "74027a5eeea6605535968d76157b992bd10d905301486ab99c27e26a6888274d"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/spring.png",
+   "known": [
+    null
+   ],
+   "sha256": "998cff2615bee82d1dfd17b9a8cacb6f19a4addc10446573e0b1e169ce33573f"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/stability-ai.png",
+   "known": [
+    null
+   ],
+   "sha256": "8ffffdd972318e31c20df9df46c1a1d3dc78d4b58e248dd3e0a5c56ae3456cc6"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/strapi.png",
+   "known": [
+    null
+   ],
+   "sha256": "c0c00a30efecf0d52b77715f8e5051d0f7cd9b6de888b4922ea95f56930d3efc"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/supabase.png",
+   "known": [
+    null
+   ],
+   "sha256": "1190677bf9eb7b711d043bcbc64c4274a61001ce5ae1ca7338c5234418f91add"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/svelte.png",
+   "known": [
+    null
+   ],
+   "sha256": "3213d974aadbdd53d63e670e254071cb4c43b2f6f946cada2b66d7f63ed9f442"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/swift.png",
+   "known": [
+    null
+   ],
+   "sha256": "2596a3f06756e131998fe78c1b1a9c0d85835792b9af575a30b77d7a8d718bd6"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/teamcity.png",
+   "known": [
+    null
+   ],
+   "sha256": "3dff58c7efe9deb7c6b0d84b0c962e3c9bda4b56b2c86850c095ec0ce6da9845"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/telegram.png",
+   "known": [
+    null
+   ],
+   "sha256": "18ebbc8dd023b22d216c22b694b8949ceb74a05c893f89a2b48951f054a049da"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/tencent.png",
+   "known": [
+    null
+   ],
+   "sha256": "ae8526c55e2ca35f757f9bb606f5d025170713c392b5370e6fc06207f367e730"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/tensorflow.png",
+   "known": [
+    null
+   ],
+   "sha256": "edac31a7e371bf32b8c1469fd9f9a64d2dafd1ed00483547b933526c5ea2086e"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/terraform.png",
+   "known": [
+    null
+   ],
+   "sha256": "f6d9ce400160633a6521aa1103440acfc32a0c55a13cb3629609741d7d16ab7f"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/together-ai.png",
+   "known": [
+    null
+   ],
+   "sha256": "72c3eede8a8889fa9fdf5b9b0ca6f2b4e91964ca27a3321c4f96a6a132d4e1a6"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/tomcat.png",
+   "known": [
+    null
+   ],
+   "sha256": "2a55c333311f0671bca40b12f2e750831aa0a722f88e60ccbd503c6b533d8ae7"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/traefik.png",
+   "known": [
+    null
+   ],
+   "sha256": "1be5cb0090843021826f18a1e1d60bb9d2e437e0b0e1619f81a8f12133ddc8ce"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/trello.png",
+   "known": [
+    null
+   ],
+   "sha256": "0c5b8b5bcbbae50ae98ae4aac64726d5c525853d55d66be437a47e7272cb3d2e"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/twilio.png",
+   "known": [
+    null
+   ],
+   "sha256": "fcdcf7d1b52f0734e0391cd77dd15d8b91c0d4e3477b471b2d2af06f524c00bc"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/typo3.png",
+   "known": [
+    null
+   ],
+   "sha256": "f41f89e79335525488d5df07c539e4087a39e9a78c2b613a5ec6a663a96e3f11"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/ubuntu.png",
+   "known": [
+    null
+   ],
+   "sha256": "94474c2e98454f8cbae1fc31ac6eb1ec0f1253e63782c26bca449ded20b672c3"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/valkey.png",
+   "known": [
+    null
+   ],
+   "sha256": "01ea13670e1f3be9aea7d1d5ed804ccc6a000019998352b27b0d6054b747dbcb"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/vault.png",
+   "known": [
+    null
+   ],
+   "sha256": "0411bd2c8cd8ef080cae55a6a905388bac555808590f33be84cb1c44211ece96"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/vivaldi.png",
+   "known": [
+    null
+   ],
+   "sha256": "fca760936e24d55a916a9a45a3f707a3d828cc1a3a820d51dcb3b671f1ee0601"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/vllm.png",
+   "known": [
+    null
+   ],
+   "sha256": "027e4a3ca75ef0cd63ac8a2ca8ccb534810144e9757289547e10490756957a90"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/vue.png",
+   "known": [
+    null
+   ],
+   "sha256": "89a4e348dbcb6316eebb5dd3df2ebcc74ec38dd70bc9cae9073bd6cec0792c0a"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/webmin.png",
+   "known": [
+    null
+   ],
+   "sha256": "3337294944c9c29f904c0c6369bb8d23caa87f46e39c5bfe37dd3a291ec30271"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/webpack.png",
+   "known": [
+    null
+   ],
+   "sha256": "ffe5ae02b1715f5a52b734a87e2762eab2d1dd005b34e6a9e67cb26f0f072533"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/webrtc.png",
+   "known": [
+    null
+   ],
+   "sha256": "bd691018bc6c1d2a72ea52c81b58f291a402cac538db750d4f8efc7d51b2daa4"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/whatsapp.png",
+   "known": [
+    null
+   ],
+   "sha256": "ecaffb8b68b973f759da3084c6eb0badd185fd83b892d4b62308a399e0e3f095"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/woocommerce.png",
+   "known": [
+    null
+   ],
+   "sha256": "39a13a4f7b323e7e18aacd8db50092b55fb30bac4fdbe447dd9ba7480681e60c"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/xai.png",
+   "known": [
+    null
+   ],
+   "sha256": "d848d50ed9445925d80b85814cb4c48518763a1e336bafdd680977b7a84f5882"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/yarn.png",
+   "known": [
+    null
+   ],
+   "sha256": "0c4138b4c3eb7684ada6e9c7c5f7c6f884a3c916cc825907e16bef48bfd289a1"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/brands/png/zoom.png",
+   "known": [
+    null
+   ],
+   "sha256": "dd5c189ce89f2f886064b95c4183e019cfbc1d95951b054338e79c4183dfa542"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/cover/editor.css",
+   "known": [
+    "a0de1ebd4a0ce2f5942bd08bb05fa37ec5c946c28955be72d0f4c2d7e7fe4b3a"
+   ],
+   "sha256": "1ea259efa6c9546ee46e4db032d6703de0fdb7a9330fff8fca017a8b65dbcb06"
+  }
+ ],
+ "same": [
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/ainews/store.php",
+   "sha256": "4ba0d3f5ab1e0e8b9fc52b3fe049deeec339c48bba8acaf10b40e54b8bc5a53e"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/bootstrap.php",
+   "sha256": "57298e9bc71afc65c3e3f34c6231ccaa09d4606a7d6ab865f34754c5a8841000"
+  }
+ ],
+ "untouched": []
+}

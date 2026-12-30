@@ -78,9 +78,9 @@ final class CDCA_AI_Document {
   foreach($snapshot['sources']??[] as $s){$out['sources'][]=['publisher'=>$s['publisher'],'title'=>$s['title'],'url'=>$s['url'],'published'=>$s['published_at'],'role'=>$s['role']];}
   return cdan_clean($out);
  }
- /** What the cover reads: company with product, the short line, no chips and no sign of a vendor. */
+ /** What the cover reads: company with product, the short line, no chips; the logo is that of the product, else of the company. */
  public static function cover(array $doc): array {
   $company=$doc['cover_company'];$product=$doc['cover_product'];$has=$company===''||preg_match('/(?<![\p{L}\p{N}])'.preg_quote($company,'/').'(?![\p{L}\p{N}])/iu',$product);
-  return ['product'=>$has?$product:$company.' '.$product,'primary_cve'=>null,'vendor'=>'','chips'=>[]];
+  return ['product'=>$has?$product:$company.' '.$product,'primary_cve'=>null,'vendor'=>'','chips'=>[],'logo'=>['product'=>$product,'company'=>$company]];
  }
 }

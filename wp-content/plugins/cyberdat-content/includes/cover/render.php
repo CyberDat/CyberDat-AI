@@ -14,6 +14,11 @@ final class CDCA_Cover_Render {
  private static function logo($im,string $path,array $box): void {$src=imagecreatefromstring(file_get_contents($path));imagecopyresampled($im,$src,$box['x'],$box['y'],0,0,$box['width'],$box['height'],imagesx($src),imagesy($src));imagedestroy($src);}
  /** All fixed releases, or none of them: a list with no room on one of the two pictures gives way to "See the table", as beside the text, on both. */
  public static function layout(array $facts,string $line,int $w,int $h,?string $vendorLogo=null): array {
+  // A name too long to stand beside the logo goes before it: then both pictures are made without the logo, as if there were none.
+  if($vendorLogo!==null){try{$fit=self::fit($facts,$line,$w,$h,$vendorLogo);$w===1200?self::fit($facts,$line,1600,900,$vendorLogo):self::fit($facts,$line,1200,630,$vendorLogo);return $fit;}catch(RuntimeException $e){if(!in_array($e->getMessage(),['COVER_LAYOUT_REQUIRES_EDIT','COVER_CHIP_OVERFLOW'],true)){throw $e;}}}
+  return self::fit($facts,$line,$w,$h,null);
+ }
+ private static function fit(array $facts,string $line,int $w,int $h,?string $vendorLogo): array {
   $crowded=['COVER_LAYOUT_REQUIRES_EDIT','COVER_CHIP_OVERFLOW'];$many=(bool)array_filter($facts['chips'],static fn($c)=>$c['kind']==='fix'&&count($c['versions']??[])>1);if(!$many){return self::place($facts,$line,$w,$h,$vendorLogo);}
   try{$other=$w===1200?[1600,900]:[1200,630];$fit=self::place($facts,$line,$w,$h,$vendorLogo);self::place($facts,$line,$other[0],$other[1],$vendorLogo);return $fit;}catch(RuntimeException $e){if(!in_array($e->getMessage(),$crowded,true)){throw $e;}}
   $facts['chips']=array_map(static fn($c)=>$c['kind']==='fix'?['text'=>'FIX: SEE THE TABLE','versions'=>[]]+$c:$c,$facts['chips']);return self::place($facts,$line,$w,$h,$vendorLogo);

@@ -12,11 +12,27 @@ HTML/robots and textual SVG responses may use one gzip layer: the shared streami
 
 Official SVG exports using single-class literal fill/stroke hex colors are normalized to presentation attributes before the existing SVG allowlist and isolated rasterizer. All stylesheets/classes are removed; imports, URLs, scripts, nested elements, unknown classes and general CSS are refused. Only recognized SVG version declarations are discarded. No SVG is served to a browser.
 
+## Logos in colour (owner's decision of 30 December 2026)
+
+A logo on a cover is the original in colour, never a black drawing on the dark ground. Order of the sources:
+
+1. `resources/cover/brands`: pictures made in advance from two pinned npm archives, `@lobehub/icons-static-svg` 1.107.0 (MIT) and `@iconify-json/logos` 1.2.21 (CC0). `brands.json` holds version, integrity and SHA-256 of the archives, and for every picture its source file, both checksums and the names of the brand. `LICENSES.txt` holds the licenses. A mark is taken, never a long inscription: the build refuses anything wider than 3:1.
+2. The pinned Simple Icons package on the server, drawn in the colour of the brand (field `hex`, shipped in `brands.json`).
+3. The exact official site of the vendor, as before.
+
+A mark of one colour with a contrast below 3:1 against the dark side of a cover (`#0E151B`) is drawn in `#F1F6FC`. A mark of several colours is never recoloured; it is left out if less than 35 % of it can be seen. The SVG allowlist did not change: what it refuses, such as `style` attributes and masks, comes as a PNG made by `tools/brand-logos/build.py` from the pinned archives. Nothing is fetched while the site runs.
+
+`wp --user=ADMIN cyberdat-content vendor-logos colors`, or the button «Предложить цветные логотипы», proposes these logos for vendors whose logo came from Simple Icons and for vendors without one, and adds the AI companies and products of the owner's list. Every proposal is a pending candidate. An approved logo stays in use until its successor is approved, a rejected picture is not proposed again, and a logo from a vendor's own site is never touched. `vendor-logos dark` and the page list those of them that can hardly be seen on a cover.
+
+A name finds its entry by the exact name, then without legal forms ("Fortinet, Inc."), then as another name of the same brand. Two different approved logos on the same step are no answer. A Cybersecurity cover shows the logo of the vendor, else of the product under exactly its name. An AI News cover shows the logo of the product (`Gemini 3.1 Pro` is Gemini), else of the company. No logo: the cover is made without one. A name too long to stand beside the logo wins over it, on both sizes.
+
+A newly approved logo rebuilds the covers of drafts, which then need the editor's approval again. An approved or published article keeps its cover as long as the logo on it was not rejected.
+
 ## Bulk catalogue and Simple Icons
 
 The seed contains every unique saved CISA KEV vendorProject and up to 100 additional NVD CPE vendors, ranked by distinct CVEs. NVD counts use the last three calendar years and vulnerable, non-negated CPE entries only. Missing CPE records cannot contribute a guessed identity. Coverage is displayed: a partial Research NVD database is never described as a complete global three-year ranking. Unknown organizations/domains remain empty. Exact official hosts come from the reviewed Source Registry or an existing owner entry; arbitrary KEV notes/NVD reference hosts never become official vendor domains. Each entry retains frequency and bounded source/locator/hash provenance. Refresh retains existing owner records, approvals and rejection history. Capacity is 1024 vendors, private PNG storage 128 MiB / 2048 files.
 
-Official discovery runs first. If unavailable, an exact, unambiguous title/alias match in the pinned local Simple Icons 16.41.0 package may supply an SVG. The release/archive integrity and each SVG/index hash are checked; no code from the npm package is executed. Runtime is read-only at `/var/lib/cyberdat-staging/content-c2/simple-icons-16.41.0`. Original paths are not recolored or distorted. All SVGs still pass the allowlist and isolated rasterizer. Version-specific logos, slogans and literal SVG text are not automatic candidates. Raster artwork cannot be semantically certified by software: the owner must verify each selected mark.
+The logos of the plugin and the pinned local Simple Icons 16.41.0 package come first, for an exact, unambiguous title or alias; official discovery runs if neither has one. The release/archive integrity and each SVG/index hash are checked; no code from the npm package is executed. Runtime is read-only at `/var/lib/cyberdat-staging/content-c2/simple-icons-16.41.0`. The paths are not distorted; Simple Icons drawings have no colour of their own and get that of the brand on the root element. All SVGs still pass the allowlist and isolated rasterizer. Version-specific logos, slogans and literal SVG text are not automatic candidates. Raster artwork cannot be semantically certified by software: the owner must verify each selected mark.
 
 Each Simple Icons candidate records the package version/hash, original SVG hash, repository URL, brand source, individual license/guidelines when provided, and the library CC0 disclaimer. CC0 for the library does not mean all individual trademarks/icons are CC0. Missing individual license data is shown as unknown. Only explicit owner review can approve it; merely importing a package, adding a vendor or running a batch cannot approve anything.
 

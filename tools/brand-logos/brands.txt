@@ -1,0 +1,209 @@
+# One brand per line: id | names, the first is the one shown | where its logo comes from
+#   lobehub:NAME   @lobehub/icons-static-svg, icons/NAME.svg       logos:NAME   @iconify-json/logos, the icon; a brand with nothing but an inscription is left out
+#   simple:SLUG    simple-icons, drawn on the server in the colour of the brand (field hex); no file here
+# A name is matched without regard to case, punctuation and legal forms (Inc., GmbH, ...). A name belongs to one brand only.
+# "new" at the end: the entry is added to Vendor logos if it is not there. All the others only serve vendors that are.
+# AI
+google-gemini | Google Gemini, Gemini | lobehub:gemini-color | new
+google | Google, Google LLC, Google DeepMind, DeepMind, Alphabet | lobehub:google-color
+google-cloud | Google Cloud, Google Cloud Platform, GCP, Vertex AI | lobehub:googlecloud-color | new
+gemma | Gemma, Google Gemma | lobehub:gemma-color
+hugging-face | Hugging Face, HuggingFace | lobehub:huggingface-color | new
+mistral-ai | Mistral AI, Mistral | lobehub:mistral-color | new
+ollama | Ollama | simple:ollama | new
+vllm | vLLM, vLLM Project | lobehub:vllm-color | new
+amd | AMD, Advanced Micro Devices | simple:amd | new
+nvidia | NVIDIA, NVIDIA Corporation | lobehub:nvidia-color | new
+qwen | Qwen, Alibaba Qwen, Tongyi Qianwen | simple:qwen | new
+alibaba-cloud | Alibaba Cloud, Aliyun | lobehub:alibabacloud-color | new
+alibaba | Alibaba, Alibaba Group | lobehub:alibaba-color
+claude | Claude, Anthropic Claude | lobehub:claude-color | new
+anthropic | Anthropic, Anthropic PBC | simple:anthropic | new
+github-copilot | GitHub Copilot | simple:githubcopilot | new
+deepseek | DeepSeek, DeepSeek AI | lobehub:deepseek-color | new
+pytorch | PyTorch, PyTorch Foundation | logos:pytorch-icon | new
+comfyui | ComfyUI, Comfy Org, Comfy | lobehub:comfyui-color | new
+owasp | OWASP, OWASP Foundation, Open Worldwide Application Security Project, OWASP GenAI Security Project | simple:owasp | new
+european-union | European Union, EU, European Commission | simple:europeanunion | new
+meta-ai | Meta AI | lobehub:metaai-color | new
+meta | Meta, Meta Platforms, Facebook | lobehub:meta-color
+openai | OpenAI, ChatGPT | lobehub:openai
+xai | xAI, Grok | lobehub:xai
+moonshot-ai | Moonshot AI, Kimi | lobehub:kimi
+microsoft-copilot | Microsoft Copilot | lobehub:copilot-color
+langchain | LangChain, LangChain AI | lobehub:langchain-color
+langflow | Langflow, Langflow AI | simple:langflow
+llamaindex | LlamaIndex, Llama Index | lobehub:llamaindex-color
+cohere | Cohere | lobehub:cohere-color
+perplexity | Perplexity, Perplexity AI | lobehub:perplexity-color
+stability-ai | Stability AI | lobehub:stability-color
+minimax | MiniMax | lobehub:minimax-color
+together-ai | Together AI | lobehub:together-color
+openrouter | OpenRouter | lobehub:openrouter-color
+sambanova | SambaNova, SambaNova Systems | lobehub:sambanova-color
+gradio | Gradio | lobehub:gradio-color
+crewai | CrewAI | lobehub:crewai-color
+n8n | n8n | lobehub:n8n-color
+openclaw | OpenClaw | logos:openclaw-icon
+tensorflow | TensorFlow | logos:tensorflow
+mlflow | MLflow | simple:mlflow
+ray | Ray, Ray Project | simple:ray
+# vendors
+microsoft | Microsoft, Microsoft Corporation | lobehub:microsoft-color
+microsoft-azure | Microsoft Azure, Azure | lobehub:azure-color
+microsoft-windows | Microsoft Windows, Windows | logos:microsoft-windows-icon
+microsoft-teams | Microsoft Teams | logos:microsoft-teams
+microsoft-edge | Microsoft Edge | logos:microsoft-edge
+aws | Amazon Web Services, AWS, Amazon | lobehub:aws
+apple | Apple | simple:apple
+adobe | Adobe, Adobe Systems | lobehub:adobe-color
+ibm | IBM, International Business Machines | logos:ibm
+sap | SAP, SAP SE | logos:sap
+salesforce | Salesforce | logos:salesforce
+cisco | Cisco, Cisco Systems | simple:cisco
+fortinet | Fortinet | simple:fortinet
+palo-alto-networks | Palo Alto Networks, Palo Alto, PaloAltoNetworks | simple:paloaltonetworks
+f5 | F5, F5 Networks | simple:f5
+juniper | Juniper Networks, Juniper | simple:junipernetworks
+trend-micro | Trend Micro, TrendMicro, TrendAI | simple:trendmicro
+sonicwall | SonicWall | simple:sonicwall
+citrix | Citrix, Citrix Systems | simple:citrix
+cloudflare | Cloudflare | lobehub:cloudflare-color
+vmware | VMware, VMware Tanzu, VMware by Broadcom | simple:vmware
+broadcom | Broadcom | logos:broadcom-icon
+atlassian | Atlassian | logos:atlassian
+jira | Jira, Atlassian Jira | logos:jira
+confluence | Confluence, Atlassian Confluence | logos:confluence
+bitbucket | Bitbucket | logos:bitbucket
+trello | Trello | logos:trello
+red-hat | Red Hat, RedHat | logos:redhat-icon
+openshift | OpenShift, Red Hat OpenShift | logos:openshift
+openstack | OpenStack | logos:openstack-icon
+hp | HP, Hewlett Packard (HP), Hewlett Packard, HP Inc. | simple:hp
+dell | Dell, Dell EMC, Dell Technologies | simple:dell
+tp-link | TP-Link, TP-Link Systems | simple:tplink
+qnap | QNAP, QNAP Systems | simple:qnap
+netgear | NETGEAR | simple:netgear
+ubiquiti | Ubiquiti, Ubiquiti Networks, Ubiquiti Inc. | simple:ubiquiti
+rockwell | Rockwell Automation, Rockwell | simple:rockwellautomation
+schneider-electric | Schneider Electric | simple:schneiderelectric
+huawei | Huawei, Huawei Technologies | lobehub:huawei-color
+tencent | Tencent | lobehub:tencent-color
+bytedance | ByteDance | lobehub:bytedance-color
+snowflake | Snowflake | lobehub:snowflake-color
+figma | Figma | lobehub:figma-color
+twilio | Twilio | logos:twilio-icon
+optimizely | Optimizely, Episerver | logos:optimizely-icon
+jfrog | JFrog | logos:jfrog
+progress | Progress, Progress Software | logos:progress
+zoom | Zoom, Zoom Communications, Zoom Video Communications | logos:zoom-icon
+slack | Slack | logos:slack-icon
+discord | Discord | logos:discord-icon
+telegram | Telegram | logos:telegram
+whatsapp | WhatsApp | logos:whatsapp-icon
+signal | Signal | logos:signal
+dropbox | Dropbox | logos:dropbox
+snyk | Snyk | logos:snyk
+hashicorp | HashiCorp | logos:hashicorp-icon
+# programs and projects
+argo | Argo, Argo Project, argoproj, Argo CD, Argo Workflows, Argo Events | logos:argo-icon
+grafana | Grafana, Grafana Labs | logos:grafana
+gitlab | GitLab, GitLab Inc. | logos:gitlab-icon
+drupal | Drupal, Drupal Association | logos:drupal-icon
+jenkins | Jenkins, Jenkins Project | logos:jenkins
+firefox | Firefox, Mozilla Firefox | logos:firefox
+mozilla | Mozilla, Mozilla Foundation | simple:mozilla
+github | GitHub | simple:github
+git | Git, Git SCM | logos:git-icon
+apache | Apache, Apache Software Foundation, The Apache Software Foundation | logos:apache-software-foundation-icon
+apache-http | Apache HTTP Server | logos:apache-http
+tomcat | Tomcat, Apache Tomcat | logos:tomcat
+airflow | Airflow, Apache Airflow | logos:airflow-icon
+hadoop | Hadoop, Apache Hadoop | logos:hadoop
+linux | Linux, Linux Kernel, kernel.org | logos:linux-tux
+android | Android | logos:android-icon
+chrome | Chrome, Google Chrome, Chromium | logos:chrome
+safari | Safari, Apple Safari | logos:safari
+opera | Opera | logos:opera
+vivaldi | Vivaldi | logos:vivaldi-icon
+brave | Brave, Brave Browser | lobehub:brave-color
+ubuntu | Ubuntu | logos:ubuntu
+debian | Debian | simple:debian
+centos | CentOS | logos:centos-icon
+rocky-linux | Rocky Linux | logos:rocky-linux-icon
+arch-linux | Arch Linux | logos:archlinux
+freebsd | FreeBSD | logos:freebsd
+wordpress | WordPress, WordPress.org | simple:wordpress
+woocommerce | WooCommerce | logos:woocommerce-icon
+joomla | Joomla!, Joomla | logos:joomla
+typo3 | TYPO3 | logos:typo3-icon
+magento | Magento, Adobe Commerce | logos:magento
+shopify | Shopify | logos:shopify
+modx | MODX | logos:modx-icon
+craft-cms | Craft CMS, CraftCMS | simple:craftcms
+strapi | Strapi | logos:strapi-icon
+matomo | Matomo | logos:matomo-icon
+mautic | Mautic | logos:mautic-icon
+php | PHP, PHP Group, The PHP Group | logos:php
+python | Python, Python Software Foundation | logos:python
+nodejs | Node.js, NodeJS, OpenJS Foundation | logos:nodejs-icon
+npm | npm, Npm package | logos:npm-icon
+yarn | Yarn | logos:yarn
+deno | Deno | logos:deno
+bun | Bun | logos:bun
+go | Go, Golang | logos:go
+java | Java | logos:java
+kotlin | Kotlin | logos:kotlin-icon
+swift | Swift | logos:swift
+ruby | Ruby | simple:ruby
+rails | Ruby on Rails, Rails | logos:rails
+erlang | Erlang, Erlang/OTP | logos:erlang
+electron | Electron | logos:electron
+react | React | logos:react
+react-native | React Native, React Native Community | simple:react
+angular | Angular | logos:angular-icon
+vue | Vue.js, Vue | logos:vue
+svelte | Svelte, SvelteKit | logos:svelte-icon
+nuxt | Nuxt | logos:nuxt-icon
+webpack | webpack | logos:webpack
+vercel | Vercel | simple:vercel
+nextjs | Next.js | simple:nextdotjs
+laravel | Laravel | logos:laravel
+symfony | Symfony | simple:symfony
+spring | Spring, Spring Framework, Spring Boot | logos:spring-icon
+fastapi | FastAPI | logos:fastapi-icon
+cakephp | CakePHP | logos:cakephp-icon
+codeigniter | CodeIgniter | logos:codeigniter-icon
+docker | Docker, Docker Desktop | logos:docker-icon
+kubernetes | Kubernetes | logos:kubernetes
+nginx | nginx, F5 NGINX | logos:nginx
+traefik | Traefik, Traefik Labs | logos:traefik-proxy-icon
+envoy | Envoy, Envoy Proxy | logos:envoy-icon
+kong | Kong | logos:kong-icon
+rabbitmq | RabbitMQ | logos:rabbitmq-icon
+redis | Redis, Redis Labs | logos:redis
+valkey | Valkey | logos:valkey-icon
+mongodb | MongoDB | logos:mongodb-icon
+postgresql | PostgreSQL | logos:postgresql
+mysql | MySQL | simple:mysql
+mariadb | MariaDB | logos:mariadb-icon
+couchdb | CouchDB, Apache CouchDB | logos:couchdb-icon
+elastic | Elastic, Elasticsearch | logos:elasticsearch
+kibana | Kibana | logos:kibana
+prometheus | Prometheus | logos:prometheus
+opentelemetry | OpenTelemetry | logos:opentelemetry-icon
+terraform | Terraform, HashiCorp Terraform | logos:terraform-icon
+vault | HashiCorp Vault | logos:vault-icon
+consul | Consul, HashiCorp Consul | logos:consul
+puppet | Puppet | logos:puppet-icon
+dynatrace | Dynatrace | logos:dynatrace-icon
+supabase | Supabase | logos:supabase-icon
+digitalocean | DigitalOcean | logos:digital-ocean-icon
+mattermost | Mattermost | logos:mattermost-icon
+rocket-chat | Rocket.Chat | logos:rocket-chat-icon
+webmin | Webmin | logos:webmin
+webrtc | WebRTC | logos:webrtc
+teamcity | TeamCity, JetBrains TeamCity | logos:teamcity
+jetbrains | JetBrains | simple:jetbrains
+gitkraken | GitKraken | logos:gitkraken
+vite | Vite, ViteJS | simple:vite
