@@ -38,8 +38,7 @@ const {chromium, firefox, webkit} = require(process.env.PLAYWRIGHT_MODULE || './
             assert.equal(submitted.operation,'move');
             assert.ok(submitted._wpnonce && submitted.job && submitted.revision && submitted.slot);
           } else {
-            const radio=page.locator('.cdca-image-picker input[type=radio]').first();
-            await radio.check();assert.equal(await radio.isChecked(),true);
+            assert.ok(await page.locator('.cdca-image-picker button[name=choice]').count()>0);
             const template=page.locator('select[name=cover_template]').first();
             await template.selectOption('plain');assert.equal(await template.inputValue(),'plain');
             assert.ok(await page.getByText('Queue for generation sends work to the worker;', {exact:false}).count());

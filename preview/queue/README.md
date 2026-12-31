@@ -16,3 +16,7 @@ python3 deploy/queue-edit/package.py rollback --plugins ~/queue-stand --backup ~
 `docker compose -p cyberdat-source-changed exec -T -u www-data web php /repo/preview/queue/seed-source.php`.
 
 A second stand beside it, with another theme: `QUEUE_PORT=8098 QUEUE_NAME=cyberdat-queue-rewrite QUEUE_THEME=/path/to/theme sh preview/queue/up.sh …`.
+
+`QUEUE_SEED=seed-one-button.php` fills the stand of the one button: publication is on, Cybersecurity and AI News wait as Draft Ready and In Review,
+one draft has a line that does not fit on the cover, one was approved while publication was off. The timer by hand, from this folder:
+`docker compose --env-file STAND/stand.env run --rm -T cli wp cyberdat-content publication-tick`.

@@ -15,7 +15,7 @@ const {chromium,firefox,webkit}=require(process.env.PLAYWRIGHT_MODULE||'./articl
     const current=page.locator('details[data-latest=true][data-draft-version="2"]'),history=page.locator('.cdca-archived-drafts'),older=history.locator('details[data-draft-version="1"]');
     assert.equal(await current.evaluate(e=>e.open),true);assert.equal(await history.evaluate(e=>e.open),false);assert.equal(await older.evaluate(e=>e.checkVisibility()),false);assert.equal(await page.locator('.cdca-article:visible').count(),1);
     assert.equal(await current.locator('.cdca-article-hero img').count(),1);assert.match(await current.locator('.cdca-article-hero img').getAttribute('src'),/version=2/);assert.match(await current.innerText(),/Approved by editor/);
-    assert.equal(await page.locator('#cdca-image-select-43-2 input[type=radio]:checked').count(),1);assert.equal(await page.locator('#cdca-image-select-43-1').count(),0);
+    assert.equal(await page.locator('#cdca-image-select-43-2 button[aria-pressed=true]').count(),1);assert.equal(await page.locator('#cdca-image-select-43-1').count(),0);
     assert.equal(await page.locator('select[name=status]').inputValue(),'');assert.equal(await page.locator('select[name=status] option[value=approved]').count(),1);
     await history.locator('summary').first().click();assert.equal(await older.isVisible(),true);assert.equal(await older.evaluate(e=>e.open),false);assert.equal(await page.locator('.cdca-article:visible').count(),1);
     count++;await page.close();console.log(name+' '+width+' '+status+' PASS latest v2 cover / approve / separate closed v1 history; no POST');

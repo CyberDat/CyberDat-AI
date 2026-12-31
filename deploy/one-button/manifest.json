@@ -1,0 +1,118 @@
+{
+ "package": "one-button-20261231",
+ "base": "5edbb307e1e915c5979a6070d3fee44679ced55d",
+ "bases": [
+  "5edbb307e1e915c5979a6070d3fee44679ced55d"
+ ],
+ "files": [
+  {
+   "path": "wp-content/plugins/cyberdat-content/assets/owner-edit.css",
+   "known": [
+    "b1f72fd3b59c7b4c87dfd964b822feec69e1446ae4f7a3b4fa701d8377489161"
+   ],
+   "sha256": "6f30d5da3d10d50bd30478b028eb57f639da46d7b9861670ceb15a7482f82453"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/assets/review-decisions.js",
+   "known": [
+    "0bb1615b88d85d8619a5db1f025fa9c9b42567bae878eb9812970c99a34897c0"
+   ],
+   "sha256": "0b2a1ad8c4e4f97c477ab903040a0067af65dd07fb0f549e59744c735e014676"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/admin.php",
+   "known": [
+    "f4dafb403522c2d1cc890e3dbc7e17ebe6ef4b971ca6de7b3cd3ac6fbb7d4cc3"
+   ],
+   "sha256": "1a6ca95e44591203f349c95c9d0c4affd9646c4ee918edfbaddeb230a44acf2d"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/image-api.php",
+   "known": [
+    "2c6f5f579c199d6068ef0146234dc7de8abfdbf6e4150c2efa13b087fec5bf99"
+   ],
+   "sha256": "e7b48a4577461163e2b7f390435597975fe7141834f10b384462e5de8246b64a"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/image-store.php",
+   "known": [
+    "05e26927d90494f822a9518c7b49108b47064f51997577c5f6bc070b8a3b45fe"
+   ],
+   "sha256": "3a69e7bcb9e9ba4588af8ac417f5e89529a05d7e882dcbd73c3d25f761efdb17"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/hooks.php",
+   "known": [
+    "10f94b921fa7c0deda47a413d6c456004963f6ee22f2f069f7e1c967fc83d6e2"
+   ],
+   "sha256": "a218aa3997ba5c773ff2083d6937c8016926a73056ec34cc3217cd7543fd1700"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/service.php",
+   "known": [
+    "3084ce8cb10cde508999aa8e427fffd7ec37454abe5dcc8d5fdeb13c38ff54ac"
+   ],
+   "sha256": "dd916f732760580fbb63a6ca48dea05f60ad6c8bbdde6829d7cc694d9b34f949"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/image-editor.php",
+   "known": [
+    "767dff8bb42a7f24dcb1b7d9be335e9f9dad28b9407f5f1689f710911373c620"
+   ],
+   "sha256": "99385c40968009b4951cb10c4a29537470cb340cb81fb93bb153a15eef2f15a0"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/one-button.php",
+   "known": [
+    null
+   ],
+   "sha256": "19e733ffea101c00128e56c0262e65bfb2060f1ab88e9be0f7e3b3bff3cbb823"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/owner-edit.php",
+   "known": [
+    "f4b33a696f264439365dac19f9fd6dd29e35c07412cee0b5523aef017809b747"
+   ],
+   "sha256": "637100881c103f388167583cccf91f8c7a907cea6024b60525852cd67e53e015"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/publication-admin.php",
+   "known": [
+    "e9e44618be6a65affa084ff3377531f538b7a571bd969bfba83702334ecb5f44"
+   ],
+   "sha256": "25127963e69de47fab331d3f3d769f62cb13c804695bd8f3440819e235a17fe8"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/publication-policy.php",
+   "known": [
+    "9b25f1b1ebfca089f66c6eed1edad63f9ce142e0514204ebdc557e332530c33d"
+   ],
+   "sha256": "6886bcd66a09908104ae22428ddc1444b4843ee73682e8a621d535289515badb"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/publication.php",
+   "known": [
+    "35db114ed73b5ec567bdc2dcd12350f8fc7258c5d0397829e4f4d5c6e65ac8cb"
+   ],
+   "sha256": "b3b84083b6a2fd1cdc5d3921f074a39155468d71aedd6df5dfd7fd456e9b8824"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/store.php",
+   "known": [
+    "6838b99e65877f54f1fdfd1102067f0fe77147fad8c0949ebb77e29901bba697"
+   ],
+   "sha256": "e58dd823af7d0d0924387eeb4fd4d3f76dc7f4f024e11298bb669bd86a49311a"
+  }
+ ],
+ "same": [
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/source-change.php",
+   "sha256": "f1e6b21129a258ae6ce7f3343988dbcd90ffd88010de3d1a19bb7979e6a3e427"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/source-queue.php",
+   "sha256": "cfe11607aeb27c38ea68ae425214904ddbd56559a3abb81b655fc341ba098b1a"
+  }
+ ],
+ "untouched": []
+}

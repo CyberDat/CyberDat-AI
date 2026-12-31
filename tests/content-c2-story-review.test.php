@@ -36,7 +36,7 @@ $input=CDCA_C2_JSON::object($f['input']);$hash=CDCA_C2_JSON::hash($input);$job=$
 $GLOBALS['snapshot_row']=['input_json'=>CDCA_C2_JSON::canonical($input),'input_hash'=>$hash];
 $version=['version'=>1,'created'=>1,'is_mock'=>0,'document_hash'=>CDCA_C2_JSON::hash(CDCA_C2_JSON::object($f['result']['document'])),'document'=>json_encode($f['result']['document']),'quality'=>json_encode(['input_sha256'=>$hash,'evidence_sha256'=>$f['input']['evidence_sha256'],'warnings'=>[]])];
 ob_start();cdca_admin_draft_version(new FakeStore(),$job,$version,true);cdca_admin_decision_select('draft_ready');echo '<div id="review-end">Complete</div>';$html=ob_get_clean();
-foreach(['Choose an illustration','Editorial cover','Rebuild cover','Approve this final cover','Save','review-end'] as $needle){if($needle==='Save'){continue;}if(!str_contains($html,$needle)){throw new RuntimeException('Missing control '.$needle);}}
+foreach(['Фон обложки','Editorial cover','Rebuild cover','Approve this final cover','Save','review-end'] as $needle){if($needle==='Save'){continue;}if(!str_contains($html,$needle)){throw new RuntimeException('Missing control '.$needle);}}
 foreach(['cdca-article-grid','cdca-article-sidebar','What it is','How the attack works',"What we don&#039;t know",'AI-assisted draft — not reviewed','value="approved"','value="rejected"'] as $needle){if(!str_contains($html,$needle)){throw new RuntimeException('Missing layout '.$needle);}}
 preg_match('~<h1>(.*?)</h1>~s',$html,$match);if(str_contains($match[1],'[1]')||str_contains($match[1],'<sup')){throw new RuntimeException('Citation in heading');}
 $snap=$f['input']['evidence_snapshot'];$doc=$f['result']['document'];

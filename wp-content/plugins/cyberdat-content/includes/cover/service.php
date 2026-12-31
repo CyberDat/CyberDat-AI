@@ -39,6 +39,14 @@ $doc=json_decode($v['document'],true);$quality=json_decode($v['quality'],true);$
   [$facts,$line,$style,$vendor,$logo,$logoSha,$selected,$signature,$templateChoice,$template]=$this->plan($job,$version,$hash,$line,$templateChoice);
   return $this->lock(function()use($job,$version,$hash,$facts,$line,$style,$vendor,$logo,$logoSha,$selected,$signature,$templateChoice,$template){$old=$this->read($job);if($old&&hash_equals($signature,$old['signature'])){$this->verifyFiles($old);return $old;}$outputs=[];foreach(['hero','social'] as $r){$image=CDCA_Cover_Render::compose($selected[$r.'_path'],$facts,$line,$style,$logo,$template);$name='j'.$job.'v'.$version.'-'.$signature.'-'.$r.'.webp';$this->write($name,$image['bytes']);unset($image['bytes']);$outputs[$r]=$image+['file'=>$name];}$state=['template_choice'=>$templateChoice,'template'=>$template,'revision'=>CDCA_Cover_Policy::REVISION,'job'=>$job,'version'=>$version,'document_sha256'=>$hash,'signature'=>$signature,'background'=>$selected['selection'],'vendor_id'=>$vendor['id']??null,'logo_sha256'=>$logoSha,'line'=>$line,'style'=>$style,'facts'=>$facts,'outputs'=>$outputs,'status'=>'needs_review','created_at'=>time(),'approved_by'=>null,'approved_at'=>null];$encoded=json_encode($state,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);CDCA_Cover_Policy::need(strlen($encoded)<=32000,'COVER_MANIFEST_TOO_LARGE');$this->write('cover-'.$job.'.json',$encoded);return $state;});
  }
+ /** Would the cover build? Nothing is drawn or written. @return array{0:string,1:string} the line it would carry, and '' or the code that stops it */
+ public function trial(int $job,int $version,string $hash): array {
+  $current=$this->read($job);$line=$current&&($current['revision']??'')===CDCA_Cover_Policy::REVISION&&$current['document_sha256']===$hash?$current['line']:'';
+  try{
+   if($line===''){[$doc,$snap]=$this->inputs($job,$version,$hash);$line=CDCA_Cover_Policy::documentLine($doc,CDCA_Cover_Policy::facts($doc,$snap)['product'],$snap);}
+   [$facts,$made,,,$logo]=$this->plan($job,$version,$hash,$line,null);foreach([[1600,900],[1200,630]] as [$w,$h]){CDCA_Cover_Render::layout($facts,$made,$w,$h,$logo);}return [$made,''];
+  }catch(RuntimeException $e){return [$line,$e->getMessage()];}
+ }
  private function verifyFiles(array $c): void {foreach(['hero','social'] as $r){$f=$this->root.'/'.($c['outputs'][$r]['file']??'');CDCA_Cover_Policy::need(dirname($f)===$this->root&&is_file($f)&&!is_link($f)&&realpath($f)===$f&&hash_equals($c['outputs'][$r]['sha256'],hash_file('sha256',$f)),'COVER_INTEGRITY');}}
  /** A draft shows the logo the library has now. The cover of an approved article keeps the one it was approved with. */
  private function sameLogo(array $c,bool $final,string $code): void {

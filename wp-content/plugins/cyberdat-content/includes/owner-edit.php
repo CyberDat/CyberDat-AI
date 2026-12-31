@@ -188,8 +188,9 @@ function cdca_owner_version_note($store,int $job,array $version,array $quality,b
  echo '<details class="cdca-owner-changes"><summary>Что изменено: '.esc_html((string)count($r['changes'])).(!empty($r['text_from_ai'])?' · текст взят у ИИ':'').(empty($r['training_allowed'])?' · в обучение нельзя':'').'</summary><dl>';
  foreach($r['changes'] as $c){echo '<dt>'.esc_html(CDCA_Owner_Edit::name($c['place'])).'</dt><dd><del>'.esc_html($c['was']).'</del></dd><dd><ins>'.esc_html($c['now']!==''?$c['now']:'(убрано)').'</ins></dd>';}echo '</dl></details>';
 }
-function cdca_owner_reason_fields(): void {
- echo '<fieldset class="cdca-owner-reason" hidden disabled><legend>Причина</legend>';foreach(CDCA_Owner_Edit::REASONS as $k=>$label){echo '<label><input type="radio" name="reason" value="'.esc_attr($k).'" required> '.esc_html($label).'</label>';}
+/** $open: the form is about a refusal and nothing else, so the reasons are there from the start. */
+function cdca_owner_reason_fields(bool $open=false): void {
+ echo '<fieldset class="cdca-owner-reason"'.($open?'':' hidden disabled').'><legend>Причина</legend>';foreach(CDCA_Owner_Edit::REASONS as $k=>$label){echo '<label><input type="radio" name="reason" value="'.esc_attr($k).'" required> '.esc_html($label).'</label>';}
  echo '<label class="cdca-owner-words">Пояснение, если нужно<textarea name="reason_words" rows="3" maxlength="1000"></textarea></label></fieldset>';
 }
 function cdca_owner_history($store,int $job): void {

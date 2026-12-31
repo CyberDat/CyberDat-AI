@@ -23,6 +23,15 @@
     if (!window.confirm('Написать статью заново? Воркер сделает следующую версию. Старые версии, обложки и решения останутся.')) {event.preventDefault();return;}
     confirmation.value='1';form.querySelector('.cdca-rewrite-button').disabled=true;
   });
+  // The card of a ready article: one press is one request, also when the finger comes down twice.
+  document.addEventListener('submit',event=>{
+    const form=event.target;if(!form.matches('form[data-cdca-one]')) return;
+    if (form.dataset.sent) {event.preventDefault();return;}form.dataset.sent='1';
+  });
+  window.addEventListener('pageshow',event=>{if(event.persisted) document.querySelectorAll('form[data-cdca-one]').forEach(form=>{delete form.dataset.sent;});});
+  // A note belongs to the press before it, not to the next look at the page.
+  const url=new URL(location.href);
+  if (url.searchParams.has('cdca_note')) {url.searchParams.delete('cdca_note');url.searchParams.delete('cdca_job');history.replaceState(null,'',url);}
   document.addEventListener('change',event=>{
     if (!event.target.matches('select[name="status"]')) return;
     const form=event.target.closest(selector);if(form) update(form);

@@ -49,9 +49,9 @@ function cdca_publication_schedule(array $rows, array $available): void {
             echo '<label>Move to a free slot<select name="slot" required aria-label="Move article '.esc_attr($row['job_id']).'">';
             foreach ($available as $stamp) { echo '<option value="'.esc_attr($stamp).'">'.esc_html(CDCA_Publication_Policy::label($stamp)).'</option>'; }
             echo '</select></label><button class="button">Move</button></form>';
-            if ($p && empty($p['staging_test_only']) && CDCA_Publication_Policy::urgent($p['document'],$p['snapshot'])) {
+            if ($p && empty($p['staging_test_only'])) {
                 cdca_publication_form_start($row,'now');
-                echo '<label><input type="checkbox" name="confirm_now" value="1" required> I confirm immediate publication of this urgent article</label><button class="button">Publish now</button></form>';
+                echo '<label><input type="checkbox" name="confirm_now" value="1" required> I confirm immediate publication of this article</label><button class="button">Publish now</button></form>';
             }
         }
         if (in_array($row['status'],['scheduled','error'],true)) {

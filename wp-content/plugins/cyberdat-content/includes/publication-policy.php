@@ -45,12 +45,4 @@ final class CDCA_Publication_Policy {
     public static function label(int $stamp): string {
         return (new DateTimeImmutable('@'.$stamp))->setTimezone(new DateTimeZone(self::ZONE))->format('Y-m-d H:i T');
     }
-
-    public static function urgent(array $document, array $snapshot): bool {
-        $facts = CDCA_Cover_Policy::facts($document, $snapshot);
-        foreach ($facts['chips'] as $chip) {
-            if (in_array($chip['kind'], ['kev','zero_day'], true)) { return true; }
-        }
-        return false;
-    }
 }

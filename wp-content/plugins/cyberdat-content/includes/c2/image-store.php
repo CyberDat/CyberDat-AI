@@ -92,6 +92,8 @@ final class CDCA_C2_Images {
             return CDCA_C2_JSON::object(['schema'=>'cyberdat-content-illustration-status/1','protocol'=>$this->protocol(),'request_id'=>$r->request_id,'batch_id'=>$b['id'],'state'=>$b['state'],'receipts'=>array_values($b['receipts']),'selected_variant_id'=>$selected,'private'=>true,'error_code'=>null]);
         });
     }
+    /** Job, version and first picture of a finished batch. @return array{0:int,1:int,2:string} */
+    public function first(string $batch): array {self::id($batch);return $this->locked(function()use($batch){$b=$this->read($this->root.'/batch-'.$batch.'.json');CDCA_C2_Error::need($b['state']==='ready'&&$b['variants']!==[],'ILLUSTRATION_NOT_READY');return [$b['job'],$b['version'],(string)array_key_first($b['variants'])];},LOCK_SH);}
     /** Caller is the nonce/capability checked editorial boundary, not a worker route. */
     public function select(stdClass $r): void {
         $this->target($r->job_id,$r->draft_version,$r->document_sha256);self::id($r->batch_id);self::id($r->variant_id);

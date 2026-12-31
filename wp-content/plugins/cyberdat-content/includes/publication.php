@@ -51,10 +51,11 @@ KEY due (status,scheduled_at)
         dbDelta(self::schema((new CDCA_Store())->p, $wpdb->get_charset_collate()));
     }
     public function table(): string { return $this->store->p.'publications'; }
-    public function lock(callable $fn): mixed {
+    /** $wait: seconds the owner's press waits for the timer or for the press before it. */
+    public function lock(callable $fn, int $wait = 0): mixed {
         $db = $this->store->db;
         $key = 'cdca_publish_'.substr(hash('sha256', $this->store->p), 0, 32);
-        cdca_need((int)$db->get_var($db->prepare('SELECT GET_LOCK(%s,0)', $key)) === 1, 'publication_busy');
+        cdca_need((int)$db->get_var($db->prepare('SELECT GET_LOCK(%s,%d)', $key, $wait)) === 1, 'publication_busy');
         try { return $fn(); } finally { $db->get_var($db->prepare('SELECT RELEASE_LOCK(%s)', $key)); }
     }
     public function read(int $job, bool $lock = false): ?array {
@@ -77,9 +78,14 @@ KEY due (status,scheduled_at)
     }
     /** Called inside the existing human transition transaction. No nested START TRANSACTION. */
     public function approved(int $job, string $actor): void {
-        cdca_need((self::enabled() || self::slotTestActive($this->store,$job)) && current_user_can('manage_options') && current_user_can('publish_posts') && $actor === 'user:'.get_current_user_id(), 'publication_owner_required');
+        cdca_need(self::enabled() || self::slotTestActive($this->store,$job), 'publication_owner_required');
+        $this->reserve($job, $actor, ['draft_ready','in_review'], true);
+    }
+    /** Freezes exactly the approved version; $timed: with the next free slot, otherwise for a release in the same transaction. */
+    private function reserve(int $job, string $actor, array $from, bool $timed): void {
+        cdca_need(current_user_can('manage_options') && current_user_can('publish_posts') && $actor === 'user:'.get_current_user_id(), 'publication_owner_required');
         $s = $this->store; $j = $s->read($job, true);
-        cdca_need($j['status'] === 'in_review' && !(int)$j['is_test'], 'publication_not_reviewable');
+        cdca_need(in_array($j['status'], $from, true) && !(int)$j['is_test'], 'publication_not_reviewable');
         $saved = $s->db->get_row($s->db->prepare("SELECT * FROM {$s->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 1 FOR UPDATE", $job), ARRAY_A);
         cdca_need($saved && !(int)$saved['is_mock'], 'publication_real_draft_required');
         if (self::slotTestActive($s,$job)) { cdca_need((int)$saved['version']===self::$slotTest['version'] && hash_equals($saved['document_hash'],self::$slotTest['hash']), 'publication_version_changed'); }
@@ -90,14 +96,14 @@ KEY due (status,scheduled_at)
         $assets = cdca_publication_assets($s, $job, $saved);
         $old = $this->read($job, true);
         cdca_need(!$old || in_array($old['status'], ['cancelled','error'], true), 'publication_already_reserved');
-        $stamp = CDCA_Publication_Policy::next($s->now(), self::slots(), $this->occupied());
+        $stamp = $timed ? CDCA_Publication_Policy::next($s->now(), self::slots(), $this->occupied()) : $s->now();
         // Once a reservation is test-only, cancellation/reapproval cannot silently release it.
         $testOnly=self::slotTestActive($s,$job) || ($old && !empty($this->payload($old)['staging_test_only']));
         $payload = json_encode(['document'=>$doc,'snapshot'=>$snapshot,'assets'=>$assets,'category'=>$j['template']==='ai_news'?0:cdca_preview_category($j['template']),'staging_test_only'=>(bool)$testOnly], JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
-        $data = ['job_id'=>$job,'version'=>(int)$saved['version'],'document_hash'=>$saved['document_hash'],'payload'=>$payload,'payload_hash'=>hash('sha256',$payload),'status'=>'scheduled','slot_utc'=>$stamp,'scheduled_at'=>$stamp,'approved_by'=>get_current_user_id(),'approved_at'=>$s->now(),'revision'=>1+(int)($old['revision']??0),'last_error'=>''];
+        $data = ['job_id'=>$job,'version'=>(int)$saved['version'],'document_hash'=>$saved['document_hash'],'payload'=>$payload,'payload_hash'=>hash('sha256',$payload),'status'=>'scheduled','slot_utc'=>$timed?$stamp:null,'scheduled_at'=>$stamp,'approved_by'=>get_current_user_id(),'approved_at'=>$s->now(),'revision'=>1+(int)($old['revision']??0),'last_error'=>''];
         if ($old) { unset($data['job_id']); $this->update($job, $data); }
         else { cdca_need($s->db->insert($this->table(), $data) !== false, 'publication_slot_conflict'); }
-        $s->event($job, 'publication_scheduled', 'approved', 'approved', $actor);
+        if ($timed) { $s->event($job, 'publication_scheduled', 'approved', 'approved', $actor); }
         if ($testOnly) { $s->event($job,'publication_staging_test','approved','approved',$actor); }
     }
     public function move(int $job, int $revision, int $slot): void {
@@ -131,14 +137,37 @@ KEY due (status,scheduled_at)
     public function publish(int $job, ?int $revision = null, bool $now = false): int {
         cdca_need($now ? current_user_can('manage_options') && current_user_can('publish_posts') : PHP_SAPI==='cli' && defined('WP_CLI') && WP_CLI, 'publication_forbidden');
         $touchedPost=0;
-        try { return $this->lock(fn()=>$this->store->tx(function() use ($job,$revision,$now,&$touchedPost) {
+        try { return $this->lock(fn()=>$this->store->tx(function() use ($job,$revision,$now,&$touchedPost) { return $this->release($job,$revision,$now,$touchedPost); })); }
+        catch (Throwable $e) { if ($touchedPost) { clean_post_cache($touchedPost); } throw $e; }
+    }
+    /**
+     * The owner's "publish now" for any approved article. One approved without a time, while publication was off, is frozen and
+     * released in the same transaction; one the timer could not release gets a second try. A failure leaves everything as it was.
+     */
+    public function now(int $job): int {
+        cdca_need(current_user_can('manage_options') && current_user_can('publish_posts'), 'publication_forbidden');
+        cdca_need(self::enabled(), 'publication_not_approved');
+        $touchedPost=0;
+        try { return $this->lock(fn()=>$this->store->tx(function() use ($job,&$touchedPost) {
+            $j=$this->store->read($job,true); $row=$this->read($job,true);
+            if (!$row || $row['status']==='cancelled') {
+                cdca_need($j['status']==='approved', 'publication_not_approved');
+                CDCA_Source_Change::approve($this->store,$j);
+                $this->reserve($job,'user:'.get_current_user_id(),['approved'],false);
+            } elseif ($row['status']==='error') { $this->update($job,['status'=>'scheduled','last_error'=>'']); }
+            return $this->release($job,null,true,$touchedPost);
+        })); }
+        catch (Throwable $e) { if ($touchedPost) { clean_post_cache($touchedPost); } throw $e; }
+    }
+    /** Inside a transaction and the lock. */
+    private function release(int $job, ?int $revision, bool $now, int &$touchedPost): int {
             $s=$this->store; $row=$this->read($job,true); $j=$s->read($job,true);
             cdca_need(self::enabled() && $row && $row['status']==='scheduled' && $j['status']==='approved' && !(int)$j['is_test'], 'publication_not_approved');
             cdca_need($revision===null || $revision===(int)$row['revision'], 'publication_stale');
             $payload=$this->payload($row);
             cdca_need(empty($payload['staging_test_only']), 'publication_test_only');
-            if ($now) { cdca_need(CDCA_Publication_Policy::urgent($payload['document'],$payload['snapshot']), 'publication_not_urgent'); }
-            else { cdca_need((int)$row['scheduled_at']<=$s->now(), 'publication_not_due'); }
+            // The owner may release any approved article at once; the timer only what is due.
+            cdca_need($now || (int)$row['scheduled_at']<=$s->now(), 'publication_not_due');
             cdca_need(user_can((int)$row['approved_by'],'manage_options') && user_can((int)$row['approved_by'],'publish_posts'), 'publication_approval_revoked');
             $latest=$s->db->get_row($s->db->prepare("SELECT version,document_hash FROM {$s->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 1",$job),ARRAY_A);
             cdca_need($latest && (int)$latest['version']===(int)$row['version'] && hash_equals($row['document_hash'],$latest['document_hash']), 'publication_version_changed');
@@ -164,12 +193,8 @@ KEY due (status,scheduled_at)
                 cdca_need(!is_wp_error($result) && get_post_status($post)==='publish', 'publication_post_write');
             } finally { self::$publishingPost=0; }
             $this->update($job,['status'=>'published','slot_utc'=>$now?null:$row['slot_utc'],'published_at'=>$s->now(),'revision'=>(int)$row['revision']+1,'last_error'=>'']);
-            $s->event($job,$now?'publication_urgent':'publication_published','approved','approved',$now?'user:'.get_current_user_id():'system:publication');
+            $s->event($job,$now?'publication_now':'publication_published','approved','approved',$now?'user:'.get_current_user_id():'system:publication');
             return $post;
-        })); } catch (Throwable $e) {
-            if ($touchedPost) { clean_post_cache($touchedPost); }
-            throw $e;
-        }
     }
     public function tick(): array {
         cdca_need(PHP_SAPI==='cli' && defined('WP_CLI') && WP_CLI, 'publication_forbidden');

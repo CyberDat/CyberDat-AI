@@ -11,7 +11,7 @@ $vendor = CDCA_Logo_Library::validate( array( 'id' => 'vates', 'display_name' =>
 update_option( CDCA_Logo_Library::OPTION, array( 'revision' => 1, 'vendors' => array( 'vates' => $vendor ) ), false ); update_option( 'cdca_cover_compositor_enabled', true, false );
 $items = $wpdb->prefix . 'cdra_'; $S = '/repo/schemas/content-agent-c2/'; $read = static fn( $f ) => json_decode( file_get_contents( $f ) );
 $pages = $read( $S . 'v2.5/example.page.json' ); $story = $read( $S . 'v2.4/example.story.json' ); $group = $read( $S . 'v2.5/example.group.json' ); $old = $read( $S . 'v2.3/example.explained-cycle.json' );
-$drafts = isset( $stand_drafts ) ? $stand_drafts( $group, $pages ) : array( // seed-source.php brings its own
+$drafts = isset( $stand_drafts ) ? $stand_drafts( $group, $pages, $read ) : array( // seed-source.php brings its own
 	array( 'Xen Orchestra: a login bypass, document 8', $group->input, $pages->group->document, 'c2-page/1' ),
 	array( 'An investigation, document 8', $read( '/repo/tests/fixtures/content-c2-investigation/example.json' )->input, $pages->investigation->document, 'c2-page/1' ),
 	array( 'Document 6', $group->input, $group->result->document, 'c2-facts/14' ),
@@ -37,10 +37,12 @@ foreach ( $drafts as $n => list( $title, $input, $document, $policy ) ) {
 	$wpdb->insert( $s->p . 'versions', array( 'job_id' => $id, 'version' => 1, 'submission' => hash( 'sha256', 'stand' . $id ), 'document_hash' => $dsha, 'document' => $doc, 'quality' => wp_json_encode( $quality ), 'is_mock' => 0, 'created' => $clock ) );
 	$wpdb->insert( $s->p . 'c2_snapshots', array( 'job_id' => $id, 'revision' => 1, 'input_json' => CDCA_C2_JSON::canonical( $input ), 'input_hash' => $sha, 'source_hash' => $hash, 'brief_hash' => $hash, 'legacy_brief' => '{}', 'created' => $clock, 'actor' => 'stand' ) );
 	$s->write( $id, array( 'status' => 'draft_ready', 'revision' => 2 ) );
+	if ( 'cyberdat-ai-news-document/1' === $document->schema ) { $wpdb->update( $s->p . 'jobs', array( 'template' => 'ai_news' ), array( 'id' => $id ) ); }
 	$request = $read( $S . 'v2.3/example.illustration-prepare.json' ); $request->job_id = $id; $request->document_sha256 = $dsha; $request->request_id = $uuid(); $request->idempotency_key = $uuid(); $bytes = array();
-	foreach ( $request->variants as $k => $v ) { $v->variant_id = $uuid(); foreach ( array( 'hero' => array( 1600, 900 ), 'social' => array( 1200, 630 ) ) as $r => $z ) { $b = $draw( $z[0], $z[1], $k + $n ); $v->$r = (object) array( 'mime' => 'image/png', 'width' => $z[0], 'height' => $z[1], 'bytes' => strlen( $b ), 'sha256' => hash( 'sha256', $b ) ); $bytes[ $v->variant_id . $r ] = $b; } }
+	foreach ( $request->variants as $k => $v ) { $v->variant_id = $uuid(); if ( 'cyberdat-ai-news-document/1' === $document->schema ) { $v->section_style = 'ai_news'; } foreach ( array( 'hero' => array( 1600, 900 ), 'social' => array( 1200, 630 ) ) as $r => $z ) { $b = $draw( $z[0], $z[1], $k + $n ); $v->$r = (object) array( 'mime' => 'image/png', 'width' => $z[0], 'height' => $z[1], 'bytes' => strlen( $b ), 'sha256' => hash( 'sha256', $b ) ); $bytes[ $v->variant_id . $r ] = $b; } }
 	$clock += 61; $batch = $s->tx( fn() => $images->prepare( $worker, $key, $request ) );
 	foreach ( $request->variants as $v ) { foreach ( array( 'hero', 'social' ) as $r ) { $clock += 15; $b = $bytes[ $v->variant_id . $r ]; $s->tx( fn() => $images->upload( $worker, $key, $batch->batch_token, $batch->batch_id, $v->variant_id, $r, $b, array( 'content-type' => 'image/png', 'content-length' => (string) strlen( $b ), 'x-content-sha256' => $v->$r->sha256 ) ) ); } }
 	$s->tx( fn() => $images->command( 'commit', $worker, $key, $batch->batch_token, CDCA_C2_JSON::object( array( 'schema' => 'cyberdat-content-illustration-command/1', 'protocol' => '2.3', 'request_id' => $uuid(), 'idempotency_key' => $uuid(), 'batch_id' => $batch->batch_id, 'document_sha256' => $dsha ) ) ) );
+	if ( isset( $stand_first ) ) { $t = microtime( true ); wp_set_current_user( 0 ); $done = cdca_images_first( $s, $batch->batch_id, $images ); wp_set_current_user( 1 ); printf( "first background %s in %.2f s\n", $done ? 'stands' : 'not taken', microtime( true ) - $t ); } // as the server does after the pictures of the worker
 	echo $id . ' ' . $title . "\n";
 }

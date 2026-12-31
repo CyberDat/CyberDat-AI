@@ -16,14 +16,17 @@ function esc_html($s){return htmlspecialchars((string)$s,ENT_QUOTES|ENT_SUBSTITU
 function esc_attr($s){return esc_html($s);}
 function esc_url($s){return esc_attr($s);}
 function admin_url($s){return 'https://example.invalid/wp-admin/'.$s;}
-function add_query_arg($args,$url){return $url.'?'.http_build_query($args);}
+function add_query_arg($args,$url){return $url.(str_contains($url,'?')?'&':'?').http_build_query($args);}
 function wp_nonce_field($action){echo '<input name="_wpnonce" value="'.esc_attr('synthetic-nonce-'.$action).'" type="hidden">';}
 function add_action($name,$callback,$priority=10){$GLOBALS['hooks'][$name]=$callback;}
 function wp_remote_get(){throw new RuntimeException('Unexpected network request.');}
 function wp_remote_post(){throw new RuntimeException('Unexpected network request.');}
 class EditorResponse extends RuntimeException {public function __construct(public int $status,string $text){parent::__construct($text);}}
 function wp_die($text,$title,$args){throw new EditorResponse($args['response'],$text);}
-function wp_safe_redirect(){throw new RuntimeException('Unexpected redirect for a rejected request.');}
+function remove_query_arg($keys,$url){return $url;}
+function wp_get_referer(){return false;}
+/** A refused decision goes back to its card with a note. */
+function wp_safe_redirect($url){parse_str((string)parse_url($url,PHP_URL_QUERY),$q);throw new EditorResponse(302,$q['cdca_note']??'no-note');}
 class CDCA_Evidence_Store {public function latest($job){return null;}}
 function cdca_job_brief($job,$store=null){return json_decode($job['brief'],true);}
 function capture(callable $f): string {ob_start();try{$f();return ob_get_contents();}finally{ob_end_clean();}}
@@ -102,11 +105,11 @@ try{
  foreach(array_keys(cdca_statuses()) as $status){
   $db->update($store->p.'jobs',['status'=>$status],['id'=>1]);$before=state();$_POST=['operation'=>'transition','id'=>'1','revision'=>'1','status'=>'','_wpnonce'=>'synthetic-nonce-cdca_content_1'];$response=null;
   try{$handler();}catch(EditorResponse $e){$response=$e;}
-  editorCheck($status.'-blank-post-rejected-without-state-change',$response?->status===409&&$response->getMessage()==='review_input'&&state()===$before);
+  editorCheck($status.'-blank-post-rejected-without-state-change',$response?->status===302&&$response->getMessage()==='decision'&&state()===$before);
  }
  unset($_POST['status']);$before=state();$response=null;try{$handler();}catch(EditorResponse $e){$response=$e;}
- editorCheck('missing-decision-rejected-without-state-change',$response?->status===409&&state()===$before);
- foreach(['queued','rejected'] as $decision){$_POST=['operation'=>'transition','id'=>'1','revision'=>'1','status'=>$decision,'_wpnonce'=>'synthetic-nonce-cdca_content_1'];$before=state();$response=null;try{$handler();}catch(EditorResponse $e){$response=$e;}editorCheck($decision.'-requires-confirmation-before-transition',$response?->getMessage()==='decision_confirmation_required'&&state()===$before);cdca_admin_confirm_decision($decision,'1');}
+ editorCheck('missing-decision-rejected-without-state-change',$response?->getMessage()==='decision'&&state()===$before);
+ foreach(['queued','rejected'] as $decision){$_POST=['operation'=>'transition','id'=>'1','revision'=>'1','status'=>$decision,'_wpnonce'=>'synthetic-nonce-cdca_content_1'];$before=state();$response=null;try{$handler();}catch(EditorResponse $e){$response=$e;}editorCheck($decision.'-requires-confirmation-before-transition',$response?->getMessage()==='decision'&&state()===$before);cdca_admin_confirm_decision($decision,'1');}
  cdca_admin_confirm_decision('in_review','');editorCheck('ordinary-review-no-rewrite-confirmation',true);
  $GLOBALS['allowed']=false;$denied=false;try{capture('cdca_admin_page');}catch(CDCA_Error $e){$denied=$e->getMessage()==='content_forbidden';}
  editorCheck('draft-remains-admin-only',$denied);

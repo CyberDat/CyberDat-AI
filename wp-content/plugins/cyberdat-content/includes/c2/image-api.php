@@ -22,6 +22,8 @@ final class CDCA_C2_Image_API {
                 $http=in_array($action,['prepare','upload'],true)&&!$images->idempotent?201:200;
                 $schema->validate(match($action){'prepare'=>'illustration-prepared.schema.json','upload'=>'illustration-receipt.schema.json',default=>'illustration-status.schema.json'},$out);return $out;
             },false);
+            // The answer to the worker stands. Its first picture becomes the background; whatever goes wrong there is for the log.
+            if($action==='commit'&&function_exists('cdca_images_first')){cdca_images_first($this->store,$request->batch_id,$images);}
             return ['status'=>$http,'headers'=>CDCA_C2_API::headers($this->store->schema->protocol(),$this->store->imagePolicy),'body'=>$answer];
         }catch(Throwable $e){
             $infrastructure=$scopeChecked&&($e instanceof CDCA_C2_Image_Infrastructure||($e instanceof CDCA_C2_Error&&in_array($e->getMessage(),['CAPACITY_UNAVAILABLE','IMAGE_STORAGE_CAPACITY'],true))||(!$e instanceof CDCA_C2_Error&&!$e instanceof CDCA_Error));

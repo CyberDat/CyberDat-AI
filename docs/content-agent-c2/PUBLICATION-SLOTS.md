@@ -5,12 +5,13 @@ This module is separate from the generation protocol. Protocols 2.2/2.3, the wor
 ## Calendar and ownership
 
 - Daily default slots: **08:00, 11:00, 14:00, 17:00, 20:00 Europe/Berlin**, including weekends. The server and WordPress default timezone do not affect the calendar. The owner can change the times in Publication schedule → Slot settings.
+- The owner's button on the card of a ready article (`includes/one-button.php`) approves the cover, approves the article and reserves in one transaction, from `draft_ready` or `in_review`. Version, text hash and cover signature come with the form; anything else than what was on the screen is refused.
 - Successful owner approval of a real, verified latest draft reserves the first **strictly future** unoccupied slot. Approval, the frozen publication payload and the reservation commit in one existing Content transaction. A global database advisory lock serializes approvals, moves, cancellation and publication; a unique UTC slot key independently prevents two reservations.
 - Owner means a logged-in WordPress user with both `manage_options` and `publish_posts`. Existing illustration/editor permissions are unchanged. Approval is still the existing human transition; its current-evidence and approved-cover checks are retained.
 - A version-pinned snapshot, document, approved hero/social file hashes, category and approver identity are stored in the additive `cdca_publications` table. Source or model changes cannot substitute a different draft at publication time.
 - Nonexistent local times at the spring clock change are skipped. A repeated local time at the autumn change offers one slot. The database stores UTC timestamps and the UI always displays the Berlin timezone abbreviation.
 - Changing the configured times affects **new** approvals. Existing reservations keep their explicit times. The horizon for choosing a free slot is 90 days; a full calendar refuses approval without losing the previous review state.
-- Previously approved jobs are not imported automatically. TEST/mock jobs cannot enter this publication path.
+- Previously approved jobs are not imported automatically. The card offers them Publish now and Cancel. TEST/mock jobs cannot enter this publication path.
 
 ## Controls
 
@@ -18,7 +19,7 @@ Publication schedule shows pending articles first. History is collapsed. Draggin
 
 Remove from publication works only before publication, including a failed publication. It frees the slot and returns the job to `in_review`; later publication requires a fresh owner approval. Moving an already due reservation is refused; it can still be cancelled until the publisher acquires the transaction lock.
 
-Publish now is available only for evidence-backed KEV/active-exploitation or zero-day articles, using the existing cover-fact extraction, not title keyword guesses. A separate unchecked confirmation box is required and rechecked by the server. An urgent publication does not consume its previously reserved future slot.
+Publish now is available for every approved article (owner, 31.12.2026). One without a reservation is checked against its source, frozen and released in one transaction; one that failed gets a second try. In Publication schedule a separate unchecked confirmation box is required and rechecked by the server; on the card of the queue the press itself is the decision. A publication at once does not consume its previously reserved future slot.
 
 Other direct WordPress publish/schedule attempts on posts marked for this module remain draft. Old C2 preview posts keep their existing draft-only fence. Publication posts are separate, with exactly one publication record/post per job; old preview URLs and review history remain intact.
 
@@ -51,9 +52,9 @@ Rollback: disable the publication option and stop only the new timer first. Reta
 
 Tests use isolated WordPress/SQL, blocked network, synthetic documents and an injected clock; they do not change system time or staging data. The image/cover integration suite independently tests real sanitization and rendering; publication tests use already-approved synthetic asset fixtures.
 
-- Calendar, winter/summer offsets, both DST transitions, occupied/full/invalid slots and urgency evidence.
+- Calendar, winter/summer offsets, both DST transitions, occupied/full/invalid slots.
 - Real SQL uniqueness/serialization; approval rollback; move, cancellation and reapproval; stale revisions; owner/nonce and worker denial.
-- Autonomous due publication, repeat/idempotence, urgent confirmation, nonurgent refusal; changed payload/version/cover and post-write failure; disabled runner.
+- Autonomous due publication, repeat/idempotence, publishing at once with and without a reservation; changed payload/version/cover and post-write failure; disabled runner.
 - Existing C2 preview/editor/illustration/store/v1 regressions.
 - Chromium/Firefox/WebKit at 390 and 1280 px: schedule, drag form, mobile selector, confirmation, background selection, template selection, human decision; no overflow, JS errors or external requests. Screenshots are CI artifacts.
 
@@ -61,6 +62,6 @@ Tests use isolated WordPress/SQL, blocked network, synthetic documents and an in
 
 `approveForSlotTest(job, revision, version, document_hash, actor)` is an owner-only WP-CLI operator method, available only on staging while autonomous publication is disabled. It delegates to the existing editorial transition under the publication lock and pins the explicitly approved saved version and hash. It does not briefly enable publication, bypass cover/evidence validation, create a version, or reset attempts. The approval is recorded at the actual decision time.
 
-The hashed frozen publication payload contains `staging_test_only: true`. Timed and urgent publication refuse this marker even if the global publication switch is subsequently enabled. Cancellation/reapproval preserves the marker. The schedule shows **STAGING TEST · Release blocked**, omits Publish now, and permits moving/cancelling the reservation. These test jobs, versions, preview posts and assets must not be migrated to production. Real reservations stay in place until the owner's separate cancellation instruction; cancellation acceptance uses isolated synthetic data. This mechanism is distinct from mock/is_test generation jobs.
+The hashed frozen publication payload contains `staging_test_only: true`. Timed publication and Publish now refuse this marker even if the global publication switch is subsequently enabled. Cancellation/reapproval preserves the marker. The schedule shows **STAGING TEST · Release blocked**, omits Publish now, and permits moving/cancelling the reservation. These test jobs, versions, preview posts and assets must not be migrated to production. Real reservations stay in place until the owner's separate cancellation instruction; cancellation acceptance uses isolated synthetic data. This mechanism is distinct from mock/is_test generation jobs.
 
-The editorial selector explicitly distinguishes **Queue for generation (worker)** from **Approve article & reserve next free slot** (or **Approve article (publication paused)**). A visible hint explains that a generation queue action does not approve an article and cover approval confirms only the image. Blank selection remains the required default.
+The editorial selector, now under «Подробности», explicitly distinguishes **Queue for generation (worker)** from **Approve article & reserve next free slot** (or **Approve article (publication paused)**). A visible hint explains that a generation queue action does not approve an article and cover approval confirms only the image. Blank selection remains the required default.

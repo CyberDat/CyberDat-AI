@@ -145,12 +145,11 @@ try {
  publicationFixture(27);$store->transition(27,'approved',2,$actor);$r=$svc->read(27);
  $urgent=$svc->publish(27,(int)$r['revision'],true);
  previewCheck('urgent-publishes-immediately',get_post_status($urgent)==='publish'&&$svc->read(27)['slot_utc']===null);
- previewCheck('urgent-audited',(int)$wpdb->get_var("SELECT COUNT(*) FROM {$store->p}events WHERE job_id=27 AND action='publication_urgent'")===1);
+ previewCheck('now-audited',(int)$wpdb->get_var("SELECT COUNT(*) FROM {$store->p}events WHERE job_id=27 AND action='publication_now'")===1);
  publicationFixture(28);$store->transition(28,'approved',2,$actor);$r=$svc->read(28);
  $raw=$svc->payload($r);$raw['document']['key_facts']['status']='reported';$raw['snapshot']['sources']=array_values(array_filter($raw['snapshot']['sources'],fn($x)=>$x['role']!=='cisa_kev'));$raw['snapshot']['admission']=[];
- $encoded=json_encode($raw);$wpdb->update($svc->table(),['payload'=>$encoded,'payload_hash'=>hash('sha256',$encoded),'document_hash'=>CDCA_C2_JSON::hash(CDCA_C2_JSON::object($raw['document']))],['job_id'=>28]);
- previewCheck('nonurgent-now-denied',previewError('publication_not_urgent',fn()=>$svc->publish(28,(int)$r['revision'],true)));
- $svc->cancel(28,(int)$r['revision']);
+ $encoded=json_encode($raw);$wpdb->update($svc->table(),['payload'=>$encoded,'payload_hash'=>hash('sha256',$encoded),'document_hash'=>CDCA_C2_JSON::hash(CDCA_C2_JSON::object($raw['document']))],['job_id'=>28]);$wpdb->update($store->p.'versions',['document_hash'=>CDCA_C2_JSON::hash(CDCA_C2_JSON::object($raw['document']))],['job_id'=>28]);
+ $calm=$svc->publish(28,(int)$r['revision'],true);previewCheck('now-for-an-article-that-is-not-urgent',get_post_status($calm)==='publish'&&$svc->read(28)['slot_utc']===null&&$svc->read(28)['status']==='published');
  publicationFixture(29);$store->transition(29,'approved',2,$actor);$r=$svc->read(29);$clock=(int)$r['scheduled_at']+1;
  file_put_contents($testRoot.'/fixture.webp','damaged');$tick=$svc->tick();
  previewCheck('damaged-cover-stops-publication',($tick['errors'][29]??'')==='publication_asset_integrity'&&(int)$svc->read(29)['post_id']===0);
