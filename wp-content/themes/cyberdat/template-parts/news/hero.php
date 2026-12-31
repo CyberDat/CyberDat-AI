@@ -51,7 +51,7 @@ $moves   = count( $stories ) > 1 || $wire;
 		<?php // A button per story, the newest on the right. Without JavaScript the same button opens the story. ?>
 		<form class="nl-wrap nl-beats" method="get" aria-label="<?php esc_attr_e( 'Stories at the top', 'cyberdat' ); ?>" style="--n:<?php echo count( $stories ); ?>">
 			<?php foreach ( array_reverse( $stories, true ) as $n => $story ) : ?>
-				<button type="submit" class="nl-beat is-<?php echo esc_attr( $story['tone'] ) . ( $n ? '' : ' is-on' ); ?>" formaction="<?php echo esc_url( $story['url'] ); ?>" data-story="<?php echo (int) $n; ?>"<?php echo $n ? '' : ' aria-current="true"'; ?>><i aria-hidden="true"><b></b></i><time datetime="<?php echo esc_attr( get_the_date( DATE_W3C, $story['post'] ) ); ?>"><?php echo esc_html( $story['time'] ); ?></time><span><?php echo esc_html( $story['title'] ); ?></span></button>
+				<button type="submit" class="nl-beat is-<?php echo esc_attr( $story['tone'] ) . ( $n ? '' : ' is-on' ); ?>" formaction="<?php echo esc_url( $story['url'] ); ?>" data-story="<?php echo (int) $n; ?>"<?php echo $n ? '' : ' aria-current="true"'; ?>><i aria-hidden="true"><b></b></i><?php echo $story['time']; // Escaped in cyberdat_news_clock(). ?><span><?php echo esc_html( $story['title'] ); ?></span></button>
 			<?php endforeach; ?>
 		</form>
 	<?php endif; ?>

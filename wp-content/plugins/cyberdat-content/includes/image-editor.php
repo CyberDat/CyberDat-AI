@@ -3,6 +3,7 @@
 defined('ABSPATH') || exit;
 require_once __DIR__.'/one-button.php'; // its notes
 require_once __DIR__.'/cover/bootstrap.php';
+require_once __DIR__.'/first-backgrounds.php';
 function cdca_images_service($store){
  if(defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&isset($GLOBALS['cdca_test_images'])){return $GLOBALS['cdca_test_images'];}
  return CDCA_C2_Images::runtime($store);

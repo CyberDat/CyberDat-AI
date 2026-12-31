@@ -21,7 +21,7 @@ add_filter('pre_wp_mail',static fn()=>true);add_filter('flush_rewrite_rules_hard
 require ABSPATH.'wp-settings.php';require_once ABSPATH.'wp-admin/includes/upgrade.php';
 $result=wp_install('Synthetic preview fixture','previewadmin','admin@example.invalid',false,'',hash('sha256','synthetic-preview-password'));
 define('WP_CLI',true);ini_set('display_errors','1');
-final class WP_CLI {public static function add_command(...$x): void {}}
+final class WP_CLI {public static array $said=[];public static function add_command(...$x): void {}public static function line(string $t): void {self::$said[]=$t;}public static function success(string $t): void {self::$said[]='ok '.$t;}public static function error(string $t): void {self::$said[]='error '.$t;}}
 function cdca_stage(){return true;}
 $plugin=__DIR__.'/../wp-content/plugins/cyberdat-content';
 foreach(['contracts','store','admin','preview'] as $m){require $plugin.'/includes/'.$m.'.php';}
@@ -173,6 +173,14 @@ try{
  // ---- WordPress itself still cannot put a draft out
  $wild=wp_insert_post(['post_title'=>'Bypass','post_status'=>'publish','meta_input'=>['_cdca_c2_publication'=>'66']],true);$ok('no-way-round',get_post_status($wild)==='draft');
  foreach(CDCA_One_Button::NOTES as $k=>$text){$ok('russian-'.$k,preg_match('/\p{Cyrillic}/u',$text)===1&&!preg_match('/[a-z]+_[a-z]+|[A-Z]{4,}_/',$text));}
+ // ---- wp cyberdat-content first-backgrounds: drafts from before the day the first picture became the background
+ $wpdb->query("UPDATE {$store->p}jobs SET status='rejected' WHERE status IN ('draft_ready','in_review')");$cli=static function(array $flags=[]): array {WP_CLI::$said=[];CDCA_First_Backgrounds::run([],$flags);return WP_CLI::$said;};
+ foreach([16=>'draft_ready',301=>'draft_ready',302=>'in_review',303=>'draft_ready',304=>'draft_ready',305=>'draft_ready',306=>'draft_ready'] as $id=>$status){$job($id,$status,$id===302);if($id!==305){$old[$id]=$draw($id);}}$second=$draw(301);cdca_images_choose($store,$images,303,1,$version(303)['document_hash'],$old[303][0],$old[303][2]);foreach([304=>['status'=>'approved'],306=>['is_test'=>1]] as $id=>$set){$wpdb->update($store->p.'jobs',$set,['id'=>$id]);}
+ $same=$all();$list=$cli();$ok('the-list-changes-nothing',$all()===$same&&count($list)===4&&str_starts_with($list[0],'#301 v1 draft_ready would be set: '.$page->headline)&&str_starts_with($list[1],'#302 v1 in_review would be set: Larch 3')&&str_contains($list[2],'#305')&&$list[3]==='ok 2 drafts without a background. Nothing was changed; --apply sets them.',$list);
+ $chosen=$cover(303)['background']['variant_id'];$done=$cli(['apply'=>true]);$ok('apply',str_contains($done[0],'#301 v1 draft_ready set')&&str_contains($done[1],'#302 v1 in_review set')&&end($done)==='ok 2 set.',$done);
+ $ok('the-first-picture-of-the-first-batch',$cover(301)['background']['variant_id']===$old[301][1]&&$cover(301)['approved_by']===null&&$cover(302)['background']['variant_id']===$old[302][1]&&$events(301)===['c2_illustration_first'],$events(301));
+ $ok('what-stays-as-it-is',$cover(303)['background']['variant_id']===$chosen&&!array_filter([16,304,305,306],static fn($id)=>file_exists($root.'/selected-'.$id.'.json'))&&$store->read(301)['status']==='draft_ready'&&$store->read(302)['status']==='in_review');
+ $ok('a-second-time-nothing-is-left',$cli(['apply'=>true])===['No finished picture for the newest text, left as they are: #305','ok 0 set.']);
  $ok('one-time-one-article',(int)$wpdb->get_var('SELECT COUNT(*)-COUNT(DISTINCT slot_utc) FROM '.$pub->table().' WHERE slot_utc IS NOT NULL')===0);$ok('no-network',$network===0);
  echo json_encode(['status'=>'PASS','checks'=>$n]),"\n";
 }finally{

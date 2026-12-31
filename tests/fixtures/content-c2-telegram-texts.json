@@ -1,0 +1,124 @@
+{
+    "document 8, a group": {
+        "hash": "b45e10f2fdb115717dae38d720ab90dccbecc55193c9fac3f209b7ee6905073f",
+        "texts": [
+            "b1.0 title Hackers can bypass authentication in Xen Orchestra",
+            "b2.0 dek At risk are old Xen Orchestra releases whose console an attacker can reach over the network. CISA confirms attacks on CVE-2026-12345. Fixed versions are out.",
+            "b4.0 item An authentication bypass in the console leads to every managed host.",
+            "b5.0 item The attacker needs no account.",
+            "b6.0 item Releases 6.9.2 and 6.10.1 fix it.",
+            "b8.0 text Xen Orchestra is a web-based management console. Administrators use it to run virtual machines and take backups.",
+            "b10.0 text An exposed Xen Orchestra console can hand its managed hosts to somebody without an account. The authorization check (the test of what a request may do) accepts malformed input.",
+            "b11.0 text CISA lists CVE-2026-12345 as used in attacks.",
+            "b13.0 step Attackers reach the console",
+            "b13.1 step An unauthenticated request gets to the console over the network.",
+            "b14.0 step Attackers bypass authentication",
+            "b14.1 step The authorization check accepts the malformed input.",
+            "b15.0 step Attackers control the hosts",
+            "b15.1 step The accepted request gives control of the managed hosts.",
+            "b17.0 text Whoever controls the console controls every host and VM it manages, so the damage does not end at the console. Administrators whose console can be reached from outside the management network have to act first.",
+            "b20.0 row Xen Orchestra (stable)",
+            "b21.0 row Xen Orchestra (latest)",
+            "b24.0 note What decides whether you are affected. Vates: “An exposed console can give attackers control of managed hosts.”",
+            "b26.0 item Update Vates Xen Orchestra to the fixed release of your branch: 6.9.2 or 6.10.1.",
+            "b27.0 item Restrict console access to a management network.",
+            "b29.0 text The sources do not say who is behind the attacks.",
+            "b40.1 fact Control of managed hosts",
+            "b44.0 text Xen Orchestra (XO) is a web-based management console for XCP-ng and Citrix Hypervisor (XenServer) hosts, developed by Vates. Administrators use it to run virtual machines, take backups and manage whole pools of hosts. XOA (Xen Orchestra Appliance) is the packaged appliance; XO can also be built from source."
+        ]
+    },
+    "document 8, an investigation": {
+        "hash": "f8c715eedbc1d72da888a09c11694df9f83163de1c7248893bcd5c7d8a1f13b0",
+        "texts": [
+            "b1.0 title Hackers hide malware in a LedgerDesk update for accounting offices",
+            "b2.0 dek Accounting offices were hit if they started LedgerDesk between October 2, 2026 and October 6, 2026.",
+            "b3.0 text Investigation by Fernwood Labs, published on 15 October 2026. This article has this one source. Read the original report",
+            "b5.0 item A supply chain attack reached about 340 accounting offices.",
+            "b6.0 item The updater installed the changed file automatically, nobody had to click.",
+            "b7.0 item The attackers signed in with a valid password.",
+            "b9.0 text LedgerDesk is a program for bookkeeping and payroll.",
+            "b11.0 text The updater of LedgerDesk brought malware to about 340 accounting offices. It checked only the name of the update file, not who had made it.",
+            "b12.0 text Fernwood Labs investigated a break-in at an accounting office in Lisbon and tracks the attackers as PAPER LANTERN.",
+            "b14.0 text The attackers had a valid administrator password for the download server. They replaced one update file with a copy that contained their malware.",
+            "b16.0 text The malware ran on more than 1,200 computers and sent 86 address books to the attackers.",
+            "b18.0 text The malware also searched for payroll lists and saved passwords of the tax portal. Offices that ran LedgerDesk in that week have to look first.",
+            "b20.0 item Install the clean update and restart every computer.",
+            "b21.0 item Change the password of the tax portal, but not on a computer that had the changed update.",
+            "b23.0 text The report does not say how the attackers got the password.",
+            "b28.1 fact 15 October 2026"
+        ]
+    },
+    "document 6": {
+        "hash": "8d448ad09fdbba186a5ddd55e73f75ec5599fc3d087361feda3c0827bf8957ab",
+        "texts": [
+            "b1.0 title Xen Orchestra an authentication check can leave a management service open",
+            "b2.0 dek CISA confirms attacks on CVE-2026-12345. Fixed versions are out.",
+            "b4.0 text a management console is a place where people control a service through a shared interface. the interface sits between an operator and the functions the operator is allowed to use. authentication helps the service decide who is making a request. authorization decides which actions that identity can take. keeping those decisions separate helps explain why reaching a login page is not the same as having permission to manage the service behind it.",
+            "b5.0 text a management console is a place where people control a service through a shared interface. the interface sits between an operator and the functions the operator is allowed to use. authentication helps the service decide who is making a request. authorization decides which actions that identity can take. keeping those decisions separate helps explain why reaching a login page is not the same as having permission to manage the service behind it.",
+            "b7.0 text an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed.[1]",
+            "b8.0 text an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed.[1]",
+            "b10.0 text an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed.[3]",
+            "b12.0 text Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could reach functions that normally require authentication. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+            "b14.0 item the advisory recommends applying the documented update to the affected service. the update repairs the authentication check described in the advisory. administrators should use the release information supplied with that advisory to identify the applicable update 6.9.2, 6.10.1. a successful installation is different from a review of what happened before the update was applied. the advisory describes the correction but does not establish whether an individual installation has already received an unwanted request.[2]",
+            "b16.0 text the sources do not say how many deployments are affected. the missing count concerns the scope of the supplied records, rather than a statement that every deployment is safe. without a count in those records, the number of affected installations remains unspecified here. this limitation belongs to the evidence for this report and should not be turned into a wider claim about the world. the article therefore makes no numerical estimate of the number of affected sites.[1]",
+            "b25.1 fact Login bypass",
+            "b29.0 text Xen Orchestra (XO) is a web-based management console for XCP-ng and Citrix Hypervisor (XenServer) hosts, developed by Vates. Administrators use it to run virtual machines, take backups and manage whole pools of hosts. XOA (Xen Orchestra Appliance) is the packaged appliance; XO can also be built from source."
+        ]
+    },
+    "document 5": {
+        "hash": "8d448ad09fdbba186a5ddd55e73f75ec5599fc3d087361feda3c0827bf8957ab",
+        "texts": [
+            "b1.0 title Xen Orchestra an authentication check can leave a management service open",
+            "b2.0 dek CISA confirms attacks on CVE-2026-12345. Fixed versions are out.",
+            "b4.0 text a management console is a place where people control a service through a shared interface. the interface sits between an operator and the functions the operator is allowed to use. authentication helps the service decide who is making a request. authorization decides which actions that identity can take. keeping those decisions separate helps explain why reaching a login page is not the same as having permission to manage the service behind it.",
+            "b5.0 text a management console is a place where people control a service through a shared interface. the interface sits between an operator and the functions the operator is allowed to use. authentication helps the service decide who is making a request. authorization decides which actions that identity can take. keeping those decisions separate helps explain why reaching a login page is not the same as having permission to manage the service behind it.",
+            "b7.0 text an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed.[1]",
+            "b8.0 text an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed.[1]",
+            "b10.0 text an attacker could bypass authentication and gain access to the service. the affected service normally checks who is making a request before allowing protected actions. when that check can be bypassed, an attacker could reach functions that should have remained restricted. the available evidence describes the boundary that has failed and the access that follows from that failure. it does not establish that every installation has the same exposure or that every attempted attack will succeed.[3]",
+            "b12.0 text Imagine you are responsible for a busy site and someone reaches a part of it that should normally be protected. An attacker could reach functions that normally require authentication. That possibility can make an otherwise ordinary administrative task feel much less routine. For the people responsible for the service, the important distinction is between a possible consequence and an observed incident. This scenario describes a possibility rather than a claim about a particular organisation. The available evidence may leave the exact scope uncertain, so a response should begin with the supplied facts and the documented action.",
+            "b14.0 item the advisory recommends applying the documented update to the affected service. the update repairs the authentication check described in the advisory. administrators should use the release information supplied with that advisory to identify the applicable update 6.9.2, 6.10.1. a successful installation is different from a review of what happened before the update was applied. the advisory describes the correction but does not establish whether an individual installation has already received an unwanted request.[2]",
+            "b16.0 text the sources do not say how many deployments are affected. the missing count concerns the scope of the supplied records, rather than a statement that every deployment is safe. without a count in those records, the number of affected installations remains unspecified here. this limitation belongs to the evidence for this report and should not be turned into a wider claim about the world. the article therefore makes no numerical estimate of the number of affected sites.[1]",
+            "b25.1 fact Login bypass",
+            "b29.0 text Xen Orchestra (XO) is a web-based management console for XCP-ng and Citrix Hypervisor (XenServer) hosts, developed by Vates. Administrators use it to run virtual machines, take backups and manage whole pools of hosts. XOA (Xen Orchestra Appliance) is the packaged appliance; XO can also be built from source."
+        ]
+    },
+    "document 4": {
+        "hash": "ff911e96a14a6d45d32affee7f9cb4f686ac319b2b862faa05c50ee24f55c453",
+        "texts": [
+            "b1.0 title An open console can expose managed hosts[2]",
+            "b2.0 dek An exposed console can give attackers control of managed hosts [1][2]. Check the affected releases before updating [2].",
+            "b4.0 item Attackers can gain control of the console [1][2].",
+            "b5.0 item The update covers the affected server component [2].",
+            "b6.0 item Check the installed release before updating [2].",
+            "b8.0 text Active exploitation can put managed hosts under an attacker's control when the exposed console accepts the request [1][2].",
+            "b9.0 text A malformed request can bypass the expected authorization check in the console and give control over the managed hosts [2].",
+            "b11.0 text Control of the console can also expose the hosts it manages, so access to the console matters beyond the console itself [2].",
+            "b14.0 row Xen Orchestra (stable)[2]",
+            "b15.0 row Xen Orchestra (latest)[2]",
+            "b17.0 item Read the console's About page to find the installed server and web versions [4].",
+            "b18.0 item Compare the installed server release with the affected versions [2].",
+            "b20.0 item Apply the fixed release for the installed channel [2].",
+            "b21.0 item Restrict console access to a management network [2].",
+            "b23.0 text The sources do not say how many deployments were accessed [1][2].",
+            "b31.1 fact Known exploited · CISA KEV[1]",
+            "b33.1 fact Control of managed hosts[2]",
+            "b37.0 text Xen Orchestra is a web-based management console for XCP-ng hosts, developed by Vates [4]."
+        ]
+    },
+    "AI News": {
+        "hash": "a485fdffac5d727cca60a705904a7d69c5e7270ba1209fe3b8993d201c5dc8f0",
+        "texts": [
+            "b1.0 title Larch 3 costs $2 per million input tokens",
+            "b2.0 dek Halden Labs has a new model.",
+            "b4.0 item Larch 3 is a new model.",
+            "b5.0 item It has 40 billion parameters.",
+            "b6.0 item It costs less than Larch 2.",
+            "b8.0 text Halden Labs has released Larch 3. It has 40 billion parameters.",
+            "b10.0 text Long inputs become cheaper.",
+            "b13.0 row Larch 2",
+            "b16.0 text Larch 2 costs $4.",
+            "b18.0 text The license is not named.",
+            "b23.1 fact $2 per million input tokens"
+        ]
+    }
+}

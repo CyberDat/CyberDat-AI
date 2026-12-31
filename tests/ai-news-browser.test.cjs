@@ -68,7 +68,7 @@ const hop = async url => { const r = await fetch(BASE + url, { redirect: 'manual
   check(await colour(page, 'h1') === WHITE && (FULL || (await text(page, 'h1 .cd-product') === 'Ergo' && await colour(page, 'h1 .cd-product') === YELLOW)) && await count(page, '.ai-article :is(h2, p, dd) .cd-product') === 0, 'the product is yellow in the headline and nowhere else');
   const heads = await page.locator('.ai-article h2').allTextContents();
   check(heads.slice(0, heads.indexOf('Why it matters') + 1).join() === 'In 30 seconds,' + (FULL ? 'Synthetic term,' : await count(page, '.ai-term') ? await text(page, '.ai-term h2') + ',' : '') + 'What is new,Why it matters' && heads.slice(-2).join() === 'What we don’t know yet,Sources' && await count(page, '.ai-short li') === 3, 'reading order: ' + heads.join(', '));
-  check((await text(page, '.ai-article__by')).includes(FULL ? 'AI-assisted, reviewed by a human editor' : 'not reviewed by an editor yet'), 'the editorial line follows the review');
+  check((await text(page, '.ai-article__by')).includes(FULL ? 'Reviewed by a human editor' : 'not reviewed by an editor yet'), 'the editorial line follows the review');
   check(await page.locator('.ai-sources a').evaluateAll(a => a.length > 0 && a.every(x => x.protocol === 'https:')), 'sources are linked');
   if (!FULL) {
     check(await page.locator('.ai-article__cover .cd-cover').evaluate(x => { const r = x.getBoundingClientRect(); return Math.abs(r.width / r.height - 16 / 9) < .02 && x.querySelector('img').naturalWidth >= 1184; }), 'cover 16:9 in full resolution');

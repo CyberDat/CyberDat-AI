@@ -41,6 +41,13 @@ for (const f of manifest('calculator-and-news').files.filter(f => f.path.startsW
   if (want.has(file)) assert.ok(f.known.includes(want.get(file).sha256), file + ' builds on the installed file');
   want.set(file, { path: file, sha256: f.sha256 });
 }
+// Later packages of the whole site take a file as it is and say so.
+for (const name of ['news-list', 'cover-logos', 'small-fixes'].filter(name => fs.existsSync(path.join(root, 'deploy', name, 'manifest.json')))) {
+  for (const f of manifest(name).files.filter(f => f.path.startsWith(NAME))) {
+    const file = f.path.slice(NAME.length);
+    if (want.has(file) && f.known.includes(want.get(file).sha256)) want.set(file, { path: file, sha256: f.sha256 });
+  }
+}
 for (const f of want.values()) {
   let data = /\.(woff2|png|webp|ico|jpe?g)$/.test(f.path) ? fs.readFileSync(path.join(theme, f.path)) : text(f.path);
   if (f.path === 'functions.php') { // the threat map (1c4b6ca) and the calculator add exactly one line each, the rest is the file of the package

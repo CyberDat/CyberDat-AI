@@ -12,6 +12,7 @@ function cyberdat_article_cover( $story ) {
 	) );
 	if ( ! $image ) { return ''; }
 	$caption = trim( wp_strip_all_tags( (string) wp_get_attachment_caption( $id ) ) );
+	if ( cyberdat_is_ai_picture( $id ) ) { $caption = ''; } // Said in the grey line.
 	return '<figure class="cdca-article-hero has-image">' . $image . ( $caption ? '<figcaption>' . esc_html( $caption ) . '</figcaption>' : '' ) . '</figure>';
 }
 

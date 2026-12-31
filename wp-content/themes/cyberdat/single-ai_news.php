@@ -13,14 +13,16 @@ while ( have_posts() ) :
 	if ( $item['numbers'] && ! isset( $sections['the_numbers'] ) ) { $sections['the_numbers'] = __( 'The numbers', 'cyberdat' ); }
 	if ( $item['commands'] && ! isset( $sections['how_to_try'] ) ) { $sections['how_to_try'] = __( 'How to try it', 'cyberdat' ); }
 	$term    = $item['term'] ?? null;
-	$caption = has_post_thumbnail() ? trim( wp_strip_all_tags( (string) wp_get_attachment_caption( get_post_thumbnail_id() ) ) ) : '';
+	$drawn   = has_post_thumbnail() && cyberdat_is_ai_picture( get_post_thumbnail_id() );
+	$caption = has_post_thumbnail() && ! $drawn ? trim( wp_strip_all_tags( (string) wp_get_attachment_caption( get_post_thumbnail_id() ) ) ) : '';
+	ob_start();
 	?>
 	<article id="post-<?php the_ID(); ?>" <?php post_class( 'ai-article' ); ?>>
 		<header class="ai-article__head">
 			<p class="ai-article__meta"><span class="ai-chip is-ai"><?php esc_html_e( 'AI', 'cyberdat' ); ?></span><?php if ( $item['label'] ) : ?><span class="ai-chip"><?php echo esc_html( $item['label'] ); ?></span><?php endif; ?><span class="ai-article__read"><?php echo esc_html( sprintf( /* translators: %d: minutes. */ __( 'AI News · %d min read', 'cyberdat' ), cyberdat_reading_minutes( get_post() ) ) ); ?></span></p>
 			<h1><?php echo cyberdat_ai_news_headline( $item ); // Escaped there. ?></h1>
 			<p class="ai-article__dek"><?php echo esc_html( html_entity_decode( get_the_excerpt(), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ); ?></p>
-			<p class="ai-article__by"><?php esc_html_e( 'CyberDat Editorial', 'cyberdat' ); ?> · <?php $item['review'] ? esc_html_e( 'AI-assisted, reviewed by a human editor', 'cyberdat' ) : esc_html_e( 'AI-assisted, not reviewed by an editor yet', 'cyberdat' ); ?> · <time datetime="<?php echo esc_attr( get_the_date( DATE_W3C ) ); ?>"><?php echo esc_html( get_the_date( 'j M Y' ) ); ?></time></p>
+			<p class="ai-article__by"><?php esc_html_e( 'CyberDat Editorial', 'cyberdat' ); ?> · <?php $item['review'] ? esc_html_e( 'Reviewed by a human editor', 'cyberdat' ) : esc_html_e( 'AI-assisted, not reviewed by an editor yet', 'cyberdat' ); if ( $drawn ) { echo ' · ' . esc_html__( 'AI illustration', 'cyberdat' ); } ?> ·&nbsp;<time datetime="<?php echo esc_attr( get_the_date( DATE_W3C ) ); ?>"><?php echo esc_html( get_the_date( 'j M Y' ) ); ?></time></p>
 		</header>
 		<?php if ( has_post_thumbnail() ) : ?>
 			<figure class="ai-article__cover"><?php cyberdat_cover( get_post(), array( 'words' => true, 'eager' => true, 'size' => 'full', 'sizes' => '(min-width: 76rem) 1184px, 94vw' ) ); ?><?php if ( $caption ) : ?><figcaption><?php echo esc_html( $caption ); ?></figcaption><?php endif; ?></figure>
@@ -49,5 +51,6 @@ while ( have_posts() ) :
 		</div>
 	</article>
 	<?php
+	echo cyberdat_readers_article( ob_get_clean(), array_merge( array( cyberdat_ai_news_product( $item ) ), array_values( array_intersect_key( $item['key_facts'], array_flip( array( 'Maker', 'Project', 'Standard' ) ) ) ), array_column( $item['sources'], 'publisher' ) ) ); // Escaped above.
 endwhile;
 get_footer();

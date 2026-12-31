@@ -202,6 +202,7 @@ function cyberdat_tools_breadcrumbs() {
 function cyberdat_tool_related_links() {
 	echo '<nav class="cyberdat-tool-related" aria-label="' . esc_attr__( 'Related reading', 'cyberdat' ) . '"><h2>' . esc_html__( 'Related CyberDat Tools', 'cyberdat' ) . '</h2><ul>';
 	foreach ( array( 'guides' => __( 'Guides', 'cyberdat' ), 'learning' => __( 'Learning', 'cyberdat' ), 'analysis' => __( 'Analysis', 'cyberdat' ) ) as $slug => $label ) {
+		if ( ! cyberdat_section_open( $slug ) ) { continue; }
 		$term = get_term_by( 'slug', $slug, 'editorial_format' );
 		if ( $term ) {
 			$url = get_term_link( $term );

@@ -94,6 +94,8 @@ final class CDCA_C2_Images {
     }
     /** Job, version and first picture of a finished batch. @return array{0:int,1:int,2:string} */
     public function first(string $batch): array {self::id($batch);return $this->locked(function()use($batch){$b=$this->read($this->root.'/batch-'.$batch.'.json');CDCA_C2_Error::need($b['state']==='ready'&&$b['variants']!==[],'ILLUSTRATION_NOT_READY');return [$b['job'],$b['version'],(string)array_key_first($b['variants'])];},LOCK_SH);}
+    /** The first finished batch of a version, '' without one. */
+    public function oldest(int $job,int $version): string {return $this->locked(function()use($job,$version){$found=[];foreach(glob($this->root.'/batch-*.json') as $path){$b=$this->read($path);if($b['job']===$job&&$b['version']===$version&&$b['state']==='ready'&&$b['variants']!==[]){$found[$b['id']]=$b['expires'];}}asort($found);return (string)(array_key_first($found)??'');},LOCK_SH);}
     /** Caller is the nonce/capability checked editorial boundary, not a worker route. */
     public function select(stdClass $r): void {
         $this->target($r->job_id,$r->draft_version,$r->document_sha256);self::id($r->batch_id);self::id($r->variant_id);

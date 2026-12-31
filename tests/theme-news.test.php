@@ -34,4 +34,8 @@ foreach ( array(
 ) as $text => $want ) { same( $want, cyberdat_news_no_fix( $story( "<p>$text</p>" ) ), $text ); }
 same( false, cyberdat_news_no_fix( $story( '<dd class="cdca-article-fact-fixed_in">7.2</dd><p>There is no patch yet.</p>' ) ), 'never beside a fixed version' );
 same( array( 0, 1, 1, 1, 1, 2, 3, 4, 4, 4 ), array_map( 'cyberdat_news_top', array( 0, 1, 2, 3, 4, 5, 6, 7, 8, 100 ) ), 'at the top: at most four, and at least three stories stay in the list as long as there are enough' );
+$now = gmmktime( 16, 30, 0, 12, 31, 2026 );
+same( array( 'Today 16:20 UTC', 'Yesterday 23:50 UTC', 'Dec 29', 'Dec 31, 2025' ), array_map( static fn( $t ) => cyberdat_news_time( $t, $now ), array( $now - 600, $now - 16 * 3600 - 2400, $now - 2 * DAY_IN_SECONDS, $now - 365 * DAY_IN_SECONDS ) ), 'the time says that it is UTC' );
+$clock = cyberdat_news_clock( (object) array( 'post_date_gmt' => '2025-06-01 16:20:00' ) );
+same( '<time datetime="2025-06-01T16:20:00Z" data-local-time>Jun 1, 2025</time>', $clock, 'an element the script puts on the clock of the reader' );
 echo "PASS theme-news: $n checks\n";

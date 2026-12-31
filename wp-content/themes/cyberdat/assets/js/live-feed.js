@@ -10,10 +10,10 @@
   const STEP = 4000, POLL = 60000, HOLD = 2, FIRST = 3000, BACK = 3;
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  /** The same words as cyberdat_feed_time(): a source that names only a day never gets an hour. */
+  /** The same words as cyberdat_feed_time(): a source that names only a day never gets an hour. A day of a time is the reader's own. */
   function ago(time, dated, now) {
     const age = now - time;
-    if (dated || age < 0 || age >= 86400) { const day = new Date(time * 1000); return `${MONTHS[day.getUTCMonth()]} ${day.getUTCDate()}`; }
+    if (dated || age < 0 || age >= 86400) { const day = new Date(time * 1000); return dated ? `${MONTHS[day.getUTCMonth()]} ${day.getUTCDate()}` : `${MONTHS[day.getMonth()]} ${day.getDate()}`; }
     if (age < 60) return 'just now';
     return age < 3600 ? `${Math.floor(age / 60)} min ago` : `${Math.floor(age / 3600)} h ago`;
   }
@@ -60,7 +60,8 @@
     let top = 0, wait = 0, started = false, seen = true, busy = false, waiting = null;
     const visible = () => Math.min(Number(list.dataset.visible) || 5, Number(getComputedStyle(list).getPropertyValue('--rows')) || 5); // the box may be lower on a phone
     const paused = () => scope.classList.contains('is-paused');
-    const times = () => { const now = Date.now() / 1000; for (const time of list.querySelectorAll('time[data-time]')) { const text = ago(Number(time.dataset.time), 'dated' in time.dataset, now); if (time.textContent !== text) time.textContent = text; } };
+    const said = new WeakMap(); // what stands there may be the translation of the browser: written only when the words change
+    const times = () => { const now = Date.now() / 1000; for (const time of list.querySelectorAll('time[data-time]')) { const text = ago(Number(time.dataset.time), 'dated' in time.dataset, now); if ((said.get(time) ?? time.textContent) !== text) time.textContent = text; said.set(time, text); } };
 
     function show(kind) {
       const rows = [...list.children], size = visible(), moving = !still.matches;

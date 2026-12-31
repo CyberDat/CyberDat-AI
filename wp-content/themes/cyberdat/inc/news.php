@@ -235,6 +235,7 @@ add_filter( 'body_class', static function ( $classes ) { if ( cyberdat_news_requ
 function cyberdat_news_assets() {
 	if ( ! cyberdat_news_request() || is_404() ) { return; }
 	cyberdat_design_style( 'cyberdat-news', '/assets/css/news.css', array( 'cyberdat-design' ) );
+	cyberdat_design_script( 'cyberdat-local-time', '/assets/js/local-time.js' );
 	if ( 1 !== cyberdat_news_request()['page'] ) { return; }
 	cyberdat_live_feed_assets();
 	cyberdat_design_script( 'cyberdat-news', '/assets/js/news.js' );
@@ -247,12 +248,17 @@ add_action( 'template_redirect', static function () {
 	remove_action( 'wp_enqueue_scripts', 'wp_enqueue_emoji_styles' );
 }, 20 );
 
-/** "Today 09:12", "Yesterday 18:30", then the date, in the time of the site. */
-function cyberdat_news_time( $post ) {
-	$day = get_the_date( 'Y-m-d', $post );
-	if ( wp_date( 'Y-m-d' ) === $day ) { return sprintf( /* translators: %s: time of day. */ __( 'Today %s', 'cyberdat' ), get_the_date( 'H:i', $post ) ); }
-	if ( current_datetime()->modify( '-1 day' )->format( 'Y-m-d' ) === $day ) { return sprintf( /* translators: %s: time of day. */ __( 'Yesterday %s', 'cyberdat' ), get_the_date( 'H:i', $post ) ); }
-	return get_the_date( wp_date( 'Y' ) === substr( $day, 0, 4 ) ? 'M j' : 'M j, Y', $post );
+/** "Today 16:20 UTC", "Yesterday 18:30 UTC", then the date. The page may lie in a cache, so it says UTC; local-time.js puts it on the reader's clock. */
+function cyberdat_news_time( $time, $now ) {
+	$clock = gmdate( 'H:i', $time ) . ' UTC';
+	if ( gmdate( 'Y-m-d', $now ) === gmdate( 'Y-m-d', $time ) ) { return sprintf( /* translators: %s: time of day. */ __( 'Today %s', 'cyberdat' ), $clock ); }
+	if ( gmdate( 'Y-m-d', $now - DAY_IN_SECONDS ) === gmdate( 'Y-m-d', $time ) ) { return sprintf( /* translators: %s: time of day. */ __( 'Yesterday %s', 'cyberdat' ), $clock ); }
+	return gmdate( gmdate( 'Y', $now ) === gmdate( 'Y', $time ) ? 'M j' : 'M j, Y', $time );
+}
+/** The same as an element. Escaped here. */
+function cyberdat_news_clock( $post ) {
+	$time = (int) strtotime( $post->post_date_gmt . ' UTC' );
+	return '<time datetime="' . esc_attr( gmdate( 'Y-m-d\TH:i:s\Z', $time ) ) . '" data-local-time>' . esc_html( cyberdat_news_time( $time, time() ) ) . '</time>';
 }
 
 /** What the page says about a story; every word is stored with it. $row: its row of the index. Tone of the pulse: exploited, ai or cyber. */
@@ -273,7 +279,7 @@ function cyberdat_news_story( $post, $row ) {
 		'post' => $post, 'topic' => $row[1], 'chip' => $topics[ $row[1] ]['label'], 'chip_tone' => $topics[ $row[1] ]['tone'], 'labels' => $labels,
 		'tone' => $row[3] ? 'exploited' : ( 'ai' === $row[1] ? 'ai' : 'cyber' ), 'title' => html_entity_decode( get_the_title( $post ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ), 'url' => get_permalink( $post ),
 		/* translators: %d: minutes of reading. */
-		'time' => cyberdat_news_time( $post ), 'about' => $about, 'product' => $product, 'minutes' => sprintf( __( '%d min', 'cyberdat' ), max( 1, $minutes ) ),
+		'time' => cyberdat_news_clock( $post ), 'about' => $about, 'product' => $product, 'minutes' => sprintf( __( '%d min', 'cyberdat' ), max( 1, $minutes ) ),
 	);
 }
 

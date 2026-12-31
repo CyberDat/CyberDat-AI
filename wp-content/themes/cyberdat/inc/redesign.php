@@ -11,6 +11,8 @@ require_once __DIR__ . '/home-signals.php';
 require_once __DIR__ . '/exposure.php';
 require_once __DIR__ . '/tool-previews.php';
 require_once __DIR__ . '/site-links.php';
+require_once __DIR__ . '/sections.php';
+require_once __DIR__ . '/translate.php';
 require_once __DIR__ . '/ai-news.php';
 require_once __DIR__ . '/live-feed.php';
 require_once __DIR__ . '/news.php';

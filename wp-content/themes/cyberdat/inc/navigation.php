@@ -14,6 +14,7 @@ function cyberdat_theme_primary_fallback() {
 		'guides' => __( 'Guides', 'cyberdat' ), 'learning' => __( 'Learning', 'cyberdat' ),
 	);
 	foreach ( $formats as $slug => $label ) {
+		if ( ! cyberdat_section_open( $slug ) ) { continue; }
 		$term = get_term_by( 'slug', $slug, 'editorial_format' );
 		$url  = $term ? get_term_link( $term ) : false;
 		if ( $url && ! is_wp_error( $url ) ) {

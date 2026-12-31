@@ -11,6 +11,11 @@ function cdca_article_hero_safe($hero): bool {
  $parts=parse_url($url);if($parts===false||isset($parts['user'])||isset($parts['pass'])){return false;}
  return ($parts['scheme']??'')==='https'||(!isset($parts['scheme'])&&!isset($parts['host'])&&str_starts_with($url,'/wp-admin/'));
 }
+/** The grey line below the headline: who, who checked it, whether the picture is made by a model, the day. */
+function cdca_article_byline(bool $approved,array $options): string {
+ $day=is_string($options['date']??null)?trim($options['date']):'';
+ return '<p class="cdca-article-review">'.implode(' · ',array_filter(['CyberDat Editorial',$approved?'Reviewed by a human editor':'AI-assisted draft — not reviewed',cdca_article_hero_safe($options['hero']??null)?'AI illustration':'',cdca_article_escape($day)],static fn($t)=>$t!=='')).'</p>';
+}
 function cdca_article_render(array $doc,array $snapshot,array $options=[]): string {
  if(!cdca_article_v3($doc)){return '';}
  if(function_exists('cdca_publication_render_reviewed')&&cdca_publication_render_reviewed($doc,$options)){$options['reviewed']=true;}
@@ -28,10 +33,10 @@ function cdca_article_render(array $doc,array $snapshot,array $options=[]): stri
   return $html;
  };
  $status=$doc['key_facts']['status']??'unknown';$labels=['known_exploited'=>'Known exploited · CISA KEV','reported'=>'Reported vulnerability','unknown'=>'Status not supplied'];$badge=$labels[$status]??$labels['unknown'];
- $h='<article id="'.$prefix.'" class="cdca-article" translate="no"><header class="cdca-article-heading"><div class="cdca-article-meta"><span class="cdca-article-badge'.($status==='known_exploited'?' is-exploited':'').'">'.cdca_article_escape($badge).'</span><span>Cybersecurity News</span></div><h1>'.$text($doc['headline_hook']??'','/headline_hook').'</h1><p class="cdca-article-dek">'.$text($doc['dek']??'','/dek').'</p>'.(!empty($options['reviewed'])?'':'<p class="cdca-article-review">'.(!empty($options['editor_approved'])?'reviewed by editor':'AI-assisted draft — not reviewed').'</p>').'</header>';
+ $h='<article id="'.$prefix.'" class="cdca-article" translate="no"><header class="cdca-article-heading"><div class="cdca-article-meta"><span class="cdca-article-badge'.($status==='known_exploited'?' is-exploited':'').'">'.cdca_article_escape($badge).'</span><span>Cybersecurity News</span></div><h1>'.$text($doc['headline_hook']??'','/headline_hook').'</h1><p class="cdca-article-dek">'.$text($doc['dek']??'','/dek').'</p>'.cdca_article_byline(!empty($options['reviewed'])||!empty($options['editor_approved']),$options).'</header>';
  $hero=$options['hero']??null;$url=is_array($hero)?($hero['url']??''):'';$safe=cdca_article_hero_safe($hero);
  $hasHero=$safe;
- if($safe){$h.='<figure class="cdca-article-hero has-image"><img src="'.cdca_article_escape($url).'" width="1600" height="900" alt="'.cdca_article_escape($hero['alt']??'AI-generated abstract illustration.').'"><figcaption>Illustration: AI-generated</figcaption></figure>';}else{$h.='<div class="cdca-article-hero is-placeholder" aria-label="Illustration placeholder"><span>Image will be added</span></div>';}
+ if($safe){$h.='<figure class="cdca-article-hero has-image"><img src="'.cdca_article_escape($url).'" width="1600" height="900" alt="'.cdca_article_escape($hero['alt']??'AI-generated abstract illustration.').'"></figure>';}else{$h.='<div class="cdca-article-hero is-placeholder" aria-label="Illustration placeholder"><span>Image will be added</span></div>';}
  $h.='<div class="cdca-article-grid"><div class="cdca-article-main"><section class="cdca-article-tldr" aria-label="In 30 seconds"><h2>In 30 seconds</h2><ul>';
  foreach($doc['tldr']??[] as $i=>$v){$h.='<li>'.$text($v,'/tldr/'.$i).'</li>';}$h.='</ul></section><section><h2>What happened</h2>';
  foreach($doc['what_happened']??[] as $i=>$v){$h.='<p>'.$text($v,'/what_happened/'.$i).'</p>';}$h.='</section>';

@@ -23,6 +23,7 @@ while ( have_posts() ) :
 				<?php if ( $category ) : ?><span><?php echo esc_html( $category ); ?></span><?php endif; ?>
 				<time datetime="<?php echo esc_attr( get_the_date( DATE_W3C ) ); ?>"><?php echo esc_html( get_the_date( 'M j, Y' ) ); ?></time>
 				<span><?php echo esc_html( sprintf( /* translators: %d: minutes. */ __( '%d min read', 'cyberdat' ), cyberdat_reading_minutes( $story ) ) ); ?></span>
+				<?php if ( $cover && cyberdat_is_ai_picture( get_post_thumbnail_id( $story ) ) ) : ?><span><?php esc_html_e( 'AI illustration', 'cyberdat' ); ?></span><?php endif; ?>
 			</div>
 			<h1><?php echo cyberdat_headline( html_entity_decode( get_the_title(), ENT_QUOTES | ENT_HTML5, 'UTF-8' ), cyberdat_story_product( $story->post_content ) ); // Escaped there. ?></h1>
 			<?php if ( has_excerpt() ) : ?><p class="cdca-article-dek"><?php echo esc_html( wp_strip_all_tags( get_the_excerpt() ) ); ?></p><?php endif; ?>
