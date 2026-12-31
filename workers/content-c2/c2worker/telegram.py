@@ -1,4 +1,4 @@
-"""Outbound-only Telegram notifications (Bot API sendMessage; getUpdates once to learn the owner's chat id).
+"""Outbound-only Telegram notifications (Bot API sendMessage only: the updates of the bot are read by the listener on the server).
 
 * only https://api.telegram.org (a 127.0.0.1 base is accepted for tests), TLS >= 1.2, CA + hostname verification,
   no proxy from the environment, no redirects, bounded response size, 10 s timeout
@@ -102,24 +102,6 @@ class Telegram:
             raise TelegramError('CHAT_ID_NOT_SET')
         r = self._call('sendMessage', {'chat_id': target, 'text': text[:MAX_TEXT], 'disable_web_page_preview': True})
         return r.get('message_id') if isinstance(r, dict) else None
-
-    def start_chats(self):
-        """One getUpdates call (no long polling): private chats that sent /start. Returns (chats, last_update_id).
-        chats: {chat_id: first_name}. Nothing else from the messages is kept."""
-        updates = self._call('getUpdates', {'timeout': 0, 'limit': 100, 'allowed_updates': ['message']}) or []
-        chats, last = {}, None
-        for u in updates:
-            last = max(last or 0, u.get('update_id', 0))
-            m = u.get('message') or {}
-            chat = m.get('chat') or {}
-            if chat.get('type') == 'private' and isinstance(m.get('text'), str) and m['text'].strip().startswith('/start'):
-                chats[chat['id']] = clean(chat.get('first_name') or '', 40)
-        return chats, last
-
-    def confirm(self, last_update_id):
-        """Mark the read updates as handled so they are not returned again."""
-        if last_update_id is not None:
-            self._call('getUpdates', {'timeout': 0, 'limit': 1, 'offset': last_update_id + 1})
 
 
 def queue_url(origin):

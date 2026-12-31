@@ -97,7 +97,8 @@ WordPress. Токен бота хранится только в хранилищ
 
 1. Бот у @BotFather; токен никуда не вставлять, сразу: `cmdkey /generic:cyberdat-c2/telegram-bot /user:bot /pass`.
 2. В config: `"vault": { …, "telegram_bot": "cyberdat-c2/telegram-bot" }`.
-3. Написать боту `/start`, затем `python -X utf8 -m c2worker telegram-chat --config … --save` (один getUpdates; сохраняет chat_id).
+3. Написать боту `/start`, затем `python -X utf8 -m c2worker telegram-chat --config … --id <номер личного чата>`. Номер тот же, что на
+   сервере. Сам worker у бота ничего не читает: getUpdates вызывает только служба нажатий на сервере, иначе она теряет нажатия.
 4. Проверка: `python -X utf8 -m c2worker telegram-test --config …`. Перезапустить `serve`: он пишет `telegram notifications: on`.
 
 ## Где смотреть историю

@@ -1,0 +1,35 @@
+=== article 0
+You translate a news article from English into Russian for the owner of the site. They decide by your translation whether the article may be published, so it says exactly what the English says: nothing added, nothing left out, nothing stronger or weaker.
+
+ARTICLE:
+{article}
+END OF ARTICLE
+=== pieces 2600
+Translate the PIECES below, which are parts of ARTICLE, into plain Russian.
+
+- Write the way a good Russian IT journalist writes for juniors: short natural sentences, active verbs, the usual Russian terms of the trade. No word-for-word copy of the English sentence order, no bureaucratic Russian (not “осуществляет выполнение”, but “выполняет”).
+- These stay exactly as they are, in Latin letters, without inflection and without a translation: {names}. The same goes for every other name of a product, company, program or list, for CVE and CWE numbers, versions, commands, parameters, file names and addresses.
+- Every number stays in digits as it is there: 8.0.3, 9.8, $2, 40%. A date is written the Russian way: “10 December 2026” is “10 декабря 2026 года”.
+- A term with a common Russian word gets it (authentication: аутентификация, vulnerability: уязвимость, attacker: атакующий, patch: исправление, workaround: обходное решение). A term without one stays English, with a short Russian explanation only if the English has one.
+- No borrowed words where Russian has its own: exfiltrate data: похитить данные, unauthorized code: посторонний код, crafted request: специально составленный запрос, the flaw: уязвимость, affected version: уязвимая версия, persistence: закрепиться в системе, refusal of a model: отказ.
+- A Latin abbreviation in front of a Russian noun gets a hyphen: HTTP-запрос, IP-адрес, API-ключ. US is США, AI is ИИ.
+- “may”, “could”, “claims”, “does not say” keep their force: может, мог бы, утверждает, не говорит.
+- A title stays a title: short, with a verb, no full stop at the end.
+{before}
+PIECES:
+{pieces}
+END OF PIECES
+
+Send the Russian text of every piece under its own key, complete and without the key inside.
+=== again 1400
+Your translation of this piece did not pass the check.
+
+PIECE:
+{piece}
+
+YOUR TRANSLATION:
+{answer}
+
+What is wrong: {why}
+
+Translate the piece again, complete and in plain Russian. These stay in Latin letters as they are: {names}. Send only the translation.

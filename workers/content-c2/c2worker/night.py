@@ -8,6 +8,8 @@ fail, illustrate, notify) and asks for the next one. n8n and Docker are not need
     five minutes later it looks again.
   * /status goes to the server right after 00:00, in a thread of its own and without a model: the sign that the PC is awake.
   * `night now` writes the whole queue at any time.
+  * An article that is on the server gets its Russian text for the owner at once (russian.py). When the queue is empty, drafts that
+    already wait get theirs, the freshest first, ten a night at most. A server that takes no translations changes nothing.
   * One message in the morning.
 
 The gate also stands in the claim step itself, so whoever asks for a job by day gets none.
@@ -21,6 +23,7 @@ from collections import Counter
 from . import daystats, nightmode
 from .ainews.steps import CHOICE, NOTHING
 from .reboot import read_json, write_json
+from .russian import NOT_THERE
 from .stepapi import Finisher
 
 log = logging.getLogger('c2worker.night')
@@ -29,6 +32,9 @@ OWNER_S = 5 * 60
 STATUS_S = 2 * 60                    # /status again after this long, in the first quarter of an hour of the night
 REBOOT_WAIT_S = 60
 NOW_ERRORS = 3
+WAITING_A_NIGHT = 10                 # drafts that already wait for the owner get their translation, so many a night
+FINISHED_S = 30 * 60                 # so long after its end an article of the night is translated at once
+UNKNOWN_S = 60 * 60                  # a server that takes no translations yet is asked again after this long
 DAY, OWNER, REBOOT = 'night_only', 'owner_present', 'weekly_reboot'
 
 
@@ -116,7 +122,7 @@ class Night(Finisher):
         super().__init__(runner, interval, monotonic)
         self.gate, self.free, self.clock, self.awake = gate, release, clock, awake
         self.record = Record(runner.store.root)
-        self.not_before, self.looked, self.report_at = 0, 0, 0
+        self.not_before, self.looked, self.report_at, self.translate_at, self.nothing = 0, 0, 0, 0, None
         self.used = False                # the models may be in the video memory because of this process
         self.request, self.request_errors = None, 0
         self.told = None                 # the job whose message was already tried
@@ -138,6 +144,8 @@ class Night(Finisher):
         r = self.r
         if r.inflight or r.closing or self.held() or r.check_stop():
             return None
+        if self.finished_article(key or request):
+            return 'translate'
         if request:
             return self.write_now(request)
         if key is None:
@@ -160,9 +168,9 @@ class Night(Finisher):
         rec = self.r.store.step()
         return (rec['job']['input']['job_id'], rec['job']['lease']['attempt'], rec.get('claimed_at')) if rec else None
 
-    def run_one(self, name):
+    def run_one(self, name, body=None):
         self.used = self.used or name != 'status'
-        status, out = self.r.run_step(name, {})
+        status, out = self.r.run_step(name, body or {})
         self.failed, self.tried = 0, self.r.last_step
         return status, out
 
@@ -198,7 +206,7 @@ class Night(Finisher):
                 elif self.record.data.get('waiting') == OWNER:
                     self.record.owner(now, False)
                     self.record.set(waiting=None)
-            return None
+            return self.waiting_drafts(now)
         self.looked = now
         why = self.gate.reason()
         seen = self.gate.seen[1] if self.gate.seen else {}
@@ -242,6 +250,42 @@ class Night(Finisher):
         if self.nothing not in ('queue_empty', OWNER, DAY, REBOOT):
             self.record.set(waiting='paused', waiting_at=int(self.clock()))
         return None
+
+    # ------------------------------------------------------------ the owner's Russian text
+    def translate(self, job=None):
+        """The answer of the step; an error in it is no error of the night."""
+        used = self.used
+        status, out = self.run_one('translate', {'job_id': job} if job else {})
+        done = status == 200 and out.get('status') == 'translated'
+        self.used = used or done
+        return out if status == 200 else {'status': 'skipped', 'reason': (out.get('error') or {}).get('code')}
+
+    def finished_article(self, wanted):
+        """The article of this night that is on the server now: its translation belongs to it, also after 10:00."""
+        rec = self.r.store.step()
+        if rec is None or rec['state'] != 'done' or rec.get('translated') or (rec.get('ack') or {}).get('route') != 'complete' or not 0 <= self.r.w.clock() - rec.get('done_at', 0) <= FINISHED_S:
+            return False
+        if not wanted and (not self.record.data.get('night') or self.record.data.get('reported_at')):
+            return False                 # by day: only what the night has just ended
+        out = self.translate(rec['ai']['job'] if rec.get('ai') else rec['job']['input']['job_id'])
+        rec['translated'] = out['status'] == 'translated' or out.get('reason') or 'skipped'
+        self.r._save(rec)
+        return out['status'] == 'translated'
+
+    def waiting_drafts(self, now):
+        """The queue is empty: drafts that wait for the owner, the freshest first, so many a night. Before each one the owner is looked for."""
+        n = self.record.data.get('translated', 0)
+        if self.nothing != 'queue_empty' or n >= WAITING_A_NIGHT or now < self.translate_at <= now + UNKNOWN_S:
+            return None
+        if self.gate.reason():
+            self.translate_at = now + OWNER_S
+            return None
+        out = self.translate()
+        if out['status'] != 'translated':
+            self.translate_at = now + (UNKNOWN_S if out.get('reason') == NOT_THERE else EMPTY_S)
+            return None
+        self.record.set(translated=n + 1)
+        return 'translate'
 
     # ------------------------------------------------------------ night now
     def write_now(self, request):

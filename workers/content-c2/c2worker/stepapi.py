@@ -34,6 +34,7 @@ from .transport import SYSTEM_ERROR, ApiError, AuthFailure, TransportError
 from . import telegram
 from .illustrations import UploadFailed
 from .ainews.steps import Steps as AINews
+from .russian import Russian
 from .worker import DEFINITIVE_STALE, INPUT_UNREADABLE, MODELS, Heartbeat, Stop, Worker, _LeaseLost
 
 log = logging.getLogger('c2worker.step')
@@ -310,6 +311,7 @@ class StepRunner:
         self.gen_stats = None               # daily statistics of the last generation (daystats: ms, rule codes)
         self._inflight_lock = threading.Lock()
         self.ai = AINews(self)              # AI News: asked for work only when Cybersecurity has none
+        self.russian = Russian(self)        # the translation of a finished article for the owner
 
     # ---------------------------------------------------------------- stop flag
     def check_stop(self):
@@ -945,6 +947,10 @@ class StepRunner:
         ack, gen = rec['ack'], rec.get('generation') or {}
         jid = base['job_id']
         accepted = ack['route'] == 'complete' and ack.get('version') is not None
+        if accepted and (rec.get('illustrations') or {}).get('state') == 'ready' and self.russian.tells(rec['ai']['job'] if rec.get('ai') else jid):
+            rec['notified'] = True           # the server sends the whole article with its buttons as soon as it has the cover
+            self._save(rec)
+            return dict(base, status='skipped', reason='server_sends', repeated=False)
         if rec.get('ai'):
             text = self.ai.message(rec, accepted)
         elif ack['route'] == 'system_error' and ack.get('disposition') == 'not_sent' and rec.get('claim_hold'):
@@ -978,6 +984,14 @@ class StepRunner:
         self._save(rec)
         self.w.event('notified', job_id=jid, route=ack['route'])
         return dict(base, status='sent', kind='draft' if accepted else 'failure', repeated=False)
+
+    # ---------------------------------------------------------------- the owner's Russian text (russian.py)
+    def step_translate(self, body):
+        """One article: the one named, or the freshest draft that waits for its translation. Never an error of a job."""
+        job = body.get('job_id')
+        if job is not None and (type(job) is not int or job < 1):
+            raise StepError(400, 'JOB_ID')
+        return dict(self.russian.step(job), repeated=False)
 
     def _remember_error(self, name, code, detail):
         """The last failed step, for notify_error. Only the step name, the code, the HTTP status of a VPS refusal and

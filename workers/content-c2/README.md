@@ -33,7 +33,7 @@ Not connected to any VPS. The staging profile exists but needs owner-provisioned
 | `c2worker/pipeline.py` | plan -> draft -> verify, at most one fallback restart on the backup, provenance per call |
 | `c2worker/story_contract.py`, `story_check.py` | protocol 2.5: the contract's own references, loaded from the pinned files, and the checks of a job and of a result |
 | `c2worker/worker.py` | status/claim loop, heartbeat thread (45 s), pause/drain, spool replay, failure handling; job phases (begin, check, generate, local checks, finish) shared by both modes |
-| `c2worker/telegram.py` | outbound-only Telegram Bot API (sendMessage; one getUpdates for the chat id); token from the vault, never logged |
+| `c2worker/telegram.py` | outbound-only Telegram Bot API (sendMessage only; the updates of the bot are read by the listener on the server); token from the vault, never logged |
 | `c2worker/stepapi.py` | step mode for n8n: local HTTP API on 127.0.0.1 (status, claim, generate, verify, submit, fail, illustrate, notify) over the same phases; state in the spool |
 | `c2worker/realistic.py`, `c2worker/theme-map.json` | scene planner realistic-v3-tech (default since 19.12, `plan_scenes`; owner: only real technology, no symbolic objects or metaphors): one Gemma call names the system type (web_cms, virtualization, email, cloud, network_device, vpn_firewall, os_endpoint, iot, ai) and writes one 60-100-word prompt per shot - wide (server room / data center), closeup (boards, ports, LEDs, routers, firewalls), workstation (empty IT / SOC desk, screens with consoles, logs, dashboards, for web/CMS an admin panel and code, glyphs without readable text), cabinet (network / server cabinet); doors, windows, keys, locks, gates, helmets, building sites, scaffolding and people are refused by code (`SYMBOLIC`, people words) and rewritten (max 2); missing shots come from `tech_scenes` in `theme-map.json` (4 reference prompts per type). FLUX prompt = scene + per-shot framing right after it (`FRAMING`: the equipment begins right of the centre, the whole left half is dark wall / floor / haze; the workstation has one or two monitors) + one light source + plate space (left two fifths dark) + STYLE.md section 1 palette made photo-real (teal and magenta light, amber accents, smoke haze, crisp focus) + screens rule + no people + no marks. The older v2 planner below stays in the code: style realistic-v2 (STYLE.md section 9): the product type (context key, else product name; ai_news -> ai) selects 6-8 real settings from `theme-map.json` (data: web_cms, cloud, virtualization, email, vpn_firewall, network_device, os_endpoint, ai); settings of the last three articles are not offered (encrypted local history); Gemma reads the whole document + key facts and writes 4 scenes place / product / metaphor / person with the setting chosen from that list (at least 3 different), person only for incident / campaign / research topics, never for a product CVE, 25-45 words (example in the system prompt), main object first, checked by code and rewritten by Gemma (max 2) before any picture; FLUX prompt = scene + one light source + (ai_news: violet #B49CFF) + plate space on the left + editorial thriller-still words + people rule + no logos / brand names / readable text / numbers / signage; no montage; after drawing the left 45 % is measured (brightness, bright objects, edges) and a busy frame is drawn once more with another seed |
 | `c2worker/illustrate.py` | drawing for both looks (config `illustrations.style` = realistic \| cyberpunk); cyberpunk: Gemma writes 3-4 scenes (private label, FLUX subject, alt from c2-alt/1, screens flag; digits, quotes, CVE ids and names refused -> STYLE.md fallbacks), STYLE.md prefix (cyber or ai_news palette, chroma-key sentence for screens), Gemma unloaded -> ComfyUI -> Gemma warmed again |
@@ -346,6 +346,23 @@ All keys are optional (these are the defaults). A change needs a new start of `s
   put off; `serve` goes on after it.
 * **Telegram.** Messages about articles as before; one message in the morning after the last article: how many of Cybersecurity and
   AI News, what failed, how long the work waited for the owner. No evening statistics.
+* **The Russian text for the owner** (`translate.py`, `translate.txt`, `russian.py`). As soon as an article is on the server Gemma
+  translates it: title, line below it, every text the reader sees, a few at a time with the whole article before its eyes. The server
+  cuts the page into texts and names them (`includes/telegram/text.php` of the plugin), so the two sides never disagree about what
+  belongs to an article. Code compares each text with the original: numbers, versions, CVE, dates in one form, names, commands, a lost
+  “not”, a lost part. What does not agree is asked for once more with the reason, then it stays English. The English article is not
+  touched. About half a minute an article.
+  * When the queue is empty, drafts that already wait get theirs: the freshest first, ten a night, only those the one button can
+    approve (the server chooses). Before each one the owner is looked for; new articles come first.
+  * The way: protocol `tr-1` beside C2 with the same addresses `status`, `claim`, `complete`, the same keys and the same limit of
+    requests. The C2 contract is unchanged. A server that does not know it answers 426: nothing is translated, nothing is reported,
+    the article is not affected. It is asked again with the next article, and once an hour while the queue is empty.
+  * The message «Черновик готов» of the PC is left out when the draft has its pictures and the server says that it sends the article
+    itself (`status` of `tr-1`: its Telegram is on and its listener is alive). Without that answer the old message comes. Errors and
+    the message of the morning always come from the PC.
+  * `getUpdates` belongs to the listener on the server alone. `telegram-chat` therefore asks the bot nothing any more; the id of the
+    chat is typed in (`--id N`).
+  * By hand, without sending anything: `python -X utf8 -m c2worker translate-file TASK.json OUT.json`.
 * **Watchdog.** Not a word about Docker, n8n and the schedule. `night_silent`: `serve` has not asked for a job for more than an hour of
   the night, without work, the owner or a pause as the reason; sent at once.
 * Files in the data directory: `night-mode.json` (the switch), `night-now.json` (an open request), `night.json` (the current night).

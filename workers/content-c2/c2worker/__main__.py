@@ -8,7 +8,7 @@ Manager target names. Output never contains credential values, prompts or model 
                claim, a held job is finished (--now: only the step in flight), models unloaded, serve exits with 0
   claims       status | resume: the claim pause a held claim-stage refusal sets (a job this worker could not read)
   step-secret  create the local step-API secret in the Windows vault and copy it to the clipboard (never printed)
-  telegram-chat  one getUpdates call: find the private chat that sent /start to the bot, save its id (--save)
+  telegram-chat  show the id of the chat, or save it (--id N); updates of the bot are read by the server only
   telegram-test  send one test message to the saved chat
   install      after every worker update: sync the n8n scenario with n8n/content-c2.workflow.json (backup first) and
                (re)register the watchdog scheduled task
@@ -17,6 +17,7 @@ Manager target names. Output never contains credential values, prompts or model 
   night        on | off | now | status: write from 00:00 to 10:00 without n8n; now = the whole queue at once
   stats        daily job statistics (--day [YYYY-MM-DD]): claimed / accepted / refused with codes, times,
                backup model, from <data>/job-stats.jsonl (written by serve); --telegram sends the short evening text
+  translate-file  TASK OUT: one article into Russian by hand (translate.py); nothing is sent
 """
 import secrets as pysecrets
 import argparse
@@ -67,7 +68,7 @@ def load_config(path):
         raise SystemExit('BLOCKED: wake_status must be true or false (report wake.enabled in /status; needs VPS 0ae0f88d or later)')
     chat = c.get('telegram_chat_id')
     if chat is not None and (not isinstance(chat, int) or isinstance(chat, bool)):
-        raise SystemExit('BLOCKED: telegram_chat_id must be an integer (from telegram-chat --save)')
+        raise SystemExit('BLOCKED: telegram_chat_id must be an integer (telegram-chat --id N)')
     if c['profile'] != 'staging':
         raise SystemExit('BLOCKED: only the staging profile reads the Windows vault')
     check_origin(c['profile'], c['origin'])
@@ -584,7 +585,7 @@ def build_notifier(c):
     if not target:
         return None, 'vault.telegram_bot not set'
     if c.get('telegram_chat_id') is None:
-        return None, 'telegram_chat_id not set (telegram-chat --save)'
+        return None, 'telegram_chat_id not set (telegram-chat --id N)'
     try:
         _u, token = WindowsVault().read(target)
         return Telegram(token, c['telegram_chat_id']), None
@@ -604,32 +605,14 @@ def telegram_client(c):
 
 
 def cmd_telegram_chat(a):
-    c = load_config(a.config)
-    t = telegram_client(c)
-    try:
-        chats, last = t.start_chats()
-    except TelegramError as e:
-        print('BLOCKED: getUpdates %s' % e.code)
-        return 1
-    if not chats:
-        print('no /start found: write /start to the bot in Telegram, then run this again')
-        return 1
-    for cid, name in chats.items():
-        print('chat %s (%s) sent /start' % (cid, name or '-'))
-    if len(chats) != 1:
-        print('more than one chat sent /start: not saved; nothing will be sent to any of them')
-        return 1
-    cid = next(iter(chats))
-    if not a.save:
-        print('run again with --save to store chat %s in the config' % cid)
-        return 0
+    """The id of the owner's private chat, typed in. The bot is never asked for it: only the listener on the server reads its updates."""
     raw = json.loads(Path(a.config).read_text(encoding='utf-8'))
-    raw['telegram_chat_id'] = cid
+    if a.id is None:
+        print('telegram_chat_id: %s' % raw.get('telegram_chat_id', 'not set'))
+        return 0
+    raw['telegram_chat_id'] = a.id
     Path(a.config).write_text(json.dumps(raw, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-    t.confirm(last)
-    t.send('Бот CyberDat подключён: сюда будут приходить уведомления о черновиках Content Agent. '
-           'Утверждение — только в админке WordPress.', chat_id=cid)
-    print('saved telegram_chat_id=%s in the config; confirmation message sent' % cid)
+    print('saved telegram_chat_id=%d in the config; check it with telegram-test' % a.id)
     return 0
 
 
@@ -637,7 +620,7 @@ def cmd_telegram_test(a):
     c = load_config(a.config)
     t = telegram_client(c)
     if t.chat_id is None:
-        print('BLOCKED: telegram_chat_id not set (telegram-chat --save)')
+        print('BLOCKED: telegram_chat_id not set (telegram-chat --id N)')
         return 1
     try:
         t.send(a.text)
@@ -956,6 +939,26 @@ def cmd_lab(a):
     return 0
 
 
+def cmd_translate_file(a):
+    """One article by hand: the texts of the server in, the Russian ones out. Nothing is sent, nothing of the worker is touched."""
+    from .translate import by_hand
+    task = json.loads(Path(a.task).read_text(encoding='utf-8'))
+    ollama = Ollama(keep_alive='5m')
+    others = [m for m in ollama.loaded() if m != MODELS[0]]
+    if others:
+        print('BLOCKED: another model is in the video memory: %s' % ', '.join(others))
+        return 1
+    mine = MODELS[0] not in ollama.loaded()
+    try:
+        out = by_hand(ollama, MODELS[0], task)
+    finally:
+        if mine:
+            ollama.unload(MODELS[0])
+    Path(a.out).write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    print('%d texts, %d in Russian, %d asked again, %.1f min -> %s' % (len(task['texts']), sum(1 for v in out['ru'].values() if v), sum(1 for r in out['report'] if r['try'] == 1), out['minutes'], a.out))
+    return 0
+
+
 def cmd_step_secret(a):
     c = load_config(a.config)
     target = c['vault'].get('step_api')
@@ -1000,7 +1003,7 @@ def main(argv=None):
     pk.add_argument('--rotate', action='store_true')
     pt = sub.add_parser('telegram-chat')
     pt.add_argument('--config', required=True)
-    pt.add_argument('--save', action='store_true')
+    pt.add_argument('--id', type=int, help='the id of the private chat with the owner')
     pm = sub.add_parser('telegram-test')
     pm.add_argument('--config', required=True)
     pm.add_argument('--text', default='тест уведомлений CyberDat')
@@ -1046,6 +1049,9 @@ def main(argv=None):
     ph.add_argument('action', choices=('on', 'off', 'now', 'status'))
     ph.add_argument('--config', required=True)
     ph.add_argument('--follow', action='store_true', help='with now: show what is done until the queue is empty')
+    pt2 = sub.add_parser('translate-file', help='translate one article by hand: the texts from a file into a file, nothing is sent')
+    pt2.add_argument('task')
+    pt2.add_argument('out')
     pw = sub.add_parser('watchdog')
     pw.add_argument('--config', required=True)
     pw.add_argument('--log')
@@ -1063,7 +1069,8 @@ def main(argv=None):
             'telegram-test': cmd_telegram_test, 'install': cmd_install, 'watchdog': cmd_watchdog,
             'schedule': cmd_schedule, 'check-stats': cmd_check_stats, 'wake': cmd_wake, 'session': cmd_session,
             'reboot-weekly': cmd_reboot_weekly, 'boot-report': cmd_boot_report, 'serve-stop': cmd_serve_stop, 'stats': cmd_stats,
-            'sleep-guard': cmd_sleep_guard, 'claims': cmd_claims, 'lab': cmd_lab, 'night': cmd_night}[a.cmd](a) or 0
+            'sleep-guard': cmd_sleep_guard, 'claims': cmd_claims, 'lab': cmd_lab, 'night': cmd_night,
+            'translate-file': cmd_translate_file}[a.cmd](a) or 0
 
 
 if __name__ == '__main__':
