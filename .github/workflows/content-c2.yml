@@ -8,7 +8,7 @@ permissions:
 jobs:
   content-c2:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       CDCA_C2_IMAGE_PREVIEW_DIR: /tmp/c2-v31-ui
       CDCA_PUBLICATION_UI_DIR: /tmp/c2-publication-ui
