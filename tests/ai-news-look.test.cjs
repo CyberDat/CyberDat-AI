@@ -12,7 +12,7 @@ const text = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '
 const sha = data => crypto.createHash('sha256').update(data).digest('hex');
 const manifest = JSON.parse(text('deploy/ai-news-full/manifest.json'));
 // The next packages start from the files of this one; what they change has their checksum.
-const next = ['calculator-and-news', 'cover-logos', 'source-changed', 'one-button', 'telegram-approval', 'small-fixes', 'news-logos'].map(p => new Map(JSON.parse(text('deploy/' + p + '/manifest.json')).files.map(f => [f.path, f])));
+const next = ['calculator-and-news', 'cover-logos', 'source-changed', 'one-button', 'telegram-approval', 'small-fixes', 'news-logos', 'section-headers'].map(p => new Map(JSON.parse(text('deploy/' + p + '/manifest.json')).files.map(f => [f.path, f])));
 const now = f => next.reduce((sum, files) => (files.has(f.path) && files.get(f.path).known.includes(sum) ? files.get(f.path).sha256 : sum), f.sha256);
 
 for (const f of manifest.files) assert.equal(fs.existsSync(path.join(root, f.path)) ? sha(text(f.path)) : null, now(f), f.path + ' is the file of the manifest');

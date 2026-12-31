@@ -33,7 +33,7 @@ const same = (got, want, name) => { assert.deepEqual(got, want, name); passed++;
         if (scale > 1.005) large.push([image.currentSrc.split('/').pop(), Math.round(r.width) + 'x' + Math.round(r.height), scale.toFixed(2)]);
       }
       const lead = box('.nl-lead'), wire = box('.nl-wire'), picture = box('.nl-back'), words = box('.nl-slides'), card = box('.nl-card'), cover = box('.nl-card__picture'), text = box('.nl-card__text');
-      const order = ['.nl-pulse', '.nl-beats', '.nl-cards', '.nl-doors', '.nl-more'].map(q => box(q)?.top).filter(v => v !== undefined);
+      const order = ['.nl-pulse', '.nl-beats', '.nl-cards', '.nl-topics', '.nl-more'].map(q => box(q)?.top).filter(v => v !== undefined);
       return {
         top: all('.nl-slide').length, beats: all('.nl-beat').length, cards: all('.nl-card').length, large, over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         links: all('.nl-slide h2 a, .nl-card h3 a').map(a => a.href), beatLinks: all('.nl-beat').map(b => b.formAction).sort(), topLinks: all('.nl-slide h2 a').map(a => a.href).sort(),

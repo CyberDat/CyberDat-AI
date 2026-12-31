@@ -43,6 +43,7 @@ function wp_kses_post($s){return $s;}
 function is_page($id){return true;}
 function wp_parse_url($s,$part=-1){return parse_url($s,$part);}
 function untrailingslashit($s){return rtrim($s,'/');}
+function cyberdat_section_hero(...$a){echo '<header class="sh"><h1>Cybersecurity Tools</h1></header>';} // tests/section-hero.test.php
 require __DIR__.'/../wp-content/themes/cyberdat/inc/tools.php';
 require __DIR__.'/../wp-content/themes/cyberdat/inc/navigation.php';
 function check($ok,$label){if(!$ok)throw new RuntimeException($label);echo 'PASS: '.$label."\n";}

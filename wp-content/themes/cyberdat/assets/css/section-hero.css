@@ -1,0 +1,61 @@
+/* The head of a section: a band as wide as the page, 360 px high, the text on the left and the scene behind it on the right. Up to 860 px the
+   scene stands on top (250 px) and the text below. Every height is set here, so nothing moves when the scene comes. */
+@font-face { font-family: "Space Grotesk"; src: url("../fonts/space-grotesk-latin-wght.woff2") format("woff2"); font-weight: 500 700; font-style: normal; font-display: swap; unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+2010-2026, U+2039-203A, U+20AC, U+2122, U+2212; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono-latin-wght.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2026, U+2192; }
+@font-face { font-family: "Space Grotesk Fallback"; src: local("Arial"), local("Liberation Sans"), local("Arimo"); size-adjust: 108%; ascent-override: 91.1%; descent-override: 27%; line-gap-override: 0%; }
+@font-face { font-family: "JetBrains Mono Fallback"; src: local("Consolas"); size-adjust: 109.13%; } /* As wide as the real one, so no line breaks anew when it arrives. */
+
+/* The page is as wide as the window here and every other block keeps the width it had. */
+body.has-section-hero .site-main.container { width: 100%; max-width: none; margin: 0; padding-top: 0; }
+body.has-section-hero:not(.cd-news) .site-main > :not(.sh, script, style) { box-sizing: border-box; width: min(100% - 2 * var(--cd-gutter), var(--cd-wide)); margin-inline: auto; }
+
+.sh { position: relative; overflow: hidden; border-bottom: 1px solid #1d3a52; background: linear-gradient(180deg, #071a2c, #06101d 85%); }
+body.has-section-hero:not(.home, .cd-news) .sh { margin-bottom: 1.75rem; }
+.sh__scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; pointer-events: none; transition: opacity .8s ease-out; }
+.sh__scene.is-on { opacity: 1; }
+.sh__in { position: relative; display: flex; align-items: center; width: min(100% - 2 * var(--cd-gutter), var(--cd-wide)); min-height: 360px; margin-inline: auto; }
+.sh__text { min-width: 0; max-width: 520px; }
+.sh h1 { margin: 0; color: #f7f9fc; font: 600 clamp(34px, 4.4vw, 56px)/1.08 "Space Grotesk", "Space Grotesk Fallback", Inter, system-ui, sans-serif; letter-spacing: normal; }
+.sh.is-home h1 { font-size: clamp(32px, 3.6vw, 46px); }
+.sh__say { max-width: 52ch; margin: 12px 0 0; color: #a9b9ca; font-size: 16px; line-height: 1.55; }
+.sh__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; min-height: 20px; margin: 14px 0 0; color: #8fb3cc; font: 500 13px/1.55 "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace; }
+.sh__pause { min-width: 44px; min-height: 44px; margin-block: -12px; padding: 0; border: 0; background: none; color: #c3d4e6; font: 14px/1.5 var(--cd-font); text-align: start; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
+.sh__pause[hidden] { display: block !important; visibility: hidden; } /* Its place is kept: it comes with the scene. */
+.sh__pause:hover { color: #f2f7ff; }
+.sh__links { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 8px; font-size: 14px; }
+.sh__links a { display: inline-flex; align-items: center; min-height: 44px; }
+.sh :is(a, button):focus-visible { outline: 2px solid var(--cd-accent); outline-offset: 3px; border-radius: 4px; }
+
+/* The tiles of News: the scene on top, the words below; the whole tile is the link. */
+.nl-topics { display: grid; grid-template-columns: repeat(var(--tiles), minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.nl-topic { position: relative; min-width: 0; padding-bottom: 18px; overflow: hidden; border: 1px solid var(--cd-line); border-radius: 16px; background: #0a1a2b; transition: border-color .2s; }
+.nl-topic:hover { border-color: #00d9f5; }
+.nl-topic__scene { height: 172px; margin-bottom: 16px; background: radial-gradient(90% 100% at 50% 45%, #0d2e47, #071524); }
+.nl-topic canvas { display: block; width: 100%; height: 100%; opacity: 0; pointer-events: none; transition: opacity .8s ease-out; }
+.nl-topic canvas.is-on { opacity: 1; }
+.nl-topic :is(h3, p) { padding-inline: 20px; }
+.nl-topic h3 { margin: 0; color: #f7f9fc; font-size: 20px; font-weight: 600; line-height: 1.2; }
+.nl-topic h3 a { color: inherit; text-decoration: none; }
+.nl-topic h3 a::after { content: ""; position: absolute; inset: 0; }
+.nl-body .nl-topic h3 a:focus-visible { outline: 0; }
+.nl-topic:has(a:focus-visible) { outline: 2px solid var(--cd-accent); outline-offset: 3px; }
+.nl-topic p { margin: 6px 0 0; color: #a9b9ca; font-size: 14px; line-height: 1.45; }
+
+@media (max-width: 860px) {
+	.sh__scene { inset: 0 0 auto; height: 250px; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+	.sh__in { min-height: 0; padding: 238px 0 24px; }
+	.sh__say { margin-top: 8px; font-size: 15px; }
+}
+@media (max-width: 640px) {
+	.has-section-hero .nl-head__title { flex: 1 0 100%; padding-block: 0; } /* The tabs always stand below LIVE and Pause, also before Pause is there. */
+	.has-section-hero .nl-head { row-gap: 0; }
+	.nl-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+	.nl-topic:last-child:nth-child(odd) { grid-column: 1 / -1; }
+	.nl-topic { padding-bottom: 14px; }
+	.nl-topic__scene { height: 118px; margin-bottom: 12px; }
+	.nl-topic :is(h3, p) { padding-inline: 12px; }
+	.nl-topic h3 { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.sh__scene, .nl-topic, .nl-topic canvas { transition: none; }
+}

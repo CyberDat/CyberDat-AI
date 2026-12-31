@@ -8,6 +8,7 @@ function get_post( $p ) { return is_object( $p ) ? $p : (object) array( 'ID' => 
 function _prime_post_caches( ...$a ) {}
 function wp_list_pluck( $a, $k ) { return array_column( array_map( 'get_object_vars', $a ), $k ); }
 function get_header() {}
+function cyberdat_section_hero( ...$a ) {} // tests/section-hero.test.php
 function get_footer() {}
 function get_template_part( $part, $name = null, $args = array() ) { $GLOBALS['blocks'][ basename( $part ) ] = $args; }
 function cdca_publication_logo( $id ) { return 7 === $id ? array( 'url' => 'https://staging.cyberdat.eu/?a=1&b=2', 'width' => 300, 'height' => 100 ) : null; }

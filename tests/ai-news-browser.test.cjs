@@ -49,13 +49,13 @@ const hop = async url => { const r = await fetch(BASE + url, { redirect: 'manual
   for (let n = 1; ; n++) { const p = n === 1 ? page : await open('/news/ai/page/' + n + '/'); seen = seen.concat(await p.locator('.nl-slide, .nl-card a').evaluateAll(a => a.map(x => (x.matches('a') ? x : x.querySelector('h2 a')).pathname))); if (!await p.locator('.nl-more a', { hasText: 'Older' }).count()) break; }
   check(new Set(seen).size === seen.length && seen.length === (FULL ? 20 : 5), 'every story once over all pages: ' + seen.length);
   const news = await open('/news/');
-  check(await count(news, '.nl-tabs a[href$="/news/ai/"]') === 1 && await count(news, '.nl-door.is-ai a[href$="/news/ai/"]') === 1, 'News has the tab and the door AI');
+  check(await count(news, '.nl-tabs a[href$="/news/ai/"]') === 1 && await count(news, '.nl-topic a[href$="/news/ai/"]') === 1, 'News has the tab and the tile AI');
   const cyber = await open('/news/cybersecurity/');
   check(!(await cyber.locator('main :is(.nl-slide, .nl-card) a').evaluateAll(a => a.some(x => x.pathname.startsWith('/news/ai/')))), 'Cybersecurity stays without AI News');
 
   // White headlines, the product yellow only in the large ones.
   for (const p of [page, news, cyber]) {
-    assert.deepEqual([...new Set(await p.locator('.nl-head h1, .nl-slide h2 a, .nl-h2, .nl-card h3 a, .nl-wire h2').evaluateAll(a => a.map(e => getComputedStyle(e).color)))], [WHITE]);
+    assert.deepEqual([...new Set(await p.locator('.sh h1, .nl-slide h2 a, .nl-h2, .nl-card h3 a, .nl-wire h2').evaluateAll(a => a.map(e => getComputedStyle(e).color)))], [WHITE]);
     assert.equal(await count(p, '.cd-product:not(.nl-slide h2 *)'), 0);
   }
   check(FULL || await colour(page, '.nl-slide h2 .cd-product') === YELLOW, 'white headlines, the product yellow only in the big story');

@@ -7,7 +7,6 @@ $product   = ! $story ? '' : ( 'ai_news' === $story->post_type && function_exist
 $signals   = cyberdat_live_feed_rows();
 $intel     = get_page_by_path( 'threat-intelligence' );
 ?>
-<p class="cd-tagline"><?php esc_html_e( 'Understand the threat. Stay ahead of it.', 'cyberdat' ); ?></p>
 <div class="home-hero">
 	<?php if ( $story ) : ?>
 		<article class="cd-card home-lead" data-post-id="<?php echo esc_attr( $story->ID ); ?>">
@@ -15,13 +14,13 @@ $intel     = get_page_by_path( 'threat-intelligence' );
 			<div class="cd-card__body">
 				<?php echo cyberdat_news_logo( $story ); // Escaped there. ?>
 				<p class="cd-badges"><?php $kev ? cyberdat_badge( /* translators: %s: CVE id. */ sprintf( __( 'Top threat · %s is in CISA KEV', 'cyberdat' ), $kev ), 'alert' ) : cyberdat_badge( __( 'Top story', 'cyberdat' ) ); ?></p>
-				<h1 class="cd-card__title"><a href="<?php echo esc_url( get_permalink( $story ) ); ?>"><?php echo cyberdat_headline( html_entity_decode( get_the_title( $story ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ), $product ); // Escaped there. ?></a></h1>
+				<h2 class="cd-card__title"><a href="<?php echo esc_url( get_permalink( $story ) ); ?>"><?php echo cyberdat_headline( html_entity_decode( get_the_title( $story ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ), $product ); // Escaped there. ?></a></h2>
 				<p class="cd-card__excerpt"><?php echo esc_html( cyberdat_teaser( $story, 34 ) ); ?></p>
 				<p class="home-lead__actions"><span class="cd-button" aria-hidden="true"><?php esc_html_e( 'Read the story', 'cyberdat' ); ?></span><a class="cd-button cd-button--quiet" href="#am-i-affected"><?php esc_html_e( 'Am I affected?', 'cyberdat' ); ?></a></p>
 			</div>
 		</article>
 	<?php else : ?>
-		<div class="cd-panel home-lead"><h1><?php esc_html_e( 'Cybersecurity news, explained', 'cyberdat' ); ?></h1><?php cyberdat_empty( __( 'No published stories yet.', 'cyberdat' ), __( 'The first story will appear here.', 'cyberdat' ) ); ?></div>
+		<div class="cd-panel home-lead"><h2><?php esc_html_e( 'Cybersecurity news, explained', 'cyberdat' ); ?></h2><?php cyberdat_empty( __( 'No published stories yet.', 'cyberdat' ), __( 'The first story will appear here.', 'cyberdat' ) ); ?></div>
 	<?php endif; ?>
 	<section class="cd-panel home-signals" aria-labelledby="signals-heading" data-live-scope>
 		<div class="home-signals__head"><h2 id="signals-heading"><?php esc_html_e( 'LIVE · threat feed', 'cyberdat' ); ?></h2>

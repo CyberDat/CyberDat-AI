@@ -19,5 +19,8 @@ const a = build(path.join(dir, 'a.json')), b = build(path.join(dir, 'b.json'));
 const committed = crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, '..', 'wp-content', 'themes', 'cyberdat', 'assets', 'maps', 'threat-map-countries.json'), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
 assert.equal(a, b);
 assert.equal(a, committed);
+// The points of the countries for the globe in the head of the page come from the same package.
+const points = path.join(dir, 'points.json'); execFileSync(process.execPath, [path.join(__dirname, '..', 'tools', 'threat-map', 'build-country-points.cjs'), tgz, points]);
+assert.equal(fs.readFileSync(points, 'utf8'), fs.readFileSync(path.join(__dirname, '..', 'wp-content', 'themes', 'cyberdat', 'assets', 'maps', 'country-points.json'), 'utf8').replace(/\r\n/g, '\n'));
 fs.rmSync(dir, { recursive: true, force: true });
 console.log('PASS: geometry build is deterministic — two builds and the committed file have sha256 ' + a);

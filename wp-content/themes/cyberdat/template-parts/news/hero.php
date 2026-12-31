@@ -5,13 +5,14 @@ $news    = cyberdat_news_request();
 $stories = $args['stories'];
 $wire    = $args['wire'];
 $moves   = count( $stories ) > 1 || $wire;
+$band    = '' !== cyberdat_section_hero_key(); // Its heading is that of the page; later pages have it here.
 ?>
 <section class="nl-hero<?php echo $stories ? '' : ' is-empty'; ?>" data-news-live data-live-scope aria-label="<?php echo esc_attr( cyberdat_news_heading() ); ?>">
 	<div class="nl-wrap nl-top">
 		<div class="nl-head">
-			<div class="nl-head__title"><h1><?php echo esc_html( cyberdat_news_heading() ); ?></h1>
+			<?php if ( ! $band || $moves ) : ?><div class="nl-head__title"><?php if ( ! $band ) : ?><h1><?php echo esc_html( cyberdat_news_heading() ); ?></h1><?php endif; ?>
 				<?php if ( $moves ) : ?><span class="nl-live"><?php esc_html_e( 'LIVE', 'cyberdat' ); ?></span><button type="button" class="nl-pause" data-live-pause data-label-pause="<?php esc_attr_e( 'Pause', 'cyberdat' ); ?>" data-label-play="<?php esc_attr_e( 'Play', 'cyberdat' ); ?>" hidden><?php esc_html_e( 'Pause', 'cyberdat' ); ?></button><?php endif; ?>
-			</div>
+			</div><?php endif; ?>
 			<?php cyberdat_news_tabs(); ?>
 		</div>
 		<?php cyberdat_news_view_links(); ?>

@@ -12,3 +12,24 @@ Antarctica removed, rings across the antimeridian unwrapped. ISO 3166-1 codes an
 Borders follow UN-recognised boundaries: Crimea is shown as part of Ukraine. Derived from Natural Earth 1:110m.
 (Natural Earth draws de facto control; the build script moves the Crimea polygon from Russia to Ukraine, joins
 N. Cyprus to Cyprus and Somaliland to Somalia, and keeps Kosovo separate.)
+
+country-points.json (globe in the head of Threat Intelligence): the same package, countries-10m.json (Natural Earth 1:10m, public domain).
+Derived by tools/threat-map/build-country-points.cjs: the centre of area of the largest polygon of each country, no borders.
+The dots of land in assets/js/section-scenes/intelligence.js (LAND) come from land-110m.json of the same package: the points of a spiral of
+15,000 points on the globe that lie on land, south of 60 S left out.
+
+License of world-atlas 2.0.2 (ISC):
+
+Copyright 2013-2019 Michael Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.

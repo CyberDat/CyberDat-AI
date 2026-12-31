@@ -6,6 +6,7 @@ if ( ! cyberdat_home_preview_allowed() ) {
     return;
 }
 get_header();
+cyberdat_section_hero();
 $featured = cyberdat_featured_story();
 // Every story stands once: each block leaves out what is above it.
 $briefing = cyberdat_news_posts( '', 5, array( $featured->ID ?? 0 ) );

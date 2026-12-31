@@ -22,18 +22,10 @@ while ( have_posts() ) :
         if ( ! isset( $categories[ $key ] ) ) { $categories[ $key ] = array( 'label' => $tool['category'], 'count' => 0, 'icon' => $tool['icon_path'] ); }
         $categories[ $key ]['count']++;
     }
+    cyberdat_section_hero();
     ?>
     <article <?php post_class( 'cyberdat-tool cyberdat-catalog tools-command-hub' ); ?> data-tools-catalog>
         <?php cyberdat_tools_breadcrumbs(); ?>
-        <header class="tools-hero">
-            <div class="tools-hero-copy">
-                <p class="eyebrow"><?php esc_html_e( 'Runs in your browser', 'cyberdat' ); ?></p>
-                <h1><?php esc_html_e( 'Cybersecurity', 'cyberdat' ); ?> <span><?php esc_html_e( 'Tools', 'cyberdat' ); ?></span></h1>
-                <p class="tools-hero-description"><?php esc_html_e( 'Practical tools for security analysis, threat detection, and AI security.', 'cyberdat' ); ?></p>
-                <p class="tools-hero-label"><span aria-hidden="true"></span><?php esc_html_e( 'Your investigation. Your judgment.', 'cyberdat' ); ?></p>
-            </div>
-            <?php require get_theme_file_path( '/template-parts/components/tools-hero.php' ); ?>
-        </header>
         <div class="tools-command-bar">
             <div class="tools-filters" role="group" aria-label="<?php esc_attr_e( 'Filter tools by category', 'cyberdat' ); ?>" data-tools-filters hidden>
                 <button type="button" data-tools-filter="all" aria-pressed="true"><span aria-hidden="true">⊞</span> <?php esc_html_e( 'All tools', 'cyberdat' ); ?> <span class="tools-filter-number" aria-hidden="true"><?php echo count( $catalog ); ?></span></button>

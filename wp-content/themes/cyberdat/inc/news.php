@@ -8,7 +8,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * The topics. A new one is one entry here: slug (its address below /news/), label (tab and chip), title (page heading), about,
  * tone (is-cyber, is-ai, is-mint) and categories, whose stories belong to it. A topic without categories takes every other
- * story. Tab, door and address exist only while the topic has a published story; "always" keeps an empty one.
+ * story. Tab and address exist only while the topic has a published story; "always" keeps an empty one.
  */
 function cyberdat_news_topics() {
 	return array(
@@ -358,22 +358,4 @@ function cyberdat_news_view_links() {
 	echo '<nav class="nl-views" aria-label="' . esc_attr__( 'Cybersecurity stories', 'cyberdat' ) . '"><ul>';
 	foreach ( array( '' => __( 'All', 'cyberdat' ) ) + $views as $show => $label ) { printf( '<li><a href="%s"%s>%s</a></li>', esc_url( cyberdat_news_url( 'cyber', $show ) ), $show === $news['show'] ? ' aria-current="true"' : '', esc_html( $label ) ); }
 	echo '</ul></nav>';
-}
-
-/** The doors to the topics: [topic entry, address, picture of a story that is not on the page yet, else of its newest]. */
-function cyberdat_news_doors( $shown ) {
-	$doors = array();
-	foreach ( cyberdat_news_topics() as $key => $topic ) {
-		$rows = cyberdat_news_rows( $key );
-		$url  = $rows ? cyberdat_news_url( $key ) : '';
-		if ( ! $url ) { continue; }
-		$ids     = array_column( $rows, 0 );
-		$image   = '';
-		foreach ( array_slice( array_merge( array_diff( $ids, $shown ), array_reverse( array_intersect( $ids, $shown ) ) ), 0, 12 ) as $id ) {
-			$image = cyberdat_news_image( $id, '(min-width: 40.01rem) 600px, 92vw' );
-			if ( $image ) { break; }
-		}
-		$doors[] = $topic + array( 'url' => $url, 'image' => $image );
-	}
-	return count( $doors ) > 1 ? $doors : array();
 }

@@ -189,7 +189,7 @@ const same = (got, want, name) => { assert.deepEqual(got, want, name); passed++;
     },
     async words() {
       const p = await open('/');
-      const title = (await p.locator('.home-lead h1').innerText()).trim(), text = (await p.locator('.home-lead .cd-card__excerpt').innerText()).trim();
+      const title = (await p.locator('.home-lead h2').innerText()).trim(), text = (await p.locator('.home-lead .cd-card__excerpt').innerText()).trim();
       check(text.length > 40 && !text.startsWith(title), 'the text of the lead story does not repeat its headline');
       const loaded = () => p.waitForFunction(() => document.querySelector('.ta-record') && /matching records/.test(document.querySelector('[data-ta-status]').textContent));
       await p.locator('[data-pulse-period="90"]').click();

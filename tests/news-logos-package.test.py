@@ -1,6 +1,9 @@
 """The package news-logos on a copy of the site after small-fixes, byte for byte there and back. No network, no database."""
 import hashlib,io,json,pathlib,subprocess,sys,tarfile,tempfile
-R=pathlib.Path(__file__).resolve().parents[1];D=R/'deploy/news-logos';m=json.loads((D/'manifest.json').read_text());n=0
+HERE=pathlib.Path(__file__).resolve().parents[1];keep=tempfile.TemporaryDirectory(ignore_cleanup_errors=True);R=pathlib.Path(keep.name)/'repo'
+# The package is accepted and frozen: it is tested from its own commit, later packages change files of the plugin and the theme.
+for a in (['clone','-q','--shared','--no-checkout',str(HERE),str(R)],['-C',str(R),'-c','core.autocrlf=false','checkout','-q','b0f832599aa06d165fb19ad662454d763bb3bac7']):subprocess.run(['git',*a],check=True,capture_output=True)
+D=R/'deploy/news-logos';m=json.loads((D/'manifest.json').read_text());n=0
 subprocess.run([sys.executable,str(D/'build.py'),'--check'],check=True,capture_output=True)
 THEME,CONTENT,BASE='wp-content/themes/cyberdat','wp-content/plugins/cyberdat-content',m['base']
 text=lambda b:b if b'\0' in b else b.replace(b'\r\n',b'\n')

@@ -1,10 +1,9 @@
 /* Home page only: the order and grids of its sections. Components are in design.css. */
 .home .site-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.25rem; }
-.cd-tagline { margin: 0 0 -1.25rem; color: var(--cd-muted); font: .8125rem/1.6 var(--cd-mono); }
 .home-hero, .home-activity, .home-reading { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
 
 /* Lead */
-.home-lead h1 { font-size: clamp(1.75rem, 3.4vw, 2.5rem); line-height: 1.12; }
+.home-lead h2 { font-size: clamp(1.75rem, 3.4vw, 2.5rem); line-height: 1.12; }
 .home-lead .cd-card__excerpt { font-size: 1.0625rem; }
 .home-lead .nl-logo { display: block; width: auto; max-width: min(300px, 100%); height: 60px; object-fit: contain; object-position: 0 50%; }
 .home-lead__actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: .4rem 0 0; }
@@ -92,12 +91,11 @@ button.cd-bars__day:is(:hover, :focus-visible) i { filter: brightness(1.35); }
    stories as rows, tools as short links. */
 @media (max-width: 39.99rem) {
 	.home .site-main { gap: 1.6rem; padding-block: 1rem 2rem; }
-	.cd-tagline { margin-bottom: -.75rem; }
 	.cd-section-head { margin-bottom: .6rem; }
 	.cd-section-head h2, .home-exposure h2 { font-size: 1.25rem; }
 	.home-hero, .home-activity, .home-reading { gap: .9rem; }
 	.cd-panel { padding: 1rem; }
-	.home-lead h1 { font-size: 1.5rem; }
+	.home-lead h2 { font-size: 1.5rem; }
 	.home-lead .nl-logo { max-width: min(200px, 100%); height: 44px; }
 	.home-lead .cd-card__excerpt { font-size: .9375rem; -webkit-line-clamp: 2; }
 	.home-section .cd-card__excerpt { -webkit-line-clamp: 2; }

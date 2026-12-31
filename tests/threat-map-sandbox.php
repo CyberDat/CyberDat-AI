@@ -69,7 +69,7 @@ $page = static function (?array $snap, int $now, string $label) use ($css) {
 	return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Threat map stand · ' . esc_html($label) . '</title>' . $links . '</head>'
 		. '<body class="page-template-threat-intelligence"><main id="main-content" class="site-main container" tabindex="-1">'
 		. '<p data-stand-banner style="margin:1rem 0;padding:.5rem .8rem;border:1px solid #8a6420;border-radius:.4rem;background:#3a2a0c;color:#ffd9a0;font:600 .8rem monospace">LOCAL TEST STAND · synthetic data (' . esc_html($label) . ') · not real observations</p>'
-		. '<header class="ti-page-header"><p class="eyebrow">RESEARCH / EVIDENCE / CONTEXT</p><h1>Threat Intelligence</h1></header>'
+		. '<header><h1>Threat Intelligence</h1></header>'
 		. cyberdat_threat_map_render($snap, $now)
 		. '<section style="min-height:40rem"><h2>Intelligence Overview</h2><p>Placeholder for the section below the map (layout-shift check).</p></section>'
 		. '</main><script src="/wp-content/themes/cyberdat/assets/js/threat-map.js" defer></script></body></html>';

@@ -16,6 +16,7 @@ require_once __DIR__ . '/translate.php';
 require_once __DIR__ . '/ai-news.php';
 require_once __DIR__ . '/live-feed.php';
 require_once __DIR__ . '/news.php';
+require_once __DIR__ . '/section-hero.php';
 require_once __DIR__ . '/records.php';
 
 function cyberdat_design_is_home() {
