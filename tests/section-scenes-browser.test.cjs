@@ -58,5 +58,28 @@ same(names.sort(), [...Object.keys(cases), 'engine'].sort(), 'every scene is tes
     })));
     await context.close();
   }
+  // A new size empties a canvas. When the scene turns slow or the window changes, the visitor must never get the empty one.
+  const context = await browser.newContext({ viewport: { width: 1440, height: 700 }, deviceScaleFactor: 2 });
+  await context.route('**/*', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>t</title>' }));
+  for (const scene of Object.keys(cases)) {
+    const page = await context.newPage(); await page.goto(SITE);
+    const got = await page.evaluate(async ({ scene, data, css, files }) => {
+      const style = document.createElement('style'); style.textContent = css; document.head.append(style);
+      document.body.innerHTML = '<header class="sh"><canvas class="sh__scene"></canvas><div class="sh__in"><div class="sh__text"><h1>Head</h1></div></div></header>';
+      const head = document.querySelector('.sh'), canvas = head.querySelector('canvas'), json = document.createElement('script'), wait = ms => new Promise(r => setTimeout(r, ms));
+      json.type = 'application/json'; json.dataset.sceneData = ''; json.textContent = JSON.stringify(data); head.append(json);
+      const width = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width'), seen = [];
+      Object.defineProperty(canvas, 'width', { get() { return width.get.call(this); }, set(v) { width.set.call(this, v); if (!this.classList.contains('is-on')) return; queueMicrotask(() => { const d = this.getContext('2d').getImageData(0, 0, this.width, this.height).data; seen.push([v, d.some((x, i) => i % 4 === 3 && x > 40)]); }); } });
+      for (const f of files) { const s = document.createElement('script'); s.textContent = f; document.head.append(s); }
+      head.dataset.scene = scene; const again = document.createElement('script'); again.textContent = files[0].replace('scenes: {}, stages', 'scenes: self.CyberDatScene.scenes, stages'); document.head.append(again);
+      while (!canvas.classList.contains('is-on')) await wait(20);
+      await wait(200); const quick = canvas.width; let heavy = true; const load = () => { const end = performance.now() + 60; while (performance.now() < end); if (heavy) requestAnimationFrame(load); }; load();
+      for (let i = 0; i < 100 && canvas.width === quick; i++) await wait(100); heavy = false;
+      const slow = canvas.width; head.style.width = '1000px'; await wait(300);
+      return { halved: slow * 2 === quick, narrow: canvas.width === 1000, sizes: seen.length >= 2, never_empty: seen.every(x => x[1]) };
+    }, { scene, data: cases[scene][0], css: fs.readFileSync(path.join(THEME, 'assets/css/section-hero.css'), 'utf8').replace(/@font-face[^}]*}/g, '') + ':root{--cd-gutter:16px;--cd-wide:1184px}', files: [read('engine.js'), read(scene + '.js')] });
+    same(got, { halved: true, narrow: true, sizes: true, never_empty: true }, scene + ' does not blink on a new size'); await page.close();
+  }
+  await context.close();
   await browser.close(); console.log(JSON.stringify({ status: 'PASS', checks: passed }));
 })().catch(e => { console.error(e.message.slice(0, 1200)); process.exit(1); });

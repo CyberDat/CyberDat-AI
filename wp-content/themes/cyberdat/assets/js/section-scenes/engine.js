@@ -191,12 +191,12 @@
       const apart = (now - since) / count; // the browser may put the pixels down after this function: then only the pace shows it
       spent = count = 0;
       since = now;
-      if ((g.mean > SLOW || apart > LATE) && !g.slow) { g.slow = true; every = 1000 / 30; size(); }
+      if ((g.mean > SLOW || apart > LATE) && !g.slow) { g.slow = true; every = 1000 / 30; size(); paint(); }
     }
     g.wake = () => {
       if (moving()) { if (!frame) { last = 0; since = 0; spent = 0; count = 0; frame = requestAnimationFrame(tick); } } else if (seen) paint();
     };
-    const box = new ResizeObserver(() => { size(); if (!moving()) paint(); });
+    const box = new ResizeObserver(() => { size(); paint(); }); // a new size empties the canvas: draw at once, or the head blinks
     const eye = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => { seen = entries[entries.length - 1].isIntersecting; g.wake(); }) : null;
     const turn = (event) => { g.mx += (event.clientX / innerWidth - 0.5 - g.mx) * 0.08; };
     g.stop = () => { stages.delete(g); cancelAnimationFrame(frame); box.disconnect(); eye?.disconnect(); removeEventListener('pointermove', turn); };
