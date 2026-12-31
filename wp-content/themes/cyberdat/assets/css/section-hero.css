@@ -26,6 +26,8 @@ body.has-section-hero:not(.home, .cd-news) .sh { margin-bottom: 1.75rem; }
 .sh__links a { display: inline-flex; align-items: center; min-height: 44px; }
 .sh :is(a, button):focus-visible { outline: 2px solid var(--cd-accent); outline-offset: 3px; border-radius: 4px; }
 
+.has-section-hero .nl-live { min-height: 44px; } /* The row is as high before Pause is there as with it. */
+
 /* The tiles of News: the scene on top, the words below; the whole tile is the link. */
 .nl-topics { display: grid; grid-template-columns: repeat(var(--tiles), minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .nl-topic { position: relative; min-width: 0; padding-bottom: 18px; overflow: hidden; border: 1px solid var(--cd-line); border-radius: 16px; background: #0a1a2b; transition: border-color .2s; }
