@@ -1,6 +1,7 @@
 <?php
 /** Render the real PHP template against narrow read-only doubles. */
 define('ABSPATH',__DIR__.'/');
+function cyberdat_section_open($slug){return true;} // theme-sections.test.php has the hidden ones
 function add_action(...$args){}
 function wp_enqueue_style(...$args){}
 function get_theme_file_uri($s){return '/wp-content/themes/cyberdat'.$s;}
