@@ -48,7 +48,7 @@ add_filter('wp_die_handler',static fn()=>static function($text,$title,$args){thr
 function previewGuardStatus(int $id): int {global $wp_query;$wp_query=new WP_Query();$wp_query->queried_object=get_post($id);$wp_query->queried_object_id=$id;$wp_query->query_vars['p']=$id;try{cdca_preview_guard();return 200;}catch(PreviewResponse $e){return $e->status;}}
 require $plugin.'/includes/publication.php';
 cdca_publication_hooks();
-function cdca_research_current($job){return true;}
+function cdca_research_current($job){return true;}require_once __DIR__.'/lib/source-change-stub.php';
 class CDCA_C2_Images {}
 $GLOBALS['cdca_test_images']=new class {public function selected($job,$version,$hash){return ['selection'=>['batch_id'=>'synthetic','variant_id'=>'synthetic']];}};
 $clock=strtotime('2026-01-15T05:00:00Z');$store->clock=static function()use(&$clock){return $clock;};$svc=new CDCA_Publications($store);

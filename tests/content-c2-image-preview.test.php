@@ -32,7 +32,7 @@ foreach(['schema','facts','config','snapshot','enrichment','input','article-cont
 $root=sys_get_temp_dir().'/c2-image-wp-'.bin2hex(random_bytes(6));mkdir($root,0700);$GLOBALS['cdca_test_images']=new CDCA_C2_Images($store,$root,static fn()=>[10737418240,21474836480]);$images=$GLOBALS['cdca_test_images'];$checks=[];
 function viCheck($id,$ok){global $checks;$checks[$id]=(bool)$ok;if(!$ok){throw new RuntimeException('FAIL '.$id);}}
 function viDeny($id,$call){try{$call();viCheck($id,false);}catch(CDCA_Error|CDCA_C2_Error $e){viCheck($id,true);}}
-function cdca_research_current($j){return true;}
+function cdca_research_current($j){return true;}require_once __DIR__.'/lib/source-change-stub.php';
 try{
  $network=0;wp_set_current_user($admin);$cycle=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/v2.3/example.explained-cycle.json'));$input=$cycle->claim_response->job->input;$input->job_id=41;$inputHash=CDCA_C2_JSON::hash($input);$doc=$cycle->complete->result->document;$hash=CDCA_C2_JSON::hash($doc);$worker='synthetic-wp-images';$key='00000000-0000-4000-8000-000000000001';$now=time();
  $wpdb->insert($store->p.'jobs',['id'=>41,'job_key'=>hash('sha256','wp-image41'),'topic_id'=>str_repeat('1',64),'research_item'=>41,'source_hash'=>str_repeat('2',64),'brief'=>'{}','template'=>'news','status'=>'draft_ready','is_test'=>0,'revision'=>1,'created'=>$now,'updated'=>$now]);

@@ -8,7 +8,7 @@
 defined('ABSPATH') || exit;
 define('CDCA_DIR',__DIR__);
 function cdca_stage(){return function_exists('cdra_staging')&&cdra_staging();}
-foreach(['contracts','evidence','research','store','enrichment-client','enrichment-store','api','owner-edit','admin','preview','cli'] as $module){require_once __DIR__.'/includes/'.$module.'.php';}
+foreach(['contracts','evidence','research','store','source-change','enrichment-client','enrichment-store','api','owner-edit','admin','preview','cli'] as $module){require_once __DIR__.'/includes/'.$module.'.php';}
 require_once __DIR__.'/includes/c2/bootstrap.php';
 require_once __DIR__.'/includes/publication.php';
 register_activation_hook(__FILE__,static function(){if(!cdca_stage()){wp_die('Staging Research Agent required.');}CDCA_Store::install();});

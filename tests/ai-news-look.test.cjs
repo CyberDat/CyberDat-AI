@@ -12,14 +12,14 @@ const text = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '
 const sha = data => crypto.createHash('sha256').update(data).digest('hex');
 const manifest = JSON.parse(text('deploy/ai-news-full/manifest.json'));
 // The next packages start from the files of this one; what they change has their checksum.
-const next = new Map(['calculator-and-news', 'cover-logos'].flatMap(p => JSON.parse(text('deploy/' + p + '/manifest.json')).files).map(f => [f.path, f]));
-const now = f => (next.has(f.path) && next.get(f.path).known.includes(f.sha256) ? next.get(f.path).sha256 : f.sha256);
+const next = ['calculator-and-news', 'cover-logos', 'source-changed'].map(p => new Map(JSON.parse(text('deploy/' + p + '/manifest.json')).files.map(f => [f.path, f])));
+const now = f => next.reduce((sum, files) => (files.has(f.path) && files.get(f.path).known.includes(sum) ? files.get(f.path).sha256 : sum), f.sha256);
 
 for (const f of manifest.files) assert.equal(fs.existsSync(path.join(root, f.path)) ? sha(text(f.path)) : null, now(f), f.path + ' is the file of the manifest');
 for (const f of manifest.untouched) assert.equal(sha(text(f.path)), now(f), f.path + ' stays as it is');
 assert.ok(['header.php', 'footer.php', 'template-parts/components/logo.php'].every(f => manifest.untouched.some(x => x.path === theme + f)), 'header, footer and logo');
 assert.ok(manifest.files.every(f => [theme, plugin, 'wp-content/plugins/cyberdat-content/'].some(p => f.path.startsWith(p))), 'only the theme and two plugins');
-assert.ok(['header.php', 'footer.php', 'template-parts/components/logo.php'].every(f => !next.has(theme + f)), 'the next package leaves them too');
+assert.ok(['header.php', 'footer.php', 'template-parts/components/logo.php'].every(f => !next.some(files => files.has(theme + f))), 'the next package leaves them too');
 console.log('PASS: ' + manifest.files.length + ' files of the package, ' + manifest.files.filter(f => !f.sha256).length + ' of them removed; header, footer and logo untouched');
 
 // Contrast after WCAG 2.2: the white and the yellow headline on every ground they stand on, and the labels of the article.

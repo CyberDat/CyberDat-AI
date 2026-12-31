@@ -92,6 +92,16 @@ function cdca_admin_article_approval($store,array $job): array {
   return ['available'=>false,'hint'=>'Не удалось проверить обложку текущей версии. Обновите страницу; если ошибка остаётся, сообщите администратору.','code'=>'cover_check_unavailable'];
  }
 }
+/** Above the decision of a draft: what happened to its source since it was written. Compared with the version that would be approved. */
+function cdca_admin_source(CDCA_Store $s,array $job): array {
+ $none=['refused'=>'','rows'=>[]];if((int)$job['is_test']||!in_array($job['status'],['draft_ready','in_review'],true)||!class_exists('CDCA_Source_Change',false)){return ['look'=>$none,'html'=>''];}
+ try{$version=$s->db->get_row($s->db->prepare("SELECT quality FROM {$s->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 1",$job['id']),ARRAY_A);$look=CDCA_Source_Change::look($s,$job,$version?:null);return ['look'=>$look,'html'=>CDCA_Source_Change::note($look)];}
+ catch(Throwable $e){error_log('C2_SOURCE_COMPARE_FAILED job='.(int)$job['id'].' class='.get_class($e).' line='.$e->getLine());return ['look'=>$none,'html'=>'<div class="cdca-source-note" role="note"><p>Не удалось сравнить статью с источником. Обновите страницу.</p></div>'];}
+}
+/** Back to the page of the queue the owner pressed the button on, at the decision of this article. */
+function cdca_admin_decision_url(int $job): string {
+ $from=wp_get_referer();$url=is_string($from)&&str_starts_with($from,admin_url('admin.php'))&&str_contains($from,'page=cyberdat-content')?preg_replace('/#.*$/s','',$from):admin_url('admin.php?page=cyberdat-content');return $url.'#decision-'.$job;
+}
 /** $again: writing a saved draft again has its own button, cdca_rewrite_form(). */
 function cdca_admin_decision_select($status,?array $approval=null,bool $again=false){
  echo '<label>Human decision <select name="status" required><option value="" selected>— Select a decision —</option>';
@@ -118,6 +128,7 @@ function cdca_admin_hooks(){
   elseif($action==='transition'){cdca_need(preg_match('/^[1-9]\d{0,9}$/D',$v['id']??'')&&preg_match('/^[1-9]\d{0,9}$/D',$v['revision']??'')&&isset(cdca_statuses()[$v['status']??'']),'review_input');cdca_admin_confirm_decision($v['status'],$v['confirm_rewrite']??'');$to=$v['status'];if($to==='queued'){$from=$s->read((int)$v['id']);cdca_need($from['status']==='selected'||!cdca_admin_rewrites($from),'use_rewrite');}$s->transition((int)$v['id'],$to,(int)$v['revision'],'user:'.get_current_user_id(),class_exists('CDCA_C2_JSON',false)?static function(array $j)use($s,$to,$v){if(CDCA_Owner_Edit::asks($to,in_array($j['status'],['draft_ready','in_review'],true))){CDCA_Owner_Edit::reason($s,$j,$to,(string)($v['reason']??''),(string)($v['reason_words']??''));}}:null);}
   else{throw new CDCA_Error('content_action');}
   wp_safe_redirect($card===null?admin_url('admin.php?page=cyberdat-content'):cdca_admin_job_url($card));exit;
+ }catch(CDCA_Source_Refused $e){/* nothing was written; the card says the reason above the decision */wp_safe_redirect(cdca_admin_decision_url((int)$v['id']));exit;
  }catch(Throwable $e){wp_die(esc_html($e instanceof CDCA_Error?(str_starts_with($e->getMessage(),'reason_')?CDCA_Owner_Edit::message($e):($e->getMessage()==='use_rewrite'?'Статью с черновиком возвращает в работу кнопка «Написать заново».':$e->getMessage())):'Content operation failed.'),'Content Queue',['response'=>409]);}});
 }
 function cdca_admin_page(){
@@ -131,13 +142,17 @@ function cdca_admin_page(){
    $meta=$s->db->get_row($s->db->prepare("SELECT blocked FROM {$s->p}c2_jobs WHERE job_id=%d",$id),ARRAY_A);
    $incompat=$s->db->get_var($s->db->prepare("SELECT ack FROM {$s->p}c2_receipts WHERE operation='input_reject' AND job_id=%d ORDER BY created DESC,receipt_key DESC LIMIT 1",$id));
    if($incompat){$note=json_decode($incompat,true);echo '<p>'.esc_html('Worker incompatibility recorded: '.($note['worker_version']??'unknown').' · input '.($note['input_sha256']??'').' · '.(!empty($note['hold'])?'HOLD — owner review required':'blocked for this worker/version/input')).'</p>';}
-   if($meta&&!empty($meta['blocked'])){echo '<p>'.esc_html('C2 needs human review: '.$meta['blocked']).'</p>';}
+   if($meta&&!empty($meta['blocked'])){echo '<p>'.esc_html($meta['blocked']==='INPUT_CHANGED'?'Источник изменился, пока задание ждало в очереди.':'C2 needs human review: '.$meta['blocked']).'</p>';}
   }
   if($j['status']==='processing'&&(int)$j['lease_until']<time()){echo '<p>Worker lease expired; next worker claim will recover with bounded retry.</p>';}
   $versions=$s->db->get_results($s->db->prepare("SELECT version,document_hash,document,quality,created,is_mock FROM {$s->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 30",$id),ARRAY_A);
   cdca_admin_versions($s,$j,$versions);
   echo '<details class="cdca-evidence-service"><summary>Evidence, enrichment and source audit</summary>';cdca_admin_evidence($j);echo '</details>';
-  if(current_user_can('manage_options')){echo '<form data-cdca-decision-form'.(in_array($j['status'],['draft_ready','in_review'],true)?' data-draft="1"':'').' method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_content"><input type="hidden" name="operation" value="transition"><input type="hidden" name="confirm_rewrite" value=""><input type="hidden" name="id" value="'.esc_attr($id).'"><input type="hidden" name="revision" value="'.esc_attr($j['revision']).'">';wp_nonce_field('cdca_content_'.$id);cdca_admin_decision_select($j['status'],cdca_admin_article_approval($s,$j),cdca_admin_rewrites($j));cdca_owner_reason_fields();echo ' <button class="button cdca-decision-save" disabled aria-disabled="true">Save decision</button><noscript>Для сохранения решения включите JavaScript.</noscript></form>';}
+  $source=cdca_admin_source($s,$j);$approval=cdca_admin_article_approval($s,$j);if($source['look']['refused']!==''&&$approval['code']!=='not_reviewable'){$approval=['available'=>false,'hint'=>'Кнопки утверждения нет: причина указана выше.','code'=>'source_refused'];}
+  if(class_exists('CDCA_C2_Source_Queue',false)&&($why=CDCA_C2_Source_Queue::refused($s,$j))!==''){echo '<div class="cdca-source-note is-refused" role="note"><p><strong>Сервер снял задание с очереди. </strong>'.esc_html($why).'</p></div>';}
+  echo '<div id="decision-'.esc_attr($id).'">'.$source['html'];
+  if(current_user_can('manage_options')){echo '<form data-cdca-decision-form'.(in_array($j['status'],['draft_ready','in_review'],true)?' data-draft="1"':'').' method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_content"><input type="hidden" name="operation" value="transition"><input type="hidden" name="confirm_rewrite" value=""><input type="hidden" name="id" value="'.esc_attr($id).'"><input type="hidden" name="revision" value="'.esc_attr($j['revision']).'">';wp_nonce_field('cdca_content_'.$id);cdca_admin_decision_select($j['status'],$approval,cdca_admin_rewrites($j));cdca_owner_reason_fields();echo ' <button class="button cdca-decision-save" disabled aria-disabled="true">Save decision</button><noscript>Для сохранения решения включите JavaScript.</noscript></form>';}
+  echo '</div>';
   if(cdca_admin_rewrites($j)){cdca_rewrite_form($s,$j);}
   cdca_retry_admin_form($s,$j);
   $events=$s->db->get_results($s->db->prepare("SELECT action,old_status,new_status,actor,created FROM {$s->p}events WHERE job_id=%d ORDER BY id DESC LIMIT 20",$id),ARRAY_A);echo '<details><summary>Recent processing history (20 entries)</summary><ul>';foreach($events as $event){echo '<li>'.esc_html(gmdate('c',(int)$event['created']).' · '.$event['action'].' · '.$event['old_status'].' → '.$event['new_status'].' · '.$event['actor']).'</li>';}echo '</ul>';cdca_retry_admin_history($s,$id);cdca_owner_history($s,$id);echo '</details></section>';

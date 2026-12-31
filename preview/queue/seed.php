@@ -11,7 +11,7 @@ $vendor = CDCA_Logo_Library::validate( array( 'id' => 'vates', 'display_name' =>
 update_option( CDCA_Logo_Library::OPTION, array( 'revision' => 1, 'vendors' => array( 'vates' => $vendor ) ), false ); update_option( 'cdca_cover_compositor_enabled', true, false );
 $items = $wpdb->prefix . 'cdra_'; $S = '/repo/schemas/content-agent-c2/'; $read = static fn( $f ) => json_decode( file_get_contents( $f ) );
 $pages = $read( $S . 'v2.5/example.page.json' ); $story = $read( $S . 'v2.4/example.story.json' ); $group = $read( $S . 'v2.5/example.group.json' ); $old = $read( $S . 'v2.3/example.explained-cycle.json' );
-$drafts = array(
+$drafts = isset( $stand_drafts ) ? $stand_drafts( $group, $pages ) : array( // seed-source.php brings its own
 	array( 'Xen Orchestra: a login bypass, document 8', $group->input, $pages->group->document, 'c2-page/1' ),
 	array( 'An investigation, document 8', $read( '/repo/tests/fixtures/content-c2-investigation/example.json' )->input, $pages->investigation->document, 'c2-page/1' ),
 	array( 'Document 6', $group->input, $group->result->document, 'c2-facts/14' ),

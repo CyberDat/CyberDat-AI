@@ -14,7 +14,7 @@ function is_ssl(){return true;}
 class WP_Error {}
 class WP_REST_Request {public function __construct(...$args){$GLOBALS['anonymous_permission_check']=true;}public function get_header($key){return '';}}
 class WP_CLI {public static function line($v){echo $v."\n";}public static function success($v){echo 'PASS: '.$v."\n";}}
-foreach(['contracts','evidence','store','research','enrichment-client','enrichment-store','api','admin'] as $m){require $plugin.'/includes/'.$m.'.php';}
+foreach(['contracts','evidence','store','research','source-change','enrichment-client','enrichment-store','api','admin'] as $m){require $plugin.'/includes/'.$m.'.php';}
 $wpdb=new C2_Test_DB();$wpdb->posts=$wpdb->prefix.'posts';
 foreach([$wpdb->posts,$wpdb->prefix.'cdra_items'] as $name){$wpdb->query('CREATE TABLE IF NOT EXISTS '.$name.' (id int PRIMARY KEY)');}
 require $plugin.'/tests/database.php';cdca_database_tests();

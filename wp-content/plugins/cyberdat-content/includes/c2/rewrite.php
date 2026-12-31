@@ -96,11 +96,24 @@ final class CDCA_C2_Rewrite {
 
  // ---- the request for new material
  private static function key(array $j): string {return hash('sha256','rewrite-ask:'.$j['id'].':'.$j['revision']);}
- private static function ask(CDCA_Store $s,array $j,string $actor,?array $why): void {
-  $data=['state'=>'waiting','code'=>'','tries'=>0,'revision'=>(int)$j['revision'],'actor'=>$actor,'why'=>$why];$old=self::asked($s,$j);cdca_need($old===null||$old['state']!=='waiting','rewrite_waiting');
+ private static function ask(CDCA_Store $s,array $j,string $actor,?array $why,?string $mark=null): void {
+  $data=['state'=>'waiting','code'=>'','tries'=>0,'revision'=>(int)$j['revision'],'actor'=>$actor,'why'=>$why]+($mark===null?[]:['mark'=>$mark]);$old=self::asked($s,$j);cdca_need($old===null||$old['state']!=='waiting','rewrite_waiting');
   if($old===null){self::keep($s,(int)$j['id'],'rewrite_ask','rewrite-ask:'.$j['id'].':'.$j['revision'],$data);}else{self::mark($s,$j,$data);}
   $s->event((int)$j['id'],'c2_rewrite_asked',$j['status'],$j['status'],$actor);
  }
+ /**
+  * The server asks by itself: the source of a job that waits in the queue changed. $mark is the difference; a collection that failed is
+  * not begun again for the same one. False: nothing to ask, the card says why.
+  */
+ public static function renew(CDCA_Store $s,array $job,string $mark): bool {
+  return $s->tx(static function()use($s,$job,$mark): bool {
+   $j=$s->read((int)$job['id'],true);cdca_need((int)$j['revision']===(int)$job['revision']&&$j['status']==='queued','stale_review');$old=self::asked($s,$j);
+   if(self::refusal($s,$j,self::meta($s,(int)$j['id'],true))!==''||self::collectable(self::import($s,(int)$j['id']))!==''||$old!==null&&($old['state']==='waiting'||($old['mark']??null)===$mark)){return false;}
+   self::ask($s,$j,CDCA_C2_Source_Queue::ACTOR,null,$mark);return true;
+  });
+ }
+ /** Another try cannot help. Everything else may be a site that did not answer. */
+ private const FINAL=['REWRITE_RESEARCH_REFUSED','REWRITE_TOPIC_CHANGED','REWRITE_FORMAT_OLD','DUPLICATE_14_DAYS','DUPLICATE_EXISTING_JOB','JOB_TOO_LARGE','GROUP_TOO_LARGE'];
  /** The request of this state of the article; one of an earlier revision is history. */
  public static function asked(CDCA_Store $s,array $j): ?array {$r=$s->db->get_row($s->db->prepare("SELECT ack,created FROM {$s->p}c2_receipts WHERE receipt_key=%s",self::key($j)),ARRAY_A);cdca_need(!$s->db->last_error,'content_database');return $r?json_decode($r['ack'],true)+['at'=>(int)$r['created']]:null;}
  private static function mark(CDCA_Store $s,array $j,array $data): void {unset($data['at']);cdca_need($s->db->update($s->p.'c2_receipts',['ack'=>cdca_json($data),'created'=>$s->now()],['receipt_key'=>self::key($j)])!==false,'content_database');}
@@ -127,7 +140,7 @@ final class CDCA_C2_Rewrite {
     $again=$e instanceof CDCA_C2_PID_Infrastructure||$e instanceof CDCA_C2_Source_Infrastructure||in_array($e->getMessage(),['DATABASE_UNAVAILABLE','content_database','publication_busy'],true);
     $code=$again?'REWRITE_SYSTEM':($e instanceof CDCA_C2_Auto_Card?'ARTICLE_EVIDENCE_INSUFFICIENT':(preg_match('/^[A-Za-z][A-Za-z0-9_]{0,63}$/D',$e->getMessage())?$e->getMessage():'REWRITE_SYSTEM'));
    }
-   if($code!==''){$tries=$request['tries']+1;self::mark($s,$then,['state'=>$again&&$tries<self::TRIES?'waiting':'failed','code'=>$code,'tries'=>$tries]+$request);$s->event($id,'c2_rewrite_refused',$j['status'],$j['status'],'c2-auto-import');}
+   if($code!==''){$tries=$request['tries']+1;if(isset($request['mark'])){$again=$again||preg_match('/^[A-Z]/',$code)===1&&!in_array($code,self::FINAL,true);if($code==='CAPACITY_UNAVAILABLE'&&$request['code']!==''){$code=$request['code'];}}self::mark($s,$then,['state'=>$again&&$tries<self::TRIES?'waiting':'failed','code'=>$code,'tries'=>$tries]+$request);$s->event($id,'c2_rewrite_refused',$j['status'],$j['status'],'c2-auto-import');}
    $out[]=['job_id'=>$id,'done'=>$code==='','code'=>$code];
   }
   return $out;
@@ -177,6 +190,8 @@ function cdca_rewrite_form(CDCA_Store $s,array $job): void {
  if($asked&&$asked['state']==='waiting'){echo '<p class="cdca-rewrite-note" role="status">Источник этой статьи изменился. Сервер собирает свежий материал, обычно это занимает до 15 минут. Потом статья сама встанет в очередь. До этого её статус не меняется.</p></div>';return;}
  if($asked&&$asked['state']==='failed'){echo '<p class="cdca-rewrite-note" role="alert">'.esc_html('Собрать материал заново не получилось. '.CDCA_C2_Rewrite::message($asked['code']).' Статус статьи не изменился.').'</p>';}
  if($look['do']==='no'){echo '<p class="cdca-rewrite-note">'.esc_html('Написать заново нельзя. '.CDCA_C2_Rewrite::message($look['code'])).'</p></div>';return;}
+ // The cycle of the automatic import asks by itself; the button is here when it has not done so for an hour.
+ if($asked===null&&$look['do']==='collect'&&$job['status']==='queued'&&(int)$job['updated']>$s->now()-3600&&$s->db->get_var($s->db->prepare("SELECT blocked FROM {$s->p}c2_jobs WHERE job_id=%d",$job['id']))==='INPUT_CHANGED'){echo '<p class="cdca-rewrite-note" role="status">Сервер сам соберёт свежий материал, обычно это занимает до 15 минут. Потом задание снова встанет в очередь. Нажимать ничего не нужно.</p></div>';return;}
  $draft=in_array($job['status'],CDCA_C2_Rewrite::REASONED,true);
  echo '<form data-cdca-rewrite-form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_c2_rewrite"><input type="hidden" name="confirm_rewrite" value=""><input type="hidden" name="id" value="'.esc_attr((string)$job['id']).'"><input type="hidden" name="revision" value="'.esc_attr((string)$job['revision']).'">';wp_nonce_field(cdca_rewrite_nonce((int)$job['id'],(int)$job['revision']),'_wpnonce',false);
  if($draft){cdca_owner_reason_fields();}

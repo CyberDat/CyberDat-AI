@@ -23,7 +23,7 @@ final class CDCA_C2_CLI {
         elseif($action==='assess'&&isset($options['investigations'])){$result=$a->lock(fn()=>(new CDCA_C2_Investigation_Import($this->store('2.5')))->tick(true));}
         elseif($action==='assess'){require_once __DIR__.'/auto-assess.php';$result=$a->lock(fn()=>CDCA_C2_Auto_Assess::run($a,(int)($options['research']??0)));}
         elseif($action==='inspect'){$result=['control'=>$a->control(),'remaining'=>$a->remaining()];}
-        elseif(in_array($action,['tick','dry-run'],true)){/* articles the owner wants written again come first */$rewritten=$action==='tick'?$a->lock(fn()=>CDCA_C2_Rewrite::collect($a)):[];$result=$a->tick($action==='dry-run');if($rewritten){$result['rewritten']=$rewritten;}if($action==='tick'&&class_exists('CDCA_C2_Investigation_Import',false)){$result['investigations']=$a->lock(fn()=>(new CDCA_C2_Investigation_Import($this->store('2.5')))->tick());}}
+        elseif(in_array($action,['tick','dry-run'],true)){/* articles the owner wants written again come first */$sources=[];$rewritten=$action==='tick'?$a->lock(function()use($a,$s,&$sources){$sources=CDCA_C2_Source_Queue::sweep($s);return CDCA_C2_Rewrite::collect($a);}):[];$result=$a->tick($action==='dry-run');if($sources){$result['sources']=$sources;}if($rewritten){$result['rewritten']=$rewritten;}if($action==='tick'&&class_exists('CDCA_C2_Investigation_Import',false)){$result['investigations']=$a->lock(fn()=>(new CDCA_C2_Investigation_Import($this->store('2.5')))->tick());}}
         elseif($action==='summary'){$result=$a->summary();}else{throw new CDCA_C2_Error('INVALID_SCHEMA');}
         // Machine-readable command output must survive the service's global --quiet flag.
         echo json_encode($result,JSON_UNESCAPED_SLASHES),"\n";

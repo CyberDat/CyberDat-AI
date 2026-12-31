@@ -37,7 +37,7 @@ $names=['error','json','unicode','schema','facts','config','snapshot','vendor','
 foreach($names as $m){require_once $plugin.'/includes/c2/'.$m.'.php';}require_once $plugin.'/includes/story-admin.php';cdca_owner_edit_hooks();
 $n=0;$ok=static function(string $id,bool $x)use(&$n): void {++$n;if(!$x){throw new RuntimeException('FAIL '.$id);}};
 $refused=static function(string $id,string $code,callable $f)use($ok): void {$got='nothing';try{$f();}catch(Throwable $e){$got=$e->getMessage();}$ok($id.' ('.$got.')',$got===$code);};
-function cdca_research_current($j){return true;}
+function cdca_research_current($j){return true;}require_once __DIR__.'/lib/source-change-stub.php';
 $C=__DIR__.'/../schemas/content-agent-c2/v2.5/';$read=static fn(string $f)=>json_decode(file_get_contents($f));$json=static fn($v)=>json_decode(json_encode($v),true);
 $pics=json_decode(file_get_contents(__DIR__.'/../schemas/content-agent-c2/v2.3/image-fixtures.json'),true)['base64'];$prepare=$read(__DIR__.'/../schemas/content-agent-c2/v2.3/example.illustration-prepare.json');
 $worker='synthetic-owner';$key='00000000-0000-4000-8000-000000000001';$tick=time();$store->clock=static function()use(&$tick){return $tick;};$serial=100;

@@ -1,7 +1,7 @@
 name: Content C2 isolated acceptance
 on:
   push:
-    branches: [feat/cover-logos, feat/news-list, feat/cvss-calculator, feat/ai-news-full, feat/fresh-and-bulletins, feat/article-explained, feat/queue-rewrite, feat/queue-edit, feat/writer-style, fix/c2-gate-current, feat/writer-final, feat/simple-writer, feat/article-page, feat/c2-investigations-dates, feat/c2-investigations-one-attack, feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import, feat/content-agent-c2-identity-flow, fix/c2-import-coverage, fix/c2-draft-accuracy, fix/c2-draft-useful, fix/c2-draft-final, fix/c2-one-prompt, fix/c2-one-prompt-2, feat/c2-vendor-investigations]
+    branches: [fix/source-changed, feat/cover-logos, feat/news-list, feat/cvss-calculator, feat/ai-news-full, feat/fresh-and-bulletins, feat/article-explained, feat/queue-rewrite, feat/queue-edit, feat/writer-style, fix/c2-gate-current, feat/writer-final, feat/simple-writer, feat/article-page, feat/c2-investigations-dates, feat/c2-investigations-one-attack, feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import, feat/content-agent-c2-identity-flow, fix/c2-import-coverage, fix/c2-draft-accuracy, fix/c2-draft-useful, fix/c2-draft-final, fix/c2-one-prompt, fix/c2-one-prompt-2, feat/c2-vendor-investigations]
   workflow_dispatch:
 permissions:
   contents: read
@@ -69,6 +69,7 @@ jobs:
           python tests/content-c2-import-coverage-package.test.py
           python tests/ai-news-full-package.test.py
           python tests/cover-logos-package.test.py
+          python tests/source-changed-package.test.py
           python tools/brand-logos/build.py check
           python tests/ai-news-gate.test.py
           php tests/content-ainews.test.php
@@ -126,6 +127,7 @@ jobs:
           php tests/content-c2-migrations.test.php
           php tests/content-c2-auto-migrations.test.php
           php tests/content-c2-auto-store.test.php
+          php tests/content-c2-source-change.test.php
           php tests/content-c2-investigation.test.php
           php tests/content-c2-page.test.php
           php tests/content-c2-article-page.test.php

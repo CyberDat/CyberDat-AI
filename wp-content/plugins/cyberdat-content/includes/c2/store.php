@@ -15,13 +15,13 @@ class CDCA_C2_Store extends CDCA_Store {
     private $uuid;
     public function __construct(public readonly CDCA_C2_Config $config,public readonly CDCA_C2_Schema $schema,public readonly CDCA_C2_Facts $facts,$db=null,$prefix=null,$clock=null,?callable $freshness=null,?callable $uuid=null,public readonly string $imagePolicy='c2-illustrations/1') {
         CDCA_C2_Error::need(in_array($imagePolicy,['c2-illustrations/1','c2-illustrations/2'],true),'UNSUPPORTED_PROTOCOL');
-        parent::__construct($db,$prefix,$clock);$this->freshness=$freshness??static fn($j)=>cdca_research_current($j);$this->uuid=$uuid??static function(){ $b=random_bytes(16);$b[6]=chr((ord($b[6])&15)|64);$b[8]=chr((ord($b[8])&63)|128);$h=bin2hex($b);return substr($h,0,8).'-'.substr($h,8,4).'-'.substr($h,12,4).'-'.substr($h,16,4).'-'.substr($h,20); };
+        parent::__construct($db,$prefix,$clock);$this->freshness=$freshness??fn($j,$m=null)=>CDCA_Source_Change::state($this,$j,$m);$this->uuid=$uuid??static function(){ $b=random_bytes(16);$b[6]=chr((ord($b[6])&15)|64);$b[8]=chr((ord($b[8])&63)|128);$h=bin2hex($b);return substr($h,0,8).'-'.substr($h,8,4).'-'.substr($h,12,4).'-'.substr($h,16,4).'-'.substr($h,20); };
     }
     public function tx($f){
         if($this->depth>0){return $f();}$this->depth++;
         try{
             $this->query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
-            $result=parent::tx(function()use($f){$v=$f();foreach($this->sourceGuards as [$job,$meta]){$this->fresh($job,$meta);}if($this->identity!==null){$this->authenticate($this->identity['worker'],$this->identity['key'],$this->identity['token'],true);}return $v;});
+            $result=parent::tx(function()use($f){$v=$f();foreach($this->sourceGuards as [$job,$meta,$written]){$this->fresh($job,$meta,$written);}if($this->identity!==null){$this->authenticate($this->identity['worker'],$this->identity['key'],$this->identity['token'],true);}return $v;});
             if(function_exists('cdca_cover_register_frozen_vendor')){foreach($this->sourceGuards as [$job,$meta]){try{cdca_cover_register_frozen_vendor($this->input($meta));}catch(Throwable $e){error_log('C2_VENDOR_REGISTRATION_FAILED job='.(int)$job['id'].' class='.get_class($e));}}}
             return $result;
         }finally{--$this->depth;$this->sourceGuards=[];}
@@ -178,7 +178,7 @@ class CDCA_C2_Store extends CDCA_Store {
         CDCA_C2_Error::need(CDCA_C2_JSON::canonical($input->generation->allowed_models)===CDCA_C2_JSON::canonical($this->config->models()),'MODEL_NOT_ALLOWED');
         if(!$investigation){$this->facts->checkField($input->brief->subject,$input->evidence_snapshot->fact_ledger);
         foreach($input->brief->editorial_guidance as $text){$this->facts->checkField($text,$input->evidence_snapshot->fact_ledger);}}
-        $this->tx(function()use($id,$input,$legacyBriefHash,$actor,$fixture,$audit){$j=$this->read($id,true);CDCA_C2_Error::need($j['status']==='queued'&&!(int)$j['is_test']&&(int)$j['revision']===$input->revision&&call_user_func($this->freshness,$j),'INPUT_CHANGED');$hash=CDCA_C2_JSON::hash($input);
+        $this->tx(function()use($id,$input,$legacyBriefHash,$actor,$fixture,$audit){$j=$this->read($id,true);CDCA_C2_Error::need($j['status']==='queued'&&!(int)$j['is_test']&&(int)$j['revision']===$input->revision&&in_array($this->source($j,null),['same','technical'],true),'INPUT_CHANGED');$hash=CDCA_C2_JSON::hash($input);
             $legacy=(defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&$fixture)?[]:cdca_job_brief($j);
             if($legacy){CDCA_C2_Error::need(hash_equals(cdca_hash($legacy),$legacyBriefHash),'INPUT_CHANGED');}
             $old=$this->row($this->db->prepare("SELECT input_hash FROM {$this->p}c2_snapshots WHERE job_id=%d AND revision=%d",$id,$input->revision));
@@ -186,22 +186,41 @@ class CDCA_C2_Store extends CDCA_Store {
             if(!$fixture){CDCA_C2_Error::need($audit!==null&&is_string($audit['original_input_json']??null)&&hash_equals(hash('sha256',$audit['original_input_json']),$audit['manifest']['original_sha256']??'')&&hash_equals(CDCA_C2_JSON::hash(CDCA_C2_JSON::object($audit['manifest']??[])),$input->evidence_snapshot->scope->audit_sha256),'INPUT_CHANGED');$legacy['c2_scope_audit']=$audit;}else{CDCA_C2_Error::need(defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST,'WORKER_FORBIDDEN');$legacy['__c2_isolated_fixture']=true;}
             CDCA_C2_Error::need(strlen(cdca_json($legacy))<=8388608,'CAPACITY_UNAVAILABLE');
             $this->insert('c2_snapshots',['job_id'=>$id,'revision'=>$input->revision,'input_json'=>CDCA_C2_JSON::canonical($input),'input_hash'=>$hash,'source_hash'=>$j['source_hash'],'brief_hash'=>$legacyBriefHash,'legacy_brief'=>cdca_json($legacy),'created'=>$this->now(),'actor'=>$actor]);
-            $this->query($this->db->prepare("INSERT INTO {$this->p}c2_jobs(job_id,snapshot_revision,parent_revision,blocked) VALUES(%d,%d,%d,'') ON DUPLICATE KEY UPDATE snapshot_revision=VALUES(snapshot_revision),parent_revision=VALUES(parent_revision),blocked='',lease_id='',claim_id='',started=0,deadline=0",$id,$input->revision,$input->revision));$this->event($id,'c2_snapshot_frozen','queued','queued',$actor);$this->sourceGuards[]=[$j,$this->meta($id)];
+            $this->query($this->db->prepare("INSERT INTO {$this->p}c2_jobs(job_id,snapshot_revision,parent_revision,blocked) VALUES(%d,%d,%d,'') ON DUPLICATE KEY UPDATE snapshot_revision=VALUES(snapshot_revision),parent_revision=VALUES(parent_revision),blocked='',lease_id='',claim_id='',started=0,deadline=0",$id,$input->revision,$input->revision));$this->event($id,'c2_snapshot_frozen','queued','queued',$actor);$this->sourceGuards[]=[$j,$this->meta($id),false];
         });
     }
-    private function meta(int $id): array {$v=$this->row($this->db->prepare("SELECT m.*,s.input_json,s.input_hash,s.source_hash,s.brief_hash,s.legacy_brief FROM {$this->p}c2_jobs m JOIN {$this->p}c2_snapshots s ON s.job_id=m.job_id AND s.revision=m.snapshot_revision WHERE m.job_id=%d FOR UPDATE",$id));CDCA_C2_Error::need($v!==null,'STALE_LEASE');if($v['lease_id']!==''&&($v['input_profile']??'')==='group_cve_facts'){$v=$this->groupVariant($id,$v);}return $v;}
+    private function meta(int $id): array {$v=$this->row($this->db->prepare("SELECT m.*,s.input_json,s.input_hash,s.source_hash,s.brief_hash,s.legacy_brief,s.created FROM {$this->p}c2_jobs m JOIN {$this->p}c2_snapshots s ON s.job_id=m.job_id AND s.revision=m.snapshot_revision WHERE m.job_id=%d FOR UPDATE",$id));CDCA_C2_Error::need($v!==null,'STALE_LEASE');if($v['lease_id']!==''&&($v['input_profile']??'')==='group_cve_facts'){$v=$this->groupVariant($id,$v);}return $v;}
     private function groupVariant(int $id,array $m):array {
         CDCA_C2_Error::need($this->schema->protocol()==='2.5','UNSUPPORTED_PROTOCOL');$base=$this->input($m);unset($base->brief->per_cve_facts,$base->brief->group_headline_facts);$baseHash=CDCA_C2_JSON::hash($base);
         $row=$this->row($this->db->prepare("SELECT * FROM {$this->p}c2_variants WHERE job_id=%d AND snapshot_revision=%d AND profile='group_cve_facts' FOR UPDATE",$id,$m['snapshot_revision']));
         if(!$row){$variant=CDCA_C2_Group_Facts::extend($base);$this->schema->validate('job.schema.json#/properties/input',$variant);$row=['job_id'=>$id,'snapshot_revision'=>$m['snapshot_revision'],'profile'=>'group_cve_facts','base_hash'=>$baseHash,'input_hash'=>CDCA_C2_JSON::hash($variant),'input_json'=>CDCA_C2_JSON::canonical($variant),'created'=>$this->now()];$this->insert('c2_variants',$row);}
         CDCA_C2_Error::need(hash_equals($baseHash,$row['base_hash']),'INPUT_CHANGED');$m['input_json']=$row['input_json'];$m['input_hash']=$row['input_hash'];CDCA_C2_Group_Facts::validate($this->input($m));return $m;
     }
-    private function fresh(array $j,array $m): void {
+    /** The record in Research beside the frozen material: same, technical, changed or refused. A test may answer with true or false. */
+    private function source(array $j,?array $m): string {$v=call_user_func($this->freshness,$j,$m);return is_string($v)?$v:($v?'same':'refused');}
+    /** The frozen input is whole and still the one of this job. This part does not look at Research. */
+    private function whole(array $j,array $m): void {
         $private=json_decode($m['legacy_brief'],true,32,JSON_THROW_ON_ERROR);$fixture=defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&($private['__c2_isolated_fixture']??false)===true;
         if(!$fixture){$audit=$private['c2_scope_audit']??null;CDCA_C2_Error::need(is_array($audit)&&is_string($audit['original_input_json']??null)&&hash_equals(hash('sha256',$audit['original_input_json']),$audit['manifest']['original_sha256']??'')&&hash_equals(CDCA_C2_JSON::hash(CDCA_C2_JSON::object($audit['manifest']??[])),$this->input($m)->evidence_snapshot->scope->audit_sha256),'INPUT_CHANGED');}
-        CDCA_C2_Error::need(call_user_func($this->freshness,$j)&&hash_equals($j['source_hash'],$m['source_hash']),'INPUT_CHANGED');
+        CDCA_C2_Error::need(hash_equals($j['source_hash'],$m['source_hash']),'INPUT_CHANGED');
         CDCA_C2_Error::need(CDCA_C2_JSON::canonical($this->input($m)->generation->allowed_models)===CDCA_C2_JSON::canonical($this->config->models()),'INPUT_CHANGED');
         if(!$fixture){CDCA_C2_Error::need(hash_equals(cdca_hash(cdca_job_brief($j)),$m['brief_hash']),'INPUT_CHANGED');}
+    }
+    /** $written: the worker is done with it. A record that changed meanwhile is told to the owner on the card and refuses nothing. */
+    private function fresh(array $j,array $m,bool $written=false): void {
+        $this->whole($j,$m);CDCA_C2_Error::need(in_array($this->source($j,$m),$written?['same','technical','changed']:['same','technical'],true),'INPUT_CHANGED');
+    }
+    /** For the cycle that puts changed jobs right: a state of source(), or models (frozen with other models), or damaged. */
+    public function sourceState(int $id): string {
+        return $this->tx(function()use($id){$j=$this->read($id,true);$m=$this->meta($id);
+            try{$same=CDCA_C2_JSON::canonical($this->input($m)->generation->allowed_models)===CDCA_C2_JSON::canonical($this->config->models());}catch(CDCA_C2_Error $e){return 'damaged';}
+            if($same){try{$this->whole($j,$m);}catch(CDCA_C2_Error $e){return 'damaged';}}
+            $state=$this->source($j,$m);return $state==='refused'||$same?$state:'models';});
+    }
+    /** Set aside for new material; the next job is offered instead. */
+    public function holdSource(array $j): void {
+        $id=(int)$j['id'];$rev=(int)$j['revision'];if($j['status']!=='queued'){$rev++;$this->write($id,['status'=>'queued','revision'=>$rev,'last_error'=>'','updated'=>$this->now()]);}
+        $this->update('c2_jobs',['blocked'=>'INPUT_CHANGED','parent_revision'=>$rev],['job_id'=>$id]);$this->event($id,'c2_source_changed',$j['status'],'queued','system');
     }
     /** Operator-only immutable re-freeze. Preserve attempts, snapshots, receipts and audit history. */
     public function operatorRebuild(int $id,callable $builder,string $actor,bool $resetAttempts=false): void {
@@ -251,14 +270,19 @@ class CDCA_C2_Store extends CDCA_Store {
         $compat=$this->inputCompatibilityClause($worker,$request->worker_version??'',$profile);
         // Only a worker that says so gets an investigation; an older one never sees such a job.
         $brief='cyberdat-content-worker-brief/'.$this->schema->protocol();$briefs=$this->schema->protocol()==='2.5'&&in_array(CDCA_C2_Investigation::EXTENSION,$request->capabilities->extensions??[],true)?[$brief,CDCA_C2_Investigation::BRIEF]:[$brief,$brief];
+        // A job whose source changed is set aside for the cycle of the automatic import; the worker gets the next one at once.
+        for($held=0;;$held++){
         $eligible=$this->row($this->db->prepare("SELECT j.id FROM {$this->p}jobs j JOIN {$this->p}c2_jobs m ON m.job_id=j.id JOIN {$this->p}c2_snapshots s ON s.job_id=m.job_id AND s.revision=m.snapshot_revision WHERE JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(s.input_json) THEN s.input_json ELSE '{}' END,'$.brief.schema')) IN (%s,%s) AND j.is_test=0 AND j.status='queued' AND j.attempts<%d AND j.next_attempt<=%d AND j.revision=m.parent_revision AND m.blocked='' {$compat} ORDER BY j.id LIMIT 1 FOR UPDATE",$briefs[0],$briefs[1],CDCA_C2_Limits::get('attempts'),$this->now()));
-        if(!$eligible){$this->saveReceipt($worker,'claim',$request->claim_id,$body,CDCA_C2_JSON::object(['job_id'=>0]),0,60);return CDCA_C2_JSON::object(['control'=>$this->control(),'job'=>null]);}
+        if(!$eligible||$held>=50){$this->saveReceipt($worker,'claim',$request->claim_id,$body,CDCA_C2_JSON::object(['job_id'=>0]),0,60);return CDCA_C2_JSON::object(['control'=>$this->control(),'job'=>null]);}
         $id=(int)$eligible['id'];$j=$this->read($id,true);$m=$this->meta($id);
+        try{$this->whole($j,$m);}catch(CDCA_C2_Error $e){break;}/* damaged: said below */
+        if(in_array($this->source($j,$m),['same','technical'],true)){break;}$this->holdSource($j);
+        }
         // A stored input that cannot be read, or not be given its variant, is set aside like one the checks below refuse: it may not stop the jobs behind it.
         $aside=function(CDCA_C2_Error $e)use($id):CDCA_C2_Error {$this->update('c2_jobs',['blocked'=>$e->getMessage()],['job_id'=>$id]);$this->write($id,['last_error'=>'c2_needs_human_review','updated'=>$this->now()]);$this->event($id,'c2_input_blocked','queued','queued','system:'.$e->getMessage());return $e;};
         try{if($this->schema->protocol()==='2.5'&&CDCA_C2_Investigation::is($this->input($m))){$profile='';}if($profile!==''){$m=$this->groupVariant($id,$m);}}
         catch(Throwable $e){if($e instanceof CDCA_Error||$e instanceof CDCA_C2_Error&&$e->retryable){throw $e;}return $aside($e instanceof CDCA_C2_Error?$e:new CDCA_C2_Error('INPUT_CHANGED'));}
-        try{$this->fresh($j,$m);}catch(CDCA_C2_Error $e){$this->update('c2_jobs',['blocked'=>$e->getMessage()],['job_id'=>$id]);return $e;}
+        try{$this->whole($j,$m);}catch(CDCA_C2_Error $e){$this->update('c2_jobs',['blocked'=>$e->getMessage()],['job_id'=>$id]);return $e;}
         try{
             $in=$this->input($m);$this->schema->validate('job.schema.json#/properties/input',$in);
             if(CDCA_C2_Investigation::is($in)){CDCA_C2_Investigation::input($in,CDCA_C2_Investigation_Publishers::all());}
@@ -276,7 +300,7 @@ class CDCA_C2_Store extends CDCA_Store {
         $this->write($id,['status'=>'processing','attempts'=>$attempt,'worker_id'=>$worker,'lease_until'=>$this->now()+CDCA_C2_Limits::get('lease_seconds'),'lease_hash'=>hash('sha256',$this->config->leaseToken($worker,$id,$lease,$attempt,$request->claim_id)),'revision'=>$revision,'updated'=>$this->now()]);
         $leaseMeta=['parent_revision'=>$revision,'lease_id'=>$lease,'claim_id'=>$request->claim_id,'started'=>$this->now(),'deadline'=>$this->now()+CDCA_C2_Limits::get('attempt_deadline_seconds')];if($this->schema->protocol()==='2.5'){$leaseMeta['input_profile']=$profile;}$this->update('c2_jobs',$leaseMeta,['job_id'=>$id]);
         $j=$this->read($id);$m=$this->meta($id);$job=$this->wireJob($j,$m);CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($job))<=CDCA_C2_Limits::get('job_bytes'),'JOB_TOO_LARGE');
-        $this->sourceGuards[]=[$j,$m];
+        $this->sourceGuards[]=[$j,$m,false];
         // Historical ordinal never resets. The wire/budget counter above remains 1..3.
         // An owner retry preserves this snapshot and all existing attempt rows.
         $ordinal=1+(int)$this->db->get_var($this->db->prepare("SELECT MAX(attempt) FROM {$this->p}c2_attempts WHERE job_id=%d AND snapshot_revision=%d",$id,$m['snapshot_revision']));
@@ -330,9 +354,9 @@ class CDCA_C2_Store extends CDCA_Store {
         return CDCA_C2_JSON::object(['job_id'=>$id,'state'=>'queued','attempts_used'=>$used,'disposition'=>$hold?'hold':'worker_incompatible','next_attempt_at'=>null,'idempotent'=>false]);
     }
     private function checkedSubmission(string $worker,stdClass $r): array {
-        [$j,$m]=$this->leased($worker,$r->identity);$this->fresh($j,$m);$input=$this->input($m);
+        [$j,$m]=$this->leased($worker,$r->identity);$this->fresh($j,$m,true);$input=$this->input($m);
         CDCA_C2_Guardrails::healthy($this->schema);
-        $this->sourceGuards[]=[$j,$m];
+        $this->sourceGuards[]=[$j,$m,true];
         $checks=CDCA_C2_Result::validate($r->result,$input,$m['input_hash'],$this->schema,$this->facts,$this->now(),array_filter([$this->identity['token']??null,$r->identity->lease_token]));
         return [$j,$m,$input,$checks];
     }

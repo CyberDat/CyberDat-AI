@@ -8,7 +8,7 @@ function cdca_stage(){return true;}function current_user_can($cap){return $GLOBA
 function admin_url($p=''){return 'https://staging.cyberdat.eu/wp-admin/'.$p;}function esc_html($v){return htmlspecialchars((string)$v,ENT_QUOTES);}function esc_attr($v){return esc_html($v);}function esc_url($v){return esc_html($v);}function wp_nonce_field($a){echo '<input type="hidden" name="_wpnonce" value="'.$a.'">';}function submit_button($t){echo '<button>'.$t.'</button>';}function wp_verify_nonce($n,$a){return $n===$a?1:false;}
 function apply_filters($name,$value,...$more){return $value;}
 function get_option($k,$d=false){return $GLOBALS['options'][$k]??$d;}function update_option($k,$v,$auto=null){$GLOBALS['options'][$k]=$v;return true;}
-require $p.'/includes/research.php';
+require $p.'/includes/research.php';require $p.'/includes/source-change.php';
 foreach(['error','json','unicode','schema','facts','config','snapshot','vendor','vendor-http','article-context','context31','article31','input31','image','story','editorial-data','story-input','input','result','store','api','auto-import','investigation-import','investigation-admin'] as $m){require_once $p.'/includes/c2/'.$m.'.php';}
 require_once $p.'/includes/article-render.php';
 $F=__DIR__.'/fixtures/content-c2-investigation/';$example=json_decode(file_get_contents($F.'example.json'));$publisher=json_decode(file_get_contents($F.'publisher.json'),true);$checks=[];
