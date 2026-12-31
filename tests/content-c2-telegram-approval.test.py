@@ -154,6 +154,15 @@ class Tests(unittest.TestCase):
         self.s.listen_once()
         self.assertEqual(self.got(), ['p-3.json', 'p-900.json'])
 
+    def test_after_a_long_stop_lower_numbers_count(self):
+        self.fake.updates = [press(900)]
+        self.s.listen_once()                            # stopped before Telegram said that nothing is left
+        kept = json.loads((self.root / 'state.json').read_text())
+        (self.root / 'state.json').write_text(json.dumps(dict(kept, offset_at=kept['offset_at'] - 86400)))
+        self.fake.updates = [press(3)]
+        self.service().listen_once()
+        self.assertEqual(self.got(), ['p-3.json', 'p-900.json'])
+
     def test_the_network_fails(self):
         self.fake.answers['getUpdates'] = [(0, None), (502, b'<html>'), (409, {'ok': False}), (401, {'ok': False}), (200, b'nonsense'), (200, {'ok': True, 'result': {}})]
         seen = []

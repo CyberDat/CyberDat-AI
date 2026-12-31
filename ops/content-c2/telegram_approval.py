@@ -129,7 +129,8 @@ class Service:
     # ---- presses
     def listen_once(self):
         params = {'timeout': POLL_S, 'limit': 100, 'allowed_updates': ['callback_query']}
-        if self.state['offset'] is not None:
+        # Telegram keeps a press for a day and may number anew after a quiet week: an older offset would only swallow the next press.
+        if self.state['offset'] is not None and self.clock() - self.state.get('offset_at', 0) < 86400:
             params['offset'] = self.state['offset']
         ok, updates = self.t.call('getUpdates', params, timeout=POLL_S + 15)
         if not ok or not isinstance(updates, list):
@@ -143,7 +144,7 @@ class Service:
         ids = [u['update_id'] for u in updates if isinstance(u, dict) and isinstance(u.get('update_id'), int)]
         offset = max(ids) + 1 if ids else None
         if offset != self.state['offset']:
-            self.state['offset'] = offset
+            self.state['offset'], self.state['offset_at'] = offset, int(self.clock())
             self._save()
         self.alive.touch()
         self._tell('listener: connected')

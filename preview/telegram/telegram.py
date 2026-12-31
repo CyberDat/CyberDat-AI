@@ -5,7 +5,7 @@ import html.parser, http.server, importlib.util, json, pathlib, re, sys, threadi
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TOKEN, OWNER, PORT = '1234567:' + 'x' * 35, 4242, 8108
 lock = threading.Condition()
-chat, updates, log, state = {}, [], [], {'message': 100, 'update': 1, 'fail': None, 'away': False}
+chat, updates, log, state = {}, [], [], {'message': 100, 'update': int(time.time()), 'fail': None, 'away': False}
 
 
 class Form(html.parser.HTMLParser):
