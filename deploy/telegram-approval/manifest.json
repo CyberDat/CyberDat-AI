@@ -1,0 +1,97 @@
+{
+ "package": "telegram-approval-20261231",
+ "base": "571bdc0652475afc9a39ee35e0f808d230d813e8",
+ "bases": [
+  "571bdc0652475afc9a39ee35e0f808d230d813e8"
+ ],
+ "files": [
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/admin.php",
+   "known": [
+    "1a6ca95e44591203f349c95c9d0c4affd9646c4ee918edfbaddeb230a44acf2d"
+   ],
+   "sha256": "bab7b90c5dbd5f557e7b682b6e8348903c9e8d272072eb0d7325b20e78ba339f"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/api.php",
+   "known": [
+    "99b2a8124b2e55d8651c593ae9cf280b0228cf8c4a52f02ceacfe883107d3984"
+   ],
+   "sha256": "9b8234beb4ececec88d8234d4af52048e70fc35d54fcf18b5bee50d3b8ae765b"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/bootstrap.php",
+   "known": [
+    "8f1b954a7f9902e8c4610235c597a643d4079e6e513d6a0b840bafbf9cb6e581"
+   ],
+   "sha256": "16c45769fe54cdf39b6d72075d2a13e959c2548c119d12ebf735627451d24492"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/store.php",
+   "known": [
+    "e58dd823af7d0d0924387eeb4fd4d3f76dc7f4f024e11298bb669bd86a49311a"
+   ],
+   "sha256": "40f87a18e14c97203dd6502f72d51f4403ea60abd3101a0127a29a7adc9c11f0"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/telegram/api.php",
+   "known": [
+    null
+   ],
+   "sha256": "d4f0ddeb6861e7cf3c2c298a3c15738106bbcc14f2490ac3d7df7a6839dea81b"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/telegram/bootstrap.php",
+   "known": [
+    null
+   ],
+   "sha256": "95f6a8a91e42b7fb1032b7e4613729e329e277568766168c768e38f250f6ec2a"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/telegram/cli.php",
+   "known": [
+    null
+   ],
+   "sha256": "f0e839a93e6e633b8b588fdbbbc275d375a9628a28cc0414c0cb13f239d9bdb5"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/telegram/desk.php",
+   "known": [
+    null
+   ],
+   "sha256": "b4ff21fdf7b5c228c931943fe7939dbd4d6374927a964c00cf7d51cca9c524c2"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/telegram/message.php",
+   "known": [
+    null
+   ],
+   "sha256": "1254c9690cf77ae636afb2c70094e7502dc64a6ba31219a17d0842b47ef0cc38"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/telegram/store.php",
+   "known": [
+    null
+   ],
+   "sha256": "c9d3287540db1c2ee5fddd1441d332d656d0d4dbc9a89c109121f0e1c1171853"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/telegram/text.php",
+   "known": [
+    null
+   ],
+   "sha256": "5d76891ef3e56a31791747d7f29da653cc48f4f3dd6cbfb40fe88f4fcee921d5"
+  }
+ ],
+ "same": [
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/one-button.php",
+   "sha256": "19e733ffea101c00128e56c0262e65bfb2060f1ab88e9be0f7e3b3bff3cbb823"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/publication.php",
+   "sha256": "b3b84083b6a2fd1cdc5d3921f074a39155468d71aedd6df5dfd7fd456e9b8824"
+  }
+ ],
+ "untouched": []
+}

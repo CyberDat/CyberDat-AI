@@ -1,7 +1,7 @@
 name: Content C2 isolated acceptance
 on:
   push:
-    branches: [feat/one-button, fix/source-changed, feat/cover-logos, feat/news-list, feat/cvss-calculator, feat/ai-news-full, feat/fresh-and-bulletins, feat/article-explained, feat/queue-rewrite, feat/queue-edit, feat/writer-style, fix/c2-gate-current, feat/writer-final, feat/simple-writer, feat/article-page, feat/c2-investigations-dates, feat/c2-investigations-one-attack, feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import, feat/content-agent-c2-identity-flow, fix/c2-import-coverage, fix/c2-draft-accuracy, fix/c2-draft-useful, fix/c2-draft-final, fix/c2-one-prompt, fix/c2-one-prompt-2, feat/c2-vendor-investigations]
+    branches: [feat/telegram-approval, feat/one-button, fix/source-changed, feat/cover-logos, feat/news-list, feat/cvss-calculator, feat/ai-news-full, feat/fresh-and-bulletins, feat/article-explained, feat/queue-rewrite, feat/queue-edit, feat/writer-style, fix/c2-gate-current, feat/writer-final, feat/simple-writer, feat/article-page, feat/c2-investigations-dates, feat/c2-investigations-one-attack, feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import, feat/content-agent-c2-identity-flow, fix/c2-import-coverage, fix/c2-draft-accuracy, fix/c2-draft-useful, fix/c2-draft-final, fix/c2-one-prompt, fix/c2-one-prompt-2, feat/c2-vendor-investigations]
   workflow_dispatch:
 permissions:
   contents: read
@@ -71,6 +71,8 @@ jobs:
           python tests/cover-logos-package.test.py
           python tests/source-changed-package.test.py
           python tests/one-button-package.test.py
+          python tests/telegram-approval-package.test.py
+          python tests/content-c2-telegram-approval.test.py
           python tools/brand-logos/build.py check
           python tests/ai-news-gate.test.py
           php tests/content-ainews.test.php
@@ -152,6 +154,7 @@ jobs:
           CDCA_C2_EDITOR_HTML=/tmp/c2-v31-ui/decisions.html php tests/content-c2-editor.test.php
           CDCA_OWNER_EDIT_DIR=/tmp/owner-ui php tests/content-c2-owner-edit.test.php
           php tests/content-c2-one-button.test.php
+          php tests/content-c2-telegram-approval.test.php
           php tests/content-c2-wp-preview.test.php
           php tests/content-publication-wp.test.php
           php tests/content-c2-story-wp.test.php

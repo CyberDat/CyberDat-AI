@@ -1,0 +1,25 @@
+[Unit]
+Description=CyberDat approval in Telegram: presses of the owner and messages (outgoing connections only)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+[Service]
+Type=simple
+User=cyberdat-c2-monitor
+Group=cyberdat-c2-monitor
+SupplementaryGroups=cyberdat-staging
+ExecStart=/usr/bin/python3 /usr/local/libexec/cyberdat-c2/telegram_approval.py
+Restart=always
+RestartSec=15
+TimeoutStopSec=45
+UMask=0007
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/cyberdat-c2-telegram /var/lib/cyberdat-c2-monitor
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=96M
+CPUQuota=20%
+[Install]
+WantedBy=multi-user.target

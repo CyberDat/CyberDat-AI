@@ -1,0 +1,26 @@
+[Unit]
+Description=CyberDat approval in Telegram: what the messages say and what a press does (no network, no token)
+After=mariadb.service
+StartLimitIntervalSec=0
+[Service]
+Type=simple
+User=cyberdat-staging
+Group=cyberdat-staging
+WorkingDirectory=/var/www/cyberdat-staging/public
+ExecStart=/usr/bin/php /usr/local/libexec/cyberdat-c2/wp-cli.phar --path=/var/www/cyberdat-staging/public cyberdat-content telegram-work --seconds=300
+Restart=always
+RestartSec=2
+TimeoutStopSec=60
+Environment=WP_CLI_DISABLE_AUTO_CHECK_UPDATE=1
+UMask=0007
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/cyberdat-c2-telegram /var/lib/cyberdat-c2-alerts /var/lib/cyberdat-staging/content-c2
+InaccessiblePaths=-/etc/cyberdat/c2-telegram.env
+RestrictAddressFamilies=AF_UNIX
+MemoryMax=512M
+CPUQuota=50%
+[Install]
+WantedBy=multi-user.target
