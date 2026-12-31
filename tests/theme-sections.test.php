@@ -47,7 +47,7 @@ try{
  for($i=0;$i<3;$i++){$story('learning');}$ok('two-blocks',substr_count($home(),'<section')===2&&!str_contains($home(),'is-single')&&str_contains($home(),'data-of="learning"')&&str_contains($home(),'/learning/">All learning')&&!str_contains($home(),'/guides/'),$home());
  for($i=0;$i<3;$i++){$story('guides');}$ok('all-open',$menu()===['Home','News','Analysis','Guides','Learning','Elsewhere','A guide']&&str_contains($home(),'data-of="guides,learning"')&&str_contains($home(),'/guides/">All guides'),$menu());
  wp_trash_post($third);$ok('closes-again',!cyberdat_section_open('analysis')&&!in_array('Analysis',$menu(),true));
- foreach(['inc/tools.php','inc/navigation.php','page-templates/threat-intelligence.php','template-parts/home/reading.php'] as $f){$ok($f,str_contains(file_get_contents($theme.'/'.$f),'cyberdat_section_open'));}
+ foreach(['inc/tools.php','inc/navigation.php','inc/section-hero.php','template-parts/home/reading.php'] as $f){$ok($f,str_contains(file_get_contents($theme.'/'.$f),'cyberdat_section_open'));}
  echo json_encode(['status'=>'PASS','checks'=>$n]),"\n";
 }finally{
  $wipe=static function(string $d)use(&$wipe): void {foreach(new FilesystemIterator($d) as $f){$f->isDir()&&!$f->isLink()?$wipe($f->getPathname()):unlink($f->getPathname());}rmdir($d);};$wipe($temporary);$connection->query('DROP DATABASE IF EXISTS '.$database);
