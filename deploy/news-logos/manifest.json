@@ -1,0 +1,224 @@
+{
+ "package": "news-logos-20261231",
+ "base": "1e3bee43fc9107c4aa93f6734a0a880193dc856f",
+ "bases": [
+  "1e3bee43fc9107c4aa93f6734a0a880193dc856f"
+ ],
+ "files": [
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/bootstrap.php",
+   "known": [
+    "af56c3b5ca3ff267c2e5a430573bbc8792ca65c49f064446565fc61a6a1b7b08"
+   ],
+   "sha256": "1bace46434beab7b348c9d3920ca2a25ff3fd7b510a534def85450c38bc31a93"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/brands.php",
+   "known": [
+    "6e07b7c669c2b0c67ee00a51aa3533115f686030d1faf0fbaf618a772ec47518"
+   ],
+   "sha256": "f6bb7c3de96c63cbe90133464d44d0cb8a92b482fd3b71b6f779d697c2137a6a"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/glass.php",
+   "known": [
+    "223d559e452af53f8bf406af9550e935682966d552eef7ff68136f2873aa0cd9"
+   ],
+   "sha256": "83f686ec4e083576a4d9fb2a7b321d4b2c7028dfd45a79b4b0872019f91f6cda"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/policy.php",
+   "known": [
+    "2df3e19b09856f51d832758a7d8421bcb1a8b96138cffc1e8cd2ed3b65d58bcb"
+   ],
+   "sha256": "84e47c6ab0553aab313c8797c3b06bf450b4e1c2ba01a05ba384355b17434aff"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/render.php",
+   "known": [
+    "26e7b80fa62e186a68f149ca05871ed35445fcffa07236817c8c79c241a96cce"
+   ],
+   "sha256": "b1d5c109f6bd1d1d8a4c5c6e4e15e39fe64c6c123c957a0bc30ce960ab951d3f"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/cover/service.php",
+   "known": [
+    "dd916f732760580fbb63a6ca48dea05f60ad6c8bbdde6829d7cc694d9b34f949"
+   ],
+   "sha256": "6b3605219eb3b9e49953e4d747d207b0d394b96d1e1dd089f666dc6a7f172cc4"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/one-button.php",
+   "known": [
+    "19e733ffea101c00128e56c0262e65bfb2060f1ab88e9be0f7e3b3bff3cbb823"
+   ],
+   "sha256": "170e1d26e1705347145f938c70ec978a6d13beab020f9ac916e348eab31d1aca"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/publication.php",
+   "known": [
+    "b3b84083b6a2fd1cdc5d3921f074a39155468d71aedd6df5dfd7fd456e9b8824"
+   ],
+   "sha256": "bb2dd807bf2e661319929db162865969dcde5ab0ccf1d331bf5de900b2965036"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/design.css",
+   "known": [
+    "742bcd84ad565478e6a10f531b6278fff7e62ace05aecee02f9c546f39fc7e41"
+   ],
+   "sha256": "aea939ed6cda35eeea016a03356d2850cb424650b24f5c439984b86fb5d79f2a"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/home.css",
+   "known": [
+    "5a442a0a3372922ca426b99b2be9107debce9bc25ba6433f2edfe90665b482a5"
+   ],
+   "sha256": "e73746599caaa820ed95e150767bb0d20cd9284fea716b72e78ef765e49151ac"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/main.css",
+   "known": [
+    "0abef19cf61f46da793c7193b6051aeeebb615b2b1a421449e279504d59ef72d"
+   ],
+   "sha256": "b48da12fcbfb5dab4612118ebfbdd839fccc2b3ca8c0db353a1fa40495205871"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/news.css",
+   "known": [
+    "975648df5fb4a456cd459d58d3c7ce7b176dfa7de67441e82ea4d838544021de"
+   ],
+   "sha256": "68b99ddcd3b1617825d015f376d88c51c991611986783bc5d74cdb3c62aca8f7"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/front-page.php",
+   "known": [
+    "296c0c3b8002916ccd61d137892678b4f90e44601bf9cc6d6c966fd827b4d080"
+   ],
+   "sha256": "02a1bb6effe134553c001ade2639b4d08fa220d2f2997de097fe62403223f338"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/components.php",
+   "known": [
+    "c8fcc20b733a2467606c155b22b0880678ded72c533be663374f6961bbf2da82"
+   ],
+   "sha256": "6b3e9d5613cd95c6f02ae8b9a23ad056100c58e9ff6ac09c38eebfafc9e2d630"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/editorial-lead.php",
+   "known": [
+    "271e389c86bbdc9eab9b1b279093d5027f45a355fb4fc39e9f676beac64e0b13"
+   ],
+   "sha256": "236af1a33721b1eac770e52f2659dfac97871b18842dd604dbb46cd7108481ca"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/news.php",
+   "known": [
+    "68066358c699188cb60e8ac4fb31b1d362d1685aca9d4b83c459815c86fdcae9"
+   ],
+   "sha256": "704f472fdc7003b765d5eb8110e0f2f8ba3e2b128db5aa40dafdcf9e0d002bd0"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/site-links.php",
+   "known": [
+    "17caa7862badc999d6b6fae8a83bfa3a246824d39728a97ac7d71894b04d6cf5"
+   ],
+   "sha256": "a8938e8a91f3e29c6bce81762f9c43ff9e5e42a714ae0b4faff8bbf2dd7a9579"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/tools.php",
+   "known": [
+    "7b7268fb649a42b12d6a6aa21d5703d88d17764a005c43f5059a18b62c5ce83f"
+   ],
+   "sha256": "8af4a3375e83ad66e5d4f0ad152d22d18883b4539047706ecd7bd2589f4f7adf"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/translate.php",
+   "known": [
+    "33d1bc4ad24189847941f4ae763d6d079dced5aa4000950d3c06d43d27af4297"
+   ],
+   "sha256": "d8c46adf0f9b2a8568e03185ef096350c51dcd750dca3a2cc10bc37021394642"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/single-ai_news.php",
+   "known": [
+    "f2c5321649927573e291e02369e5abd5918bf37d99dc9bc321eb4b6a06950cc7"
+   ],
+   "sha256": "6f392aa27fec0b5628275e1420dea8d50a40875e602037ee3d3acdbc4bd8691d"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/single-c2-article.php",
+   "known": [
+    "6992135d9609ccfd75000ad5aed2d644105c6a107104fe173f5e2ab7f7091fd6"
+   ],
+   "sha256": "98df2f37ebc62a79a57dc3b75624810dfc89c4e89bbbb4b7b7b3339b2b53ce47"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/style.css",
+   "known": [
+    "bbd59f95d053a2a432243bdab3f93a31f20afaaa09982fd9f9cdf1e633f4da1f"
+   ],
+   "sha256": "54a01c67a60aa7e01de0b8dfe5b104a64088df7cf71791014d2037501d9512e3"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/home/ai-news.php",
+   "known": [
+    null
+   ],
+   "sha256": "e9a41ce8473e4a95414b8b3821e8d65ab8b19416a2a9d6481e0a2128507ca3dc"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/home/briefing.php",
+   "known": [
+    "3bf25dd2443ba1c2fe9d4bffe02564d5b56e78048de7aba45404d5ba25baf261"
+   ],
+   "sha256": "652af8e6a90d63803daf555be75e209200b3d370f6b03324392f215cc312ede7"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/home/hero.php",
+   "known": [
+    "783d4a5d4fdba2ac9b3bafced8c20ffce9675a2a88e3d8c0843769024dcaba85"
+   ],
+   "sha256": "795e3adfbfdda54e6023d0ee9ac77c5276146fecee18159e01471fa70b9f4d21"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/home/reading.php",
+   "known": [
+    "7251180681ec58dac70e1e375057b796d27e4308ea43780926aabb34d317cfa8"
+   ],
+   "sha256": "a2f55332ccb54d4951b85cb4cf8588611d0e92cdfd093363cc2918e9f9f7832f"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/news/hero.php",
+   "known": [
+    "3939a11e6855b2f398802bd2acda8a5c698b00a1f89431c3f8172e52358ff3a5"
+   ],
+   "sha256": "3818c47ed48bf35c270e4af30df9ef0f4d18e30edf75cccab3448e2ac9881b3d"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/news/tiles.php",
+   "known": [
+    "e2cb89f337e16ab14ca86175d44f692b573fb29e0cf522b3b10d7ba25543358b"
+   ],
+   "sha256": "b20b8cae8cf086c9e863f4d125373a1a44f571369e260e35b2ce34eae259199d"
+  }
+ ],
+ "same": [
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/article-render.php",
+   "sha256": "3f96577c33b11f095c1132f49716903fea0e37aa875ba2c05c84eaebfb15e73c"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/telegram/text.php",
+   "sha256": "5d76891ef3e56a31791747d7f29da653cc48f4f3dd6cbfb40fe88f4fcee921d5"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/redesign.php",
+   "sha256": "5f207f09edb76b54eb5603cf0e0da658c82a31d0ea82b87e4421b8f2d0b32617"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/local-time.js",
+   "sha256": "7068663f3ba914d5d6383c306c34fa8a694cf62a31c799ff516bed75acbc4bb0"
+  }
+ ],
+ "untouched": []
+}

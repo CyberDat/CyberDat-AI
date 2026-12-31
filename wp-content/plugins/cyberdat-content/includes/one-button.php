@@ -67,7 +67,7 @@ final class CDCA_One_Button {
   $id=(int)$job['id'];$v=(int)$version['version'];$hash=$version['document_hash'];$out=['state'=>null,'url'=>'','alt'=>'','why'=>'','line'=>null];
   if(!cdca_cover_active()){return ['why'=>'Сборка обложек выключена.']+$out;}
   if(cdca_admin_version_snapshot($s,$id,json_decode($version['quality'],true))===null){return ['why'=>'Источник этой версии не прошёл проверку целостности. Напишите статью заново.']+$out;}
-  try{$i=cdca_cover_info($s,$id,$v,$hash);return ['state'=>$i['state'],'url'=>$i['url'],'alt'=>$i['alt']]+$out;}catch(Throwable $e){/* the reason is found below */}
+  try{if(in_array($job['status'],self::DRAFT,true)){cdca_cover_named($s,$id,$v,$hash);}$i=cdca_cover_info($s,$id,$v,$hash);return ['state'=>$i['state'],'url'=>$i['url'],'alt'=>$i['alt']]+$out;}catch(Throwable $e){/* the reason is found below */}
   if(!in_array($job['status'],self::DRAFT,true)){return $out;}
   try{
    $images=cdca_images_service($s);

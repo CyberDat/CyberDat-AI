@@ -13,6 +13,6 @@ foreach ( $columns as $key => $column ) {
 if ( ! $columns ) { return; }
 $single = 1 === count( $columns );
 ?>
-<div class="home-section home-reading<?php echo $single ? ' is-single' : ''; ?>"><?php foreach ( $columns as $column ) : ?>
-	<section class="cd-panel" aria-labelledby="<?php echo esc_attr( $column[0] ); ?>-heading"><?php cyberdat_section_head( $column[1], $column[0] . '-heading', home_url( '/' . $column[2][0] . '/' ), $column[3] ); cyberdat_component( 'list', array( 'stories' => cyberdat_format_stories( $column[2], 4, $args['exclude'] ?? array() ), 'empty' => $column[4], 'row' => $single ) ); ?></section>
+<div class="home-section home-reading<?php echo $single ? ' is-single' : ''; ?>"><?php foreach ( $columns as $column ) : $stories = cyberdat_format_stories( $column[2], 4, $args['exclude'] ?? array() ); $args['exclude'] = array_merge( $args['exclude'] ?? array(), wp_list_pluck( $stories, 'ID' ) ); ?>
+	<section class="cd-panel" aria-labelledby="<?php echo esc_attr( $column[0] ); ?>-heading"><?php cyberdat_section_head( $column[1], $column[0] . '-heading', home_url( '/' . $column[2][0] . '/' ), $column[3] ); cyberdat_component( 'list', array( 'stories' => $stories, 'empty' => $column[4], 'row' => $single ) ); ?></section>
 <?php endforeach; ?></div>

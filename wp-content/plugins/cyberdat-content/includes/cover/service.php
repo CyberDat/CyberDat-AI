@@ -19,9 +19,30 @@ $doc=json_decode($v['document'],true);$quality=json_decode($v['quality'],true);$
  /** Everything a cover is made of, and its signature. */
  private function plan(int $job,int $version,string $hash,?string $line,?string $templateChoice,?string $made=null): array {
   [$doc,$snap,$selected]=$this->inputs($job,$version,$hash);$facts=CDCA_Cover_Policy::facts($doc,$snap);$catalogue=cdca_cover_catalogue()['vendors'];$vendor=CDCA_Logo_Library::pick($catalogue,$facts);$logo=$vendor?$this->logos->approved($vendor):null;$logoSha=$logo?basename($logo,'.png'):null;$s=$selected['selection'];$style=$selected['variant']['section_style'];$current=$this->read($job);$line=CDCA_Cover_Policy::line($line??($current&&($current['revision']??'')===CDCA_Cover_Policy::REVISION&&$current['document_sha256']===$hash?$current['line']:CDCA_Cover_Policy::documentLine($doc,$facts['product'],$snap)));
-  $facts['panels']=CDCA_Cover_Panels::collect($doc,$snap,$style,$facts);$templateChoice=CDCA_Cover_Panels::choice($templateChoice??($current&&($current['revision']??'')===CDCA_Cover_Policy::REVISION&&$current['document_sha256']===$hash?($current['template_choice']??'auto'):'auto'));$template=$made??CDCA_Cover_Render::template($facts,$line,$style,$logo,$templateChoice);
+  $facts['panels']=CDCA_Cover_Panels::collect($doc,$snap,$style,$facts);$short=$facts;$templateChoice=CDCA_Cover_Panels::choice($templateChoice??($current&&($current['revision']??'')===CDCA_Cover_Policy::REVISION&&$current['document_sha256']===$hash?($current['template_choice']??'auto'):'auto'));$facts=self::named($doc,$snap,$short,$catalogue,[$line,$style,$logo,$templateChoice]);$template=$made??CDCA_Cover_Render::template($facts,$line,$style,$logo,$templateChoice);
   $signature=hash('sha256',json_encode([CDCA_Cover_Policy::REVISION,$job,$version,$hash,$s['batch_id'],$s['variant_id'],hash_file('sha256',$selected['hero_path']),hash_file('sha256',$selected['social_path']),$facts,$line,$style,$templateChoice,$template,$vendor['id']??null,$logoSha,hash_file('sha256',dirname(__DIR__,2).'/resources/cover/ASSETS.json')]));
   return [$facts,$line,$style,$vendor,$logo,$logoSha,$selected,$signature,$templateChoice,$template];
+ }
+ /** The facts with the name the picture shows, where that is more than the product alone. $on: line, style, logo and template of a picture; a longer name that would cost it the logo, a version or its template stays short. */
+ private static function named(array $doc,array $snap,array $facts,array $catalogue,array $on=[]): array {
+  // The picture of an investigation names its publisher, an AI story has its company already.
+  if($facts['vendor']===''||$facts['product']!==($snap['story_support']['product']??$facts['product'])){return $facts;}$name=CDCA_Cover_Policy::fullName($facts['vendor'],$facts['product'],$catalogue);if($name===$facts['product']){return $facts;}$long=['title'=>$name]+$facts;
+  if($on){[$line,$style,$logo,$choice]=$on;$shape=static function(array $f)use($line,$style,$logo,$choice): array {$out=[CDCA_Cover_Render::template($f,$line,$style,$logo,$choice)];foreach([[1600,900],[1200,630]] as [$w,$h]){$l=CDCA_Cover_Render::layout($f,$line,$w,$h,$logo);$out[]=[$l['vendor_logo']!==null,implode(' ',array_column($l['chips'],'text'))];}return $out;};
+   try{$was=$shape($facts);}catch(RuntimeException $e){$was=null;}try{if(mb_strlen($name)>180||$was!==null&&$shape($long)!==$was){return $facts;}}catch(RuntimeException $e){return $facts;}}
+  return $long;
+ }
+ /**
+  * A draft from before the day the picture named the company gets the same picture with the full name. Its line, background and template
+  * stay. Nothing else is a reason to touch a finished cover here. @return array the cover as it is now
+  */
+ public function rename(array $c): array {
+  $job=$c['job'];$catalogue=cdca_cover_catalogue()['vendors'];[$doc,$snap]=$this->inputs($job,$c['version'],$c['document_sha256']);$want=self::named($doc,$snap,CDCA_Cover_Policy::facts($doc,$snap),$catalogue)['title']??null;if($want===($c['facts']['title']??null)){return $c;}
+  [$facts,,,,,,,$signature]=$this->plan($job,$c['version'],$c['document_sha256'],$c['line'],$c['template_choice']??'auto');if(($facts['title']??null)===($c['facts']['title']??null)||$signature===$c['signature']){return $c;}
+  return $this->build($job,$c['version'],$c['document_sha256'],$c['line'],$c['template_choice']??'auto');
+ }
+ /** The logo on the cover of a published article, null without one (also where a long name took its place): what was approved with it, as long as nobody withdrew it. */
+ public function approvedLogo(int $job,int $version,string $hash): ?string {
+  $c=$this->read($job);if(!$c||$c['status']!=='approved'||$c['version']!==$version||!hash_equals($c['document_sha256'],$hash)||($c['logo_sha256']??null)===null||empty($c['outputs']['hero']['layout']['vendor_logo'])||!CDCA_Logo_Library::stands(cdca_cover_catalogue()['vendors'],$c['vendor_id'],$c['logo_sha256'])){return null;}return $this->logos->file($c['logo_sha256']);
  }
  /**
   * The owner corrected the text and nothing the cover shows has changed: the same pixels stand for the new version, and an

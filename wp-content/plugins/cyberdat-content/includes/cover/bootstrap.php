@@ -18,6 +18,22 @@ function cdca_cover_discover($id,bool $retry=false){$c=cdca_cover_catalogue();$v
 function cdca_cover_url($job,$version,$hash,$signature,$rendition='hero'){return add_query_arg(['action'=>'cdca_cover_private','job'=>$job,'version'=>$version,'hash'=>$hash,'signature'=>$signature,'rendition'=>$rendition,'_wpnonce'=>wp_create_nonce('cdca_cover_view_'.$job.'_'.$version)],admin_url('admin-post.php'));}
 function cdca_cover_info($store,$job,$version,$hash,$approved=false){$service=cdca_cover_service($store);$c=$service->current((int)$job,(int)$version,$hash,$approved);$f=$service->file($c,'hero');return ['state'=>$c,'path'=>$f['path'],'sha256'=>$f['sha256'],'identity'=>$c['signature'],'mime'=>'image/webp','alt'=>'Editorial illustration for '.$c['facts']['product'].'.','url'=>cdca_cover_url($job,$version,$hash,$c['signature'])];}
 function cdca_cover_build_editor($store,$job,$version,$hash,$line=null,$template=null){$service=cdca_cover_service($store);[$doc,$snapshot]=$service->inputs((int)$job,(int)$version,$hash);/* The logo comes from the library as it is: background discovery prepares it, never the article request. */return $service->build((int)$job,(int)$version,$hash,$line,$template);}
+/**
+ * A waiting draft whose picture names the product without its company is drawn again before anybody looks at it: the card and the message
+ * in Telegram show the new picture, and their buttons belong to it. A failure leaves the old cover, which can be approved as well.
+ */
+function cdca_cover_named($store,int $job,int $version,string $hash): void {
+ static $tried=[],$from=0.0,$spent=0.0;$key=$job.':'.$hash;$now=$store->now();if(($tried[$key]??0)>$now-600){return;}
+ // Several pictures take a while: after eight seconds of it the rest waits for the next request, or for the next round of the loop beside Telegram.
+ $at=microtime(true);if($at-$from>30){$from=$at;$spent=0.0;}if($spent>8){return;}$tried[$key]=$now;
+ try{
+  $service=cdca_cover_service($store);$old=$service->current($job,$version,$hash);
+  $new=$store->tx(static fn()=>$service->rename($old));if($new['signature']===$old['signature']){return;}
+  $status=$store->read($job)['status'];$store->event($job,'c2_cover_renamed',$status,$status,'system:cover');
+  try{cdca_images_featured($store,$job,$version,$hash);}catch(Throwable $e){error_log('CyberDat C2 cover name: job '.$job.' preview '.$e->getMessage());}
+ }catch(Throwable $e){if($e->getMessage()!=='COVER_REBUILD_REQUIRED'){error_log('CyberDat C2 cover name: job '.$job.' '.$e->getMessage());}}
+ finally{$spent+=microtime(true)-$at;}
+}
 function cdca_cover_controls($store,$job,$row){
  if(!cdca_cover_active()||!cdca_images_v4($row)||!cdca_preview_can_edit()){return;}$v=(int)$row['version'];$hash=$row['document_hash'];echo '<section class="cdca-cover-editor"><h3>Editorial cover</h3><p>The worker supplies the background. CyberDat adds the product, verified fact chips and approved branding.</p>';
  $frozen=cdca_admin_version_snapshot($store,$job,json_decode($row['quality'],true));if($frozen===null){echo '<p>Frozen evidence unavailable. Cover selection, building and approval are blocked until the saved draft snapshot passes its integrity check.</p></section>';return;}

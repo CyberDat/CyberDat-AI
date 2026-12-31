@@ -57,6 +57,7 @@ function cyberdat_current_paths() {
 	} elseif ( is_singular( 'post' ) ) {
 		$formats = get_the_terms( get_queried_object_id(), 'editorial_format' );
 		foreach ( is_array( $formats ) ? $formats : array() as $term ) { $add( get_term_link( $term ), 'true' ); }
+		if ( cyberdat_news_topic_of( get_queried_object_id() ) ) { $add( home_url( '/news/' ), 'true' ); } // An article of the worker has no format.
 	} elseif ( function_exists( 'cyberdat_is_ai_news' ) && cyberdat_is_ai_news() ) {
 		$add( home_url( '/news/' ), 'true' ); // AI is a topic of News.
 	} elseif ( cyberdat_news_request() ) {

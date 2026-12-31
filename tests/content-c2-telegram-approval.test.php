@@ -116,6 +116,8 @@ $words=static function(int $id)use(&$chat,$mine): string {return implode("\n",ar
 $translate=static function(int $id,?callable $change=null)use($tg,$version): bool {$a=$tg->article($version($id));$ru=[];foreach($a['texts'] as $t){$ru[$t['id']]='По-русски: '.$t['text'];}if($change){$ru=$change($ru);}return $tg->keep($id,(int)$version($id)['version'],$a['hash'],'synthetic',$ru);};
 $actors=static fn(int $id): array=>$wpdb->get_col("SELECT DISTINCT actor FROM {$store->p}events WHERE job_id=$id AND actor NOT LIKE 'system%' ORDER BY id");
 $labels=static fn(int $id): array=>array_map(static fn($row)=>array_column($row,'text'),$lastOf($id)['keys']);
+/** The cover as a version of the plugin drew it that knew the product only. */
+$short=static function(int $id)use($covers): string {$f=$covers.'/cover-'.$id.'.json';$c=json_decode(file_get_contents($f),true);if(!isset($c['facts']['title'])){throw new RuntimeException('FAIL no longer name on '.$id);}unset($c['facts']['title']);$c['signature']=hash('sha256','older '.$id);file_put_contents($f,json_encode($c));return $c['signature'];};
 try{
  $network=0;wp_set_current_user($admin);$on(true);touch($spool.'/alive');
  update_option(CDCA_TG_Store::OWNER,$admin,false);update_option(CDCA_TG_Store::SINCE,$tick,false);
@@ -191,6 +193,12 @@ try{
  $job(209);$translate(209);$settle();$ok('waits-for-the-cover',$mine(209)===[]);$ok('not-offered-to-the-pc-at-night',$tg->claim(null)===null);$tick+=1800;$settle();$ok('without-a-cover-the-reason',$labels(209)===[['✖️ Отклонить','✏️ Исправить']]&&str_contains($lastOf(209)['text'],'Картинок для этой версии ещё нет')&&!isset($chat[$mine(209)[0]]['photo']),$lastOf(209)['text']);
  $before=$mine(209);$b=$draw(209);cdca_images_first($store,$b[0]);$settle();$ok('the-cover-came',isset($chat[$mine(209)[0]]['photo'])&&!array_intersect($before,$mine(209))&&!array_intersect_key($chat,array_flip($before))&&count($labels(209))===2&&$labels(209)[0][1]==='⚡ Сейчас');
  $picture=$chat[$mine(209)[0]]['photo'];$old=$key(209,'✅')['callback_data'];$v=$version(209);cdca_images_select_editor(209,1,$v['document_hash'],$b[0],$b[2],wp_create_nonce('cdca_image_select_209_1'));$same=$store->read(209);$push($old);$settle();$ok('another-cover-another-button',end($answers)[1]==='Статья обновилась, посмотрите ещё раз.'&&$store->read(209)===$same&&count($mine(209))===count($before)&&$key(209,'✅')['callback_data']!==$old);
+
+ // ---- the name on the picture gets its company while the message stands in the chat already
+ $ready(230);$translate(230);$was=$short(230);$lockFile=fopen($covers.'/.lock','c');flock($lockFile,LOCK_EX);$settle();flock($lockFile,LOCK_UN);fclose($lockFile);$before=$mine(230);$old=$key(230,'✅')['callback_data'];$picture=$chat[$before[0]]['photo'];$ru=$words(230);
+ $ok('first-the-old-picture',$cover(230)['signature']===$was&&count($before)>=2&&str_contains($ru,'По-русски'));$tick+=601;$settle();
+ $ok('then-the-new-one-in-the-same-message',$cover(230)['facts']['title']==='Vates Xen Orchestra'&&$cover(230)['signature']!==$was&&$mine(230)===$before&&$key(230,'✅')['callback_data']!==$old&&$words(230)===$ru&&$tg->claim(230)===null,[$cover(230)['facts'],$before,$mine(230)]);
+ $ok('one-press-is-enough',in_array('c2_cover_renamed',$events(230),true)&&str_starts_with($press(230,'⚡'),'Вышла')&&$cover(230)['status']==='approved');
 
  // ---- a long article, foreign code and addresses in it
  $long=static function($d): void {$d->headline='Gateway <b>fixed</b> & "quoted" https://evil.example/x @someone';foreach($d->what_happened as $i=>$x){$d->what_happened[$i]='A'.str_repeat(' longword',1400).'. End '.$i.' of it.';}};

@@ -289,6 +289,25 @@ function cdca_publication_clean_image(int $post): string {
     $job=(int)get_post_meta($post,'_cdca_c2_publication',true);
     return $job && get_post_status($post)==='publish' ? cdca_publication_image_url($job,'background') : '';
 }
+/** The logo the cover of this publication was approved with, null without one. */
+function cdca_publication_logo_asset(CDCA_Publications $service, array $row): ?array {
+    $path=cdca_cover_service($service->store)->approvedLogo((int)$row['job_id'],(int)$row['version'],$row['document_hash']);
+    return $path===null ? null : ['path'=>$path,'mime'=>'image/png'];
+}
+/** For the lists of the theme: address and size of that logo, null for every other post. */
+function cdca_publication_logo(int $post): ?array {
+    static $known=[];
+    if (array_key_exists($post,$known)) { return $known[$post]; }
+    $job=(int)get_post_meta($post,'_cdca_c2_publication',true); $out=null;
+    if ($job && get_post_status($post)==='publish') {
+        try {
+            $service=new CDCA_Publications(new CDCA_Store()); $row=$service->read($job);
+            $asset=$row && $row['status']==='published' && (int)$row['post_id']===$post ? cdca_publication_logo_asset($service,$row) : null;
+            if ($asset && ($size=getimagesize($asset['path']))) { $out=['url'=>cdca_publication_image_url($job,'logo'),'width'=>$size[0],'height'=>$size[1]]; }
+        } catch (Throwable $e) { /* The list shows the picture alone. */ }
+    }
+    return $known[$post]=$out;
+}
 function cdca_publication_image_url(int $job, string $kind): string {
     return add_query_arg(['action'=>'cdca_publication_image','job'=>$job,'rendition'=>$kind],admin_url('admin-post.php'));
 }
@@ -309,10 +328,11 @@ function cdca_publication_hooks(): void {
     $image=static function() {
         try {
             $job=filter_var($_GET['job']??null,FILTER_VALIDATE_INT); $kind=$_GET['rendition']??'';
-            cdca_need($job>0 && in_array($kind,['hero','social','background'],true), 'publication_not_public');
+            cdca_need($job>0 && in_array($kind,['hero','social','background','logo'],true), 'publication_not_public');
             $service=new CDCA_Publications(new CDCA_Store()); $r=$service->read($job);
             cdca_need($r && $r['status']==='published' && get_post_status((int)$r['post_id'])==='publish', 'publication_not_public');
-            $asset=cdca_publication_public_asset($service,$r,$kind);
+            $asset=$kind==='logo'?cdca_publication_logo_asset($service,$r):cdca_publication_public_asset($service,$r,$kind);
+            cdca_need($asset!==null, 'publication_not_public');
             header('Content-Type: '.$asset['mime']); header('X-Content-Type-Options: nosniff');
             header('Cache-Control: public, max-age=300'); header('Content-Length: '.filesize($asset['path']));
             readfile($asset['path']); exit;

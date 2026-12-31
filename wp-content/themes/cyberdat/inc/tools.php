@@ -166,11 +166,11 @@ add_filter( 'wp_sitemaps_posts_query_args', static function ( $args, $post_type 
 /** Refine an existing Rank Math entity; never create an independent graph. */
 add_filter( 'rank_math/snippet/rich_snippet_article_entity', static function ( $entity ) {
 	$id = get_queried_object_id();
-	if ( ! is_singular( 'post' ) || 'publish' !== get_post_status( $id ) || get_post_meta( $id, '_cyberdat_staging_fixture', true ) || empty( $entity['headline'] ) || empty( $entity['datePublished'] ) || empty( $entity['author'] ) ) {
+	if ( ! is_singular( array( 'post', 'ai_news' ) ) || 'publish' !== get_post_status( $id ) || get_post_meta( $id, '_cyberdat_staging_fixture', true ) || empty( $entity['headline'] ) || empty( $entity['datePublished'] ) || empty( $entity['author'] ) ) {
 		return $entity;
 	}
 	if ( in_array( $entity['@type'] ?? '', array( 'Article', 'BlogPosting', 'NewsArticle' ), true ) ) {
-		$entity['@type'] = has_term( 'news', 'editorial_format', $id ) ? 'NewsArticle' : 'Article';
+		$entity['@type'] = cyberdat_news_topic_of( $id ) ? 'NewsArticle' : 'Article';
 	}
 	return $entity;
 }, 20 );

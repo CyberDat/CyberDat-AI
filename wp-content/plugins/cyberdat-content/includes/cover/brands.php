@@ -8,7 +8,7 @@ defined('ABSPATH')||exit;
 final class CDCA_Logo_Brands {
  /** The lightest the left side of a cover can be (render.php: 96 % of 040B12 over a white photo), and the white of its headline. */
  public const GROUND='0E151B';public const WHITE='F1F6FC';public const MIN_CONTRAST=3.0;public const MIN_VISIBLE=.35;
- private const LEGAL='inc|incorporated|corp|corporation|co|company|ltd|limited|llc|llp|gmbh|ag|se|sa|srl|bv|oy|ab|plc|pty|kk';
+ public const LEGAL='inc|incorporated|corp|corporation|co|company|ltd|limited|llc|llp|gmbh|ag|se|sa|srl|bv|oy|ab|plc|pty|kk';
  private static ?array $data=null;private static array $names=[];
  public static function root(): string {return dirname(__DIR__,2).'/resources/cover/brands';}
  public static function data(): array {

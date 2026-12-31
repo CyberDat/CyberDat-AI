@@ -84,7 +84,6 @@ p, ul, ol { margin-block: 0 1.25rem; }
 .prose blockquote { margin-inline: 0; padding: .5rem 1.5rem; border-inline-start: 3px solid var(--cd-accent); color: var(--cd-muted); }
 .prose pre { padding: 1.25rem; overflow-x: auto; background: var(--cd-surface); border: 1px solid var(--cd-border); border-radius: var(--cd-radius); }
 code, pre, kbd { font-family: var(--cd-mono); font-size: .9em; }
-code.cd-name.cd-name { all: unset; } code.cd-name.cd-product { color: var(--cd-product); } /* a name the browser's translator leaves alone (inc/translate.php): looks like the text around it */
 .wp-block-table { overflow-x: auto; }
 .wp-block-table table { width: 100%; border-collapse: collapse; }
 .wp-block-table td, .wp-block-table th { padding: .75rem; border: 1px solid var(--cd-border); text-align: start; }

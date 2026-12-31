@@ -16,7 +16,7 @@ $rules=$hooks['option_rewrite_rules'][0]($old);
 $route=static function($url)use($rules){foreach($rules as $pattern=>$query){if(preg_match('~^'.$pattern.'~',$url,$matches)){return preg_replace_callback('/\$matches\[(\d+)\]/',static fn($m)=>$matches[(int)$m[1]],$query);}}return null;};
 foreach(['news','news/'] as $url){same('index.php?editorial_format=news',$route($url),'category 13 must lose root News');}
 same('index.php?editorial_format=news&paged=2',$route('news/page/2/'),'pagination');
-same('index.php?cat=13&feed=rss2',$route('news/feed/'),'existing category feed unchanged');
+same('index.php?editorial_format=news&feed=rss2',$route('news/feed/'),'the feed of News has the list of News, not the category 13');
 same('index.php?editorial_format=news&cyberdat_news_topic=ai',$route('news/ai/'),'the tab AI');
 same('index.php?editorial_format=news&cyberdat_news_topic=ai&paged=2',$route('news/ai/page/2/'),'the second page of AI');
 same('index.php?ai_news=example-story',$route('news/ai/example-story/'),'an AI story');

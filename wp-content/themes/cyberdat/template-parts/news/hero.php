@@ -28,6 +28,7 @@ $moves   = count( $stories ) > 1 || $wire;
 						<div class="nl-slides">
 						<?php foreach ( $stories as $n => $story ) : $length = mb_strlen( $story['title'] ); ?>
 							<article class="nl-slide<?php echo $n ? '' : ' is-on'; ?>" data-post-id="<?php echo esc_attr( $story['post']->ID ); ?>">
+								<?php echo cyberdat_news_logo( $story['post'] ); // Escaped there. ?>
 								<?php cyberdat_news_chips( $story ); ?>
 								<h2 class="<?php echo $length > 130 ? 'is-huge' : ( $length > 85 ? 'is-long' : '' ); ?>"><a href="<?php echo esc_url( $story['url'] ); ?>"><?php echo cyberdat_headline( $story['title'], $story['product'] ); // Escaped there. ?></a></h2>
 								<p class="nl-slide__text"><?php echo esc_html( cyberdat_teaser( $story['post'], 26 ) ); ?></p>

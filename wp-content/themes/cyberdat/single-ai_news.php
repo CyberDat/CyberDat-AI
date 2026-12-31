@@ -51,6 +51,6 @@ while ( have_posts() ) :
 		</div>
 	</article>
 	<?php
-	echo cyberdat_readers_article( ob_get_clean(), array_merge( array( cyberdat_ai_news_product( $item ) ), array_values( array_intersect_key( $item['key_facts'], array_flip( array( 'Maker', 'Project', 'Standard' ) ) ) ), array_column( $item['sources'], 'publisher' ) ) ); // Escaped above.
+	echo cyberdat_readers_article( ob_get_clean() ); // Escaped above.
 endwhile;
 get_footer();

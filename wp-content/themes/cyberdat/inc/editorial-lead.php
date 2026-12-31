@@ -16,7 +16,7 @@ add_action( 'init', 'cyberdat_register_featured_meta' );
 function cyberdat_featured_box( $post ) {
  wp_nonce_field( 'cyberdat_save_featured_story', 'cyberdat_featured_nonce' );
  ?>
- <label for="cyberdat-featured-story"><input type="checkbox" id="cyberdat-featured-story" name="cyberdat_featured_story" value="1" <?php checked( (bool) get_post_meta( $post->ID, cyberdat_featured_meta_key(), true ) ); ?>> <?php esc_html_e( 'Use as Featured Story', 'cyberdat' ); ?></label>
+ <label for="cyberdat-featured-story"><input type="checkbox" id="cyberdat-featured-story" name="cyberdat_featured_story" value="1" <?php checked( (bool) get_post_meta( $post->ID, cyberdat_featured_meta_key(), true ) ); ?>> <?php esc_html_e( 'Use as Featured Story', 'cyberdat' ); ?></label><p class="description"><?php esc_html_e( 'For 24 hours after the story comes out; then the newest story leads again.', 'cyberdat' ); ?></p>
  <p class="description"><?php esc_html_e( 'Among marked, public published posts, the latest publication date wins; equal dates use the highest post ID. If none is marked, the latest public published post is used.', 'cyberdat' ); ?></p>
  <?php
 }
@@ -39,11 +39,14 @@ function cyberdat_save_featured_story( $post_id ) {
 }
 add_action( 'save_post_post', 'cyberdat_save_featured_story' );
 
+/** The lead of the home page: the newest story of News. A story marked as Featured Story goes before it for a day after it came out. */
 function cyberdat_featured_story() {
- $base = ['post_type'=>'post','post_status'=>'publish','has_password'=>false,'posts_per_page'=>1,'orderby'=>['date'=>'DESC','ID'=>'DESC'],'ignore_sticky_posts'=>true,'no_found_rows'=>true,'cache_results'=>false];
- $query = new WP_Query( array_merge( $base, ['meta_query'=>[['key'=>cyberdat_featured_meta_key(),'value'=>'1','compare'=>'=']]] ) );
- if ( ! $query->posts ) { $query = new WP_Query( $base ); }
- return $query->posts[0] ?? null;
+ $rows = cyberdat_news_rows();
+ foreach ( $rows as $row ) {
+  if ( $row[2] <= time() - DAY_IN_SECONDS ) { break; } // The newest stand first.
+  if ( get_post_meta( $row[0], cyberdat_featured_meta_key(), true ) ) { return get_post( $row[0] ); }
+ }
+ return $rows ? get_post( $rows[0][0] ) : null;
 }
 function cyberdat_briefing_posts( $featured_id = 0 ) {
  if ( ! taxonomy_exists( 'editorial_format' ) || ! term_exists( 'news', 'editorial_format' ) ) { return []; }

@@ -6,6 +6,7 @@
 /* Lead */
 .home-lead h1 { font-size: clamp(1.75rem, 3.4vw, 2.5rem); line-height: 1.12; }
 .home-lead .cd-card__excerpt { font-size: 1.0625rem; }
+.home-lead .nl-logo { display: block; width: auto; max-width: min(300px, 100%); height: 60px; object-fit: contain; object-position: 0 50%; }
 .home-lead__actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: .4rem 0 0; }
 .home-lead__actions a { position: relative; z-index: 1; }
 
@@ -97,6 +98,7 @@ button.cd-bars__day:is(:hover, :focus-visible) i { filter: brightness(1.35); }
 	.home-hero, .home-activity, .home-reading { gap: .9rem; }
 	.cd-panel { padding: 1rem; }
 	.home-lead h1 { font-size: 1.5rem; }
+	.home-lead .nl-logo { max-width: min(200px, 100%); height: 44px; }
 	.home-lead .cd-card__excerpt { font-size: .9375rem; -webkit-line-clamp: 2; }
 	.home-section .cd-card__excerpt { -webkit-line-clamp: 2; }
 	:is(.home-lead, .home-section) .cd-card__excerpt { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; }

@@ -1,7 +1,8 @@
 <?php
-/** The latest one to five news stories. $args: exclude. */
+/** One to five stories of News, the next ones after the lead. $args: stories, lead (bool: the only story stands above, so there is nothing to say here). */
 defined( 'ABSPATH' ) || exit;
-$stories = cyberdat_format_stories( array( 'news' ), 5, $args['exclude'] ?? array() );
+$stories = $args['stories'] ?? array();
+if ( ! $stories && ! empty( $args['lead'] ) ) { return; }
 ?>
 <section class="home-section" aria-labelledby="briefing-heading">
 	<?php cyberdat_section_head( __( 'The Briefing', 'cyberdat' ), 'briefing-heading', home_url( '/news/' ), __( 'All news', 'cyberdat' ) ); ?>

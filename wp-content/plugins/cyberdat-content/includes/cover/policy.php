@@ -28,6 +28,18 @@ final class CDCA_Cover_Policy {
   // A longer claim needs a human rewrite, rather than a silently incomplete sentence.
   return mb_strlen($line)<=60&&!preg_match('/…|\.{3}/u',$line)?$line:'';
  }
+ /** The name on the picture. facts['product'] stays the name of the evidence: the logo and the line are found by it. */
+ public static function title(array $facts): string {return $facts['title']??$facts['product'];}
+ /**
+  * "MF" of PaperCut is "PaperCut MF". The name stays alone when it carries its company already ("Grafana" of Grafana Labs, "Argo CD" of
+  * argoproj, "Ruby on Rails" of Rails) or starts with another company that has an approved logo ("VMware vCenter" of Broadcom).
+  */
+ public static function fullName(string $vendor,string $product,array $catalogue=[]): string {
+  $product=trim($product);$vendor=trim(preg_replace('/^The\s+|(?:[\s,]+(?:Software Foundation|Foundation|'.CDCA_Logo_Brands::LEGAL.'))+\.?$/iu','',trim($vendor)));$words=static fn(string $s)=>preg_split('/[^\p{L}\p{N}]+/u',mb_strtolower($s),-1,PREG_SPLIT_NO_EMPTY);
+  $of=$words($vendor);$in=$words($product);if(!$of||!$in||in_array($of[0],$in,true)||str_starts_with(implode('',$in),$of[0])||mb_strlen($in[0])>2&&str_starts_with(implode('',$of),$in[0])){return $product;}
+  $parts=preg_split('/\s+/u',$product);for($n=min(3,count($parts));$n>0;--$n){$v=CDCA_Logo_Library::find($catalogue,implode(' ',array_slice($parts,0,$n)));if(($v['logo']['status']??'')==='approved'){return $product;}}
+  return $vendor.' '.$product;
+ }
  public static function versions(array $fixed,string $product): array {
   $versions=[];foreach($fixed as $value){$literal=preg_replace('/(?<![\p{L}\p{N}])'.preg_quote($product,'/').'(?![\p{L}\p{N}.])/iu','',(string)$value);if(preg_match('/\b(?:not|no|none|unknown|unavailable|unfixed)\b/iu',$literal)){continue;}if(preg_match('/^\s*v?([0-9]+)\s*$/D',$literal,$m)){$versions[]=$m[1];continue;}
    preg_match_all('/(?<![\p{L}\p{N}_.])v?([0-9]+(?:\.[0-9]+){1,5}(?:[-+][0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?)(?![\p{L}\p{N}_.+-])/u',$literal,$m);foreach($m[1] as $v){$versions[]=$v;}

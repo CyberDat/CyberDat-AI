@@ -129,6 +129,15 @@ try{
  viCheck('real-cover-publishes-without-worker',isset($tick['published'][41])&&$tick['errors']===[]);
  $published=(int)$tick['published'][41];viCheck('old-preview-stays-private-after-real-publication',get_post_status($post)==='draft'&&get_post_status($published)==='publish'&&$published!==$post);
  viCheck('published-real-cover-featured-route',str_contains(wp_get_attachment_url(get_post_thumbnail_id($published)),'action=cdca_publication_image'));
+ // The logo of that cover for the lists of the theme: only of what is out, and only as long as it stands.
+ $card=cdca_publication_logo($published);$logoFile=cdca_publication_logo_asset($publications,$publications->read(41));viCheck('published-article-has-the-logo-of-its-cover',$card!==null&&str_contains($card['url'],'job=41')&&str_contains($card['url'],'rendition=logo')&&$card['width']>0&&$card['height']>0&&basename($logoFile['path'],'.png')===$GLOBALS['cdca_test_covers']->current(41,1,$hash)['logo_sha256']);
+ viCheck('no-logo-for-a-draft-or-another-post',cdca_publication_logo($post)===null&&cdca_publication_logo(999999)===null);
+ $die=static fn()=>static function($message,$title='',$args=[]){throw new RuntimeException('HTTP '.$args['response']);};add_filter('wp_die_handler',$die);
+ $ask=static function(int $job,string $kind='logo'): string {$_GET=['action'=>'cdca_publication_image','job'=>(string)$job,'rendition'=>$kind];try{do_action('admin_post_nopriv_cdca_publication_image');}catch(RuntimeException $e){return $e->getMessage();}return 'open';};
+ viCheck('logo-address-closed-for-what-is-not-out',$ask(42)==='HTTP 404'&&$ask(43)==='HTTP 404'&&$ask(999999)==='HTTP 404'&&$ask(41,'logo.png')==='HTTP 404');
+ $wpdb->update($wpdb->posts,['post_status'=>'private'],['ID'=>$published]);clean_post_cache($published);viCheck('logo-address-closed-when-the-article-is-taken-back',$ask(41)==='HTTP 404');$wpdb->update($wpdb->posts,['post_status'=>'publish'],['ID'=>$published]);clean_post_cache($published);
+ $file=$covers.'/cover-41.json';$stored=file_get_contents($file);foreach(['needs_review'=>static fn($c)=>['status'=>'needs_review']+$c,'without-a-logo'=>static fn($c)=>['logo_sha256'=>null]+$c,'not-drawn'=>static function($c){$c['outputs']['hero']['layout']['vendor_logo']=null;return $c;}] as $why=>$change){file_put_contents($file,json_encode($change(json_decode($stored,true))));viCheck('no-logo/'.$why,cdca_publication_logo_asset($publications,$publications->read(41))===null&&$ask(41)==='HTTP 404');}file_put_contents($file,$stored);
+ $_GET=[];remove_filter('wp_die_handler',$die);
  $GLOBALS['real_cover_service']=$GLOBALS['cdca_test_covers'];
  class MissingCoverForPreview {function current(...$args){throw new RuntimeException('COVER_REBUILD_REQUIRED');}}
  $GLOBALS['cdca_test_covers']=new MissingCoverForPreview();$oldPreviewPosts=$wpdb->get_results("SELECT * FROM {$wpdb->posts} ORDER BY ID",ARRAY_A);$oldPreviewMeta=$wpdb->get_results("SELECT * FROM {$wpdb->postmeta} ORDER BY meta_id",ARRAY_A);$beforeJob=$store->read(41);

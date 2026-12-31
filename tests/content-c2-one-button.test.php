@@ -118,6 +118,12 @@ try{
  $same=$all();$ok('nothing-to-press-when-it-is-out',$send(['operation'=>'cancel']+$x+[])==='out'&&$all()===$same);
 
  // ---- publication off
+ // ---- the picture of a waiting draft gets the company; one that is approved stays as it was approved
+ $older=static function(int $id)use($covers): string {$f=$covers.'/cover-'.$id.'.json';$c=json_decode(file_get_contents($f),true);unset($c['facts']['title']);$c['signature']=hash('sha256','older '.$id);file_put_contents($f,json_encode($c));return $c['signature'];};
+ $ready(70);$was=$older(70);$html=$card(70);$now=$cover(70);$ok('named-before-the-card-shows-it',$now['facts']['title']==='Vates Xen Orchestra'&&$now['signature']!==$was&&str_contains($html,$now['signature'])&&!str_contains($html,$was)&&in_array('c2_cover_renamed',$events(70),true)&&$now['status']==='needs_review',$now['facts']);
+ $same=$all();$card(70);$ok('named-once',$all()===$same);$ok('and-one-press-approves-it',$press(70)===''&&$cover(70)['status']==='approved');$press(70,'cancel');
+ $was=$older(50);$card(50);$ok('an-approved-picture-stays',$cover(50)['signature']===$was&&!isset($cover(50)['facts']['title']));
+
  $on(false);foreach([54=>['in_review',false],55=>['draft_ready',true]] as $id=>[$status,$isAi]){$ready($id,$status,$isAi);$x=$button($id,'approve');$ok('off-the-button-says-so-'.$id,$x['label']==='Утвердить (публикация выключена)'&&$x['slot']==='0',$x);$ok('off-approved-without-a-time-'.$id,$send($x)===''&&$store->read($id)['status']==='approved'&&$cover($id)['status']==='approved'&&$pub->read($id)===null);$same=$all();$ok('off-the-second-press-'.$id,$send($x)===''&&$all()===$same);}
  $ok('off-the-card-says-so',str_contains($card(54),'Публикация выключена, сама статья не выйдет')&&!str_contains($card(54),'Опубликовать сейчас')&&str_contains($card(54),'Отменить'));$y=['operation'=>'now']+$button(54,'cancel');$same=$all();$ok('off-nothing-goes-out',$send($y)==='off'&&$all()===$same);
  $on(true);$tick=$at('2026-12-31 13:00');$ok('approved-earlier-is-not-queued-by-itself',$pub->tick()['published']===[]&&$pub->read(54)===null&&str_contains($card(54),'времени выхода у неё нет'));

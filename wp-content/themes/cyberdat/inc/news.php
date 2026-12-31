@@ -89,6 +89,19 @@ function cyberdat_news_rows( $topic = '', $show = '' ) {
 	} ) );
 }
 
+/** The newest posts of a topic ('' = all news) without those of $exclude (ids). */
+function cyberdat_news_posts( $topic, $count, $exclude = array() ) {
+	$ids = array_slice( array_values( array_diff( array_column( cyberdat_news_rows( $topic ), 0 ), array_map( 'intval', $exclude ) ) ), 0, $count );
+	if ( $ids ) { _prime_post_caches( $ids ); }
+	return array_values( array_filter( array_map( 'get_post', $ids ) ) );
+}
+/** The topic of a story of News, '' for any other post. */
+function cyberdat_news_topic_of( $id ) {
+	static $of = null;
+	$of ??= array_column( cyberdat_news_index(), 1, 0 );
+	return $of[ (int) $id ] ?? '';
+}
+
 /** Address of a topic, view and page. */
 function cyberdat_news_url( $topic = '', $show = '', $page = 1 ) {
 	$entry = cyberdat_news_topics()[ $topic ] ?? array();
@@ -111,6 +124,7 @@ add_filter( 'option_rewrite_rules', static function ( $rules ) {
 	) : array();
 	return array(
 		'^news/?$' => 'index.php?editorial_format=news',
+		'^news/feed/?$' => 'index.php?editorial_format=news&feed=rss2', // Not the category News: an article of the worker is in another one.
 		'^news/page/([0-9]{1,5})/?$' => 'index.php?editorial_format=news&paged=$matches[1]',
 		'^news/(' . $slugs . ')/page/([0-9]{1,5})/?$' => 'index.php?editorial_format=news&cyberdat_news_topic=$matches[1]&paged=$matches[2]',
 		'^news/(' . $slugs . ')/?$' => 'index.php?editorial_format=news&cyberdat_news_topic=$matches[1]',
@@ -130,7 +144,16 @@ function cyberdat_news_top( $total ) { return min( $total, max( 1, min( CYBERDAT
 
 /** The main query of /news/ gets the stories of the list. Its archive object stays the term "news", so titles and menus keep working. */
 function cyberdat_news_main_query( $query ) {
-	if ( is_admin() || ! $query->is_main_query() || $query->is_feed() || ! $query->is_tax( 'editorial_format', 'news' ) ) { return; }
+	if ( is_admin() || ! $query->is_main_query() ) { return; }
+	// AI News is an article like the others: in the feed of the site and wherever the newest posts are listed.
+	if ( cyberdat_ai_news_active() && ! $query->is_comment_feed() && ! $query->get( 'post_type' ) && ( $query->is_home() || $query->is_feed() && ! $query->is_singular() && ! $query->is_archive() && ! $query->is_search() ) ) { $query->set( 'post_type', array( 'post', 'ai_news' ) ); }
+	if ( ! $query->is_tax( 'editorial_format', 'news' ) ) { return; }
+	if ( $query->is_feed() ) { // The feed of News has the stories of News. An article without a format is one of them.
+		$query->set( 'editorial_format', '' );
+		$query->set( 'post_type', array( 'post', 'ai_news' ) );
+		$query->set( 'post__in', array_slice( array_column( cyberdat_news_rows(), 0 ), 0, 200 ) ?: array( 0 ) );
+		return;
+	}
 	$slug  = (string) $query->get( 'cyberdat_news_topic' );
 	$topic = '' === $slug ? '' : (string) array_search( $slug, array_map( static function ( $entry ) { return $entry['slug'] ?? ''; }, cyberdat_news_topics() ), true );
 	$show  = 'cyber' === $topic && isset( $_GET['show'] ) && is_string( $_GET['show'] ) && isset( cyberdat_news_views()[ $_GET['show'] ] ) ? $_GET['show'] : ''; // Chosen from the fixed list.
@@ -306,6 +329,12 @@ function cyberdat_news_image( $post, $sizes, $size = 'medium_large', $first = fa
 		$html = str_replace( '<img ', '<img style="max-width:1600px;max-height:900px" ', $html );
 	}
 	return $later ? preg_replace( '/ (src|srcset)="/', ' data-$1="', $html ) : $html;
+}
+
+/** The logo of the cover the article was approved with, '' without one. It stands beside the picture, which has none. */
+function cyberdat_news_logo( $post ) {
+	$logo = function_exists( 'cdca_publication_logo' ) ? cdca_publication_logo( get_post( $post )->ID ?? 0 ) : null;
+	return $logo ? sprintf( '<img class="nl-logo" src="%s" width="%d" height="%d" alt="" decoding="async" loading="lazy">', esc_url( $logo['url'] ), $logo['width'], $logo['height'] ) : '';
 }
 
 /** Tabs: a link per topic with stories. */
