@@ -45,7 +45,7 @@ Reload PHP-FPM if OPcache does not check timestamps. Nothing else to restart.
 
 * the version of the theme, in the file itself: `grep '^Version:' SITE/wp-content/themes/cyberdat/style.css` prints `Version: 1.11.2`. Do not look for the number in the address
   of a style: the theme writes the time the file was changed there;
-* `/tools/log-anonymizer/`: `2026-12-31 10:00:03 ERROR main: failed` stays as it is; in `curl -u admin:Example-Pass-1 https://example.com/` the password becomes `SECRET_1`;
+* `/tools/log-anonymizer/`: `2026-12-31 10:00:03 ERROR main: failed` stays as it is; in `mysqldump --password=` with any made-up word behind it the word becomes `SECRET_1`;
 * `/tools/mitre-atlas-mapper/`: the source below says release 2026.12;
 * `/tools/email-header-analyzer/` and `/tools/container-hardening-audit/`: the buttons "Open a saved message" and "Open files";
 * the headers of these pages, `Content-Security-Policy` first, are the same as before.

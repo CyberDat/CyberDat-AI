@@ -54,3 +54,5 @@ d0df9ca3698336ea0ee770c00821f04adeaf61af:deploy/content-0.9.0-stage1.1/acceptanc
 
 # 93769e3 (worker branch, scanned with every branch): SHA-256 of schemas/content-agent-c2/contexts/azure-api-management.json, not a secret
 93769e39da52b6af091a71823b27ce9b12d741ff:workers/content-c2/c2worker/contract-pin.json:generic-api-key:17
+# 8d502c8 (2027-01-01): the made-up password of an example in the README of the package tools-check, not a secret; the text is changed since
+8d502c8e793c86b65c3aaa6f8e9892957db11b20:deploy/tools-check/README.md:curl-auth-user:48
