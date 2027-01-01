@@ -132,6 +132,7 @@ class Comfy:
             if not exe.is_file():
                 raise ComfyError('ComfyUI not installed')
             args = [str(exe), '-s', str(self.root / 'ComfyUI' / 'main.py'), '--windows-standalone-build',
+                    '--disable-auto-launch',  # the line above alone opens a browser tab at every start
                     '--listen', '127.0.0.1', '--port', str(self.port)]
             out = subprocess.DEVNULL
             if self.log_dir is not None:
