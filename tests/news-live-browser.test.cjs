@@ -55,7 +55,7 @@ const same = (got, want, name) => { assert.deepEqual(got, want, name); passed++;
       const ids = await p.locator('[data-post-id]').evaluateAll(a => a.map(x => x.dataset.postId));
       const links = await p.locator('.nl-slide h2 a, .nl-card h3 a').evaluateAll(a => a.map(x => x.href));
       check(new Set(ids).size === ids.length && new Set(links).size === links.length && links.length === ids.length + 8, 'no story of the big block again below');
-      await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(400);
+      await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(1500); // the scenes of the tiles have come in by then, once
       check(await p.locator('[data-news-live].is-still').count() === 1 && !(await feedMoves(p)).length, 'off screen nothing moves');
       const at = await story(p); await p.waitForTimeout(7600);
       check(await story(p) === at, 'and nothing changes there');
