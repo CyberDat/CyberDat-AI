@@ -13,7 +13,7 @@ services:
     image: python:3.13-slim
     user: "33:33"
     restart: unless-stopped
-    environment: { PYTHONUNBUFFERED: "1", PYTHONDONTWRITEBYTECODE: "1" }
+    environment: { PYTHONUNBUFFERED: "1", PYTHONDONTWRITEBYTECODE: "1", TELEGRAM_SERVICE: "${TELEGRAM_SERVICE:-}" }
     command: [python, /repo/preview/telegram/telegram.py]
     ports: ["127.0.0.1:${TELEGRAM_PORT:-8108}:8108"]
     volumes: ["../../:/repo:ro", "spool:/spool"]

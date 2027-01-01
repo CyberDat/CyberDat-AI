@@ -8,7 +8,9 @@ QUEUE_PORT=8107 QUEUE_NAME=cyberdat-telegram-approval QUEUE_SEED=seed-one-button
 sh preview/telegram/up.sh NEW_DIR/wp-content/plugins
 ```
 
-* the chat: http://127.0.0.1:8108/ — the buttons work, «Отключить связь» takes Telegram away
+* the chat: http://127.0.0.1:8108/ — the buttons work, «Отключить связь» takes Telegram away, «×» deletes a message as the owner does. A message older
+  than 48 hours cannot be deleted by the bot: `fetch('/age', {method: 'POST', body: '101'})` in the console of the page makes number 101 older;
+  `/lose` with a number lets so many answers get lost after the work is done. The chat outlives a restart; `up.sh` empties it
 * the queue: http://127.0.0.1:8107/wp-admin/admin.php?page=cyberdat-content
 
 `COMMIT` is one that has this part, or 571bdc0 to try the package on it. An article without a translation comes after half an hour.

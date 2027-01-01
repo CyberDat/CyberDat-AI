@@ -1,6 +1,9 @@
 """The package queue-order on a copy of the site before and after section-headers, byte for byte there and back. No network, no database."""
 import hashlib,io,json,pathlib,re,subprocess,sys,tarfile,tempfile
-R=pathlib.Path(__file__).resolve().parents[1];D=R/'deploy/queue-order';m=json.loads((D/'manifest.json').read_text());n=0
+HERE=pathlib.Path(__file__).resolve().parents[1];keep=tempfile.TemporaryDirectory(ignore_cleanup_errors=True);R=pathlib.Path(keep.name)/'repo'
+# The package is accepted and frozen: it is tested from its own commit, later packages change files of the plugin.
+for a in (['clone','-q','--shared','--no-checkout',str(HERE),str(R)],['-C',str(R),'-c','core.autocrlf=false','checkout','-q','c213523b8694ada193eff2daeab670f6e3d0efa2']):subprocess.run(['git',*a],check=True,capture_output=True)
+D=R/'deploy/queue-order';m=json.loads((D/'manifest.json').read_text());n=0
 subprocess.run([sys.executable,str(D/'build.py'),'--check'],check=True,capture_output=True)
 THEME,CONTENT,BASE='wp-content/themes/cyberdat','wp-content/plugins/cyberdat-content',m['base']
 text=lambda b:b if b'\0' in b else b.replace(b'\r\n',b'\n')

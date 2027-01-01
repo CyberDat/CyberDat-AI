@@ -71,7 +71,7 @@ function cdca_version_fixes(array $rows): array {
  $out=[];foreach(array_column($rows,'fixed') as $cell){
   // "1.0.45, 1.3.21" are two releases; "Patch 12, 3.2 and later" is not taken apart.
   $parts=preg_match('/^v?\d[^\s,;]*(?:\s*[,;]\s*v?\d[^\s,;]*)+$/D',$cell)?preg_split('/\s*[,;]\s*/',$cell):[$cell];
-  foreach($parts as $v){if(preg_match('/[0-9]/',$v)&&!str_contains($v,'://')&&!preg_match('/^(?:see|migrate|upgrade|update|contact)\b/i',$v)){$out[]=$v;}}
+  foreach($parts as $v){if(preg_match('/[0-9]/',$v)&&!str_contains($v,'://')&&!preg_match('/^(?:see|migrate|upgrade|update|contact|sources disagree|no fix named)\b|\bpatch(?:es)? (?:to|for) /i',$v)){$out[]=$v;}}
  }
  return array_values(array_unique($out));
 }

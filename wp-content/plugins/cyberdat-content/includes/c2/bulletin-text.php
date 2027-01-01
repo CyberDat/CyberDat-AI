@@ -69,7 +69,7 @@ final class CDCA_C2_Bulletin_Text {
    // Some bulletins name their CVE only in the title of the document.
    if($allowed&&array_diff($allowed,CDCA_C2_Scope::cves($container->textContent))&&CDCA_C2_Scope::cves($pageTitle)){array_unshift($blocks,['text'=>$pageTitle,'locator'=>'HTML:/html/head/title','tag'=>'title']);}
    $text=implode("\n",array_column($blocks,'text'));self::need($blocks&&mb_strlen($text)>=100&&($target['cve']===null?!CDCA_C2_Scope::cves($text):$covers($text)));
-   $title=self::title($xp,$container,$pageTitle,$target,$allowed);
+   $title=self::title($xp,$container,$pageTitle,$target,$allowed);$blocks=self::shared($xp,$container,$allowed,$blocks);
    $out=self::select($blocks,$target,$allowed,$title,'HTML:'.$container->getNodePath());$wide=$out['wide'];unset($out['wide']);$out['extraction']['affected_rows']=self::rows($xp,$container,$target,$out['parts'])?:self::paired($xp,$target,$out['parts'],$wide);return ['text'=>$text]+$out;
   }finally{libxml_clear_errors();libxml_use_internal_errors($previous);}
  }
@@ -82,6 +82,39 @@ final class CDCA_C2_Bulletin_Text {
   foreach(count($heads)>1?$rules:[static fn($t)=>true] as $rule){foreach($heads as $t){if($rule($t)){return $t;}}}
   $own=cdca_own_title($pageTitle);return $own!==''?$own:$target['product'];
  }
+ /** The columns of a version table: [component, affected, fixed, CVE or null] by their place, or null. */
+ private static function columns(array $names):?array {
+  $find=static function(string $re)use($names):?int {foreach($names as $i=>$n){if(preg_match($re,$n)){return $i;}}return null;};$component=$find('~^(?:version|product|products?(?: name)?|affected products?)$~u');$affected=$find('~^(?:affected|affected versions?|vulnerable versions?|versions? affected)$~u');$fixed=$find('~^(?:solutions?|fixed(?: versions?| in)?|patched versions?|updated version|remediation)$~u');
+  // "Product | Component | Version | ... | CVE | ... | Fixed Version": the version column says what is affected, the CVE column whose row it is.
+  $goods=$find('~^(?:[a-z]+ )?products?$~u');$plain=$find('~^versions?$~u');$cve=$find('~^cves?(?: ids?)?$~u');if($affected===null&&$goods!==null&&$plain!==null&&$cve!==null){[$component,$affected]=[$goods,$plain];}
+  return $component===null||$affected===null||$fixed===null||count(array_unique([$component,$affected,$fixed]))!==3?null:[$component,$affected,$fixed,$cve];
+ }
+ /** [component, affected, fixed] of a row: "8.0" with "8.0 U3n" beside it means 8.0 before 8.0 U3n. Null: no fix that can be quoted. */
+ private static function branch(array $cells,array $at):?array {
+  $v=array_map(static fn($i)=>self::cell($cells[$i]),array_slice($at,0,3));$fix=$v[2]===''?null:self::fixedCell($v[2]);if($v[0]===''||$v[1]===''||$fix===null){return null;}
+  if(preg_match('~^v?([0-9]+(?:\.[0-9]+)*)((?:\.[xX*])*)$~D',$v[1],$m)&&$fix!==$m[1]&&preg_match('~^v?'.preg_quote($m[1],'~').'(?![0-9])~',$fix)&&!CDCA_C2_Story_Rules::upcoming($v[2])){$v[1].=' before '.$fix;}
+  return [$v[0],$v[1],$fix];
+ }
+ /**
+  * One row of a response matrix often stands for several CVEs: "CVE-1, CVE-2, CVE-3 ... Fixed Version". It is about each of them. Read for
+  * one, it says the product, the branch and the fix, which are the same for all, and never names another CVE. A row without a fix that
+  * can be quoted stays out, and with it the table: rows() sees that one is missing.
+  */
+ private static function shared(DOMXPath $xp,DOMNode $root,array $allowed,array $blocks):array {
+  $place=array_flip(array_column($blocks,'locator'));
+  foreach($xp->query('.//table',$root) as $table){$grid=self::grid($xp,$table);$at=self::columns(array_map(static fn($c)=>mb_strtolower(self::flat($c->textContent)),$grid[0]??[]));if($at===null||$at[3]===null){continue;}$paths=self::paths($xp,$table);
+   foreach($grid as $r=>$cells){if($r===0||array_diff($at,array_keys($cells))||!isset($place[$paths[$r]])){continue;}$cves=CDCA_C2_Scope::cves($cells[$at[3]]->textContent);if(!array_intersect($cves,$allowed)||!array_diff($cves,$allowed)){continue;}
+    $line=self::brief($cells,$at,$allowed);if($line===null||array_diff(CDCA_C2_Scope::cves($line),$allowed)){continue;}$k=$place[$paths[$r]];$blocks[$k]=['text'=>$line,'also'=>array_values(array_diff($cves,$allowed)),'locator'=>$paths[$r].'#template=response-matrix/1','table'=>'','head'=>false]+$blocks[$k];}}
+  return $blocks;
+ }
+ private static function brief(array $cells,array $at,array $allowed):?string {
+  $v=self::branch($cells,$at);if($v===null||self::spared($v[1],$v[2])){return null;}
+  return "{$v[0]}: affected {$v[1]}; ".(preg_match('~^v?[0-9]~',$v[2])?'fixed in':'solution:')." {$v[2]} (".implode(', ',array_intersect(CDCA_C2_Scope::cves($cells[$at[3]]->textContent),$allowed)).').';
+ }
+ /** A row that says this release does not have the flaw, in the column of the affected versions or of the fix. */
+ private static function spared(string $affected,string $fix):bool {return preg_match('~\bnot (?:affected|applicable|vulnerable)\b~iu',$affected)===1||preg_match('~^(?:not (?:affected|applicable|vulnerable)|unaffected)\.?$~iuD',$fix)===1;}
+ /** The rows of a table as the blocks name them. */
+ private static function paths(DOMXPath $xp,DOMNode $table):array {return array_map(static fn($r)=>'HTML:'.$r->getNodePath(),iterator_to_array($xp->query('./tr|./thead/tr|./tbody/tr|./tfoot/tr',$table)));}
  /**
   * One bulletin, several CVEs, and one list of releases for all of them: "Affected product versions" and "Solution" name no CVE, and
   * where the CVEs are listed no release is named. Such sections speak for every CVE of the bulletin and are kept whole. As soon as a
@@ -104,7 +137,7 @@ final class CDCA_C2_Bulletin_Text {
  private static function select(array $blocks,array $target,array $allowed,string $title,string $container):array {
   // Lines written out from fields (template) stand in passages of their own, so that they are never read as sentences of the vendor.
   $sections=[];$last='';foreach($blocks as $b){$heading=in_array($b['tag'],self::HEADINGS,true);if($heading||!$sections||($b['tag']==='template'&&$last!=='template')){$sections[]=['heading'=>$heading?$b['text']:'','blocks'=>[]];}$b['cves']=CDCA_C2_Scope::cves($b['text']);$sections[count($sections)-1]['blocks'][]=$b;$last=$b['tag'];}
-  $all=CDCA_C2_Scope::cves(implode("\n",array_column($blocks,'text')));$single=!array_diff($all,$allowed);$runs=[];$excluded=[];$scoped=[];$wide=$single?[]:self::wide($sections,$target,$title);$joined=null;
+  $all=array_values(array_unique(array_merge(CDCA_C2_Scope::cves(implode("\n",array_column($blocks,'text'))),...array_column($blocks,'also'))));$single=!array_diff($all,$allowed);$runs=[];$excluded=[];$scoped=[];$wide=$single?[]:self::wide($sections,$target,$title);$joined=null;
   $drop=static function(array $bs,string $why)use(&$excluded):void {foreach($bs as $b){$excluded[]=['locator'=>$b['locator'],'reason'=>$why,'text_sha256'=>hash('sha256',$b['text'])];}};
   foreach($sections as $at=>$s){$bs=$s['blocks'];
    // The list of the open releases and the list of the safe ones stay together when they follow each other.
@@ -169,19 +202,20 @@ final class CDCA_C2_Bulletin_Text {
   $n='(?<![\w.])[0-9]+(?:\.[0-9]+)+(?![\w]|\.[0-9])';$count=preg_match_all('~'.$n.'~u',$cell,$m);if(CDCA_C2_Story_Rules::upcoming($cell)){return $count===1&&preg_match('~\b(?:upcoming|forthcoming|future)\b[^.;]{0,60}?'.$n.'~iu',$cell,$k)===1?$k[0]:(mb_strlen($cell)<=80?$cell:null);}
   // "ESXi-9.0.2.0100-25595025" is one name of a build, not the number inside it.
   if(preg_match('~^[A-Za-z]+-?[0-9][A-Za-z0-9._-]{0,60}$~D',$cell)===1){return $cell;}
+  // "8.0 U3n" is not 8.0, and "Async patch to 8.0 U3n" is not an update to it: what belongs to the number stays with it.
+  if($count===1&&preg_match('~[0-9] ?(?:u|update|sp|service pack|hf|hot ?fix|patch|fix pack|cu|build)[ -]?[0-9]~iu',$cell)){return mb_strlen($cell)<=80?$cell:null;}
   return $count===1?$m[0][0]:(mb_strlen($cell)<=80&&($count>1||!preg_match('/[0-9]/',$cell))?$cell:null);
  }
  private static function rows(DOMXPath $xp,DOMNode $root,array $target,array $parts):array {
   $torn=false;$out=[];$selected=implode("\n",array_column($parts,'text'));
-  foreach($xp->query('.//table',$root) as $table){$rows=$xp->query('.//tr',$table);$head=$rows->item(0);if(!$head){continue;}$names=[];foreach($xp->query('./th|./td',$head) as $c){$names[]=mb_strtolower(self::flat($c->textContent));}
-   $find=static function(string $re)use($names):?int {foreach($names as $i=>$n){if(preg_match($re,$n)){return $i;}}return null;};$component=$find('~^(?:version|product|products?(?: name)?|affected products?)$~u');$affected=$find('~^(?:affected|affected versions?|vulnerable versions?|versions? affected)$~u');$fixed=$find('~^(?:solutions?|fixed(?: versions?| in)?|patched versions?|updated version|remediation)$~u');
-   // "Product | Component | Version | ... | CVE | ... | Fixed Version": the version column says what is affected, the CVE column whose row it is.
-   $goods=$find('~^(?:[a-z]+ )?products?$~u');$plain=$find('~^versions?$~u');$cve=$find('~^cves?(?: ids?)?$~u');if($affected===null&&$goods!==null&&$plain!==null&&$cve!==null){[$component,$affected]=[$goods,$plain];}
-   if($component===null||$affected===null||$fixed===null||count(array_unique([$component,$affected,$fixed]))!==3){continue;}
-   foreach($rows as $row){$cells=$xp->query('./td',$row);if($cells->length!==count($names)){continue;}$v=array_map(static fn($i)=>self::cell($cells->item($i)),[$component,$affected,$fixed]);$line=self::flat(implode(' ',array_map([self::class,'cell'],iterator_to_array($cells))));
-    $own=$cve!==null?(bool)array_intersect(CDCA_C2_Scope::cves($cells->item($cve)->textContent),self::allowed($target)):self::names($v[0],$target);
-    if(!$own||in_array('',$v,true)||preg_match('~\bnot (?:affected|applicable|vulnerable)\b~iu',$v[1])||!str_contains($selected,$line)){continue;}
-    $fix=self::fixedCell($v[2]);if($fix===null){$torn=true;continue;}$out[]=['component'=>$v[0],'vulnerable'=>$v[1],'fixed'=>$fix,'locator'=>'HTML:'.$row->getNodePath(),'line'=>$line];}}
+  foreach($xp->query('.//table',$root) as $table){$grid=self::grid($xp,$table);$at=self::columns(array_map(static fn($c)=>mb_strtolower(self::flat($c->textContent)),$grid[0]??[]));if($at===null){continue;}[$component,$affected,$fixed,$cve]=$at;$allowed=self::allowed($target);$paths=self::paths($xp,$table);
+   foreach($grid as $r=>$cells){if($r===0||array_diff([$component,$affected,$fixed],array_keys($cells))||$cells[$component]===$cells[$affected]||$cells[$affected]===$cells[$fixed]){continue;}$v=array_map(static fn($i)=>self::cell($cells[$i]),[$component,$affected,$fixed]);
+    if($cve!==null){if(!isset($cells[$cve])||!array_intersect(CDCA_C2_Scope::cves($cells[$cve]->textContent),$allowed)){continue;}}elseif(!self::names($v[0],$target)){continue;}
+    if($v[0]===''||$v[1]===''||self::spared($v[1],$v[2])){continue;}
+    // The row as it stands in the evidence: whole, without the cells of the row above, or read for this CVE.
+    $row=$xp->query(substr($paths[$r],5))->item(0);$whole=self::flat(implode(' ',array_filter(array_map([self::class,'cell'],iterator_to_array($xp->query('./td|./th',$row))),static fn($c)=>$c!=='')));if(str_contains($selected,$whole)){$fix=$v[2]===''?null:self::fixedCell($v[2]);if($fix===null){$torn=true;}else{$out[]=['component'=>$v[0],'vulnerable'=>$v[1],'fixed'=>$fix,'locator'=>$paths[$r],'line'=>$whole];}continue;}
+    if($cve===null||!array_diff(CDCA_C2_Scope::cves($cells[$cve]->textContent),$allowed)){continue;}
+    $line=self::brief($cells,$at,$allowed);if($line===null){$torn=true;}elseif(str_contains($selected,$line)){[$c,$range,$fix]=self::branch($cells,$at);$out[]=['component'=>$c,'vulnerable'=>$range,'fixed'=>$fix,'locator'=>$paths[$r],'line'=>$line];}}}
   // A table that lost a line would tell the owner of that branch that nothing is wrong: complete or not at all.
   if($torn){$out=[];}
   // The address of a repository is bound to its vendor in the registry, so its package names need not repeat the product.

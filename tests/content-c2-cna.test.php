@@ -52,4 +52,15 @@ check('date-build',$rows($get($record([['version'=>'0','lessThan'=>'20261121.194
 // Rule set /2: sentences, disclosure and the marker.
 check('sentences',count(CDCA_C2_Story_Rules::sentences("One flaw allows access to it.\nNote: older releases are not evaluated. Yes. A second full sentence here!"))===2);
 $snap=(object)['derivation_policy'=>'c2-story-derivation/9'];check('unknown-rules-refused',code(static fn()=>CDCA_C2_Story_Rules::applies($snap))==='UNSUPPORTED_PROTOCOL');check('no-marker-no-new-rules',!CDCA_C2_Story_Rules::applies(new stdClass())&&!CDCA_C2_Story_Rules::active()&&!in_array('cisa_kev',CDCA_C2_Story_Rules::claims()['fix'],true));
+// A branch the record leaves open is said, not dropped: it is the one without help. The server's table stays empty, the page and the PC read the lines.
+$lines=static fn(array $v,array $more=[])=>implode("\n",array_values(array_filter(explode("\n",$get($record($v,$more))['text']),static fn($l)=>str_contains($l,': affected '))));
+$a=static fn(string $from,string $less,array $more=[])=>['version'=>$from,'lessThan'=>$less,'status'=>'affected']+$more;
+$seen=$lines([$a('21.0.0','21.0.0.2'),$a('17.5.0','17.5.1.6'),$a('17.1.0','17.1.3.2'),$a('16.1.0','*')]);
+check('open-branch-below-others '.$seen,str_contains($seen,'affected 16.1.0 and later 16.x releases.')&&substr_count($seen,': affected ')===4&&substr_count($seen,'fixed in')===3);
+check('open-branch-within-a-major',str_contains($lines([$a('17.5.0','17.5.1.6'),$a('17.1.0','*')]),'affected 17.1.0 and later 17.1.x releases.'));
+check('the-highest-branch-has-no-end',str_contains($lines([$a('16.1.0','16.1.5'),$a('17.1.0','*')]),'affected 17.1.0 and later.'));
+check('open-from-the-start',str_contains($lines([$a('0','*')]),'affected all versions.')&&str_contains($lines([$a('0','7.4.*')]),'affected all 7.4.x versions.'));
+check('an-open-range-gives-no-fix-to-the-table',$none([$a('21.0.0','21.0.0.2'),$a('16.1.0','*')]));
+check('a-change-inside-ends-it',$rows($get($record([$a('2.0','*',['changes'=>[['at'=>'2.4.1','status'=>'unaffected']]])])))===[['2.0 before 2.4.1','2.4.1']]);
+check('two-changes-end-nothing',$none([$a('2.0','*',['changes'=>[['at'=>'2.4.1','status'=>'unaffected'],['at'=>'2.6.0','status'=>'unaffected']]])]));
 echo json_encode(['status'=>'PASS','cna_checks'=>$n]),"\n";

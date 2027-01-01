@@ -344,6 +344,59 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.until_done(batch), [102])
         self.assertNotIn('forwardMessage', self.methods())
 
+    def test_the_connection_breaks_in_the_middle_of_a_removal(self):
+        """The second of three removals is done and its answer is lost; the service is stopped there and started again."""
+        for cut in ((0, None), ('lost', None)):
+            with self.subTest(cut=cut[0]):
+                self.fake.chat = {n: ('text', 'part %d' % n) for n in (201, 202, 203, 204)}
+                self.fake.calls, batch = [], self.put(*({'method': 'deleteMessage', 'params': {'message_id': n}} for n in (203, 202, 201)))
+                self.fake.answers = {'deleteMessage': [(200, {'ok': True, 'result': True}), cut]}
+                self.fake.chat.pop(203)
+                with self.assertRaises(M.Blocked):
+                    self.service().send_once()
+                self.assertFalse((self.root / 'spool/in' / ('r-%s.json' % batch)).exists())
+                self.assertTrue(self.service().send_once())
+                self.assertEqual(self.fake.chat, {204: ('text', 'part 204')})
+                results = self.result(batch)
+                self.assertEqual([bool(r['ok'] or r.get('gone')) for r in results], [True] * 3)
+                self.assertEqual([p['message_id'] for m, p in self.fake.calls], [203, 202, 202, 201])
+                self.assertFalse([m for m, _ in self.fake.calls if m.startswith('send')])
+
+    def test_what_is_too_old_to_be_removed_is_made_short(self):
+        self.fake.answers = {'deleteMessage': [(400, dict(NO, description=NO['description'] + "message can't be deleted for everyone"))]}
+        batch = self.put({'method': 'deleteMessage', 'params': {'message_id': 7}})
+        self.service().send_once()
+        self.assertEqual(self.result(batch), [{'ok': False, 'code': 400}])
+        self.assertEqual(self.methods(), ['deleteMessage'])
+
+    def test_the_row_of_covers_goes_with_the_picture(self):
+        """A new picture in the same message keeps its keys: they are in the same call."""
+        batch, keys = uuid.uuid4().hex, {'inline_keyboard': [[{'text': '1', 'callback_data': KEY}, {'text': '2 ✓', 'callback_data': KEY}]]}
+        (self.root / 'spool/out' / (batch + '-0.jpg')).write_bytes(b'JPEG')
+        self.put({'method': 'editMessageMedia', 'photo': batch + '-0.jpg', 'params': {'message_id': 5, 'media': {'type': 'photo', 'caption': 'x', 'parse_mode': 'HTML'}, 'reply_markup': keys}}, batch=batch)
+        self.service().send_once()
+        (method, p), = self.fake.calls
+        self.assertEqual((method, json.loads(p['reply_markup']), p['photo'], json.loads(p['media'])['media']), ('editMessageMedia', keys, b'JPEG', 'attach://photo'))
+
+    def test_the_old_messages_are_named_once(self):
+        mine = lambda: [json.loads(p.read_text()) for p in (self.root / 'spool/in').glob('k-*.json')]
+        self.put({'method': 'sendMessage', 'params': {'text': 'one'}})
+        self.put({'method': 'sendMessage', 'params': {'text': 'two'}}, {'method': 'deleteMessage', 'params': {'message_id': 55}})
+        s = self.service()
+        while s.send_once():
+            pass
+        waiting = self.put({'method': 'sendMessage', 'params': {'text': 'three'}}, {'method': 'sendMessage', 'params': {'text': 'four'}})
+        self.fake.answers = {'sendMessage': [(200, {'ok': True, 'result': {'message_id': 900}}), (502, b'')]}
+        with self.assertRaises(M.Blocked):
+            s.send_once()
+        self.assertIn(waiting, s.state['done'])
+        self.service().remember()
+        self.assertEqual(mine(), [{'messages': [101, 102]}])           # not 900: its answer is not with WordPress yet; not 55: not sent from here
+        for p in (self.root / 'spool/in').glob('k-*.json'):
+            p.unlink()
+        self.service().remember()
+        self.assertEqual(mine(), [])
+
     def test_what_telegram_does_not_take(self):
         self.fake.answers = {'sendMessage': [(400, dict(NO, description="Bad Request: can't parse entities"))], 'editMessageText': [(400, dict(NO, description='Bad Request: message is not modified: x')), (400, dict(NO, description='Bad Request: message to edit not found'))],
                              'deleteMessage': [(400, dict(NO, description="Bad Request: message can't be deleted for everyone"))]}

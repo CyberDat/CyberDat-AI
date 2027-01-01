@@ -63,7 +63,7 @@ final class CDCA_C2_CNA {
    // "Affected since 3.9, but not 5.10.257 up to 5.10.*": every maintained branch has its own first release with the fix.
    $branches=$default==='affected'?self::branches($a['versions']??[]):[];
    if($branches){foreach($branches as [$b,$fixed,$j]){$out["$component\0$b"]=['component'=>$component,'vulnerable'=>"$b before $fixed",'fixed'=>$fixed,'path'=>"/containers/cna/affected/$i/versions/$j"];}continue;}
-   $n=0;foreach($a['versions']??[] as $j=>$v){if(($v['status']??'')!=='affected'){continue;}$from=self::flat((string)($v['version']??''));$less=self::flat((string)($v['lessThan']??''));$last=self::flat((string)($v['lessThanOrEqual']??''));$fixed=null;
+   $n=0;foreach($a['versions']??[] as $j=>$v){if(($v['status']??'')!=='affected'){continue;}$v=self::closed($v);$from=self::flat((string)($v['version']??''));$less=self::flat((string)($v['lessThan']??''));$last=self::flat((string)($v['lessThanOrEqual']??''));$fixed=null;
     if($less===''&&$last===''&&preg_match('~^(?:>=?\s*([^\s,]+)\s*,\s*)?<\s*([^\s,=]+)$~',$from,$m)){$from=$m[1];$less=$m[2];}
     // A bound that is no release (an address, a word) leaves the range open: no line and no table, never a made-up version.
     if(array_filter([$from,$less,$last],static fn($x)=>str_contains($x,'://'))||preg_match('~^[^0-9*]+$~',$less.$last)){$out["$component\0open"]=['component'=>$component,'vulnerable'=>null,'fixed'=>null,'open'=>(string)preg_replace('~^https?://~','',array_values(array_filter([$less,$last],static fn($x)=>preg_match('~^https?://[\w./-]{4,100}$~D',$x)===1))[0]??''),'path'=>"/containers/cna/affected/$i/versions/$j"];continue;}
@@ -72,7 +72,9 @@ final class CDCA_C2_CNA {
     $start=in_array(mb_strtolower($from),self::NONE,true)?'':$from;
     if($less!==''&&!str_contains($less,'*')){$range=($start!==''&&$start!==$less?$start.' ':'').'before '.$less;if($default!=='affected'||in_array($less,$free,true)){$fixed=self::recommended($less,$solutions."\n".$description)??$less;}if(in_array($less,$also,true)){$range=($start!==''?$start.' ':'').'through '.$less;if($fixed===$less){$fixed=null;}}}
     elseif($last!==''&&!str_contains($last,'*')){$range=($start!==''?$start.' ':'').'through '.$last;$fixed=self::later($last,$solutions)??($default==='unaffected'?self::later($last,$description):null);}
-    elseif($start!==''&&$less===''&&$last===''){$range=$start;}else{continue;}
+    elseif($start!==''&&$less===''&&$last===''){$range=$start;}
+    // "16.1.0 up to *": affected from there on, and no release with a fix. Such a branch is named like any other, it is the one without help.
+    elseif($less.$last!==''){$range=self::onwards($start,$less.$last,$a['versions']);$fixed=null;}else{continue;}
     $key="$component\0$range";if(!isset($out[$key])){$out[$key]=['component'=>$component,'vulnerable'=>$range,'fixed'=>$fixed,'path'=>"/containers/cna/affected/$i/versions/$j"];$n++;}
    }
    if($n===0&&$free){$free=array_values(array_filter($free,static fn($v)=>!in_array(mb_strtolower($v),self::NONE,true)));if($free){$out["$component\0-"]=['component'=>$component,'vulnerable'=>null,'fixed'=>implode(', ',array_slice($free,0,8)),'path'=>"/containers/cna/affected/$i/versions"];}}
@@ -80,6 +82,19 @@ final class CDCA_C2_CNA {
  }
  private static function joined(array $lines):array {
   $out=[];foreach($lines as $l){$n=count($out)-1;if(preg_match('~^(.{1,200}): affected ([^;]+)\.$~u',$l,$m)&&!preg_match('~\b(?:before|through)\b~u',$m[2])&&$n>=0&&preg_match('~^'.preg_quote($m[1],'~').': affected (?!.*\b(?:before|through)\b)[^;]+\.$~u',$out[$n])&&mb_strlen($out[$n])+mb_strlen($m[2])<560){$out[$n]=substr($out[$n],0,-1).', '.$m[2].'.';}else{$out[]=$l;}}return $out;
+ }
+ /** An open range with "unaffected at 2.4.1" inside ends there. */
+ private static function closed(array $v):array {
+  if(!str_contains((string)($v['lessThan']??'').(string)($v['lessThanOrEqual']??''),'*')){return $v;}$at=array_values(array_filter($v['changes']??[],static fn($c)=>is_array($c)&&($c['status']??'')==='unaffected'&&self::release((string)($c['at']??''))));
+  return count($at)===1?['lessThan'=>$at[0]['at']]+array_diff_key($v,['lessThan'=>1,'lessThanOrEqual'=>1]):$v;
+ }
+ /** How far an open range reaches in words. With higher branches beside it, it ends where its own branch ends: 17.1 has ranges of its own. */
+ private static function onwards(string $start,string $end,array $versions):string {
+  $branch=preg_match('~^([0-9]+(?:\.[0-9]+)*)\.\*$~D',$end,$m)?$m[1]:'';if($start===''){return $branch===''?'all versions':"all $branch.x versions";}
+  if($branch===''&&preg_match('~^[0-9]+(?:\.[0-9]+)+~',$start,$own)){$mine=explode('.',$own[0]);$next=null;
+   foreach($versions as $v){if(($v['status']??'')==='affected'&&preg_match('~^[0-9]+(?:\.[0-9]+)+~',(string)($v['version']??''),$m)&&version_compare($m[0],$own[0],'>')){$theirs=explode('.',$m[0]);$same=0;while(isset($mine[$same],$theirs[$same])&&$mine[$same]===$theirs[$same]){++$same;}$next=max($next??0,$same+1);}}
+   if($next!==null&&$next<count($mine)){$branch=implode('.',array_slice($mine,0,$next));}}
+  return "$start and later".($branch===''?'':" $branch.x releases");
  }
  /** [branch, first release with the fix, index] of the entries "5.10.257 up to 5.10.*: unaffected"; [] when an entry cannot be read. */
  private static function branches(array $versions):array {

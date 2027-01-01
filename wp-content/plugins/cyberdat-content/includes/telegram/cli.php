@@ -18,14 +18,16 @@ final class CDCA_TG_CLI {
  /** Runs for some minutes and ends; systemd starts it again. One at a time. */
  public static function work(array $args,array $options): void {
   cdca_need(cdca_stage()&&PHP_SAPI==='cli','staging_only');$until=time()+max(0,min(3600,(int)($options['seconds']??300)));global $wpdb;$lock='cdca_telegram_'.substr(hash('sha256',(new CDCA_Store())->p),0,32);
-  cdca_need((int)$wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s,5)',$lock))===1,'telegram_busy');$next=0;
+  cdca_need((int)$wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s,5)',$lock))===1,'telegram_busy');$next=0;$look=0;$last=null;
   // A stop comes between two presses, never in the middle of one.
   if(function_exists('pcntl_async_signals')){pcntl_async_signals(true);pcntl_signal(SIGTERM,static function()use(&$until): void {$until=0;});}
   do{
    if(!CDCA_TG_Store::installed()){WP_CLI::warning('Telegram tables are not installed.');return;}
    $desk=new CDCA_TG_Desk(new CDCA_Store(),CDCA_TG_Desk::spool());$there=$desk->arrived();
+   // A decision on the site shows in the chat within seconds, not at the next half minute.
+   if(time()>=$look){$look=time()+4;if(CDCA_TG_Store::enabled()&&($moved=$desk->moved())!==$last){$last=$moved;$next=0;}}
    if($there||time()>=$next){self::fresh();
-    if(CDCA_TG_Store::enabled()&&self::owner()){$jobs=$there?$desk->receive():[];foreach($jobs as $job){$desk->tell($job);}if(time()>=$next){$desk->round();$next=time()+30;}}
+    if(CDCA_TG_Store::enabled()&&self::owner()){$jobs=$there?$desk->receive():[];foreach($jobs as $job){$desk->tell($job);}if($there){$desk->board();}if(time()>=$next){$desk->round();$next=time()+30;}}
     else{$next=time()+30;}
    }
    if(time()<$until){usleep(400000);}

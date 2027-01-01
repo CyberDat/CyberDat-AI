@@ -78,7 +78,11 @@ function cdca_images_authorize($job,$version,$nonce,$select=false){
  cdca_need(cdca_stage()&&cdca_preview_can_edit(),'preview_forbidden');cdca_need(is_int($job)&&$job>0&&is_int($version)&&$version>0&&is_string($nonce)&&wp_verify_nonce($nonce,($select?'cdca_image_select_':'cdca_image_').$job.'_'.$version),'preview_nonce');
 }
 function cdca_images_select_editor($job,$version,$hash,$batch,$variant,$nonce){
- cdca_images_authorize($job,$version,$nonce,true);$store=new CDCA_Store();$store->tx(function()use($store,$job,$version,$hash,$batch,$variant){$svc=cdca_images_service($store);$svc->target($job,$version,$hash);cdca_images_choose($store,$svc,$job,$version,$hash,$batch,$variant);$j=$store->read($job);$store->event($job,'c2_illustration_selected',$j['status'],$j['status'],'user:'.get_current_user_id());});
+ cdca_images_authorize($job,$version,$nonce,true);cdca_images_take(new CDCA_Store(),$job,$version,$hash,$batch,$variant);
+}
+/** The press on a background, here and in Telegram. */
+function cdca_images_take($store,int $job,int $version,string $hash,string $batch,string $variant): void {
+ cdca_need(cdca_stage()&&cdca_preview_can_edit(),'preview_forbidden');$store->tx(function()use($store,$job,$version,$hash,$batch,$variant){$svc=cdca_images_service($store);$svc->target($job,$version,$hash);cdca_images_choose($store,$svc,$job,$version,$hash,$batch,$variant);$j=$store->read($job);$store->event($job,'c2_illustration_selected',$j['status'],$j['status'],'user:'.get_current_user_id());});
 }
 function cdca_images_hooks(){
  cdca_cover_hooks();

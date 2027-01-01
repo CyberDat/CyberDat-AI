@@ -65,13 +65,13 @@ final class CDCA_TG_Message {
   $out[]=$line;return $out;
  }
  /**
-  * @param array{blocks:array,photo:string,notes:list<string>,marks:list<string>,source:list<string>,end:list<string>,keys:list} $c
+  * @param array{blocks:array,photo:string,notes:list<string>,marks:list<string>,source:list<string>,end:list<string>,keys:list,picks:list} $c  picks: the buttons under the cover
   * @return list<array{kind:string,html:string,plain:string,photo:string,keys:list}> in the order of the chat; the buttons are under the last one
   */
  public static function compose(array $c): array {
   $title='';$dek='';foreach($c['blocks'] as $b){if($b['kind']==='title'){$title=self::clip(self::plain($b['parts'][0]),400);}elseif($b['kind']==='dek'&&$dek===''){$dek=self::plain($b['parts'][0]);}}
   $top=[self::line($title,'b')];$fits=self::units($title.$dek)+2<=self::CAPTION;$lines=[];if($dek!==''&&$fits){$top[]=self::line('');$top[]=self::line($dek);}elseif($dek!==''){$lines[]=self::line($dek);$lines[]=self::line('');}
-  [$html,$plain]=self::render($top);$out=[['kind'=>$c['photo']===''?'text':'photo','html'=>$html,'plain'=>$plain,'photo'=>$c['photo'],'keys'=>[]]];
+  [$html,$plain]=self::render($top);$out=[['kind'=>$c['photo']===''?'text':'photo','html'=>$html,'plain'=>$plain,'photo'=>$c['photo'],'keys'=>$c['photo']===''?[]:($c['picks']??[])]];
   $block=static function(string $head,array $texts)use(&$lines): void {if(!$texts){return;}if($lines&&end($lines)['text'].end($lines)['lead']!==''){$lines[]=self::line('');}if($head!==''){$lines[]=self::line($head,'b');}foreach($texts as $t){$lines[]=is_array($t)?$t:self::line($t);}};
   $block('',array_map(static fn($t)=>self::line($t,'i'),$c['notes']));$block('Коротко',self::lines($c['blocks'],true));$block('⚠️ Проверьте',$c['marks']);$block('🔄 Источник обновился после написания',$c['source']);
   $all=self::lines($c['blocks'],false);if($all){$block('Статья целиком',$all);}

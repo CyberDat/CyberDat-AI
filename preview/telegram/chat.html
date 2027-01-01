@@ -6,6 +6,7 @@ header{position:sticky;top:0;z-index:2;background:#17212b;padding:10px 16px;disp
 main{max-width:520px;margin:0 auto;padding:16px 12px 90px}.m{margin:0 0 8px;width:440px;max-width:100%}.b{background:#182533;border-radius:12px;overflow:hidden}.b img{display:block;width:100%;height:auto}.t{padding:8px 11px 6px;white-space:pre-wrap;overflow-wrap:anywhere}
 blockquote{margin:4px 0;padding:5px 26px 5px 10px;border-left:3px solid #6ab3f3;border-radius:5px;background:#1f3347;position:relative;cursor:pointer}blockquote.shut{max-height:76px;overflow:hidden}blockquote::after{content:"⌃";position:absolute;right:8px;bottom:1px;color:#6ab3f3}blockquote.shut::after{content:"⌄"}
 .w{text-align:right;color:#6d7f8f;font-size:12px;padding:0 10px 6px}.k{display:flex;gap:4px;margin-top:4px}.k button,.k a{flex:1;background:#223445;color:#fff;border:0;border-radius:8px;padding:9px 8px;font:inherit;font-size:14px;text-align:center;text-decoration:none;cursor:pointer}.k a::after{content:" ↗";color:#7f91a4}
+.x{border:0;background:none;color:inherit;font:inherit;padding:0 2px 0 8px;cursor:pointer}
 #say{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:10px;max-width:420px}#say:empty{display:none}#say.alert{background:#17212b;border:1px solid #6ab3f3;top:40%;bottom:auto}
 </style>
 <header><div><b>CyberDat bot</b><small>подставной Telegram, только на этом ПК</small></div><button id="away" type="button">Отключить связь</button></header><main></main><div id="say" role="status"></div>
@@ -21,6 +22,7 @@ async function load(){const v=await(await fetch('/chat')).json();document.queryS
   const t=document.createElement('div');t.className='t';if(m.html===null)t.textContent=m.text;else t.innerHTML=m.html.replace(/<\/blockquote>\n/g,"</blockquote>");b.append(t);
   t.querySelectorAll('blockquote').forEach((q,n)=>{const k=m.id+'/'+n;q.classList.toggle('shut',!open.has(k));q.onclick=()=>{q.classList.toggle('shut');q.classList.contains('shut')?open.delete(k):open.add(k)}});
   const w=document.createElement('div');w.className='w';w.textContent=(m.edited?'изменено ':'')+new Date(m.at*1000).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})+(m.silent?' · без звука':'');b.append(w);
+  const x=document.createElement('button');x.type='button';x.className='x';x.title='Удалить, как владелец';x.textContent='×';x.onclick=()=>post('/remove',m.id);w.append(x);
   for(const row of m.keys){const r=document.createElement('div');r.className='k';for(const x of row){let e;if(x.url){e=document.createElement('a');e.href=x.url;e.target='_blank';e.rel='noopener'}else{e=document.createElement('button');e.type='button';e.onclick=async()=>{waits=(await post('/press',{data:x.callback_data,message:m.id})).query}}e.textContent=x.text;r.append(e)}d.append(r)}
   return d}))}
 setInterval(load,500);load();

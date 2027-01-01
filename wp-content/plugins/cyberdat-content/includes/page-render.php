@@ -4,7 +4,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__.'/c2/page.php';
 require_once __DIR__.'/own-title.php';
 require_once __DIR__.'/page-marks.php';
-require_once __DIR__.'/version-view.php';
+require_once __DIR__.'/version-view.php';require_once __DIR__.'/version-gaps.php';
 function cdca_page_investigation(array $snapshot): ?array {
  $s=$snapshot['sources'][0]??[];return ($s['role']??'')==='vendor_investigation'?['publisher'=>(string)($s['publisher']['name']??''),'url'=>(string)($s['url']??''),'published_at'=>(string)($s['published_at']??'')]:null;
 }
@@ -37,7 +37,7 @@ function cdca_page_render(array $doc,array $snapshot,array $options=[]): string 
  if($doc['what_this_means']!==''){$h.='<section><h2>What this means</h2>'.$paras([$doc['what_this_means']],'what_this_means').'</section>';}
  $rows=$facts['affected_table'];$quoted=(bool)array_filter($doc['conditions'],static fn($t)=>str_contains($t,'“'));$grey=$doc['conditions']?'<p class="cdca-article-note">'.($quoted?'What decides whether you are affected. ':'').implode(' ',array_map(static fn($t)=>$text($t,'conditions'),$doc['conditions'])).'</p>':'';
  if($rows){$vendor=(string)($snapshot['scope']['target']['vendor']??'');$h.='<section'.$at('extra_rows').'><h2>Who is affected</h2><div class="cdca-article-table-wrap" role="region" aria-label="Affected and fixed versions" tabindex="0"><table><thead><tr><th>Component</th><th>Vulnerable</th><th>Fixed</th></tr></thead><tbody>';
-  foreach($rows as $row){$h.='<tr>';foreach(['component','vulnerable','fixed'] as $k){$h.='<td class="cdca-article-'.($k==='fixed'&&$row[$k]===''?'none">No fix named':$k.'">'.$e($row[$k])).'</td>';}$h.='</tr>';}$h.='</tbody></table></div>'.($vendor!==''?'<p class="cdca-article-note">Source: '.$e($vendor).'</p>':'').$grey.'</section>';}
+  foreach($rows as $row){$h.='<tr>';foreach(['component','vulnerable','fixed'] as $k){$h.='<td class="cdca-article-'.($k==='fixed'&&($row[$k]===''||str_starts_with($row[$k],CDCA_VERSION_NONE))?'none">'.$e($row[$k]?:CDCA_VERSION_NONE):$k.'">'.$e($row[$k])).'</td>';}$h.='</tr>';}$h.='</tbody></table></div>'.($vendor!==''?'<p class="cdca-article-note">Source: '.$e($vendor).'</p>':'').$grey.'</section>';}
  elseif($grey!==''){$h.='<section'.$at('extra_rows').'><h2>Who is affected</h2>'.$grey.'</section>';}
  $todo=array_merge($doc['update']!==''?['update'=>$doc['update']]:[],$doc['what_to_do']);
  if($todo){$h.='<section><h2>What to do</h2><ul class="cdca-article-todo">';foreach($todo as $i=>$t){$h.='<li><span class="cdca-article-checkbox" aria-hidden="true"></span><div><p>'.$text($t,$i==='update'?'update':'what_to_do/'.$i).'</p></div></li>';}$h.='</ul></section>';}
@@ -61,7 +61,7 @@ function cdca_page_facts(array $doc,array $snapshot): array {
  $extra=$doc['extra_rows']??[];$given=array_column($extra,'fixed');$table=is_array($facts['affected_table']??null)?$facts['affected_table']:[];
  // One line is one branch with one fix. A row that packs the fixes of several branches gives way to the rows of the article that take it apart.
  $table=array_values(array_filter($table,static function($row)use($given){$fixes=preg_split('/\s*[,;]\s*|\s+(?:and|or)\s+/u',trim((string)($row['fixed']??'')),-1,PREG_SPLIT_NO_EMPTY);return count($fixes)<2||(bool)array_diff($fixes,$given);}));
- $facts['affected_table']=cdca_version_view($table,$extra,$snapshot);$fixes=cdca_version_fixes($facts['affected_table']);
+ $facts['affected_table']=cdca_version_gaps(cdca_version_view($table,$extra,$snapshot),$snapshot);$fixes=cdca_version_fixes($facts['affected_table']);
  // What stands beside the text is what the table says: the frozen list cuts "15.5.5-014" to 15.5.5.
  if($fixes||$facts['affected_table']){$facts['fixed_versions']=$fixes;}
  return $facts;
@@ -95,6 +95,6 @@ function cdca_page_cover(array $doc,array $snapshot): array {return cdca_page_co
 function cdca_page_cover_reads(array $doc,array $snapshot): array {
  $s=$snapshot['story_support']??[];$facts=cdca_page_facts($doc,$snapshot);$inv=cdca_page_investigation($snapshot);$product=(string)($s['product']??'');$line=$doc['headline'];
  if(mb_strlen($line)>60){$said=cdca_page_plain_words($doc['impact'],$doc,$snapshot);$line=$product!==''&&$said!==''?$product.': '.$said:cdca_page_sentence($said);if(mb_strlen($line)>60){$line=cdca_page_sentence($said);}}
- return ['_story_profile'=>true,'schema'=>'cyberdat-content-document/4','headline_hook'=>$doc['headline'],'dek'=>$doc['subheadline'],'cover_line'=>$line,'affected_table'=>$facts['affected_table'],'how_to_check'=>[],'related_cve'=>array_values(array_filter([$s['facts']['cve']??null])),
+ return ['_story_profile'=>true,'schema'=>'cyberdat-content-document/4','headline_hook'=>$doc['headline'],'dek'=>$doc['subheadline'],'cover_line'=>$line,'affected_table'=>array_map(static fn($r)=>preg_match('/^(?:'.CDCA_VERSION_DISPUTE.'|'.CDCA_VERSION_NONE.')\b/',$r['fixed'])?['fixed'=>'']+$r:$r,$facts['affected_table']),'how_to_check'=>[],'related_cve'=>array_values(array_filter([$s['facts']['cve']??null])),
   'key_facts'=>$inv?['cve'=>null,'product'=>'Investigation by '.$inv['publisher'],'fixed_in'=>[],'cwe'=>[],'status'=>'reported','impact'=>'']:['cve'=>$s['facts']['cve']??null,'product'=>$product,'fixed_in'=>$facts['fixed_versions']??[],'fixed_whole'=>true,'cwe'=>$facts['cwe']??[],'status'=>cdca_story_has_kev($snapshot)?'known_exploited':'reported','impact'=>implode(' / ',$s['attack_types']??[])]];
 }

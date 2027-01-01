@@ -323,6 +323,18 @@ class Service:
         self._tell('sender: connected')
         return True
 
+    def remember(self):
+        """Once: the numbers of every message this service still remembers to have sent. WordPress removes those that belong to no article
+        any more; a message of the PC, or of a person, is not among them. What is still on its way is left out: its answer comes by itself."""
+        if self.state.get('told'):
+            return
+        under_way = {OUT.fullmatch(n)[1] for n in os.listdir(self.out) if OUT.fullmatch(n)}
+        sent = sorted({r['message_id'] for k, d in self.state['done'].items() if k not in under_way for r in d['results'] if isinstance(r.get('message_id'), int)})
+        if sent:
+            write(self.into / ('k-%s.json' % uuid.uuid4().hex), {'messages': sent[-5000:]})
+        self.state['told'] = True
+        self._save()
+
     def _drop(self, path, batch):
         path.unlink(missing_ok=True)
         for p in self.out.glob(batch + '-*.jpg'):
@@ -345,6 +357,10 @@ class Service:
                 self.pause(30)
 
     def run(self):
+        try:
+            self.remember()
+        except Exception as e:  # noqa: BLE001 - old messages then stay; presses and articles must go on
+            self._tell('old messages: %s' % type(e).__name__)
         threads = [threading.Thread(target=self._loop, args=a, daemon=True) for a in ((lambda: self.listen_once() >= 0, 'listener', 0), (self.send_once, 'sender', 0.3))]
         for t in threads:
             t.start()

@@ -10,7 +10,7 @@ require_once __DIR__.'/queue-list.php';
 function cdca_admin_job_url(int $job): string {return admin_url('admin.php?page=cyberdat-content&job='.$job).'#job-'.$job;}
 function cdca_admin_authorize($nonce,$job=null){cdca_need(cdca_stage()&&current_user_can('manage_options'),'content_forbidden');cdca_need(is_string($nonce)&&wp_verify_nonce($nonce,$job===null?'cdca_content':'cdca_content_'.(int)$job),'content_nonce');}
 
-function cdca_admin_version_snapshot($store,$job_id,$quality){$input=cdca_admin_version_input($store,$job_id,$quality);return $input===null?null:json_decode(CDCA_C2_JSON::canonical($input->evidence_snapshot),true);}
+function cdca_admin_version_snapshot($store,$job_id,$quality){$input=cdca_admin_version_input($store,$job_id,$quality);if($input===null){return null;}$snapshot=json_decode(CDCA_C2_JSON::canonical($input->evidence_snapshot),true);require_once __DIR__.'/version-gaps.php';return ['version_table'=>cdca_version_rules($store,(int)$job_id)]+$snapshot;}
 /** Read the immutable input belonging to THIS saved version, never today's brief/latest snapshot. */
 function cdca_admin_version_input($store,$job_id,$quality): ?stdClass {
  if(!class_exists('CDCA_C2_JSON',false)){return null;}

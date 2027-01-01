@@ -65,9 +65,10 @@ $job=static function(int $id,string $status='draft_ready',bool $ai=false,?callab
  $wpdb->insert($store->p.'versions',['job_id'=>$id,'version'=>1,'submission'=>hash('sha256','one-submission'.$id),'document_hash'=>CDCA_C2_JSON::hash($doc),'document'=>CDCA_C2_JSON::canonical($doc),'quality'=>json_encode(['input_sha256'=>$sha,'evidence_sha256'=>$in->evidence_sha256,'worker_id'=>$worker,'key_id'=>$key,'server_checks'=>['facts_valid'=>true,'policy'=>'c2-page/1']]),'is_mock'=>0,'created'=>$tick]);
  $wpdb->insert($store->p.'c2_snapshots',['job_id'=>$id,'revision'=>1,'input_json'=>CDCA_C2_JSON::canonical($in),'input_hash'=>$sha,'source_hash'=>str_repeat('2',64),'brief_hash'=>str_repeat('3',64),'legacy_brief'=>'{}','created'=>$tick,'actor'=>'isolated']);
 };
+$four=null; // null: the three of the example; true: a fourth one; 0: one only
 /** The worker sends its pictures; the clock of the pictures runs, the one of the slots stands. */
-$draw=static function(int $id)use($store,$images,$prepare,$pics,$worker,$key,$uuid,$version,&$tick,&$clock): array {
- $v=$version($id);$own=$store->clock;$store->clock=static function()use(&$clock){return $clock;};$clock=($clock??1700000000)+61;$p=unserialize(serialize($prepare));$p->job_id=$id;$p->draft_version=(int)$v['version'];$p->document_sha256=$v['document_hash'];$p->idempotency_key=$uuid();$p->request_id=$uuid();
+$draw=static function(int $id)use($store,$images,$prepare,$pics,$worker,$key,$uuid,$version,&$tick,&$clock,&$four): array {
+ $v=$version($id);$own=$store->clock;$store->clock=static function()use(&$clock){return $clock;};$clock=($clock??1700000000)+61;$p=unserialize(serialize($prepare));$p->job_id=$id;$p->draft_version=(int)$v['version'];$p->document_sha256=$v['document_hash'];if($four===0){$p->variants=array_slice($p->variants,0,1);}if($four){$p->variants[]=unserialize(serialize($p->variants[0]));$p->variants[3]->variant_id=$uuid();}$p->idempotency_key=$uuid();$p->request_id=$uuid();
  if(json_decode($v['document'])->schema===CDCA_AI_Document::DOCUMENT){foreach($p->variants as $x){$x->section_style='ai_news';}}
  $batch=$store->tx(fn()=>$images->prepare($worker,$key,$p));
  foreach($p->variants as $x){foreach(['hero','social'] as $r){$m=$x->{$r};$b=base64_decode($pics[$r==='hero'?'png1600':'png1200']);$clock+=20;$store->tx(fn()=>$images->upload($worker,$key,$batch->batch_token,$batch->batch_id,$x->variant_id,$r,$b,['content-type'=>$m->mime,'content-length'=>(string)strlen($b),'x-content-sha256'=>$m->sha256]));}}
@@ -83,8 +84,8 @@ $at=static fn(string $berlin): int=>(new DateTimeImmutable($berlin,new DateTimeZ
 // ---- the Telegram of this test: it reads out/, keeps the chat and answers into in/, as the service beside WordPress does
 $spool=$temporary.'/spool';foreach(['','/in','/out'] as $d){mkdir($spool.$d,0700);}define('CDCA_TELEGRAM_SPOOL',$spool);require_once $plugin.'/includes/telegram/bootstrap.php';
 foreach(CDCA_TG_Store::schemas($store->p,$wpdb->get_charset_collate()) as $ddl){if($wpdb->query($ddl)===false){throw new RuntimeException('Telegram schema failed.');}}
-$chat=[];$answers=[];$serialMessage=1000;$refuse=null;$rejectForm=false;$sent=0;
-$deliver=static function()use($spool,&$chat,&$answers,&$serialMessage,&$refuse,&$rejectForm,&$sent): int {
+$chat=[];$did=[];$undeletable=[];$answers=[];$serialMessage=1000;$refuse=null;$rejectForm=false;$sent=0;
+$deliver=static function()use($spool,&$chat,&$answers,&$serialMessage,&$refuse,&$rejectForm,&$sent,&$did,&$undeletable): int {
  $n=0;$files=array_values(array_filter(scandir($spool.'/out'),static fn($f)=>str_ends_with($f,'.json')));sort($files);
  foreach($files as $f){$v=json_decode(file_get_contents($spool.'/out/'.$f),true);$results=[];
   foreach($v['calls'] as $c){$n++;$p=$c['params'];
@@ -92,12 +93,13 @@ $deliver=static function()use($spool,&$chat,&$answers,&$serialMessage,&$refuse,&
    if($refuse!==null&&$refuse($c)){$results[]=['ok'=>false,'gone'=>true,'code'=>400];continue;}
    if($rejectForm){$results[]=['ok'=>false,'code'=>400];continue;}$id=$p['message_id']??null;
    if($id!==null&&!isset($chat[$id])){$results[]=['ok'=>false,'gone'=>true,'code'=>400];continue;}
-   if($c['method']==='deleteMessage'){unset($chat[$id]);$results[]=['ok'=>true];continue;}
+   $did[]=[$c['method'],$id];if($c['method']==='deleteMessage'){if(in_array($id,$undeletable,true)){$results[]=['ok'=>false,'code'=>400];continue;}unset($chat[$id]);$results[]=['ok'=>true];continue;}
+   if($id!==null&&($c['method']==='editMessageText')===isset($chat[$id]['photo'])){$results[]=['ok'=>false,'code'=>400];continue;}
    if($id===null){$id=++$serialMessage;$sent++;$chat[$id]=['quiet'=>$c['quiet']];}
    $html=$p['text']??$p['caption']??$p['media']['caption'];$words=html_entity_decode(strip_tags($html),ENT_QUOTES);
    if(isset($c['plain'])&&$words!==$c['plain']&&!str_starts_with($c['method'],'edit')){throw new RuntimeException('FAIL plain words differ');}
    if(CDCA_TG_Message::units($words)>(isset($p['text'])?4096:1024)){throw new RuntimeException('FAIL over the limit of Telegram');}
-   if(isset($c['photo'])){$data=file_get_contents($spool.'/out/'.$c['photo']);if(getimagesizefromstring($data)['mime']!=='image/jpeg'){throw new RuntimeException('FAIL picture');}$chat[$id]['photo']=md5($data);}
+   if(isset($c['photo'])){$data=file_get_contents($spool.'/out/'.$c['photo']);$size=getimagesizefromstring($data);if($size['mime']!=='image/jpeg'){throw new RuntimeException('FAIL picture');}$chat[$id]['photo']=md5($data);$chat[$id]['size']=[$size[0],$size[1]];if($keep=getenv('CDCA_TG_PICTURES')){file_put_contents($keep.'/'.$id.'-'.$size[1].'.jpg',$data);}}
    $chat[$id]=['html'=>$html,'text'=>$words,'keys'=>$p['reply_markup']['inline_keyboard']??[],'preview'=>!($p['link_preview_options']['is_disabled']??($c['method']!=='sendMessage'&&$c['method']!=='editMessageText'))]+$chat[$id];$results[]=['ok'=>true,'message_id'=>$id];
   }
   if($results){file_put_contents($spool.'/in/r-'.$v['id'].'.json',json_encode(['id'=>$v['id'],'results'=>$results]));}foreach(glob($spool.'/out/'.$v['id'].'-*.jpg') as $x){unlink($x);}unlink($spool.'/out/'.$f);
@@ -115,6 +117,10 @@ $press=static function(int $id,string $starts)use($key,$push,$settle,&$answers):
 $words=static function(int $id)use(&$chat,$mine): string {return implode("\n",array_map(static fn($m)=>$chat[$m]['text'],$mine($id)));};
 $translate=static function(int $id,?callable $change=null)use($tg,$version): bool {$a=$tg->article($version($id));$ru=[];foreach($a['texts'] as $t){$ru[$t['id']]='По-русски: '.$t['text'];}if($change){$ru=$change($ru);}return $tg->keep($id,(int)$version($id)['version'],$a['hash'],'synthetic',$ru);};
 $actors=static fn(int $id): array=>$wpdb->get_col("SELECT DISTINCT actor FROM {$store->p}events WHERE job_id=$id AND actor NOT LIKE 'system%' ORDER BY id");
+$board=static function()use(&$chat,$tg): array {$p=$tg->message(CDCA_TG_Desk::BOARD)['body']['parts']??[];return $p?$chat[$p[0]['id']]+['id'=>$p[0]['id']]:['text'=>'','keys'=>[],'id'=>0];};
+$line=static fn(int $id): string=>array_values(array_filter(explode("\n",$board()['text']),static fn($x)=>str_contains($x,'#'.$id.' ')))[0]??'';
+$undo=static function(int $id,string $starts='Отменить')use($board,$push,$settle,&$answers): string {foreach($board()['keys'] as $row){foreach($row as $k){if($k['text']===$starts.' #'.$id){$push($k['callback_data']);$settle();return end($answers)[1];}}}throw new RuntimeException('FAIL no line of '.$id);};
+$picks=static function(int $id)use(&$chat,$mine): array {return array_column($chat[$mine($id)[0]]['keys'][0]??[],'text');};
 $labels=static fn(int $id): array=>array_map(static fn($row)=>array_column($row,'text'),$lastOf($id)['keys']);
 /** The cover as a version of the plugin drew it that knew the product only. */
 $short=static function(int $id)use($covers): string {$f=$covers.'/cover-'.$id.'.json';$c=json_decode(file_get_contents($f),true);if(!isset($c['facts']['title'])){throw new RuntimeException('FAIL no longer name on '.$id);}unset($c['facts']['title']);$c['signature']=hash('sha256','older '.$id);file_put_contents($f,json_encode($c));return $c['signature'];};
@@ -123,7 +129,7 @@ try{
  update_option(CDCA_TG_Store::OWNER,$admin,false);update_option(CDCA_TG_Store::SINCE,$tick,false);
 
  // ---- switched off nothing is said
- $ready(200);$ok('off-by-default',!CDCA_TG_Store::enabled()&&!CDCA_TG_Store::alive($tick));update_option(CDCA_TG_Store::ENABLED,1,false);
+ $four=true;$ready(200);$four=null;$ok('off-by-default',!CDCA_TG_Store::enabled()&&!CDCA_TG_Store::alive($tick));update_option(CDCA_TG_Store::ENABLED,1,false);
 
  // ---- first the translation, for half an hour
  $settle();$ok('waits-for-the-translation',$chat===[]&&$tg->message(200)!==null);
@@ -131,21 +137,35 @@ try{
  $ok('a-translation-of-another-text',!$tg->keep(200,1,str_repeat('0',64),'m',['b1.0'=>'х'])&&!$tg->keep(200,2,$task['texts_sha256'],'m',['b1.0'=>'х']));
  foreach([['b99.0'=>'х'],['b1.0'=>''],['b1.0'=>"a\x07"],['b1.0'=>str_repeat('я',9000)],[]] as $i=>$bad){try{$tg->keep(200,1,$task['texts_sha256'],'m',$bad);$ok('bad-translation-'.$i,false);}catch(CDCA_C2_Error $e){$ok('bad-translation-'.$i,$e->getMessage()==='INVALID_SCHEMA');}}
  $settle();$ok('nothing-before-it',$chat===[]);$same=$all();$ok('kept',$translate(200)&&$all()===$same);$settle();$ok('the-article-is-untouched',$all()===$same);
- $first=$chat[$mine(200)[0]];$ok('cover-with-title-and-subtitle',isset($first['photo'])&&str_starts_with($first['text'],'По-русски: ')&&str_starts_with($first['html'],'<b>')&&$first['quiet']===false&&!$first['keys']);
+ $first=$chat[$mine(200)[0]];$ok('cover-with-title-and-subtitle',isset($first['photo'])&&str_starts_with($first['text'],'По-русски: ')&&str_starts_with($first['html'],'<b>')&&$first['quiet']===false);
  $ok('then-the-short-version-then-the-article',strpos($words(200),'Коротко')<strpos($words(200),'Статья целиком')&&str_contains($chat[$mine(200)[1]]['html'],'<blockquote expandable>')&&!str_contains($chat[$mine(200)[1]]['html'],'<a '),$words(200));
  $ok('only-the-first-one-makes-a-sound',array_unique(array_map(static fn($m)=>$chat[$m]['quiet'],array_slice($mine(200),1)))===[true]&&!array_filter($chat,static fn($m)=>$m['preview']));
  $ok('the-buttons',$labels(200)===[['✅ Выйдет в 08:00','⚡ Сейчас'],['✖️ Отклонить','✏️ Исправить']]&&$key(200,'✏️')['url']===admin_url('admin.php?page=cyberdat-content&job=200').'#decision-200',$labels(200));
  $ok('a-button-is-a-number',preg_match('/^[A-Za-z0-9_-]{22}$/D',$key(200,'✅')['callback_data'])===1&&$key(200,'✅')['callback_data']!==$key(200,'⚡')['callback_data']);
  $was=$sent;$settle();$settle();$ok('nothing-is-sent-twice',$sent===$was);
+ // ---- the backgrounds: four small ones below the cover, in the same message
+ $ok('four-backgrounds-below-the-cover',$picks(200)===['1 ✓','2','3','4']&&count($first['keys'])===1&&$first['size'][0]===1600&&$first['size'][1]>1100&&$first['size'][1]<1160,[$first['size'],$picks(200)]);
+ $before=$mine(200);$old=$key(200,'✅')['callback_data'];$pick=static function(int $id,int $i)use(&$chat,$mine,$push,$settle,&$answers): string {$push($chat[$mine($id)[0]]['keys'][0][$i-1]['callback_data']);$settle();return end($answers)[1];};
+ $history=count($events(200));$stale=$chat[$before[0]]['keys'][0][1]['callback_data'];
+ $ok('another-background',$pick(200,3)==='На обложке фон 3.'&&$picks(200)===['1','2','3 ✓','4']&&$mine(200)===$before&&$sent===$was&&$chat[$before[0]]['photo']!==$first['photo']&&$chat[$before[0]]['text']===$first['text'],[end($answers),$picks(200)]);
+ $ok('chosen-as-on-the-site',array_slice($events(200),$history)===['c2_illustration_selected']&&$actors(200)===['владелец, Telegram']&&$store->read(200)['status']==='draft_ready'&&$cover(200)['status']!=='approved');
+ $same=$all();$ok('the-same-background-again',$pick(200,3)==='Фон 3 уже стоит на обложке.'&&$all()===$same);$push($old);$settle();$ok('approved-is-what-was-seen',end($answers)[1]==='Статья обновилась, посмотрите ещё раз.'&&$all()===$same);
+ $push($stale);$settle();$ok('a-number-stays-a-number',end($answers)[1]==='На обложке фон 2.'&&$picks(200)===['1','2 ✓','3','4']);$pick(200,1);$ok('and-back-to-the-first',$picks(200)===['1 ✓','2','3','4']&&$chat[$before[0]]['photo']===$first['photo']&&$mine(200)===$before);
+ wp_set_current_user($editor);$same=$all();$push($stale);$desk()->receive();$deliver();$ok('no-rights-no-background',$all()===$same||$picks(200)===['1 ✓','2','3','4']);wp_set_current_user($admin);$settle();if($picks(200)!==['1 ✓','2','3','4']){$pick(200,1);}
 
+ $four=0;$ready(238);$four=null;$ready(239);$translate(238);$translate(239);$settle();$ok('one-background-no-row',$picks(238)===[]&&$chat[$mine(238)[0]]['size']===[1600,900]&&$picks(239)===['1 ✓','2','3']&&$chat[$mine(239)[0]]['size']===[1600,1150]);
+ foreach([238,239] as $i){$press($i,'✖️');$press($i,'Повтор');}
  // ---- one press
- $old=$key(200,'✅')['callback_data'];$oldNow=$key(200,'⚡')['callback_data'];$ok('it-says-what-happened',$press(200,'✅')==='Выйдет сегодня в 08:00.',end($answers));
+ $old=$key(200,'✅')['callback_data'];$oldNow=$key(200,'⚡')['callback_data'];$there=$mine(200);$did=[];$ok('it-says-what-happened',$press(200,'✅')==='Выйдет сегодня в 08:00.',end($answers));
  $ok('approved-as-on-the-site',$store->read(200)['status']==='approved'&&(int)$pub->read(200)['slot_utc']===$at('2026-12-31 08:00')&&$cover(200)['status']==='approved'&&array_slice($events(200),-3)===['c2_cover_approved','publication_scheduled','human_transition']);
  $ok('history-names-telegram',$actors(200)===['владелец, Telegram'],$actors(200));
- $ok('the-message-changed',str_contains($lastOf(200)['text'],'Выйдет сегодня в 08:00')&&$labels(200)===[['Отменить']]&&$sent===$was,$lastOf(200)['text']);
+ $ok('the-article-is-gone-from-the-chat',$mine(200)===[]&&!array_intersect_key($chat,array_flip($there))&&array_column(array_slice($did,0,count($there)),1)===array_reverse($there),$did);
+ $ok('one-short-message-instead',count($chat)===1&&$board()['text']==="Утверждено\nсегодня 08:00 · #200 Vates Xen Orchestra"&&str_starts_with($board()['html'],'<b>Утверждено</b>')&&array_map(static fn($r)=>array_column($r,'text'),$board()['keys'])===[['Отменить #200']]&&$board()['quiet']===true,$board());
+ $was=$sent;$settle();$settle();$ok('and-only-one',$sent===$was);
  $same=$all();$push($old);$settle();$ok('the-same-press-again',end($answers)[1]==='Выйдет сегодня в 08:00.'&&$all()===$same);
- $push($old);$push($old);$push($old);$settle();$ok('three-at-once',$all()===$same);
- $cancel=$key(200,'Отменить')['callback_data'];$ok('cancelled',$press(200,'Отменить')==='Отменено, статья снова ждёт решения.'&&$store->read(200)['status']==='in_review'&&$pub->read(200)['slot_utc']===null&&count($labels(200))===2);
+ $push($old);$push($old);$push($old);$settle();$ok('three-at-once',$all()===$same&&count($chat)===1);
+ $cancel=$board()['keys'][0][0]['callback_data'];$ok('cancelled',$undo(200)==='Отменено, статья снова ждёт решения.'&&$store->read(200)['status']==='in_review'&&$pub->read(200)['slot_utc']===null);
+ $ok('the-whole-article-is-back',count($mine(200))===count($there)&&isset($chat[$mine(200)[0]]['photo'])&&count($labels(200))===2&&str_contains($words(200),'Статья целиком')&&count($chat)===count($there)&&$board()['text']===''&&$picks(200)===['1 ✓','2','3','4']);
  $same=$all();$push($old);$settle();$ok('an-old-button-after-it',end($answers)[1]==='Статья обновилась, посмотрите ещё раз.'&&end($answers)[2]===true&&$all()===$same);
  $push($cancel);$settle();$ok('cancel-again-is-harmless',$all()===$same);$push($oldNow);$settle();$ok('old-now',end($answers)[1]==='Статья обновилась, посмотрите ещё раз.'&&$all()===$same);
  $push('AAAAAAAAAAAAAAAAAAAAAA');$settle();$ok('an-unknown-number',str_contains(end($answers)[1],'устарела')&&$all()===$same);
@@ -154,31 +174,72 @@ try{
 
  // ---- at once
  $ok('now',$press(200,'⚡')==='Вышла.'&&$pub->read(200)['status']==='published'&&get_post_status((int)$pub->read(200)['post_id'])==='publish');
- $ok('out-with-a-link',str_contains($lastOf(200)['text'],'Вышла 31.12 в 06:00')&&$labels(200)===[['Открыть статью']]&&$key(200,'Открыть')['url']===get_permalink((int)$pub->read(200)['post_id']),$lastOf(200)['text']);
- $same=$all();$push($oldNow);$push($cancel);$settle();$ok('nothing-takes-it-back',$all()===$same&&count(array_keys($events(200),'publication_now'))===1);
+ $ok('out-and-gone',$chat===[]&&$tg->message(200)['closed']===(int)$store->read(200)['revision']);
+ $same=$all();$push($oldNow);$push($cancel);$settle();$ok('nothing-takes-it-back',$all()===$same&&$chat===[]&&count(array_keys($events(200),'publication_now'))===1);
 
  // ---- AI News, a refusal with its reason
  $ready(201,'draft_ready',true);$translate(201);$settle();$ok('ai-news',str_contains($words(201),'Larch 3')&&str_contains($lastOf(201)['text'],'AI News · #201')&&count($mine(201))>=2);
  $press(201,'✖️');$ok('the-reasons',$labels(201)===[['Ошибка в фактах','Непонятно'],['Скучная тема','Плохой заголовок'],['Повтор','Другое'],['← Назад']]&&$store->read(201)['status']==='draft_ready',$labels(201));
- $press(201,'← Назад');$ok('back',count($labels(201))===2);$press(201,'✖️');$ok('refused',$press(201,'Скучная')==='Отклонена.'&&$store->read(201)['status']==='rejected'&&CDCA_Owner_Edit::kept($store,201,['owner_reason'])[0]['reason']==='boring'&&$labels(201)===[]&&str_contains($lastOf(201)['text'],'Отклонена. Причина: скучная тема.'));
+ $press(201,'← Назад');$ok('back',count($labels(201))===2);$press(201,'✖️');$ok('refused',$press(201,'Скучная')==='Отклонена.'&&$store->read(201)['status']==='rejected'&&CDCA_Owner_Edit::kept($store,201,['owner_reason'])[0]['reason']==='boring'&&$mine(201)===[]&&$chat===[]);
 
  // ---- the time was taken meanwhile
  $ready(202);$ready(203);$translate(202);$translate(203);$settle();$ok('both-offer-the-same',$key(202,'✅')['text']==='✅ Выйдет в 08:00'&&$key(203,'✅')['text']==='✅ Выйдет в 08:00');
- $k=$key(203,'✅')['callback_data'];$push($key(202,'✅')['callback_data']);$push($k);$settle();$ok('the-next-time-and-it-is-said',(int)$pub->read(203)['slot_utc']===$at('2026-12-31 11:00')&&str_contains(end($answers)[1],'успели занять')&&str_contains($lastOf(203)['text'],'Выйдет сегодня в 11:00')&&str_contains($lastOf(203)['text'],'успели занять'),[(int)$pub->read(203)['slot_utc']-$tick,end($answers),mb_substr($lastOf(203)['text'],-200)]);
- $ready(204);$translate(204);$settle();$ok('a-free-time-is-on-the-button',$key(204,'✅')['text']==='✅ Выйдет в 14:00');$press(202,'Отменить');$ok('and-follows',$key(204,'✅')['text']==='✅ Выйдет в 08:00'&&!str_contains($lastOf(202)['text'],'успели'));
+ $k=$key(203,'✅')['callback_data'];$push($key(202,'✅')['callback_data']);$push($k);$settle();$ok('the-next-time-and-it-is-said',(int)$pub->read(203)['slot_utc']===$at('2026-12-31 11:00')&&str_contains(end($answers)[1],'успели занять')&&$board()['text']==="Утверждено\nсегодня 08:00 · #202 Vates Xen Orchestra\nсегодня 11:00 · #203 Vates Xen Orchestra"&&count($chat)===1,[end($answers),$board()]);
+ $ready(204);$translate(204);$settle();$ok('a-free-time-is-on-the-button',$key(204,'✅')['text']==='✅ Выйдет в 14:00');$list=$board()['id'];$undo(202);$ok('and-follows',$key(204,'✅')['text']==='✅ Выйдет в 08:00'&&!str_contains($words(202),'успели'));
+ $ok('a-line-goes-where-it-stands',$board()['id']===$list&&$board()['text']==="Утверждено\nсегодня 11:00 · #203 Vates Xen Orchestra");
 
  // ---- the site and Telegram at the same time
  $j=$store->read(204);$v=$version(204);$k=$key(204,'✅')['callback_data'];CDCA_One_Button::approve($store,204,(int)$j['revision'],1,$v['document_hash'],$cover(204)['signature'],$at('2026-12-31 08:00'));$same=$all();
- $push($k);$settle();$ok('pressed-on-the-site-first',$all()===$same&&$actors(204)===['user:'.$admin]&&end($answers)[1]==='Выйдет сегодня в 08:00.'&&$labels(204)===[['Отменить']]);
+ $push($k);$settle();$ok('pressed-on-the-site-first',$all()===$same&&$actors(204)===['user:'.$admin]&&end($answers)[1]==='Выйдет сегодня в 08:00.'&&$mine(204)===[]&&$line(204)==='сегодня 08:00 · #204 Vates Xen Orchestra');
+ $ok('a-new-approval-moves-it-to-the-end',$board()['id']===max(array_keys($chat))&&!isset($chat[$list])&&$board()['quiet']===true&&str_starts_with($board()['text'],"Утверждено\nсегодня 08:00 · #204"));
  $busy=new mysqli('localhost','root','','',0,$socket);$busy->query("SELECT GET_LOCK('cdca_publish_".substr(hash('sha256',$store->p),0,32)."',1)");$k=$key(202,'✅')['callback_data'];$same=$all();$t0=microtime(true);$push($k);$settle();
- $ok('a-busy-server-says-so',str_contains(end($answers)[1],'Сервер занят')&&$all()===$same&&str_contains($lastOf(202)['text'],'Сервер занят')&&microtime(true)-$t0<15);$busy->close();$ok('and-then-it-works',$press(202,'✅')==='Выйдет сегодня в 14:00.'&&!str_contains($lastOf(202)['text'],'Сервер занят'),end($answers));
- $j=$store->read(202);CDCA_One_Button::cancel($store,202,(int)$j['revision']);CDCA_One_Button::reject($store,202,(int)$j['revision']+1,['reason'=>'repeat','reason_words'=>'']);$settle();$ok('refused-on-the-site',str_contains($lastOf(202)['text'],'Отклонена. Причина: повтор.')&&$labels(202)===[]);
+ $ok('a-busy-server-says-so',str_contains(end($answers)[1],'Сервер занят')&&$all()===$same&&str_contains($lastOf(202)['text'],'Сервер занят')&&microtime(true)-$t0<15);$busy->close();$ok('and-then-it-works',$press(202,'✅')==='Выйдет сегодня в 14:00.'&&$mine(202)===[],end($answers));
+ $list=$board()['id'];$j=$store->read(202);CDCA_One_Button::cancel($store,202,(int)$j['revision']);$settle();$ok('cancelled-on-the-site',count($mine(202))>=2&&!str_contains($words(202),'Сервер занят')&&$line(202)===''&&$board()['id']===$list);
+ CDCA_One_Button::reject($store,202,(int)$j['revision']+1,['reason'=>'repeat','reason_words'=>'']);$settle();$ok('refused-on-the-site',$mine(202)===[]&&count($chat)===1);
+
+ // ---- a message the owner deleted does not come again
+ $ready(231);$translate(231);$settle();$rest=$mine(231);$was=$sent;foreach($rest as $m){unset($chat[$m]);}$settle();$j=$store->read(231);$store->transition(231,'in_review',(int)$j['revision'],'user:'.$admin);$settle();$settle();
+ $ok('deleted-by-the-owner-stays-away',$mine(231)===[]&&$sent===$was&&count($chat)===1&&$tg->message(231)['body']['mute']===true&&$store->read(231)['status']==='in_review');
+ $v=$version(231);CDCA_Owner_Edit::save($store,231,(int)$store->read(231)['revision'],1,$v['document_hash'],['headline'=>'Corrected: the vendor has fixed one hole in its gateway'],false);$settle();$ok('nor-after-a-correction',$mine(231)===[]&&$sent===$was);
+ $j=$store->read(231);$v=$version(231);CDCA_One_Button::approve($store,231,(int)$j['revision'],2,$v['document_hash'],$cover(231)['signature'],0);$settle();$ok('approved-on-the-site-it-has-its-line',str_contains($line(231),'#231')&&count($chat)===1);$undo(231);$ok('cancel-brings-it-whole',count($mine(231))>=2&&str_contains($words(231),'Статья целиком'));
+ // Only one of its messages is deleted: the rest goes, too, the article waits on the site.
+ $rest=$mine(231);unset($chat[$rest[0]]);$pressed=$key(231,'✖️')['callback_data'];$push($pressed);$settle();$one=$mine(231);$v=$version(231);CDCA_Owner_Edit::save($store,231,(int)$store->read(231)['revision'],2,$v['document_hash'],['headline'=>'Corrected again: the vendor has fixed one hole'],false);$settle();$ok('one-deleted-message-takes-the-rest-along',$mine(231)===[]&&!array_intersect_key($chat,array_flip($rest))&&count($chat)===1,[$one,$rest]);
+ // The list, too: it stays away until something new is approved.
+ $was=$sent;unset($chat[$board()['id']]);$undoKey=$tg->message(CDCA_TG_Desk::BOARD);$j=$store->read(203);CDCA_One_Button::cancel($store,203,(int)$j['revision']);$settle();$settle();$ok('a-deleted-list-stays-away',$board()['text']===''&&$sent===$was+count($mine(203)));
+ $press(203,'✅');$ok('until-the-next-approval',str_contains($board()['text'],'#203')&&str_contains($board()['text'],'#204'));
+
+ // ---- older than 48 hours: Telegram does not delete it
+ $ready(233);$translate(233);$settle();$old=$mine(233);$undeletable=$old;$was=$sent;$did=[];$j=$store->read(233);CDCA_One_Button::reject($store,233,(int)$j['revision'],['reason'=>'boring','reason_words'=>'']);$settle();$settle();
+ $ok('too-old-becomes-one-line',$mine(233)===[]&&$tg->message(233)['body']['trash']===[]&&$sent===$was&&!array_filter($old,static fn($m)=>$chat[$m]['text']!=='Старое сообщение: #233 Vates Xen Orchestra'||$chat[$m]['keys'])&&$chat[$old[0]]['size'][1]===48,array_map(static fn($m)=>$chat[$m],$old));
+ $ok('asked-once',count($did)===2*count($old));$left=array_intersect_key($chat,array_flip($old));$did=[];file_put_contents($spool.'/in/k-'.str_repeat('a',32).'.json',json_encode(['messages'=>$old]));$settle();$settle();$ok('a-line-with-its-name-stays',$did===[]&&array_intersect_key($chat,array_flip($old))===$left);foreach($old as $m){unset($chat[$m]);}$undeletable=[];
+ // The list itself can be that old.
+ $list=$board()['id'];$undeletable=[$list];$ready(234);$translate(234);$settle();$press(234,'✅');$ok('an-old-list-becomes-one-line',$chat[$list]['text']==='Старое сообщение'&&$chat[$list]['keys']===[]&&$board()['id']>$list&&str_contains($board()['text'],'#234')&&count(array_filter($chat,static fn($c)=>str_starts_with($c['text'],'Утверждено')))===1);unset($chat[$list]);$undeletable=[];$undo(234);$press(234,'✖️');$press(234,'Повтор');
+
+ // ---- an approved article that could not come out comes back, and is heard
+ $ready(235);$translate(235);$settle();$press(235,'✅');$slot=(int)$pub->read(235)['slot_utc'];$wpdb->update($pub->table(),['status'=>'error','last_error'=>'publication_post_changed'],['job_id'=>235]);$settle();
+ $ok('back-with-its-reason',count($mine(235))>=2&&str_contains($lastOf(235)['text'],'Статья не вышла. Cybersecurity · #235')&&str_contains($lastOf(235)['text'],'изменили вручную')&&$labels(235)===[['Отменить','✏️ Исправить']]&&$chat[$mine(235)[0]]['quiet']===false&&$line(235)===''&&$picks(235)===[],$lastOf(235));
+ $was=$sent;$settle();$ok('once',$sent===$was);$wpdb->update($pub->table(),['status'=>'scheduled','last_error'=>''],['job_id'=>235]);$settle();$ok('set-again-it-is-a-line',$mine(235)===[]&&str_contains($line(235),'#235'));
+ $now=$tick;$tick=$slot+181;$wpdb->query('UPDATE '.$pub->table()." SET scheduled_at=scheduled_at+90000,slot_utc=slot_utc+90000 WHERE status='scheduled' AND job_id<>235");$settle();$ok('the-timer-does-not-run',count($mine(235))>=2&&str_contains($lastOf(235)['text'],'таймер публикации не работает')&&$chat[$mine(235)[0]]['quiet']===false);
+ $press(235,'Отменить');$ok('cancelled-it-waits',count($labels(235))===2&&$store->read(235)['status']==='in_review');$press(235,'✖️');$press(235,'Повтор');$tick=$now;$wpdb->query('UPDATE '.$pub->table()." SET scheduled_at=scheduled_at-90000,slot_utc=slot_utc-90000 WHERE status='scheduled'");$settle();
+ // One approved on the site before it was ever told.
+ $ready(236);$j=$store->read(236);$v=$version(236);CDCA_One_Button::approve($store,236,(int)$j['revision'],1,$v['document_hash'],$cover(236)['signature'],0);$settle();$ok('never-told-and-a-line',$tg->message(236)===null&&str_contains($line(236),'#236'));
+ $wpdb->update($pub->table(),['status'=>'error','last_error'=>'publication_post_changed'],['job_id'=>236]);$settle();$ok('its-failure-is-told',str_contains($lastOf(236)['text'],'Статья не вышла'));$press(236,'Отменить');$press(236,'✖️');$press(236,'Повтор');
+
+ // ---- what an earlier version left in the chat
+ $ready(237);$translate(237);$settle();$press(237,'✖️');$push($key(237,'Повтор')['callback_data']);$desk()->receive();$deliver();$rows=[];$left=[];foreach(['text','photo'] as $i=>$kind){$chat[++$serialMessage]=['html'=>'x','text'=>'x','keys'=>[],'quiet'=>true,'preview'=>false]+($kind==='photo'?['photo'=>'x']:[]);$left[]=$serialMessage;$rows[]=['id'=>$serialMessage,'sum'=>'x','kind'=>$kind,'photo'=>''];}
+ $wpdb->update($store->p.'tg_messages',['body'=>json_encode(['parts'=>$rows,'pending'=>null,'ask'=>false,'note'=>'','again'=>0,'old'=>null]),'closed'=>(int)$store->read(237)['revision']],['job_id'=>237]);foreach($tg->message(237)['body']['parts'] as $x){/* as it was closed */}
+ $settle();$ok('a-closed-article-goes-too',!array_intersect_key($chat,array_flip($left))&&$tg->message(237)['body']['parts']===[]);
+ $chat[++$serialMessage]=['html'=>'Итог ночи','text'=>'Итог ночи','keys'=>[],'quiet'=>true,'preview'=>false];$pcs=$serialMessage;$loose=[];foreach([1,2,3] as $i){$chat[++$serialMessage]=['html'=>'x','text'=>'x','keys'=>[],'quiet'=>true,'preview'=>false]+($i===2?['photo'=>'x']:[]);$loose[]=$serialMessage;}$undeletable=[$loose[1],$loose[2]];$stay=array_diff(array_keys($chat),$loose);
+ file_put_contents($spool.'/in/k-'.str_repeat('b',32).'.json',json_encode(['messages'=>[...$loose,$board()['id'],...$mine(231),999,'x',-1]]));$settle();$settle();
+ $ok('what-no-article-knows-goes',!isset($chat[$loose[0]])&&$chat[$loose[1]]['text']==='Старое сообщение'&&$chat[$loose[1]]['size'][1]===48&&$chat[$loose[2]]['text']==='Старое сообщение'&&!array_diff($stay,array_keys($chat))&&$tg->message(CDCA_TG_Desk::LOOSE)['body']['trash']===[],$tg->message(CDCA_TG_Desk::LOOSE));
+ $ok('the-pc-is-not-touched',$chat[$pcs]['text']==='Итог ночи');unset($chat[$pcs],$chat[$loose[1]],$chat[$loose[2]]);$undeletable=[];
 
  // ---- the owner corrects the text on the site
- $ready(205);$translate(205);$settle();$old=$key(205,'✅')['callback_data'];$v=$version(205);$was=$sent;$before=$mine(205);
- $next=CDCA_Owner_Edit::save($store,205,(int)$store->read(205)['revision'],1,$v['document_hash'],['headline'=>'Corrected: the vendor has fixed one hole in its gateway'],false);$push($old);$settle();
+ $ready(205);$translate(205);$settle();$old=$key(205,'✅')['callback_data'];$v=$version(205);$was=$sent;$before=$mine(205);$doc=json_decode($v['document'],true);
+ $next=CDCA_Owner_Edit::save($store,205,(int)$store->read(205)['revision'],1,$v['document_hash'],['headline'=>'Corrected: the vendor has fixed one hole in its gateway','in_short/0'=>'The corrected first line of the article.'],false);$push($old);$settle();
  $ok('the-old-button-says-so',end($answers)[1]==='Статья обновилась, посмотрите ещё раз.'&&$store->read(205)['status']!=='approved');
- $ok('the-same-message-with-a-note',$next===2&&$mine(205)===$before&&$sent===$was&&str_contains($words(205),'Текст изменён на сайте. Перевод прежний')&&!str_contains($words(205),'Corrected')&&$key(205,'✅')['callback_data']!==$old,$words(205));
+ $ok('the-same-messages-with-the-corrected-places',$next===2&&$mine(205)===$before&&$sent===$was&&str_contains($words(205),'Исправлено мест: 2.')&&str_contains($words(205),'✏️ исправлено · Corrected: the vendor has fixed one hole in its gateway')&&str_contains($words(205),'✏️ исправлено · The corrected first line of the article.')&&substr_count($words(205),'✏️ исправлено')===2&&$key(205,'✅')['callback_data']!==$old,[$next,$before,$mine(205),$sent-$was,substr_count($words(205),'✏️ исправлено'),$words(205)]);
+ $ok('the-rest-stays-russian',substr_count($words(205),'По-русски: ')>5&&!str_contains($words(205),'По-русски: '.$doc['headline']));
  $ok('no-second-translation',$tg->claim(205)===null);$ok('the-buttons-are-for-the-new-text',$press(205,'✅')!==''&&(int)$pub->read(205)['version']===2);
  // ---- the source
  $ready(206);$translate(206);CDCA_Source_Change::$rows=[['what'=>'CVSS','cve'=>'CVE-2030-1111','was'=>'7.5','now'=>'9.8','url'=>'https://example.org/x']];$settle();$ok('the-source-changed',str_contains($words(206),'Источник обновился после написания')&&str_contains($words(206),'• CVSS, CVE-2030-1111: 7.5 → 9.8'));CDCA_Source_Change::$rows=[];
@@ -198,41 +259,39 @@ try{
  $ready(230);$translate(230);$was=$short(230);$lockFile=fopen($covers.'/.lock','c');flock($lockFile,LOCK_EX);$settle();flock($lockFile,LOCK_UN);fclose($lockFile);$before=$mine(230);$old=$key(230,'✅')['callback_data'];$picture=$chat[$before[0]]['photo'];$ru=$words(230);
  $ok('first-the-old-picture',$cover(230)['signature']===$was&&count($before)>=2&&str_contains($ru,'По-русски'));$tick+=601;$settle();
  $ok('then-the-new-one-in-the-same-message',$cover(230)['facts']['title']==='Vates Xen Orchestra'&&$cover(230)['signature']!==$was&&$mine(230)===$before&&$key(230,'✅')['callback_data']!==$old&&$words(230)===$ru&&$tg->claim(230)===null,[$cover(230)['facts'],$before,$mine(230)]);
- $ok('one-press-is-enough',in_array('c2_cover_renamed',$events(230),true)&&str_starts_with($press(230,'⚡'),'Вышла')&&$cover(230)['status']==='approved');
+ $ok('one-press-is-enough',in_array('c2_cover_renamed',$events(230),true)&&str_starts_with($press(230,'⚡'),'Вышла')&&$cover(230)['status']==='approved'&&$mine(230)===[]);
 
  // ---- a long article, foreign code and addresses in it
  $long=static function($d): void {$d->headline='Gateway <b>fixed</b> & "quoted" https://evil.example/x @someone';foreach($d->what_happened as $i=>$x){$d->what_happened[$i]='A'.str_repeat(' longword',1400).'. End '.$i.' of it.';}};
- $ready(210,'draft_ready',false,$long);$translate(210);$settle();$text=$words(210);$parts=$mine(210);$ok('long-is-divided',count($parts)>=4&&str_contains($text,'End 0 of it.')&&!array_filter(array_slice($parts,0,-1),static fn($m)=>(bool)$chat[$m]['keys'])&&count($labels(210))===2,count($parts));
+ $ready(210,'draft_ready',false,$long);$translate(210);$settle();$text=$words(210);$parts=$mine(210);$ok('long-is-divided',count($parts)>=4&&str_contains($text,'End 0 of it.')&&!array_filter(array_slice($parts,1,-1),static fn($m)=>(bool)$chat[$m]['keys'])&&count($labels(210))===2,count($parts));
  $ok('no-foreign-code',str_contains(str_replace("\u{2060}",'',$chat[$parts[0]]['html']),'&lt;b&gt;fixed&lt;/b&gt; &amp; &quot;quoted&quot;')&&!preg_match('~https?://|@someone|evil\.example~',$text));
  foreach($parts as $m){$h=$chat[$m]['html'];$ok('whole-forms',substr_count($h,'<blockquote')===substr_count($h,'</blockquote>')&&substr_count($h,'<b>')===substr_count($h,'</b>')&&!preg_match('~<(?!/?(?:b|i|blockquote(?: expandable)?)>)~',$h));}
 
  // ---- Telegram is away: the site works, and nothing is lost
  $ready(211);$translate(211);$d=$desk();$d->round();$ok('a-file-waits',count(glob($spool.'/out/*.json'))===1);$tick+=7200;$desk()->round();$desk()->round();$ok('and-only-one',count(glob($spool.'/out/*.json'))===1&&$mine(211)===[]);
- $j=$store->read(211);$v=$version(211);CDCA_One_Button::approve($store,211,(int)$j['revision'],1,$v['document_hash'],$cover(211)['signature'],0);$settle();$ok('later-it-shows-the-truth',str_contains($lastOf(211)['text'],'Выйдет ')&&$labels(211)===[['Отменить']]);
+ $j=$store->read(211);$v=$version(211);CDCA_One_Button::approve($store,211,(int)$j['revision'],1,$v['document_hash'],$cover(211)['signature'],0);$settle();$settle();$ok('later-it-shows-the-truth',$mine(211)===[]&&str_contains($line(211),'#211'),$board());
  $ready(212);$translate(212);$desk()->round();array_map('unlink',glob($spool.'/out/*'));$settle();$ok('a-lost-file',$mine(212)===[]);$tick+=3601;$settle();$ok('is-made-again',count($mine(212))>=2);
- foreach($mine(212) as $m){unset($chat[$m]);}$push($oldNow);$j=$store->read(212);$store->transition(212,'in_review',(int)$j['revision'],'user:'.$admin);$settle();$ok('deleted-in-the-chat-comes-again',count($mine(212))>=2&&isset($chat[$mine(212)[0]]));
- for($i=0;$i<4;$i++){foreach($mine(212) as $m){unset($chat[$m]);}$j=$store->read(212);$wpdb->update($store->p.'jobs',['revision'=>(int)$j['revision']+1],['id'=>212]);$settle();}$ok('but-not-for-ever',$tg->message(212)['body']['again']<=6);
  // What is told anew takes the place of what is there: never two covers of one article.
  $photos=static function()use(&$chat): int {return count(array_filter($chat,static fn($c)=>isset($c['photo'])));};$here=array_keys($chat);$was=$photos();
  $ready(232);$translate(232);$once=true;$refuse=static function(array $c)use(&$once): bool {if($once&&$c['method']==='sendMessage'){$once=false;return true;}return false;};$settle();$refuse=null;
  $ok('a-refused-text-makes-no-second-cover',$once===false&&$photos()===$was+1&&array_values(array_diff(array_keys($chat),$here))===$mine(232));
  $gone=$mine(232);unset($chat[end($gone)]);$j=$store->read(232);$wpdb->update($store->p.'jobs',['status'=>'in_review','revision'=>(int)$j['revision']+1],['id'=>232]);$settle();
- $ok('one-deleted-message-makes-no-second-cover',$photos()===$was+1&&count($mine(232))===count($gone)&&array_values(array_diff(array_keys($chat),$here))===$mine(232));
+ $ok('one-deleted-message-makes-no-second-cover',$photos()===$was&&$mine(232)===[]&&array_values(array_diff(array_keys($chat),$here))===[]);
  // ---- published by the timer
- $tick=$at('2026-12-31 17:00')+5;$due=array_filter([203,204,205,211],static fn($i)=>($pub->read($i)['status']??'')==='scheduled'&&(int)$pub->read($i)['slot_utc']<=$tick);$out=$pub->tick();$settle();$ok('the-timer-released',$due&&!$out['errors']&&!array_filter($due,static fn($i)=>!str_contains($lastOf($i)['text'],'Вышла 31.12 в 17:00')||$labels($i)!==[['Открыть статью']]),[$out]);
+ $tick=$at('2026-12-31 17:00')+5;$due=array_filter([203,204,205,211],static fn($i)=>($pub->read($i)['status']??'')==='scheduled'&&(int)$pub->read($i)['slot_utc']<=$tick);$list=$board()['id'];$was=$sent;$out=$pub->tick();$settle();$ok('the-timer-released',$due&&!$out['errors']&&!array_filter($due,static fn($i)=>$mine($i)!==[]||$line($i)!==''||$tg->message($i)['closed']!==(int)$store->read($i)['revision'])&&$sent===$was&&$board()['id']===($board()['text']===''?0:$list),[$out,$board()]);
 
  // ---- written again
- $ready(213);$translate(213);$settle();$before=$mine(213);$wpdb->query("UPDATE {$store->p}jobs SET status='processing',revision=revision+1 WHERE id=213");$settle();$ok('being-written-again',str_contains($lastOf(213)['text'],'отправлена на новое написание')&&$labels(213)===[]);
+ $ready(213);$translate(213);$settle();$before=$mine(213);$wpdb->query("UPDATE {$store->p}jobs SET status='processing',revision=revision+1 WHERE id=213");$settle();$ok('being-written-again',$mine(213)===[]&&!array_intersect_key($chat,array_flip($before)));
  $v=$version(213);$doc=json_decode($v['document']);$doc->headline='The second writing of the same article';$wpdb->insert($table,['job_id'=>213,'version'=>2,'submission'=>hash('sha256','again213'),'document_hash'=>CDCA_C2_JSON::hash($doc),'document'=>CDCA_C2_JSON::canonical($doc),'quality'=>$v['quality'],'is_mock'=>0,'created'=>$tick]);$wpdb->query("UPDATE {$store->p}jobs SET status='draft_ready',revision=revision+1 WHERE id=213");$b=$draw(213);cdca_images_first($store,$b[0]);$translate(213);$settle();
- $ok('a-new-message',!array_intersect($before,$mine(213))&&str_contains($words(213),'The second writing')&&$chat[end($before)]['text']==='Есть новая версия статьи, она ниже.'&&$chat[end($before)]['keys']===[]);
+ $ok('a-new-message',!array_intersect($before,$mine(213))&&str_contains($words(213),'The second writing')&&count($mine(213))>=2&&$chat[$mine(213)[0]]['quiet']===false);
 
  // ---- what never comes
  foreach([14,19] as $i){$ready($i);$ok('held-'.$i,!$translate($i)&&$tg->claim($i)===null);}$ready(214);$wpdb->update($store->p.'jobs',['is_test'=>1],['id'=>214]);
  $ready(215);$v=$version(215);$pubRow=['job_id'=>215,'version'=>1,'document_hash'=>$v['document_hash'],'payload'=>$p=json_encode(['document'=>json_decode($v['document'],true),'staging_test_only'=>true],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE),'payload_hash'=>hash('sha256',$p),'status'=>'cancelled','slot_utc'=>null,'scheduled_at'=>$tick,'approved_by'=>$admin,'approved_at'=>$tick,'revision'=>1];$wpdb->insert($pub->table(),$pubRow);$translate(215);
  $tick+=2000;$settle();foreach([14,19,214,215] as $i){$ok('never-'.$i,$mine($i)===[]);}$token=$tg->token(['job_id'=>14,'version'=>1,'document_hash'=>$version(14)['document_hash'],'signature'=>$cover(14)['signature'],'revision'=>3,'slot'=>0,'action'=>'approve']);$same=$all();$push($token);$settle();$ok('a-forged-button-of-14',$all()===$same&&$store->read(14)['status']==='draft_ready');
  // ---- publication off: approval only
- $on(false);$ready(216);$translate(216);$settle();$ok('no-now-when-publication-is-off',$labels(216)===[['✅ Утвердить'],['✖️ Отклонить','✏️ Исправить']]&&$press(216,'✅')==='Утверждена.'&&$store->read(216)['status']==='approved'&&$pub->read(216)===null&&str_contains($lastOf(216)['text'],'сама статья не выйдет'));
- $on(true);$settle();$ok('release-of-an-approved-one',$press(216,'⚡')==='Вышла.'&&str_contains($lastOf(216)['text'],'Вышла'));
+ $on(false);$ready(216);$translate(216);$settle();$ok('no-now-when-publication-is-off',$labels(216)===[['✅ Утвердить'],['✖️ Отклонить','✏️ Исправить']]&&$press(216,'✅')==='Утверждена.'&&$store->read(216)['status']==='approved'&&$pub->read(216)===null&&$mine(216)===[]&&$line(216)==='без времени · #216 Vates Xen Orchestra'&&str_contains($board()['text'],'Публикация выключена: сами статьи не выйдут.'),$board());
+ $on(true);$settle();$ok('release-of-an-approved-one',str_contains($line(216),'времени нет')&&$undo(216,'⚡ Сейчас')==='Вышла.'&&$line(216)===''&&$mine(216)===[],$board());
  // ---- a message Telegram does not take at all does not go round in circles
  $ready(217);$translate(217);$rejectForm=true;$was=count($chat);$settle();$ok('given-up',count($chat)===$was&&$tg->message(217)['body']['again']===3);$rejectForm=false;
  // ---- a person without the rights

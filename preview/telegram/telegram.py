@@ -1,9 +1,10 @@
 """A pretend Telegram on this PC: the few addresses of the Bot API that the service uses, and the owner's chat as a page. The real
 service of ops/content-c2 runs in the same process and is given this address instead of api.telegram.org. Nothing leaves the PC."""
-import html.parser, http.server, importlib.util, json, pathlib, re, sys, threading, time, urllib.parse, urllib.request
+import base64, html.parser, http.server, importlib.util, json, os, pathlib, re, sys, threading, time, urllib.parse, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TOKEN, OWNER, PORT = '1234567:' + 'x' * 35, 4242, 8108
+KEEP = pathlib.Path('/spool/chat.json')
 lock = threading.Condition()
 chat, updates, log, state = {}, [], [], {'message': 100, 'update': int(time.time()), 'fail': None, 'away': False}
 
@@ -35,6 +36,13 @@ def bad(why):
     return 400, {'ok': False, 'error_code': 400, 'description': 'Bad Request: ' + why}
 
 
+def keep():
+    """The chat outlives a restart, like the real one: an update of the service finds the messages of the version before it."""
+    data = {'message': state['message'], 'chat': [dict(m, photo=m['photo'] and base64.b64encode(m['photo']).decode()) for m in chat.values()]}
+    KEEP.with_suffix('.part').write_text(json.dumps(data), encoding='utf-8')
+    os.replace(KEEP.with_suffix('.part'), KEEP)
+
+
 def method(name, p, photo):
     if name == 'getUpdates':
         end = time.time() + min(int(p.get('timeout', 0)), 25)
@@ -53,6 +61,8 @@ def method(name, p, photo):
     if name.startswith(('edit', 'delete')) and number not in chat:
         return bad('message to edit not found')
     if name == 'deleteMessage':
+        if time.time() - chat[number]['at'] > 48 * 3600:
+            return bad("message can't be deleted for everyone")
         del chat[number]
         return 200, {'ok': True, 'result': True}
     media = p.get('media') or {}
@@ -109,12 +119,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         raw = self.rfile.read(int(self.headers['Content-Length'] or 0))
-        if self.path in ('/press', '/away') and self.headers.get('Origin') != 'http://' + self.headers['Host']:
+        if self.path in ('/press', '/away', '/lose', '/remove', '/age') and self.headers.get('Origin') != 'http://' + self.headers['Host']:
             return self.send(403, {})
         if self.path == '/away':
             with lock:
                 state['away'] = json.loads(raw)
                 lock.notify_all()
+            return self.send(200, {})
+        if self.path == '/lose':                       # so many calls are done, and the answer never comes
+            with lock:
+                state['lose'] = int(json.loads(raw))
+            return self.send(200, {})
+        if self.path in ('/remove', '/age'):           # the owner deletes a message; a message becomes 49 hours older
+            with lock:
+                number = int(json.loads(raw))
+                if number in chat and self.path == '/age':
+                    chat[number]['at'] -= 49 * 3600
+                elif number in chat:
+                    del chat[number]
+                keep()
             return self.send(200, {})
         if self.path == '/press':                      # a click in the page; "who" lets a test press as somebody else
             v = json.loads(raw)
@@ -147,16 +170,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
             code, answer = method(m[1], p, photo)
             if m[1] != 'getUpdates':
                 log.append([round(time.time(), 2), m[1], code, answer.get('description', '')])
+                keep()
+                if state.get('lose', 0) > 0:
+                    state['lose'] -= 1
+                    code, answer = 502, b'<html>'
             lock.notify_all()
         self.send(code, answer)
 
 
 if __name__ == '__main__':
+    if KEEP.is_file():
+        old = json.loads(KEEP.read_text(encoding='utf-8'))
+        state['message'] = old['message']
+        chat.update({m['id']: dict(m, photo=m['photo'] and base64.b64decode(m['photo'])) for m in old['chat']})
     server = http.server.ThreadingHTTPServer(('0.0.0.0', PORT), Handler)      # inside the container; the port is open on 127.0.0.1 only
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    spec = importlib.util.spec_from_file_location('approval', ROOT / 'ops/content-c2/telegram_approval.py')
+    spec = importlib.util.spec_from_file_location('approval', os.environ.get('TELEGRAM_SERVICE') or ROOT / 'ops/content-c2/telegram_approval.py')
     service = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(service)
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    service.Service(service.Telegram(TOKEN, 'http://127.0.0.1:%d' % PORT, opener), OWNER, pathlib.Path('/spool'), pathlib.Path('/tmp/telegram-approval.json')).run()
+    service.Service(service.Telegram(TOKEN, 'http://127.0.0.1:%d' % PORT, opener), OWNER, pathlib.Path('/spool'), pathlib.Path('/spool/telegram-approval.json')).run()

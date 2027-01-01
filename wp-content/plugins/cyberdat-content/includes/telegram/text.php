@@ -49,7 +49,9 @@ final class CDCA_TG_Text {
   $walk($page->getElementsByTagName('body')->item(0),'');return $out;
  }
  public static function label(string $text): ?string {$t=trim($text);if(isset(self::LABELS[$t])){return self::LABELS[$t];}
-  foreach(['/^About (.+)$/u'=>'О продукте $1','/^Source: (.+)$/u'=>'Источник: $1','/^(\d\S*) through (\d\S*)$/u'=>'от $1 до $2 включительно','/^before (\d\S*)$/u'=>'раньше $1','/^(\d\S*) and (?:earlier|older)$/u'=>'$1 и раньше'] as $form=>$to){if(preg_match($form,$t)===1){return preg_replace($form,$to,$t);}}
+  foreach(['/^About (.+)$/u'=>'О продукте $1','/^Source: (.+)$/u'=>'Источник: $1','/^(\d\S*) through (\d\S*)$/u'=>'от $1 до $2 включительно','/^before (\d\S*)$/u'=>'раньше $1','/^(\d\S*) and (?:earlier|older)$/u'=>'$1 и раньше','/^(\d\S*) and (?:later|newer)$/u'=>'$1 и новее','/^(\d\S*) and later (\d\S*) releases$/u'=>'$1 и новее в ветке $2',
+   '/^see the advisory of (.+)$/u'=>'см. бюллетень $1','/^see (KB\d+) of (.+)$/u'=>'см. $1 у $2','/^No fix named, see the advisory of (.+)$/u'=>'исправление не названо, см. бюллетень $1','/^No fix named, see (KB\d+) of (.+)$/u'=>'исправление не названо, см. $1 у $2',
+   '/^Sources disagree: (\S+) is named as affected and as fixed$/u'=>'источники спорят: $1 названа и уязвимой, и исправленной','/^Async patch to (.+)$/u'=>'отдельный патч (Async patch) к $1'] as $form=>$to){if(preg_match($form,$t)===1){return preg_replace($form,$to,$t);}}
   return null;
  }
  /** Only words need a translation: not a name, a version, a CVE, a command, an address, nor a label of the page. */
@@ -69,6 +71,35 @@ final class CDCA_TG_Text {
  /** The same blocks in Russian. $ru: id => text; a text without a translation stays English. */
  public static function russian(array $blocks,array $ru): array {
   foreach($blocks as &$b){foreach($b['parts'] as $i=>$t){$b['parts'][$i]=$ru[$b['id'].'.'.$i]??(in_array($b['kind'],['code','source'],true)?$t:(self::label($t)??$t));}}unset($b);return $blocks;
+ }
+ /** Stands before every place the owner corrected on the site; the column of a table is called «исправлено», too, hence the pencil. */
+ public const FIXED='✏️ исправлено · ';
+ /**
+  * The article after a correction on the site: what stayed as it was keeps its Russian words, a corrected place has its new English ones.
+  * $was: the blocks before it; $ru: the same blocks in Russian; $now: the blocks of today.
+  * @return array{0:list<array>,1:int} the blocks, and how many places were corrected
+  */
+ public static function corrected(array $was,array $ru,array $now): array {
+  $n=count($was);$m=count($now);$same=static fn(int $i,int $k): bool=>$was[$i]['kind']===$now[$k]['kind']&&$was[$i]['parts']===$now[$k]['parts'];$best=array_fill(0,$n+1,array_fill(0,$m+1,0));
+  for($i=$n-1;$i>=0;$i--){for($k=$m-1;$k>=0;$k--){$best[$i][$k]=$same($i,$k)?$best[$i+1][$k+1]+1:max($best[$i+1][$k],$best[$i][$k+1]);}}
+  $out=[];$places=0;$old=[];$new=[];
+  $close=static function()use(&$old,&$new,&$out,&$places,$was,$ru,$now): void {
+   foreach($new as $k){
+    $b=$now[$k];$pair=null;foreach($old as $at=>$i){if($was[$i]['kind']===$b['kind']&&count($was[$i]['parts'])===count($b['parts'])){$pair=$i;unset($old[$at]);break;}}
+    $parts=$b['parts'];$marked=false;
+    foreach($parts as $x=>$t){
+     if($pair!==null&&$was[$pair]['parts'][$x]===$t){$parts[$x]=$ru[$pair]['parts'][$x];continue;}
+     if($t===''||$b['kind']==='source'&&$x===1){continue;}$parts[$x]=self::FIXED.(self::label($t)??$t);$marked=true;
+    }
+    if(!$marked){$parts[0]=self::FIXED.$parts[0];}$places++;$out[]=['parts'=>$parts]+$b;
+   }
+   foreach($old as $i){$places++;$out[]=['kind'=>'note','parts'=>[self::FIXED.'этого места больше нет.']]+$was[$i];}$old=$new=[];
+  };
+  for($i=$k=0;$i<$n||$k<$m;){
+   if($i<$n&&$k<$m&&$same($i,$k)){$close();$out[]=['parts'=>$ru[$i]['parts']]+$now[$k];$i++;$k++;}
+   elseif($k>=$m||$i<$n&&$best[$i+1][$k]>=$best[$i][$k+1]){$old[]=$i++;}else{$new[]=$k++;}
+  }
+  $close();return [$out,$places];
  }
  /** What a translation belongs to: the same texts in the same order. */
  public static function hash(array $texts): string {return hash('sha256',cdca_json($texts));}

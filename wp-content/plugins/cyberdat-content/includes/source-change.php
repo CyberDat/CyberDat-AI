@@ -119,15 +119,20 @@ final class CDCA_Source_Change {
    if($cve!==null&&in_array($source,['nvd','kev'],true)){$weak[$cve]['was']=array_merge($weak[$cve]['was']??[],$old['cwe']??[]);$weak[$cve]['now']=array_merge($weak[$cve]['now']??[],$now['cwe']??[]);if(($old['cwe']??[])!==($now['cwe']??[])){$weak[$cve]['url']=$url;}}
    if($cve!==null&&$source==='kev'){$a=$old['cisa_original']['dueDate']??'';$b=$now['cisa_original']['dueDate']??'';if($a!==$b){$add('due','Срок CISA',$cve,$a!==''?$a:($old===null?'не было в каталоге KEV':self::NONE),$b!==''?$b:'снят',$url);}}
    if($source!=='kev'||$old!==null){$a=(string)($old['summary']??'');$b=(string)($now['summary']??'');if($b!==''&&self::plain($a)!==self::plain($b)&&!str_contains(self::plain($said),self::plain($b))){[$x,$y]=self::part($a,$b);$add('text','Описание',$cve,$a===''?self::NONE:$x,$y,$url);}}
-   if($old===null&&!in_array($source,['nvd','kev'],true)&&!isset($known[self::address($url)])){$known[self::address($url)]=true;$add('bulletin','Новый бюллетень',$cve,self::NONE,(string)($now['title']??$url),$url);}
+   if($old===null&&!in_array($source,['nvd','kev'],true)&&!isset($known[self::address($url)])){$known[self::address($url)]=true;$add('bulletin',self::kind($url),$cve,self::NONE,(string)($now['title']??$url),$url);}
    if($cve!==null&&in_array($source,['nvd','kev'],true)&&class_exists('CDCA_C2_Story_HTTP')){foreach(array_merge($now['references']??[],$now['notes_links']??[]) as $u){if(isset($known[self::address($u)])){continue;}$known[self::address($u)]=true;
-    try{if(CDCA_C2_Story_HTTP::entry($u)['role']!=='vendor_advisory'){continue;}$own=self::address(CDCA_C2_Story_HTTP::official($u,$cve));if($own!==self::address($u)&&isset($known[$own])){continue;}$known[$own]=true;}catch(Exception $e){continue;}/* not a site of a vendor */$add('bulletin','Новый бюллетень',$cve,self::NONE,$u,$u);}}
+    try{if(CDCA_C2_Story_HTTP::entry($u)['role']!=='vendor_advisory'){continue;}$own=self::address(CDCA_C2_Story_HTTP::official($u,$cve));if($own!==self::address($u)&&isset($known[$own])){continue;}$known[$own]=true;}catch(Exception $e){continue;}/* not a site of a vendor */$add('bulletin',self::kind($u),$cve,self::NONE,$u,$u);}}
   }
   foreach($weak as $cve=>$w){$was=array_values(array_unique($w['was']));$now=array_values(array_unique($w['now']));sort($was);sort($now);if($was===$now||!isset($w['url'])){continue;}
    preg_match_all('/CWE-\d+/',$texts[$cve]??'',$m);if(!array_diff($was,$now)&&!array_diff($now,$was,$m[0])){continue;}$add('cwe','CWE',(string)$cve,$was?implode(', ',$was):self::NONE,$now?implode(', ',$now):'снят',$w['url']);}
   if(count($material['cves'])<2){foreach($groups as &$g){foreach($g as &$r){$r['cve']=null;}unset($r);}unset($g);}
   // One of every kind before the second of any: five rows are shown.
   $out=[];for($i=0;array_filter($groups,static fn($g)=>isset($g[$i]));$i++){foreach($groups as $g){if(isset($g[$i])){$out[]=$g[$i];}}}return $out;
+ }
+ /** CISA tells in its alerts what it did ("Adds Three Known Exploited Vulnerabilities"); only its numbered advisories are bulletins about a product. */
+ private static function kind(string $url): string {
+  $host=strtolower((string)parse_url($url,PHP_URL_HOST));$cisa=$host==='cisa.gov'||str_ends_with($host,'.cisa.gov');
+  return $cisa&&!preg_match('~/(?:ics(?:-medical)?-advisories/ics|cybersecurity-advisories/aa)~i',(string)parse_url($url,PHP_URL_PATH))?'Объявление CISA':'Новый бюллетень';
  }
  /** "drupal [10.3.0, 10.3.5)" of the record, in words. */
  private static function range(string $v): string {
