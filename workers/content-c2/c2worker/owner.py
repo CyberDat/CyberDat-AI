@@ -90,15 +90,19 @@ def note_input(root, now, here=idle_here, shared=idle_shared):
     return rec
 
 
+def nvidia(what):
+    """The numbers nvidia-smi gives for one field, [] when it cannot be read."""
+    try:
+        p = subprocess.run(['nvidia-smi', '--query-gpu=' + what, '--format=csv,noheader,nounits'], capture_output=True,
+                           timeout=20, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        return [int(x) for x in p.stdout.decode('ascii', 'replace').split() if x.isdigit()] if p.returncode == 0 else []
+    except (OSError, subprocess.SubprocessError):
+        return []
+
+
 def gpu_percent():
     """Use of the video card now, None when it cannot be read."""
-    try:
-        p = subprocess.run(['nvidia-smi', '--query-gpu=utilization.gpu', '--format=csv,noheader,nounits'], capture_output=True,
-                           timeout=20, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-        vals = [int(x) for x in p.stdout.decode('ascii', 'replace').split() if x.isdigit()]
-        return max(vals) if p.returncode == 0 and vals else None
-    except (OSError, subprocess.SubprocessError):
-        return None
+    return max(nvidia('utilization.gpu'), default=None)
 
 
 class Presence:

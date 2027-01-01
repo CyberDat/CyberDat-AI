@@ -173,6 +173,8 @@ def status(root, c, seen, clock=time.time, localtime=time.localtime, say=print):
     if d.get('night'):
         say('Ночь %s: /status %s, последний вопрос о задании %s, ждал владельца %d мин, утреннее сообщение %s.' % (
             d['night'], hm(d.get('status_at')), hm(d.get('asked_at')), d.get('owner_s', 0) // 60, hm(d.get('reported_at'))))
+        if d.get('waiting') == 'video_memory':
+            say('Ждёт видеопамять с %s.' % hm(d.get('room_since')))
     p = seen()
     say('Владелец: %s; ввод %s; видеокарта %s.' % ({'input': 'за ПК', 'gpu': 'видеокарта занята другой программой'}.get(p['why'], 'не за ПК'),
         '%d с назад' % p['idle_s'] if p['idle_s'] is not None else {'nobody': '— никто не вошёл'}.get(p['input'], 'прочитать не удалось'),

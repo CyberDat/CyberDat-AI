@@ -503,7 +503,7 @@ def cmd_serve(a):
               '(fix the worker, restart serve)')
     import time
     from .stepapi import WARM_MODEL
-    from . import night
+    from . import card, night
     gate = night.Gate(w.store.root, nightmode.settings(c), night_presence(c, w.store.root))
     t0 = time.monotonic()
     if gate.on():
@@ -533,6 +533,10 @@ def cmd_serve(a):
             if illustrator is not None:
                 illustrator.comfy.free()
         loop = night.Night(runner, gate, free)           # with the mode off it is the Finisher and nothing else
+        runner.card = card.Card()
+        runner.card.look()                               # one line in the log: this session can read the counters
+        print('video card: other programs hold %d MB, the graphics of these browsers can be restarted at night: %s' % (runner.card.seen['all_mb'], ', '.join(card.restartable()) or 'none')
+              if runner.card.seen['who'] else 'video card: Windows does not say who holds its memory, the speed decides', flush=True)
         loop.start()
         night.StatusCall(loop).start()
         while server.thread.is_alive():                  # ends when watch_stop shuts the HTTP server down

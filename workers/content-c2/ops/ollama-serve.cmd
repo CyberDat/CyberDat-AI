@@ -7,6 +7,8 @@ set OLLAMA_HOST=127.0.0.1:11434
 set OLLAMA_CONTEXT_LENGTH=8192
 set OLLAMA_VULKAN=1
 if not exist "%LOCALAPPDATA%\Ollama" mkdir "%LOCALAPPDATA%\Ollama"
+rem Every start has its own server.log, the five before it are kept (ollama-log.ps1).
+powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0ollama-log.ps1"
 echo === start %DATE% %TIME% >> "%LOCALAPPDATA%\Ollama\server.log"
 "%LOCALAPPDATA%\Programs\Ollama\ollama.exe" serve >> "%LOCALAPPDATA%\Ollama\server.log" 2>&1
 echo === exit %ERRORLEVEL% %DATE% %TIME% >> "%LOCALAPPDATA%\Ollama\server.log"

@@ -96,7 +96,7 @@ def event(name, status, out, extra=None):
                 'ms': extra.get('ms', out.get('duration_ms')), 'model': model,
                 'backup': bool(model) and model != MAIN_MODEL, 'fallback_reason': out.get('fallback_reason'),
                 'code': out.get('code'), 'stage': out.get('stage'),
-                'rules': extra.get('rules') or []}
+                'rules': extra.get('rules') or [], **({'time_over': True} if extra.get('time_over') else {})}
     if name == 'verify':
         pre = out.get('precheck') or {}
         return {'ev': 'verify', 'job': job, 'attempt': attempt, 'verdict': out.get('verdict'), 'code': out.get('code'),

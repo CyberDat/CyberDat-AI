@@ -1193,6 +1193,20 @@ class NeverLost(unittest.TestCase):
         with self.assertRaises(PipelineFailed) as e:
             write(Fake(trouble=[None, None, 'unavailable'] + ['unavailable'] * 9), store=store, seconds=4.9)
         self.assertEqual((e.exception.code, e.exception.retryable), ('MODEL_UNAVAILABLE', True))
+        self.assertFalse(e.exception.detail['diagnostics']['time_over'])                 # not one answer: the model was not there
+
+    def test_time_that_ran_out_while_the_model_answered_says_so(self):
+        fake, late = Fake(), [0]
+        real = fake.say
+
+        def say(*a, **k):
+            late[0] += 300                                                               # every answer takes five minutes
+            return real(*a, **k)
+        fake.say = say
+        pipe = W.Pipeline(fake, Store(), C, 'cyberdat-c2-worker/test', 'x', monotonic=lambda: late[0])
+        with self.assertRaises(PipelineFailed) as e:
+            pipe.run(job(), 800, [].append, Now())
+        self.assertEqual((e.exception.code, e.exception.detail['diagnostics']['time_over']), ('MODEL_UNAVAILABLE', True))
 
     def test_the_next_attempt_goes_on_behind_the_last_answer(self):
         whole = write()

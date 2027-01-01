@@ -318,7 +318,7 @@ def night_silent(watch, state, cfg, now, localtime=time.localtime):
     key = nightmode.key(now, cfg, localtime)
     if key is None or nightmode.key(now - SILENT_S, cfg, localtime) != key:       # by day, or the first hour
         return None
-    if state.get('waiting') in ('owner_present', 'paused') and now - (state.get('waiting_at') or 0) <= SILENT_S:
+    if state.get('waiting') in ('owner_present', 'paused', 'video_memory') and now - (state.get('waiting_at') or 0) <= SILENT_S:
         return None
     if (watch.get('mode') or 'running') != 'running':
         return None

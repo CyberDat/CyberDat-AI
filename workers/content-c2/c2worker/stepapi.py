@@ -27,7 +27,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import article, daystats, story_check, watchdog
+from . import article, card, daystats, story_check, watchdog
 from .jsonutil import JSONRejected, loads_strict, sha256_jcs
 from .storage import StorageError
 from .transport import SYSTEM_ERROR, ApiError, AuthFailure, TransportError
@@ -307,6 +307,7 @@ class StepRunner:
         self.closing = False                # set just before the HTTP server shuts down: every step refused
         self.inflight = 0                   # steps being answered right now
         self.gate = None                    # night.Gate in serve: when a new job may be taken (None: always)
+        self.card = None                    # card.Card in serve: is there room for the model, is it fast (None: not asked)
         self.last_step = None               # when the last step was answered (monotonic); None: none in this process
         self.gen_stats = None               # daily statistics of the last generation (daystats: ms, rule codes)
         self._inflight_lock = threading.Lock()
@@ -368,6 +369,16 @@ class StepRunner:
             t.start()
         t.join(wait)
         return not t.is_alive() and bool(self.warm_result and self.warm_result[0])
+
+    def no_room(self, wait):
+        """Why the model cannot work at its usual speed now: 'full' | 'slow' | None. Before a job is taken and after the model was loaded;
+        a card without room is not loaded at all. A model that does not load is no matter of this check: the claim says so."""
+        if self.card is None:
+            return None
+        why = self.card.look()
+        if why is None and self.warm_model(wait) and WARM_MODEL in self._in_memory():
+            why = self.card.test(self.w.ollama, WARM_MODEL, NUM_CTX)
+        return why
 
     def _warm(self):
         """warm_result: (True, ms, model, at) | (False, outcome, None, at)."""
@@ -515,6 +526,8 @@ class StepRunner:
         if r['current_lease'] is not None:
             raise StepError(409, 'SERVER_LEASE_ACTIVE', {'job_id': r['current_lease']['job_id'], 'expires_at': r['current_lease']['expires_at']})
         wait = self.gate.WARM_WAIT if self.gate is not None and self.gate.on() else CLAIM_WARM_WAIT
+        if self.no_room(wait):             # the video card is taken by others, or the model crawls: the job stays where it is
+            return {'status': 'no_job', 'reason': card.REASON, 'poll_after_seconds': 300}
         if not self.warm_model(wait):      # no job is taken before the main model is in memory
             if self.warm_thread is not None and self.warm_thread.is_alive():
                 raise StepError(503, 'MODEL_WARMING', {'model': WARM_MODEL})
@@ -673,7 +686,9 @@ class StepRunner:
             detail = fail.detail if fail is not None else {}
             calls = detail.get('calls', [])
             diag = detail.get('diagnostics', {})
-            self.gen_stats = {'ms': ms, 'rules': daystats._rule_codes(diag.get('final'))}
+            over = bool(diag.get('time_over'))
+            self.gen_stats = {'ms': ms, 'rules': daystats._rule_codes(diag.get('final')), 'time_over': over}
+            rec['time_over'] = over
             rec['generation'] = {'status': 'failed', 'duration_ms': ms, 'code': body['failure']['code'],
                                  'stage': body['failure']['stage'], 'model': calls[-1]['model'] if calls else None,
                                  'calls': len(calls), 'codes_after_draft': _codes(diag.get('after_draft')),
@@ -955,6 +970,8 @@ class StepRunner:
             text = self.ai.message(rec, accepted)
         elif ack['route'] == 'system_error' and ack.get('disposition') == 'not_sent' and rec.get('claim_hold'):
             text = telegram.claim_hold_message(jid, ack.get('server_code'), (rec.get('verify') or {}).get('reason'), self.queue_link)
+        elif ack['route'] == 'system_error' and ack.get('disposition') == 'not_sent' and rec.get('time_over'):
+            text = telegram.time_over_message(jid, gen.get('duration_ms'), self.queue_link)
         elif ack['route'] == 'system_error' and ack.get('disposition') == 'not_sent' and ack.get('server_code') == 'MODEL_UNAVAILABLE':
             text = telegram.model_held_message(jid, gen.get('models') or [], self.queue_link)
         elif ack['route'] == 'system_error' and ack.get('disposition') == 'not_sent':

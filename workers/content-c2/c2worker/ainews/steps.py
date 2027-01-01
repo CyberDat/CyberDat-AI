@@ -87,6 +87,8 @@ class Steps:
                        generation={'status': 'generated', 'duration_ms': ms, 'model': model.name, **json.loads(writer.readable(doc))})
             self.r._save(rec)
         except PipelineFailed as e:
+            rec['time_over'] = bool((e.detail.get('diagnostics') or {}).get('time_over'))
+            self.r.gen_stats = {'time_over': rec['time_over']}
             self.over(rec, e.code if re.fullmatch(r'[A-Z][A-Z0-9_]{2,63}', str(e.code)) else 'MODEL_OUTPUT_INVALID', t0)
         except ApiError as e:
             if isinstance(e, AuthFailure):
@@ -194,6 +196,8 @@ class Steps:
     # ------------------------------------------------------------ Telegram
     def message(self, rec, accepted):
         url, gen, ack, jid = self.r.queue_link, rec.get('generation') or {}, rec['ack'], rec['ai']['job']
+        if not accepted and rec.get('time_over'):
+            return 'AI News · ⏳ Кончилось время статьи%s (%d мин), она не дописана. Gemma работала, но медленно.\nОчередь: %s' % (' #%s' % jid if jid else '', round((gen.get('duration_ms') or 0) / 60000), url)
         if not accepted:
             return 'AI News · ' + telegram.failure_message(jid or '—', ack.get('code'), (rec.get('verify') or {}).get('stage'), ack.get('disposition'), url)
         doc, task = rec['draft']['doc'], rec['ai']['task']

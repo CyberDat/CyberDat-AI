@@ -6,6 +6,9 @@ fail, illustrate, notify) and asks for the next one. n8n and Docker are not need
   * After an error the next job is asked for 15 minutes later. An article already begun is saved by Finisher (stepapi.py) as before.
   * Before each new article: is the owner at the PC (owner.py)? Then nothing is taken, the models leave the video memory, and
     five minutes later it looks again.
+  * Is there room on the video card, and does the model answer at its usual speed (card.py)? If not, the job stays on the server, no
+    attempt is used, and five minutes later it looks again. With nobody at the PC the graphics process of a browser that holds the
+    memory is ended, twice a night at most. An article that is being written is finished first.
   * /status goes to the server right after 00:00, in a thread of its own and without a model: the sign that the PC is awake.
   * `night now` writes the whole queue at any time.
   * An article that is on the server gets its Russian text for the owner at once (russian.py). When the queue is empty, drafts that
@@ -20,7 +23,7 @@ import threading
 import time
 from collections import Counter
 
-from . import daystats, nightmode
+from . import card, daystats, nightmode, telegram
 from .ainews.steps import CHOICE, NOTHING
 from .reboot import read_json, write_json
 from .russian import NOT_THERE
@@ -67,6 +70,11 @@ class Gate:
             self.seen = (now, self.presence.check())
         return OWNER if self.seen[1]['why'] else None
 
+    def nobody_there(self):
+        """Asked anew, and only a clear no counts: the input could be read, or nobody is signed in."""
+        self.seen = (self.clock(), self.presence.check())
+        return self.key() is not None and self.seen[1]['why'] is None and self.seen[1]['input'] in ('read', 'nobody')
+
 
 class Record:
     """night.json: the current night. Written by serve only (two threads)."""
@@ -92,6 +100,16 @@ class Record:
             e = self.data.setdefault('errors', {})
             e[code] = e.get(code, 0) + 1
             self._write()
+
+    def room(self, now, wanted):
+        """Adds up how long the work waited for the video card, like owner()."""
+        with self.lock:
+            last = self.data.get('room_at')
+            if last is not None and 0 <= now - last <= 2 * OWNER_S:
+                self.data['room_s'] = self.data.get('room_s', 0) + int(now - last)
+            if last is not None or wanted:
+                self.data.update(room_at=int(now) if wanted else None, room_since=(self.data.get('room_since') if last is not None else int(now)) if wanted else None)
+                self._write()
 
     def owner(self, now, there):
         """Adds up how long the work waited for the owner. A gap (the PC was off) does not count."""
@@ -122,6 +140,7 @@ class Night(Finisher):
         super().__init__(runner, interval, monotonic)
         self.gate, self.free, self.clock, self.awake = gate, release, clock, awake
         self.record = Record(runner.store.root)
+        self.room_at = 0                 # before this time a translation does not ask for the video card again
         self.not_before, self.looked, self.report_at, self.translate_at, self.nothing = 0, 0, 0, 0, None
         self.used = False                # the models may be in the video memory because of this process
         self.request, self.request_errors = None, 0
@@ -242,6 +261,12 @@ class Night(Finisher):
             self.error(out)
             self.nothing = 'error'
             return None
+        if out.get('reason') == card.REASON:
+            self.nothing = card.REASON
+            self.no_room()
+            return None
+        if self.r.card is not None:
+            self.room_again()
         if out['status'] == 'claimed':
             self.not_before = 0
             return 'claim'
@@ -250,6 +275,66 @@ class Night(Finisher):
         if self.nothing not in ('queue_empty', OWNER, DAY, REBOOT):
             self.record.set(waiting='paused', waiting_at=int(self.clock()))
         return None
+
+    # ------------------------------------------------------------ the video card
+    def no_room(self):
+        """Others hold the video memory, or the model crawls. What can be done is done, the rest is told; then five minutes of waiting."""
+        now, seen, d = self.clock(), self.r.card.seen, self.record.data
+        self.not_before = now + OWNER_S
+        self.record.set(waiting=card.REASON, waiting_at=int(now))
+        self.record.room(now, True)
+        self.release()                                   # a model that was loaded onto a full card stays slow: it is loaded anew
+        freed = d.get('freed', 0)
+        use = self.r.card.browser() if self.gate.key() and freed < card.FREED_A_NIGHT else None
+        if use and self.gate.nobody_there():
+            self.record.set(freed=freed + 1)             # counted before: whatever happens, never a third time
+            self.tell('freeing', dict(seen, who=card.BROWSERS[use.exe], mb=use.mb))
+            if self.r.card.free(use):
+                self.record.set(freeing=True)
+                self.not_before = 0                      # looked at once more right away
+                return
+        self.record.set(freeing=None)
+        self.tell('taken' if seen['why'] == 'full' or (seen.get('mb') or 0) >= card.BIG_MB else 'slow', seen)
+
+    def room_again(self):
+        """The check is passed: the message that said the opposite gets its end."""
+        d = self.record.data
+        self.record.room(self.clock(), False)
+        if d.get('waiting') == card.REASON:
+            self.record.set(waiting=None)
+        if d.get('freeing'):
+            self.record.set(freeing=None)
+            self.tell('freed', {})
+        elif set(self.told_kinds()) & {'taken', 'slow'}:
+            self.tell('again', {})
+
+    def told_kinds(self):
+        t, night = self.record.data.get('room_told') or {}, self.gate.key() or str(self.request)
+        return t.get('kinds', []) if t.get('for') == night else []
+
+    def tell(self, kind, seen):
+        """Each of these messages comes once a night. One that Telegram did not take is tried again at the next round."""
+        kinds, bot = self.told_kinds(), self.r.notifier
+        if kind in kinds or bot is None or bot.chat_id is None:
+            return
+        try:
+            bot.send(telegram.room_message(kind, seen))
+        except Exception as e:  # noqa: BLE001 - Telegram is away: the work goes on without it
+            log.warning('message about the video card not sent: %s', getattr(e, 'code', type(e).__name__))
+            return
+        self.record.set(room_told={'for': self.gate.key() or str(self.request), 'kinds': [*kinds, kind]})
+
+    def room_now(self):
+        """Before a translation: the same question as before an article, without touching anything."""
+        now = self.clock()
+        if self.r.card is None:
+            return True
+        if now < self.room_at <= now + OWNER_S:
+            return False
+        if self.r.no_room(self.gate.WARM_WAIT) is None:
+            return True
+        self.room_at = now + OWNER_S
+        return False
 
     # ------------------------------------------------------------ the owner's Russian text
     def translate(self, job=None):
@@ -267,6 +352,8 @@ class Night(Finisher):
             return False
         if not wanted and (not self.record.data.get('night') or self.record.data.get('reported_at')):
             return False                 # by day: only what the night has just ended
+        if not self.room_now():
+            return False                 # within half an hour it is asked for again, later it is one of the waiting drafts
         out = self.translate(rec['ai']['job'] if rec.get('ai') else rec['job']['input']['job_id'])
         rec['translated'] = out['status'] == 'translated' or out.get('reason') or 'skipped'
         self.r._save(rec)
@@ -278,6 +365,9 @@ class Night(Finisher):
         if self.nothing != 'queue_empty' or n >= WAITING_A_NIGHT or now < self.translate_at <= now + UNKNOWN_S:
             return None
         if self.gate.reason():
+            self.translate_at = now + OWNER_S
+            return None
+        if not self.room_now():
             self.translate_at = now + OWNER_S
             return None
         out = self.translate()
@@ -296,7 +386,7 @@ class Night(Finisher):
         if now < self.not_before <= now + ERROR_S:
             return None
         got = self.claim()
-        if got or self.nothing == 'error' and self.count_error() < NOW_ERRORS:
+        if got or self.nothing == card.REASON or self.nothing == 'error' and self.count_error() < NOW_ERRORS:
             return got
         rows = [r for r in daystats.load(self.record.path.parent) if r.get('at', 0) >= int(request['at'])]
         s = night_summary(rows)
@@ -387,6 +477,8 @@ def night_summary(rows, taken=lambda at: True):
         if code == NOTHING:                              # a day without AI news is no failure
             continue
         name = 'AI News' if ai and job >= CHOICE else ('AI News #%s' if ai else '#%s') % job
+        if (a.get('generate') or {}).get('time_over'):
+            code = 'кончилось время статьи'
         out['failed'].append('%s — %s%s' % (name, daystats.OUTCOME_RU[o], ' (%s)' % code if code else ''))
     return out
 
@@ -408,6 +500,10 @@ def morning_text(d, s):
     failed += [name if n == 1 else '%s ×%d' % (name, n) for name, n in sorted(errors.items())]
     lines.append('Не получилось: ' + '; '.join(failed) + '.' if failed else 'Ошибок нет.')
     lines.append('Ждал вас за ПК: %s.' % (duration(d['owner_s']) if d.get('owner_s') else 'нет'))
+    if d.get('room_s', 0) >= 60:
+        lines.append('Ждал видеопамять: %s.' % duration(d['room_s']))
+    if d.get('freed'):
+        lines.append('Графику браузера перезапускал: %d %s.' % (d['freed'], 'раз' if d['freed'] == 1 else 'раза'))
     if d.get('waiting') == 'paused':
         lines.append('Работа стоит на паузе: новые задания не берутся.')
     if d.get('input_unreadable'):

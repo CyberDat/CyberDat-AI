@@ -23,6 +23,12 @@ LOAD_PAUSE_S = 10           # pause between two tries (the failed load itself ta
 LOAD_MIN_LEFT_S = 30        # a retry needs this much of the call budget left after the pause
 
 
+def per_second(final, what):
+    """Tokens a second of one part of the work, 0 when Ollama gives no time."""
+    n, ns = final.get(what + '_count'), final.get(what + '_duration')
+    return n / ns * 1e9 if n and ns else 0
+
+
 class CallFailed(Exception):
     """outcome: unavailable | timeout | invalid_json | cancelled"""
 
@@ -260,5 +266,6 @@ class Ollama:
             raise CallFailed('unavailable', duration)
         meta = {'duration_ms': duration, 'done_reason': final.get('done_reason'), 'first': first,
                 'input_tokens': final.get('prompt_eval_count'), 'output_tokens': final.get('eval_count'),
-                'load_ms': int((final.get('load_duration') or 0) / 1e6), 'total_ms_ollama': int((final.get('total_duration') or 0) / 1e6)}
+                'load_ms': int((final.get('load_duration') or 0) / 1e6), 'total_ms_ollama': int((final.get('total_duration') or 0) / 1e6),
+                'read_tps': per_second(final, 'prompt_eval'), 'told_tps': per_second(final, 'eval')}
         return raw, meta

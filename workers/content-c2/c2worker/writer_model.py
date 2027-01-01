@@ -31,6 +31,7 @@ class Model:
         self.saved_at = monotonic()
         self.counted = set()
         self.sums = {}                                   # stage -> what its answers took, for the provenance
+        self.fresh = 0                                   # answers of this run, without the kept ones
         self.trouble = []                                # what went wrong on the way, for the diagnostics
 
     # ------------------------------------------------------------ questions
@@ -78,11 +79,14 @@ class Model:
             left = self.deadline - self.monotonic()
             if left < 5:
                 self.save()
-                raise PipelineFailed('MODEL_UNAVAILABLE', stage, True, self.diagnostics())
+                found = self.diagnostics()               # the model did answer: it was the time that ran out
+                found['diagnostics']['time_over'] = self.fresh > 0
+                raise PipelineFailed('MODEL_UNAVAILABLE', stage, True, found)
             try:
                 first_word = 8 if options['num_predict'] == 1 else 0
                 got, meta = self.ollama.say(self.name, talk, options, shape, min(PATIENCE, left), self.cancel, first_word)
                 numbers = [int(meta.get(k) or 0) for k in ('duration_ms', 'input_tokens', 'output_tokens')]
+                self.fresh += 1
                 return [got, meta.get('first') or {}, *numbers]
             except CallFailed as e:
                 self.trouble.append(e.outcome)

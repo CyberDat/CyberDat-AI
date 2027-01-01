@@ -314,6 +314,41 @@ def held_message(job_id, reason, url):
         'Очередь: %s' % url])
 
 
+def time_over_message(job_id, duration_ms, url):
+    """The model answered, but not fast enough for the time one article has. Nothing was sent, the answers are kept."""
+    return '\n'.join([
+        '⏳ Задание #%s: кончилось время статьи (%d мин), она не дописана' % (job_id, round((duration_ms or 0) / 60000)),
+        'Gemma работала, но медленно. Готовые ответы сохранены: следующая попытка продолжит с этого места. Ни черновик, ни отказ на VPS не ушли.',
+        'Очередь: %s' % url])
+
+
+WINDOWS = ('dwm.exe', 'explorer.exe', 'csrss.exe', 'system', 'неизвестная программа')      # nothing to be closed by hand
+
+
+def gb(mb):
+    return '%d ГБ' % max(1, round(mb / 1000))
+
+
+def room_message(kind, seen, url=None):
+    """What the check of the video card found (card.py). Names of programs and numbers only."""
+    who, held, rest = seen.get('who') or 'неизвестная программа', gb(seen.get('mb') or 0), gb(seen.get('all_mb') or 0)
+    if kind == 'freeing':
+        begin = 'Gemma работает медленно: видеопамять занял' if seen['why'] == 'slow' else 'Gemma не помещается в видеопамять: её занял'
+        return '🐢 %s %s, %s. Освобождаю' % (begin, who, held)
+    if kind == 'freed':
+        return '✅ Освободил, пишу дальше'
+    if kind == 'again':
+        return '✅ Gemma снова работает быстро, пишу дальше'
+    wait = 'Новые статьи пока не беру, попытки не трачу. Проверяю каждые 5 минут и начну сам.'
+    if kind == 'taken':
+        return '\n'.join(['⚠️ Видеопамять занята: %s держит %s, все программы вместе %s. Gemma так работать не может.' % (who, held, rest),
+                          'Что сделать: %s.' % ('перезагрузите ПК, когда будет удобно' if who in WINDOWS else 'закройте ' + who), wait])
+    read, told = seen.get('tps') or (0, 0)
+    return '\n'.join(['⚠️ Gemma работает медленно: читает %d и пишет %d токенов в секунду, обычно около 1800 и 150.' % (read, told),
+                      'Видеопамять при этом почти свободна: другие программы держат %s.' % rest,
+                      'Что сделать: перезагрузите ПК, когда будет удобно.', wait])
+
+
 def model_held_message(job_id, models, url):
     """Neither model could be loaded during the job (Ollama/CUDA load failures after the retries): nothing was sent."""
     return '\n'.join([

@@ -258,7 +258,7 @@ Microsoft-account password, not the PIN - and hands it only to the Task Schedule
 
 | Task | When | What |
 |---|---|---|
-| `CyberDat Ollama` | Windows start, no sign-in | `ops/ollama-serve.cmd`: `ollama serve` with the settings the tray app used (127.0.0.1, context 8192, Vulkan on), log `%LOCALAPPDATA%\Ollama\server.log`; restarted on a crash (3 x 1 min) |
+| `CyberDat Ollama` | Windows start, no sign-in | `ops/ollama-serve.cmd`: `ollama serve` with the settings the tray app used (127.0.0.1, context 8192, Vulkan on), a new log `%LOCALAPPDATA%\Ollama\server.log` at every start, the five before it stay as `server-<date>-<time>.log` (`ops/ollama-log.ps1`); restarted on a crash (3 x 1 min) |
 | `CyberDat C2 worker serve` | Windows start, no sign-in (was: at sign-in) | unchanged action; waits for Ollama up to 300 s; restarted on a crash |
 | `CyberDat C2 weekly reboot` | Sunday 04:00, 05:00, 06:00, 07:00 | `c2worker reboot-weekly`: reboots (120 s notice) only without work in flight - no VPS lease, no live local job, no pending submission, no step running; otherwise defers by an hour (at most 3 times), the fourth busy run skips the week. Unknown state (serve silent, VPS unreachable) = busy. Every decision goes to Telegram; state in `<data_dir>/reboot.json`, log `reboot.log`. Does not wake the PC from sleep |
 | `CyberDat C2 boot report` | 2 min after every Windows start | `c2worker boot-report`: waits up to 15 min for Ollama, serve and gemma (loads gemma once with ctx 16384 when it is not in memory) and sends the result to Telegram, with "planned reboot" and whether someone is signed in |
@@ -307,7 +307,7 @@ installs updates by itself. `install-boot-tasks.ps1 -Rollback` restores start-at
 
 Articles are written from 00:00 to 10:00 local time, by day the PC is free. The loop lives in `serve`, which starts without a
 sign-in; neither n8n nor Docker is needed. `nightmode.py` hours, switch, files; `night.py` the loop; `owner.py` the owner at the
-PC; `nightswitch.py` on and off.
+PC; `card.py` the video memory; `nightswitch.py` on and off.
 
 ```json
 "night": {"from": "00:00", "to": "10:00", "input_minutes": 15, "gpu_busy_percent": 30}
@@ -338,6 +338,20 @@ All keys are optional (these are the defaults). A change needs a new start of `s
   its own session. The watchdog task runs in the session of the owner and notes both values every 15 minutes
   (`owner-input.json`); when they differ by more than a minute the counter is not used. Nobody signed in: no owner. Not
   readable: the work goes on and the morning message says so. The trace of our own wake timer does not count as input.
+* **Room on the video card** (`card.py`, before each new article and after each load of the model; also with `night now`). In the night of
+  01.01.2027 a browser held 30 GB, Ollama reported 30.3 GiB free and the model ran 20 to 40 times slower. So the worker asks Windows itself:
+  the counters `GPU Process Memory / Total Committed`, by process. More than 12 GB held by other programs: the model is not loaded at all.
+  Otherwise one short question: under a quarter of the usual speed (1800 tokens a second read, 150 told), twice in a row, is slow.
+  In both cases no job is taken (`no_job` / `video_memory`), no attempt is used, the model leaves the memory, and five minutes later it
+  looks again. An article that is being written is finished first.
+  * At night with nobody at the PC: when the biggest holder is the graphics process (`--type=gpu-process`) of Chrome, Edge or another
+    Chromium browser with 3 GB or more, this one process is ended, twice a night at most. The browser starts a new one by itself; windows and
+    tabs stay. Nothing else is ever ended. By day, with the owner at the PC or when the input cannot be read, nothing is ended.
+  * Telegram, each once a night: what holds the memory and «Освобождаю», «Освободил, пишу дальше», or what the owner can do. Names of
+    programs and numbers only; no title, tab or address is read.
+  * The limit of 12 GB was measured with a program that held more and more: up to 11.4 GB the model kept its speed (Windows puts aside what is
+    not in use), from 13.5 GB on reading fell to 90 tokens a second.
+  * An article whose time ran out says so («кончилось время статьи») instead of blaming the loading of the model.
 * **`night now`** (the shortcut) writes the whole queue at any time, also with the owner at the PC, then unloads the models. With
   `--follow` it shows the steps; the window may be closed. After three errors in a row it ends.
 * **Sleep.** `serve` keeps the PC awake in the night. The wake session waits for the end of the night and the morning message only
