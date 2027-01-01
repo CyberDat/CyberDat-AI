@@ -32,6 +32,7 @@ NOT = re.compile(r"(?i)\b(?:not|no|never|without|cannot|neither|nor|none|nothing
 NE = re.compile(r'(?i)\b(?:не|ни|нет|без|нельзя|никогда|никак\w*|ничего|никто|невозможн\w*|неизвестн\w*|отсутств\w*|отказ\w*|запрещ\w*|кроме|бес\w+|без\w+|не\w{3,})\b')
 LATIN = re.compile(r"[A-Za-z](?:[A-Za-z'’-]*[A-Za-z])?")
 RU = re.compile(r'[А-Яа-яЁё]')
+KEY = re.compile(r'(?<![\w.])[bp]\d+(?:\.\d+)?\s*:')          # the key of a piece, left in its text; a version in front of a colon is none
 
 
 def bare(text):
@@ -78,13 +79,22 @@ def common_names(texts):
     return [n for n, _ in found.most_common(30)]
 
 
+def latin_known(text):
+    """The Latin words a Russian text may have: those of the original, the parts of its compounds (root-level: root), and the singular of what
+    is written with a capital (APIs: API). Russian grammar takes English words apart like this; nothing new comes in that way."""
+    words = {w for w in LATIN.findall(text)}
+    words |= {p for w in words for p in re.split(r"['-]", w) if p}
+    words |= {w[:-1] for w in words if len(w) > 2 and w.endswith('s') and re.search('[A-Z]', w)}
+    return {w.lower() for w in words}
+
+
 def wrong(piece, answer, names):
     """What the translation got wrong, in words for the model; [] when it agrees with the original."""
     en, ru, out = dated(bare(piece['text'])), dated(bare(answer)), []
     kept = piece['kind'] in ('row', 'fact') and len(en) < 60
     if not ru.strip():
         return ['it is empty']
-    if re.search(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]|</?\w+>|```|\bb?\d+\.\d+\s*:', ru):
+    if re.search(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]|</?\w+>|```', ru) or KEY.search(ru) and not KEY.search(en):
         out.append('it holds something that is no Russian text')
     for code in CODE.findall(en):
         if code.strip('`') not in ru:
@@ -118,9 +128,8 @@ def wrong(piece, answer, names):
         out.append('the name “%s” has to stand there in Latin letters' % name)
     if not kept and NOT.search(en) and not NE.search(ru):
         out.append('the negation of the original is lost')
-    known = {w.lower() for w in LATIN.findall(en)}
-    known |= {w.split("'")[0] for w in known}
-    foreign = [w for w in LATIN.findall(CODE.sub(' ', ru)) if w.lower() not in known]
+    known = latin_known(en)
+    foreign = [w for w in LATIN.findall(CODE.sub(' ', ru)) if w.lower() not in known and not {p.lower() for p in w.split('-')} <= known]
     if foreign:
         out.append('“%s” is not in the original' % foreign[0])
     if not kept:

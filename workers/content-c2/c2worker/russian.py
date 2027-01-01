@@ -4,6 +4,7 @@ that does not know the protocol answers 426: then there is nothing to translate,
 
 With tr-1 the server also says whether it tells the owner about a finished article itself (its Telegram is on and its listener is
 alive). Then the old message of the PC is left out; messages about errors and the one of the morning stay."""
+import re
 import threading
 
 from . import translate
@@ -92,5 +93,5 @@ class Russian:
             return {'status': 'skipped', 'reason': self._failed('translation', e)}
         out = {'status': 'translated', 'job_id': task['job_id'], 'version': task['version'], 'texts': len(ru), 'english': sum(1 for v in ru.values() if not v),
                'asked_again': sum(1 for x in report if x['try'] == 1), 'seconds': round(w.monotonic() - t0), 'kept': bool(ack.get('kept'))}
-        w.event('translation', **{k: v for k, v in out.items() if k != 'status'}, why=sorted({f.split('“')[0].strip() for x in report for f in x['wrong']})[:6])
+        w.event('translation', **{k: v for k, v in out.items() if k != 'status'}, why=sorted({re.sub('“[^”]*”', '“…”', f) for x in report for f in x['wrong']})[:6])
         return out

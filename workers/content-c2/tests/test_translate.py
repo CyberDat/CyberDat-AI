@@ -81,6 +81,22 @@ class Compared(unittest.TestCase):
         self.bad(en, en, 'not translated')
         self.bad(en, '', 'empty')
 
+    def test_latin_words_in_the_form_russian_gives_them(self):
+        self.good('The program uses privileged APIs of Norvane Gate.', 'Программа использует привилегированные API в Norvane Gate.')
+        self.good('Halden-hosted sites are safe.', 'Сайты на хостинге Halden в безопасности.')
+        self.good('This gives root-level access to the device.', 'Это даёт доступ root к устройству.')
+        self.good('They send the x-gate (a name) -inner header to it.', 'Они отправляют в него заголовок x-gate-inner (имя).')
+        self.bad('The program uses an interface.', 'Программа использует API.', '“API” is not')
+        self.bad('Root-level access is open.', 'Доступ admin открыт.', '“admin” is not')
+        self.bad('Halden-hosted sites are safe.', 'Сайты на хостинге Larch-hosted в безопасности.', '“Larch-hosted” is not')
+        self.bad('They keep backups there.', 'Там они хранят Backup.', '“Backup” is not')
+        self.bad('Norvane Gate has 3 APIs.', 'У Norvane Gate 4 API.', '“4” is not')             # everything else is compared as before
+
+    def test_a_version_in_front_of_a_colon_is_no_key_of_a_piece(self):
+        self.good('Fixed are 10.6.24 and 12.0.1: install yours.[2]', 'Исправлены 10.6.24 и 12.0.1: установите свою.[2]')
+        for left in ('p3: Уязвимость закрыта.', 'Уязвимость b14.0: закрыта.'):
+            self.bad('The hole is closed.', left, 'no Russian text')
+
     def test_a_short_value_may_stay(self):
         self.good('Carbon and Neon', 'Carbon и Neon', 'fact')
 

@@ -364,7 +364,8 @@ All keys are optional (these are the defaults). A change needs a new start of `s
   translates it: title, line below it, every text the reader sees, a few at a time with the whole article before its eyes. The server
   cuts the page into texts and names them (`includes/telegram/text.php` of the plugin), so the two sides never disagree about what
   belongs to an article. Code compares each text with the original: numbers, versions, CVE, dates in one form, names, commands, a lost
-  “not”, a lost part. What does not agree is asked for once more with the reason, then it stays English. The English article is not
+  “not”, a lost part, a Latin word the original does not have. A part of an English compound and the singular of an abbreviation are no
+  new words: “root-level” may give “root”, “APIs” “API”. What does not agree is asked for once more with the reason, then it stays English. The English article is not
   touched. About half a minute an article.
   * When the queue is empty, drafts that already wait get theirs: the freshest first, ten a night, only those the one button can
     approve (the server chooses). Before each one the owner is looked for; new articles come first.
