@@ -67,11 +67,11 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
 
   // Hub: filters work and keep every link.
   let page = await open('/tools/');
-  check(await page.locator('.tools-card-link').count() === 11, 'eleven tool links in the hub');
+  check(await page.locator('.tools-card-link').count() === 12, 'twelve tool links in the hub');
   // Previews: one window per tool, all of one height, nothing cut off, played once, replayed on hover only.
   const hub = await open('/tools/');
-  check(await hub.locator('.tool-term').count() === 11 && await hub.locator('.tools-card-visual img').count() === 0, 'eleven previews, no old drawing left');
-  check(await hub.locator('.tool-term + .tool-art[aria-hidden="true"]').count() === 11 && await hub.locator('.tool-art').count() === 11, 'one inline drawing beside every window');
+  check(await hub.locator('.tool-term').count() === 12 && await hub.locator('.tools-card-visual img').count() === 0, 'twelve previews, no old drawing left');
+  check(await hub.locator('.tool-term + .tool-art[aria-hidden="true"]').count() === 12 && await hub.locator('.tool-art').count() === 12, 'one inline drawing beside every window');
   const state = card => card.evaluate(c => ({ cls: c.className, out: getComputedStyle(c.querySelector('.tool-term__out')).opacity, running: c.getAnimations({ subtree: true }).filter(a => a.playState !== 'finished').length }));
   const last = hub.locator('.tools-roadmap-card').last();
   let s = await state(last);
@@ -90,7 +90,7 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
   check(s.running === 0 && s.out === '1', 'leaving the card starts nothing');
   for (const options of [{ reducedMotion: 'reduce' }, { javaScriptEnabled: false }]) {
     const p = await open('/tools/', options);
-    assert.ok(await p.locator('.tool-term__out').evaluateAll(all => all.length === 11 && all.every(x => getComputedStyle(x).opacity === '1' && x.getAnimations().length === 0)));
+    assert.ok(await p.locator('.tool-term__out').evaluateAll(all => all.length === 12 && all.every(x => getComputedStyle(x).opacity === '1' && x.getAnimations().length === 0)));
     await p.context().close();
   }
   check(true, 'reduced motion and no JavaScript show the finished results');
@@ -176,7 +176,7 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
   check(true, 'the menu marks the page or its section, and nothing on a search');
   const legal = await page.locator('.footer-legal a').evaluateAll(a => a.map(x => [x.textContent, x.href]));
   for (const [, href] of legal) assert.equal((await page.request.get(href)).status(), 200, href);
-  check(legal.map(l => l[0]).join() === (process.env.LEGAL || 'Impressum,Privacy,Editorial policy,AI disclosure'), 'footer links only to pages that exist');
+  check(legal.map(l => l[0]).join() === (process.env.LEGAL || 'Privacy,Disclaimer,Editorial policy and AI,Sources,Contact'), 'footer links only to pages that exist');
   const phone = await open('/', { viewport: { width: 390, height: 844 }, isMobile: true });
   const height = await phone.evaluate(() => document.documentElement.scrollHeight);
   check(height <= 4800 && await phone.locator('.home-signals .cd-live__row:visible').count() === 3, 'the phone page is short (' + height + ' px) and shows three records of the feed');

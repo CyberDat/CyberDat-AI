@@ -16,7 +16,7 @@ const manifest = JSON.parse(text('deploy/news-live/manifest.json'));
 
 // A file that a later package (deploy/ai-news-full, then deploy/calculator-and-news) changes is one of the states that package starts from.
 const later = name => JSON.parse(text('deploy/' + name + '/manifest.json')).files.map(f => [f.path, f.known]);
-const next = new Map([...later('calculator-and-news'), ...later('ai-news-full')]);
+const next = new Map([...later('legal-pages').filter(([file]) => file.endsWith('/footer.php')), ...later('calculator-and-news'), ...later('ai-news-full')]);
 for (const f of [...manifest.files, ...manifest.untouched]) assert.ok((next.get(f.path) || [sha(text(f.path))]).includes(f.sha256), f.path + ' is the file of the manifest');
 for (const f of ['header.php', 'footer.php', 'template-parts/components/logo.php', 'assets/css/design.css']) {
   assert.ok(manifest.untouched.some(x => x.path === theme + f) && !manifest.files.some(x => x.path === theme + f), f + ' stays as it is');

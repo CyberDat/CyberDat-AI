@@ -12,14 +12,16 @@ const text = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '
 const sha = data => crypto.createHash('sha256').update(data).digest('hex');
 const manifest = JSON.parse(text('deploy/ai-news-full/manifest.json'));
 // The next packages start from the files of this one; what they change has their checksum.
-const next = ['calculator-and-news', 'cover-logos', 'source-changed', 'one-button', 'telegram-approval', 'small-fixes', 'news-logos', 'section-headers', 'queue-order', 'clean-telegram', 'tools-check'].map(p => new Map(JSON.parse(text('deploy/' + p + '/manifest.json')).files.map(f => [f.path, f])));
+const next = ['calculator-and-news', 'cover-logos', 'source-changed', 'one-button', 'telegram-approval', 'small-fixes', 'news-logos', 'section-headers', 'queue-order', 'clean-telegram', 'tools-check', 'legal-pages'].map(p => new Map(JSON.parse(text('deploy/' + p + '/manifest.json')).files.map(f => [f.path, f])));
 const now = f => next.reduce((sum, files) => (files.has(f.path) && files.get(f.path).known.includes(sum) ? files.get(f.path).sha256 : sum), f.sha256);
 
 for (const f of manifest.files) assert.equal(fs.existsSync(path.join(root, f.path)) ? sha(text(f.path)) : null, now(f), f.path + ' is the file of the manifest');
 for (const f of manifest.untouched) assert.equal(sha(text(f.path)), now(f), f.path + ' stays as it is');
 assert.ok(['header.php', 'footer.php', 'template-parts/components/logo.php'].every(f => manifest.untouched.some(x => x.path === theme + f)), 'header, footer and logo');
 assert.ok(manifest.files.every(f => [theme, plugin, 'wp-content/plugins/cyberdat-content/'].some(p => f.path.startsWith(p))), 'only the theme and two plugins');
-assert.ok(['header.php', 'footer.php', 'template-parts/components/logo.php'].every(f => !next.some(files => files.has(theme + f))), 'the next package leaves them too');
+assert.ok(['header.php', 'template-parts/components/logo.php'].every(f => !next.some(files => files.has(theme + f))), 'the next packages leave header and logo too');
+// The footer got one line with the package legal-pages (owner, 2027-01-01); tests/legal-pages-package.test.py checks that it is only this line.
+assert.ok(!next.slice(0, -1).some(files => files.has(theme + 'footer.php')), 'the packages before it leave the footer too');
 console.log('PASS: ' + manifest.files.length + ' files of the package, ' + manifest.files.filter(f => !f.sha256).length + ' of them removed; header, footer and logo untouched');
 
 // Contrast after WCAG 2.2: the white and the yellow headline on every ground they stand on, and the labels of the article.

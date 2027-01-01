@@ -15,6 +15,7 @@ defined( 'ABSPATH' ) || exit;
 			<nav class="footer-legal" aria-label="<?php esc_attr_e( 'Legal and policies', 'cyberdat' ); ?>"><ul class="footer-menu"><?php foreach ( $legal as $link ) : ?><li><a href="<?php echo esc_url( $link[1] ); ?>"><?php echo esc_html( $link[0] ); ?></a></li><?php endforeach; ?></ul></nav>
 		<?php endif; ?>
 		<p class="copyright">
+			<a class="footer-promise" href="<?php echo esc_url( home_url( '/privacy-policy/' ) ); ?>">No cookies. No tracking. Just read.</a><br>
 			<?php
 			printf(
 				/* translators: 1: Current year, 2: Site name. */

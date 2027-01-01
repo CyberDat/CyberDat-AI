@@ -2,26 +2,12 @@
 /** Links that depend on the site: the legal pages of the footer and the current section of the menu. */
 defined( 'ABSPATH' ) || exit;
 
-/** Footer pages that exist and are published, [label, url]. A missing page gives no link and no placeholder. */
+/** Footer pages a visitor can open, [label, url] in the order of inc/legal.php. A missing page gives no link and no placeholder. */
 function cyberdat_footer_pages() {
-	$pages = array(
-		array( __( 'Impressum', 'cyberdat' ), array( 'impressum' ) ),
-		array( __( 'Privacy', 'cyberdat' ), array( 'privacy', 'privacy-policy', 'datenschutz' ) ),
-		array( __( 'Editorial policy', 'cyberdat' ), array( 'editorial-policy' ) ),
-		array( __( 'AI disclosure', 'cyberdat' ), array( 'ai-disclosure' ) ),
-	);
 	$links = array();
-	foreach ( $pages as list( $label, $slugs ) ) {
-		$found = array_filter( array_map( 'get_page_by_path', $slugs ) );
-		if ( in_array( 'privacy-policy', $slugs, true ) && get_option( 'wp_page_for_privacy_policy' ) ) {
-			array_unshift( $found, get_post( (int) get_option( 'wp_page_for_privacy_policy' ) ) );
-		}
-		foreach ( $found as $page ) {
-			if ( $page && 'publish' === $page->post_status ) {
-				$links[] = array( $label, get_permalink( $page ) );
-				break;
-			}
-		}
+	foreach ( cyberdat_legal_pages() as $slug => $page ) {
+		$url = cyberdat_legal_url( $slug );
+		if ( $url ) { $links[] = array( $page['link'], $url ); }
 	}
 	return $links;
 }

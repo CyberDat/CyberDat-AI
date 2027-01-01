@@ -274,8 +274,21 @@ body { font-size: 1rem; line-height: 1.6; }
 .footer-tagline, .site-footer .copyright { font-size: .8125rem; }
 .footer-menu a { color: var(--cd-muted); font-size: .875rem; }
 .footer-legal { margin-inline: auto; }
+.site-footer .copyright { flex-basis: 100%; }
+.footer-promise { color: inherit; text-decoration: none; }
+.footer-promise:hover { color: var(--cd-accent); text-decoration: underline; }
 @media (max-width: 63.99rem) { .footer-legal { margin-inline: 0; } .footer-layout { gap: .5rem; padding-block: 1.25rem; } }
 
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* The form on /contact/ and the notes above a legal page */
+.cd-form { margin-block: 2rem; }
+.cd-form label { display: block; margin-bottom: .35rem; }
+.cd-form :is(input, textarea) { display: block; width: 100%; }
+.cd-form textarea { min-height: 14rem; resize: vertical; }
+.cd-form [aria-invalid="true"] { border-color: #ff8f8f; }
+.cd-form-error { margin-top: -.75rem; color: #ff8f8f; font-size: .9375rem; }
+.cd-form-status { padding: .75rem 1rem; border-inline-start: 3px solid var(--cd-warning); background: var(--cd-surface); }
+.cd-form-status.is-sent { border-color: var(--cd-accent); }

@@ -162,6 +162,7 @@ function cyberdat_cvss_allowed( $now ) {
 		$own = is_array( $own ) && $own[0] > $now ? $own : array( $now + 600, 0 );
 		if ( $own[1] >= CYBERDAT_CVSS_PER_VISITOR ) { return false; }
 		set_transient( $key, array( $own[0], $own[1] + 1 ), max( 1, $own[0] - $now ) );
+		if ( function_exists( 'cyberdat_forget_at' ) ) { cyberdat_forget_at( $own[0] ); } // Deleted when the ten minutes are over.
 	}
 	update_option( 'cyberdat_cvss_quota', array( 'minute' => array( $min, $n + 1 ), 'day' => array( $day, $d + 1 ) ), false );
 	return true;

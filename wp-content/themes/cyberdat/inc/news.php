@@ -264,12 +264,6 @@ function cyberdat_news_assets() {
 	cyberdat_design_script( 'cyberdat-news', '/assets/js/news.js' );
 }
 add_action( 'wp_enqueue_scripts', 'cyberdat_news_assets', 31 );
-add_action( 'template_redirect', static function () {
-	if ( ! cyberdat_news_request() ) { return; }
-	remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
-	remove_action( 'wp_print_styles', 'print_emoji_styles' );
-	remove_action( 'wp_enqueue_scripts', 'wp_enqueue_emoji_styles' );
-}, 20 );
 
 /** "Today 16:20 UTC", "Yesterday 18:30 UTC", then the date. The page may lie in a cache, so it says UTC; local-time.js puts it on the reader's clock. */
 function cyberdat_news_time( $time, $now ) {

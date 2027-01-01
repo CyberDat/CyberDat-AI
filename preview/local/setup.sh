@@ -12,5 +12,6 @@ wp eval-file /preview/local/analytics-db.php
 wp eval-file /preview/local/seed-cvss-post.php
 wp plugin activate cyberdat-ai-news
 wp eval-file /preview/local/seed-ai-news.php
+wp --user=local eval-file /legal-pages/pages.php apply "$(mktemp -d)/old.json"
 wp rewrite flush
 echo "Ready: http://127.0.0.1:${CD_LOCAL_PORT:-8096}/"

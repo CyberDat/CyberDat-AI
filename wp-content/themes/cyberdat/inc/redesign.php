@@ -10,6 +10,9 @@ require_once __DIR__ . '/article.php';
 require_once __DIR__ . '/home-signals.php';
 require_once __DIR__ . '/exposure.php';
 require_once __DIR__ . '/tool-previews.php';
+require_once __DIR__ . '/legal.php';
+require_once __DIR__ . '/contact.php';
+require_once __DIR__ . '/visitors.php';
 require_once __DIR__ . '/site-links.php';
 require_once __DIR__ . '/sections.php';
 require_once __DIR__ . '/translate.php';
@@ -60,13 +63,3 @@ function cyberdat_design_body_class( $classes ) {
 	return $classes;
 }
 add_filter( 'body_class', 'cyberdat_design_body_class', 20 );
-
-/** Home and hub without the emoji helper, as on the tool pages: it delays the first paint and may load from a third-party CDN. */
-function cyberdat_design_no_emoji_helper() {
-	if ( cyberdat_design_is_home() || is_page_template( 'page-templates/tools.php' ) ) {
-		remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
-		remove_action( 'wp_print_styles', 'print_emoji_styles' );
-		remove_action( 'wp_enqueue_scripts', 'wp_enqueue_emoji_styles' );
-	}
-}
-add_action( 'template_redirect', 'cyberdat_design_no_emoji_helper', 20 );

@@ -25,11 +25,16 @@ $same( true, str_contains( $out, '<dt>CVE</dt><dd translate="no">CVE-2026-12345<
 $same( true, str_contains( $out, '<td class="cdca-article-component" translate="no">Quill 7.x</td><td class="cdca-article-vulnerable" translate="no">before 7.2</td><td class="cdca-article-fixed">No fix named</td>' ), 'cells of the table: words without a version stay open' );
 $same( $out, cyberdat_readers_article( $out ), 'twice is the same as once' );
 $plain = static fn( $s ) => str_replace( "\u{a0}", ' ', html_entity_decode( strip_tags( $s ) ) );
-$same( $plain( $page ), $plain( $out ), 'not one letter of the page changed' );
+$same( str_replace( 'CyberDat Editorial · Reviewed', 'CyberDat Editorial · Written with AI · Reviewed', $plain( $page ) ), $plain( $out ), 'the line says who wrote it; not one other letter of the page changed' );
 $same( '', cyberdat_readers_article( '' ), 'nothing stays nothing' );
 $show = $GLOBALS['filters']['the_content'];
-$same( true, str_contains( $show( $page ), 'Reviewed by a human editor · AI illustration · 31 Dec 2026' ) && ! str_contains( $show( $page ), 'figcaption' ), 'a stored page of an old article: the words move into the grey line' );
+$same( true, str_contains( $show( $page ), 'CyberDat Editorial · Written with AI · Reviewed by a human editor · AI illustration · 31 Dec 2026' ) && ! str_contains( $show( $page ), 'figcaption' ), 'a stored page of an old article: the words move into the grey line' );
 $same( 1, substr_count( $show( $show( $page ) ), 'AI illustration' ), 'only once' );
+$same( 1, substr_count( $show( $show( $page ) ), 'Written with AI' ), 'the new words only once' );
+$draft = str_replace( 'Reviewed by a human editor', 'AI-assisted draft — not reviewed', $page );
+$same( false, str_contains( $show( $draft ), 'Written with AI' ), 'a draft says what it said' );
+$news = '<p class="ai-article__by">CyberDat Editorial · Reviewed by a human editor · 31 Dec 2026</p>';
+$same( str_replace( '· Reviewed', '· Written with AI · Reviewed', $news ), cyberdat_written_with_ai( $news ), 'AI News' );
 $same( '<p>Another post CVE-2026-12345</p>', $show( '<p>Another post CVE-2026-12345</p>' ), 'other posts stay' );
 $GLOBALS['feed'] = true;
 $same( false, str_contains( $show( $page ), 'translate="no"' ), 'a feed is open and has no marks' );

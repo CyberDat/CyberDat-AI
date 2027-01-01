@@ -10,6 +10,11 @@ defined( 'ABSPATH' ) || exit;
 
 const CYBERDAT_AI_CAPTION = 'Illustration: AI-generated';
 
+/** An approved article says that AI wrote it. Drafts have other words and stay as they are, and nothing is said twice. */
+function cyberdat_written_with_ai( $html ) {
+	return preg_replace( '~(<p class="(?:cdca-article-review|ai-article__by)">[^<]*)(?<!Written with AI · )(?=Reviewed by a human editor)~u', '$1Written with AI · ', $html, 1 ) ?? $html;
+}
+
 /** The page of an article for a reader: open for a translator, except its commands and the cells with names, versions and numbers. */
 function cyberdat_readers_article( $html ) {
 	if ( ! is_string( $html ) || '' === $html ) { return $html; }
@@ -21,7 +26,7 @@ function cyberdat_readers_article( $html ) {
 		'~<td class="cdca-article-component"(?=>)|<td class="cdca-article-(?:vulnerable|fixed)"(?=>[^<]*\d)~' => array( '$0 translate="no"', -1 ),
 		'~<dt>(?:CVE|CWE|Weakness|Product|Model|Fixed in)</dt>\s*<dd\b(?![^>]*\stranslate=)~'              => array( '$0 translate="no"', -1 ),
 	) as $find => list( $put, $most ) ) { $html = preg_replace( $find, $put, $html, $most ) ?? $html; }
-	return $html;
+	return cyberdat_written_with_ai( $html );
 }
 
 /** Whether a picture was made by the image model: its caption says so. The words stand in the grey line of the article, not below the picture. */
@@ -37,5 +42,5 @@ add_filter( 'the_content', static function ( $html ) {
 	if ( $count && ! str_contains( $html, 'AI illustration' ) ) {
 		$html = preg_replace( '~(<p class="cdca-article-review">CyberDat Editorial · [^<·]*[^<·\s])~u', '$1 · AI illustration', $html, 1 ) ?? $html;
 	}
-	return is_feed() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ? preg_replace( '~(<article\b[^>]*?)\s+translate="no"~', '$1', $html, 1 ) : cyberdat_readers_article( $html );
+	return is_feed() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ? cyberdat_written_with_ai( preg_replace( '~(<article\b[^>]*?)\s+translate="no"~', '$1', $html, 1 ) ?? $html ) : cyberdat_readers_article( $html );
 }, 20 );

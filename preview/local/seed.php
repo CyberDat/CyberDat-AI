@@ -80,7 +80,7 @@ $page = static function ( $title, $slug, $parent = 0, $template = '' ) {
 	return wp_insert_post( array( 'post_type' => 'page', 'post_title' => $title, 'post_name' => $slug, 'post_parent' => $parent, 'post_status' => 'publish', 'page_template' => $template, 'post_content' => $template ? '' : '<!-- wp:paragraph --><p>Test page.</p><!-- /wp:paragraph -->' ) );
 };
 $page( 'Topics', 'topics' );
-foreach ( array( 'Impressum' => 'impressum', 'Privacy' => 'privacy', 'Editorial policy' => 'editorial-policy', 'AI disclosure' => 'ai-disclosure' ) as $title => $slug ) { $page( $title, $slug ); } // Empty test pages: the texts are the owner's.
+update_option( 'wp_page_for_privacy_policy', wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Privacy Policy', 'post_name' => 'privacy-policy', 'post_status' => 'draft', 'post_content' => '<p>Suggested text of WordPress.</p>' ) ) ); // As every new WordPress; deploy/legal-pages/pages.php makes the six pages.
 $page( 'Threat Intelligence', 'threat-intelligence', 0, 'page-templates/threat-intelligence.php' );
 $hub = $page( 'Cybersecurity Tools', 'tools', 0, 'page-templates/tools.php' );
 foreach ( cyberdat_planned_tools() as $tool ) {
