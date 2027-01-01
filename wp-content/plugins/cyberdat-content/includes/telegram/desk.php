@@ -56,7 +56,7 @@ final class CDCA_TG_Desk {
   $view=$this->view($j,$v,$m,$sent,$now);if($view===null){return;}
   [$parts,$final]=$view;$calls=$this->calls($m,$parts);
   if($calls){
-   $id=bin2hex(random_bytes(16));$before=$m;$m['body']['pending']=['id'=>$id,'at'=>$now,'calls'=>array_map(static fn($c)=>$c['mark'],$calls)];$m['body']['old']=null;$m['closed']=0;$this->t->save($m);
+   $id=bin2hex(random_bytes(16));$before=$m;$m['body']['pending']=['id'=>$id,'at'=>$now,'calls'=>array_map(static fn($c)=>$c['mark'],$calls)];$m['body']['old']=null;$m['body']['stale']=[];$m['closed']=0;$this->t->save($m);
    try{$this->put($id,array_map(static fn($c)=>array_diff_key($c,['mark'=>1]),$calls),$sent?'1':'2');}catch(Throwable $e){$this->t->save($before);throw $e;}return;
   }
   $closed=$final?(int)$j['revision']:0;if($closed!==$m['closed']){$m['closed']=$closed;$this->t->save($m);}
@@ -115,6 +115,8 @@ final class CDCA_TG_Desk {
  private function calls(array $m,array $parts): array {
   $have=$m['body']['parts'];$out=[];
   if($m['body']['old']??null){$out[]=['mark'=>['part'=>-1],'method'=>'editMessageText','params'=>self::text('Есть новая версия статьи, она ниже.','Есть новая версия статьи, она ниже.',[])+['message_id'=>(int)$m['body']['old']]];}
+  // What is told anew takes the place of what still stands there: one article, one cover in the chat.
+  foreach($m['body']['stale']??[] as $id){$out[]=['mark'=>['part'=>-1],'method'=>'deleteMessage','params'=>['message_id'=>(int)$id]];}
   // A text cannot become a picture: when the cover came late, everything is sent anew and the old messages go.
   if($have&&$have[0]['kind']!==$parts[0]['kind']){foreach($have as $p){$out[]=['mark'=>['part'=>-1],'method'=>'deleteMessage','params'=>['message_id'=>(int)$p['id']]];}$have=[];}
   foreach($parts as $i=>$p){
@@ -159,7 +161,7 @@ final class CDCA_TG_Desk {
    if(!$c['fresh']&&$old){$fresh[$c['part']]=['sum'=>$c['sum']]+$old;}else{$gone=true;}
   }
   foreach($fresh as $i=>$p){$body['parts'][$i]=$p;}ksort($body['parts']);$body['parts']=array_values($body['parts']);if($count!==null){$body['parts']=array_slice($body['parts'],0,$count);}$body['pending']=null;
-  if($gone){$body['again']++;$body['parts']=[];if($body['again']>self::AGAIN){$m['closed']=(int)$this->s->read($m['job_id'])['revision'];}}
+  if($gone){$body['again']++;$body['stale']=array_values(array_filter(array_map('intval',array_column($body['parts'],'id'))));$body['parts']=[];if($body['again']>self::AGAIN){$m['closed']=(int)$this->s->read($m['job_id'])['revision'];}}
   $this->t->save($m);return $m['closed']?null:$m['job_id'];
  }
  /** Our file is gone and its answer never came, so the disk lost one of them: the article is told anew. A file that waits, waits. */

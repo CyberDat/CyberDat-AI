@@ -19,7 +19,8 @@ with tempfile.TemporaryDirectory() as tmp:
  def tool(cmd,*more):r=subprocess.run([sys.executable,str(D/'package.py'),cmd,'--site',str(s),*more],capture_output=True,text=True);return r.returncode,r.stdout+r.stderr
  before=snap(s);b=['--backup',str(T/'b')]
  code,out=tool('check');ok(code==0 and 'CHANGED' not in out,out);ok(snap(s)==before,'check changes nothing');code,out=tool('apply',*b);ok(code==0,out)
- after=snap(s);ok({k:text(v[0]) for k,v in after.items() if v and '/vendor/' not in k and k!=LEFT}==now and after[LEFT]==before[LEFT],'the site has exactly the files of this commit')
+ after=snap(s);ok({k:text(v[0]) for k,v in after.items() if v and k.startswith(THEME) and k!=LEFT}=={k:v for k,v in now.items() if k.startswith(THEME)} and after[LEFT]==before[LEFT],'the site has exactly the theme of this commit')
+ ok({k:v for k,v in after.items() if k.startswith(CONTENT)}=={k:v for k,v in before.items() if k.startswith(CONTENT)},'the plugin is not touched')
  ok(tool('apply','--backup',str(T/'x'))[1].endswith('Already installed.\n') and snap(s)==after,'a second run does nothing')
  ok(tool('rollback',*b)[0]==0 and snap(s)==before,'the rollback gives every byte and every directory back')
  ok(tool('apply',*b)[0]==1 and snap(s)==before,'an old backup is never overwritten')

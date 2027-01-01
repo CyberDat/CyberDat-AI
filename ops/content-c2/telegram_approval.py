@@ -5,7 +5,7 @@ It has the token and the network, and knows nothing about articles: WordPress pu
 service sends it and puts presses and answers into in/. Outgoing connections to api.telegram.org only; no webhook, no open port.
 A press counts when it comes from the owner in the owner's private chat with the bot. Everything else is dropped without a word.
 Never print an exception, an address or an answer of Telegram: the address holds the token."""
-import datetime, json, os, pathlib, re, signal, ssl, stat, sys, threading, time, urllib.error, urllib.request, uuid
+import datetime, html, json, os, pathlib, re, signal, ssl, stat, sys, threading, time, urllib.error, urllib.request, uuid
 from zoneinfo import ZoneInfo
 
 SECRET = pathlib.Path('/etc/cyberdat/c2-telegram.env')
@@ -14,14 +14,17 @@ STATE = pathlib.Path('/var/lib/cyberdat-c2-monitor/telegram-approval.json')
 API = 'https://api.telegram.org'
 METHODS = ('sendPhoto', 'sendMessage', 'editMessageText', 'editMessageCaption', 'editMessageMedia', 'deleteMessage')
 POLL_S, PACE_S, KEEP_S = 25, 1.1, 14 * 86400
+SETTLE_S = 15               # a message whose answer got lost may still be on its way into the chat
+AHEAD, MISSES = 30, 3       # how far behind the last known message it is looked for
 OUT = re.compile(r'[0-9]-[0-9]{16}-([0-9a-f]{32})\.json')
 
 
 class Blocked(Exception):
-    """Telegram is away, slow or does not take the token: wait and try the same again. seconds: how long, when that is known."""
-    def __init__(self, seconds=0):
+    """Telegram is away, slow or does not take the token: wait and try the same again. seconds: how long, when that is known.
+    unsure: the request was complete and its answer is missing, so Telegram may have done what it says."""
+    def __init__(self, seconds=0, unsure=False):
         super().__init__('blocked')
-        self.seconds = seconds
+        self.seconds, self.unsure = seconds, unsure
 
 
 def credentials(path=SECRET):
@@ -68,21 +71,23 @@ class Telegram:
             try:
                 code, body = e.code, e.read(65536)
             except Exception:
-                raise Blocked from None
-        except Exception:
+                raise Blocked(unsure=True) from None
+        except urllib.error.URLError:   # no connection, or it broke before the request was complete: nothing was done
             raise Blocked from None
+        except Exception:               # sent, and no answer: it may stand in the chat
+            raise Blocked(unsure=True) from None
         try:
             answer = json.loads(body)
             assert isinstance(answer, dict)
         except Exception:
-            raise Blocked from None
+            raise Blocked(unsure=code == 200 or code >= 500) from None
         if answer.get('ok') is True:
             return True, answer.get('result')
         wait = (answer.get('parameters') or {}).get('retry_after')
         if code == 429:
             raise Blocked(min(3600, wait if isinstance(wait, int) and wait > 0 else 30))
         if code != 400:                 # 401 and 404: the token; 403: the owner stopped the bot; 409: a second listener; 5xx: Telegram
-            raise Blocked(600 if code in (401, 403, 404) else 0)
+            raise Blocked(600 if code in (401, 403, 404) else 0, unsure=code >= 500)
         return False, {'code': code, 'why': str(answer.get('description') or '')[:200]}
 
 
@@ -95,6 +100,11 @@ def write(path, data, mode=0o660):
         os.fsync(f.fileno())
     os.chmod(temp, mode)
     os.replace(temp, path)
+
+
+def words(text, form=False):
+    """What a message says, without its form and without its spaces."""
+    return ''.join(html.unescape(re.sub(r'<[^>]*>', '', text) if form else text).split())
 
 
 def say(words):
@@ -178,6 +188,63 @@ class Service:
             raise ValueError
         return path.read_bytes()
 
+    def _standing(self, call, after):
+        """The number of this message when it already stands in the chat behind the message `after`, else None. Telegram shows a bot no
+        list of its messages, so they are asked for one by one. Only this service sends pictures: one without the same caption gets it.
+        A text may be from the PC, which uses the same bot, and is not touched: a silent copy shows what it says and is deleted."""
+        params, photo = call['params'], call['method'] == 'sendPhoto'
+        want, found, misses = {words(params.get('text') or '', True), words(call.get('plain') or '')} - {''}, [], 0
+        caption = {k: params[k] for k in ('caption', 'parse_mode', 'reply_markup') if k in params}
+        for number in range(after + 1, after + 1 + AHEAD):
+            self.pause(PACE_S)
+            if photo:
+                ok, got = self.t.call('editMessageCaption', {'chat_id': self.owner, 'message_id': number, **caption})
+                if not ok and re.search(r'parse|too long', got['why'], re.I) and 'parse_mode' in caption and isinstance(call.get('plain'), str):
+                    caption = {k: v for k, v in caption.items() if k != 'parse_mode'} | {'caption': call['plain']}       # it was sent without its form, too
+                    ok, got = self.t.call('editMessageCaption', {'chat_id': self.owner, 'message_id': number, **caption})
+                here = ok or re.search(r'not modified', got['why'], re.I)
+            else:
+                ok, got = self.t.call('forwardMessage', {'chat_id': self.owner, 'from_chat_id': self.owner, 'message_id': number, 'disable_notification': True})
+                here = ok and isinstance(got, dict) and words(got.get('text') or '') in want
+                if ok and isinstance(got, dict) and isinstance(got.get('message_id'), int):
+                    self.t.call('deleteMessage', {'chat_id': self.owner, 'message_id': got['message_id']})
+            if here:
+                found.append(number)
+            misses = misses + 1 if not ok and re.search(r'not found|message_id_invalid', got['why'], re.I) else 0
+            if misses >= MISSES:
+                break
+        for twice in found[1:]:          # a copy whose removal was cut off
+            self.t.call('deleteMessage', {'chat_id': self.owner, 'message_id': twice})
+        return found[0] if found else None
+
+    def _new(self, call, batch, done):
+        """A message that makes a new entry in the chat comes once. Before it is sent it is written down; when its answer got lost, or
+        this service was stopped in between, it is looked for in the chat before it is sent again."""
+        at, number = done.get('trying'), len(done['results'])
+        if at and at['call'] == number:
+            wait = at['at'] + SETTLE_S - self.clock()
+            if 0 < wait <= SETTLE_S:
+                self.pause(wait)
+            there = self._standing(call, at['after'])
+            if there is not None:
+                say('CyberDat Telegram: a message whose answer was lost stands in the chat and is not sent again.')
+                return {'ok': True, 'message_id': there}
+        after = self.state.get('last')
+        if after is None:
+            after = max([r['message_id'] for d in self.state['done'].values() for r in d['results'] if isinstance(r.get('message_id'), int)], default=None)
+        done['trying'] = {'call': number, 'at': int(self.clock()), 'after': after} if after is not None else None
+        self._save()
+        try:
+            return self._one(call, batch)
+        except Blocked as e:
+            if not e.unsure:
+                done['trying'] = None
+                self._save()
+            elif done['trying']:
+                done['trying']['at'] = int(self.clock())
+                self._save()
+            raise
+
     def _one(self, call, batch):
         """One call of WordPress. Which chat it goes to, and whether it makes a sound, is decided here."""
         method, params = call['method'], dict(call['params'])
@@ -236,12 +303,15 @@ class Service:
                 return True
             call = calls[len(done['results'])]
             try:
-                result = self._one(call, batch)
+                result = self._new(call, batch, done) if call['method'] in ('sendPhoto', 'sendMessage') else self._one(call, batch)
             except Blocked:
                 raise
             except Exception:
                 result = {'ok': False, 'code': 0}
             done['results'].append(result)
+            done.pop('trying', None)
+            if isinstance(result.get('message_id'), int):
+                self.state['last'] = max(self.state.get('last') or 0, result['message_id'])
             if call['method'] != 'answerCallbackQuery':
                 self._save()
                 if not result['ok']:

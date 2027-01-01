@@ -16,8 +16,34 @@ class Fake(http.server.ThreadingHTTPServer):
 
     def __init__(self):
         self.calls, self.updates, self.answers, self.message = [], [], {}, 100
+        self.chat = None                # {number: (kind, words)}: with it the chat is a real one, and its rules are kept
         super().__init__(('127.0.0.1', 0), Handler)
         threading.Thread(target=self.serve_forever, daemon=True).start()
+
+    def act(self, method, p):
+        no = lambda why: (400, {'ok': False, 'error_code': 400, 'description': 'Bad Request: ' + why})
+        plain = lambda t: re.sub(r'<[^>]*>', '', t)
+        if method.startswith('send'):
+            new = ('photo', plain(p['caption'])) if method == 'sendPhoto' else ('text', plain(p['text']))
+        elif method == 'forwardMessage':
+            if p['message_id'] not in self.chat:
+                return no('message to forward not found')
+            new = self.chat[p['message_id']]
+        elif method == 'deleteMessage':
+            return (200, {'ok': True, 'result': True}) if self.chat.pop(int(p['message_id']), None) else no('message to delete not found')
+        elif method == 'editMessageCaption':
+            have = self.chat.get(p['message_id'])
+            if have is None or have[0] != 'photo':
+                return no('message to edit not found' if have is None else 'there is no caption in the message to edit')
+            if have[1] == plain(p['caption']):
+                return no('message is not modified: specified new message content and reply markup are exactly the same')
+            self.chat[p['message_id']] = ('photo', plain(p['caption']))
+            return 200, {'ok': True, 'result': {'message_id': p['message_id']}}
+        else:
+            raise AssertionError(method)
+        self.message += 1
+        self.chat[self.message] = new
+        return 200, {'ok': True, 'result': dict({'message_id': self.message}, **{'text' if new[0] == 'text' else 'caption': new[1]})}
 
     @property
     def url(self):
@@ -47,10 +73,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if code == 0:
                 self.connection.close()
                 return
+            if code == 'lost':          # done, and the answer does not arrive
+                f.act(method, p)
+                self.connection.close()
+                return
         elif method == 'getUpdates':
             if p.get('offset'):
                 f.updates = [u for u in f.updates if u['update_id'] >= p['offset']]
             code, answer = 200, {'ok': True, 'result': f.updates[:p['limit']]}
+        elif f.chat is not None and method != 'answerCallbackQuery':
+            code, answer = f.act(method, p)
         elif method.startswith('send'):
             f.message += 1
             code, answer = 200, {'ok': True, 'result': {'message_id': f.message}}
@@ -222,6 +254,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.got('r-'), ['r-%s.json' % batch])
 
     def test_telegram_is_away_and_nothing_goes_twice(self):
+        self.fake.chat = {}
         batch = self.put(self.TEXT, self.TEXT, self.TEXT)
         self.fake.answers['sendMessage'] = [(200, {'ok': True, 'result': {'message_id': 1}}), (0, None)]
         with self.assertRaises(M.Blocked):
@@ -234,7 +267,82 @@ class Tests(unittest.TestCase):
         self.assertEqual(e.exception.seconds, 17)
         self.s.send_once()
         self.assertEqual([r['message_id'] for r in self.result(batch)], [1, 101, 102])
-        self.assertEqual(len(self.fake.calls), 5)
+        self.assertEqual((self.methods().count('sendMessage'), self.methods().count('forwardMessage')), (5, M.MISSES))
+
+    # ---- an answer that is lost after Telegram did its work (the cover of 01.01.2027, 03:15, came twice)
+    def cover(self, *more):
+        batch = uuid.uuid4().hex
+        (self.root / 'spool/out' / (batch + '-0.jpg')).write_bytes(b'\xff\xd8picture')
+        return self.put({'method': 'sendPhoto', 'params': {'caption': '<b>Обложка</b> имя', 'parse_mode': 'HTML'}, 'plain': 'Обложка имя', 'photo': batch + '-0.jpg', 'quiet': False}, *more, batch=batch)
+
+    def until_done(self, batch, restart=False):
+        for _ in range(6):
+            try:
+                self.s.send_once()
+            except M.Blocked:
+                if restart:
+                    self.s = self.service()
+            if self.got('r-') and 'r-%s.json' % batch in self.got('r-'):
+                return [r.get('message_id') for r in self.result(batch)]
+        self.fail('not sent')
+
+    def real_chat(self):
+        self.fake.chat = {}
+        first = self.put(dict(self.TEXT, params=dict(self.TEXT['params'], text='Раньше')), serial=0)
+        self.s.send_once()
+        self.assertEqual(self.result(first)[0]['message_id'], 101)
+
+    def test_a_lost_answer_makes_no_second_picture_and_no_second_text(self):
+        for restart in (False, True):
+            self.setUp()
+            self.real_chat()
+            self.fake.answers = {'sendPhoto': [('lost', None)], 'sendMessage': [('lost', None)]}
+            batch = self.cover(self.TEXT, dict(self.TEXT, params=dict(self.TEXT['params'], text='Конец'), plain='Конец'))
+            ids = self.until_done(batch, restart)
+            self.assertEqual([self.fake.chat[i] for i in ids], [('photo', 'Обложка имя'), ('text', 'Да'), ('text', 'Конец')])
+            self.assertEqual(sorted(self.fake.chat), sorted([101, *ids]))                 # nothing twice and no copy left
+            self.assertEqual(ids, sorted(ids))
+            self.assertEqual((self.methods().count('sendPhoto'), self.methods().count('sendMessage')), (1, 3))
+            self.assertTrue(any(0 < p <= M.SETTLE_S and p != M.PACE_S for p in self.paused))
+
+    def test_what_never_arrived_is_sent_again(self):
+        self.real_chat()
+        self.fake.answers = {'sendPhoto': [(0, None), (502, b'<html>')], 'sendMessage': [(0, None)]}
+        ids = self.until_done(self.cover(self.TEXT))
+        self.assertEqual(sorted(self.fake.chat), sorted([101, *ids]))
+        self.assertEqual([self.fake.chat[i][0] for i in ids], ['photo', 'text'])
+
+    def test_a_message_of_the_pc_in_between_is_not_touched(self):
+        self.real_chat()
+        self.fake.answers = {'sendPhoto': [('lost', None)], 'sendMessage': [('lost', None)]}
+        act = self.fake.act
+
+        def busy(method, p):                             # the PC writes with the same bot right before each of ours
+            if method.startswith('send'):
+                self.fake.message += 1
+                self.fake.chat[self.fake.message] = ('text', 'Итог ночи')
+            return act(method, p)
+        self.fake.act = busy
+        ids = self.until_done(self.cover(self.TEXT))
+        self.assertEqual(sorted(v for v in self.fake.chat.values()), sorted([('text', 'Раньше'), ('photo', 'Обложка имя'), ('text', 'Да'), ('text', 'Итог ночи'), ('text', 'Итог ночи')]))
+        self.assertEqual([self.fake.chat[i][0] for i in ids], ['photo', 'text'])
+
+    def test_the_search_itself_is_cut_off(self):
+        self.real_chat()
+        self.fake.answers = {'sendMessage': [('lost', None)], 'forwardMessage': [('lost', None)], 'deleteMessage': [('lost', None)]}
+        ids = self.until_done(self.put(self.TEXT))
+        self.assertEqual(sorted(self.fake.chat), [101, *ids])
+
+    def test_no_connection_at_all_needs_no_search(self):
+        self.real_chat()
+        self.s.t._base = 'http://127.0.0.1:9/bot' + TOKEN + '/'
+        batch = self.put(self.TEXT)
+        with self.assertRaises(M.Blocked) as e:
+            self.s.send_once()
+        self.assertFalse(e.exception.unsure)
+        self.s.t._base = self.fake.url + '/bot' + TOKEN + '/'
+        self.assertEqual(self.until_done(batch), [102])
+        self.assertNotIn('forwardMessage', self.methods())
 
     def test_what_telegram_does_not_take(self):
         self.fake.answers = {'sendMessage': [(400, dict(NO, description="Bad Request: can't parse entities"))], 'editMessageText': [(400, dict(NO, description='Bad Request: message is not modified: x')), (400, dict(NO, description='Bad Request: message to edit not found'))],

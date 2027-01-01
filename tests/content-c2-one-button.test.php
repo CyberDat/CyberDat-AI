@@ -187,6 +187,18 @@ try{
  $ok('the-first-picture-of-the-first-batch',$cover(301)['background']['variant_id']===$old[301][1]&&$cover(301)['approved_by']===null&&$cover(302)['background']['variant_id']===$old[302][1]&&$events(301)===['c2_illustration_first'],$events(301));
  $ok('what-stays-as-it-is',$cover(303)['background']['variant_id']===$chosen&&!array_filter([16,304,305,306],static fn($id)=>file_exists($root.'/selected-'.$id.'.json'))&&$store->read(301)['status']==='draft_ready'&&$store->read(302)['status']==='in_review');
  $ok('a-second-time-nothing-is-left',$cli(['apply'=>true])===['No finished picture for the newest text, left as they are: #305','ok 0 set.']);
+ // ---- the order of the queue: what waits for a decision, the newest text on top, then the rest by number
+ foreach([301=>10,302=>30,303=>20,305=>30] as $id=>$later){$wpdb->query("UPDATE {$store->p}versions SET created=".($tick+86400+$later)." WHERE job_id=$id");}
+ $rest=static fn(string $where=''): array=>array_map('intval',$wpdb->get_col("SELECT id FROM {$store->p}jobs WHERE id NOT IN (16,301,302,303,305) $where ORDER BY id DESC"));
+ $q=cdca_admin_queue($store,'');$ok('waiting-first-newest-on-top',$q['ids']===[305,302,303,301,16,...$rest()]&&$q['waiting']===5,$q);$ok('a-test-is-no-decision',array_search(306,$q['ids'],true)>4);
+ $q=cdca_admin_queue($store,'cyber');$ok('the-filter-cybersecurity',$q['ids']===[305,303,301,16,...$rest("AND template<>'ai_news'")]&&$q['waiting']===4,$q);
+ $q=cdca_admin_queue($store,'ai');$ok('the-filter-ai',$q['ids']===[302,...$rest("AND template='ai_news'")]&&$q['waiting']===1,$q);
+ $row=$wpdb->get_row("SELECT * FROM {$store->p}jobs WHERE id=304",ARRAY_A);for($id=401;$id<=430;$id++){$wpdb->insert($store->p.'jobs',['id'=>$id,'status'=>'selected','job_key'=>hash('sha256','queue'.$id)]+$row);}
+ $screen=static function(array $get): array {$_GET=$get;ob_start();try{cdca_admin_page();return [preg_match_all('/<section id="job-(\d+)"/',(string)ob_get_contents(),$m)?array_map('intval',$m[1]):[],(string)ob_get_contents()];}finally{ob_end_clean();$_GET=[];}};
+ $same=$all();[$cards,$html]=$screen([]);$ok('the-page-shows-this-order',$cards===array_slice(cdca_admin_queue($store,'')['ids'],0,20)&&array_slice($cards,0,5)===[305,302,303,301,16]&&str_contains($html,'Ждут решения: 5')&&str_contains($html,'>Cybersecurity</a>'),$cards);
+ [$cards]=$screen(['cp'=>'2']);$ok('the-second-page',$cards===array_slice(cdca_admin_queue($store,'')['ids'],20,20),$cards);
+ foreach([304,301] as $id){parse_str((string)parse_url(cdca_admin_job_url($id),PHP_URL_QUERY),$get);[$cards]=$screen($get);$ok('a-link-finds-its-card-'.$id,in_array($id,$cards,true),$cards);}
+ $ok('looking-changes-nothing',$all()===$same);
  $ok('one-time-one-article',(int)$wpdb->get_var('SELECT COUNT(*)-COUNT(DISTINCT slot_utc) FROM '.$pub->table().' WHERE slot_utc IS NOT NULL')===0);$ok('no-network',$network===0);
  echo json_encode(['status'=>'PASS','checks'=>$n]),"\n";
 }finally{

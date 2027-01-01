@@ -212,6 +212,12 @@ try{
  $ready(212);$translate(212);$desk()->round();array_map('unlink',glob($spool.'/out/*'));$settle();$ok('a-lost-file',$mine(212)===[]);$tick+=3601;$settle();$ok('is-made-again',count($mine(212))>=2);
  foreach($mine(212) as $m){unset($chat[$m]);}$push($oldNow);$j=$store->read(212);$store->transition(212,'in_review',(int)$j['revision'],'user:'.$admin);$settle();$ok('deleted-in-the-chat-comes-again',count($mine(212))>=2&&isset($chat[$mine(212)[0]]));
  for($i=0;$i<4;$i++){foreach($mine(212) as $m){unset($chat[$m]);}$j=$store->read(212);$wpdb->update($store->p.'jobs',['revision'=>(int)$j['revision']+1],['id'=>212]);$settle();}$ok('but-not-for-ever',$tg->message(212)['body']['again']<=6);
+ // What is told anew takes the place of what is there: never two covers of one article.
+ $photos=static function()use(&$chat): int {return count(array_filter($chat,static fn($c)=>isset($c['photo'])));};$here=array_keys($chat);$was=$photos();
+ $ready(232);$translate(232);$once=true;$refuse=static function(array $c)use(&$once): bool {if($once&&$c['method']==='sendMessage'){$once=false;return true;}return false;};$settle();$refuse=null;
+ $ok('a-refused-text-makes-no-second-cover',$once===false&&$photos()===$was+1&&array_values(array_diff(array_keys($chat),$here))===$mine(232));
+ $gone=$mine(232);unset($chat[end($gone)]);$j=$store->read(232);$wpdb->update($store->p.'jobs',['status'=>'in_review','revision'=>(int)$j['revision']+1],['id'=>232]);$settle();
+ $ok('one-deleted-message-makes-no-second-cover',$photos()===$was+1&&count($mine(232))===count($gone)&&array_values(array_diff(array_keys($chat),$here))===$mine(232));
  // ---- published by the timer
  $tick=$at('2026-12-31 17:00')+5;$due=array_filter([203,204,205,211],static fn($i)=>($pub->read($i)['status']??'')==='scheduled'&&(int)$pub->read($i)['slot_utc']<=$tick);$out=$pub->tick();$settle();$ok('the-timer-released',$due&&!$out['errors']&&!array_filter($due,static fn($i)=>!str_contains($lastOf($i)['text'],'Вышла 31.12 в 17:00')||$labels($i)!==[['Открыть статью']]),[$out]);
 
