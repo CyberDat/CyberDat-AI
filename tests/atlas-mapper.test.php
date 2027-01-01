@@ -48,7 +48,7 @@ ob_start();
 cyberdat_atl_render( 2 );
 $html = ob_get_clean();
 check( str_contains( $html, 'data-atl ' ) && str_contains( $html, 'atlas-mapper/worker.js?ver=123&#038;ev=123&#038;dv=123' ), 'workspace renders with the same-origin worker URL (engine and data versions)' );
-foreach ( array( 'How it works', 'Privacy', 'Limitations', 'Data source and license', 'This tool does not transmit the text you enter', 'and this tool does not write it to persistent browser storage', 'This tool does not persist data', 'System profile', 'Finding mapper', 'Browse', 'CyberDat mapping', 'not an assessment by MITRE', 'not a security assessment', 'Apache License, Version 2.0', 'Copyright 2021-2026 MITRE', 'LICENSE-ATLAS.txt', 'LICENSE-APACHE-2.0.txt', 'Modified by CyberDat', 'release 2026.10', 'f56c1468731d6428e5bf875263b4643b46d67437', 'built-in page translator' ) as $needle ) {
+foreach ( array( 'How it works', 'Privacy', 'Limitations', 'Data source and license', 'This tool does not transmit the text you enter', 'and this tool does not write it to persistent browser storage', 'This tool does not persist data', 'System profile', 'Finding mapper', 'Browse', 'CyberDat mapping', 'not an assessment by MITRE', 'not a security assessment', 'Apache License, Version 2.0', 'Copyright 2021-2026 MITRE', 'LICENSE-ATLAS.txt', 'LICENSE-APACHE-2.0.txt', 'Modified by CyberDat', 'release 2026.12', '779ecb9dfec0bf7f1642e64d6e68196a326c69c8', 'built-in page translator' ) as $needle ) {
 	check( str_contains( $html, $needle ), "required text present: $needle" );
 }
 preg_match( '#id="cd-atl-limits".*?<li>(.*?)</li>#s', $html, $first );

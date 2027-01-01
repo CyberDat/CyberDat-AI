@@ -22,8 +22,8 @@
 }(typeof self !== 'undefined' ? self : this, function () {
 	'use strict';
 
-	const VERSION = '1.1.0';
-	const RULESET_VERSION = '2026-11-15.2';
+	const VERSION = '1.1.1';
+	const RULESET_VERSION = '2027-01-01.1';
 	const CHUNK_CHARS = 1 << 20;
 	const MAX_KEY_BLOCK = 65536;
 	const MAX_CUSTOM_RULES = 20;
@@ -193,7 +193,7 @@
 		metadata: 'count type types length len size expiresin expiresat expires expiry expiration ttl limit timeout policy policies hint required enabled disabled reset url uri endpoint file path format algorithm alg version min max usage used status valid validity age changed changedat updated updatedat lastset strength prompt field header location store provider issuer scope scopes method mode kind rotation attempts failures retries duration created createdat lifetime refreshed active inactive rotated region service date time'.split(' '),
 		secretWords: 'password passwd passphrase pwd secret token credential credentials signature'.split(' '),
 		secretCompounds: 'apikey accesskey authkey privatekey sessionid sessid accountkey sharedaccesskey connectionstring xapikey clientkey masterkey encryptionkey signingkey webhooksecret'.split(' '),
-		secretExact: 'pass pw dbpass userpass adminpass rootpass sig otp cvv cvc sid csrf xsrf pin'.split(' '),
+		secretExact: 'pass pw sshpass dbpass userpass adminpass rootpass sig otp cvv cvc sid csrf xsrf pin'.split(' '),
 		secretReferences: 'name names id ids arn ref label alias description desc owner'.split(' '),
 		users: 'user username usr uname login loginname logonname account accountname acct owner principal samaccountname upn userprincipalname actor requester initiator benutzer benutzername suser ruser duser'.split(' '),
 		names: 'personname fullname contactname customername displayname firstname lastname givenname familyname surname'.split(' '),
@@ -217,7 +217,7 @@
 		if(KEY_RULES.phones.includes(k))return 'phone';
 		const session=/^(?:sessionid|sessid)$/.test(words.slice(-2).join(''))||/^(?:sessionid|sessid)$/.test(last);
 		let compound=false;for(let n=1;n<=3;n++)if(KEY_RULES.secretCompounds.includes(words.slice(-n).join('')))compound=true;
-		if((KEY_RULES.secretWords.some(w=>words.includes(w))||compound||KEY_RULES.secretExact.includes(k)) && (!KEY_RULES.secretReferences.includes(last)||session))return 'secret';
+		if((KEY_RULES.secretWords.some(w=>words.includes(w))||compound||KEY_RULES.secretExact.includes(k)||/^(?!no).*(?:password|passwd|passphrase|passwort|kennwort)$/.test(last)) && (!KEY_RULES.secretReferences.includes(last)||session))return 'secret';
 		if(k==='userid'||k==='uid'||KEY_RULES.users.includes(last)||KEY_RULES.users.includes(words.slice(-2).join(''))||KEY_RULES.users.includes(words.slice(-3).join('')))return 'username';
 		if(KEY_RULES.hosts.includes(last)||KEY_RULES.hosts.includes(words.slice(-2).join('')))return 'host';
 		return null;
@@ -478,6 +478,8 @@
 	function hostToken(raw) {
 		return raw.replace(/\.$/, '');
 	}
+
+	const LOG_LEVEL = /^(?:trace|debug|verbose|fine|finer|finest|info|information|informational|notice|warn|warning|err|error|severe|crit|critical|alert|emerg|emergency|panic|fatal)$/i;
 
 	function emitHostValue(emit, start, value) {
 		const v = value.replace(/\.$/, '');
@@ -769,12 +771,186 @@
 		}
 	}
 
+	// -------------------------------------------------- passwords in commands
+	// A password is an argument in many commands: "curl -u name:PASS", "mysql -pPASS", "net user name PASS /add".
+	// A known program is read word by word up to the end of its command; an option named like a password works in any program.
+	// Only the password is hidden, never the option itself. "ssh -p 22", "docker run -p 8080:80", "mkdir -p" are not listed.
+	const CMD_MAX_TOKENS = 64;
+	const CMD_MAX_CHARS = 8192;
+	const CMD_PROGRAMS = String.raw`curl|(?:mysql|mariadb)(?:[a-z]{2,12}|-[a-z]{2,12}(?:-[a-z]{2,12})?)?|sshpass|docker|podman|nerdctl|buildah|skopeo|helm|oc|az|psexec(?:64)?|net1?|mongo(?:sh|dump|restore|export|import)?|redis-cli|sqlcmd|bcp|ldap(?:search|modify|add|delete|whoami|passwd)|smbclient|rpcclient|winexe|xfreerdp|rdesktop|7z[ar]?|unzip|zip|schtasks`;
+	const CMD_START = new RegExp('(?<![\\p{L}\\p{N}\\p{M}_.@=-])(' + CMD_PROGRAMS + ')(?:\\.exe)?["\']?(?=[ \\t])', 'giu');
+	const CMD_BARE = new RegExp('^(?:' + CMD_PROGRAMS + ')(?:\\.exe)?$', 'i');
+	// value "next": the option is followed by the password ("-p PASS"), or carries it ("-pPASS"); "glued": only "-pPASS".
+	const CMD_OPTIONS = [
+		[/^(?:mysql|mariadb)/i, /^-[ABCEHNXbcfnqrstvw]*p/, 'glued'],
+		[/^psexec/i, /^[-\/]p$/i, 'next'],
+		[/^(?:mongo|rdesktop)/i, /^-p/, 'next'],
+		[/^redis-cli$/i, /^-a$/, 'next'],
+		[/^(?:sqlcmd|bcp)$/i, /^-P/, 'next'],
+		[/^ldap/i, /^-w/, 'next'],
+		[/^(?:unzip|zip)$/i, /^-P/, 'next'],
+		[/^7z/i, /^-p/, 'glued'],
+		[/^xfreerdp$/i, /^[\/]p:/, 'glued'],
+		[/^schtasks$/i, /^[\/]rp$/i, 'next']
+	];
+	// An option of any program: --password X, --password=X, --db-password X, -Password X, /password:X. Not --password-stdin,
+	// --password-file, --no-password, --ask-pass.
+	const OPTION_RE = /(?<![\p{L}\p{N}\p{M}_.\/\\-])(?:--?|\/(?=[A-Za-z]{1,16}:))((?:[A-Za-z][A-Za-z0-9]{0,31}[-_.]){0,4}[A-Za-z][A-Za-z0-9]{0,31})(?![A-Za-z0-9_.-])(["']?[ \t]{0,4}[=:][ \t]{0,4}|[ \t]+)(?=[^\s=])/gu;
+	const OPTION_NAME = /(?:password|passwd|passphrase|passwort|kennwort)$|(?:^|-)(?:pass|pwd|pw|token|api-?key|access-?key|secret-?key|client-?secret)$/;
+	const OPTION_ACTION = /^(?:no|ask|skip|prompt|show|hide|reset|change|generate|gen|use|with|without|require|requires|need|needs|force|disable|enable|allow|print|get|read|save|store|echo|max|min)-/;
+	// "the --password option is missing" is a sentence about the option.
+	const CMD_PROSE = /^(?:a|an|the|is|are|was|were|be|has|have|had|and|or|not|but|to|in|on|of|for|from|with|without|by|as|at|if|when|while|which|that|this|it|can|cannot|must|should|will|may|option|options|flag|flags|argument|arguments|parameter|parameters|switch|value|values|command|commands|account|accounts|name|names|failed|missing|required|given|set|used|instead|der|die|das|ist|und|oder|wird|wurde|fehlt|nicht|и|или|не|для|в|на|с|это)[.,;:!?)]*$/iu;
+
+	/** The words of one command from "at" on. "outer" holds the quotes that were open before the command: they close it. */
+	function commandTokens(text, at, outer, limit, toProgram) {
+		const tokens = [], stop = Math.min(text.length, at + CMD_MAX_CHARS);
+		let i = at;
+		while (i < stop && tokens.length < limit) {
+			const c = text[i];
+			if (c === ' ' || c === '\t') { i++; continue; }
+			// A line that ends with \, ^ or a backtick goes on in the next line.
+			if ((c === '\\' || c === '^' || c === '`') && /^.\r?\n/.test(text.slice(i, i + 3))) { i += text[i + 1] === '\r' ? 3 : 2; continue; }
+			if (c === '\n' || c === '\r' || c === '|' || c === ';' || (c === '&' && /[\s&]/.test(text[i + 1] || ' '))) { break; }
+			const start = i;
+			let closed = false;
+			while (i < stop) {
+				const d = text[i];
+				if (d === '\n' || d === '\r' || d === ' ' || d === '\t') { break; }
+				const escaped = d === '\\' && (text[i + 1] === '"' || text[i + 1] === "'");
+				const q = escaped ? text[i + 1] : d;
+				if (q !== '"' && q !== "'") { i++; continue; }
+				if (!escaped && outer.includes(q)) { closed = true; break; }
+				const close = escaped ? '\\' + q : q;
+				const rest = text.slice(i + close.length, stop), end = rest.indexOf(close);
+				// Without its partner in the same line a quote is an ordinary character.
+				i += close.length + (end === -1 || /[\r\n]/.test(rest.slice(0, end)) ? 0 : end + close.length);
+			}
+			if (i > start) {
+				const raw = text.slice(start, i), q = /^\\?["']/.exec(raw);
+				const inner = q && raw.length >= 2 * q[0].length && raw.endsWith(q[0]) ? raw.slice(q[0].length, -q[0].length) : raw;
+				// A quote around the whole word is not part of it.
+				const n = inner !== raw && !inner.includes(q[0]) ? q[0].length : 0;
+				tokens.push({ raw: start, start: start + n, end: i - n, text: n ? inner : raw });
+				if (toProgram && CMD_BARE.test(raw)) { break; }
+			}
+			if (closed || /;$/.test(tokens.length ? tokens[tokens.length - 1].text : '')) { break; }
+			if (i === start) { i++; }
+		}
+		return tokens;
+	}
+
+	function detectCommandPasswords(text, emit) {
+		const hide = (from, to) => {
+			let start = from, end = to;
+			const open = /^\\?["']/.exec(text.slice(start, start + 2));
+			if (open && end - start >= 2 * open[0].length && text.slice(end - open[0].length, end) === open[0]) { start += open[0].length; end -= open[0].length; }
+			else { while (end > start + 1 && /[;,]/.test(text[end - 1])) { end--; } }
+			const value = text.slice(start, end);
+			if (!value || value === '*' || /^(?:\d?>{1,2}|<|[^\p{L}\p{N}]{1,2}$)/u.test(value) || isPlaceholder(value) || /^(?:\$\(|\$\{[^}]*\}$|%[A-Za-z_][A-Za-z0-9_]*%$|<[^<>]*>$)/.test(value)) { return; }
+			emit(start, end, 'secret', 'SECRET', value, value, undefined, 'password');
+		};
+		let m;
+		// The quotes that are open in this line in front of a position; positions only grow, so the whole text is read once.
+		let seen = 0, outer = { '"': false, "'": false };
+		const openQuotes = at => {
+			for (; seen < at; seen++) {
+				const c = text[seen];
+				if (c === '\n') { outer = { '"': false, "'": false }; }
+				else if (c === '"' && text[seen - 1] !== '\\') { outer['"'] = !outer['"']; }
+				else if (c === "'" && !(/[\p{L}\p{N}]/u.test(text[seen - 1] || '') && /[\p{L}\p{N}]/u.test(text[seen + 1] || ''))) { outer["'"] = !outer["'"]; }
+			}
+			return (outer['"'] ? '"' : '') + (outer["'"] ? "'" : '');
+		};
+		CMD_START.lastIndex = 0;
+		while ((m = CMD_START.exec(text)) !== null) {
+			const program = m[1].toLowerCase(), at = m.index + m[0].length;
+			let tokens = commandTokens(text, at, openQuotes(at), /^net/i.test(program) ? 8 : CMD_MAX_TOKENS, !/^net/i.test(program));
+			if (/^net1?$/.test(program)) { netPassword(tokens, hide); continue; }
+			// Another known program in the same line is read on its own.
+			const other = tokens.findIndex(t => CMD_BARE.test(t.text));
+			if (other > 0 || (other === 0 && program !== 'sshpass')) { tokens = tokens.slice(0, other); }
+			if (program === 'curl') { curlPasswords(tokens, hide); continue; }
+			if (/^(?:smbclient|rpcclient|winexe)$/.test(program)) {
+				tokens.forEach((t, i) => {
+					const v = t.text === '-U' || t.text === '--user' ? tokens[i + 1] : /^(?:-U.|--user=)/.test(t.text) ? t : null;
+					if (v && v.text.includes('%')) { hideTail(v, v.text.indexOf('%') + 1, hide); }
+				});
+				continue;
+			}
+			if (program === 'sshpass') {
+				for (let i = 0; i < tokens.length && tokens[i].text[0] === '-'; i++) {
+					if (tokens[i].text === '-p') { if (tokens[i + 1]) { hide(tokens[i + 1].start, tokens[i + 1].end); } break; }
+					if (/^-p./.test(tokens[i].text)) { hide(tokens[i].start + 2, tokens[i].end); break; }
+					if (/^-[Pfd]$/.test(tokens[i].text)) { i++; }
+				}
+				continue;
+			}
+			if (/^(?:docker|podman|nerdctl|buildah|skopeo|helm|oc|az)$/.test(program)) {
+				const login = tokens.findIndex(t => t.text === 'login');
+				if (login === -1 || tokens.slice(0, login).some(t => /^(?:run|exec|compose|create|build|start|service)$/.test(t.text))) { continue; }
+				optionPasswords(tokens.slice(login + 1), /^-p/, 'next', hide);
+				continue;
+			}
+			const known = CMD_OPTIONS.find(o => o[0].test(program));
+			if (known) { optionPasswords(tokens, known[1], known[2], hide); }
+		}
+		OPTION_RE.lastIndex = 0;
+		seen = 0; outer = { '"': false, "'": false };
+		while ((m = OPTION_RE.exec(text)) !== null) {
+			const name = keyWords(m[1]).join('-'), at = m.index + m[0].length;
+			if (!OPTION_NAME.test(name) || OPTION_ACTION.test(name)) { continue; }
+			const assigned = /[=:]/.test(m[2]);
+			const token = commandTokens(text, at, openQuotes(at), 1, false)[0];
+			if (!token || token.raw !== at) { continue; }
+			if (!assigned && (/^[-(\[{]/.test(token.text) || CMD_PROSE.test(token.text) || /^(?:env|file|fd):/.test(token.text))) { continue; }
+			hide(token.start, token.end);
+		}
+	}
+
+	/** Hide the rest of a word from "from" on; a quote that closes an earlier one stays outside. */
+	function hideTail(token, from, hide) {
+		const q = /^(?:--?[A-Za-z-]+=?)?(\\?["'])/.exec(token.text);
+		const end = q && from > q[0].length - 1 && token.text.endsWith(q[1]) && !/^\\?["']/.test(token.text.slice(from)) ? token.end - q[1].length : token.end;
+		hide(token.start + from, end);
+	}
+	function curlPasswords(tokens, hide) {
+		for (let i = 0; i < tokens.length; i++) {
+			const o = /^(?:--(?:proxy-)?user(=|$)|-[0-46aBfgGiIjJklLnNOpqRsSvZ#]*[uU])/.exec(tokens[i].text);
+			if (!o) { continue; }
+			const own = o[0].length < tokens[i].text.length;
+			const v = own ? tokens[i] : tokens[++i];
+			const colon = v ? v.text.indexOf(':', own ? o[0].length : 0) : -1;
+			if (colon !== -1) { hideTail(v, colon + 1, hide); }
+		}
+	}
+	function optionPasswords(tokens, option, form, hide) {
+		for (let i = 0; i < tokens.length; i++) {
+			const o = option.exec(tokens[i].text);
+			if (!o) { continue; }
+			if (o[0].length < tokens[i].text.length) {
+				// "-port", "-path": a longer option, not a password glued to a one-letter one (glued programs have none).
+				if (form === 'glued' || !/^[a-z]{2,}$/.test(tokens[i].text.slice(o[0].length))) { hide(tokens[i].start + o[0].length + (tokens[i].text[o[0].length] === '=' ? 1 : 0), tokens[i].end); }
+			} else if (form === 'next' && tokens[i + 1] && !/^--?[A-Za-z]/.test(tokens[i + 1].text)) { i++; hide(tokens[i].start, tokens[i].end); }
+		}
+	}
+	/** net user NAME PASSWORD /add and net use [Z:] \\server\share PASSWORD /user:NAME */
+	function netPassword(tokens, hide) {
+		const verb = tokens.length ? tokens[0].text.toLowerCase() : '';
+		const words = tokens.slice(1).filter(t => !/^\/[A-Za-z]+(?::|$)/.test(t.text));
+		let at = -1;
+		if (verb === 'user' || verb === 'users') { at = words.length && !CMD_PROSE.test(words[0].text) ? 1 : -1; }
+		if (verb === 'use') { const share = words.findIndex(t => /^\\\\/.test(t.text)); at = share === -1 || share > 1 ? -1 : share + 1; }
+		const t = at > 0 ? words[at] : null;
+		if (t && !CMD_PROSE.test(t.text) && !/:$/.test(t.text)) { hide(t.start, t.end); }
+	}
+
 	function detectHostContext(text, emit) {
 		const re = RE.syslogHost;
 		re.lastIndex = 0;
 		let m;
 		while ((m = re.exec(text)) !== null) {
-			emitHostValue(emit, m.indices[1][0], m[1]);
+			// "2026-12-31 10:00:03 ERROR main: failed": a level, not the name of a computer.
+			if (!LOG_LEVEL.test(m[1])) { emitHostValue(emit, m.indices[1][0], m[1]); }
 		}
 		const fq = RE.fqdn;
 		fq.lastIndex = 0;
@@ -991,6 +1167,8 @@
 		}
 
 		const detectors = [
+			// The password of a command is known exactly, so it comes first.
+			['secret', detectCommandPasswords],
 			// Explicit scalar credentials take precedence over patterns inside them.
 			['*', (t, e) => detectKeyValues(t, e, enabled)],
 			['custom', (t, e) => detectCustom(t, e, compiled.rules, warnings)],

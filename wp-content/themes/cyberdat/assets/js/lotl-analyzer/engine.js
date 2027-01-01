@@ -32,8 +32,8 @@
 }(typeof self !== 'undefined' ? self : this, function (DATA) {
 	'use strict';
 
-	const VERSION = '1.0.2';
-	const RULESET_VERSION = '2026-11-13.1';
+	const VERSION = '1.0.3';
+	const RULESET_VERSION = '2027-01-01.1';
 	const MAX_INPUT_CHARS = 5 * 1024 * 1024;
 	const MAX_LINE_CHARS = 32768;
 	const MAX_COMMANDS = 20000;
@@ -642,7 +642,7 @@
 				if (ENC_PARAM_RE.test(tokens[i]) && tokens.slice(0, i).some(t => PS_NAMES.has(baseName(t)))) {
 					const decoded = decodeUtf16Base64(tokens[i + 1]);
 					if (decoded) {
-						addH('LOT-H-001', 'decoded ' + decoded.length + ' characters');
+						addH('LOT-H-001', 'decoded ' + decoded.length + (decoded.length === 1 ? ' character' : ' characters'));
 						const inner = depth < MAX_DECODE_DEPTH ? analyzeCommand(decoded, depth + 1) : null;
 						result.decoded.push({ kind: 'PowerShell -EncodedCommand (Base64, UTF-16LE)', text: decoded, analysis: inner });
 					} else {

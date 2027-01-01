@@ -151,9 +151,9 @@ async function launch() {
 		await sleep(400);
 		const mx = await lastBlob();
 		assert.deepEqual(jx.techniques.map(t => t.id), ['AML.T0011.000', 'AML.T0010.003']);
-		assert.ok(jx.data.release === '2026.10' && /Apache License 2\.0/.test(jx.data.attribution) && jx.techniques[0].mitigations.length > 0);
+		assert.ok(jx.data.release === '2026.12' && /Apache License 2\.0/.test(jx.data.attribution) && jx.techniques[0].mitigations.length > 0);
 		assert.ok(!JSON.stringify(jx).includes(S.HF_TOKEN) && !mx.includes(S.HF_TOKEN) && /hf_A…/.test(jx.techniques[0].note));
-		assert.ok(/^# MITRE ATLAS techniques selected for review/.test(mx) && /Data source: MITRE ATLAS 2026\.10/.test(mx));
+		assert.ok(/^# MITRE ATLAS techniques selected for review/.test(mx) && /Data source: MITRE ATLAS 2026\.12/.test(mx));
 		pass('selection export: JSON and Markdown with ids, tactics, mitigations, notes (secret masked) and the ATLAS version and attribution');
 
 		phase = 'browse';

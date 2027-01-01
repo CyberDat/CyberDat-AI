@@ -32,10 +32,15 @@ runEdge({
 		h.pass('normal example: “No known warning signs matched. This does not mean the message is safe.”; encoded sender name decoded');
 
 		h.phase = 'eml';
+		// The button is the one of the site: real size, the heading names the field, the keyboard reaches it and the focus is seen.
+		const face = await h.evaluate("(() => { const i = document.querySelector('#cd-eha-file'), b = i.parentElement.querySelector('.cd-la-button'), r = b.getBoundingClientRect(), s = i.getBoundingClientRect(); i.focus(); return { text: b.textContent, hidden: b.getAttribute('aria-hidden'), opacity: getComputedStyle(i).opacity, tall: r.height >= 44, same: Math.abs(r.width - s.width) < 2 && Math.abs(r.height - s.height) < 2, labels: [...i.labels].map(l => l.textContent.trim()).join('|'), focus: document.activeElement === i, tab: i.tabIndex, name: document.querySelector('[data-eha-filename]').textContent }; })()");
+		assert.deepEqual([face.text, face.hidden, face.opacity, face.tall, face.same, face.focus, face.tab], ['Open a saved message', 'true', '0', true, true, true, 0], JSON.stringify(face));
+		assert.ok(face.labels.includes('Or open a saved message'), face.labels);
 		const eml = 'Received: from mx.example.com (mx.example.com [192.0.2.25])\r\n\tby imap.example.com (Postfix) with ESMTPS id E1\r\n\tfor <bob@example.com>; Tue, 17 Nov 2026 10:00:05 +0100\r\nReceived: from [10.4.4.4] (unknown [10.4.4.4])\r\n\tby mx.example.com (Postfix) with ESMTP id E0\r\n\tfor <bob@example.com>; Tue, 17 Nov 2026 10:00:03 +0100\r\nFrom: "<img src=x onerror=window.__xss=1>" <alice@example.org>\r\nTo: Bob <bob@example.com>\r\nSubject: <script>window.__xss=2</script> ' + S.GITHUB_PAT + '\r\nDate: Tue, 17 Nov 2026 10:00:00 +0100\r\nMessage-ID: <e1@example.org>\r\n\r\nBODY-ONLY-55 confidential plan\r\n';
 		await h.setValue('[data-eha-input]', '');
 		await h.evaluate('(() => { const dt = new DataTransfer(); dt.items.add(new File([' + JSON.stringify(eml) + '], "message.eml", { type: "message/rfc822" })); const i = document.querySelector("[data-eha-file]"); i.files = dt.files; i.dispatchEvent(new Event("change", { bubbles: true })); return true; })()');
 		await h.waitFor("document.querySelector('[data-eha-input]').value.includes('BODY-ONLY-55')", 5000, 'file read');
+		assert.equal(await h.evaluate("document.querySelector('[data-eha-filename]').textContent"), 'message.eml');
 		await run();
 		const x = await h.evaluate("({ ui: document.querySelector('[data-eha-results]').textContent, imgs: document.querySelectorAll('[data-eha-results] img, [data-eha-results] script').length, xss: window.__xss || 0, notes: document.querySelector('[data-eha-notes]').textContent })");
 		assert.ok(!x.ui.includes('BODY-ONLY-55') && /body .* was ignored/u.test(x.notes), 'body');

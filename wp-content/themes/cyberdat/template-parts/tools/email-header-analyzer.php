@@ -25,7 +25,13 @@ $cyberdat_eha_ta = 'class="cd-la-input notranslate" translate="no" spellcheck="f
 			<p id="cd-eha-input-help" class="cd-la-help"><?php esc_html_e( 'Gmail: open the message, More, Show original. Outlook: File, Properties, Internet headers (desktop) or View, View message source (web). Only the part before the first empty line is analysed; the body is ignored. Up to 5 MB.', 'cyberdat' ); ?></p>
 			<p id="cd-eha-size" class="cd-la-source" aria-live="polite" data-eha-size></p>
 			<label class="cd-la-label" for="cd-eha-file"><?php esc_html_e( 'Or open a saved message (.eml or .txt)', 'cyberdat' ); ?></label>
-			<input id="cd-eha-file" class="cd-eha-file notranslate" translate="no" type="file" accept=".eml,.txt,message/rfc822,text/plain" data-eha-file>
+			<div class="cd-la-row">
+				<label class="cd-la-file">
+					<span class="cd-la-button cd-la-button--secondary" aria-hidden="true"><?php esc_html_e( 'Open a saved message', 'cyberdat' ); ?></span>
+					<input id="cd-eha-file" class="cd-la-file__input notranslate" translate="no" type="file" accept=".eml,.txt,message/rfc822,text/plain" data-eha-file>
+				</label>
+				<span class="cd-la-source cd-eha-filename notranslate" translate="no" data-eha-filename></span>
+			</div>
 			<label class="cd-la-label" for="cd-eha-own"><?php esc_html_e( 'Your domain or mail server names (optional)', 'cyberdat' ); ?></label>
 			<input id="cd-eha-own" class="cd-la-text cd-eha-own notranslate" translate="no" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="cd-eha-own-help" data-eha-own>
 			<p id="cd-eha-own-help" class="cd-la-help"><?php esc_html_e( 'For example example.com, gateway.example.net. Servers of these domains are treated as yours, which sets the trust boundary more precisely. Lookalikes of these domains are reported.', 'cyberdat' ); ?></p>

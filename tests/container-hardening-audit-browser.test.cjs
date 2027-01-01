@@ -25,8 +25,13 @@ runEdge({
 		await h.shot('01-k8s-1440');
 
 		h.phase = 'files';
+		// The button is the one of the site: real size, the heading names the field, the keyboard reaches it and the focus is seen.
+		const face = await h.evaluate("(() => { const i = document.querySelector('#cd-cha-files'), b = i.parentElement.querySelector('.cd-la-button'), r = b.getBoundingClientRect(), s = i.getBoundingClientRect(); i.focus(); return { text: b.textContent, hidden: b.getAttribute('aria-hidden'), opacity: getComputedStyle(i).opacity, tall: r.height >= 44, same: Math.abs(r.width - s.width) < 2 && Math.abs(r.height - s.height) < 2, labels: [...i.labels].map(l => l.textContent.trim()).join('|'), focus: document.activeElement === i, tab: i.tabIndex, name: document.querySelector('[data-cha-filename]').textContent }; })()");
+		assert.deepEqual([face.text, face.hidden, face.opacity, face.tall, face.same, face.focus, face.tab], ['Open files', 'true', '0', true, true, true, 0], JSON.stringify(face));
+		assert.ok(face.labels.includes('Or open files from this device'), face.labels);
 		await h.setValue('[data-cha-input]', '');
 		await openFiles([['Dockerfile', 'FROM python:3.12\nARG DEPLOY_KEY=' + S.GITHUB_PAT + '\nUSER 1000\nHEALTHCHECK NONE\n'], ['compose.yaml', 'services:\n  agent:\n    image: agent:1\n    privileged: true\n    environment:\n      NOTE: ' + S.OPAQUE_LONG + '\n'], ['chart.yaml', 'apiVersion: v1\nkind: Service\nmetadata:\n  name: {{ .Release.Name }}\n']]);
+		await h.waitFor("/^\\d+ files$/.test(document.querySelector('[data-cha-filename]').textContent)", 5000, 'number of files beside the button');
 		await h.waitFor("!document.querySelector('[data-cha-filelist]').hidden", 5000, 'file list');
 		await run();
 		const f = await h.evaluate("({ titles: [...document.querySelectorAll('.cd-cha-file-title')].map(x => x.textContent), err: document.querySelector('.cd-cha-file-error').textContent, ui: document.querySelector('[data-cha-results]').textContent })");
@@ -48,6 +53,7 @@ runEdge({
 
 		h.phase = 'large';
 		await h.click('[data-cha-clear]');
+		assert.equal(await h.evaluate("document.querySelector('[data-cha-filename]').textContent"), '');
 		const big = Array.from({ length: 400 }, (_, i) => 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: app' + i + '\nspec:\n  template:\n    spec:\n      containers:\n        - name: c' + i + '\n          image: nginx:1.27\n          env:\n            - name: GREETING\n              value: "Größe ' + i + '"\n').join('---\n');
 		await h.setValue('[data-cha-input]', big);
 		const t0 = Date.now();

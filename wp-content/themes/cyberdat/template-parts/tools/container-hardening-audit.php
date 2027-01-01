@@ -32,7 +32,13 @@ $cyberdat_cha_ta = 'class="cd-la-input notranslate" translate="no" spellcheck="f
 				<option value="kubernetes"><?php esc_html_e( 'Kubernetes YAML', 'cyberdat' ); ?></option>
 			</select>
 			<label class="cd-la-label" for="cd-cha-files"><?php esc_html_e( 'Or open files from this device', 'cyberdat' ); ?></label>
-			<input id="cd-cha-files" class="cd-cha-file notranslate" translate="no" type="file" multiple accept=".yaml,.yml,.json,.txt,.dockerfile,.containerfile,text/plain,application/yaml" aria-describedby="cd-cha-files-help" data-cha-files>
+			<div class="cd-la-row">
+				<label class="cd-la-file">
+					<span class="cd-la-button cd-la-button--secondary" aria-hidden="true"><?php esc_html_e( 'Open files', 'cyberdat' ); ?></span>
+					<input id="cd-cha-files" class="cd-la-file__input notranslate" translate="no" type="file" multiple accept=".yaml,.yml,.json,.txt,.dockerfile,.containerfile,text/plain,application/yaml" aria-describedby="cd-cha-files-help" data-cha-files>
+				</label>
+				<span class="cd-la-source cd-cha-filename notranslate" translate="no" data-cha-filename></span>
+			</div>
 			<p id="cd-cha-files-help" class="cd-la-help"><?php esc_html_e( 'Up to 20 files, read in this tab; their type is detected from the name (Dockerfile, Containerfile) or the content. Opened files are checked together with any pasted text.', 'cyberdat' ); ?></p>
 			<ul class="cd-cha-filelist notranslate" translate="no" aria-label="<?php esc_attr_e( 'Opened files', 'cyberdat' ); ?>" data-cha-filelist hidden></ul>
 			<div class="cd-la-row">

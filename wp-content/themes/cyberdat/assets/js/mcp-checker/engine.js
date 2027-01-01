@@ -18,8 +18,8 @@
 }(typeof self !== 'undefined' ? self : this, function () {
 	'use strict';
 
-	const VERSION = '1.0.1';
-	const RULESET_VERSION = '2026-11-13.1';
+	const VERSION = '1.0.2';
+	const RULESET_VERSION = '2027-01-01.1';
 	const MAX_INPUT_CHARS = 5 * 1024 * 1024;
 	const MAX_POLICY_CHARS = 256 * 1024;
 	const MAX_DEPTH = 64;
@@ -664,7 +664,7 @@
 	}
 
 	function summaryOf(s) {
-		if (s.kind === 'tools') { return s.tools.length + ' tools'; }
+		if (s.kind === 'tools') { return s.tools.length + (s.tools.length === 1 ? ' tool' : ' tools'); }
 		if (s.url) { return s.transport.toUpperCase() + ' ' + cap(s.url, 300); }
 		const line = [s.command].concat(s.args).join(' ');
 		return cap(line, 300) + (line.length > 300 ? '…' : '');
@@ -1307,7 +1307,7 @@
 		const add = (rule, s, sub, message, fix) => violations.push({ rule, server: s ? s.name : 'Whole configuration', location: pathStr((s ? s.path : []).concat(sub || [])), line: s ? lineFor(s, sub) : 0, message, fix });
 		const config = servers.filter(s => s.kind === 'config');
 		const matchAny = (list, val) => list.some(p => globMatch(p, val));
-		if (policy.maxServers && config.length > policy.maxServers) { add('maxServers', null, [], config.length + ' servers are configured; the policy allows at most ' + policy.maxServers + '.', 'Remove servers you do not need.'); }
+		if (policy.maxServers && config.length > policy.maxServers) { add('maxServers', null, [], config.length + (config.length === 1 ? ' server is' : ' servers are') + ' configured; the policy allows at most ' + policy.maxServers + '.', 'Remove servers you do not need.'); }
 		for (const s of servers) {
 			if (s.kind === 'config') {
 				if (policy.allowedTransports && !policy.allowedTransports.map(x => x.toLowerCase()).includes(s.transport)) { add('allowedTransports', s, s.url ? [s.urlKey] : ['command'], 'Transport "' + s.transport + '" is not in the allowed list (' + policy.allowedTransports.join(', ') + ').', 'Use an allowed transport or ask for a policy exception.'); }
@@ -1346,7 +1346,7 @@
 				if (policy.allowedEnv) { for (const k of Object.keys(s.env)) { if (!matchAny(policy.allowedEnv, k)) { add('allowedEnv', s, ['env', k], 'Environment variable "' + k + '" is not in the allowed list.', 'Remove the variable or ask for it to be added to the policy.'); } } }
 				if (policy.allowAutoApprove === false && (s.autoApproveKey && (s.autoWildcard || s.autoApprove.length) || s.trust)) { add('allowAutoApprove', s, s.autoApproveKey ? [s.autoApproveKey] : ['trust'], 'Tool calls of this server are approved automatically, which the policy does not allow.', 'Remove ' + (s.autoApproveKey || 'trust') + ' from the server.'); }
 			}
-			if (policy.maxToolsPerServer && s.tools.length > policy.maxToolsPerServer) { add('maxToolsPerServer', s, ['tools'], s.tools.length + ' tools; the policy allows at most ' + policy.maxToolsPerServer + ' per server.', 'Enable only the tools you need.'); }
+			if (policy.maxToolsPerServer && s.tools.length > policy.maxToolsPerServer) { add('maxToolsPerServer', s, ['tools'], s.tools.length + (s.tools.length === 1 ? ' tool' : ' tools') + '; the policy allows at most ' + policy.maxToolsPerServer + ' per server.', 'Enable only the tools you need.'); }
 			if (policy.deniedTools) { for (const t of s.tools) { const hit = policy.deniedTools.find(p => globMatch(p, t.name)); if (hit) { add('deniedTools', s, t.path.slice(s.path.length), 'Tool "' + cap(t.name, 80) + '" matches denied pattern "' + hit + '".', 'Disable this tool or remove the server.'); } } }
 		}
 		if (policy.forbidLiteralSecrets) {

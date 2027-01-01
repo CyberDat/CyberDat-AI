@@ -130,10 +130,10 @@ source is known.
 |---|---|---|
 | Prompt Injection Detector | TEXT_RULES (ruleset 2026-11-14.1) | none recorded: CyberDat's own rules |
 | Test Bench | test library 2026-11-21.1 | none recorded |
-| Leak Inspector | LKI-* (2026-11-24.1) | none recorded |
-| MCP Checker | MCP-* (2026-11-13.1) | none recorded; the engine header says "Rules are CyberDat's own wording" |
+| Leak Inspector | LKI-* (2027-01-01.1) | none recorded |
+| MCP Checker | MCP-* (2027-01-01.1) | none recorded; the engine header says "Rules are CyberDat's own wording" |
 | AI Model BOM | BOM-* (2026-11-14.1) | none recorded |
-| ATLAS Mapper | MAP-* (2026-11-24.1) | each rule's MITRE ATLAS technique IDs, already part of every rule (`techniques`) |
+| ATLAS Mapper | MAP-* (2027-01-01.1) | each rule's MITRE ATLAS technique IDs, already part of every rule (`techniques`) |
 
 Nothing is invented, so the source is empty for every rule except the ATLAS mapping rules. No field was added to the
 rule objects, for two reasons:

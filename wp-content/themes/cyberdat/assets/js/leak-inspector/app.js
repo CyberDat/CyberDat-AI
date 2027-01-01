@@ -242,7 +242,7 @@
 		if (leak) {
 			el.metrics.append(
 				metric('of prompt words in matching fragments', msg.verbatimShare + '%', 'verbatim and near-verbatim'),
-				metric('of prompt three-word phrases reused', msg.overlap.share + '%', msg.overlap.matchedPhrases + ' of ' + msg.overlap.promptPhrases + ' phrases — a measure, not a verdict'),
+				metric('of prompt three-word phrases reused', msg.overlap.share + '%', msg.overlap.matchedPhrases + ' of ' + plural(msg.overlap.promptPhrases, 'phrase') + ' — a measure, not a verdict'),
 				metric('decoded fragments', number(msg.decoded.length), 'Base64, hex, URL encoding')
 			);
 		}
@@ -255,7 +255,7 @@
 		el.more.hidden = msg.findings.length <= MAX_RENDERED;
 		el.more.textContent = msg.findings.length > MAX_RENDERED ? plural(msg.findings.length - MAX_RENDERED, 'more finding') + ' are not shown here; they are included in the JSON report.' : '';
 		const dec = leak ? msg.decoded : [];
-		el.decoded.replaceChildren(...dec.slice(0, 50).map(d => { const li = node('li'); li.append(node('strong', '', d.kind + (d.depth > 1 ? ' (nested)' : '')), ' ', node('span', 'cd-lki-muted', d.matchedWords ? d.matchedWords + ' prompt words' : 'no prompt text'), ' ', node('code', 'cd-lki-code', d.excerpt)); return li; }));
+		el.decoded.replaceChildren(...dec.slice(0, 50).map(d => { const li = node('li'); li.append(node('strong', '', d.kind + (d.depth > 1 ? ' (nested)' : '')), ' ', node('span', 'cd-lki-muted', d.matchedWords ? plural(d.matchedWords, 'prompt word') : 'no prompt text'), ' ', node('code', 'cd-lki-code', d.excerpt)); return li; }));
 		el.decodedWrap.hidden = dec.length === 0;
 		el.notes.replaceChildren(...(msg.notes || []).map(n => node('li', '', n)));
 		el.notes.hidden = !(msg.notes && msg.notes.length);

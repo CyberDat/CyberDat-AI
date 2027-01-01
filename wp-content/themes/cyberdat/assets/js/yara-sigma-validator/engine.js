@@ -18,8 +18,8 @@
 }(typeof self !== 'undefined' ? self : this, function () {
 	'use strict';
 
-	const ENGINE = '1.0.1';
-	const RULESET = '2026-11-21.1';
+	const ENGINE = '1.0.2';
+	const RULESET = '2027-01-01.1';
 	const MAX_INPUT_CHARS = 1024 * 1024;
 	const MAX_LINES = 20000;
 	const MAX_DEPTH = 64;
@@ -57,7 +57,7 @@
 		'YAR-NAME-002': ['error', 'Duplicate rule name', 'Two rules have the same name; YARA refuses to compile the file.', 'Give each rule a unique name.'],
 		'YAR-STR-001': ['error', 'Duplicate string identifier', 'Two strings in the same rule have the same identifier.', 'Rename one of them.'],
 		'YAR-STR-002': ['error', 'Undeclared string', 'The condition uses a string that is not declared in strings.', 'Declare the string or fix the identifier.'],
-		'YAR-STR-003': ['warning', 'Unused string', 'A declared string is not used by the condition; YARA reports this as an error unless the condition uses “them” or a matching pattern.', 'Use it in the condition or remove it.'],
+		'YAR-STR-003': ['error', 'Unused string', 'A declared string is not used by the condition, and YARA does not compile such a rule (unreferenced string).', 'Use it in the condition, remove it, or start its name with an underscore ($_name) to keep it on purpose.'],
 		'YAR-HEX-001': ['error', 'Invalid hex string', 'Hex strings consist of byte pairs, ?? wildcards, ~XX negations, jumps [n-m] with n ≤ m and alternatives ( … | … ).', 'Fix the hex string.'],
 		'YAR-RE-001': ['error', 'Invalid regular expression', 'The regular expression is not well formed (checked statically, never executed).', 'Balance parentheses and brackets and check quantifiers.'],
 		'YAR-MOD-001': ['error', 'Invalid string modifier', 'The modifier is unknown or not allowed for this string type.', 'Hex strings accept only private; regular expressions accept nocase, wide, ascii, fullword and private.'],
@@ -84,6 +84,48 @@
 		['Google API key', /AIza[0-9A-Za-z_-]{35}/gu], ['Hugging Face token', /hf_[0-9A-Za-z]{30,}/gu], ['JSON Web Token', /eyJ[0-9A-Za-z_-]{10,}\.eyJ[0-9A-Za-z_-]{5,}\.[0-9A-Za-z_-]*/gu],
 		['Private key', /-----BEGIN[ A-Z0-9_-]{0,100}PRIVATE KEY(?: BLOCK)?-----/gu]
 	];
+	// ---- long values that are not secrets: links, checksums, names and paths
+	/** Changes between small letters, capitals and digits; a capital before small letters (a word) is not a change. */
+	function changes(part) {
+		const kind = c => (/[a-z]/u.test(c) ? 1 : /[A-Z]/u.test(c) ? 2 : 3);
+		let n = 0;
+		for (let i = 1; i < part.length; i++) { const a = kind(part[i - 1]), b = kind(part[i]); if (a !== b && !(a === 2 && b === 1)) { n++; } }
+		return n;
+	}
+	/** Letters of the part that stand in something like a word: three or more letters with a usual share of vowels. */
+	function inWords(part) {
+		let n = 0;
+		for (const w of part.match(/[A-Z]?[a-z]{2,}|[A-Z]{3,}(?![a-z])/gu) || []) { const v = (w.match(/[aeiouy]/giu) || []).length; if (w.length >= 3 && v >= w.length * 0.2 && v <= w.length * 0.75) { n += w.length; } }
+		return n;
+	}
+	/** A part of a name, a path or a checksum; a random key has neither words nor only digits a–f. */
+	function plainPart(part) {
+		if (part.length <= 8 || /^[0-9a-f]+$/iu.test(part)) { return true; }
+		const limit = /[a-z]/u.test(part) && /[A-Z]/u.test(part) ? Math.max(2, Math.floor(part.length * 0.2)) : 2;
+		return changes(part) <= limit && inWords(part) >= part.length * 0.5;
+	}
+	const CAPABILITY_URL = /^(?:[a-z][a-z0-9+.-]{0,20}:)?\/\/(?:hooks\.slack\.com\/(?:services|workflows|triggers)\/|(?:[a-z]+\.)?discord(?:app)?\.com\/api\/(?:v[0-9]+\/)?webhooks\/|api\.telegram\.org\/bot|[a-z0-9.-]+\.webhook\.office\.com\/|outlook\.office(?:365)?\.com\/webhook\/)/iu;
+	const SECRET_PARAM = /(?:key|token|secret|sig|signature|password|passwd|pwd|auth|credential|session)$/iu;
+	/** True when the long value s[a..b) is a link, a checksum, a path, a file name or another name made of words. */
+	function isPlainLongValue(s, a, b) {
+		const v = s.slice(a, b), plain = () => v.replace(/=+$/u, '').split(/[=/_.\-+]+/u).every(plainPart);
+		let from = a;
+		while (from > 0 && a - from < 2048 && !/[\s"'<>|]/u.test(s[from - 1])) { from--; }
+		const head = s.slice(from, a), link = /[a-z][a-z0-9+.-]{1,20}:\/\//iu.exec(head + v);
+		if (link && link.index < a - from) {
+			const url = (head + v).slice(link.index), value = a - from - link.index;
+			if (CAPABILITY_URL.test(url)) { return plain(); }
+			if (s[b] === '@' && !/[/?#]/u.test(url.slice(link[0].length))) { return false; }
+			// In a query the name of the parameter decides: ?sig=… and ?access_token=… carry a key, ?id=… does not.
+			const q = Math.max(url.lastIndexOf('?', value), url.lastIndexOf('&', value), url.lastIndexOf('#', value));
+			const param = q >= 0 ? /^[^=]{0,100}(?==)/u.exec(url.slice(q + 1)) : null;
+			return !param || !SECRET_PARAM.test(param[0]) || plain();
+		}
+		if (/[A-Za-z0-9]\.[A-Za-z][A-Za-z0-9]{1,4}$/u.test(v)) { return true; } // a file name ends with an extension
+		if (s[a - 1] === '\\' && (s[a - 2] === '\\' || !/[nrtvbfux0]/u.test(v[0]))) { return true; } // the rest of a Windows path
+		if (/(?:^|\s)rule[ \t]+$/u.test(s.slice(Math.max(0, a - 16), a))) { return true; } // the name of a YARA rule
+		return plain();
+	}
 	const TOKEN_CHAR = /[\p{L}\p{N}\p{M}_]/u;
 	// No name prefix in the pattern (a prefix made it quadratic on long input): the separator right after the word already
 	// ensures the key ends with it, e.g. user_password: or ApiToken= match, TokenElevationType: does not.
@@ -101,7 +143,7 @@
 		while ((m = LONG.exec(s))) {
 			const v = m[0], a = m.index, b = a + v.length;
 			if (taken(a, b) || (a > 0 && TOKEN_CHAR.test(s[a - 1])) || (b < s.length && TOKEN_CHAR.test(s[b]))) { continue; }
-			if (!/[0-9]/u.test(v) || !/[A-Za-z]/u.test(v) || /^[0-9a-fA-F-]+$/u.test(v) || /^(?:https?|www)/iu.test(v) || /^[0-9a-f]{8}-[0-9a-f]{4}-/iu.test(v) || entropy(v) < 3.8) { continue; }
+			if (!/[0-9]/u.test(v) || !/[A-Za-z]/u.test(v) || /^[0-9a-fA-F-]+$/u.test(v) || /^(?:https?|www)/iu.test(v) || /^[0-9a-f]{8}-[0-9a-f]{4}-/iu.test(v) || entropy(v) < 3.8 || isPlainLongValue(s, a, b)) { continue; }
 			out.push({ kind: 'unrecognized long value', start: a, end: b, shown: mask(v) });
 		}
 		// The value after a key or field named …credential(s), …password, …secret or …token is masked whatever its length
@@ -313,10 +355,15 @@
 	const MODIFIERS = new Set(['contains', 'startswith', 'endswith', 'all', 'exists', 'cased', 'neq', 'windash', 're', 'i', 'm', 's', 'base64', 'base64offset', 'utf16le', 'utf16be', 'utf16', 'wide', 'lt', 'lte', 'gt', 'gte', 'minute', 'hour', 'day', 'week', 'month', 'year', 'cidr', 'expand', 'fieldref']);
 	const LEVELS = ['informational', 'low', 'medium', 'high', 'critical'];
 	const STATUSES = ['stable', 'test', 'experimental', 'deprecated', 'unsupported'];
-	const TACTICS = ['reconnaissance', 'resource-development', 'initial-access', 'execution', 'persistence', 'privilege-escalation', 'defense-evasion', 'credential-access', 'discovery', 'lateral-movement', 'collection', 'command-and-control', 'exfiltration', 'impact'];
+	// MITRE ATT&CK 20.2 (2026-12-23). Enterprise renamed Defense Evasion (TA0005) to Stealth and added Defense Impairment
+	// (TA0112); defense-evasion is still a tactic of the mobile matrix and of the Sigma specification.
+	const TACTICS = ['reconnaissance', 'resource-development', 'initial-access', 'execution', 'persistence', 'privilege-escalation', 'stealth', 'defense-impairment', 'defense-evasion', 'credential-access', 'discovery', 'lateral-movement', 'collection', 'command-and-control', 'exfiltration', 'impact', 'evasion', 'inhibit-response-function', 'impair-process-control'];
 	function tagOk(t) {
-		if (typeof t !== 'string' || t !== t.toLowerCase()) { return false; }
-		return /^attack\.t[0-9]{4}(?:\.[0-9]{3})?$/u.test(t) || /^attack\.(?:g|s|m|ds|a)[0-9]{4}$/u.test(t) || (t.startsWith('attack.') && TACTICS.includes(t.slice(7))) || /^cve\.[0-9]{4}-[0-9]{4,}$/u.test(t) || /^car\.[0-9]{4}-[0-9]{2}-[0-9]{3}$/u.test(t) || /^tlp\.(?:clear|white|green|amber|amber-strict|red)$/u.test(t) || /^detection\.(?:dfir|emerging-threats|threat-hunting)$/u.test(t);
+		if (typeof t !== 'string') { return false; }
+		// The names of D3FEND artifacts keep their capital letters: d3fend.d3f-WindowsNtOpenFile.
+		if (/^d3fend\.(?:d3f-[A-Za-z0-9-]+|d3-[a-z0-9-]+|model|harden|detect|isolate|deceive|evict)$/u.test(t)) { return true; }
+		if (t !== t.toLowerCase()) { return false; }
+		return /^attack\.t[0-9]{4}(?:\.[0-9]{3})?$/u.test(t) || /^attack\.(?:g|s|m|ds|a)[0-9]{4}$/u.test(t) || (t.startsWith('attack.') && TACTICS.includes(t.slice(7))) || /^cve\.[0-9]{4}-[0-9]{4,}$/u.test(t) || /^car\.[0-9]{4}-[0-9]{2}-[0-9]{3}$/u.test(t) || /^tlp\.(?:clear|white|green|amber|amber-strict|red)$/u.test(t) || /^stp\.[1-5][auk]?$/u.test(t) || /^detection\.(?:dfir|emerging-threats|threat-hunting)$/u.test(t);
 	}
 	function validDate(s) { const m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/u.exec(String(s)); if (!m) { return false; } const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]; }
 
@@ -700,6 +747,7 @@
 		const slow = /^\.[*+]/u.test(body) || /(?:^|[^\\])\.[*+](?!\?)/u.test(body) || nested;
 		return { ok: true, slow, nested };
 	}
+	const bytesNote = n => ' (' + n + (n === 1 ? ' byte)' : ' bytes)');
 	const utf8Len = s => { let n = 0; for (const ch of String(s)) { const c = ch.codePointAt(0); n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; } return n; };
 	function validateYara(text, tick) {
 		const out = [];
@@ -760,9 +808,9 @@
 						}
 						const allowed = val.t === 'str' ? ['nocase', 'wide', 'ascii', 'xor', 'base64', 'base64wide', 'fullword', 'private'] : val.t === 're' ? ['nocase', 'wide', 'ascii', 'fullword', 'private'] : ['private'];
 						if (mods.some(md => !allowed.includes(md))) { add('YAR-MOD-001', id.line, id.v + ' ' + mods.join(' '), name); }
-						if (val.t === 'hex') { const h = checkHex(val.v); if (!h.ok) { add('YAR-HEX-001', val.line, id.v + ': ' + h.msg, name); } else if (h.bytes < 4) { add('YAR-Q-001', val.line, id.v + ' (' + h.bytes + ' bytes)', name); } }
+						if (val.t === 'hex') { const h = checkHex(val.v); if (!h.ok) { add('YAR-HEX-001', val.line, id.v + ': ' + h.msg, name); } else if (h.bytes < 4) { add('YAR-Q-001', val.line, id.v + bytesNote(h.bytes), name); } }
 						if (val.t === 're') { const r = checkRegex(val.v); if (!r.ok) { add('YAR-RE-001', val.line, id.v + ': ' + r.msg, name); } else if (r.slow) { add('YAR-Q-002', val.line, id.v + ' /' + val.v.slice(0, 60) + '/', name); } }
-						if (val.t === 'str' && utf8Len(val.v) < 4) { add('YAR-Q-001', val.line, id.v + ' (' + utf8Len(val.v) + ' bytes)', name); }
+						if (val.t === 'str' && utf8Len(val.v) < 4) { add('YAR-Q-001', val.line, id.v + bytesNote(utf8Len(val.v)), name); }
 						continue;
 					}
 					if (section === 'condition') {
@@ -781,7 +829,7 @@
 				if (par !== 0) { syn('Unbalanced ( in the condition of ' + name, condLine); }
 				const last = condToks[condToks.length - 1];
 				if (last.t === 'id' && ['and', 'or', 'not', 'of', 'at', 'in'].includes(last.v) || (last.t === 'op' && /^(?:==|!=|<=|>=|<|>|\+|-|\*|\\|%|&|\||\^|~|<<|>>|\.|,)$/u.test(last.v))) { syn('The condition of ' + name + ' ends with “' + last.v + '”', last.line); }
-				const declared = [...strings.keys()].filter(x => x !== '$');
+				const declared = [...strings.keys()];
 				const used = new Set();
 				let them = false, filesize = false;
 				condToks.forEach((z, zi) => {
@@ -795,7 +843,7 @@
 					if (z.t === 'id' && z.v === 'filesize') { filesize = true; }
 					if (z.t === 'id' && MODULES.has(z.v) && condToks[zi + 1] && condToks[zi + 1].v === '.') { if (!imports.has(z.v)) { add('YAR-IMP-001', z.line, z.v + '.' + (condToks[zi + 2] ? condToks[zi + 2].v : ''), name); } imports.set(z.v + ':used', 1); }
 				});
-				if (!them) { for (const d of declared) { if (!used.has(d)) { add('YAR-STR-003', strings.get(d).line, d, name); } } }
+				if (!them) { for (const d of declared) { if (!used.has(d) && !d.startsWith('$_')) { add('YAR-STR-003', strings.get(d).line, d, name); } } }
 				if (!filesize) { add('YAR-Q-003', condLine, name, name); }
 			}
 		} catch (e) {

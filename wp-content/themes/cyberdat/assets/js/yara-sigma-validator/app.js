@@ -83,7 +83,7 @@
 		el.verdict.className = 'cd-ysv-verdict cd-ysv-verdict--' + (c.error ? 'error' : c.warning ? 'warning' : 'ok');
 		if (!r.findings.length) { el.verdict.replaceChildren(node('strong', '', NO_FINDINGS)); }
 		else { el.verdict.replaceChildren(node('strong', '', c.error ? plural(c.error, 'error') + ' found.' : 'No errors; ' + plural(c.warning + c.info, 'note') + ' to review.'), document.createTextNode(' Each finding shows the line and a suggested change.')); }
-		el.summary.textContent = 'Checked ' + plural(r.rules, r.kind === 'yara' ? 'YARA rule' : 'Sigma rule') + ' (' + plural(msg.chars, 'character') + ') in ' + (msg.elapsedMs < 1000 ? number(Math.max(1, msg.elapsedMs)) + ' ms' : (msg.elapsedMs / 1000).toFixed(1) + ' s') + ': ' + c.error + ' errors, ' + c.warning + ' warnings, ' + c.info + ' info.';
+		el.summary.textContent = 'Checked ' + plural(r.rules, r.kind === 'yara' ? 'YARA rule' : 'Sigma rule') + ' (' + plural(msg.chars, 'character') + ') in ' + (msg.elapsedMs < 1000 ? number(Math.max(1, msg.elapsedMs)) + ' ms' : (msg.elapsedMs / 1000).toFixed(1) + ' s') + ': ' + plural(c.error, 'error') + ', ' + plural(c.warning, 'warning') + ', ' + c.info + ' info.';
 		el.notes.replaceChildren(...r.notes.map(x => node('li', '', x)));
 		el.notes.hidden = !r.notes.length;
 		el.list.replaceChildren(...r.findings.slice(0, 500).map(f => {

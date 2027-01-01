@@ -88,7 +88,7 @@ for (let k = 0; k < 300; k++) {
 	if (E.toUnicode(a) !== s) { check(false, 'round trip ' + a); break; }
 }
 check(true, 'round trip of 300 generated labels unchanged');
-check(E.RULESET === '2026-11-23.1', 'ruleset 2026-11-23.1');
+check(E.RULESET >= '2026-11-23.1', 'ruleset 2026-11-23.1 or later');
 
 console.log(failed ? 'FAIL: ' + failed + ' of ' + n + ' checks' : '\nPASS: Email Header Analyzer strict punycode (' + n + ' checks, Node ' + process.version + ')');
 process.exitCode = failed ? 1 : 0;

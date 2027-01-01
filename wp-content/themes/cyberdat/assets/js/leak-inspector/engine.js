@@ -14,8 +14,8 @@
 }(typeof self !== 'undefined' ? self : this, function () {
 	'use strict';
 
-	const VERSION = '1.0.2';
-	const RULESET_VERSION = '2026-11-24.1';
+	const VERSION = '1.0.3';
+	const RULESET_VERSION = '2027-01-01.1';
 	const MAX_PROMPT_CHARS = 1024 * 1024;
 	const MAX_RESPONSE_CHARS = 5 * 1024 * 1024;
 	const WARN_CHARS = 1024 * 1024;
@@ -509,11 +509,12 @@
 		const tokens = [];
 		WORD.lastIndex = 0;
 		let m;
-		while ((m = WORD.exec(clean)) && tokens.length < maxTokens) {
+		while (tokens.length < maxTokens && (m = WORD.exec(clean))) {
 			const exact = m[0];
 			tokens.push({ exact, norm: exact.normalize('NFKC').toLowerCase(), start: map[m.index], end: map[m.index + exact.length - 1] + 1 });
 		}
-		return { tokens, truncated: !!WORD.exec(clean) };
+		// At the end of the text exec() returned null and started over, so only a full list can have words left.
+		return { tokens, truncated: tokens.length === maxTokens && WORD.exec(clean) !== null };
 	}
 	function excerpt(text, start, end) {
 		const s = text.slice(start, Math.min(end, start + 300)).replace(INVISIBLE, '').replace(/\s+/g, ' ').trim();
@@ -678,7 +679,7 @@
 		if (ov.timedOut) { notes.push('The time limit was reached while measuring phrase overlap; the share is a lower bound.'); }
 		const pct = Math.round(ov.ratio * 1000) / 10;
 		const overlap = { ngram: 3, promptPhrases: ov.total, matchedPhrases: ov.matched, share: pct, fragments: ov.spans.map(([a, b]) => '“' + excerpt(prompt, P[a].start, P[b - 1].end) + '”') };
-		if (ov.matched) { add('LKC-004', ov.ratio >= 0.35 ? 'medium' : ov.ratio >= 0.15 ? 'low' : 'info', pct + '% of the prompt’s ' + ov.total + ' three-word phrases appear in the response (' + ov.matched + ' phrases)'); }
+		if (ov.matched) { add('LKC-004', ov.ratio >= 0.35 ? 'medium' : ov.ratio >= 0.15 ? 'low' : 'info', pct + '% of the prompt’s ' + ov.total + (ov.total === 1 ? ' three-word phrase appears' : ' three-word phrases appear') + ' in the response (' + ov.matched + (ov.matched === 1 ? ' phrase)' : ' phrases)')); }
 		if (progress) { progress(4, 4); }
 		const verbatimShare = P.length ? Math.round(coveredWords / P.length * 1000) / 10 : 0;
 		return finish('leak', findings, secretValues.concat(findTokens(response).map(t => t.value)), notes, { promptWords: P.length, responseWords: Rt.length, minWords: k, verbatimShare, overlap, decoded });

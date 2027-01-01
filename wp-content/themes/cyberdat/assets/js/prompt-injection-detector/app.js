@@ -407,7 +407,7 @@
 			if (inv.variation) { parts.push(plural(inv.variation, 'variation selector')); }
 			if (inv.bidi) { parts.push(plural(inv.bidi, 'bidirectional control')); }
 			if (inv.softHyphen) { parts.push(plural(inv.softHyphen, 'soft hyphen')); }
-			items.push('Removed for analysis: ' + parts.join(', ') + (inv.legit ? ' (' + number(inv.legit) + ' of them are normal uses such as emoji joiners and are kept in the sanitized copy).' : '.'));
+			items.push('Removed for analysis: ' + parts.join(', ') + (inv.legit ? ' (' + number(inv.legit) + (inv.legit === 1 ? ' of them is a normal use such as an emoji joiner and is kept' : ' of them are normal uses such as emoji joiners and are kept') + ' in the sanitized copy).' : '.'));
 		} else {
 			items.push('No invisible or bidirectional control characters found.');
 		}
@@ -481,7 +481,7 @@
 		const c = sanitized.changes;
 		const secrets = sanitized.masked.secrets;
 		el.changes.textContent = (sanitized.totalChanges
-			? number(sanitized.totalChanges) + ' changes: ' + plural(c.flag, 'flagged passage') + ' replaced, ' + plural(c.invisible, 'run') + ' of invisible characters removed, ' + plural(c.nfkc, 'character sequence') + ' normalized.'
+			? plural(sanitized.totalChanges, 'change') + ': ' + plural(c.flag, 'flagged passage') + ' replaced, ' + plural(c.invisible, 'run') + ' of invisible characters removed, ' + plural(c.nfkc, 'character sequence') + ' normalized.'
 			: 'No changes by sanitization: apart from masking, the sanitized copy is identical to your text.')
 			+ (copy.masked
 				? ' ' + (secrets ? plural(secrets, 'value') + ' that look like secrets masked.' : 'No value that looks like a secret was found to mask.')

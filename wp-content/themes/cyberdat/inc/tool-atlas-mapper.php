@@ -10,11 +10,11 @@
 defined( 'ABSPATH' ) || exit;
 
 const CYBERDAT_ATL_SLUG = 'mitre-atlas-mapper';
-const CYBERDAT_ATL_ENGINE = '1.0.5';
-const CYBERDAT_ATL_RULESET = '2026-11-24.1';
-const CYBERDAT_ATL_DATA_RELEASE = '2026.10';
-const CYBERDAT_ATL_DATA_DATE = '2026-10-28';
-const CYBERDAT_ATL_DATA_COMMIT = 'f56c1468731d6428e5bf875263b4643b46d67437';
+const CYBERDAT_ATL_ENGINE = '1.0.6';
+const CYBERDAT_ATL_RULESET = '2027-01-01.1';
+const CYBERDAT_ATL_DATA_RELEASE = '2026.12';
+const CYBERDAT_ATL_DATA_DATE = '2026-12-23';
+const CYBERDAT_ATL_DATA_COMMIT = '779ecb9dfec0bf7f1642e64d6e68196a326c69c8';
 
 /** System properties offered in the System profile mode (keys and labels equal engine.js PROPERTIES; checked by tests). */
 function cyberdat_atl_properties() {

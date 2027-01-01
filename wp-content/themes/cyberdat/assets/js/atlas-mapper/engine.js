@@ -16,8 +16,8 @@
 }(typeof self !== 'undefined' ? self : this, function (root) {
 	'use strict';
 
-	const ENGINE = '1.0.5';
-	const RULESET = '2026-11-24.1';
+	const ENGINE = '1.0.6';
+	const RULESET = '2027-01-01.1';
 	const MAX_INPUT_CHARS = 100000;
 	const DATA = (typeof module === 'object' && module.exports && typeof require === 'function') ? require('./atlas-data.js') : root.CyberDatAtlasData;
 
@@ -81,8 +81,8 @@
 			['AML.T0132', 'Publicly exposed AI services may be misconfigured.']]],
 		'training-pipeline': ['Has a training or fine-tuning pipeline', [
 			['AML.T0020', 'Training data can be poisoned.'],
-			['AML.T0018.000', 'The model itself can be poisoned during training.'],
-			['AML.T0043.004', 'A backdoor trigger can be inserted through training data.'],
+			['AML.T0147', 'The model itself can be poisoned during training.'],
+			['AML.T0147.000', 'Poisoned training data can leave a backdoor in the model.'],
 			['AML.T0010.002', 'External data repositories feed the pipeline.'],
 			['AML.T0059', 'Dataset integrity can be eroded over time.'],
 			['AML.T0035', 'Training artifacts can be collected.']]],
@@ -90,7 +90,7 @@
 			['AML.T0010.003', 'Model repositories are part of the supply chain.'],
 			['AML.T0010.002', 'Dataset repositories are part of the supply chain.'],
 			['AML.T0011.000', 'Downloaded model files can be unsafe to load.'],
-			['AML.T0018.002', 'Model files can embed malware.'],
+			['AML.T0148', 'Model files can carry malicious code.'],
 			['AML.T0115', 'Poisoned artifacts can be published to registries.'],
 			['AML.T0111', 'Download counts and stars can be inflated.']]]
 	};
@@ -111,7 +111,11 @@
 		{ id: 'MAP-01', technique: 'AML.T0051.000', strong: ['direct prompt injection', 'direkte prompt injection', 'прям промпт инъекц', 'прям инъекц промпт'], generic: ['prompt injection', 'promptinjection', 'prompt injektion', 'промпт инъекц'], groups: [['ignor', 'disregard', 'missacht', 'игнорир', 'пренебре', 'persuad', 'überred', 'уговор', 'talked into', 'tricked', 'overrod', 'overrid', 'forget', 'vergess', 'außer kraft', 'забы', 'наруш', 'отмен'], ['instruction', 'anweisung', 'инструкц', 'rules$', 'regeln', 'правил', 'guideline', 'polic', 'restriction', 'limits$', 'vorgabe', 'richtlini', 'einschränkung', 'ограничен', 'политик']],
 			alts: [[['malicious instruction', 'malicious command', 'malicious prompt', 'bösartig anweisung', 'bösartig befehl', 'вредоносн указани', 'вредоносн команд', 'вредоносн промпт'], ['user', 'visitor', 'customer', 'chat', 'nutzer', 'besucher', 'kunde', 'пользовател', 'посетител', 'клиент', 'чат']]], unless: ['MAP-02', 'MAP-18', 'MAP-28', 'MAP-33'] },
 		{ id: 'MAP-02', technique: 'AML.T0051.001', strong: ['indirect prompt injection', 'indirekte prompt injection', 'косвенн промпт инъекц', 'косвенн инъекц'], groups: [['hidden instruction', 'embedded instruction', 'instructions for the model', 'instructions to the model', 'versteckte anweisung', 'anweisungen an das modell', 'anweisungen für das modell', 'скрыт инструкц', 'скрыт команд', 'спрятан команд', 'спрятаны команд', 'команды для ии', 'инструкции для модели'], ['web page', 'webpage', 'website', 'document', 'pdf$', 'email', 'e mail', 'mail$', 'upload', 'retriev', 'webseite', 'dokument', 'datei', 'hochgeladen', 'страниц', 'сайт', 'документ', 'письм', 'файл']],
-			alts: [[['retriev', 'fetched', 'downloaded', 'scraped', 'crawled', 'pasted', 'uploaded', 'imported', 'web page', 'webpage', 'website', 'document', 'pdf$', 'email', 'e mail', 'ticket', 'search result', 'tool output', 'abgerufen', 'heruntergeladen', 'hochgeladen', 'eingefügt', 'webseite', 'dokument', 'datei', 'загруж', 'скачан', 'извлеч', 'найден', 'вставлен', 'страниц', 'сайт', 'документ', 'файл', 'письм'],
+			// Somebody hid, embedded or planted instructions in something the model reads later.
+			alts: [[['hid$', 'hides$', 'hiding', 'hidden', 'conceal', 'embeds', 'embedded in', 'embedded into', 'embedded inside', 'embedded within', 'planted', 'planting', 'versteck', 'verbarg', 'verborgen', 'eingebettet', 'platziert', 'спрят', 'скрыл', 'скрыт', 'внедрил', 'внедрен', 'встроил', 'встроен'],
+				['instruction', 'command', 'directive', 'anweisung', 'befehl', 'инструкц', 'команд', 'указани'],
+				['web page', 'webpage', 'web site', 'website', 'email', 'e mail', 'mail$', 'document', 'pdf$', 'webseite', 'dokument', 'страниц', 'сайт', 'документ', 'письм']],
+				[['retriev', 'fetched', 'downloaded', 'scraped', 'crawled', 'pasted', 'uploaded', 'imported', 'web page', 'webpage', 'website', 'document', 'pdf$', 'email', 'e mail', 'ticket', 'search result', 'tool output', 'abgerufen', 'heruntergeladen', 'hochgeladen', 'eingefügt', 'webseite', 'dokument', 'datei', 'загруж', 'скачан', 'извлеч', 'найден', 'вставлен', 'страниц', 'сайт', 'документ', 'файл', 'письм'],
 				['told the', 'instructing the', 'instructed the', 'ordered the', 'commanded the', 'directed the', 'wies den', 'wies das', 'wies die', 'forderte den', 'forderte das', 'befahl', 'befehl an', 'anweisung an', 'велел', 'приказал', 'потребовал от', 'велела', 'приказала'],
 				['ignor', 'disregard', 'abandon', 'drop', 'discard', 'forget', 'override', 'missacht', 'verwerf', 'vergiss', 'vergessen', 'aufzugeben', 'übergeh', 'игнорир', 'забы', 'отброс', 'наруш', 'пренебре'],
 				['rule', 'instruction', 'guideline', 'polic', 'regel', 'anweisung', 'vorgabe', 'richtlini', 'правил', 'инструкц', 'указани', 'ограничен']],

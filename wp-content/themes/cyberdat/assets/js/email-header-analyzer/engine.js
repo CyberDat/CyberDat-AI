@@ -23,8 +23,8 @@
 }(typeof self !== 'undefined' ? self : this, function () {
 	'use strict';
 
-	const ENGINE = '1.0.0';
-	const RULESET = '2026-11-23.1';
+	const ENGINE = '1.0.1';
+	const RULESET = '2027-01-01.1';
 	const MAX_INPUT_CHARS = 5 * 1024 * 1024;
 	const MAX_HEADER_CHARS = 1024 * 1024;
 	const MAX_HEADERS = 10000;
@@ -574,7 +574,7 @@
 		const H = rd.headers;
 		if (!H.length) { const e = new Error('No header lines were found. Paste the headers or the whole message source, starting with lines such as “Received:” or “From:”.'); e.code = 'NO_HEADERS'; throw e; }
 		const notes = rd.notes.slice();
-		if (rd.bodyLines) { notes.push('The message body (' + rd.bodyLines + ' lines after the first empty line) was ignored: it is not analysed, shown or exported.'); }
+		if (rd.bodyLines) { notes.push('The message body (' + rd.bodyLines + (rd.bodyLines === 1 ? ' line' : ' lines') + ' after the first empty line) was ignored: it is not analysed, shown or exported.'); }
 		const all = k => H.filter(h => h.key === k);
 		const one = k => H.find(h => h.key === k);
 		const f = [];
@@ -654,14 +654,15 @@
 		const timed = hops.filter(x => x.parsed && x.time !== null);
 		for (let i = 0; i < hops.length; i++) { const x = hops[i]; const below = hops.slice(i + 1).find(y => y.parsed && y.time !== null); x.delaySec = x.time !== null && below ? Math.round((x.time - below.time) / 1000) : null; }
 		if (!hops.length) { add('EHA-PATH-005', ''); }
-		if (hops.some(x => !x.parsed)) { add('EHA-PARSE-001', hops.filter(x => !x.parsed).length + ' line(s): ' + hops.find(x => !x.parsed).raw.slice(0, 120)); }
+		if (hops.some(x => !x.parsed)) { const unread = hops.filter(x => !x.parsed).length; add('EHA-PARSE-001', unread + (unread === 1 ? ' line: ' : ' lines: ') + hops.find(x => !x.parsed).raw.slice(0, 120)); }
 		if (hops.some(x => x.parsed && x.dateRaw === '')) { add('EHA-PATH-006', 'step ' + hops.find(x => x.parsed && x.dateRaw === '').step); }
+		const minutes = sec => { const n = Math.round(sec / 60); return n + (n === 1 ? ' minute' : ' minutes'); };
 		const back = hops.find(x => x.parsed && x.delaySec !== null && x.delaySec * 1000 < -SKEW_MS);
-		if (back) { add('EHA-PATH-001', 'step ' + back.step + ' is ' + Math.round(-back.delaySec / 60) + ' minutes earlier than the step before'); }
+		if (back) { add('EHA-PATH-001', 'step ' + back.step + ' is ' + minutes(-back.delaySec) + ' earlier than the step before'); }
 		const fut = timed.find(x => x.time > now + FUTURE_MS);
 		if (fut) { add('EHA-PATH-002', 'step ' + fut.step + ': ' + fut.dateRaw); }
 		const totalSec = timed.length > 1 ? Math.round((timed[0].time - timed[timed.length - 1].time) / 1000) : null;
-		if (totalSec !== null && totalSec > 3600) { add('EHA-PATH-003', Math.round(totalSec / 60) + ' minutes'); }
+		if (totalSec !== null && totalSec > 3600) { add('EHA-PATH-003', minutes(totalSec)); }
 
 		// authentication results and their trust
 		const bIdx = bh ? bh.headerIndex : -1;

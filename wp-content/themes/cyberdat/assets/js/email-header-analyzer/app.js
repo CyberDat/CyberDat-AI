@@ -19,7 +19,7 @@
 	const NO_FINDINGS = 'No known warning signs matched. This does not mean the message is safe.';
 	const $ = s => root.querySelector(s);
 	const el = {
-		app: $('[data-eha-app]'), unsupported: $('[data-eha-unsupported]'), workerStatus: $('[data-eha-worker-status]'), input: $('[data-eha-input]'), file: $('[data-eha-file]'), own: $('[data-eha-own]'),
+		app: $('[data-eha-app]'), unsupported: $('[data-eha-unsupported]'), workerStatus: $('[data-eha-worker-status]'), input: $('[data-eha-input]'), file: $('[data-eha-file]'), fileName: $('[data-eha-filename]'), own: $('[data-eha-own]'),
 		samples: root.querySelectorAll('[data-eha-sample]'), clear: $('[data-eha-clear]'), run: $('[data-eha-run]'), cancel: $('[data-eha-cancel]'), progress: $('[data-eha-progress]'),
 		status: $('[data-eha-status]'), error: $('[data-eha-error]'), size: $('[data-eha-size]'), results: $('[data-eha-results]'), heading: $('#cd-eha-step-results'),
 		verdict: $('[data-eha-verdict]'), notes: $('[data-eha-notes]'), summary: $('[data-eha-summary]'), findings: $('[data-eha-findings]'), infoWrap: $('[data-eha-info-wrap]'), infoTitle: $('[data-eha-info-title]'), info: $('[data-eha-info]'),
@@ -191,17 +191,17 @@
 
 	el.run.addEventListener('click', run);
 	el.cancel.addEventListener('click', () => cancel());
-	el.input.addEventListener('input', () => { el.size.textContent = el.input.value.length > MAX_CHARS * 0.9 ? 'The text is ' + number(el.input.value.length) + ' characters; the limit is 5,242,880.' : ''; });
+	el.input.addEventListener('input', () => { if (!el.input.value) { el.fileName.textContent = ''; } el.size.textContent = el.input.value.length > MAX_CHARS * 0.9 ? 'The text is ' + number(el.input.value.length) + ' characters; the limit is 5,242,880.' : ''; });
 	el.file.addEventListener('change', () => {
 		const f = el.file.files && el.file.files[0];
 		if (!f) { return; }
 		showError('');
 		if (f.size > MAX_CHARS) { showError('The file is larger than 5 MB.'); el.file.value = ''; return; }
 		largeInput(f.size);
-		f.text().then(t => { el.input.value = t; el.file.value = ''; el.input.dispatchEvent(new Event('input')); setStatus('File opened in this tab (' + plural(t.length, 'character') + '). Only the headers will be analyzed; nothing was uploaded.'); }).catch(() => showError('The file could not be read.'));
+		f.text().then(t => { el.input.value = t; el.file.value = ''; el.input.dispatchEvent(new Event('input')); el.fileName.textContent = f.name; setStatus('File opened in this tab (' + plural(t.length, 'character') + '). Only the headers will be analyzed; nothing was uploaded.'); }).catch(() => showError('The file could not be read.'));
 	});
-	for (const b of el.samples) { b.addEventListener('click', () => { const k = b.getAttribute('data-eha-sample'); el.input.value = EX[k]; el.own.value = 'example.com'; setStatus('Example ' + k + ' message headers loaded (written by CyberDat; your domain set to example.com).'); el.input.focus(); }); }
-	el.clear.addEventListener('click', () => { if (state.running) { cancel(); } el.input.value = ''; el.own.value = ''; el.results.hidden = true; state.reports = null; for (const x of [el.summary, el.findings, el.info, el.path, el.auth]) { x.replaceChildren(); } showError(''); setStatus('Cleared. The headers and the results were removed from this page.'); el.input.focus(); });
+	for (const b of el.samples) { b.addEventListener('click', () => { const k = b.getAttribute('data-eha-sample'); el.input.value = EX[k]; el.fileName.textContent = ''; el.own.value = 'example.com'; setStatus('Example ' + k + ' message headers loaded (written by CyberDat; your domain set to example.com).'); el.input.focus(); }); }
+	el.clear.addEventListener('click', () => { if (state.running) { cancel(); } el.input.value = ''; el.fileName.textContent = ''; el.own.value = ''; el.results.hidden = true; state.reports = null; for (const x of [el.summary, el.findings, el.info, el.path, el.auth]) { x.replaceChildren(); } showError(''); setStatus('Cleared. The headers and the results were removed from this page.'); el.input.focus(); });
 	for (const b of el.reports) { b.addEventListener('click', () => { if (!state.reports) { return; } const k = b.getAttribute('data-eha-report'); const rep = state.reports[maskKey()]; download(k === 'json' ? 'email-header-analysis.json' : 'email-header-analysis.md', k === 'json' ? rep.json : rep.markdown, k === 'json' ? 'application/json' : 'text/markdown'); setStatus('Report downloaded' + (maskKey() === 'none' ? '' : ' with the chosen masking') + '. It does not contain the message body.'); }); }
 	root.addEventListener('keydown', e => { if (e.key === 'Escape' && state.running) { cancel(); } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target === el.input) { e.preventDefault(); run(); } });
 

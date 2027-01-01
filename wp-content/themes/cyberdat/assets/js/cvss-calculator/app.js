@@ -65,6 +65,7 @@
 	function fail(result) {
 		el.error.replaceChildren();
 		if (!result) { el.error.hidden = true; el.paste.removeAttribute('aria-invalid'); return; }
+		el.status.textContent = '';
 		const wrong = new Set(result.errors.map(e => e.part));
 		el.error.append(node('p', 'cd-cv-wrong', result.errors.length === 1 ? 'This vector cannot be used:' : 'This vector cannot be used, ' + result.errors.length + ' things are wrong:'));
 		if (result.parts.length && result.parts.length < 60) {

@@ -34,12 +34,15 @@ for (const t of D.techniques) { for (const x of t.tactics.concat(t.parent ? [t.p
 for (const [m, t] of D.mitigates) { assert.ok(all.has(m) && all.has(t), m + ' -> ' + t); }
 ok('every tactic, parent and mitigation link in the snapshot points to an existing id');
 const spec = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/atlas-mapper/mapping-spec.json'), 'utf8'));
+// ATLAS 2026.12 renumbered three techniques of the profiles; the frozen spec of 2026.10 is unchanged.
+const renumbered = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/atlas-mapper/renumbered-2026.12.json'), 'utf8'));
+for (const [id, name] of Object.entries(renumbered.names)) { assert.equal(TECH.get(id).name, name); }
 const used = new Set();
 for (const [k, p] of Object.entries(spec.properties)) {
 	assert.ok(e.PROPERTIES[k], k);
 	assert.equal(e.PROPERTIES[k][0], p.label);
-	assert.deepEqual(e.PROPERTIES[k][1].map(x => x[0]), p.techniques.map(x => x.technique), k);
-	for (const x of p.techniques) { used.add(x.technique); }
+	assert.deepEqual(e.PROPERTIES[k][1].map(x => x[0]), p.techniques.map(x => renumbered.profile[x.technique] || x.technique), k);
+	for (const x of p.techniques) { used.add(renumbered.profile[x.technique] || x.technique); }
 }
 assert.deepEqual(Object.keys(e.PROPERTIES), Object.keys(spec.properties));
 // round 11: rules added after the frozen spec are listed in mapping-spec-r11.json (the frozen file is unchanged)
@@ -98,7 +101,7 @@ assert.ok(!/compliant|certified|complete coverage/i.test(ex.json + ex.markdown))
 ok('secrets in pasted text and notes appear only masked; exports carry ids, notes, data version and attribution, unknown ids dropped');
 
 // ---------------------------------------------------------------- browse and limits
-assert.ok(e.search('prompt injection').techniques.some(t => t.id === 'AML.T0051') && e.search('aml.t0051').techniques.length >= 4 && e.search('').tactics.length === 16);
+assert.ok(e.search('prompt injection').techniques.some(t => t.id === 'AML.T0051') && e.search('aml.t0051').techniques.length === 3 && e.lookup('AML.T0157').item.name === 'AI Agent Activation' && e.search('').tactics.length === 17);
 assert.equal(e.lookup('aml.m0020').kind, 'mitigation');
 assert.ok(e.lookup('AML.TA0005').item.techniques.length > 3 && e.lookup('nope') === null);
 assert.throws(() => e.mapFinding('x'.repeat(e.MAX_INPUT_CHARS + 1)), err => err.code === 'TOO_LARGE');

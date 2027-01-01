@@ -489,12 +489,12 @@
 		state.stale = false;
 		const totals = renderStats(msg.stats);
 		const took = msg.elapsedMs < 1000 ? number(Math.max(1, msg.elapsedMs)) + ' ms' : (msg.elapsedMs / 1000).toFixed(1) + ' s';
-		el.summary.textContent = number(msg.lines) + ' lines processed in ' + took + '. ' +
-			number(totals.total) + ' values replaced (' + number(totals.unique) + ' unique). Line count and delimiters were preserved.';
+		el.summary.textContent = number(msg.lines) + (msg.lines === 1 ? ' line' : ' lines') + ' processed in ' + took + '. ' +
+			number(totals.total) + (totals.total === 1 ? ' value' : ' values') + ' replaced (' + number(totals.unique) + ' unique). Line count and delimiters were preserved.';
 		const notes = [];
 		if (msg.encoding !== 'utf-8') { notes.push('The file was decoded as ' + msg.encoding.toUpperCase() + '. Downloads are saved as UTF-8.'); }
 		if (msg.invalidBytes) { notes.push('Some bytes were not valid text and appear as “�”. Check that the file encoding is UTF-8.'); }
-		if (msg.warnings && msg.warnings.multilineCustom) { notes.push(number(msg.warnings.multilineCustom) + ' custom-rule matches spanning several lines were skipped to keep the log structure.'); }
+		if (msg.warnings && msg.warnings.multilineCustom) { notes.push(number(msg.warnings.multilineCustom) + (msg.warnings.multilineCustom === 1 ? ' custom-rule match spanning several lines was' : ' custom-rule matches spanning several lines were') + ' skipped to keep the log structure.'); }
 		if (msg.fieldStats) {
 			const breakdown = [['username', 'Username fields'], ['password', 'Password fields'], ['token', 'Token fields'], ['api_key', 'API key fields'], ['secret', 'Secret fields'], ['identifier', 'Identifier fields'], ['personal', 'Personal fields']]
 				.filter(([key]) => msg.fieldStats[key] && msg.fieldStats[key].replacements)

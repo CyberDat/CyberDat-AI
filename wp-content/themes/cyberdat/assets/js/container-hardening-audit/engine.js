@@ -18,8 +18,8 @@
 }(typeof self !== 'undefined' ? self : this, function () {
 	'use strict';
 
-	const ENGINE = '1.0.1';
-	const RULESET = '2026-11-18.1';
+	const ENGINE = '1.0.2';
+	const RULESET = '2027-01-01.1';
 	const MAX_INPUT_CHARS = 1024 * 1024;
 	const MAX_TOTAL_CHARS = 4 * 1024 * 1024;
 	const MAX_FILES = 20;
@@ -117,15 +117,16 @@
 		['Google API key', /AIza[0-9A-Za-z_-]{35}/gu], ['Hugging Face token', /hf_[0-9A-Za-z]{30,}/gu], ['JSON Web Token', /eyJ[0-9A-Za-z_-]{10,}\.eyJ[0-9A-Za-z_-]{5,}\.[0-9A-Za-z_-]*/gu],
 		['Private key', /-----BEGIN[ A-Z0-9_-]{0,100}PRIVATE KEY(?: BLOCK)?-----/gu], ['Password in URL', /[a-z][a-z0-9+.-]{1,20}:[/][/][^\s:/@]{1,64}:[^\s@/]{1,128}@/giu]
 	];
+	const URL_MASK = '//…:••••@'; // evidence is masked more than once; a masked URL must not count as a new one
 	const TOKEN_CHAR = /[\p{L}\p{N}\p{M}_]/u;
 	const mask = v => { const c = [...String(v)]; return c.length <= 8 ? '••••' : c.slice(0, 4).join('') + '… (' + c.length + ' characters)'; };
-	const hideAll = v => '•••• (' + [...String(v)].length + ' characters)';
+	const hideAll = v => { const n = [...String(v)].length; return '•••• (' + n + (n === 1 ? ' character)' : ' characters)'); };
 	function entropy(s) { const m = new Map(); for (const ch of s) { m.set(ch, (m.get(ch) || 0) + 1); } let e = 0; for (const n of m.values()) { const p = n / s.length; e -= p * Math.log2(p); } return e; }
 	function findSecrets(text) {
 		const s = String(text || '');
 		const out = [];
 		const taken = (a, b) => out.some(x => a < x.end && b > x.start);
-		for (const [kind, re] of SECRET_PATTERNS) { re.lastIndex = 0; let m; while ((m = re.exec(s))) { const a = m.index, b = a + m[0].length; if ((a > 0 && TOKEN_CHAR.test(s[a - 1]) && kind !== 'Private key' && kind !== 'Password in URL') || taken(a, b)) { continue; } out.push({ kind, start: a, end: b, shown: kind === 'Private key' ? 'BEGIN … PRIVATE KEY' : kind === 'Password in URL' ? m[0].slice(0, m[0].indexOf('//') + 2) + '…:••••@' : mask(m[0]) }); } }
+		for (const [kind, re] of SECRET_PATTERNS) { re.lastIndex = 0; let m; while ((m = re.exec(s))) { const a = m.index, b = a + m[0].length; if ((a > 0 && TOKEN_CHAR.test(s[a - 1]) && kind !== 'Private key' && kind !== 'Password in URL') || (kind === 'Password in URL' && m[0].endsWith(URL_MASK)) || taken(a, b)) { continue; } out.push({ kind, start: a, end: b, shown: kind === 'Private key' ? 'BEGIN … PRIVATE KEY' : kind === 'Password in URL' ? m[0].slice(0, m[0].indexOf('//')) + URL_MASK : mask(m[0]) }); } }
 		const LONG = /[0-9A-Za-z+/=_\-.]{24,}/gu;
 		let m;
 		while ((m = LONG.exec(s))) {

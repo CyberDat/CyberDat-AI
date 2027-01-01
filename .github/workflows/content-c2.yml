@@ -1,7 +1,7 @@
 name: Content C2 isolated acceptance
 on:
   push:
-    branches: [feat/clean-telegram, fix/queue-order, feat/section-headers, feat/news-logos, feat/small-fixes, feat/telegram-approval, feat/one-button, fix/source-changed, feat/cover-logos, feat/news-list, feat/cvss-calculator, feat/ai-news-full, feat/fresh-and-bulletins, feat/article-explained, feat/queue-rewrite, feat/queue-edit, feat/writer-style, fix/c2-gate-current, feat/writer-final, feat/simple-writer, feat/article-page, feat/c2-investigations-dates, feat/c2-investigations-one-attack, feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import, feat/content-agent-c2-identity-flow, fix/c2-import-coverage, fix/c2-draft-accuracy, fix/c2-draft-useful, fix/c2-draft-final, fix/c2-one-prompt, fix/c2-one-prompt-2, feat/c2-vendor-investigations]
+    branches: [fix/tools-check, feat/clean-telegram, fix/queue-order, feat/section-headers, feat/news-logos, feat/small-fixes, feat/telegram-approval, feat/one-button, fix/source-changed, feat/cover-logos, feat/news-list, feat/cvss-calculator, feat/ai-news-full, feat/fresh-and-bulletins, feat/article-explained, feat/queue-rewrite, feat/queue-edit, feat/writer-style, fix/c2-gate-current, feat/writer-final, feat/simple-writer, feat/article-page, feat/c2-investigations-dates, feat/c2-investigations-one-attack, feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import, feat/content-agent-c2-identity-flow, fix/c2-import-coverage, fix/c2-draft-accuracy, fix/c2-draft-useful, fix/c2-draft-final, fix/c2-one-prompt, fix/c2-one-prompt-2, feat/c2-vendor-investigations]
   workflow_dispatch:
 permissions:
   contents: read
@@ -78,6 +78,8 @@ jobs:
           python tests/section-headers-package.test.py
           python tests/queue-order-package.test.py
           python tests/clean-telegram-package.test.py
+          python tests/tools-check-package.test.py
+          for t in atlas-mapper container-hardening-audit cvss-calculator email-header-analyzer leak-inspector log-anonymizer lotl-analyzer mcp-checker prompt-injection-detector yara-sigma-validator; do php "tests/$t.test.php"; done
           php tests/section-hero.test.php
           php tests/content-c2-telegram-texts.test.php
           php tests/theme-translate.test.php

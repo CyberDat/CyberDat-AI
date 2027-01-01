@@ -22,7 +22,7 @@
 	const $ = s => root.querySelector(s);
 	const el = {
 		app: $('[data-cha-app]'), unsupported: $('[data-cha-unsupported]'), workerStatus: $('[data-cha-worker-status]'), input: $('[data-cha-input]'), kind: $('[data-cha-kind]'),
-		files: $('[data-cha-files]'), fileList: $('[data-cha-filelist]'), samples: root.querySelectorAll('[data-cha-sample]'), clear: $('[data-cha-clear]'),
+		files: $('[data-cha-files]'), fileName: $('[data-cha-filename]'), fileList: $('[data-cha-filelist]'), samples: root.querySelectorAll('[data-cha-sample]'), clear: $('[data-cha-clear]'),
 		run: $('[data-cha-run]'), cancel: $('[data-cha-cancel]'), progress: $('[data-cha-progress]'), status: $('[data-cha-status]'), error: $('[data-cha-error]'), size: $('[data-cha-size]'),
 		results: $('[data-cha-results]'), heading: $('#cd-cha-step-results'), verdict: $('[data-cha-verdict]'), summary: $('[data-cha-summary]'), out: $('[data-cha-files-out]'), reports: root.querySelectorAll('[data-cha-report]')
 	};
@@ -176,7 +176,7 @@
 		el.heading.focus();
 	}
 	function download(name, text, type) { const blob = new Blob([text], { type }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; a.hidden = true; document.body.appendChild(a); a.click(); a.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 30000); }
-	function showFiles() { el.fileList.replaceChildren(...state.files.map(f => node('li', '', f.name + ' — ' + plural(f.text.length, 'character')))); el.fileList.hidden = !state.files.length; }
+	function showFiles() { el.fileName.textContent = state.files.length > 1 ? plural(state.files.length, 'file') : state.files.map(f => f.name).join(''); el.fileList.replaceChildren(...state.files.map(f => node('li', '', f.name + ' — ' + plural(f.text.length, 'character')))); el.fileList.hidden = !state.files.length; }
 	async function openFiles() {
 		showError('');
 		const chosen = [...(el.files.files || [])];

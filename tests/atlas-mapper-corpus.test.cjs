@@ -9,7 +9,9 @@ const path = require('node:path');
 const { fill } = require('./lib/synthetic-secrets.cjs');
 const engine = require(path.join(__dirname, '../wp-content/themes/cyberdat/assets/js/atlas-mapper/engine.js'));
 const FIX = path.join(__dirname, 'fixtures/atlas-mapper');
-const load = f => JSON.parse(fs.readFileSync(path.join(FIX, f), 'utf8')).cases;
+// ATLAS 2026.12 renumbered three techniques of the profiles; the frozen files keep the old numbers (see the file below).
+const RENUMBERED = JSON.parse(fs.readFileSync(path.join(FIX, 'renumbered-2026.12.json'), 'utf8')).profile;
+const load = f => JSON.parse(fs.readFileSync(path.join(FIX, f), 'utf8')).cases.map(c => (c.mode === 'profile' ? Object.assign({}, c, { expect: c.expect.map(x => RENUMBERED[x] || x).sort() }) : c));
 
 function run(c) {
 	const r = c.mode === 'profile' ? engine.profile(c.properties) : engine.mapFinding(fill(c.text));

@@ -94,7 +94,7 @@ async function runBrowser(name) {
 		const j = JSON.parse(fs.readFileSync(await dj.path(), 'utf8'));
 		const [dm] = await Promise.all([page.waitForEvent('download'), page.click('[data-atl-export="markdown"]')]);
 		const md = fs.readFileSync(await dm.path(), 'utf8');
-		assert.ok(j.techniques[0].id === 'AML.T0011.000' && j.data.release === '2026.10' && !JSON.stringify(j).includes(S.HF_TOKEN) && !md.includes(S.HF_TOKEN) && /Apache License 2\.0/.test(md));
+		assert.ok(j.techniques[0].id === 'AML.T0011.000' && j.data.release === '2026.12' && !JSON.stringify(j).includes(S.HF_TOKEN) && !md.includes(S.HF_TOKEN) && /Apache License 2\.0/.test(md));
 		pass('exports (JSON, Markdown): ids, note with the secret masked, ATLAS version and attribution');
 
 		phase = 'browse';

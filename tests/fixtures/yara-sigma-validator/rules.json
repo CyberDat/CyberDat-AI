@@ -160,8 +160,8 @@
     },
     {
       "id": "YAR-STR-003",
-      "severity": "warning",
-      "meaning": "string declared but never used"
+      "severity": "error",
+      "meaning": "string declared but never used (the YARA compiler refuses the rule: unreferenced string)"
     },
     {
       "id": "YAR-HEX-001",

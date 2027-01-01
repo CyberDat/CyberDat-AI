@@ -1,0 +1,13 @@
+{
+  "why": "MITRE ATLAS 2026.12 (2026-12-23) split and renamed techniques the mapping uses. The frozen files of 2026.10 stay as they were written; the tests read them through this list. \"profile\": only where a property of the system names the technique; a finding about a backdoor keeps AML.T0043.004, which still exists.",
+  "profile": {
+    "AML.T0018.000": "AML.T0147",
+    "AML.T0018.002": "AML.T0148",
+    "AML.T0043.004": "AML.T0147.000"
+  },
+  "names": {
+    "AML.T0147": "Poison AI Model",
+    "AML.T0147.000": "Training on Poisoned Data",
+    "AML.T0148": "Embed Malicious Code in AI Artifacts"
+  }
+}

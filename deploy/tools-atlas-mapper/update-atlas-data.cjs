@@ -6,7 +6,7 @@
  * Usage (YAML parser "yaml" 2.6.1, ISC, is a build-time tool only and NOT a repository dependency):
  *   mkdir %TEMP%\atlas-build && cd %TEMP%\atlas-build && npm i --save-exact yaml@2.6.1
  *   NODE_PATH=<that dir>/node_modules node deploy/tools-atlas-mapper/update-atlas-data.cjs --fetch
- *   NODE_PATH=... node deploy/tools-atlas-mapper/update-atlas-data.cjs --source <dir with LICENSE and dist/v6/ATLAS-2026.10.yaml>
+ *   NODE_PATH=... node deploy/tools-atlas-mapper/update-atlas-data.cjs --source <dir with LICENSE and dist/v6/ATLAS-2026.12.yaml>
  *
  * Pinned source: github.com/mitre-atlas/atlas-data, commit COMMIT (release RELEASE). The script refuses to run when the
  * upstream LICENSE file or the data file does not match the pinned SHA-256: a new release or a changed license needs a
@@ -27,13 +27,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const COMMIT = 'f56c1468731d6428e5bf875263b4643b46d67437';
-const RELEASE = '2026.10';
-const RELEASE_DATE = '2026-10-28';
-const DATA_PATH = 'dist/v6/ATLAS-2026.10.yaml';
+const COMMIT = '779ecb9dfec0bf7f1642e64d6e68196a326c69c8';
+const RELEASE = '2026.12';
+const RELEASE_DATE = '2026-12-23';
+const DATA_PATH = 'dist/v6/ATLAS-2026.12.yaml';
 const PINS = {
 	LICENSE: 'fa6c92ab3dc75d41413884e8b38cc54cd4e72f4c8f68fc7e77824e48e3047d40',
-	[DATA_PATH]: 'ac41ee9f99a47084ba5fdfc77ae83a28687e12390240fffeb37df7914ffe142d',
+	[DATA_PATH]: 'bfb8d17d7f9759a56e72cb036815c3d9d167e30d7f49c1165ca8ef1580e7ffe8',
 	'LICENSE-2.0.txt': 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30'
 };
 const RAW = 'https://raw.githubusercontent.com/mitre-atlas/atlas-data/' + COMMIT + '/';

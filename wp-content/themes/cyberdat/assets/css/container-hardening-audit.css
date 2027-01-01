@@ -2,8 +2,8 @@
 .cd-cha-state { margin: 0; color: var(--cd-muted); font-size: .875rem; }
 .cd-cha-step-title { font-weight: inherit; }
 .cd-cha-select { display: block; min-height: 44px; margin-bottom: .75rem; }
-.cd-cha-file { display: block; min-height: 44px; max-width: 100%; padding: .5rem 0; color: var(--cd-text); }
-.cd-cha-file:focus-visible { outline: 2px solid var(--cd-accent); outline-offset: 2px; }
+.cd-cha .cd-la-help + .cd-la-label, .cd-cha .cd-la-source + .cd-la-label, .cd-cha .cd-la-row + .cd-la-label, .cd-cha .cd-la-text + .cd-la-label { margin-top: 1.25rem; }
+.cd-cha .cd-cha-filename { min-width: 0; margin: 0; align-self: center; color: var(--cd-text); overflow-wrap: anywhere; }
 .cd-cha-filelist { margin: .25rem 0 .75rem; padding-inline-start: 1.2rem; color: var(--cd-muted); font-size: .9rem; overflow-wrap: anywhere; }
 .cd-cha-verdict { margin: 0 0 .5rem; padding: .8rem 1rem; border: 1px solid var(--cd-border); border-inline-start: 4px solid var(--cd-secondary); border-radius: .5rem; background: var(--cd-surface); line-height: 1.55; }
 .cd-cha-verdict--high { border-inline-start-color: #ff8fa3; }
