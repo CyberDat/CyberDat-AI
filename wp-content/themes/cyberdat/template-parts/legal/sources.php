@@ -20,7 +20,7 @@ $link   = static function ( $url ) { return '<a href="' . esc_url( $url ) . '">'
 </details></li>
 <li><strong>National Vulnerability Database:</strong> This product uses the NVD API but is not endorsed or certified by the NVD.</li>
 <li><strong>CISA Known Exploited Vulnerabilities Catalog:</strong> public domain (CC0).</li>
-<li><strong>CVSS:</strong> owned by FIRST.Org, Inc. and used by permission. The calculator uses the code published by FIRST (BSD licences).</li>
+<li><strong>CVSS:</strong> owned by FIRST.Org, Inc. and used by permission. The calculator uses the code published by FIRST, Red Hat and contributors (BSD licences).</li>
 </ul>
 
 <h2>Threat map</h2>
@@ -39,13 +39,15 @@ $link   = static function ( $url ) { return '<a href="' . esc_url( $url ) . '">'
 <li><strong>MITRE ATT&amp;CK®:</strong> © The MITRE Corporation, reproduced and distributed with its permission.</li>
 <li><strong>LOLBAS:</strong> GPL version 3. The changed data and the source code are available on the page of the LotL Command Analyzer.</li>
 <li><strong>Public Suffix List:</strong> Mozilla Public License 2.0.</li>
+<li><strong>OWASP:</strong> Top 10 for LLM Applications 2026 and Top 10 for Agentic Applications 2026, copyright OWASP Foundation, licensed under CC BY-SA 4.0 (<?php echo $link( 'https://creativecommons.org/licenses/by-sa/4.0/' ); ?>).</li>
+<li><strong>Unicode data:</strong> copyright Unicode, Inc., Unicode License V3, used by the software that checks our articles.</li>
 </ul>
 
 <h2>Pictures, flags and fonts</h2>
 <ul>
 <li><strong>Flags:</strong> flag-icons, copyright Panayiotis Lipiridis, MIT licence.</li>
 <li><strong>Product logos:</strong> drawings from SVG Logos and Simple Icons (CC0) and Lobe Icons (MIT licence). The logos themselves belong to their owners.</li>
-<li><strong>Fonts:</strong> Inter, Space Grotesk and JetBrains Mono, SIL Open Font License, loaded from our own server.</li>
+<li><strong>Fonts:</strong> Inter, Space Grotesk and JetBrains Mono, SIL Open Font License, loaded from our own server. Our article pictures also use DejaVu Sans Mono, Bitstream Vera licence.</li>
 </ul>
 <p>The full licence texts are published with the files of each tool and of the website.</p>
 <?php cyberdat_legal_changed(); ?>

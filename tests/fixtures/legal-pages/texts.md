@@ -65,7 +65,9 @@ The tools are free. They look for known patterns and can miss things or raise a 
 The map and the dashboards show what public sources report. Those sources do not see every attack. A claim by a ransomware group that it attacked a company is a claim, not proof.
 
 ## Liability
-We are fully liable for intent and gross negligence, for injury to life, body or health, and wherever the law does not allow a limit, for example under the German Product Liability Act. For slight negligence we are liable only if we break an essential duty, and then only for the damage that is typical and could be foreseen. Otherwise we are not liable for slight negligence.
+You use our articles and tools at your own risk, and you decide yourself what you do with them. We do not guarantee that they are complete, correct, up to date or always available. We are not liable for damage caused by slight negligence.
+
+German law does not allow us to exclude everything. We remain liable for intent and gross negligence, for injury to life, body or health, and under the German Product Liability Act. If we break an essential duty through slight negligence, we are liable only for the damage that is typical and could be foreseen.
 
 ## Links to other websites
 We check a page when we link to it. Its owner is responsible for what it says, and it can change later. If you tell us about a link that leads to illegal content, we will remove it.
@@ -83,7 +85,7 @@ Last changed: {date}
 
 === EDITORIAL POLICY ===
 # Editorial policy and use of AI
-**In short.** AI writes the first draft from official sources. A person reads it, decides whether it goes online and is responsible for it. No article is published without that decision.
+**In short.** AI writes the first draft from official sources. A person reads it and decides whether it goes online. No article is published without that decision.
 
 ## Where our facts come from
 We use the vendor's own notice, the official vulnerability records (CVE, NVD, the CISA list of exploited vulnerabilities), security authorities, and the researchers who found the flaw. Every article links to its sources. We do not rewrite articles from other news sites.
@@ -106,9 +108,6 @@ If you find a mistake, write to info@cyberdat.eu with the link to the article. W
 ## Independence
 Nobody pays us to write about a product or to leave something out. CyberDat shows no advertising at the moment. If that changes, advertising and partner links will be clearly marked.
 
-## Who is responsible
-The person named in the Impressum has editorial responsibility for everything on CyberDat.
-
 Last changed: {date}
 
 === SOURCES ===
@@ -119,7 +118,7 @@ CyberDat uses public data and free software. Thank you to everyone who makes it 
 - **CVE® records:** copyright The MITRE Corporation, used under the CVE Terms of Use (https://www.cve.org/Legal/TermsOfUse). CVE is a registered trademark of The MITRE Corporation. {cve}
 - **National Vulnerability Database:** This product uses the NVD API but is not endorsed or certified by the NVD.
 - **CISA Known Exploited Vulnerabilities Catalog:** public domain (CC0).
-- **CVSS:** owned by FIRST.Org, Inc. and used by permission. The calculator uses the code published by FIRST (BSD licences).
+- **CVSS:** owned by FIRST.Org, Inc. and used by permission. The calculator uses the code published by FIRST, Red Hat and contributors (BSD licences).
 
 ## Threat map
 - **Source: Ransomware.live** (https://www.ransomware.live) for reported ransomware victims.
@@ -132,11 +131,13 @@ CyberDat uses public data and free software. Thank you to everyone who makes it 
 - **MITRE ATT&CK®:** © The MITRE Corporation, reproduced and distributed with its permission.
 - **LOLBAS:** GPL version 3. The changed data and the source code are available on the page of the LotL Command Analyzer.
 - **Public Suffix List:** Mozilla Public License 2.0.
+- **OWASP:** Top 10 for LLM Applications 2026 and Top 10 for Agentic Applications 2026, copyright OWASP Foundation, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+- **Unicode data:** copyright Unicode, Inc., Unicode License V3, used by the software that checks our articles.
 
 ## Pictures, flags and fonts
 - **Flags:** flag-icons, copyright Panayiotis Lipiridis, MIT licence.
 - **Product logos:** drawings from SVG Logos and Simple Icons (CC0) and Lobe Icons (MIT licence). The logos themselves belong to their owners.
-- **Fonts:** Inter, Space Grotesk and JetBrains Mono, SIL Open Font License, loaded from our own server.
+- **Fonts:** Inter, Space Grotesk and JetBrains Mono, SIL Open Font License, loaded from our own server. Our article pictures also use DejaVu Sans Mono, Bitstream Vera licence.
 
 The full licence texts are published with the files of each tool and of the website.
 
@@ -144,5 +145,5 @@ Last changed: {date}
 
 === CONTACT ===
 # Contact
-Found a mistake, have a question or a tip? Write to us. We read every message.
+Found a mistake, have a question or a tip? Write to us.
 Privacy: how we handle your message

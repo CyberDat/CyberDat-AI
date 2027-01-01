@@ -33,6 +33,7 @@ define('WP_HOME','%s');define('WP_SITEURL','%s');define('WP_ENVIRONMENT_TYPE','l
 if(isset($_SERVER['HTTP_X_TEST_IP'])){$_SERVER['REMOTE_ADDR']=$_SERVER['HTTP_X_TEST_IP'];}
 add_filter('pre_http_request',static fn()=>new WP_Error('no_network','No network.'),PHP_INT_MAX);
 add_filter('pre_wp_mail',static function($x,$mail){$mode=trim((string)@file_get_contents(ABSPATH.'mail-mode'));if($mode==='send'){return null;}if($mode!=='catch'){return false;}file_put_contents(ABSPATH.'mails.txt',json_encode($mail)."\\n",FILE_APPEND);return true;},PHP_INT_MAX,2);
+if(isset($_SERVER['HTTP_X_TEST_RANK'])){add_action('wp_head',static function(){foreach(['frontend/description','opengraph/facebook/og_description'] as $f){echo '<i>',esc_html(apply_filters('rank_math/'.$f,'as before')),'</i>';}});}
 add_action('send_headers',static function(){header('X-Test: staging',true);});
 """)
  (S/'router.php').write_text("""<?php
@@ -97,13 +98,16 @@ def texts():
   if got!=want:
    i=next((i for i,(x,y) in enumerate(zip(got,want)) if x!=y),min(len(got),len(want)));raise AssertionError('FAIL text of %s\ngot  %s\nwant %s'%(path,got[max(0,i-60):i+80],want[max(0,i-60):i+80]))
   ok(not re.search('[\u0400-\u04ff{}]',plain(body)),path+': no note of the order on the page')
- a=ask('/contact/');body=words(article(a));ok(all(x in body for x in ordered('CONTACT',{}).split('. ')) and 'Contact Found a mistake, have a question or a tip? Write to us. We read every message. Privacy: how we handle your message' in body and 'You can also write to info@cyberdat.eu.' in body,'text of contact',body)
+ a=ask('/contact/');body=words(article(a));ok(all(x in body for x in ordered('CONTACT',{}).split('. ')) and 'Contact Found a mistake, have a question or a tip? Write to us. Privacy: how we handle your message' in body and 'You can also write to info@cyberdat.eu.' in body,'text of contact',body)
  link=lambda path,w:re.search(r'<a href="([^"]+)">'+w+'</a>',article(ask(path)))[1]
- ok([link('/privacy-policy/','Impressum'),link('/editorial-policy/','Impressum'),link('/disclaimer/','Sources and licences'),link('/contact/','how we handle your message'),link('/impressum/',re.escape(HOST)+'/contact/')]==[BASE+x for x in ('/impressum/','/impressum/','/sources/','/privacy-policy/','/contact/')],'the links in the texts')
+ ok([link('/privacy-policy/','Impressum'),link('/disclaimer/','Sources and licences'),link('/contact/','how we handle your message'),link('/impressum/',re.escape(HOST)+'/contact/')]==[BASE+x for x in ('/impressum/','/sources/','/privacy-policy/','/contact/')],'the links in the texts')
  extra();body=article(ask('/sources/'));ok('Ransomware.live' not in body and 'Cloudflare' not in body and 'Feodo' in body,'a layer that is off is not named')
  php('data',json.dumps(dict(DATA,vat='',letters='',mail='',co='')));body=words(article(ask('/privacy-policy/')));ok('handled by' not in body and 'Both work' not in body and 'scanned' not in body and 'The server is in Germany. We do not sell' in body,'sentences without a name are left out')
  body=words(article(ask('/impressum/')));ok('VAT' not in body and 'c/o' not in body and 'Testa Mustername CyberDat Musterweg 12 12345 Musterstadt, Germany' in body,'optional lines',body)
  ok(php('php','return CYBERDAT_LEGAL_CHANGED;')=='"2027-01-01"' and sum('Last changed:' in f.read_text(encoding='utf-8') for f in (R/'wp-content/themes/cyberdat').rglob('*.php'))==1,'one date in the code')
+ about=json.loads((FIX/'descriptions.json').read_text(encoding='utf-8'));told=lambda p:[html.unescape(x) for x in re.findall('<i>([^<]*)</i>',ask(p,headers={'X-Test-Rank':'1'}).text.split('</head>')[0])]
+ ok(list(about)==['privacy-policy','disclaimer','editorial-policy','sources','contact'] and all(told('/%s/'%k)==[v]*2 for k,v in about.items()),'the descriptions, where Rank Math asks for them');ok(told('/impressum/')==['']*2 and told('/ordinary/')==told('/approved/')==told('/')==['as before']*2,'the Impressum has none, other pages keep theirs')
+ for k in about:a=ask('/%s/'%k).text;ok(a.count('<link rel="canonical" href="%s/%s/"'%(BASE,k))==1 and 'name="description"' not in a and a.count('<title>')==1,'without Rank Math: title and canonical of WordPress, no error: '+k)
  ok('Words of the database.' in ask('/ordinary/').text,'an ordinary page shows its own text')
 
 def footer(a):return [(html.unescape(t),u) for u,t in re.findall(r'<a href="([^"]+)">([^<]+)</a>',re.search(r'<nav class="footer-legal".*?</nav>',a.text,re.S)[0])]

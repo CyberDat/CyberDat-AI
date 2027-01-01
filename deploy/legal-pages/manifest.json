@@ -38,7 +38,7 @@
    "known": [
     null
    ],
-   "sha256": "a44182069382ef05e342ee08cd53bd91285c78238a601cdfdae3e97cd9a55dbe"
+   "sha256": "91348f3c9c81caa14a4f92000183f1034c4d9b2dc7bafbea7e3481232220bdc7"
   },
   {
    "path": "wp-content/themes/cyberdat/inc/news.php",
@@ -80,7 +80,7 @@
    "known": [
     "fec8d3f247784f8198d991e10060d6e0359697afd9a3eac4b88990e540a519f8"
    ],
-   "sha256": "bdd61a4c931afdf262ef6e6f8c170d9f663229a1a2003075f06b34972244cdbd"
+   "sha256": "1b96166d80a61b798f2d3b78a6971525bfdd5a7c095702ea8d028d40e49fc331"
   },
   {
    "path": "wp-content/themes/cyberdat/template-parts/content-singular.php",
@@ -94,21 +94,21 @@
    "known": [
     null
    ],
-   "sha256": "b2f4898980da81983f5f2bd05c5db1cd3abadb68379f1e2a59c54c2639dac83d"
+   "sha256": "124650066939e6d71cbb56e1728e2f8a7591b65402e3a4d52d3a18f8d8a4904e"
   },
   {
    "path": "wp-content/themes/cyberdat/template-parts/legal/disclaimer.php",
    "known": [
     null
    ],
-   "sha256": "c6340c31bf7d865071f10b99d4b7cc50597658b943ac417dcf10f34ee550ca75"
+   "sha256": "59d594b9280795286cbdc82642de1fcf2e542429837286c9da5d7e20af2581f3"
   },
   {
    "path": "wp-content/themes/cyberdat/template-parts/legal/editorial-policy.php",
    "known": [
     null
    ],
-   "sha256": "c8c45c1c5e8af5e5c8bba97f6857da0aa1b567ffff2b2058f6c7dcf326e4ef4e"
+   "sha256": "ab9167b7350c43f8421a64cc015e9d2cf057de35453b46ffc729c129f232f712"
   },
   {
    "path": "wp-content/themes/cyberdat/template-parts/legal/impressum.php",
@@ -129,7 +129,7 @@
    "known": [
     null
    ],
-   "sha256": "c60f65c518753b79ca27f8d7b6ac205ac5b99c43617142b7eefa18474b137912"
+   "sha256": "169454f0de87be753c586bb03aaeb1648cabead330ca84a23a0219283e39d6db"
   }
  ],
  "same": [

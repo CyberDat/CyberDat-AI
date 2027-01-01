@@ -2,7 +2,7 @@
 /** Editorial policy and use of AI. */
 defined( 'ABSPATH' ) || exit;
 ?>
-<p><strong>In short.</strong> AI writes the first draft from official sources. A person reads it, decides whether it goes online and is responsible for it. No article is published without that decision.</p>
+<p><strong>In short.</strong> AI writes the first draft from official sources. A person reads it and decides whether it goes online. No article is published without that decision.</p>
 
 <h2>Where our facts come from</h2>
 <p>We use the vendor's own notice, the official vulnerability records (CVE, NVD, the CISA list of exploited vulnerabilities), security authorities, and the researchers who found the flaw. Every article links to its sources. We do not rewrite articles from other news sites.</p>
@@ -26,7 +26,4 @@ defined( 'ABSPATH' ) || exit;
 
 <h2>Independence</h2>
 <p>Nobody pays us to write about a product or to leave something out. CyberDat shows no advertising at the moment. If that changes, advertising and partner links will be clearly marked.</p>
-
-<h2>Who is responsible</h2>
-<p>The person named in the <?php echo cyberdat_legal_link( 'impressum', 'Impressum' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> has editorial responsibility for everything on CyberDat.</p>
 <?php cyberdat_legal_changed(); ?>

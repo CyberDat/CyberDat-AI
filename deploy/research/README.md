@@ -68,7 +68,7 @@ Manual sync requests use an authenticated, nonce-protected admin POST. At most o
 
 The versioned CLI-only `wp cyberdat-research export --limit=20` contract emits approved source evidence with content hash, first/last seen, current confirmed KEV relation and editorial priority. All external text is explicitly untrusted, and publication authorization is false. No administrative REST API is added.
 
-Future safe pattern: the home PC initiates an authenticated private SSH pull using a separately approved restricted/forced-command identity; it retrieves only approved evidence. Ollama remains loopback-only on the home PC; do not publish port 11434, add VPS-to-home routes or send credentials in source text. Treat retrieved text as data, not prompt instructions. Content generation, networking, model selection and any publication workflow require a separate phase and approval. Nothing connects to the RTX 5090 PC in 0.8.1.
+Future safe pattern: the home PC initiates an authenticated private SSH pull using a separately approved restricted/forced-command identity; it retrieves only approved evidence. Ollama remains loopback-only on the home PC; do not publish port 11434, add VPS-to-home routes or send credentials in source text. Treat retrieved text as data, not prompt instructions. Content generation, networking, model selection and any publication workflow require a separate phase and approval. Nothing connects to the home PC in 0.8.1.
 
 ## Owner-controlled deployment and rollback
 

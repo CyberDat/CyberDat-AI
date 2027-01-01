@@ -12,7 +12,8 @@ defined( 'ABSPATH' ) || exit;
 <p>The map and the dashboards show what public sources report. Those sources do not see every attack. A claim by a ransomware group that it attacked a company is a claim, not proof.</p>
 
 <h2>Liability</h2>
-<p>We are fully liable for intent and gross negligence, for injury to life, body or health, and wherever the law does not allow a limit, for example under the German Product Liability Act. For slight negligence we are liable only if we break an essential duty, and then only for the damage that is typical and could be foreseen. Otherwise we are not liable for slight negligence.</p>
+<p>You use our articles and tools at your own risk, and you decide yourself what you do with them. We do not guarantee that they are complete, correct, up to date or always available. We are not liable for damage caused by slight negligence.</p>
+<p>German law does not allow us to exclude everything. We remain liable for intent and gross negligence, for injury to life, body or health, and under the German Product Liability Act. If we break an essential duty through slight negligence, we are liable only for the damage that is typical and could be foreseen.</p>
 
 <h2>Links to other websites</h2>
 <p>We check a page when we link to it. Its owner is responsible for what it says, and it can change later. If you tell us about a link that leads to illegal content, we will remove it.</p>

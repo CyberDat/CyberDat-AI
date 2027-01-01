@@ -14,7 +14,7 @@ require $plugin . '/includes/c2/store.php';
 $upgrade = getenv('CDCA_C2_TEST_WP_UPGRADE');
 if (!$upgrade || !is_file($upgrade)
     || hash_file('sha256', $upgrade) !== '0d1d0e6e9c135452641b5a518ba41f6907e67ac668d27d5e38690f53e846527e') {
-    throw new RuntimeException('Pinned WordPress 7.1.4 upgrade.php required.');
+    throw new RuntimeException('Pinned WordPress 7.1.5 upgrade.php required.');
 }
 $source = file_get_contents($upgrade);
 $begin = strpos($source, 'function dbDelta(');

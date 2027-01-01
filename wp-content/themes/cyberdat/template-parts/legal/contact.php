@@ -14,7 +14,7 @@ $attributes = static function ( $field ) use ( $form ) { return isset( $form['er
 $error      = static function ( $field ) use ( $form ) { if ( isset( $form['errors'][ $field ] ) ) { echo '<p class="cd-form-error" id="cd-' . esc_attr( $field ) . '-error">' . esc_html( $form['errors'][ $field ] ) . '</p>'; } };
 // phpcs:disable WordPress.Security.EscapeOutput -- $attributes holds fixed words only.
 ?>
-<p>Found a mistake, have a question or a tip? Write to us. We read every message.</p>
+<p>Found a mistake, have a question or a tip? Write to us.</p>
 <p>Privacy: <?php echo cyberdat_legal_link( 'privacy-policy', 'how we handle your message' ); ?></p>
 <?php if ( $status ) : ?><p class="cd-form-status is-<?php echo esc_attr( $form['status'] ); ?>" id="contact-status" role="<?php echo 'sent' === $form['status'] ? 'status' : 'alert'; ?>" tabindex="-1" autofocus><?php echo esc_html( $status ); ?></p><?php endif; ?>
 <?php if ( 'sent' !== $form['status'] ) : ?>

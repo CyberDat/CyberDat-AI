@@ -10,6 +10,7 @@ after `tools-check`. Anything else is reported as `CHANGED` and nothing is writt
   The database only holds title, address and status. The footer names them; "AI disclosure" is gone. Above the copyright stands "No cookies. No tracking. Just read."
 * The Impressum is a missing page (404) without any link to it until the administrator has entered name, street, postcode and city under **Settings > Legal pages**.
   These fields live in the database only, never in git.
+* A description of its own for each page but the Impressum, for search engines and preview cards. It is given to Rank Math by filters; nothing is written to the database.
 * A contact form that sends plain text to info@cyberdat.eu and stores nothing of the letter.
 * Approved articles say "Written with AI · Reviewed by a human editor", at display time; the stored text stays.
 * No emoji script, no author pages, no list of users for visitors, "CyberDat Editorial" in feeds, the organization in the schema.
@@ -25,7 +26,8 @@ python3 deploy/legal-pages/package.py apply --site SITE --backup NEW_DIR # NEW_D
 python3 deploy/legal-pages/package.py check --site SITE                  # 18 installed
 ```
 
-Reload PHP-FPM if OPcache does not check timestamps. Then the pages, as the user that owns the site, with the login of an administrator:
+Reload PHP-FPM if OPcache does not check timestamps. Then the pages, as the user that owns the site, with the login of an administrator. The theme is tested on WordPress 7.1.5 and 7.1.4; the update of WordPress itself is a step of its own.
+The command:
 
 ```sh
 wp --path=SITE --user=ADMIN eval-file deploy/legal-pages/pages.php check               # what would change; writes nothing
@@ -63,6 +65,8 @@ The web server must hand over the real address of the visitor as `REMOTE_ADDR`; 
 * as a visitor `/privacy-policy/`, `/disclaimer/`, `/editorial-policy/`, `/sources/`, `/contact/` answer 200 and `/impressum/` 404; the footer has no link to the Impressum;
 * after the owner has filled in the form: `/impressum/` answers 200 with `X-Robots-Tag: noindex, noarchive` (beside the noindex staging sends for everything), the footer links it
   first, `/page-sitemap.xml` does not list it, `/robots.txt` does not name it;
+* `/privacy-policy/`, `/disclaimer/`, `/editorial-policy/`, `/sources/`, `/contact/` have one `<h1>`, `description`, `og:title` and `og:description` each and stand in `/page-sitemap.xml`.
+  A canonical is there once the site may be indexed: Rank Math leaves it out on a page with noindex, so staging shows none;
 * `/?author=1`, `/author/LOGIN/`, `/wp-json/wp/v2/users` and `/wp-json/wp/v2/users/1` answer 404 without a redirect; a logged-in editor still sees the users in the editor;
 * `/contact/` sends `Cache-Control: no-store`. A page cache in front of PHP must leave `/contact/` and `/impressum/` alone;
 * an approved article shows "CyberDat Editorial · Written with AI · Reviewed by a human editor".

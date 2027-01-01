@@ -138,6 +138,21 @@ add_action( 'wp', static function () {
 	}
 }, 1 );
 
+/** What a search engine and a preview card say about a page. The Impressum has none. Rank Math asks for it; without Rank Math nobody does. */
+function cyberdat_legal_description( $text ) {
+	$about = array(
+		'privacy-policy'   => 'CyberDat sets no cookies and uses no trackers. What our server writes down, how the contact form works, and the rights you have.',
+		'disclaimer'       => 'What CyberDat articles and free tools can and cannot do for you, what we are liable for, and how you may use our texts and pictures.',
+		'editorial-policy' => 'How CyberDat articles are made: official sources, a draft by AI, checks by software, and a person who decides what goes online.',
+		'sources'          => 'The public data, tools, pictures and fonts CyberDat is built on, with their owners and licences: CVE, NVD, CISA KEV, MITRE, FIRST and others.',
+		'contact'          => 'Found a mistake, have a question or a tip? Write to CyberDat with the form or by email. No account, no cookies.',
+	);
+	$key   = cyberdat_legal_current();
+	return $key ? $about[ $key ] ?? '' : $text;
+}
+add_filter( 'rank_math/frontend/description', 'cyberdat_legal_description', 99 );
+add_filter( 'rank_math/opengraph/facebook/og_description', 'cyberdat_legal_description', 99 );
+
 function cyberdat_is_impressum() { return 'impressum' === cyberdat_legal_current(); }
 add_filter( 'wp_robots', static function ( $robots ) {
 	if ( cyberdat_is_impressum() ) { unset( $robots['index'] ); $robots['noindex'] = $robots['noarchive'] = true; }

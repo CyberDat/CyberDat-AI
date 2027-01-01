@@ -50,6 +50,18 @@ const ok = (v, label, seen) => { n++; assert.ok(v, label + (seen === undefined ?
     }
   }));
 
+  // What a search engine reads, with the real Rank Math on the stand.
+  const about = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'fixtures/legal-pages/descriptions.json'), 'utf8'));
+  const get = async url => (await (await browser.newContext()).request.get(BASE + url)).text(), map = await get('/page-sitemap.xml');
+  for (const url of PAGES) {
+    const key = url.slice(1, -1), page = await open(url), want = about[key];
+    const head = await page.evaluate(() => { const all = s => [...document.head.querySelectorAll(s)].map(e => e.content || e.href); return { h1: document.querySelectorAll('h1').length, text: all('meta[name="description"]'), og: all('meta[property="og:description"]'), title: all('meta[property="og:title"]'), at: all('link[rel="canonical"]'), name: document.title }; });
+    ok(head.h1 === 1 && head.title.length === 1 && head.title[0] === head.name, 'one h1, title and og:title: ' + url, head);
+    if (want) ok(String([head.text, head.og, head.at]) === String([[want], [want], [BASE + url]]) && map.includes('<loc>' + BASE + url + '</loc>'), 'description, og:description, canonical, sitemap: ' + url, head);
+    else ok(!head.text.length && !head.og.length && !map.includes(url), 'the Impressum has no description and is in no sitemap', head);
+    await page.context().close();
+  }
+
   // Without JavaScript and with the keyboard only.
   const form = await open('/contact/', 1440, { javaScriptEnabled: false }), order = [];
   await form.locator('#cd_name, [name=cd_name]').first().focus();
