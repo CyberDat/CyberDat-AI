@@ -6,11 +6,39 @@
  ],
  "files": [
   {
+   "path": "wp-content/plugins/cyberdat-content/assets/owner-edit.css",
+   "known": [
+    "6f30d5da3d10d50bd30478b028eb57f639da46d7b9861670ceb15a7482f82453"
+   ],
+   "sha256": "c653423f3e0f03988ac15d54bdf2b9d69db91dd0effcf0ddbf129ea719b1889d"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/assets/review-decisions.js",
+   "known": [
+    "0b2a1ad8c4e4f97c477ab903040a0067af65dd07fb0f549e59744c735e014676"
+   ],
+   "sha256": "513aba483c5f88c4fb6d2a3acd64cc60286a13155344c838141616eb63444104"
+  },
+  {
    "path": "wp-content/plugins/cyberdat-content/includes/admin.php",
    "known": [
     "bab7b90c5dbd5f557e7b682b6e8348903c9e8d272072eb0d7325b20e78ba339f"
    ],
-   "sha256": "395384f83d4f2dba9b468839f958a3417c3910022f439ae35999d959a00cad0e"
+   "sha256": "1a2575a59d921f3a3c3bd875f71977fd0aa711854f1e557f0d6e9242494c2e0e"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/one-button.php",
+   "known": [
+    "170e1d26e1705347145f938c70ec978a6d13beab020f9ac916e348eab31d1aca"
+   ],
+   "sha256": "5b30593b50581cc087aa6149aa4851bdeaab631a4e0532b82434a95f3fea106c"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/queue-list.php",
+   "known": [
+    null
+   ],
+   "sha256": "d2795c1cfa04dbd433ef83d4ae9d4da435a93c4e01a095097dca313bd4a0f856"
   },
   {
    "path": "wp-content/plugins/cyberdat-content/includes/telegram/desk.php",
@@ -22,8 +50,8 @@
  ],
  "same": [
   {
-   "path": "wp-content/plugins/cyberdat-content/includes/one-button.php",
-   "sha256": "170e1d26e1705347145f938c70ec978a6d13beab020f9ac916e348eab31d1aca"
+   "path": "wp-content/plugins/cyberdat-content/includes/owner-edit.php",
+   "sha256": "637100881c103f388167583cccf91f8c7a907cea6024b60525852cd67e53e015"
   },
   {
    "path": "wp-content/plugins/cyberdat-content/includes/telegram/store.php",

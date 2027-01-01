@@ -31,7 +31,8 @@
   window.addEventListener('pageshow',event=>{if(event.persisted) document.querySelectorAll('form[data-cdca-one]').forEach(form=>{delete form.dataset.sent;});});
   // A note belongs to the press before it, not to the next look at the page.
   const url=new URL(location.href);
-  if (url.searchParams.has('cdca_note')) {url.searchParams.delete('cdca_note');url.searchParams.delete('cdca_job');history.replaceState(null,'',url);}
+  const once=['cdca_note','cdca_job','cdca_done'];
+  if (once.some(name=>url.searchParams.has(name))) {once.forEach(name=>url.searchParams.delete(name));history.replaceState(null,'',url);}
   document.addEventListener('change',event=>{
     if (!event.target.matches('select[name="status"]')) return;
     const form=event.target.closest(selector);if(form) update(form);

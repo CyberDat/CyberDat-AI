@@ -120,7 +120,7 @@ try{
  editorCheck('broken-card-is-a-local-safe-alert',$xp->query('//*[@id="job-2" and contains(@class,"cdca-card-render-error")]//*[@role="alert"]')->length===1&&str_contains($page,'RENDER_ERROR'));
  editorCheck('partial-broken-card-html-and-actions-discarded',$xp->query('//*[@id="job-2"]//form|//*[@id="job-2"]//details')->length===0);
  editorCheck('cards-are-siblings-not-nested-after-error',$xp->query('//*[@id="job-3"]//*[@id="job-2"]|//*[@id="job-2"]//*[@id="job-1"]')->length===0);
- editorCheck('footer-survives-card-error',str_contains($page,'Previous</a>')&&str_contains($page,'Next</a>'));
+ editorCheck('footer-survives-card-error',preg_match('~</section>(</details>)?(<p>Worker [^<]*</p>)*</div>\s*$~D',$page)===1&&!str_contains($page,'cdca-pages'));
  editorCheck('card-failure-log-has-id-and-safe-location',str_contains($logged,'C2_CARD_RENDER_ERROR job=2')&&str_contains($logged,'class=TypeError')&&str_contains($logged,'file=admin.php'));
  editorCheck('card-failure-does-not-log-evidence-or-message',!str_contains($logged,'deliberately invalid fixture')&&!str_contains($page,'array_map():'));
  editorCheck('failed-render-preserves-decisions-and-all-job-data',state()===$before&&$store->read(1)['status']==='approved'&&$store->read(3)['status']==='approved');

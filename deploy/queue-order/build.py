@@ -16,7 +16,7 @@ BASES = ['9fb2e56dcb673053f66624e75d97ad34fa3d6707']
 PARTS = ['wp-content/plugins/cyberdat-content']
 # Not changed here; if one of them differs, the package news-logos is not on the server yet. The theme is not asked: the plugin is the same
 # before and after section-headers.
-SAME = ['wp-content/plugins/cyberdat-content/includes/one-button.php', 'wp-content/plugins/cyberdat-content/includes/telegram/store.php', 'wp-content/plugins/cyberdat-content/includes/telegram/message.php', 'wp-content/plugins/cyberdat-content/includes/publication.php']
+SAME = ['wp-content/plugins/cyberdat-content/includes/owner-edit.php', 'wp-content/plugins/cyberdat-content/includes/telegram/store.php', 'wp-content/plugins/cyberdat-content/includes/telegram/message.php', 'wp-content/plugins/cyberdat-content/includes/publication.php']
 
 
 def git(*args):

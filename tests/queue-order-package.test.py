@@ -10,7 +10,8 @@ def git(*a):return subprocess.run(['git','-C',str(R),'-c','core.autocrlf=false',
 def snap(root):return {p.relative_to(root).as_posix():(p.read_bytes(),p.stat().st_mode) if p.is_file() else None for p in root.rglob('*')}
 now={p:text((R/p).read_bytes()) for p in git('ls-files','--cached','--others','--exclude-standard',CONTENT,THEME).decode().splitlines() if (R/p).is_file()}
 ADMIN,DESK=CONTENT+'/includes/admin.php',CONTENT+'/includes/telegram/desk.php';EARLIER='b0f832599aa06d165fb19ad662454d763bb3bac7'
-ok([f['path'] for f in m['files']]==[ADMIN,DESK] and all(f['sha256'] and len(f['known'])==1 and f['known'][0] for f in m['files']),'two files of the plugin, nothing new, nothing removed')
+NEW,ONE=CONTENT+'/includes/queue-list.php',CONTENT+'/includes/one-button.php'
+ok([f['path'] for f in m['files']]==[CONTENT+'/assets/owner-edit.css',CONTENT+'/assets/review-decisions.js',ADMIN,ONE,NEW,DESK] and all(f['sha256'] and len(f['known'])==1 and (f['known'][0] is None)==(f['path']==NEW) for f in m['files']),'six files of the plugin, one of them new, nothing removed')
 ok(git('rev-parse',EARLIER+':'+CONTENT)==git('rev-parse',BASE+':'+CONTENT),'the plugin is the same before section-headers')
 S='ops/content-c2/telegram_approval.py';told=re.findall(r'\b[0-9a-f]{64}\b',(D/'README.md').read_text(encoding='utf-8'))
 ok(told==[hashlib.sha256(x).hexdigest() for x in (git('show',BASE+':'+S),text((R/S).read_bytes()))],'the sums of the service in the README')
@@ -26,7 +27,7 @@ for START in (BASE,EARLIER):
   ok(tool('apply','--backup',str(T/'x'))[1].endswith('Already installed.\n') and snap(s)==after,'a second run does nothing')
   ok(tool('rollback',*b)[0]==0 and snap(s)==before,'the rollback gives every byte and every directory back')
   ok(tool('apply',*b)[0]==1 and snap(s)==before,'an old backup is never overwritten')
-  for path in [CONTENT+'/includes/publication.php',CONTENT+'/includes/telegram/store.php',ADMIN,DESK]:
+  for path in [CONTENT+'/includes/publication.php',CONTENT+'/includes/telegram/store.php',ADMIN,ONE,DESK]:
    p=s/path;was=p.read_bytes();p.write_bytes(was+b'\n// edited\n');state=snap(s);code,out=tool('apply','--backup',str(T/'no'));ok(code==1 and path in out and snap(s)==state and not (T/'no').exists(),'drift: '+path);p.write_bytes(was)
   code='''import sys;sys.path.insert(0,%r);import package as p
 real,count=p.installer.write,[0]

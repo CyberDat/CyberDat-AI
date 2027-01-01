@@ -47,6 +47,8 @@ final class CDCA_One_Button {
  ];
  /** The note for an error; the code itself goes to the log only. */
  public static function note(Throwable $e): string {return self::CODES[$e->getMessage()]??'system';}
+ /** Why the timer did not publish an article. */
+ public static function reason(string $code): string {return self::NOTES[self::CODES[$code]??'']??'Внутренняя ошибка сервера.';}
  public static function log(int $job,Throwable $e): void {error_log('CyberDat C2 card action refused job='.$job.' code='.(preg_match('/^[A-Za-z_]{3,64}$/D',$e->getMessage())?$e->getMessage():get_class($e)).' line='.$e->getLine());}
 
  // ---- what the card says
@@ -57,7 +59,7 @@ final class CDCA_One_Button {
  /** A saved article of the present format, whose cover and time one press can settle. */
  public static function covers(array $job,?array $version): bool {return $version!==null&&class_exists('CDCA_Publications',false)&&!(int)$job['is_test']&&!(int)$version['is_mock']&&in_array($job['status'],[...self::DRAFT,'approved','rejected'],true)&&function_exists('cdca_images_v4')&&cdca_images_v4($version);}
  /** The reservation; null also where the table was never installed. */
- private static function row(CDCA_Publications $p,int $job): ?array {$db=$p->store->db;return $db->get_var($db->prepare('SHOW TABLES LIKE %s',$db->esc_like($p->table())))===$p->table()?$p->read($job):null;}
+ public static function row(CDCA_Publications $p,int $job): ?array {$db=$p->store->db;return $db->get_var($db->prepare('SHOW TABLES LIKE %s',$db->esc_like($p->table())))===$p->table()?$p->read($job):null;}
  private static function test(CDCA_Publications $p,?array $row): bool {return $row!==null&&!empty($p->payload($row)['staging_test_only']);}
  /**
   * The cover of this version as it is, or why there is none.
@@ -88,7 +90,7 @@ final class CDCA_One_Button {
   if($job['status']==='rejected'){$told=CDCA_Owner_Edit::kept($s,(int)$job['id'],['owner_reason'])[0]['reason']??'';return ['kind'=>'rejected','why'=>CDCA_Owner_Edit::REASONS[$told]??'']+$out;}
   if($job['status']==='approved'){
    if($row!==null&&$row['status']==='scheduled'){return ['kind'=>'set','slot'=>(int)$row['scheduled_at']]+$out;}
-   if($row!==null&&$row['status']==='error'){return ['kind'=>'error','why'=>self::NOTES[self::CODES[$row['last_error']]??'']??'Внутренняя ошибка сервера.']+$out;}
+   if($row!==null&&$row['status']==='error'){return ['kind'=>'error','why'=>self::reason($row['last_error'])]+$out;}
    return ['kind'=>'approved']+$out;
   }
   $why=$out['cover']['state']===null?$out['cover']['why']:'';
@@ -169,12 +171,12 @@ function cdca_one_submit(array $v,?CDCA_Store $store=null): string {
 }
 /** Back to the card, with a note above its button when there is something to say. */
 function cdca_one_back(int $job,string $note=''): string {
- $url=remove_query_arg(['cdca_note','cdca_job'],preg_replace('/#.*$/s','',cdca_admin_decision_url($job)));return ($note===''?$url:add_query_arg(['cdca_note'=>$note,'cdca_job'=>$job],$url)).'#decision-'.$job;
+ $url=preg_replace('/#.*$/s','',cdca_admin_decision_url($job));return ($note===''?$url:add_query_arg(['cdca_note'=>$note,'cdca_job'=>$job],$url)).'#decision-'.$job;
 }
 function cdca_one_hooks(): void {
  add_action('admin_post_cdca_one',static function(){$v=wp_unslash($_POST);$id=is_string($v['id']??null)?(int)$v['id']:0;
-  try{$note=cdca_one_submit($v);}catch(CDCA_Source_Refused $e){$note='';/* the card says why */}catch(Throwable $e){CDCA_One_Button::log($id,$e);$note=CDCA_One_Button::note($e);}
-  wp_safe_redirect(cdca_one_back($id,$note));exit;});
+  $decided=false;try{$note=cdca_one_submit($v);$decided=in_array($v['operation'],['approve','reject'],true);}catch(CDCA_Source_Refused $e){$note='';/* the card says why */}catch(Throwable $e){CDCA_One_Button::log($id,$e);$note=CDCA_One_Button::note($e);}
+  wp_safe_redirect($decided?CDCA_Queue_List::after($id,$note):cdca_one_back($id,$note));exit;});
 }
 
 // ---- the card

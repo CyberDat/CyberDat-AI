@@ -5,18 +5,9 @@ require_once __DIR__.'/c2/retry.php';
 require_once __DIR__.'/owner-edit.php';
 require_once __DIR__.'/queue-headline.php';
 require_once __DIR__.'/one-button.php';
+require_once __DIR__.'/queue-list.php';
 /** With the number in the address the page finds the card wherever a decision has moved it. */
 function cdca_admin_job_url(int $job): string {return admin_url('admin.php?page=cyberdat-content&job='.$job).'#job-'.$job;}
-/**
- * The order of the Content Queue: first what waits for the owner's decision, the newest text on top, then everything else by its number.
- * A test is nobody's decision. As long as fifty pages of twenty cards.
- * @return array{ids:list<int>,waiting:int}
- */
-function cdca_admin_queue(CDCA_Store $s,string $section): array {
- $where=['cyber'=>"WHERE j.template<>'ai_news'",'ai'=>"WHERE j.template='ai_news'"][$section]??'';$wait="j.status IN ('draft_ready','in_review') AND j.is_test=0";
- $ids=array_map('intval',array_column((array)$s->db->get_results("SELECT j.id FROM {$s->p}jobs j LEFT JOIN (SELECT job_id,MAX(created) AS written FROM {$s->p}versions GROUP BY job_id) v ON v.job_id=j.id $where ORDER BY ($wait) DESC,IF($wait,COALESCE(v.written,0),0) DESC,j.id DESC LIMIT 1000",ARRAY_A),'id'));
- cdca_need(!$s->db->last_error,'content_read');$waiting=(int)$s->db->get_var("SELECT COUNT(*) FROM {$s->p}jobs j ".($where===''?'WHERE ':$where.' AND ').$wait);return ['ids'=>$ids,'waiting'=>$waiting];
-}
 function cdca_admin_authorize($nonce,$job=null){cdca_need(cdca_stage()&&current_user_can('manage_options'),'content_forbidden');cdca_need(is_string($nonce)&&wp_verify_nonce($nonce,$job===null?'cdca_content':'cdca_content_'.(int)$job),'content_nonce');}
 
 function cdca_admin_version_snapshot($store,$job_id,$quality){$input=cdca_admin_version_input($store,$job_id,$quality);return $input===null?null:json_decode(CDCA_C2_JSON::canonical($input->evidence_snapshot),true);}
@@ -123,7 +114,7 @@ function cdca_admin_source(CDCA_Store $s,array $job): array {
 }
 /** Back to the page of the queue the owner pressed the button on, at the decision of this article. */
 function cdca_admin_decision_url(int $job): string {
- $from=wp_get_referer();$url=is_string($from)&&str_starts_with($from,admin_url('admin.php'))&&str_contains($from,'page=cyberdat-content')?preg_replace('/#.*$/s','',$from):admin_url('admin.php?page=cyberdat-content');return add_query_arg(['job'=>$job],remove_query_arg('cp',$url)).'#decision-'.$job;
+ return add_query_arg(['job'=>$job],CDCA_Queue_List::from()).'#decision-'.$job;
 }
 /** $again: writing a saved draft again has its own button, cdca_rewrite_form(). */
 function cdca_admin_decision_select($status,?array $approval=null,bool $again=false){
@@ -153,7 +144,7 @@ function cdca_admin_hooks(){
   elseif($action==='enrich'){cdca_need(preg_match('/^[1-9]\d{0,9}$/D',$v['id']??'')&&preg_match('/^[1-9]\d{0,9}$/D',$v['revision']??''),'review_input');cdca_enrichment_request((int)$v['id'],(int)$v['revision'],'user:'.get_current_user_id());}
   elseif($action==='transition'){cdca_need(preg_match('/^[1-9]\d{0,9}$/D',$v['id']??'')&&preg_match('/^[1-9]\d{0,9}$/D',$v['revision']??'')&&isset(cdca_statuses()[$v['status']??'']),'review_input');cdca_admin_confirm_decision($v['status'],$v['confirm_rewrite']??'');$to=$v['status'];if($to==='queued'){$from=$s->read((int)$v['id']);cdca_need($from['status']==='selected'||!cdca_admin_rewrites($from),'use_rewrite');}$s->transition((int)$v['id'],$to,(int)$v['revision'],'user:'.get_current_user_id(),cdca_admin_reason_note($s,$to,$v));}
   else{throw new CDCA_Error('content_action');}
-  wp_safe_redirect($card===null?admin_url('admin.php?page=cyberdat-content'):cdca_admin_job_url($card));exit;
+  wp_safe_redirect($card===null?admin_url('admin.php?page=cyberdat-content'):(in_array($v['status']??'',['approved','rejected'],true)&&$action==='transition'?CDCA_Queue_List::after($card):cdca_admin_job_url($card)));exit;
  }catch(CDCA_Source_Refused $e){/* nothing was written; the card says the reason above the decision */wp_safe_redirect(cdca_admin_decision_url((int)$v['id']));exit;
  }catch(Throwable $e){
   $card=in_array($v['operation']??'',['transition','enrich'],true)&&is_string($v['id']??null)?(int)$v['id']:0;CDCA_One_Button::log($card,$e);if($card>0&&current_user_can('manage_options')){wp_safe_redirect(cdca_one_back($card,CDCA_One_Button::note($e)));exit;}
@@ -163,15 +154,16 @@ function cdca_admin_page(){
  cdca_need(cdca_stage()&&cdca_admin_can_view(),'content_forbidden');$s=new CDCA_Store();echo '<div class="wrap cdca-content-review"><h1>Content Queue</h1><details class="cdca-more"><summary>Об очереди и ручной импорт</summary><p>Human review is required for every article. TEST MOCK drafts are technical fixtures. C2 real drafts require a separately enabled worker and human review. Approval reserves the next free publication slot when publication scheduling is enabled. Drafts remain private until the server publishes an owner-approved version.</p><p>Research collectors run independently. Manual selection requires unchanged editor-selected Research evidence; automatic admission uses the separately enabled audited policy. Real jobs can be selected/queued but the mock worker only claims TEST jobs.</p>';
  if(current_user_can('manage_options')){echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_content"><input type="hidden" name="operation" value="select">';wp_nonce_field('cdca_content');echo '<label>Selected Research item ID <input name="research_id" type="number" min="1" required></label> <label>Template <select name="template">';foreach(cdca_templates() as $k=>$label){echo '<option value="'.esc_attr($k).'">'.esc_html($label).'</option>';}echo '</select></label> <button class="button">Import as Selected</button></form>';}
  echo '</details>';
- $page=max(1,min(50,(int)($_GET['cp']??1)));$section=in_array($_GET['section']??'',['cyber','ai'],true)?$_GET['section']:'';$queue=cdca_admin_queue($s,$section);
- if(is_string($_GET['job']??null)&&preg_match('/^[1-9]\d{0,9}$/D',$_GET['job'])){$at=array_search((int)$_GET['job'],$queue['ids'],true);if($at!==false){$page=intdiv($at,20)+1;}}/* a link to one card finds its page */
- $ids=array_slice($queue['ids'],($page-1)*20,20);$rows=$ids?$s->db->get_results("SELECT * FROM {$s->p}jobs WHERE id IN (".implode(',',$ids).') ORDER BY FIELD(id,'.implode(',',$ids).')',ARRAY_A):[];
- $tabs=[];foreach([''=>'All','cyber'=>'Cybersecurity','ai'=>'AI'] as $k=>$label){$tabs[]='<li><a href="'.esc_url(add_query_arg(array_filter(['page'=>'cyberdat-content','section'=>$k]),admin_url('admin.php'))).'"'.($section===$k?' class="current" aria-current="page"':'').'>'.esc_html($label).'</a></li>';}echo '<ul class="subsubsub cdca-sections" style="float:none">'.implode(' | ',$tabs).'</ul><p class="cdca-waiting"><strong>Ждут решения: '.$queue['waiting'].'</strong></p><p>Bounded queue: 20 jobs per page.</p>';if(!$rows&&$section==='ai'){echo '<p>Статей AI News в очереди пока нет.</p>';}
- foreach($rows as $j){$id=(int)$j['id'];$cardLevel=ob_get_level();ob_start();try{$brief=json_decode($j['brief'],true,64,JSON_THROW_ON_ERROR);
+ $section=in_array($_GET['section']??'',['cyber','ai'],true)?$_GET['section']:'';$list=CDCA_Queue_List::all($s,$section);$pages=CDCA_Queue_List::pages($list);$asked=is_string($_GET['job']??null)&&preg_match('/^[1-9]\d{0,9}$/D',$_GET['job'])?(int)$_GET['job']:0;
+ $page=($asked?CDCA_Queue_List::page($list,$asked):null)??max(1,min($pages,(int)($_GET['cp']??1)));/* a link to one card finds its page */
+ $ids=array_slice($list['ids'],($page-1)*CDCA_Queue_List::SIZE,CDCA_Queue_List::SIZE);$rows=$ids?$s->db->get_results("SELECT * FROM {$s->p}jobs WHERE id IN (".implode(',',$ids).') ORDER BY FIELD(id,'.implode(',',$ids).')',ARRAY_A):[];
+ $tabs=[];foreach([''=>'All','cyber'=>'Cybersecurity','ai'=>'AI'] as $k=>$label){$tabs[]='<li><a href="'.esc_url(add_query_arg(array_filter(['page'=>'cyberdat-content','section'=>$k]),admin_url('admin.php'))).'"'.($section===$k?' class="current" aria-current="page"':'').'>'.esc_html($label).'</a></li>';}echo '<ul class="subsubsub cdca-sections" style="float:none">'.implode(' | ',$tabs).'</ul>'.CDCA_Queue_List::told($s).CDCA_Queue_List::pager($page,$pages,$section);$shown=0;if($page===1&&!$list['counts'][CDCA_Queue_List::WAITING]){echo CDCA_Queue_List::heading(CDCA_Queue_List::WAITING,0);}if(!$rows&&$section==='ai'){echo '<p>Статей AI News в очереди пока нет.</p>';}
+ foreach($rows as $j){$id=(int)$j['id'];$group=$list['groups'][$id];if($group!==$shown){$shown=$group;echo CDCA_Queue_List::heading($group,$list['counts'][$group]);}$row=$group>=CDCA_Queue_List::APPROVED;$cardLevel=ob_get_level();ob_start();try{$brief=json_decode($j['brief'],true,64,JSON_THROW_ON_ERROR);
   $versions=$s->db->get_results($s->db->prepare("SELECT version,document_hash,document,quality,created,is_mock FROM {$s->p}versions WHERE job_id=%d ORDER BY version DESC LIMIT 30",$id),ARRAY_A);
   $source=cdca_admin_source($s,$j);$ready=CDCA_One_Button::covers($j,$versions[0]??null)?CDCA_One_Button::look($s,$j,$versions[0],$source['look']['refused']):null;
   $state=cdca_statuses()[$j['status']].' · '.cdca_template_label($j['template']).' · Attempts '.$j['attempts'].'/3 · Revision '.$j['revision'].' · '.$j['last_error'];
-  echo '<section id="job-'.esc_attr($id).'" data-job-id="'.esc_attr($id).'" style="margin:16px 0;padding:12px;background:#fff;border:1px solid #ccd0d4;max-width:100%;overflow-wrap:anywhere"><h2>#'.esc_html($id).' · '.esc_html($j['is_test']?'TEST MOCK — NOT AN ARTICLE':$brief['evidence']['subject']).'</h2><p>'.esc_html($ready===null?$state:(['draft'=>'Черновик','out'=>'Вышла','error'=>'Не вышла','rejected'=>'Отклонена'][$ready['kind']]??'Утверждена').' · '.($j['template']==='ai_news'?'AI News':'Cybersecurity')).'</p>';
+  $title=$j['is_test']?'TEST MOCK — NOT AN ARTICLE':(string)($brief['evidence']['subject']??'');if($row){echo CDCA_Queue_List::row($id,$title,CDCA_Queue_List::state($s,$j),$id===$asked);}
+  echo '<section id="job-'.esc_attr($id).'" data-job-id="'.esc_attr($id).'" style="margin:16px 0;padding:12px;background:#fff;border:1px solid #ccd0d4;max-width:100%;overflow-wrap:anywhere"><h2>#'.esc_html($id).' · '.esc_html($title).'</h2><p>'.esc_html($ready===null?$state:(['draft'=>'Черновик','out'=>'Вышла','error'=>'Не вышла','rejected'=>'Отклонена'][$ready['kind']]??'Утверждена').' · '.($j['template']==='ai_news'?'AI News':'Cybersecurity')).'</p>';
   // A ready article: cover, button, text, button. Everything else waits under one line.
   if($ready!==null){cdca_one_top($s,$j,$versions[0],$ready,$source);cdca_admin_draft_version($s,$id,$versions[0],true,true,$j,null,'article');cdca_one_bottom($s,$j,$versions[0],$ready,$source);if(cdca_admin_rewrites($j)){cdca_rewrite_form($s,$j);}echo '<details class="cdca-more"><summary>Подробности</summary><p>'.esc_html($state).'</p>';}
   if(function_exists('cdca_auto_audit_card')){cdca_auto_audit_card($s,$id);}
@@ -191,7 +183,7 @@ function cdca_admin_page(){
   if(current_user_can('manage_options')){echo '<form data-cdca-decision-form'.(in_array($j['status'],['draft_ready','in_review'],true)?' data-draft="1"':'').' method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="cdca_content"><input type="hidden" name="operation" value="transition"><input type="hidden" name="confirm_rewrite" value=""><input type="hidden" name="id" value="'.esc_attr($id).'"><input type="hidden" name="revision" value="'.esc_attr($j['revision']).'">';wp_nonce_field('cdca_content_'.$id);cdca_admin_decision_select($j['status'],$approval,cdca_admin_rewrites($j));cdca_owner_reason_fields();echo ' <button class="button cdca-decision-save" disabled aria-disabled="true">Save decision</button><noscript>Для сохранения решения включите JavaScript.</noscript></form>';}
   if($ready===null){echo '</div>';if(cdca_admin_rewrites($j)){cdca_rewrite_form($s,$j);}}
   cdca_retry_admin_form($s,$j);
-  $events=$s->db->get_results($s->db->prepare("SELECT action,old_status,new_status,actor,created FROM {$s->p}events WHERE job_id=%d ORDER BY id DESC LIMIT 20",$id),ARRAY_A);echo '<details><summary>Recent processing history (20 entries)</summary><ul>';foreach($events as $event){echo '<li>'.esc_html(gmdate('c',(int)$event['created']).' · '.$event['action'].' · '.$event['old_status'].' → '.$event['new_status'].' · '.$event['actor']).'</li>';}echo '</ul>';cdca_retry_admin_history($s,$id);cdca_owner_history($s,$id);echo '</details>'.($ready===null?'':'</details>').'</section>';
+  $events=$s->db->get_results($s->db->prepare("SELECT action,old_status,new_status,actor,created FROM {$s->p}events WHERE job_id=%d ORDER BY id DESC LIMIT 20",$id),ARRAY_A);echo '<details><summary>Recent processing history (20 entries)</summary><ul>';foreach($events as $event){echo '<li>'.esc_html(gmdate('c',(int)$event['created']).' · '.$event['action'].' · '.$event['old_status'].' → '.$event['new_status'].' · '.$event['actor']).'</li>';}echo '</ul>';cdca_retry_admin_history($s,$id);cdca_owner_history($s,$id);echo '</details>'.($ready===null?'':'</details>').'</section>'.($row?'</details>':'');
    while(ob_get_level()>$cardLevel+1){ob_end_flush();}$cardHTML=ob_get_clean();echo $cardHTML;
   }catch(Throwable $error){
    while(ob_get_level()>$cardLevel){ob_end_clean();}
@@ -201,7 +193,7 @@ function cdca_admin_page(){
   }
  }
  $agents=$s->db->get_results("SELECT worker_id,last_seen FROM {$s->p}agents ORDER BY worker_id LIMIT 10",ARRAY_A);foreach($agents as $a){echo '<p>'.esc_html('Worker '.$a['worker_id'].' · Last authenticated request '.gmdate('c',(int)$a['last_seen'])).'</p>';}
- echo '<p><a href="'.esc_url(add_query_arg(array_filter(['page'=>'cyberdat-content','section'=>$section])+['cp'=>max(1,$page-1)],admin_url('admin.php'))).'">Previous</a> · <a href="'.esc_url(add_query_arg(array_filter(['page'=>'cyberdat-content','section'=>$section])+['cp'=>min(50,$page+1)],admin_url('admin.php'))).'">Next</a></p></div>';
+ echo CDCA_Queue_List::pager($page,$pages,$section).'</div>';
 }
 
 /** Read-only rendering. No fetch, retry, refresh or queue writes on GET. */
