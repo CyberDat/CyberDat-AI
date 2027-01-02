@@ -288,7 +288,7 @@ class Circle(unittest.TestCase):
         draw(2, store=store)
         got, _v, timings, _s = draw(1, store=store, sha='cd' * 32, version=2)
         self.assertEqual((timings['story']['turn'], timings['story']['wanted']), (0, 'old'))
-        self.assertEqual([h['job_id'] for h in store.scene_history()], [1, 2])
+        self.assertEqual([(h['job_id'], h['turn']) for h in store.scene_history()], [(2, 1), (1, 0)])         # newest drawing last, same turn
         got, _v, timings, _s = draw(3, store=store)
         self.assertEqual(timings['story']['turn'], 2)
         self.assertNotIn(got[0], stories.KINDS)
@@ -317,8 +317,19 @@ class Circle(unittest.TestCase):
             store.note_scenes({'job_id': i, 'turn': i})
         store.note_scenes({'job_id': 100, 'turn': 100, 'again': True})
         h = store.scene_history()
-        self.assertEqual((len(h), h[0]['job_id'], h[-1]['job_id']), (300, 5, 304))
-        self.assertTrue(h[95]['again'])
+        self.assertEqual((len(h), h[0]['job_id'], h[-1]['job_id']), (300, 5, 100))
+        self.assertTrue(h[-1]['again'])
+        self.assertEqual(sum(x['job_id'] == 100 for x in h), 1)
+
+    def test_a_scene_of_an_old_article_drawn_again_is_not_offered_to_the_next_one(self):
+        store = make_store()
+        for i in range(20):
+            store.note_scenes({'job_id': i, 'turn': i, 'settings': ['web_cms/wide']})
+        first = stories.offered(store.scene_history(), 50, 'person', 'os_endpoint')[0]['id']
+        store.note_scenes({'job_id': 2, 'turn': 2, 'settings': ['web_cms/wide', first]})
+        h = store.scene_history()
+        self.assertNotIn(first, [s['id'] for s in stories.offered(h, 50, 'person', 'os_endpoint')])
+        self.assertEqual((stories.turn_of(h, 2), stories.turn_of(h, 50)), (2, 20))
 
 
 class Refusals(unittest.TestCase):

@@ -275,13 +275,8 @@ class Store:
         self._write(self.root / 'illustrations' / (name + '.bin'), list(entries), _ENTROPY_JOURNAL)
 
     def note_scenes(self, entry, name='history', keep=300):
-        """One entry per article. A repeated drawing takes the place of the first, so the order of the articles stays."""
-        entries = self.scene_history(name)
-        at = next((i for i, h in enumerate(entries) if h.get('job_id') == entry['job_id']), None)
-        if at is None:
-            entries.append(entry)
-        else:
-            entries[at] = entry
+        """One entry per article. A repeated drawing goes to the end: its scenes are the newest ones. The entry has the turn in it."""
+        entries = [h for h in self.scene_history(name) if h.get('job_id') != entry['job_id']] + [entry]
         self.put_scene_history(entries[-keep:], name)
 
     # ---------------------------------------------------------------- journal (prompts, raw responses)
