@@ -87,7 +87,7 @@
    "known": [
     "a44ee617f45b5b57cc2c2884ad7917ee483de4a42a3d3def341b643ac2cbcbb5"
    ],
-   "sha256": "87fe4ccea07629410f7e953c45e84c70eec5243649be1baad130c3c1656c5ac2"
+   "sha256": "e2314b59543afed11ebe7e96a3d267f47ebfa80d7ac50d0c11650fda4f721e8b"
   },
   {
    "path": "wp-content/plugins/cyberdat-content/includes/c2/investigation-admin.php",
@@ -129,7 +129,7 @@
    "known": [
     "5a6586a200baf215658b90c58a6145bcda6009e0d1e15fdaf18be8fce75478f8"
    ],
-   "sha256": "89d2a97d1584f19e2df686c28a287495d2bcf32b72a18eb20f337c7eae24d0fb"
+   "sha256": "fe78b70ee8ccafe914bd3019e19bfa80e9fc292b02e7148f94aea3f79e3f1898"
   },
   {
    "path": "wp-content/plugins/cyberdat-content/includes/source-change.php",

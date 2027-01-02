@@ -72,14 +72,14 @@ final class CDCA_C2_Identity_Runtime {
  }
  /** Returns whether one of these lines says that the address is silent about one of the CVEs. */
  public static function quiet(array $journal,string $url='',array $cves=[]):bool {
-  $hit=false;foreach($journal as $line){foreach(is_array($line)?($line['silent']??[]):[] as $cve){self::$silent[(string)$line['url']][$cve]=true;if(isset($line['from'])){self::$silent[(string)$line['from']][$cve]=true;}$hit=$hit||in_array($cve,$cves,true)&&in_array($url,[$line['url'],$line['from']??''],true);}}return $hit;
+  $hit=false;foreach($journal as $line){foreach(is_array($line)?($line['silent']??[]):[] as $cve){foreach(['url','from','read'] as $k){if(isset($line[$k])){self::$silent[rtrim((string)$line[$k],'/')][$cve]=true;}}$hit=$hit||in_array($cve,$cves,true)&&in_array($url,[$line['url'],$line['from']??''],true);}}return $hit;
  }
  /** This page was read within the last day and names none of these CVEs: it is not asked again. */
- public static function silent(string $url,array $cves):bool {return $cves!==[]&&!array_diff($cves,array_keys(self::$silent[$url]??[]));}
+ public static function silent(string $url,array $cves):bool {return $cves!==[]&&!array_diff($cves,array_keys(self::$silent[rtrim($url,'/')]??[]));}
  /** Bulletins of this CVE at the vendor. $conditional: the addresses only the record of the CVE can open, asked for when there is nothing else. */
  public static function bulletinUrls(string $cve,bool $conditional=false):array {
   global $wpdb;$p=$wpdb->prefix.'cdra_';$rows=$wpdb->get_results($wpdb->prepare("SELECT i.source,i.payload FROM {$p}items i JOIN {$p}cves c ON c.item_id=i.id WHERE c.cve=%s AND i.source IN ('kev','nvd') AND i.active=1 ORDER BY i.id LIMIT 40",$cve),ARRAY_A);$urls=[];
-  foreach($rows as $row){$r=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);$references=$r['references']??[];if($row['source']==='kev'){$references=array_merge($references,cdca_notes_links($r['cisa_original']['notes']??''));}foreach($references as $url){if(cdca_public_url($url)===null){continue;}try{$entry=CDCA_C2_Story_HTTP::entry($url);if($entry['role']==='vendor_advisory'&&isset($entry['condition'])===$conditional){$address=CDCA_C2_Story_HTTP::official($url,$cve);if(!isset(self::$silent[$address][$cve])&&!isset(self::$silent[$url][$cve])){$urls[$address]=$entry['id'];}}}catch(Throwable $e){}}}
+  foreach($rows as $row){$r=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);$references=$r['references']??[];if($row['source']==='kev'){$references=array_merge($references,cdca_notes_links($r['cisa_original']['notes']??''));}foreach($references as $url){if(cdca_public_url($url)===null){continue;}try{$entry=CDCA_C2_Story_HTTP::entry($url);if($entry['role']==='vendor_advisory'&&isset($entry['condition'])===$conditional){$address=CDCA_C2_Story_HTTP::official($url,$cve);if(!self::silent($address,[$cve])&&!self::silent($url,[$cve])){$urls[$address]=$entry['id'];}}}catch(Throwable $e){}}}
   return $urls;
  }
  /** The address that stands for the vendor's own CVE record when no approved bulletin is listed. */
