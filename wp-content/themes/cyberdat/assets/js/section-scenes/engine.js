@@ -47,11 +47,14 @@
   const SLOW = 12; // milliseconds: a computer that needs longer for a picture gets half of them, at the plain resolution
   const LATE = 40; // milliseconds from one picture to the next, the same when it is the browser that cannot keep up
 
-  /** mode: band (the text stands on the left), phone (the text stands below) or tile. text: the element with the text of a band. */
+  /**
+   * mode: band (the text stands on the left), phone (the text stands below), tile, fig (a picture inside a guide) or card (the first
+   * picture of a guide made small: it stands still until someone points at it). text: the element with the text of a band.
+   */
   function stage(canvas, make, mode, text) {
     const c = canvas.getContext('2d');
     const g = { c, mode, F: 6, W: 0, H: 0, CX: 0, CY: 0, S: 1, mx: 0, mean: 0, slow: false };
-    let sy = 0, cy = 1, sp = 0, cp = 1, seen = !('IntersectionObserver' in window), frame = 0, last = 0, due = 0, clock = 0, every = 1000 / (mode === 'tile' ? 30 : 60);
+    let sy = 0, cy = 1, sp = 0, cp = 1, seen = !('IntersectionObserver' in window), frame = 0, last = 0, due = 0, clock = 0, every = 1000 / (mode === 'band' || mode === 'phone' ? 60 : 30);
     let spent = 0, count = 0, since = 0;
 
     /* The camera: yaw and pitch, then a point of the scene as [x, y, scale, depth] on the canvas. */
@@ -116,7 +119,7 @@
 
     /** How visible something is at x: nothing behind the text, less far out on a very wide screen. */
     g.fade = (x) => (mode === 'band' ? smooth((x - g.tx) / (g.w * 0.2)) * (1 - 0.86 * smooth((x - g.left - g.w - 140) / 620)) : 1);
-    const R = rng(5), dust = Array.from({ length: { tile: 0, band: 130, phone: 50 }[mode] }, () => [R(), R(), R(), R()]);
+    const R = rng(5), dust = Array.from({ length: { tile: 0, band: 130, phone: 50, fig: 110, card: 70 }[mode] }, () => [R(), R(), R(), R()]);
     g.dust = (t, col = BL) => {
       g.add();
       for (const d of dust) {
@@ -146,8 +149,9 @@
     };
 
     function size() {
-      const box = canvas.getBoundingClientRect(), ratio = g.slow ? 1 : Math.min(2, devicePixelRatio || 1);
-      if (!box.width) return;
+      const real = canvas.getBoundingClientRect(), card = mode === 'card', box = card ? { width: 832, height: 468, left: 0 } : real;
+      const ratio = card ? clamp((real.width / 832) * (devicePixelRatio || 1), 0.5, 2) : g.slow ? 1 : Math.min(2, devicePixelRatio || 1);
+      if (!real.width) return;
       g.W = box.width;
       g.H = box.height;
       canvas.width = Math.round(box.width * ratio);
@@ -168,11 +172,12 @@
         c.globalAlpha = 1;
         g.over();
         c.clearRect(0, 0, g.W, g.H);
-        if ((page.still || page.paused) && !clock) clock = STILL;
-        draw(g, page.still ? STILL : clock);
+        const still = mode === 'card' || mode === 'fig' ? +canvas.dataset.still || 8 : STILL;
+        if ((page.still || page.paused || (mode === 'card' && !g.live)) && !clock) clock = still;
+        draw(g, page.still ? still : clock);
       } catch (error) { g.stop(); canvas.classList.remove('is-on'); }
     }
-    const moving = () => seen && stages.has(g) && !document.hidden && !page.still && !page.paused;
+    const moving = () => seen && stages.has(g) && !document.hidden && !page.still && !page.paused && (mode !== 'card' || g.live);
     function tick(now) {
       frame = 0;
       if (!moving()) return;
@@ -248,10 +253,60 @@
     build();
   }
 
+  const loads = {};
+  const load = (src) => (loads[src] ||= new Promise((done, failed) => { const script = document.createElement('script'); script.src = src; script.onload = done; script.onerror = failed; document.head.append(script); }));
+
+  /**
+   * The pictures of the guides, inside a guide (data-scene-fig) and on the cards of the section (data-scene-card). The still picture is an
+   * image in the page; the moving one is laid over it when the reader comes near. data-src: the file of the scene, data-parts: what
+   * the scenes of all guides share. Without a script, or after an error, the still picture stays.
+   */
+  function pictures(all) {
+    const stagesOf = new Map(), wish = new Map();
+    const live = (box, on) => { wish.set(box, on); const g = stagesOf.get(box); if (g && !!g.live !== on) { g.live = on; g.wake(); } };
+    const show = async (box) => {
+      const card = 'sceneCard' in box.dataset, name = card ? box.dataset.sceneCard : box.dataset.sceneFig, canvas = document.createElement('canvas');
+      try {
+        await load(box.dataset.parts);
+        if (!self.CyberDatScene.scenes[name]) await load(box.dataset.src);
+        canvas.setAttribute('aria-hidden', 'true');
+        if (box.dataset.still) canvas.dataset.still = box.dataset.still;
+        box.append(canvas);
+        stagesOf.set(box, stage(canvas, () => self.CyberDatScene.scenes[name](), card ? 'card' : 'fig'));
+        if (card) live(box, wish.get(box) === true);
+      } catch (error) { canvas.remove(); }
+    };
+    const near = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      near.unobserve(entry.target);
+      show(entry.target);
+    }), { rootMargin: '300px' });
+    /* without a mouse the card in the middle of the screen moves, one at a time */
+    const middle = matchMedia('(hover: none)').matches ? new IntersectionObserver((entries) => entries.forEach((entry) => live(entry.target, entry.isIntersecting)), { rootMargin: '-38% 0px -38% 0px' }) : null;
+    for (const box of all) {
+      near.observe(box);
+      if (!('sceneCard' in box.dataset)) continue;
+      const link = box.closest('a') || box;
+      link.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') live(box, true); });
+      link.addEventListener('pointerleave', (event) => { if (event.pointerType === 'mouse') live(box, false); });
+      link.addEventListener('focus', () => live(box, true));
+      link.addEventListener('blur', () => live(box, false));
+      middle?.observe(box);
+    }
+    /* one Pause for all pictures of a guide, with a button under each */
+    const buttons = [...document.querySelectorAll('[data-fig-pause]')];
+    const write = () => buttons.forEach((button) => {
+      button.textContent = page.paused ? button.dataset.labelPlay : button.dataset.labelPause;
+      button.setAttribute('aria-label', page.paused ? button.dataset.namePlay : button.dataset.namePause);
+      button.hidden = page.still;
+    });
+    buttons.forEach((button) => button.addEventListener('click', () => { page.paused = !page.paused; write(); wake(); }));
+    reduced.addEventListener('change', write);
+    write();
+  }
+
   /** The tiles: their scenes are fetched from this site when the block comes near. */
   function tiles(all) {
-    const loads = {};
-    const load = (src) => (loads[src] ||= new Promise((done, failed) => { const script = document.createElement('script'); script.src = src; script.onload = done; script.onerror = failed; document.head.append(script); }));
     const show = async (canvas) => {
       try {
         if (!self.CyberDatScene.scenes[canvas.dataset.sceneTile]) await load(canvas.dataset.src);
@@ -267,15 +322,16 @@
   }
 
   async function start() {
-    const head = document.querySelector('[data-scene]'), all = [...document.querySelectorAll('[data-scene-tile]')];
+    const head = document.querySelector('[data-scene]'), all = [...document.querySelectorAll('[data-scene-tile]')], figs = [...document.querySelectorAll('[data-scene-fig], [data-scene-card]')];
     pause(head);
     reduced.addEventListener('change', wake);
     if (all.length) tiles(all);
-    if (!head) return;
+    if (!head && !figs.length) return;
     // Words are drawn once: wait for the letters of the page, but not for long.
-    const fonts = document.fonts ? Promise.all(['600 23px "Space Grotesk"', MONO].map((font) => document.fonts.load(font))) : null;
+    const fonts = document.fonts ? Promise.all(['600 23px "Space Grotesk"', MONO, ...(figs.length ? ['700 23px "Space Grotesk"', '700 13px "JetBrains Mono"'] : [])].map((font) => document.fonts.load(font))) : null;
     await Promise.race([fonts, new Promise((done) => setTimeout(done, 1500))]).catch(() => {});
-    header(head);
+    if (head) header(head);
+    if (figs.length) pictures(figs);
   }
 
   self.CyberDatScene = { TAU, clamp, ease, mix, smooth, rng, hash, CY, VI, RE, YE, TE, WH, BL, scenes: {}, stages };

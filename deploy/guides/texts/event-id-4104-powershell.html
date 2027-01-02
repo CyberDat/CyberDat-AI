@@ -1,0 +1,210 @@
+<section id="before">
+<h2>Before you start</h2>
+<p>The open project <a href="https://github.com/sans-blue-team/DeepBlueCLI">DeepBlueCLI</a> has three practice logs from 2017. In them, one command is run again and again, each time in a different disguise. The command is meant to download the password stealer Mimikatz. We looked for the 17 disguises in three ways, and tried the same on 3,135 ordinary scripts from nine open projects:</p>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>How to look</th>
+<th>Found, of 17</th>
+<th>False alarms, of 3,135</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="How to look">Words, such as DownloadString or Mimikatz</td>
+<td data-l="Found, of 17">5</td>
+<td data-l="False alarms, of 3,135">59 (1.9%)</td>
+</tr>
+<tr>
+<td data-l="How to look">Shape: few letters, or one endless word</td>
+<td data-l="Found, of 17"><strong>17</strong></td>
+<td data-l="False alarms, of 3,135"><strong>17 (0.5%)</strong></td>
+</tr>
+<tr>
+<td data-l="How to look">Windows' own warning</td>
+<td data-l="Found, of 17">3</td>
+<td data-l="False alarms, of 3,135">1,234 (39%)</td>
+</tr>
+</tbody>
+</table></div>
+<p>You need:</p>
+<ul>
+<li><strong>A Windows computer with Splunk Enterprise</strong>, the same as in our <a href="/guides/event-id-4625-splunk-alert/">guide on event 4625</a>. Steps 1 to 3 work without Splunk.</li>
+<li><strong>Administrator rights</strong> on that computer.</li>
+<li><strong>Permission.</strong> Scripts can contain private data and passwords, and this log stores them. At work, ask first and limit who may read the log.</li>
+</ul>
+</section>
+<section id="switch">
+<h2>Step 1: Switch on the log</h2>
+<p>Windows PowerShell writes event 4104 for every block of code it runs, but only if you switch this on. Without it, you get only the few blocks that Windows itself finds suspicious. Open Command Prompt as administrator:</p>
+<div class="code"><pre><code>reg add &quot;HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging&quot; /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f
+wevtutil sl &quot;Microsoft-Windows-PowerShell/Operational&quot; /ms:268435456</code></pre></div>
+<p>The first line <a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging">switches on Script Block Logging</a>. The second one gives the log 256 MB, because long scripts fill it quickly. In a company, use the Group Policy “Turn on PowerShell Script Block Logging” under Administrative Templates, Windows Components, Windows PowerShell.</p>
+<p>The setting works for every PowerShell window that you open from now on. PowerShell 7 has <a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows">its own log and its own setting</a>, called PowerShellCore.</p>
+</section>
+<section id="read">
+<h2>Step 2: Read the two events</h2>
+<p>Run a harmless command that is encoded, the way attackers like to do it:</p>
+<div class="code"><pre><code>powershell -NoProfile -EncodedCommand VwByAGkAdABlAC0ASABvAHMAdAAgACIAaABlAGwAbABvACIA</code></pre></div>
+<p>It only prints the word “hello”. Now open Event Viewer, then Applications and Services Logs, and compare two events:</p>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Where</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="Event">400</td>
+<td data-l="Where">Windows PowerShell</td>
+<td data-l="What it shows">How PowerShell was started. The line HostApplication contains the unreadable text <code>VwByAGkA…</code></td>
+</tr>
+<tr>
+<td data-l="Event">4104</td>
+<td data-l="Where">Microsoft, Windows, PowerShell, Operational</td>
+<td data-l="What it shows">What PowerShell really ran: <code>Write-Host "hello"</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Event 4104 is so valuable because PowerShell has to remove the disguise itself before it can run a command:</p>
+[guide_picture name="portal"]
+<p>Event 400 is still useful. Windows writes it even if Script Block Logging is off, and it shows two things that event 4104 does not:</p>
+<ul>
+<li><strong>The complete start command.</strong> <code>-EncodedCommand</code>, <code>-WindowStyle Hidden</code> and <code>-ExecutionPolicy Bypass</code> are common in attacks. Administrators use them as well, so look at the rest too.</li>
+<li><strong>EngineVersion.</strong> If it says 2.0, somebody started the old PowerShell 2.0, which does not write event 4104. Microsoft <a href="https://support.microsoft.com/help/5065506">removes it from Windows 11 24H2 and Windows Server 2025</a>. On older systems, switch it off.</li>
+</ul>
+</section>
+<section id="shape">
+<h2>Step 3: Look at the shape</h2>
+<p>Disguised commands look strange, even if you cannot read them. We use two signs:</p>
+<ol>
+<li><strong>Few letters.</strong> Leave out the spaces and count: in nine of ten ordinary scripts, more than 80% of the characters are letters. Disguised commands consist of numbers, quotation marks, plus signs and brackets. Our limit is 60%, and we count only texts with 300 characters or more.</li>
+<li><strong>One endless word.</strong> Encrypted or packed commands contain 200 or more letters and digits without any break.</li>
+</ol>
+[guide_picture name="share"]
+<p>Try it on the practice logs. Download the <a href="https://github.com/sans-blue-team/DeepBlueCLI/tree/master/evtx">three files that begin with Powershell-Invoke-Obfuscation</a> into one folder. They contain only events, but an antivirus program may still react to them. Then run this in PowerShell:</p>
+<div class="code"><pre><code>Get-WinEvent -Path .\Powershell-Invoke-Obfuscation-*.evtx |
+  Where-Object Id -eq 4104 |
+  ForEach-Object {
+    $text    = $_.Properties[2].Value
+    $dense   = $text -replace '\s'
+    $letters = [int](100 * ($dense -replace '[^A-Za-z]').Length / $dense.Length)
+    $shape   = if ($text.Length -ge 300 -and $letters -lt 60) { 'few letters' }
+               elseif ($text -match '[A-Za-z0-9+/=]{200}') { 'endless word' }
+    if ($shape) {
+      [pscustomobject]@{ Shape = $shape; Letters = $letters; Length = $text.Length
+                         Start = $dense.Substring(0, 40) }
+    }
+  } | Sort-Object Letters | Format-Table</code></pre></div>
+<p>You should see 23 lines: the 17 disguises, 4 inner layers that PowerShell unpacked on the way, and 2 false alarms. Those two are parts of the program that made the disguises.</p>
+</section>
+<section id="splunk">
+<h2>Step 4: Bring the logs into Splunk</h2>
+<p>Create the index <code>winlogs</code> first, if you do not have it yet: Settings, Indexes, New Index. Then open this file as administrator, or create it:</p>
+<p><code>C:\Program Files\Splunk\etc\system\local\inputs.conf</code></p>
+<div class="code"><pre><code>[WinEventLog://Microsoft-Windows-PowerShell/Operational]
+index = winlogs
+disabled = 0
+
+[WinEventLog://Windows PowerShell]
+index = winlogs
+disabled = 0</code></pre></div>
+<p>Restart Splunk under Settings, Server controls. Open a new PowerShell window, run any command and search for <code>index=winlogs EventCode=4104</code>.</p>
+</section>
+<section id="alert">
+<h2>Step 5: Build the alert</h2>
+<p>This search combines both ways. The words catch commands without a disguise, the shape catches the disguised ones:</p>
+<div class="code"><pre><code>index=winlogs EventCode=4104
+| rex &quot;(?s)Creating Scriptblock text \(\d+ of \d+\):\s*(?&lt;text&gt;.*?)\s*(?:ScriptBlock ID:|\z)&quot;
+| rex &quot;ScriptBlock ID:\s*(?&lt;id&gt;\S+)&quot;
+| rex &quot;(?m)^Path:[ \t]*(?&lt;file&gt;[^\r\n]+)&quot;
+| eval dense=replace(text, &quot;\s&quot;, &quot;&quot;)
+| eval letters=round(100 * len(replace(dense, &quot;[^A-Za-z]&quot;, &quot;&quot;)) / len(dense))
+| eval shape=case(len(text)&gt;=300 AND letters&lt;60, &quot;few letters&quot;,
+    match(text, &quot;[A-Za-z0-9+/=]{200}&quot;), &quot;endless word&quot;)
+| eval words=if(match(text, &quot;(?i)downloadstring|webclient|frombase64string|invoke-expression|encodedcommand|mimikatz|(^|[^a-z])iex([^a-z]|$)&quot;), &quot;yes&quot;, null())
+| where isnotnull(shape) OR isnotnull(words)
+| table _time host shape words letters file id text</code></pre></div>
+<p>The first line with <code>rex</code> reads the command from the event. It expects English Windows. In another language, replace the words “Creating Scriptblock text” with the ones from your own event.</p>
+<p>Now test it with a harmless command in disguise. Run these three lines in a new PowerShell window:</p>
+<div class="code"><pre><code>$plain   = 'Write-Host &quot;This is only a test of our alert. It prints one line and changes nothing on this computer.&quot;'
+$numbers = [int[]][char[]]$plain -join ','
+powershell -NoProfile -Command &quot;&amp; ([scriptblock]::Create(-join [char[]]($numbers)))&quot;</code></pre></div>
+<p>It prints one sentence. After a minute, the search should show an event with “few letters”. The next event of the same computer contains the sentence in plain text.</p>
+<p>If it works, choose Save As, Alert:</p>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="Setting">Alert type</td>
+<td data-l="Value">Scheduled, Run on Cron Schedule</td>
+</tr>
+<tr>
+<td data-l="Setting">Time Range</td>
+<td data-l="Value">Last 10 minutes</td>
+</tr>
+<tr>
+<td data-l="Setting">Cron Expression</td>
+<td data-l="Value"><code>*/5 * * * *</code> (every 5 minutes)</td>
+</tr>
+<tr>
+<td data-l="Setting">Trigger alert when</td>
+<td data-l="Value">Number of Results is greater than 0</td>
+</tr>
+<tr>
+<td data-l="Setting">Trigger</td>
+<td data-l="Value">For each result</td>
+</tr>
+<tr>
+<td data-l="Setting">Throttle</td>
+<td data-l="Value">On, field <code>id</code>, for 1 hour</td>
+</tr>
+<tr>
+<td data-l="Setting">Trigger Actions</td>
+<td data-l="Value">Add to Triggered Alerts, severity High</td>
+</tr>
+</tbody>
+</table></div>
+<p>Run the search over the last 30 days first. You will find scripts of your own that look suspicious, mostly installers full of paths and switches. Exclude them by folder, for example with this line before <code>table</code>:</p>
+<div class="code"><pre><code>| search NOT file=&quot;C:\\Scripts\\*&quot;</code></pre></div>
+<p>Exclude only folders where ordinary users cannot save files. Otherwise an attacker can put a script there.</p>
+<p>Do not build an alert on Windows' own warning. We asked the checker inside PowerShell 7.7 about our ordinary scripts, and it marked 39% of them. Most of the time, the word “Properties” was enough.</p>
+</section>
+<section id="hit">
+<h2>Step 6: Read a hit</h2>
+<ol>
+<li><strong>Never run the command to see what it does.</strong></li>
+<li><strong>Look at the next events 4104</strong> of the same computer. Often the readable version is already there.</li>
+<li><strong>Look at event 400</strong> from the same second. It shows how PowerShell was started.</li>
+<li><strong>Is the command still encoded?</strong> Paste the start command into our <a href="/tools/lotl-command-analyzer/">LotL Command Analyzer</a>. It decodes <code>-EncodedCommand</code> in your browser and explains the switches.</li>
+<li><strong>Does it download something?</strong> Write down the address, but do not open it. Search the logs of your firewall for other computers that asked for it.</li>
+<li><strong>If you cannot explain the command</strong>, disconnect the computer from the network, leave it switched on and get help.</li>
+</ol>
+</section>
+<section id="limits">
+<h2>What this alert does not see</h2>
+<ul>
+<li><strong>Plain commands without our words.</strong> A command in clear text is found only if it contains one of the seven words. Add the words that matter to you.</li>
+<li><strong>Short commands.</strong> Below 300 characters, we do not count letters.</li>
+<li><strong>Careful attackers.</strong> Somebody who knows the limit can add harmless text until the share of letters is high enough.</li>
+<li><strong>Other programs.</strong> An attack without PowerShell does not appear in this log.</li>
+</ul>
+<p>We chose the limits with the 17 disguises from above. So we checked them with 24 other open recordings from <a href="https://github.com/mdecrevoisier/EVTX-to-MITRE-Attack">EVTX-to-MITRE-Attack</a> and <a href="https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES">EVTX-ATTACK-SAMPLES</a>, with 555 events. The shape rule marked three events, and all three were attacks: the malware Emotet, the attack tool CrackMapExec and a script that steals passwords with a fake login window.</p>
+<p><strong>How we counted:</strong> 3,135 files from dbatools, Pester, PSReadLine, DSC, NetworkingDsc, boxstarter, runner-images, Terminal-Icons and winutil, in the state of 2 January 2027. We counted whole files. In the log, Windows splits long scripts into several events. The idea of counting characters is not ours: DeepBlueCLI does it as well, and Daniel Bohannon and Lee Holmes went much further in <a href="https://github.com/danielbohannon/Revoke-Obfuscation">Revoke-Obfuscation</a>.</p>
+</section>
+<section id="sources">
+<h2>Sources</h2>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging">Microsoft: about_Logging, Script Block Logging</a></li>
+<li><a href="https://support.microsoft.com/help/5065506">Microsoft: PowerShell 2.0 removal from Windows</a></li>
+<li><a href="https://github.com/PowerShell/PowerShell/blob/master/src/System.Management.Automation/engine/runtime/CompiledScriptBlock.cs">PowerShell source code: the checker for suspicious words</a></li>
+<li><a href="https://github.com/sans-blue-team/DeepBlueCLI">DeepBlueCLI by Eric Conrad: practice logs</a></li>
+</ul>
+</section>

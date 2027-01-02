@@ -42,7 +42,7 @@ for (const f of manifest('calculator-and-news').files.filter(f => f.path.startsW
   want.set(file, { path: file, sha256: f.sha256 });
 }
 // Later packages of the whole site take a file as it is and say so.
-for (const name of ['news-list', 'cover-logos', 'small-fixes', 'news-logos', 'section-headers', 'clean-telegram', 'tools-check', 'legal-pages'].filter(name => fs.existsSync(path.join(root, 'deploy', name, 'manifest.json')))) {
+for (const name of ['news-list', 'cover-logos', 'small-fixes', 'news-logos', 'section-headers', 'clean-telegram', 'tools-check', 'legal-pages', 'guides'].filter(name => fs.existsSync(path.join(root, 'deploy', name, 'manifest.json')))) {
   for (const f of manifest(name).files.filter(f => f.path.startsWith(NAME))) {
     const file = f.path.slice(NAME.length);
     if (want.has(file) && f.known.includes(want.get(file).sha256)) want.set(file, { path: file, sha256: f.sha256 });

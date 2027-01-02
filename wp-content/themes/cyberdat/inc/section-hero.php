@@ -1,7 +1,7 @@
 <?php
 /**
- * The head of a section: a band with its heading, a sentence and a moving picture, on the first page of Home, News, Cybersecurity, AI, Tools and
- * Threat Intelligence, and the topic tiles of News. What the picture shows comes from published stories, the tool catalogue and the
+ * The head of a section: a band with its heading, a sentence and a moving picture, on the first page of Home, News, Cybersecurity, AI, Tools,
+ * Guides and Threat Intelligence, and the topic tiles of News. What the picture shows comes from published stories, the tool catalogue and the
  * snapshot of the threat map. The drawing is in assets/js/section-scenes/; without it the background and the text remain.
  */
 defined( 'ABSPATH' ) || exit;
@@ -15,18 +15,22 @@ function cyberdat_section_hero_key() {
 	if ( $news ) { return is_404() || 1 !== $news['page'] ? '' : ( '' === $news['topic'] ? 'news' : $news['topic'] ); }
 	if ( cyberdat_design_is_home() ) { return 'home'; }
 	if ( is_page_template( 'page-templates/tools.php' ) ) { return 'tools'; }
+	if ( cyberdat_is_guides_hub() ) { return 'guides'; }
 	return cyberdat_is_intelligence_page() ? 'intelligence' : '';
 }
 
 /** The file of the picture. A topic without one of its own (Crypto security) has that of Cybersecurity. */
 function cyberdat_section_hero_scene( $key ) {
-	return in_array( $key, array( 'home', 'news', 'ai', 'tools', 'intelligence' ), true ) ? $key : 'cyber';
+	return in_array( $key, array( 'home', 'news', 'ai', 'tools', 'guides', 'intelligence' ), true ) ? $key : 'cyber';
 }
 
 /* translators: %s: number of stories. */
 function cyberdat_count_stories( $count ) { return $count > 0 ? sprintf( _n( '%s story', '%s stories', $count, 'cyberdat' ), number_format_i18n( $count ) ) : ''; }
 /* translators: %s: number of tools. */
 function cyberdat_count_tools( $count ) { return $count > 0 ? sprintf( _n( '%s free tool', '%s free tools', $count, 'cyberdat' ), number_format_i18n( $count ) ) : ''; }
+
+/* translators: %s: number of guides. */
+function cyberdat_count_guides( $count ) { return $count > 0 ? sprintf( _n( '%s guide', '%s guides', $count, 'cyberdat' ), number_format_i18n( $count ) ) : ''; }
 
 /** The newest stories for the wall: headline, drawing, tone, a number of its own for the drawing, time. A drawing belongs to its story and never changes. */
 function cyberdat_scene_stories( $rows ) {
@@ -108,6 +112,10 @@ function cyberdat_section_hero_content( $key ) {
 				'facts' => $plain( __( 'Runs in your browser', 'cyberdat' ), cyberdat_count_tools( count( $tools ) ), __( 'Your investigation. Your judgment.', 'cyberdat' ) ),
 				'data'  => array( 'tools' => $tools ),
 			);
+		case 'guides':
+			$names = cyberdat_guide_names();
+			$hub   = cyberdat_guide_book()['hub'];
+			return array( 'title' => $hub['h1'], 'text' => $hub['text'], 'facts' => $plain( cyberdat_count_guides( count( $names ) ) ), 'data' => array( 'guides' => $names ) );
 		case 'intelligence':
 			$places = cyberdat_scene_places( cyberdat_threat_map_snapshot(), time() );
 			$links  = array( array( __( 'Global Threat Map', 'cyberdat' ), '#global-threat-map' ), array( __( 'Intelligence Overview', 'cyberdat' ), '#threat-dashboard' ) );

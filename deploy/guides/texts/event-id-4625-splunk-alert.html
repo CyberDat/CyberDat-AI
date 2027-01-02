@@ -1,0 +1,256 @@
+<section id="before">
+<h2>Before you start</h2>
+<p>In an open practice log, somebody guesses the password of one Windows account: 3,561 failed logons in 163 seconds. Two of them are different from the rest. There the password was correct. You only see that if you know where to look.</p>
+<p>You need:</p>
+<ul>
+<li><strong>A Windows computer with Splunk Enterprise.</strong> A new installation comes with a <a href="https://help.splunk.com/en/data-management/splunk-enterprise-admin-manual/10.9/configure-splunk-licenses/about-splunk-free">trial licence for 60 days</a>. The free licence that follows has no alerts.</li>
+<li><strong>Administrator rights</strong> on that computer.</li>
+<li><strong>Permission.</strong> Create failed logons only on computers that are yours, or where the owner has agreed.</li>
+</ul>
+</section>
+<section id="audit">
+<h2>Step 1: Check that Windows records failed logons</h2>
+<p>Since Windows 10 version 1809, Windows <a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/audit-policy-recommendations">records successful and failed logons by default</a>. Older versions record only the successful ones. Open Command Prompt as administrator and check:</p>
+<div class="code"><pre><code>auditpol /get /subcategory:&quot;{0CCE9215-69AE-11D9-BED3-505054503030}&quot;</code></pre></div>
+<p>The long number stands for the setting “Logon” and works in every language of Windows. The answer should be “Success and Failure”. If it is not, switch it on:</p>
+<div class="code"><pre><code>auditpol /set /subcategory:&quot;{0CCE9215-69AE-11D9-BED3-505054503030}&quot; /success:enable /failure:enable</code></pre></div>
+<p>Windows writes the event <a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625">on the computer where the logon was attempted</a>. So collect it from your servers and workstations, not only from the domain controller.</p>
+</section>
+<section id="read">
+<h2>Step 2: Read the event</h2>
+<p>Open Event Viewer, then Windows Logs, then Security, and filter for 4625. These fields matter most:</p>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What it tells you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="Field">Account For Which Logon Failed: Account Name</td>
+<td data-l="What it tells you">The account somebody tried to use. The name further up, under Subject, belongs to the program or computer that asked</td>
+</tr>
+<tr>
+<td data-l="Field">Logon Type</td>
+<td data-l="What it tells you">How: 2 at the computer itself, 3 over the network, 7 unlocking the screen, 10 Remote Desktop</td>
+</tr>
+<tr>
+<td data-l="Field">Sub Status</td>
+<td data-l="What it tells you">Why it failed. This is the most useful field</td>
+</tr>
+<tr>
+<td data-l="Field">Source Network Address</td>
+<td data-l="What it tells you">The address the attempt came from</td>
+</tr>
+<tr>
+<td data-l="Field">Workstation Name</td>
+<td data-l="What it tells you">The name the other computer gives itself. An attacker can write anything here</td>
+</tr>
+<tr>
+<td data-l="Field">Caller Process Name</td>
+<td data-l="What it tells you">The program that asked, if the attempt was made on the computer itself</td>
+</tr>
+</tbody>
+</table></div>
+<p>Do not stop at the sentence “Unknown user name or bad password”. Windows writes it in two different cases, and only the code tells you which one it is:</p>
+[guide_picture name="codes"]
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Sub Status</th>
+<th>Meaning</th>
+<th>What it can point to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="Sub Status"><code>0xC0000064</code></td>
+<td data-l="Meaning">This user does not exist</td>
+<td data-l="What it can point to">Somebody is guessing names, or a typing error</td>
+</tr>
+<tr>
+<td data-l="Sub Status"><code>0xC000006A</code></td>
+<td data-l="Meaning">The user exists, the password is wrong</td>
+<td data-l="What it can point to">Password guessing, or an old saved password</td>
+</tr>
+<tr>
+<td data-l="Sub Status"><code>0xC0000234</code></td>
+<td data-l="Meaning">The account is locked</td>
+<td data-l="What it can point to">Too many wrong passwords before</td>
+</tr>
+<tr>
+<td data-l="Sub Status"><code>0xC0000072</code></td>
+<td data-l="Meaning">The account is switched off</td>
+<td data-l="What it can point to">Check the field Status. If it says <code>0xC000006E</code>, name and password were <a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55">valid</a></td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="try">
+<h2>Try it: 3,561 attempts on one account</h2>
+<p>The open project DeepBlueCLI has a <a href="https://github.com/sans-blue-team/DeepBlueCLI/blob/master/evtx/smb-password-guessing-security.evtx">practice log</a> with exactly this attack. It contains only events, no malware, but <a href="https://github.com/sans-blue-team/DeepBlueCLI">an antivirus program may still react</a> to files of this project. Download it and count the codes in PowerShell:</p>
+<div class="code"><pre><code>Get-WinEvent -Path .\smb-password-guessing-security.evtx |
+  Group-Object { '{0:X8}' -f $_.Properties[9].Value } |
+  Select-Object Count, Name</code></pre></div>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Events</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="Code"><code>C000006A</code></td>
+<td data-l="Events">3,558</td>
+<td data-l="Meaning">Wrong password for Administrator</td>
+</tr>
+<tr>
+<td data-l="Code"><code>C0000072</code></td>
+<td data-l="Events">2</td>
+<td data-l="Meaning">Administrator is switched off, the password was correct</td>
+</tr>
+<tr>
+<td data-l="Code"><code>C0000064</code></td>
+<td data-l="Events">1</td>
+<td data-l="Meaning">An invented user name</td>
+</tr>
+</tbody>
+</table></div>
+<p>The correct password came in attempts 36 and 37, a second and a half after the start. The account was switched off, so nobody got in. The attacking program did not notice and sent 3,524 more attempts.</p>
+<p>Two more things are worth a look. All attempts came from one address, 192.168.198.149. But every single one carried a different Workstation Name, all invented. So count by address, never by workstation name.</p>
+</section>
+<section id="splunk">
+<h2>Step 3: Bring the log into Splunk</h2>
+<ol>
+<li>Settings, Indexes, New Index. Call it <code>winlogs</code>.</li>
+<li>Settings, Add Data, Monitor, <a href="https://help.splunk.com/en/data-management/onboard-data-to-splunk-enterprise/get-data-in/10.9/get-windows-data/monitor-windows-event-log-data-with-splunk-enterprise">Local Event Logs</a>. Choose Security.</li>
+<li>Under Input Settings, choose the index <code>winlogs</code>. Then Review and Submit.</li>
+</ol>
+<p>Now create a few failed logons. Run this command six times and type any password:</p>
+<div class="code"><pre><code>runas /user:hacker cmd</code></pre></div>
+<p>“hacker” is a user that does not exist, so you do not lock your own account. New Windows 11 computers <a href="https://support.microsoft.com/help/5020282">lock an account for 10 minutes</a> after 10 wrong passwords. After a minute, search in Splunk:</p>
+<div class="code"><pre><code>index=winlogs EventCode=4625</code></pre></div>
+<p>If nothing appears, check that the Splunk service runs as the Local System user. Otherwise it may not read the Security log.</p>
+</section>
+<section id="guessing">
+<h2>Step 4: Alert for password guessing</h2>
+<p>Many wrong passwords for one account within a few minutes:</p>
+<div class="code"><pre><code>index=winlogs EventCode=4625
+| rex field=Message &quot;(?s)Account For Which Logon Failed:.*?Account Name:[ \t]*(?&lt;target&gt;\S[^\r\n]*)&quot;
+| rex field=Message &quot;Sub Status:\s*(?&lt;code&gt;\S+)&quot;
+| rex field=Message &quot;Source Network Address:[ \t]*(?&lt;src&gt;\S+)&quot;
+| stats count AS attempts values(code) AS codes values(src) AS sources min(_time) AS first max(_time) AS last BY target host
+| where attempts&gt;=5
+| convert ctime(first) ctime(last)</code></pre></div>
+<p>The three <code>rex</code> lines read the account, the code and the address from the text of the event. They expect English labels. On a Windows in another language, replace the words before the brackets with the ones from your own event.</p>
+<p>If your user “hacker” appears with six attempts, choose Save As, Alert:</p>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="Setting">Alert type</td>
+<td data-l="Value">Scheduled, Run on Cron Schedule</td>
+</tr>
+<tr>
+<td data-l="Setting">Time Range</td>
+<td data-l="Value">Last 5 minutes</td>
+</tr>
+<tr>
+<td data-l="Setting">Cron Expression</td>
+<td data-l="Value"><code>* * * * *</code> (every minute)</td>
+</tr>
+<tr>
+<td data-l="Setting">Trigger alert when</td>
+<td data-l="Value">Number of Results is greater than 0</td>
+</tr>
+<tr>
+<td data-l="Setting">Trigger</td>
+<td data-l="Value">For each result</td>
+</tr>
+<tr>
+<td data-l="Setting">Throttle</td>
+<td data-l="Value">On, field <code>target</code>, for 5 minutes</td>
+</tr>
+<tr>
+<td data-l="Setting">Trigger Actions</td>
+<td data-l="Value">Add to Triggered Alerts, severity High</td>
+</tr>
+</tbody>
+</table></div>
+<p>The search runs every minute and looks back five, so an attack cannot fall between two runs. <a href="https://help.splunk.com/en/splunk-enterprise/alert-and-respond/alerting-manual/10.2/manage-alert-trigger-conditions-and-throttling/throttle-alerts">Throttle</a> makes sure that you do not get the same alert every minute. You find the result under Activity, Triggered Alerts.</p>
+<p>Five is a starting value. Run the search over the last 30 days first. Then you see how often your colleagues mistype, and where your own limit should be.</p>
+</section>
+<section id="spraying">
+<h2>Step 5: Alert for password spraying</h2>
+<p>Careful attackers turn the method around. They take one common password and try it on many accounts. Each account sees only one or two wrong passwords, so no account is locked and the first alert stays quiet.</p>
+[guide_picture name="rules"]
+<p>So the second alert counts accounts, not attempts:</p>
+<div class="code"><pre><code>index=winlogs EventCode=4625
+| rex field=Message &quot;(?s)Account For Which Logon Failed:.*?Account Name:[ \t]*(?&lt;target&gt;\S[^\r\n]*)&quot;
+| rex field=Message &quot;Source Network Address:[ \t]*(?&lt;src&gt;\S+)&quot;
+| stats dc(target) AS accounts count AS attempts values(target) AS names BY src
+| where accounts&gt;=10</code></pre></div>
+<p>Save it with the same settings, only with Throttle on the field <code>src</code>. To test it, lower the limit to 3 for a moment and repeat the <code>runas</code> command with four invented names.</p>
+<p>How much does it help? DeepBlueCLI also has a <a href="https://github.com/sans-blue-team/DeepBlueCLI/blob/master/evtx/password-spray.evtx">log of a spraying attack</a>, recorded on the computer that attacked: 41 accounts, 294 attempts, a little over five minutes. With the times from that log, the tenth account is reached after 10 seconds. The first account with five attempts comes after 111 seconds.</p>
+<p>In a domain, this is not the whole picture. Attempts over Kerberos <a href="https://attack.mitre.org/techniques/T1110/003/">are less likely to create a 4625</a>. Watch event 4771 on the domain controllers as well.</p>
+</section>
+<section id="harmless">
+<h2>Step 6: Know the harmless ones</h2>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Likely reason</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="What you see">Logon Type 2, Caller Process Name ends with <code>chrome.exe</code></td>
+<td data-l="Likely reason">Chrome <a href="https://chromium.googlesource.com/chromium/src/+/87cce52e1898d568f6aa5439e6183d96e7bbb914/chrome/browser/password_manager/password_manager_util_win.cc">tests whether the Windows password is empty</a>. It tries to log on with an empty one</td>
+<td data-l="What to do">On office computers, add <code>NOT Message="*chrome.exe*"</code> to the first line of the search</td>
+</tr>
+<tr>
+<td data-l="What you see">One account, one computer, code <code>0xC000006A</code> at regular times</td>
+<td data-l="Likely reason">A service, a scheduled task or a network drive with an old password</td>
+<td data-l="What to do">Find the program and give it the new password</td>
+</tr>
+<tr>
+<td data-l="What you see">One to three attempts, then event 4624</td>
+<td data-l="Likely reason">A person mistyped and then got in</td>
+<td data-l="What to do">Nothing</td>
+</tr>
+</tbody>
+</table></div>
+<p>The first row is easy to mistake for an attack. In the log of one of our own computers, we found 142 such events from Chrome.</p>
+</section>
+<section id="real">
+<h2>Step 7: When the alert is real</h2>
+<ol>
+<li><strong>Did they get in?</strong> Search for event 4624, a successful logon, from the same address. This comes before everything else.</li>
+<li><strong>Was the password correct?</strong> Look for <code>0xC0000072</code> together with <code>0xC000006E</code>. If you find it, treat this password as known to the attacker, and change it everywhere it is used.</li>
+<li><strong>Stop the source.</strong> Block an address from outside. Take a computer of your own off the network and examine it: somebody is using it.</li>
+<li><strong>Close the way in.</strong> Do not leave Remote Desktop or file sharing open to the internet. Turn on multi-factor authentication.</li>
+</ol>
+<p>Did you find a strange command line on that computer? Paste it into our <a href="/tools/lotl-command-analyzer/">LotL Command Analyzer</a> to see what it does.</p>
+</section>
+<section id="sources">
+<h2>Sources</h2>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625">Microsoft: event 4625, an account failed to log on</a></li>
+<li><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/audit-policy-recommendations">Microsoft: audit policy recommendations</a></li>
+<li><a href="https://support.microsoft.com/help/5020282">Microsoft: account lockout for local administrators</a></li>
+<li><a href="https://help.splunk.com/en/data-management/onboard-data-to-splunk-enterprise/get-data-in/10.9/get-windows-data/monitor-windows-event-log-data-with-splunk-enterprise">Splunk: monitor Windows event log data</a> and <a href="https://help.splunk.com/en/splunk-enterprise/alert-and-respond/alerting-manual/10.2/manage-alert-trigger-conditions-and-throttling/throttle-alerts">throttle alerts</a></li>
+<li><a href="https://github.com/sans-blue-team/DeepBlueCLI">DeepBlueCLI by Eric Conrad: practice logs</a></li>
+<li><a href="https://attack.mitre.org/techniques/T1110/003/">MITRE ATT&amp;CK: password spraying</a></li>
+<li><a href="https://chromium.googlesource.com/chromium/src/+/87cce52e1898d568f6aa5439e6183d96e7bbb914/chrome/browser/password_manager/password_manager_util_win.cc">Chromium source code: check for an empty Windows password</a></li>
+</ul>
+</section>

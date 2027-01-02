@@ -1,0 +1,502 @@
+{
+ "hub": {
+  "path": "/guides/",
+  "h1": "Security Guides",
+  "text": "One task, one guide. Real data, free tools, and every step tested by a human before it goes live.",
+  "title": "Security Guides: Step by Step, with Real Data",
+  "description": "Step-by-step security guides with real data and free tools: check a file hash, read email headers, find an infected computer, build Splunk alerts.",
+  "og_image": "og/hub.jpg",
+  "scene": "guides"
+ },
+ "guides": [
+  {
+   "order": 1,
+   "slug": "check-file-hash",
+   "h1": "Is this file malicious? Check its hash in five places",
+   "dek": "A SHA-256 hash identifies a file without sending it anywhere. Look it up in five free services, and within a few minutes you know whether the file has been seen before. A known malicious hash is a strong signal. An unknown hash proves nothing.",
+   "steps": 4,
+   "hero": "lookup",
+   "scene_file": "guide-hash.js",
+   "pictures": [
+    {
+     "name": "lookup",
+     "alt": "A file, its SHA-256 hash as a ring of characters, and five services that receive the hash: VirusTotal, Hybrid Analysis, ANY.RUN, MalwareBazaar and OTX",
+     "caption": "One hash, five services. Each of them tells you something different."
+    },
+    {
+     "name": "fingerprint",
+     "alt": "Two SHA-256 hashes as two cities of 64 columns. The text invoice 100 EUR and the text invoice 101 EUR differ in one digit, and 57 of the 64 characters of the hash are different",
+     "caption": "Each column is one character of the hash. One digit in the file is different, and 57 of 64 columns change."
+    },
+    {
+     "name": "twins",
+     "alt": "WannaCry and the EICAR test file side by side. On VirusTotal, 66 of 70 engines detect WannaCry and 66 of 68 engines detect EICAR",
+     "caption": "Each yellow post is an engine on VirusTotal that raises the alarm. Both files have 66."
+    },
+    {
+     "name": "sandbox",
+     "alt": "WannaCry inside a glass box, the sandbox. It deletes backup copies, changes recovery settings and adds tasksche.exe to autostart",
+     "caption": "In a sandbox you see what the file does, and your own computer stays safe."
+    }
+   ],
+   "contents": [
+    {
+     "id": "before",
+     "label": "Before you start"
+    },
+    {
+     "id": "hash",
+     "label": "Step 1: Get the SHA-256 hash"
+    },
+    {
+     "id": "lookup",
+     "label": "Step 2: Look it up in five places"
+    },
+    {
+     "id": "try",
+     "label": "Try it: two files with 66 detections"
+    },
+    {
+     "id": "read",
+     "label": "Step 3: Read the result"
+    },
+    {
+     "id": "malicious",
+     "label": "Step 4: If the file is malicious"
+    },
+    {
+     "id": "sources",
+     "label": "Sources"
+    }
+   ],
+   "og_image": "og/1.jpg",
+   "date": "2027-01-01",
+   "owner_tested": false,
+   "title": "Is This File Malicious? Check Its Hash in 5 Places",
+   "description": "Get a file's SHA-256 hash, look it up on VirusTotal, Hybrid Analysis, ANY.RUN, MalwareBazaar and OTX, and learn to read the result.",
+   "short": "Check a file hash",
+   "card": "One hash, five free services, and why 66 detections can mean nothing.",
+   "needs": [
+    "Browser"
+   ],
+   "tools": [
+    "lotl-command-analyzer"
+   ],
+   "guides": [
+    "find-infected-computer-wireshark",
+    "event-id-4104-powershell"
+   ]
+  },
+  {
+   "order": 2,
+   "slug": "event-id-4625-splunk-alert",
+   "h1": "Event ID 4625: catch password guessing with a Splunk alert",
+   "dek": "Windows writes event 4625 for every failed logon. Learn to read it, build one alert for password guessing and one for password spraying, and find out which failed logons are harmless.",
+   "steps": 7,
+   "hero": "storm",
+   "scene_file": "guide-logons.js",
+   "pictures": [
+    {
+     "name": "storm",
+     "alt": "A login screen for the account Administrator in front of a wall of 3,561 points. Every point is a failed logon. Two of them are yellow: there the password was correct",
+     "caption": "3,561 failed logons in 163 seconds. In the two yellow ones, the password was correct."
+    },
+    {
+     "name": "codes",
+     "alt": "Three figures made of light. The first is an empty outline: 0xC0000064, no such user. The second is a user with a wrong password: 0xC000006A. The third is a switched off user with the correct password: 0xC0000072",
+     "caption": "The code says more than the sentence. The third case is the one to look for."
+    },
+    {
+     "name": "rules",
+     "alt": "On the left, one account with a tower of attempts that breaks through the limit of five. On the right, 41 accounts with one attempt each. None of them reaches the limit, but the number of accounts gives the attack away",
+     "caption": "Left: one account, many passwords. Right: many accounts, one password. The first alert sees only the left one."
+    }
+   ],
+   "contents": [
+    {
+     "id": "before",
+     "label": "Before you start"
+    },
+    {
+     "id": "audit",
+     "label": "Step 1: Check that Windows records failed logons"
+    },
+    {
+     "id": "read",
+     "label": "Step 2: Read the event"
+    },
+    {
+     "id": "try",
+     "label": "Try it: 3,561 attempts on one account"
+    },
+    {
+     "id": "splunk",
+     "label": "Step 3: Bring the log into Splunk"
+    },
+    {
+     "id": "guessing",
+     "label": "Step 4: Alert for password guessing"
+    },
+    {
+     "id": "spraying",
+     "label": "Step 5: Alert for password spraying"
+    },
+    {
+     "id": "harmless",
+     "label": "Step 6: Know the harmless ones"
+    },
+    {
+     "id": "real",
+     "label": "Step 7: When the alert is real"
+    },
+    {
+     "id": "sources",
+     "label": "Sources"
+    }
+   ],
+   "og_image": "og/2.jpg",
+   "date": "2027-01-02",
+   "owner_tested": false,
+   "title": "Event ID 4625: Catch Password Guessing in Splunk",
+   "description": "Read Windows event 4625, build Splunk alerts for password guessing and password spraying, and learn which failed logons are harmless.",
+   "short": "Catch password guessing",
+   "card": "Read failed logons, and build one alert for guessing and one for spraying.",
+   "needs": [
+    "Windows",
+    "Splunk"
+   ],
+   "tools": [
+    "lotl-command-analyzer"
+   ],
+   "guides": [
+    "event-id-4104-powershell",
+    "find-infected-computer-wireshark"
+   ]
+  },
+  {
+   "order": 3,
+   "slug": "find-infected-computer-wireshark",
+   "h1": "Find an infected computer in network traffic with Wireshark and Splunk",
+   "dek": "Malware keeps time. Open a recording of a real infection, find the infected computer, measure the rhythm of its connections, and build a Splunk search that finds such a rhythm by itself.",
+   "steps": 7,
+   "hero": "rhythm",
+   "scene_file": "guide-traffic.js",
+   "pictures": [
+    {
+     "name": "rhythm",
+     "alt": "Four rows of light posts over 86 minutes. The browser connects at random. One address is contacted every two minutes, another every minute. The last row starts once a minute and then becomes a solid red wall, twice a second",
+     "caption": "86 minutes of one infected computer. Every post is a connection. People click at random, programs keep time."
+    },
+    {
+     "name": "size",
+     "alt": "A huge red tower for the address with 98,724 packets. Around it lie flat tiles for the other addresses. One tiny yellow tile with 460 packets sends out a ring at regular times",
+     "caption": "By size you find the red one at once. The yellow one has only 460 packets. What gives it away is its rhythm."
+    },
+    {
+     "name": "sweep",
+     "alt": "A field of 254 small squares, one for each address of the network. The red one in the middle is the infected computer. A wave runs over the field, and two squares answer",
+     "caption": "253 addresses in 59 seconds. Only two of them answered."
+    }
+   ],
+   "contents": [
+    {
+     "id": "before",
+     "label": "Before you start"
+    },
+    {
+     "id": "overview",
+     "label": "Step 1: Get an overview"
+    },
+    {
+     "id": "who",
+     "label": "Step 2: Find out whose computer it is"
+    },
+    {
+     "id": "requests",
+     "label": "Step 3: Read the web requests in order"
+    },
+    {
+     "id": "rhythm",
+     "label": "Step 4: Measure the rhythm"
+    },
+    {
+     "id": "sweep",
+     "label": "Step 5: See what the attacker looks for"
+    },
+    {
+     "id": "splunk",
+     "label": "Step 6: Let Splunk find the rhythm"
+    },
+    {
+     "id": "check",
+     "label": "Step 7: Before you sound the alarm"
+    },
+    {
+     "id": "sources",
+     "label": "Sources"
+    }
+   ],
+   "og_image": "og/3.jpg",
+   "date": "2027-01-02",
+   "owner_tested": false,
+   "title": "Find an Infected Computer with Wireshark and Splunk",
+   "description": "Open a recording of a real infection, find the infected computer in Wireshark, measure the rhythm of its connections and search for it in Splunk.",
+   "short": "Find an infected computer",
+   "card": "Malware keeps time. Measure the rhythm of its connections in a real recording.",
+   "needs": [
+    "Wireshark",
+    "Splunk"
+   ],
+   "tools": [],
+   "guides": [
+    "check-file-hash",
+    "event-id-4625-splunk-alert"
+   ]
+  },
+  {
+   "order": 4,
+   "slug": "read-email-headers",
+   "h1": "How to read email headers and spot a fake sender",
+   "dek": "Every email carries a hidden log of where it came from. Learn to open it, compare the senders of a message, read SPF, DKIM and DMARC, and find out why “pass” does not mean safe.",
+   "steps": 7,
+   "hero": "sieve",
+   "scene_file": "guide-email.js",
+   "pictures": [
+    {
+     "name": "sieve",
+     "alt": "A hundred envelopes fly through three rings of light named SPF, DKIM and DMARC. Most of them fall down at a ring. Twenty reach the inbox, and all of them are phishing",
+     "caption": "All 100 letters are phishing. 20 of them get through all three checks."
+    },
+    {
+     "name": "layers",
+     "alt": "A letter pulled apart into five glass plates. The two front plates say Nordbank. The three plates behind them show other addresses",
+     "caption": "The two plates in front are for your eyes. The three behind them show who is really at work."
+    },
+    {
+     "name": "route",
+     "alt": "Four stations of an email. The first one on the left, mail.nordbank.example, is only a dashed outline. The second, 203.0.113.44, is real. A wall of light marks the point where your provider takes over",
+     "caption": "The yellow light is your provider. It has seen 203.0.113.44 itself. The server before that can be invented."
+    }
+   ],
+   "contents": [
+    {
+     "id": "before",
+     "label": "Before you start"
+    },
+    {
+     "id": "open",
+     "label": "Step 1: Open the header"
+    },
+    {
+     "id": "senders",
+     "label": "Step 2: Compare the senders"
+    },
+    {
+     "id": "checks",
+     "label": "Step 3: Read SPF, DKIM and DMARC"
+    },
+    {
+     "id": "route",
+     "label": "Step 4: Follow the route"
+    },
+    {
+     "id": "pass",
+     "label": "Step 5: When everything says “pass”"
+    },
+    {
+     "id": "decide",
+     "label": "Step 6: Decide"
+    },
+    {
+     "id": "phishing",
+     "label": "Step 7: If it is phishing"
+    },
+    {
+     "id": "sources",
+     "label": "Sources"
+    }
+   ],
+   "og_image": "og/4.jpg",
+   "date": "2027-01-02",
+   "owner_tested": false,
+   "title": "How to Read Email Headers and Spot a Fake Sender",
+   "description": "Open the header of any email, compare the senders, read SPF, DKIM and DMARC, and find out why “pass” does not mean safe.",
+   "short": "Spot a fake sender",
+   "card": "SPF, DKIM and DMARC in plain words, and why “pass” does not mean safe.",
+   "needs": [
+    "Browser"
+   ],
+   "tools": [
+    "email-header-analyzer"
+   ],
+   "guides": [
+    "check-file-hash",
+    "cvss-epss-kev-patch-first"
+   ]
+  },
+  {
+   "order": 5,
+   "slug": "cvss-epss-kev-patch-first",
+   "h1": "CVSS, EPSS and CISA KEV: which vulnerability to patch first",
+   "dek": "In 2026, 128,543 new vulnerabilities were published, and more than half of the scored ones count as high. Learn to find the few that matter for you with three free sources, one table and a small script.",
+   "steps": 7,
+   "hero": "blocks",
+   "scene_file": "guide-patch.js",
+   "pictures": [
+    {
+     "name": "blocks",
+     "alt": "A field of 1,201 small blocks, each one stands for 100 flaws. 638 blocks light up because their score is 7 or higher. Only 6 tall red pillars rise out of the field: flaws that are attacked, or that have a chance of 10% or more",
+     "caption": "Each block is 100 flaws from 2026. Every second one has a high score. The flaws that are attacked, or have a 10% risk of it, fit into six blocks."
+    },
+    {
+     "name": "pair",
+     "alt": "Two groups of three glass columns. On the left, Android phones: CVSS is full with 10, EPSS is empty with 0.1%, KEV is empty. On the right, Windows computers: CVSS is 4.3, EPSS is 77%, KEV is full",
+     "caption": "Two real flaws from 2026. The ten can wait for the next upgrade. The four cannot."
+    },
+    {
+     "name": "towers",
+     "alt": "Sixteen towers in four rows and four columns. The tall red towers with the number 3 stand at the back left, for public systems with confirmed attacks. Yellow towers show 14 days, low blue ones 60 days, and two flat grey plates say later",
+     "caption": "The taller the tower, the less time you have. The same flaw can mean 3 days on a public server and 60 days inside."
+    }
+   ],
+   "contents": [
+    {
+     "id": "before",
+     "label": "Before you start"
+    },
+    {
+     "id": "sources3",
+     "label": "Step 1: Know the three sources"
+    },
+    {
+     "id": "systems",
+     "label": "Step 2: Mark what is public"
+    },
+    {
+     "id": "lookup",
+     "label": "Step 3: Look up the flaw"
+    },
+    {
+     "id": "deadline",
+     "label": "Step 4: Read the deadline"
+    },
+    {
+     "id": "order",
+     "label": "Step 5: Use EPSS for the order"
+    },
+    {
+     "id": "script",
+     "label": "Step 6: Let a script do it"
+    },
+    {
+     "id": "nopatch",
+     "label": "Step 7: When you cannot patch"
+    },
+    {
+     "id": "sources",
+     "label": "Sources"
+    }
+   ],
+   "og_image": "og/5.jpg",
+   "date": "2027-01-02",
+   "owner_tested": false,
+   "title": "CVSS, EPSS and CISA KEV: What to Patch First",
+   "description": "More than half of the scored flaws of 2026 count as high. Find the few that matter with CVSS, EPSS, CISA KEV and a small Python script.",
+   "short": "Patch the right flaw first",
+   "card": "Find the few that matter to you with three free sources and a small script.",
+   "needs": [
+    "Python"
+   ],
+   "tools": [
+    "cvss-calculator"
+   ],
+   "guides": [
+    "read-email-headers",
+    "event-id-4625-splunk-alert"
+   ]
+  },
+  {
+   "order": 6,
+   "slug": "event-id-4104-powershell",
+   "h1": "Event ID 4104: find suspicious PowerShell, even in disguise",
+   "dek": "Attackers disguise their PowerShell commands so that a search for words finds nothing. Learn to switch on the right log, read the events 4104 and 400, and build a Splunk alert that looks at the shape of a command.",
+   "steps": 6,
+   "hero": "masks",
+   "scene_file": "guide-powershell.js",
+   "pictures": [
+    {
+     "name": "masks",
+     "alt": "A wall of 17 glass cards. Each card is the same attack command in another disguise: cut into pieces, shuffled, backwards, as numbers, as symbols, as spaces. A blue light finds 5 of them, a yellow light finds all 17",
+     "caption": "One command in 17 disguises. A search for words finds 5. A look at the shape finds all of them.",
+     "still": 11.5
+    },
+    {
+     "name": "portal",
+     "alt": "On the left, a card full of numbers flies through a ring of light named PowerShell. On the right, it comes out as a readable command: Write-Host, this is only a test of our alert",
+     "caption": "Event 400 shows the disguise. Event 4104 shows the disguise and what was under it."
+    },
+    {
+     "name": "share",
+     "alt": "A row of bars. Blue bars on the right are 3,081 ordinary scripts, almost all of them with more than 60 percent letters. Red pins on the left are 15 disguised commands below 60 percent. Two orange pins stand among the blue bars",
+     "caption": "The height of the bars is logarithmic. 13 ordinary scripts are below the limit, and 15 of 17 disguises."
+    }
+   ],
+   "contents": [
+    {
+     "id": "before",
+     "label": "Before you start"
+    },
+    {
+     "id": "switch",
+     "label": "Step 1: Switch on the log"
+    },
+    {
+     "id": "read",
+     "label": "Step 2: Read the two events"
+    },
+    {
+     "id": "shape",
+     "label": "Step 3: Look at the shape"
+    },
+    {
+     "id": "splunk",
+     "label": "Step 4: Bring the logs into Splunk"
+    },
+    {
+     "id": "alert",
+     "label": "Step 5: Build the alert"
+    },
+    {
+     "id": "hit",
+     "label": "Step 6: Read a hit"
+    },
+    {
+     "id": "limits",
+     "label": "What this alert does not see"
+    },
+    {
+     "id": "sources",
+     "label": "Sources"
+    }
+   ],
+   "og_image": "og/6.jpg",
+   "date": "2027-01-02",
+   "owner_tested": false,
+   "title": "Event ID 4104: Find Suspicious PowerShell in Splunk",
+   "description": "Switch on PowerShell logging, read events 4104 and 400, and build a Splunk alert that finds disguised commands by their shape.",
+   "short": "Unmask PowerShell",
+   "card": "One command in 17 disguises. Words find 5 of them, its shape gives away all.",
+   "needs": [
+    "Windows",
+    "Splunk"
+   ],
+   "tools": [
+    "lotl-command-analyzer"
+   ],
+   "guides": [
+    "event-id-4625-splunk-alert",
+    "check-file-hash"
+   ]
+  }
+ ]
+}

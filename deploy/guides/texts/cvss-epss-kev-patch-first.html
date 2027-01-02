@@ -1,0 +1,312 @@
+<section id="before">
+<h2>Before you start</h2>
+<p>A common rule is to patch by the CVSS score: 9 and 10 first, then 7 and 8. We checked it against <a href="https://github.com/CVEProject/cvelistV5">all vulnerabilities published in 2026</a>:</p>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Published in 2026, with a CVSS score</th>
+<th>Number</th>
+<th>Share</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="Published in 2026, with a CVSS score">All</td>
+<td data-l="Number">120,129</td>
+<td data-l="Share">100%</td>
+</tr>
+<tr>
+<td data-l="Published in 2026, with a CVSS score">Score 7 or higher</td>
+<td data-l="Number">63,815</td>
+<td data-l="Share">53%</td>
+</tr>
+<tr>
+<td data-l="Published in 2026, with a CVSS score">Score 9 or higher</td>
+<td data-l="Number">12,834</td>
+<td data-l="Share">11%</td>
+</tr>
+<tr>
+<td data-l="Published in 2026, with a CVSS score">Attacks confirmed (KEV), or the chance of attacks is 10% or more (EPSS)</td>
+<td data-l="Number">634</td>
+<td data-l="Share">0.5%</td>
+</tr>
+</tbody>
+</table></div>
+<p>So a high score does not help you choose. It can also mislead you: 36 of the 300 flaws with confirmed attacks have a score below 7.</p>
+<p>You need a list of your systems and a browser. For step 6, you need <a href="https://www.python.org/downloads/">Python 3</a> as well.</p>
+</section>
+<section id="sources3">
+<h2>Step 1: Know the three sources</h2>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>The question it answers</th>
+<th>Who publishes it</th>
+<th>What it does not tell you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="Name">CVSS, 0 to 10</td>
+<td data-l="The question it answers">How bad is it if somebody uses the flaw?</td>
+<td data-l="Who publishes it">Usually the vendor of the product</td>
+<td data-l="What it does not tell you">Whether anybody uses it</td>
+</tr>
+<tr>
+<td data-l="Name">EPSS, 0 to 100%</td>
+<td data-l="The question it answers">How likely are attacks in the next 30 days?</td>
+<td data-l="Who publishes it"><a href="https://www.first.org/epss/faq">FIRST</a>, new every day</td>
+<td data-l="What it does not tell you">How bad it would be for you</td>
+</tr>
+<tr>
+<td data-l="Name">KEV, yes or no</td>
+<td data-l="The question it answers">Have real attacks been confirmed?</td>
+<td data-l="Who publishes it"><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">CISA</a>, the US cybersecurity agency</td>
+<td data-l="What it does not tell you">Attacks that CISA has not confirmed</td>
+</tr>
+</tbody>
+</table></div>
+[guide_picture name="pair"]
+<p>Do not multiply these numbers with each other. <a href="https://www.first.org/epss/using-epss">FIRST warns about this</a>, because the result means nothing. Use them one after the other.</p>
+</section>
+<section id="systems">
+<h2>Step 2: Mark what is public</h2>
+<p>Write down your systems, and add one answer to each: can a stranger reach it from the internet?</p>
+<ul>
+<li><strong>Public:</strong> the website, the mail server, the VPN, a remote access page, a cloud service with a login page.</li>
+<li><strong>Inside:</strong> office computers, printers, a file server that only your own network can reach.</li>
+</ul>
+<p>If you are not sure, write “public”. This one answer changes the deadline more than any score.</p>
+</section>
+<section id="lookup">
+<h2>Step 3: Look up the flaw</h2>
+<p>Two pages are enough. We use CVE-2026-32202 in Windows as an example.</p>
+<ol>
+<li>Open <a href="https://www.cve.org/CVERecord?id=CVE-2026-32202">its record at cve.org</a>. The CVSS score is near the top: 4.3.</li>
+<li>Scroll down to <strong>CISA-ADP</strong> and open it. There you find the table SSVC with two answers that you need: <strong>Automatable</strong> (no) and <strong>Technical Impact</strong> (partial). If there is a line KEV, attacks are confirmed.</li>
+<li>Ask for the EPSS value: open <code>https://api.first.org/data/v1/epss?cve=CVE-2026-32202</code>. The answer contains <code>"epss":"0.769730000"</code>. That is 77%.</li>
+</ol>
+<p>What the two answers mean:</p>
+<ul>
+<li><strong>Automatable: yes.</strong> An attacker can run the whole attack by a program, against thousands of systems at once.</li>
+<li><strong>Technical Impact: total.</strong> The attacker controls the software completely, or gets its passwords. “Partial” means less, for example some information or a crash.</li>
+</ul>
+</section>
+<section id="deadline">
+<h2>Step 4: Read the deadline</h2>
+<p>In June 2026, CISA replaced its old rules for US government agencies with <a href="https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk">one table</a>. It uses four answers and no CVSS score. Only those agencies must follow it, but it works as a plan for anybody:</p>
+[guide_picture name="towers"]
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Days to fix</th>
+<th>Public, in the KEV</th>
+<th>Public, not in the KEV</th>
+<th>Inside, in the KEV</th>
+<th>Inside, not in the KEV</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="Days to fix">Automatable and total</td>
+<td data-l="Public, in the KEV"><strong>3, and look for a break-in</strong></td>
+<td data-l="Public, not in the KEV">3</td>
+<td data-l="Inside, in the KEV"><strong>3, and look for a break-in</strong></td>
+<td data-l="Inside, not in the KEV">60</td>
+</tr>
+<tr>
+<td data-l="Days to fix">Automatable, partial</td>
+<td data-l="Public, in the KEV">3</td>
+<td data-l="Public, not in the KEV">14</td>
+<td data-l="Inside, in the KEV">14</td>
+<td data-l="Inside, not in the KEV">60</td>
+</tr>
+<tr>
+<td data-l="Days to fix">Not automatable, total</td>
+<td data-l="Public, in the KEV"><strong>3, and look for a break-in</strong></td>
+<td data-l="Public, not in the KEV">14</td>
+<td data-l="Inside, in the KEV">14</td>
+<td data-l="Inside, not in the KEV">next upgrade</td>
+</tr>
+<tr>
+<td data-l="Days to fix">Not automatable, partial</td>
+<td data-l="Public, in the KEV">14</td>
+<td data-l="Public, not in the KEV">60</td>
+<td data-l="Inside, in the KEV">14</td>
+<td data-l="Inside, not in the KEV">next upgrade</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are calendar days. They start when the flaw enters the KEV, or when you find it on your system, whichever comes first.</p>
+<p>We applied the table to 118,224 flaws from 2026. On a public system, only 7% of them need a patch within 3 days. Inside, 75% can wait for the next upgrade.</p>
+</section>
+<section id="order">
+<h2>Step 5: Use EPSS for the order</h2>
+<p>The table gives you groups. Within a group, patch the flaw with the highest EPSS first. In addition, we use one rule of our own: <strong>if EPSS is 10% or more, move the flaw one step earlier</strong>, for example from 60 to 14 days. FIRST does not set a limit. We chose 10% because only 530 flaws from 2026 reached it. That is 0.4%, so the rule stays affordable.</p>
+<p>Here are five real flaws in an invented company, with the values of 1 January 2027:</p>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>System</th>
+<th>Flaw</th>
+<th>CVSS</th>
+<th>EPSS</th>
+<th>KEV</th>
+<th>Deadline</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="System">GitLab server, public</td>
+<td data-l="Flaw"><a href="https://www.cve.org/CVERecord?id=CVE-2026-85706">CVE-2026-85706</a></td>
+<td data-l="CVSS">10</td>
+<td data-l="EPSS">97%</td>
+<td data-l="KEV">yes</td>
+<td data-l="Deadline">3 days, and look for a break-in</td>
+</tr>
+<tr>
+<td data-l="System">SharePoint server, public</td>
+<td data-l="Flaw"><a href="https://www.cve.org/CVERecord?id=CVE-2026-56164">CVE-2026-56164</a></td>
+<td data-l="CVSS">5.3</td>
+<td data-l="EPSS">82%</td>
+<td data-l="KEV">yes</td>
+<td data-l="Deadline">3 days</td>
+</tr>
+<tr>
+<td data-l="System">Windows computers, inside</td>
+<td data-l="Flaw"><a href="https://www.cve.org/CVERecord?id=CVE-2026-32202">CVE-2026-32202</a></td>
+<td data-l="CVSS">4.3</td>
+<td data-l="EPSS">77%</td>
+<td data-l="KEV">yes</td>
+<td data-l="Deadline">14 days</td>
+</tr>
+<tr>
+<td data-l="System">Exchange server, public</td>
+<td data-l="Flaw"><a href="https://www.cve.org/CVERecord?id=CVE-2026-45502">CVE-2026-45502</a></td>
+<td data-l="CVSS">5.0</td>
+<td data-l="EPSS">32%</td>
+<td data-l="KEV">no</td>
+<td data-l="Deadline">14 days instead of 60, because of EPSS</td>
+</tr>
+<tr>
+<td data-l="System">Android phones, inside</td>
+<td data-l="Flaw"><a href="https://www.cve.org/CVERecord?id=CVE-2026-0081">CVE-2026-0081</a></td>
+<td data-l="CVSS">10</td>
+<td data-l="EPSS">0.1%</td>
+<td data-l="KEV">no</td>
+<td data-l="Deadline">next upgrade</td>
+</tr>
+</tbody>
+</table></div>
+<p>Sorted by CVSS alone, the phones would share the first place, and the Windows computers would come last.</p>
+</section>
+<section id="script">
+<h2>Step 6: Let a script do it</h2>
+<p>For a longer list, save this as <code>prio.py</code>. It asks the two public services from step 3 and needs no extra packages:</p>
+<div class="code"><pre><code># prio.py: what to patch first. Start: python prio.py list.csv
+import csv, json, sys
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+def get(url):
+    ask = Request(url, headers={&quot;User-Agent&quot;: &quot;prio.py&quot;})
+    with urlopen(ask, timeout=30) as answer:
+        return json.load(answer)
+
+# the table of CISA's BOD 26-04
+def deadline(public, kev, auto, total):
+    if kev:
+        fast = (auto and total) or (public and (auto or total))
+        return 3 if fast else 14
+    if public:
+        return 3 if auto and total else 14 if auto or total else 60
+    return 60 if auto else 999
+
+with open(sys.argv[1], newline=&quot;&quot;, encoding=&quot;utf-8-sig&quot;) as file:
+    rows = list(csv.DictReader(file))
+for row in rows:
+    row[&quot;cve&quot;] = row[&quot;cve&quot;].strip().upper()
+
+# EPSS for all flaws, up to 100 in one question
+epss, ids = {}, sorted({row[&quot;cve&quot;] for row in rows})
+for i in range(0, len(ids), 100):
+    answer = get(&quot;https://api.first.org/data/v1/epss?limit=100&amp;cve=&quot;
+                 + &quot;,&quot;.join(ids[i:i + 100]))
+    epss.update({x[&quot;cve&quot;]: float(x[&quot;epss&quot;]) for x in answer[&quot;data&quot;]})
+
+result = []
+for row in rows:
+    try:
+        record = get(&quot;https://cveawg.mitre.org/api/cve/&quot; + row[&quot;cve&quot;])
+    except HTTPError as error:
+        print(row[&quot;cve&quot;], &quot;skipped:&quot;, error)
+        continue
+    score, kev, answers = &quot;-&quot;, False, {}
+    parts = record[&quot;containers&quot;]
+    for part in [parts[&quot;cna&quot;], *parts.get(&quot;adp&quot;, [])]:
+        for item in part.get(&quot;metrics&quot;, []):
+            for version in (&quot;cvssV3_1&quot;, &quot;cvssV4_0&quot;, &quot;cvssV3_0&quot;):
+                if version in item and score == &quot;-&quot;:
+                    score = item[version][&quot;baseScore&quot;]
+            other = item.get(&quot;other&quot;, {})
+            kev = kev or other.get(&quot;type&quot;) == &quot;kev&quot;
+            if other.get(&quot;type&quot;) == &quot;ssvc&quot;:
+                for option in other[&quot;content&quot;][&quot;options&quot;]:
+                    answers.update(option)
+    # no answer from CISA yet: assume the worst
+    auto = answers.get(&quot;Automatable&quot;, &quot;yes&quot;) == &quot;yes&quot;
+    total = answers.get(&quot;Technical Impact&quot;, &quot;total&quot;) == &quot;total&quot;
+    public = row[&quot;public&quot;].strip().lower() == &quot;yes&quot;
+    days = deadline(public, kev, auto, total)
+    chance = epss.get(row[&quot;cve&quot;], 0)
+    # our own rule: EPSS of 10% or more means one step earlier
+    if chance &gt;= 0.10 and not kev:
+        days = {999: 60, 60: 14, 14: 3, 3: 3}[days]
+    note = &quot;yes&quot; if kev else &quot;no&quot;
+    if kev and total and days == 3:
+        note = &quot;yes, break-in?&quot;
+    result.append((days, -chance, row[&quot;cve&quot;], row[&quot;system&quot;], score, note))
+
+print(f&quot;{'fix in':13}{'flaw':16}{'system':19}{'CVSS':6}{'EPSS':7}KEV&quot;)
+result.sort(key=lambda line: line[:3])
+for days, chance, cve, system, score, note in result:
+    when = &quot;next upgrade&quot; if days == 999 else f&quot;{days} days&quot;
+    print(f&quot;{when:13}{cve:16}{system:19}{score:&lt;6}{-chance:&lt;7.1%}{note}&quot;)</code></pre></div>
+<p>Put your list into <code>list.csv</code>:</p>
+<div class="code"><pre><code>cve,system,public
+CVE-2026-0081,Android phones,no
+CVE-2026-85706,GitLab server,yes
+CVE-2026-32202,Windows computers,no
+CVE-2026-45502,Exchange server,yes
+CVE-2026-56164,SharePoint server,yes</code></pre></div>
+<p>Start it with <code>python prio.py list.csv</code>. For our five flaws, it printed:</p>
+<div class="code"><pre><code>fix in       flaw            system             CVSS  EPSS   KEV
+3 days       CVE-2026-85706  GitLab server      10    97.4%  yes, break-in?
+3 days       CVE-2026-56164  SharePoint server  5.3   82.0%  yes
+14 days      CVE-2026-32202  Windows computers  4.3   77.0%  yes
+14 days      CVE-2026-45502  Exchange server    5     31.9%  no
+next upgrade CVE-2026-0081   Android phones     10    0.1%   no</code></pre></div>
+<p>“Break-in?” means: patch, and look for an attacker who is already inside. If CISA has not answered the two questions for a flaw yet, the script assumes the worst. The script sends the CVE numbers to cve.org and FIRST, but not the names of your systems. Do not use it for thousands of flaws: FIRST offers a <a href="https://www.first.org/epss/data">daily file</a> for that.</p>
+</section>
+<section id="nopatch">
+<h2>Step 7: When you cannot patch</h2>
+<ul>
+<li><strong>Take the system off the internet</strong>, or allow access only through a VPN. Then it counts as “inside”, and you win time.</li>
+<li><strong>Look for a workaround</strong> in the advisory of the vendor. It closes the hole until the patch is installed.</li>
+<li><strong>Old product, no more patches?</strong> Plan its replacement. No score will make it safe again.</li>
+<li><strong>3 days, and look for a break-in:</strong> a patch does not remove an attacker who is already inside. Check the logs, new accounts and unknown programs before you close the case.</li>
+</ul>
+<p>Repeat the check every week. EPSS changes every day, and a quiet flaw can enter the KEV overnight. You can look at any CVSS score in detail with our <a href="/tools/cvss-calculator/">CVSS Calculator</a>.</p>
+<p><strong>How we counted:</strong> all CVE records published from 1 January to 31 December 2026, in the state of 2 January 2027. 8,414 of 128,543 had no CVSS score. We took the score of the organization that registered the flaw, and the score from CISA if there was none. EPSS values are from 1 January 2027, the KEV from 31 December 2026. CISA has answered its two questions for 118,224 of the flaws.</p>
+</section>
+<section id="sources">
+<h2>Sources</h2>
+<ul>
+<li><a href="https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk">CISA: BOD 26-04, Prioritizing Security Updates Based on Risk</a>, 10 June 2026</li>
+<li><a href="https://github.com/cisagov/kev-data">CISA: Known Exploited Vulnerabilities, data on GitHub</a></li>
+<li><a href="https://github.com/CVEProject/cvelistV5">CVE Program: all CVE records</a></li>
+<li><a href="https://www.first.org/epss/using-epss">FIRST: Using EPSS</a> and <a href="https://www.first.org/epss/faq">EPSS questions and answers</a>. EPSS scores by FIRST</li>
+<li>CVSS is owned by FIRST and used by permission</li>
+</ul>
+</section>

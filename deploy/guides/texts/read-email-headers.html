@@ -1,0 +1,253 @@
+<section id="before">
+<h2>Before you start</h2>
+<p>We counted the check results in <a href="https://github.com/rf-peixoto/phishing_pot">an open collection of real phishing emails</a>, caught with trap mailboxes: 14,144 messages. Every fifth one passed all three sender checks. So a “pass” does not mean that a message is safe. It answers a different question, and this guide shows you which one.</p>
+<ul>
+<li><strong>Do not click, do not reply, do not open attachments</strong> while you look at the message.</li>
+<li><strong>Use a computer.</strong> Most mail apps on a phone do not show headers.</li>
+<li><strong>At work, tell your security team first.</strong> They may need the original message, so do not delete it.</li>
+</ul>
+</section>
+<section id="open">
+<h2>Step 1: Open the header</h2>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Program</th>
+<th>Where to find it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="Program">Gmail in the browser</td>
+<td data-l="Where to find it">Three dots next to Reply, then Show original</td>
+</tr>
+<tr>
+<td data-l="Program">Outlook for Windows</td>
+<td data-l="Where to find it">Open the message in its own window, then File, Properties, Internet headers</td>
+</tr>
+<tr>
+<td data-l="Program">Apple Mail</td>
+<td data-l="Where to find it">View, Message, All Headers</td>
+</tr>
+<tr>
+<td data-l="Program">Yahoo Mail</td>
+<td data-l="Where to find it">More, then View Raw Message</td>
+</tr>
+</tbody>
+</table></div>
+<p>You will see dozens of lines. You need only a few of them. Here is an invented example. Somebody pretends to be Nordbank:</p>
+<div class="code"><pre><code>Return-Path: &lt;bounce-4471@mail.bulk-sender.example&gt;
+Received: from mx.example.com (mx.example.com [192.0.2.25])
+    by imap.example.com; Sat, 02 Jan 2027 07:15:44 +0000
+Authentication-Results: mx.example.com;
+    spf=pass smtp.mailfrom=mail.bulk-sender.example;
+    dkim=pass header.d=bulk-sender.example;
+    dmarc=fail header.from=nordbank.example
+Received: from out7.bulk-sender.example (out7.bulk-sender.example [203.0.113.44])
+    by mx.example.com; Sat, 02 Jan 2027 07:15:42 +0000
+Authentication-Results: mx.nordbank.example;
+    spf=pass; dkim=pass; dmarc=pass header.from=nordbank.example
+Received: from mail.nordbank.example (mail.nordbank.example [198.51.100.7])
+    by out7.bulk-sender.example; Sat, 02 Jan 2027 07:15:40 +0000
+From: &quot;Nordbank Security&quot; &lt;service@nordbank.example&gt;
+Reply-To: nordbank.help@freemail.example
+To: you@example.com
+Subject: Your account will be closed today
+Date: Sat, 02 Jan 2027 07:15:38 +0000
+Message-ID: &lt;77.4471@out7.bulk-sender.example&gt;</code></pre></div>
+</section>
+<section id="senders">
+<h2>Step 2: Compare the senders</h2>
+<p>An email does not have one sender. It has several, and they can all be different:</p>
+[guide_picture name="layers"]
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Line</th>
+<th>What it is</th>
+<th>In our example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="Line">Name in From</td>
+<td data-l="What it is">Free text. Anyone can write anything here</td>
+<td data-l="In our example">Nordbank Security</td>
+</tr>
+<tr>
+<td data-l="Line">Address in From</td>
+<td data-l="What it is">What your mail program shows</td>
+<td data-l="In our example">nordbank.example</td>
+</tr>
+<tr>
+<td data-l="Line">Reply-To</td>
+<td data-l="What it is">Where your answer goes</td>
+<td data-l="In our example">freemail.example</td>
+</tr>
+<tr>
+<td data-l="Line">Return-Path</td>
+<td data-l="What it is">Where error messages go</td>
+<td data-l="In our example">mail.bulk-sender.example</td>
+</tr>
+<tr>
+<td data-l="Line"><code>header.d</code> in the DKIM result</td>
+<td data-l="What it is">Who signed the message</td>
+<td data-l="In our example">bulk-sender.example</td>
+</tr>
+</tbody>
+</table></div>
+<p>The bank appears only in the places that anyone can fill in. The answer goes to a free mailbox, and a completely different company sent the message.</p>
+<p>Different addresses alone are not proof. Many real newsletters are sent by a service provider, so the Return-Path often belongs to that provider. It becomes suspicious when the Reply-To leads to a free mailbox, or when the next step fails.</p>
+</section>
+<section id="checks">
+<h2>Step 3: Read SPF, DKIM and DMARC</h2>
+<p>Your own mail provider checks every message and writes the result into the line Authentication-Results:</p>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>The question it answers</th>
+<th>In our example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="Check">SPF</td>
+<td data-l="The question it answers">May this server send mail for the domain in Return-Path?</td>
+<td data-l="In our example">pass, but for bulk-sender.example</td>
+</tr>
+<tr>
+<td data-l="Check">DKIM</td>
+<td data-l="The question it answers">Did the domain in <code>header.d</code> really sign this message?</td>
+<td data-l="In our example">pass, but for bulk-sender.example</td>
+</tr>
+<tr>
+<td data-l="Check">DMARC</td>
+<td data-l="The question it answers">Does one of these two domains <a href="https://www.rfc-editor.org/rfc/rfc9989.html">belong to the address in From</a>?</td>
+<td data-l="In our example"><strong>fail</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>That is the trap. Two of three results say “pass”, and both of them are about the wrong company. Only DMARC compares the result with the sender that you see. So read DMARC first.</p>
+<p><strong>Use only the top result.</strong> Our example has a second line with Authentication-Results further down, and it says “pass” three times. The attacker wrote it before sending the message. Your provider adds its lines at the top. The name at the beginning, here <code>mx.example.com</code>, must be a server of your own provider. <a href="https://www.rfc-editor.org/rfc/rfc8601.txt">The standard warns about such forgeries</a> as well.</p>
+</section>
+<section id="route">
+<h2>Step 4: Follow the route</h2>
+<p>Every server on the way adds a line with Received at the top. So you read the route from the bottom up:</p>
+[guide_picture name="route"]
+<ol>
+<li>Find the lines that your own provider wrote. In our example, they contain <code>by imap.example.com</code> and <code>by mx.example.com</code>.</li>
+<li>Take the lowest of them. It says who handed over the message: <code>out7.bulk-sender.example</code>, address 203.0.113.44. You can rely on that address.</li>
+<li>Everything below it came with the message. The line with <code>mail.nordbank.example</code> is invented.</li>
+</ol>
+</section>
+<section id="pass">
+<h2>Step 5: When everything says “pass”</h2>
+<p>Now the second example, again invented:</p>
+<div class="code"><pre><code>Return-Path: &lt;service@nordbank-login.example&gt;
+Received: from mail.nordbank-login.example (mail.nordbank-login.example [203.0.113.90])
+    by mx.example.com; Sat, 02 Jan 2027 08:02:09 +0000
+Authentication-Results: mx.example.com;
+    spf=pass smtp.mailfrom=nordbank-login.example;
+    dkim=pass header.d=nordbank-login.example;
+    dmarc=pass header.from=nordbank-login.example
+From: &quot;Nordbank Security&quot; &lt;service@nordbank-login.example&gt;
+To: you@example.com
+Subject: Please confirm your new card
+Date: Sat, 02 Jan 2027 08:02:05 +0000
+Message-ID: &lt;91c2@mail.nordbank-login.example&gt;</code></pre></div>
+<p>Everything fits together, and it is still a fake. Somebody has registered the domain nordbank-login.example and set it up properly. SPF, DKIM and DMARC confirm only one thing: the message really comes from that domain. They <a href="https://www.rfc-editor.org/rfc/rfc9989.html">say nothing about whether the sender is honest</a>.</p>
+<p>This is not rare. In the collection, we found:</p>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Phishing emails</th>
+<th>Number</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="Phishing emails">With check results</td>
+<td data-l="Number">14,144</td>
+</tr>
+<tr>
+<td data-l="Phishing emails">Passed SPF, DKIM and DMARC</td>
+<td data-l="Number">2,812 (20%)</td>
+</tr>
+<tr>
+<td data-l="Phishing emails">of these, sent from a Gmail address</td>
+<td data-l="Number">326</td>
+</tr>
+<tr>
+<td data-l="Phishing emails">of these, the answer goes to another domain</td>
+<td data-l="Number">476</td>
+</tr>
+</tbody>
+</table></div>
+<p>So read the domain yourself, from right to left. The part directly before the ending, such as .com or .co.uk, is the one that counts:</p>
+<ul>
+<li><code>login.nordbank.example</code> belongs to Nordbank. Only the bank can create names in front of its own domain.</li>
+<li><code>nordbank-login.example</code> belongs to whoever registered it first.</li>
+</ul>
+<p>If you are not sure, do not search in the message. Open the website of the company the way you always do, and look there.</p>
+</section>
+<section id="decide">
+<h2>Step 6: Decide</h2>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What it means</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="What you see">DMARC fail, a company you know</td>
+<td data-l="What it means">Somebody uses its name. Forwarded messages and mailing lists can fail as well</td>
+<td data-l="What to do">Do not click. Ask the company in another way</td>
+</tr>
+<tr>
+<td data-l="What you see">DMARC pass, the domain is almost right</td>
+<td data-l="What it means">A domain made for deception</td>
+<td data-l="What to do">Report it as phishing</td>
+</tr>
+<tr>
+<td data-l="What you see">DMARC pass, the domain is right</td>
+<td data-l="What it means">The message comes from there. The mailbox may still be hacked</td>
+<td data-l="What to do">If it is about money or passwords, call them first</td>
+</tr>
+<tr>
+<td data-l="What you see">DMARC none</td>
+<td data-l="What it means">The owner of the domain has set no rule</td>
+<td data-l="What to do">Compare the domains from step 2 yourself</td>
+</tr>
+<tr>
+<td data-l="What you see">Reply-To leads to a free mailbox</td>
+<td data-l="What it means">Your answer would go to somebody else</td>
+<td data-l="What to do">Do not reply</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The short way:</strong> copy the whole header into our <a href="/tools/email-header-analyzer/">Email Header Analyzer</a>. It runs in your browser and sends nothing to us. In the first example, it reports the DMARC fail, the forged results and the foreign Reply-To. In the second example, it finds nothing, because technically nothing is wrong. That is exactly why step 5 is yours.</p>
+</section>
+<section id="phishing">
+<h2>Step 7: If it is phishing</h2>
+<ol>
+<li>Report it in your mail program, so that the filter learns. You can also <a href="https://consumer.ftc.gov/consumer-alerts/2025/04/protect-yourself-phishing-scams">forward it to reportphishing@apwg.org</a>.</li>
+<li>Did you enter a password? Change it at once, everywhere you use it, and turn on multi-factor authentication.</li>
+<li>Did you open an attachment? Disconnect the computer from the network and get help. Our guide on checking a file by its hash helps with the file.</li>
+<li>At work, ask whether colleagues got the same message. Phishing rarely goes to one person only.</li>
+</ol>
+<p><strong>How we counted:</strong> 14,182 files in the collection on 2 January 2027, 38 of them without check results. For each message, we used the top line with Authentication-Results. The messages come from trap mailboxes that nobody uses for real mail, so the share in your inbox may be different.</p>
+</section>
+<section id="sources">
+<h2>Sources</h2>
+<ul>
+<li><a href="https://github.com/rf-peixoto/phishing_pot">Phishing Pot by rf-peixoto: open collection of phishing emails</a>, licence CC BY-NC 4.0</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc9989.html">RFC 9989: DMARC</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8601.txt">RFC 8601: Authentication-Results</a></li>
+<li><a href="https://support.google.com/mail/answer/29436?hl=en">Google: view the full header of an email</a></li>
+<li><a href="https://consumer.ftc.gov/consumer-alerts/2025/04/protect-yourself-phishing-scams">FTC: report phishing</a></li>
+</ul>
+</section>

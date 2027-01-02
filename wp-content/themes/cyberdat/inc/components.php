@@ -168,12 +168,16 @@ function cyberdat_section_stories( $stories, $first_page ) {
 	cyberdat_component( 'feed', array( 'stories' => array_slice( $stories, count( $lead ) ), 'heading' => 2, 'eager' => ! $lead ) );
 }
 
-/** Public stories, newest first, AI News among them. $args adds a taxonomy or category filter, which only posts have; drafts and protected posts never appear. */
+/**
+ * Public stories, newest first, AI News among them. $args adds a taxonomy or category filter, which only posts have; drafts and protected posts
+ * never appear. Without a filter the guides are left out: they are no news and have a section of their own.
+ */
 function cyberdat_stories( $count, $exclude = array(), $args = array() ) {
+	$guides = empty( $args ) ? wp_list_pluck( cyberdat_guides(), 'ID' ) : array();
 	$query = new WP_Query( array_merge( $args, array(
 		'post_type' => cyberdat_ai_news_active() && empty( $args['tax_query'] ) ? array( 'post', 'ai_news' ) : 'post', 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => (int) $count,
 		'orderby' => array( 'date' => 'DESC', 'ID' => 'DESC' ), 'ignore_sticky_posts' => true, 'no_found_rows' => true,
-		'post__not_in' => array_values( array_map( 'intval', array_filter( $exclude ) ) ),
+		'post__not_in' => array_values( array_map( 'intval', array_filter( array_merge( $exclude, $guides ) ) ) ),
 	) ) );
 	return $query->posts;
 }

@@ -41,6 +41,7 @@ services:
       - ./mu-plugin.php:/var/www/html/wp-content/mu-plugins/cyberdat-local.php:ro
       - ../:/preview:ro
       - ../../deploy/legal-pages:/legal-pages:ro
+      - ../../deploy/guides:/guides:ro
       - ../../wp-content/plugins:/plugins:ro
       - ../../wp-content/plugins/cyberdat-ai-news:/var/www/html/wp-content/plugins/cyberdat-ai-news:ro
   cli:

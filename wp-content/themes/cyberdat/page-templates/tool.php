@@ -37,6 +37,7 @@ while ( have_posts() ) :
 		<?php if ( $data['github'] ) : ?>
 			<section><h2><?php esc_html_e( 'GitHub Source Code', 'cyberdat' ); ?></h2><a href="<?php echo esc_url( $data['github'] ); ?>" rel="noopener noreferrer"><?php esc_html_e( 'Review the source on GitHub', 'cyberdat' ); ?></a></section>
 		<?php endif; ?>
+		<?php cyberdat_tool_guides(); ?>
 		<?php cyberdat_tool_related_links(); ?>
 	</article>
 <?php endwhile; ?>

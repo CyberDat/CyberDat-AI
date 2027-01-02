@@ -1,0 +1,86 @@
+<section id="before">
+<p>On 1 January 2027, VirusTotal showed 66 detections for a sample of the WannaCry ransomware. It also showed 66 detections for a harmless test file of 68 bytes. The number alone does not tell you which one is dangerous. This guide shows what does.</p>
+<h2>Before you start</h2>
+<ul>
+<li><strong>Do not open the file.</strong> You do not have to run it to check it.</li>
+<li><strong>Search for the hash first, do not upload the file.</strong> VirusTotal <a href="https://docs.virustotal.com/docs">may share the contents of uploaded files</a> with its paying customers, and <a href="https://any.run/cybersecurity-blog/privacy-features/">anyone can view a public analysis</a> on ANY.RUN. Invoices, contracts and customer lists do not belong there.</li>
+<li><strong>On a work computer, tell your security team.</strong> They may already know the file, and they may need it as evidence.</li>
+</ul>
+</section>
+<section id="hash">
+<h2>Step 1: Get the SHA-256 hash</h2>
+<p>Every system can do this without extra software. Replace the path with the path to your file.</p>
+<p><strong>Windows, PowerShell</strong> (<a href="https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/get-filehash">SHA-256 is the default</a>):</p>
+<div class="code"><pre><code>Get-FileHash "C:\Users\you\Downloads\invoice.exe"</code></pre></div>
+<p><strong>Linux:</strong></p>
+<div class="code"><pre><code>sha256sum invoice.exe</code></pre></div>
+<p><strong>macOS:</strong></p>
+<div class="code"><pre><code>shasum -a 256 invoice.exe</code></pre></div>
+<p>The result has 64 characters. If one character in the file changes, the whole hash changes:</p>
+[guide_picture name="fingerprint"]
+<div class="tab"><table><thead><tr><th>Content of the file</th><th>SHA-256</th></tr></thead><tbody>
+<tr><td data-l="Content of the file"><code>invoice 100 EUR</code></td><td data-l="SHA-256"><code>9f3f88f5eb3d92d7…05edbac5</code></td></tr>
+<tr><td data-l="Content of the file"><code>invoice 101 EUR</code></td><td data-l="SHA-256"><code>4d0fc5c67c3f7a21…917f0f99</code></td></tr></tbody></table></div>
+<p>A ZIP archive has its own hash, and the file inside has another one. Check both.</p>
+</section>
+<section id="lookup">
+<h2>Step 2: Look it up in five places</h2>
+<p>Put your hash in the address where it says HASH, or paste it into the search field of the site.</p>
+<div class="tab"><table><thead><tr><th>Service</th><th>What it tells you</th><th>Address</th><th>Without an account</th></tr></thead><tbody>
+<tr><td data-l="Service"><strong>VirusTotal</strong></td><td data-l="What it tells you">Results of about 70 antivirus engines, file names, dates</td><td data-l="Address"><code>virustotal.com/gui/file/HASH</code></td><td data-l="Without an account">Yes</td></tr>
+<tr><td data-l="Service"><strong>Hybrid Analysis</strong></td><td data-l="What it tells you">A threat score, and what the file did in a sandbox (an isolated test computer)</td><td data-l="Address"><code>hybrid-analysis.com/sample/HASH</code></td><td data-l="Without an account">Yes</td></tr>
+<tr><td data-l="Service"><strong>ANY.RUN</strong></td><td data-l="What it tells you">Public analyses with processes, files and network connections</td><td data-l="Address"><code>app.any.run/submissions</code>, then search</td><td data-l="Without an account">Yes, as a guest</td></tr>
+<tr><td data-l="Service"><strong>MalwareBazaar</strong></td><td data-l="What it tells you">The name of the malware family. It <a href="https://bazaar.abuse.ch/faq/">accepts confirmed malware only</a></td><td data-l="Address"><code>bazaar.abuse.ch/sample/HASH/</code></td><td data-l="Without an account">Yes, it may ask you to confirm that you are not a robot</td></tr>
+<tr><td data-l="Service"><strong>Open Threat Exchange (OTX)</strong></td><td data-l="What it tells you"><a href="https://docs.levelblue.com/documentation/usm-anywhere/user-guide/otx/about-otx">Pulses</a>: community reports that connect the file with a campaign</td><td data-l="Address"><code>otx.alienvault.com/indicator/file/HASH</code></td><td data-l="Without an account">Partly, the file analysis needs a login</td></tr></tbody></table></div>
+<p>Start with VirusTotal. If it knows the file, open one of the sandboxes to see what the file does. MalwareBazaar and OTX help with the name and the background.</p>
+</section>
+<section id="try">
+<h2>Try it: two files with 66 detections</h2>
+<p>You do not need a malicious file to practise. Copy these two hashes and look them up.</p>
+<p><strong>WannaCry</strong>, the part that encrypts files:</p>
+<div class="code hash"><pre><code>ed01ebfbc9eb5bbea545af4d01bf5f1071661840480439c6e5babe8e080e41aa</code></pre></div>
+<p><strong>EICAR</strong>, a <a href="https://www.eicar.org/download-anti-malware-testfile/">test file for antivirus software</a>:</p>
+<div class="code hash"><pre><code>275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f</code></pre></div>
+<p>This is what we saw on 1 January 2027:</p>
+[guide_picture name="twins"]
+<div class="tab"><table><thead><tr><th>Service</th><th>WannaCry</th><th>EICAR test file</th></tr></thead><tbody>
+<tr><td data-l="Service">VirusTotal</td><td data-l="WannaCry">66 of 70 engines, label <code>ransomware.wannacry/wannacryptor</code></td><td data-l="EICAR test file">66 of 68 engines, label <code>virus.eicar/test</code></td></tr>
+<tr><td data-l="Service">Hybrid Analysis</td><td data-l="WannaCry">100/100, malicious, 312 indicators</td><td data-l="EICAR test file">100/100, malicious, 35 indicators</td></tr>
+<tr><td data-l="Service">ANY.RUN</td><td data-l="WannaCry">Malicious activity, tags <code>wannacry</code>, <code>ransomware</code></td><td data-l="EICAR test file">Mostly “suspicious activity”, tag <code>eicar-test</code></td></tr></tbody></table></div>
+<p>EICAR contains no malicious code. Antivirus vendors detect it on purpose, so that people can test their scanner. Some engines even say so in the result: “EICAR Test-NOT virus!!!”.</p>
+<p>So read the names and the behaviour, not only the number. In <a href="https://any.run/report/ed01ebfbc9eb5bbea545af4d01bf5f1071661840480439c6e5babe8e080e41aa/b298eb69-849d-4328-bcff-6e50b40053ed">one ANY.RUN analysis</a>, WannaCry deletes shadow copies (backup copies that Windows keeps), changes the recovery settings and adds itself to autostart. That is how ransomware behaves, whatever the score says.</p>
+[guide_picture name="sandbox"]
+</section>
+<section id="read">
+<h2>Step 3: Read the result</h2>
+<p>The limits in this table are a rule of thumb, not a fixed standard.</p>
+<div class="tab"><table><thead><tr><th>What you see</th><th>What it means</th><th>What to do</th></tr></thead><tbody>
+<tr><td data-l="What you see">Many engines name the same malware family</td><td data-l="What it means">Known malware</td><td data-l="What to do">Do not open it. Quarantine or delete it</td></tr>
+<tr><td data-l="What you see">One to three engines, vague names such as “Generic”</td><td data-l="What it means">A false alarm or something new</td><td data-l="What to do">Check the sandbox report. Ask the sender in another way, for example by phone</td></tr>
+<tr><td data-l="What you see">No detections, known for a long time, signed by its maker</td><td data-l="What it means">Probably clean</td><td data-l="What to do">Download it from the maker’s own site to be sure</td></tr>
+<tr><td data-l="What you see">No detections, first seen today</td><td data-l="What it means">Too early to say</td><td data-l="What to do">Do not open it, check again tomorrow</td></tr>
+<tr><td data-l="What you see">“Item not found”</td><td data-l="What it means">Nobody has sent this exact file yet</td><td data-l="What to do">Treat it as unknown, not as clean</td></tr></tbody></table></div>
+<p>The last row matters most. Attackers change a few bytes and get a new hash, so new malware is often unknown on the first day.</p>
+</section>
+<section id="malicious">
+<h2>Step 4: If the file is malicious</h2>
+<ol>
+<li>If somebody has already opened it, disconnect that computer from the network and call your security team.</li>
+<li>Write down the indicators of compromise (IOCs), the traces you can search for on other computers: the hash, file names, domains, IP addresses and autostart entries.</li>
+<li>Confirm each address in a second service before you block it. Sandbox reports also list harmless addresses, such as Windows updates.</li>
+<li>Search for the hash and the file names on your other computers.</li>
+</ol>
+<p>Did the sandbox report show a strange command line? Paste it into our <a href="/tools/lotl-command-analyzer/">LotL Command Analyzer</a> to see what it does.</p>
+</section>
+<section id="sources">
+<h2>Sources</h2>
+<ul>
+<li><a href="https://docs.virustotal.com/docs">VirusTotal: How it works</a></li>
+<li><a href="https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/get-filehash">Microsoft: Get-FileHash</a></li>
+<li><a href="https://any.run/cybersecurity-blog/privacy-features/">ANY.RUN: privacy levels</a> and <a href="https://any.run/report/ed01ebfbc9eb5bbea545af4d01bf5f1071661840480439c6e5babe8e080e41aa/b298eb69-849d-4328-bcff-6e50b40053ed">WannaCry report, 24 March 2025</a></li>
+<li><a href="https://bazaar.abuse.ch/faq/">MalwareBazaar: FAQ</a></li>
+<li><a href="https://docs.levelblue.com/documentation/usm-anywhere/user-guide/otx/about-otx">LevelBlue: About OTX</a></li>
+<li><a href="https://www.eicar.org/download-anti-malware-testfile/">EICAR: test file</a></li>
+<li><a href="https://www.cisa.gov/ncas/alerts/TA17-132A">CISA: Indicators associated with WannaCry</a></li>
+</ul>
+</section>

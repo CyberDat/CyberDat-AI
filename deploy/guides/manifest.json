@@ -1,0 +1,499 @@
+{
+ "package": "guides-20270102",
+ "base": "cceb05635aafb2e73e593d357663b3a7daa357ea",
+ "bases": [
+  "cceb05635aafb2e73e593d357663b3a7daa357ea"
+ ],
+ "files": [
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/guides.css",
+   "known": [
+    null
+   ],
+   "sha256": "5e3ae02032c0430876c70c5e9a18a8d7e2e317cbd9b94ef50939220f09efb97b"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/og/1.jpg",
+   "known": [
+    null
+   ],
+   "sha256": "77294bfe8cd73ab315d6a7f5a3d49b53bf44dd76216faf8a0cda3b54d966631d"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/og/2.jpg",
+   "known": [
+    null
+   ],
+   "sha256": "0259018a8abb3731137bf6fd00fd9e2e630363226d9e5f06d6727903a9b0cbef"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/og/3.jpg",
+   "known": [
+    null
+   ],
+   "sha256": "9aa9877b5768b67a4b2e36f48558b5ff7329a89db568f589b4aa4b82beff7ae5"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/og/4.jpg",
+   "known": [
+    null
+   ],
+   "sha256": "6801120b1af1d35b5cbc3e4f2aab84b684f2907316995ffebaead5fd2d444d4f"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/og/5.jpg",
+   "known": [
+    null
+   ],
+   "sha256": "7c3465785548e42adf2d7762270512f8bc4cb96269023a1a7391d8177a09a910"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/og/6.jpg",
+   "known": [
+    null
+   ],
+   "sha256": "58285f0d76fa64d161d9ebd1a15066ed5c4abebfcdb3ae5b67e6497ff77a3838"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/og/hub.jpg",
+   "known": [
+    null
+   ],
+   "sha256": "3b9167558a142efdb52d0cfe0db0e2afcc2eea60bee5015bd467ac834399c270"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/blocks-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "e5ae9844ace0b6a0236e0c5e3782a9772553047cf4334f0e6f82ffbe8701ed5c"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/blocks.webp",
+   "known": [
+    null
+   ],
+   "sha256": "532b22a498c606b52d0806f3218aaf1ee7e3847e7810b4d3e5cec8e5d5af62d2"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/codes-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "9eaf31a78ab4a220a2a29aea52c51379a2b5069376a9473dbe82fd863258dfc1"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/codes.webp",
+   "known": [
+    null
+   ],
+   "sha256": "a045969fb2f10851aa7cb50a4ffec539ac818d415034872fd8e7eb12a2995184"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/fingerprint-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "c02f5cf9d9fe958c9549e3bd983beab366542fffb6645e189ea45deec4dfb276"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/fingerprint.webp",
+   "known": [
+    null
+   ],
+   "sha256": "6f7b51ee9f96655b8d5948d211a476b3a9115c436280eec617200e4213c66b98"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/layers-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "50907c50d9847a30e47d457d826d80127349c59570398e6bef6143422e8c421d"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/layers.webp",
+   "known": [
+    null
+   ],
+   "sha256": "05629bbb199611c7136e43bfad66e721f7fb5dbf3718bc62c372e768c3308a75"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/lookup-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "f40cff9a701c508c0a19e0ca0cee72d5b044b2d9c77b74b4e570e09b90302772"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/lookup.webp",
+   "known": [
+    null
+   ],
+   "sha256": "05861efbc23f5839c04a8394b07a238b439d60666d256c65f88027ec7353fbb4"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/masks-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "c55269555a869152dc3decdf26023392759595fd4d15c196ab70cf0bf008365b"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/masks.webp",
+   "known": [
+    null
+   ],
+   "sha256": "b1d81eed5b15713a503d481468793e78a37b7357c0d830278f2f49a8f99176b7"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/pair-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "e3cdfe03d4d0ce60c215054399a2867b684616f163ede0f2ff858c362b33ec12"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/pair.webp",
+   "known": [
+    null
+   ],
+   "sha256": "30b31188018c4135e253e2bde617ca4fc8149fb02a9551eb0977b3509564b49c"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/portal-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "e0cf559b0382d4b52c5d9175588c42af5e94842d4a5738189086c23196bb669f"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/portal.webp",
+   "known": [
+    null
+   ],
+   "sha256": "747fc248ed73d252e1c2b6d709096343438230a437e07690368018a786204367"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/rhythm-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "f3e5527c59be4edf0a3acbd7bbfd762865310052b3ecd962dce9bfa5094adc74"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/rhythm.webp",
+   "known": [
+    null
+   ],
+   "sha256": "8e4bf404f4d2cae58881ddc48ace6a526f9a75fc6e22e5449ed4d986da7a3dca"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/route-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "9b8b53361d3f77d134414c33592bff27de8751deb0691a3faecab7ed6fc6f507"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/route.webp",
+   "known": [
+    null
+   ],
+   "sha256": "04772bc33570df34465c690061905cc4cbfe7b48a29aec38ba6598b99b259013"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/rules-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "9d10f4b13d44ef864569d603b252eb90496d8fece57fa7409b930c14ca05bf2b"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/rules.webp",
+   "known": [
+    null
+   ],
+   "sha256": "a6d5a645ad96d6c514465a7104a1fdaabde7d3948b099f22a05b8a5f09f89906"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/sandbox-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "a7b4b946daa58b4ddf01c2671d91cde389f3be8c32ca697f079bed7b17cb9429"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/sandbox.webp",
+   "known": [
+    null
+   ],
+   "sha256": "589a828f950e44f21cfbf034c10e5bbbb34b61c2e42d56be61d22812128670e6"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/share-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "a2ebd9d6abb07660f9bcd344c8be980d38ddbf6f3aa5de618fb67d5a8cd18919"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/share.webp",
+   "known": [
+    null
+   ],
+   "sha256": "f829475eabb0740ec63893bb3f95b8c0bf9627bf269e21a1cf62c35d90367d3f"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/sieve-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "79b1bc7ba7fef65580fe09a57b8c1476b97a9de46b318bbb537ac56b8f4640b5"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/sieve.webp",
+   "known": [
+    null
+   ],
+   "sha256": "6e91526fbfee30b2b81cd670b0298fcf922c328a48536c92cbfc498319430811"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/size-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "f71d0e1f553720e5f97f104c8be5ebefdd4c50a1c6b0a294cab282b768899761"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/size.webp",
+   "known": [
+    null
+   ],
+   "sha256": "27081d2133a215f9e90a558729da5487d08c60ebf74b0cfa0fdc646a1ef79d2a"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/storm-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "0e744e44bff661b78b81f6ecd13f77317d2e59201bec6876ee7940492fa3171c"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/storm.webp",
+   "known": [
+    null
+   ],
+   "sha256": "303a3a439d0ec35e0e662cf11b65de5ac2b85cace13270b9ca1641d9dc439243"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/sweep-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "ee5ebe682fd975926f93f594e1b8057e4bb08676a315a630594c5022df5f8dab"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/sweep.webp",
+   "known": [
+    null
+   ],
+   "sha256": "a8ce0dcc0753740a23e5e6ebbbba2e8c23a164663f10604b504f14617ec1a8df"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/towers-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "9ef2177c1ed5e81f134ca6ccdb30130b8f9c0e8bab4a3af8902c443a90f82ad3"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/towers.webp",
+   "known": [
+    null
+   ],
+   "sha256": "ee66302470e113ef215179373b0fbfa1a5218b9294379ebef16a2f26759959f1"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/twins-phone.webp",
+   "known": [
+    null
+   ],
+   "sha256": "42b89570b78dc4f4c6438bcb55c4683235f70c9c8b9af919df59df0b9a0cc02b"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/guides/stills/twins.webp",
+   "known": [
+    null
+   ],
+   "sha256": "819b24decd507542e64d1f3e2f54bd41caa3d0c07817678806d6648edbe1407b"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/guide-scenes/guide-email.js",
+   "known": [
+    null
+   ],
+   "sha256": "cc099e19a894fbb5173088530eff678a2b6a7379282043e97b4792f15d37086f"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/guide-scenes/guide-hash.js",
+   "known": [
+    null
+   ],
+   "sha256": "7c50e4f247791cdf3a564a190a3b1de18b82c8fcceaf8a2fca8b3c131cb713eb"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/guide-scenes/guide-logons.js",
+   "known": [
+    null
+   ],
+   "sha256": "d212011c904804c79ddea19c0cea160581d6938288e43d06dca61cb3704aaacd"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/guide-scenes/guide-parts.js",
+   "known": [
+    null
+   ],
+   "sha256": "0311c287b6a421c1e8bf13e58764ecb281dff66d033a3025ec355358de6b0e48"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/guide-scenes/guide-patch.js",
+   "known": [
+    null
+   ],
+   "sha256": "ed7e69ea7565bdecfc0170c0cba158686c26b4d8b4af2a7676b6eda3965ff5ba"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/guide-scenes/guide-powershell.js",
+   "known": [
+    null
+   ],
+   "sha256": "890c0a9a9d7afba8d254fa504f6e6cdd1fb8effcd2b481bc51c787b0026c930d"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/guide-scenes/guide-traffic.js",
+   "known": [
+    null
+   ],
+   "sha256": "d8c42c3525f3094f2f0b67218663d3ecf552c7c97203532729e5fe5ed5229e34"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/guides.js",
+   "known": [
+    null
+   ],
+   "sha256": "e0dfe6ee4a3deaf4b6075b05840990bc112bb3647e2f3d09f9da8258ab9fc8cb"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/section-scenes/engine.js",
+   "known": [
+    "ad137f5192f9535b806a51fbaa3306a7550a1a3c70b12b77831c3377cab7bd00"
+   ],
+   "sha256": "d3d0c10a5b8212814e1d7420a3b3381e627888f660c2ce70a409965cdf486e5c"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/section-scenes/guides.js",
+   "known": [
+    null
+   ],
+   "sha256": "d22fd487196edd671551ac8e351993642f75e71b8bca507dc8dadeae4770e62a"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/components.php",
+   "known": [
+    "6b3e9d5613cd95c6f02ae8b9a23ad056100c58e9ff6ac09c38eebfafc9e2d630"
+   ],
+   "sha256": "0847fc07f4037df427fb7b89e865cf216870ca7986661305021663189c920297"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/guides.json",
+   "known": [
+    null
+   ],
+   "sha256": "d0954ef5abf50d48effe6ab64671bcb5079435b0f6244dae3c949c55dc223f06"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/guides.php",
+   "known": [
+    null
+   ],
+   "sha256": "b4f4fe0cd9a93ab66bd030c29e41f01544f0a482879190f223b4ceb1b30a0995"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/redesign.php",
+   "known": [
+    "a192b0d2855d4d44c17c34509448f66753fb1825ba1e581f49bc9bc3ebfa1b41"
+   ],
+   "sha256": "b4c919b850c47fcea55c95425fb9e239cfce6a78d43705116c95218bd4aa1ef1"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/section-hero.php",
+   "known": [
+    "af70c415219e5016d3dbfe0a3d602bb5aa100d15c9ee7076a6ba1bba453f369a"
+   ],
+   "sha256": "5f251a305e245611723089170da55cafbd56e9750fbc6dbc7325221c8bccd5e2"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/page-templates/tool.php",
+   "known": [
+    "6353748d4609938fca38d3593349072f841edbfb71f6cc89bcb59f8fc47aff59"
+   ],
+   "sha256": "12fabd856d7dbf02cc6dac1b73f00d554e615a304e56ce57636d54e0bf905757"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/single-guide.php",
+   "known": [
+    null
+   ],
+   "sha256": "c3f48b906c3a9f6ec843c728044538c437db8a9a3df8dbdc4f84968bb379f6a2"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/style.css",
+   "known": [
+    "1b96166d80a61b798f2d3b78a6971525bfdd5a7c095702ea8d028d40e49fc331"
+   ],
+   "sha256": "35edb7b00c0010d8326bfece705c13ca8269f0c755287fbbeb2768afef7fc2b8"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/taxonomy-editorial_format-guides.php",
+   "known": [
+    null
+   ],
+   "sha256": "d272da4f376d90536bbf88f4d8039c9049784ce2a42f4774b2fc53b2d6605134"
+  }
+ ],
+ "same": [
+  {
+   "path": "wp-content/themes/cyberdat/header.php",
+   "sha256": "a80b59082e3be16200fe5aa7ff5537decc66dac9d029a1567a15737edd29f4a7"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/footer.php",
+   "sha256": "68b5e90b2a763fbaf7096ce3af9c501ebbaf468c9762c4d807db9c36af237aa9"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/components/logo.php",
+   "sha256": "8c0e39bdf9486a2fa13b3c453f04b73c0966a3a31cefff5c4da941f94d1a1f1d"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/tools.php",
+   "sha256": "8af4a3375e83ad66e5d4f0ad152d22d18883b4539047706ecd7bd2589f4f7adf"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/legal.php",
+   "sha256": "91348f3c9c81caa14a4f92000183f1034c4d9b2dc7bafbea7e3481232220bdc7"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/visitors.php",
+   "sha256": "06d843ee90326bcc2585881c21be9b28804c025889b832d243d289219850c204"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/news.php",
+   "sha256": "eaac24ba9bff3f9d403ffa4c8add8d9f4b1283acca3f635314293b94fdaefcbc"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/sections.php",
+   "sha256": "791a44e838f79ec407d2a70e5067d601c677ab7ed3b7dd06b2dab3570c7c93a0"
+  }
+ ],
+ "untouched": []
+}

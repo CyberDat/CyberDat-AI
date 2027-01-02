@@ -1,0 +1,98 @@
+/* The Guides section: .gl the cards, .cg a guide. Approved by the owner on 2 January 2027. */
+:is(.cg,.gl){--ink:#f7f9fc;--soft:#d5e4f3;--muted:#a6bdd5;--line:#22394b;--cy:#00d9f5;--link:#7fe0d8;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+.gl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;width:min(100% - 32px,1184px);margin:30px auto 64px}
+.gc{border:1px solid #1d3a52;border-radius:16px;background:#0a1a2b;overflow:hidden;transition:border-color .2s,transform .2s}.gc:is(:hover,:focus-within){border-color:#00d9f5;transform:translateY(-3px)}.gc a{display:flex;flex-direction:column;height:100%;outline:0}
+.gc__pic{position:relative;aspect-ratio:16/9;background:radial-gradient(90% 100% at 50% 45%,#0d2e47,#071524);border-bottom:1px solid #16304a}.gc__pic img{display:block;width:100%;height:100%;object-fit:cover}.gc__pic canvas{position:absolute;inset:0;width:100%;height:100%;background:#071524 radial-gradient(90% 100% at 50% 45%,#0d2e47,#071524);opacity:0;transition:opacity .4s}.gc__pic canvas.is-on{opacity:1}
+.gc__n{position:absolute;z-index:1;left:12px;top:12px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#061a2b;border:1.5px solid #00d9f5;font:700 15px "Space Grotesk",sans-serif}
+.gc__in{display:flex;flex-direction:column;flex:1;padding:18px 20px 18px}.gc h2{margin:0;font:600 20px/1.22 "Space Grotesk",Inter,sans-serif;text-wrap:pretty}.gc p{margin:9px 0 0;color:#a9b9ca;font-size:15px;line-height:1.5}.gc .gc__meta{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:auto;padding-top:14px;color:#8fb3cc;font:500 13px/1.5 "JetBrains Mono",monospace}
+@media(max-width:1000px){.gl{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.gl{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:20px}.gc:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.gc,.gc__pic canvas,.sh__scene{transition:none}}
+.cg .head { padding-block:40px 32px }
+.cg .head .meta { display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--muted);font:14px/1.5 var(--mono) }
+.cg .badge { padding:5px 10px;border-radius:6px;background:#1c3945;color:#adf3ef;font-weight:700 }
+.cg h1 { max-width:900px;margin:18px 0;font-size:clamp(2rem,4.6vw,3.375rem);line-height:1.06;letter-spacing:-.02em }
+.cg .dek { max-width:900px;margin:0;color:var(--soft);font-size:clamp(1.125rem,2vw,1.375rem);line-height:1.5 }
+.cg figure { margin:0 }
+.cg .pic { overflow:hidden;border:1px solid var(--line);border-radius:16px;background:radial-gradient(ellipse 75% 80% at 50% 45%,#0b2740 0,#081a2c 55%,#06101d 100%) }
+.cg .pic { position:relative;aspect-ratio:16/9 }
+.cg .pic img { display:block;width:100%;height:100%;object-fit:cover }
+.cg .pic canvas { position:absolute;inset:0;width:100%;height:100%;background:#071a2c radial-gradient(ellipse 75% 80% at 50% 45%,#0b2740 0,#081a2c 55%,#06101d 100%);opacity:0;transition:opacity .4s }
+.cg .pic canvas.is-on { opacity:1 }
+.cg figcaption { display:flex;gap:16px;align-items:center;justify-content:space-between;margin-top:6px;color:var(--muted);font-size:15px;line-height:1.5 }
+.cg .pause { flex:none;min-height:44px;padding:0 4px;border:0;background:none;color:var(--link);font:14px var(--mono);cursor:pointer }
+@media(max-width:620px) {
+.cg .pic { aspect-ratio:9/16 }
+.cg .head { padding-block:28px 24px }
+}
+.cg .grid { display:grid;gap:40px;margin-top:36px;padding-bottom:80px }
+.cg .text { display:grid;gap:44px;color:var(--soft);font-size:17px;line-height:1.7 }
+.cg .text>section>* { margin:0 }
+.cg .text>section>*+* { margin-top:18px }
+.cg .text h2 { font-size:clamp(1.5rem,2.6vw,1.875rem);line-height:1.2 }
+.cg .text strong { color:var(--ink) }
+.cg .text li+li { margin-top:10px }
+.cg .text :is(ul,ol) { padding-left:24px }
+.cg .text figure { padding-block:10px }
+.cg .toc { display:none }
+.cg code { padding:.1em .35em;border-radius:5px;background:#12212e;color:#e6f1f7;font:.875em/1.5 var(--mono) }
+.cg .code { position:relative }
+.cg .code pre { margin:0;padding:16px 92px 16px 18px;border:1px solid var(--line);border-radius:10px;background:#0d1c28 }
+.cg .code pre { line-height:1.6;font-size:15px }
+.cg .code pre code { padding:0;background:none;font-size:15px;line-height:1.6;overflow-wrap:normal }
+.cg .code.hash pre code { white-space:pre-wrap;overflow-wrap:anywhere }
+.cg .code pre { scrollbar-width:thin;scrollbar-color:#35536a #0d1c28 }
+.cg .code { min-width:0 }
+.cg .code pre code { white-space:pre-wrap;overflow-wrap:anywhere }
+.cg .text section { min-width:0 }
+.cg .code button { position:absolute;inset:6px 4px auto auto;min-width:72px;min-height:44px;border:0;border-radius:8px;background:#0d1c28;color:var(--link);font:14px var(--mono);cursor:pointer }
+.cg .tab { overflow-x:auto;border:1px solid var(--line);border-radius:12px }
+.cg table { width:100%;border-collapse:collapse;color:#e6f1f7;font-size:16px;line-height:1.5 }
+.cg td, .cg th { padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top }
+.cg th { background:#0d1c28 }
+.cg tr:last-child td { border-bottom:0 }
+@media(min-width:640px) {
+.cg .text { font-size:19px }
+}
+@media(min-width:60rem) {
+.cg .grid { grid-template-columns:minmax(0,1fr) 300px;column-gap:48px }
+.cg .toc { display:block;align-self:start;position:sticky;top:24px;order:2;padding:18px 22px;border:1px solid var(--line);border-radius:14px;background:#0d1c28;font-size:16px;line-height:1.45 }
+.cg .toc b { display:block;margin-bottom:6px;color:var(--ink) }
+.cg .toc a { display:block;padding:8px 0;color:var(--soft);text-decoration:none }
+.cg .toc a:hover { color:var(--link) }
+}
+@media(max-width:640px) {
+.cg .tab { overflow:visible }
+.cg .tab thead { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%) }
+.cg .tab :is(table,tbody) { display:block }
+.cg .tab tr { display:grid;gap:8px;padding:14px;border-bottom:1px solid var(--line) }
+.cg .tab tr:last-child { border:0 }
+.cg .tab td { display:block;padding:0;border:0;overflow-wrap:anywhere }
+.cg .tab td::before { display:block;color:#8ba5b8;font-size:13px;content:attr(data-l) }
+.cg .tab td:first-child { font-weight:600 }
+.cg .tab td::before { font-weight:400 }
+.cg .tab code { font-size:13px }
+.cg .code pre code { white-space:pre-wrap;overflow-wrap:anywhere }
+}
+@media(max-width:700px) {
+.cg .code pre { padding:44px 14px 14px!important }
+.cg .code pre code { font-size:12px }
+}
+.cg .text .more{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;margin-top:14px;padding:0;list-style:none}.cg .more li+li{margin:0}.cg .more a{display:block;height:100%;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:#0d1c28;color:var(--ink);font:600 18px/1.3 "Space Grotesk",Inter,sans-serif;text-decoration:none}.cg .more a:hover{border-color:var(--cy)}.cg .more span{display:block;margin-bottom:4px;color:#8fb3cc;font:500 13px/1.5 var(--mono)}
+
+/* The mockup stood on a bare page: here the same look is kept on top of the theme's own base rules (main.css, design.css). */
+body.cd-guide { background: #06101d; }
+body.cd-guide .site-main { width: min(1180px, 100% - 32px); max-width: none; margin-inline: auto; padding: 0; }
+.cg { color: var(--ink); font: 17px/1.65 var(--cd-font); overflow-wrap: break-word; }
+.cg * { min-width: 0; }
+.cg :is(h1, h2) { font-family: "Space Grotesk", "Space Grotesk Fallback", Inter, system-ui, sans-serif; font-weight: 700; }
+.cg .text h2 { color: inherit; letter-spacing: normal; scroll-margin-top: 1rem; }
+.cg :is(.text, figcaption) a:not(.more a) { color: var(--link); text-underline-offset: 3px; }
+.cg .by { margin: 14px 0 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.cg :is(.pause, .code button) { padding: 0 4px; border-radius: 8px; font-weight: 400; }
+.cg .code button { padding: 1px 6px; }
+.cg .code pre { overflow: auto; font-family: var(--mono); }
+.cg .text :is(ul, ol):not(.more) { margin-bottom: 0; }
+.gl { color: #f7f9fc; font: 17px/1.65 var(--cd-font); }
+.gl a { color: inherit; text-decoration: none; }
+.gl .gc h2 { letter-spacing: normal; }
+@media (min-width: 60rem) { .cg .toc { top: 5.5rem; max-height: calc(100vh - 7rem); overflow: auto; scrollbar-width: thin; scrollbar-color: #35536a #0d1c28; } } /* The header of the site stays on screen. */

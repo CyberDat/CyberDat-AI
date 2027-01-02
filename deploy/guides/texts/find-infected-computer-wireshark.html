@@ -1,0 +1,212 @@
+<section id="before">
+<h2>Before you start</h2>
+<p>A person clicks at random. A program calls home on time. In this recording, one address gets 42 requests, and the pause between them is 120.5 seconds, give or take 0.3. You find it with free tools, even if you have never looked at malware before.</p>
+<p>You need:</p>
+<ul>
+<li><strong>Wireshark</strong>, which is free. Its command line program TShark comes with it.</li>
+<li><strong>Splunk Enterprise</strong> for step 6. The <a href="https://help.splunk.com/en/data-management/splunk-enterprise-admin-manual/10.9/configure-splunk-licenses/about-splunk-free">free licence</a> is enough here.</li>
+<li><strong>The practice file</strong> <code>Example-4-2021-02-02-Hancitor-infection.pcap.zip</code> from <a href="https://github.com/pan-unit42/wireshark-tutorial-Hancitor-traffic">Unit 42 at Palo Alto Networks</a>. The password is <code>infected</code>.</li>
+</ul>
+<p><strong>The recording contains real malware.</strong> Use a virtual machine, do not save files out of the recording, and do not visit any of the addresses. Your antivirus program may remove the file, and that is normal. In this guide, dangerous addresses have brackets around a dot, so that nobody opens them by accident.</p>
+</section>
+<section id="overview">
+<h2>Step 1: Get an overview</h2>
+<p>Open the file in Wireshark. Statistics, Capture File Properties shows 112,849 packets in almost 86 minutes, recorded on 2 February 2021.</p>
+<p>Then open Statistics, Conversations, the tab IPv4, and sort by packets. All of them have one partner in common: 10.2.2.101. That is the computer we examine. These are four of its partners:</p>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Packets</th>
+<th>Share</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="Address">192.254.79[.]71</td>
+<td data-l="Packets">98,724</td>
+<td data-l="Share">87%</td>
+</tr>
+<tr>
+<td data-l="Address">46.17.106[.]230</td>
+<td data-l="Packets">2,421</td>
+<td data-l="Share">2%</td>
+</tr>
+<tr>
+<td data-l="Address">10.2.2.2, the server of this network</td>
+<td data-l="Packets">2,387</td>
+<td data-l="Share">2%</td>
+</tr>
+<tr>
+<td data-l="Address">45.9.191[.]107</td>
+<td data-l="Packets">460</td>
+<td data-l="Share">0.4%</td>
+</tr>
+</tbody>
+</table></div>
+[guide_picture name="size"]
+<p>The first address is easy to spot. Most people would never look at the last one.</p>
+</section>
+<section id="who">
+<h2>Step 2: Find out whose computer it is</h2>
+<p>Type this into the filter line at the top:</p>
+<div class="code"><pre><code>kerberos.CNameString</code></pre></div>
+<p>Kerberos is the way Windows logs on in a company network. In the packet details, open the field CNameString. You find the computer DESKTOP-NDGEE4D (names with a <code>$</code> at the end are computers) and the user baxter.murdoch. Now you know which desk to go to. Here the network is only a test network.</p>
+</section>
+<section id="requests">
+<h2>Step 3: Read the web requests in order</h2>
+<div class="code"><pre><code>http.request and !ssdp and ip.dst != 192.254.79.71</code></pre></div>
+<p>The last part hides the loud address for a moment. What remains fits on one page. All times are UTC:</p>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happens</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="Time">16:23:31</td>
+<td data-l="What happens">The browser opens a page on premierpt[.]co[.]uk</td>
+<td data-l="What it means">The user follows a link</td>
+</tr>
+<tr>
+<td data-l="Time">16:24:20</td>
+<td data-l="What happens">A request to api.ipify.org</td>
+<td data-l="What it means">A program asks for the public address of this computer. The service itself is harmless</td>
+</tr>
+<tr>
+<td data-l="Time">16:24:30</td>
+<td data-l="What happens">First POST to knorshand[.]ru</td>
+<td data-l="What it means">The program reports to its server</td>
+</tr>
+<tr>
+<td data-l="Time">16:24:31</td>
+<td data-l="What happens">Three downloads from bobcatofredding[.]com in half a second</td>
+<td data-l="What it means">More malware arrives, one file ends with .exe</td>
+</tr>
+<tr>
+<td data-l="Time">16:34:45</td>
+<td data-l="What happens">First POST to 46.17.106[.]230 from “NetSupport Manager”</td>
+<td data-l="What it means">A remote control program is running</td>
+</tr>
+</tbody>
+</table></div>
+<p>Compare the field User-Agent, the name a program gives itself. The browser says Windows 10. Fifty seconds later, other requests from the same computer say Windows 7. One computer does not run two versions of Windows, so at least one of them is lying.</p>
+<p>Unit 42 calls the first program <a href="https://unit42.paloaltonetworks.com/hancitor-infections-cobalt-strike/">Hancitor</a>. Its job is to bring other malware in.</p>
+</section>
+<section id="rhythm">
+<h2>Step 4: Measure the rhythm</h2>
+<div class="code"><pre><code>http.request and ip.dst == 45.9.191.107</code></pre></div>
+<p>Then choose View, Time Display Format, <a href="https://wireshark.org/docs/wsug_html_chunked/ChUseViewMenuSection.html">Seconds Since Previous Displayed Packet</a>. The column Time now shows the pause before each request. After the second line, it says 120.5, 120.5, 120.5 and so on, for 82 minutes. Security people call this beaconing: the malware reports at regular times and asks for orders.</p>
+<p>Now do the same with the loud address:</p>
+<div class="code"><pre><code>http.request.uri == &quot;/ptj&quot;</code></pre></div>
+<p>The first pauses are 60.5 seconds long. At 16:33:38 this changes. From now on, a request goes out about every half a second, until the recording ends.</p>
+<p>What happened? This address <a href="https://unit42.paloaltonetworks.com/wireshark-tutorial-hancitor-followup-malware/">belongs to Cobalt Strike</a>, a tool for testing security that criminals use as well. Its <a href="https://hstechdocs.helpsystems.com/manuals/cobaltstrike/current/userguide/content/topics/post-exploitation_asynch-interactive.htm">manual</a> explains both rhythms. By default, it reports every 60 seconds. When an operator wants commands to run at once, he switches to an interactive mode with several requests a second.</p>
+<p>So at 16:33:38, nine minutes after the infection, a person most likely took over. A minute later, the remote control program was running.</p>
+</section>
+<section id="sweep">
+<h2>Step 5: See what the attacker looks for</h2>
+<div class="code"><pre><code>arp.opcode == 1 and arp.src.proto_ipv4 == 10.2.2.101</code></pre></div>
+<p>With these requests, a computer asks its own network: who has this address? For an hour, there are only a few of them. Then, at 17:24:54, the computer asks for all 253 other addresses of its network within 59 seconds.</p>
+[guide_picture name="sweep"]
+<p>Nobody does that by hand. The attacker is looking for the next computer. Two addresses answered, and one of them is the server of the network.</p>
+</section>
+<section id="splunk">
+<h2>Step 6: Let Splunk find the rhythm</h2>
+<p>You will not read every recording line by line. So let Splunk measure all pauses. First, TShark writes the start of every connection into a table. Use Command Prompt for this, not PowerShell, which may save the file in a form that Splunk reads badly:</p>
+<div class="code"><pre><code>&quot;C:\Program Files\Wireshark\tshark.exe&quot; -r Example-4-2021-02-02-Hancitor-infection.pcap -Y &quot;tcp.flags.syn==1 and tcp.flags.ack==0 and !tcp.analysis.retransmission&quot; -T fields -E header=y -E separator=, -e frame.time_relative -e ip.src -e ip.dst -e tcp.dstport &gt; connections.csv</code></pre></div>
+<p>The file has 8,980 connections. In Splunk, choose Settings, Add Data, Upload, take the source type <code>csv</code> and a new index <code>pcap</code>. Splunk <a href="https://docs.splunk.com/Documentation/Splunk/latest/Data/Extractfieldsfromfileswithstructureddata">writes an underscore</a> where the column names have a dot. Set the time range to All time and search:</p>
+<div class="code"><pre><code>index=pcap sourcetype=csv
+| eval t=tonumber(frame_time_relative)
+| sort 0 num(t)
+| streamstats current=f last(t) AS previous BY ip_src ip_dst tcp_dstport
+| eval gap=t-previous
+| stats count AS connections avg(gap) AS pause stdev(gap) AS spread BY ip_src ip_dst tcp_dstport
+| where connections&gt;=20
+| eval ratio=round(spread/pause,3), pause=round(pause,2), spread=round(spread,2)
+| sort num(ratio)</code></pre></div>
+<p>For each address, the search calculates the average pause and how much the pauses differ. The ratio of the two is the important number. Close to 0 means: regular as a clock.</p>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Address and port</th>
+<th>Connections</th>
+<th>Pause in seconds</th>
+<th>Spread</th>
+<th>Ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-l="Address and port">45.9.191[.]107, port 80</td>
+<td data-l="Connections">42</td>
+<td data-l="Pause in seconds">120.50</td>
+<td data-l="Spread">0.30</td>
+<td data-l="Ratio">0.002</td>
+</tr>
+<tr>
+<td data-l="Address and port">192.254.79[.]71, port 443</td>
+<td data-l="Connections">84</td>
+<td data-l="Pause in seconds">60.47</td>
+<td data-l="Spread">6.48</td>
+<td data-l="Ratio">0.107</td>
+</tr>
+<tr>
+<td data-l="Address and port">10.2.2.2, port 135</td>
+<td data-l="Connections">22</td>
+<td data-l="Pause in seconds">240.03</td>
+<td data-l="Spread">148.40</td>
+<td data-l="Ratio">0.618</td>
+</tr>
+<tr>
+<td data-l="Address and port">10.2.2.2, port 88</td>
+<td data-l="Connections">21</td>
+<td data-l="Pause in seconds">0.54</td>
+<td data-l="Spread">1.65</td>
+<td data-l="Ratio">3.058</td>
+</tr>
+<tr>
+<td data-l="Address and port">192.254.79[.]71, port 8080</td>
+<td data-l="Connections">8,590</td>
+<td data-l="Pause in seconds">0.59</td>
+<td data-l="Spread">1.95</td>
+<td data-l="Ratio">3.317</td>
+</tr>
+<tr>
+<td data-l="Address and port">10.2.2.2, port 389</td>
+<td data-l="Connections">27</td>
+<td data-l="Pause in seconds">154.31</td>
+<td data-l="Spread">614.29</td>
+<td data-l="Ratio">3.981</td>
+</tr>
+</tbody>
+</table></div>
+<p>The quiet address is now at the top. And the second row is new. The loud address has another line on port 443, and it reports about once a minute from start to finish. We did not see it before, because this traffic is encrypted. You cannot read it, but you can still measure it.</p>
+<p>The loud line on port 8080 is almost at the bottom, because its rhythm changed in the middle. So sort the table twice: by ratio for the quiet ones, by connections for the loud ones.</p>
+</section>
+<section id="check">
+<h2>Step 7: Before you sound the alarm</h2>
+<ul>
+<li><strong>Regular is not always bad.</strong> Update checks, monitoring and clocks that set themselves also keep time. Look up each address first, for example on VirusTotal.</li>
+<li><strong>Irregular is not always good.</strong> Attackers can <a href="https://hstechdocs.helpsystems.com/manuals/cobaltstrike/current/userguide/content/topics/post-exploitation_asynch-interactive.htm">mix the pauses</a> on purpose. Then the ratio grows, and you need other traces, such as the User-Agent.</li>
+</ul>
+<p>If this happens in your own network:</p>
+<ol>
+<li>Take the computer off the network, but leave it switched on. Its memory holds traces.</li>
+<li>Search for the addresses in the logs of your firewall and your DNS server. Who else has contacted them?</li>
+<li>Change the passwords of everyone who was logged on there. Examine the server that answered the search.</li>
+<li>Set the computer up again from scratch. Do not only delete the files you have found.</li>
+</ol>
+<p>The addresses in this guide are from 2021. They are good for practice, not for a block list.</p>
+</section>
+<section id="sources">
+<h2>Sources</h2>
+<ul>
+<li><a href="https://github.com/pan-unit42/wireshark-tutorial-Hancitor-traffic">Unit 42, Palo Alto Networks: the recordings</a> and <a href="https://unit42.paloaltonetworks.com/hancitor-infections-cobalt-strike/">their report on Hancitor</a></li>
+<li><a href="https://hstechdocs.helpsystems.com/manuals/cobaltstrike/current/userguide/content/topics/post-exploitation_asynch-interactive.htm">Cobalt Strike: asynchronous and interactive operations</a></li>
+<li><a href="https://wireshark.org/docs/wsug_html_chunked/ChUseViewMenuSection.html">Wireshark User’s Guide: the View menu</a></li>
+<li><a href="https://docs.splunk.com/Documentation/Splunk/latest/Data/Extractfieldsfromfileswithstructureddata">Splunk: fields from files with a header line</a> and <a href="https://lantern.splunk.com/Security_Use_Cases/Security_Monitoring/Monitoring_a_network_for_DNS_exfiltration/Signs_of_beaconing_activity">signs of beaconing</a></li>
+</ul>
+</section>

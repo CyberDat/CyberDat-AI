@@ -16,6 +16,8 @@ function wp_json_encode( $v, $f = 0 ) { return json_encode( $v, $f ); }
 function cyberdat_story_kev( $p ) { return preg_match( '/CVE-\d+-\d+/', $p->post_content, $m ) ? $m[0] : ''; }
 function cyberdat_available_tools() { return $GLOBALS['tools']; }
 function cyberdat_section_open( $s ) { return false; }
+function cyberdat_guide_names() { return $GLOBALS['guides']; }
+function cyberdat_guide_book() { return array( 'hub' => array( 'h1' => 'Security Guides', 'text' => 'One task, one guide.' ) ); }
 function cyberdat_threat_map_snapshot() { return $GLOBALS['snapshot']; }
 function _n( $one, $many, $n ) { return 1 === $n ? $one : $many; }
 function wp_date( $f, $t = null ) { return gmdate( $f, $t ?? time() ); }
@@ -74,7 +76,7 @@ $same( array( 'Vulnerabilities', 'AI' ), $tiles( $run( 'news', 9 ) ), 'no invest
 $same( array( array(), array() ), array( $run( 'news', 9, array( 'no_ai' => 1 ) )['tiles'], $run( 'news', 0 )['tiles'] ), 'less than two topics: no block' );
 $t = $run( 'news', 9, array( 'investigations' => 1 ) )['tiles'];
 $same( array( array( 'cyber', 'spread', 'ai' ), 'https://staging.cyberdat.eu/news/cybersecurity/?show=vulnerabilities', 'https://staging.cyberdat.eu/news/cybersecurity/?show=investigations', 'https://staging.cyberdat.eu/news/ai/' ), array( array_column( $t, 'scene' ), $t[0]['url'], $t[1]['url'], $t[2]['url'] ), 'scenes and addresses' );
-foreach ( array( 'home', 'news', 'ai', 'tools', 'intelligence', 'cyber', 'crypto' ) as $key ) { $same( true, is_file( $theme . cyberdat_scene_path( cyberdat_section_hero_scene( $key ) ) ), "the scene of $key is a file" ); }
+foreach ( array( 'home', 'news', 'ai', 'tools', 'guides', 'intelligence', 'cyber', 'crypto' ) as $key ) { $same( true, is_file( $theme . cyberdat_scene_path( cyberdat_section_hero_scene( $key ) ) ), "the scene of $key is a file" ); }
 $same( 'cyber', cyberdat_section_hero_scene( 'crypto' ), 'Crypto security has the scene of Cybersecurity' );
 
 // Countries, from the snapshot of the map
@@ -94,6 +96,9 @@ foreach ( $points as $cc => $p ) { if ( ! preg_match( '/^[A-Z]{2}$/', $cc ) || a
 $GLOBALS['tools'] = array( array( 'slug' => 'cvss-calculator', 'title' => 'CVSS 4.0 and 3.1 Calculator' ), array( 'slug' => 'new-tool', 'title' => 'A new tool with a long name' ) );
 $same( array( array( 'name' => 'CVSS Calculator', 'art' => 'art-cvss-calculator-e' ), array( 'name' => 'A new tool with a long name', 'art' => 'art-new-tool-e' ) ), cyberdat_scene_tools(), 'short names, the own name of any other tool' );
 $c = cyberdat_section_hero_content( 'tools' ); $same( array( 'Runs in your browser', '2 free tools', 'Your investigation. Your judgment.' ), $c['facts'], 'the facts of Tools' );
+// Guides
+foreach ( array( array(), array( 'One' ), array( 'One', 'Two' ) ) as $names ) { $GLOBALS['guides'] = $names; $c = cyberdat_section_hero_content( 'guides' ); $same( array( 'Security Guides', array( array(), array( '1 guide' ), array( '2 guides' ) )[ count( $names ) ], array( 'guides' => $names ) ), array( $c['title'], $c['facts'], $c['data'] ), 'the guides that are out: ' . count( $names ) ); }
+
 $source = file_get_contents( $theme . '/inc/section-hero.php' );
 foreach ( glob( $theme . '/template-parts/tool-art/*.svg' ) as $file ) { $slug = basename( $file, '.svg' ); $same( array( true, true ), array( str_contains( file_get_contents( $file ), 'id="art-' . $slug . '-e"' ), str_contains( $source, "'$slug' => '" ) ), "the drawing of $slug is found and it has a short name" ); }
 echo "section hero: $n checks\n";

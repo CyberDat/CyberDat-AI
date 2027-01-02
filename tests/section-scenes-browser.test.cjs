@@ -21,6 +21,7 @@ const cases = {
   cyber: [{ cve: 'CVE-2030-20127' }, { cve: '' }, { cve: 'CVE-2030-1234567890123456789' }],
   ai: [{}], spread: [{}],
   tools: [{ tools: Array.from({ length: 12 }, (_, i) => ({ name: 'Tool ' + i, art: 'art-cvss-calculator-e' })) }, { tools: [{ name: 'A tool whose name is far too long for a card of this size', art: 'none' }] }, { tools: [] }],
+  guides: [0, 1, 3, 6, 12].map(n => ({ guides: Array.from({ length: n }, (_, i) => i === 2 ? 'A name that is far too long for a small label ' + i : 'Guide ' + i) })),
   intelligence: [{ places: [place('United States', 48.3, 38.9, -99), place('United Kingdom', 13.2, 53.8, -2.5), place('Cyprus', 10.1, 35, 33), place('Canada', 8.5, 60, -100)] },
     { places: [place('New Zealand', 40, -44, 170), place('Fiji', 9.9, -17.8, 178), place('Samoa', 5, -13.6, -172.4)] }, { places: [place('United States', 30, 38.9, -99), place('Brazil', 20, -10, -53), place('Germany', 9, 51, 10)] }, { places: [place('Indonesia', 30, -2.5, 118), place('Australia', 20, -25, 134), place('Vietnam', 9, 16, 107), place('Japan', 8, 36, 138)] }, { places: [place('Germany', 20, 51, 10), place('Netherlands', 15, 52, 5), place('Belgium', 9, 50.6, 4.6), place('Luxembourg', 7, 49.8, 6.1)] }, { places: [] }],
 };
