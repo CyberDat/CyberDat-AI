@@ -21,7 +21,7 @@ assert.ok(['header.php', 'footer.php', 'template-parts/components/logo.php'].eve
 assert.ok(manifest.files.every(f => [theme, plugin, 'wp-content/plugins/cyberdat-content/'].some(p => f.path.startsWith(p))), 'only the theme and two plugins');
 assert.ok(['header.php', 'template-parts/components/logo.php'].every(f => !next.some(files => files.has(theme + f))), 'the next packages leave header and logo too');
 // The footer got one line with the package legal-pages (owner, 2027-01-01); tests/legal-pages-package.test.py checks that it is only this line.
-assert.ok(!next.slice(0, -1).some(files => files.has(theme + 'footer.php')), 'the packages before it leave the footer too');
+assert.deepEqual(next.flatMap((files, i) => (files.has(theme + 'footer.php') ? [i] : [])), [next.length - 2], 'the other packages leave the footer too');
 console.log('PASS: ' + manifest.files.length + ' files of the package, ' + manifest.files.filter(f => !f.sha256).length + ' of them removed; header, footer and logo untouched');
 
 // Contrast after WCAG 2.2: the white and the yellow headline on every ground they stand on, and the labels of the article.
