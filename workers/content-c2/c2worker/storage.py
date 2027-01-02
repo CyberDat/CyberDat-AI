@@ -274,6 +274,16 @@ class Store:
         (self.root / 'illustrations').mkdir(exist_ok=True)
         self._write(self.root / 'illustrations' / (name + '.bin'), list(entries), _ENTROPY_JOURNAL)
 
+    def note_scenes(self, entry, name='history', keep=300):
+        """One entry per article. A repeated drawing takes the place of the first, so the order of the articles stays."""
+        entries = self.scene_history(name)
+        at = next((i for i, h in enumerate(entries) if h.get('job_id') == entry['job_id']), None)
+        if at is None:
+            entries.append(entry)
+        else:
+            entries[at] = entry
+        self.put_scene_history(entries[-keep:], name)
+
     # ---------------------------------------------------------------- journal (prompts, raw responses)
     def journal(self, job_id, attempt, index, stage, record):
         created = int(self.clock())

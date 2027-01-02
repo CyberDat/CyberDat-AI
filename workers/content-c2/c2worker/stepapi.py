@@ -921,7 +921,7 @@ class StepRunner:
                if s.get('role') == 'cyberdat_context']
         try:
             variants, timings = self.ai.draw(rec, self.illustrator) if rec.get('ai') else self.illustrator.make(jid, d['version'], d['doc'], d['document_sha256'], names, topic=topic,
-                                                      context_keys=[k for k in ctx if k])
+                                                      context_keys=[k for k in ctx if k], attacked=any(s.get('role') == 'cisa_kev' for s in snap.get('sources') or []))
         except (StorageError, StepError):
             raise
         except Exception as e:  # noqa: BLE001 - ComfyUI / image errors: the draft is already on the VPS, nothing is lost

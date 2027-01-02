@@ -17,8 +17,10 @@ Nothing here contains a fact: scenes are visual metaphors; any digit, quote, CVE
 and replaced by a fixed fallback scene. The scene label goes only to the private prepare body; the FLUX prompt and the
 upsampler caption stay on this PC.
 """
+import contextlib
 import hashlib
 import io
+import logging
 import re
 import time
 import uuid
@@ -27,6 +29,8 @@ import numpy as np
 from PIL import Image
 
 from . import ILLUSTRATIONS_POLICY, images, montage
+
+log = logging.getLogger('c2worker.covers')
 
 CAPTION = 'Illustration: AI-generated'
 ALTS = ('AI-generated illustration of a server room.', 'AI-generated illustration of a network.',
@@ -209,6 +213,20 @@ def seeds(document_sha256, index):
     return base + 2 * index, base + 2 * index + 1
 
 
+@contextlib.contextmanager
+def upsampler(comfy, scene):
+    """A story scene is drawn without the upsampler (it makes screens flat); every other scene as configured."""
+    if 'upsampler' not in scene:
+        yield
+        return
+    before = getattr(comfy, 'upsampler', True)
+    comfy.upsampler = scene['upsampler']
+    try:
+        yield
+    finally:
+        comfy.upsampler = before
+
+
 def render(comfy, scenes, style, document_sha256, prefer='image/webp', on_image=None, look='cyberpunk',
            policy=ILLUSTRATIONS_POLICY, check=None):
     """Draws every scene with a started Comfy client; returns variants (without network ids) and per-image timings."""
@@ -217,11 +235,12 @@ def render(comfy, scenes, style, document_sha256, prefer='image/webp', on_image=
     variants = []
     deck = montage.ScreenDeck(style, seeds(document_sha256, 0)[0])     # one deck per article: no repeat until all used
     for i, scene in enumerate(scenes):
-        seed, up_seed = seeds(document_sha256, i)
+        seed, up_seed = (x + scene.get('seed_shift', 0) for x in seeds(document_sha256, scene.get('seed_index', i)))
         prompt = scene['prompt'] if scene.get('prompt') else (realistic.flux_prompt_tech(scene, style) if scene.get('shot') else realistic.flux_prompt(scene, style)) \
             if look == 'realistic' else flux_prompt(scene, style)
         t0 = time.monotonic()
-        png, caption = comfy.generate(prompt, seed, up_seed)
+        with upsampler(comfy, scene):
+            png, caption = comfy.generate(prompt, seed, up_seed)
         im = Image.open(io.BytesIO(png))
         im.load()
         plate = None
@@ -232,7 +251,8 @@ def render(comfy, scenes, style, document_sha256, prefer='image/webp', on_image=
             plate = {'first': m, 'redrawn': False, 'ok': ok}
             if not ok:
                 seed2, up2 = seed + realistic.REDRAW_SEED, up_seed + realistic.REDRAW_SEED
-                png2, caption2 = comfy.generate(prompt, seed2, up2)
+                with upsampler(comfy, scene):
+                    png2, caption2 = comfy.generate(prompt, seed2, up2)
                 im2 = Image.open(io.BytesIO(png2))
                 im2.load()
                 ok2, m2 = check(im2)
@@ -289,7 +309,7 @@ def illustration_view(doc):
 
 
 def run(ollama, model, comfy, doc, document_sha256, style='cyber', count=4, prefer='image/webp', extra_names=(),
-        warm_after=True, look='cyberpunk', topic=None, policy=ILLUSTRATIONS_POLICY, context_keys=(), recent=()):
+        warm_after=True, look='cyberpunk', topic=None, policy=ILLUSTRATIONS_POLICY, context_keys=(), recent=(), shots=None):
     """Text is done -> scenes (Gemma) -> unload Gemma -> ComfyUI -> FLUX + montage + export -> free ComfyUI -> warm Gemma.
     Returns (variants, timings)."""
     if not 3 <= count <= 4:
@@ -300,7 +320,7 @@ def run(ollama, model, comfy, doc, document_sha256, style='cyber', count=4, pref
     if look == 'realistic':
         from . import realistic
         scenes, meta = realistic.plan_scenes(ollama, model, doc, style, count, topic=topic, extra_names=extra_names,
-                                             context_keys=context_keys, recent=recent)
+                                             context_keys=context_keys, recent=recent, shots=shots)
     else:
         scenes, meta = ask_scenes(ollama, model, doc, style, count, extra_names=extra_names)
     t['scenes_s'] = round(time.monotonic() - t0, 1)
@@ -330,6 +350,83 @@ def run(ollama, model, comfy, doc, document_sha256, style='cyber', count=4, pref
     return variants, t
 
 
+def run_mixed(ollama, model, comfy, doc, document_sha256, turn, style='cyber', prefer='image/webp', extra_names=(), topic=None,
+              policy=ILLUSTRATIONS_POLICY, context_keys=(), history=(), job_id=None, attacked=False):
+    """Two old shots and two story scenes, the picture whose turn it is first. Gemma looks at the story pictures; a faulty one is
+    drawn once more with another seed. Still faulty: an old shot comes first and the faulty one last.
+    Returns (variants, timings); any error goes to the caller, who draws the four old shots."""
+    from . import realistic
+    doc = illustration_view(doc)
+    t, t0 = {}, time.monotonic()
+
+    def timed(name, since):
+        t[name] = round(t.get(name, 0) + time.monotonic() - since, 1)
+    story, told = realistic.plan_story(ollama, model, doc, attacked, history, job_id, extra_names)
+    old, t['scenes'] = realistic.plan_scenes(ollama, model, doc, style, topic=topic, extra_names=extra_names, context_keys=context_keys,
+                                             shots=realistic.old_shots(history, job_id),
+                                             parameters=dict(realistic.TECH_PARAMETERS, num_ctx=realistic.STORY_PARAMETERS['num_ctx']))
+    timed('scenes_s', t0)
+    plan = [dict(s, seed_index=i) for i, s in enumerate(old + story)]
+
+    def draw(scenes):
+        t1 = time.monotonic()
+        ollama.unload(model)
+        timed('gemma_unload_s', t1)
+        try:
+            t2 = time.monotonic()
+            comfy.start()
+            timed('comfy_start_s', t2)
+            t2 = time.monotonic()
+            got = render(comfy, scenes, style, document_sha256, prefer, look='realistic', policy=policy)
+            timed('images_s', t2)
+        finally:
+            t3 = time.monotonic()
+            comfy.stop()
+            timed('comfy_stop_s', t3)
+        return got
+
+    def look(v, scene, attempt):
+        t4 = time.monotonic()
+        seen = realistic.look_at(ollama, model, v['local']['full'], scene, told['triangle_allowed'])
+        if not (v['local'].get('plate') or {}).get('ok'):
+            seen['faults'].append('plate')
+        timed('review_s', t4)
+        v['local'].update(main_object=scene['main_object'], place=scene['place'], faults=seen['faults'],
+                          looks=[dict(seen, attempt=attempt, seed=v['local']['seed'])])
+        return v
+    variants = draw(plan)
+    for i in (2, 3):
+        look(variants[i], plan[i], 1)
+    again = [i for i in (2, 3) if variants[i]['local']['faults']]
+    if again:
+        try:
+            second = draw([dict(plan[i], seed_shift=2 * realistic.REDRAW_SEED) for i in again])
+            for i, v in zip(again, second):
+                look(v, plan[i], 2)
+                first = variants[i]
+                looks = first['local']['looks'] + v['local']['looks']
+                if len(v['local']['faults']) < len(first['local']['faults']):
+                    variants[i] = v
+                variants[i]['local']['looks'] = looks
+        except Exception as e:  # noqa: BLE001 - the four pictures are there: the faulty ones stay faulty and go to the end
+            log.warning('cover pictures of job %s: the second drawing failed (%s)', job_id, type(e).__name__)
+            t['redraw_failed'] = type(e).__name__
+            try:
+                ollama.warm(model)
+            except Exception:  # noqa: BLE001 - the next text job loads it
+                t['gemma_warm_failed'] = True
+    wanted = realistic.CIRCLE[turn % len(realistic.CIRCLE)]
+    good = [v for v in variants if not v['local'].get('faults')]
+    first = next((v for v in good if v['local']['scene_type'] == wanted), good[0])     # good[0] is the first old shot
+    order = [first] + [v for v in good if v is not first] + [v for v in variants if v['local'].get('faults')]
+    t['plate_redraws'] = sum(1 for v in variants if (v['local'].get('plate') or {}).get('redrawn'))
+    t['story'] = dict(told, turn=turn, wanted=wanted, cables=any(s['cables'] for s in story), redrawn=[plan[i]['scene_type'] for i in again],
+                      faulty=[v['local']['scene_type'] for v in variants if v['local'].get('faults')],
+                      triangle=any(s['triangle'] for s in story) or any(x['triangle'] for v in variants for x in v['local'].get('looks', [])[-1:]))
+    t['total_s'] = round(time.monotonic() - t0, 1)
+    return order, t
+
+
 def prepare_variants(variants):
     """The wire part of the variants (prepare body): no bytes, no prompt, no local data."""
     return [{'variant_id': v['variant_id'], 'section_style': v['section_style'], 'scene': v['scene'], 'alt': v['alt'],
@@ -354,7 +451,8 @@ class Illustrator:
     def policy(self):
         return getattr(getattr(self.uploader, 't', None), 'image_policy', ILLUSTRATIONS_POLICY)
 
-    def make(self, job_id, version, doc, document_sha256, extra_names=(), topic=None, context_keys=()):
+    def make(self, job_id, version, doc, document_sha256, extra_names=(), topic=None, context_keys=(), attacked=False):
+        """attacked: CISA lists the flaw as exploited, the rule of the label ACTIVELY EXPLOITED."""
         policy = self.policy()
         cap = images.limit(policy)
         got = self.store.load_illustrations(job_id, version)
@@ -362,16 +460,34 @@ class Illustrator:
                 all(v[r]['bytes'] <= cap for v in got[0] for r in ('hero', 'social')):
             return got[0], dict(got[1]['timings'], reused_local_files=True)
         # (files drawn for the 2 MiB profile that no longer fit after the VPS fell back to 1.5 MiB are drawn again)
-        from .realistic import recent_settings
+        from .realistic import StoryRefused, cover_of, old_shots, recent_settings, turn_of
         history = self.store.scene_history() if hasattr(self.store, 'scene_history') else []
-        variants, timings = run(self.ollama, self.model, self.comfy, doc, document_sha256, self.style, self.count,
-                                self.prefer, extra_names, look=self.look, topic=topic, policy=policy,
-                                context_keys=context_keys, recent=recent_settings(history, job_id))
-        if self.look == 'realistic' and hasattr(self.store, 'put_scene_history'):
-            # local history: the next articles are not offered these settings (one entry per job, last ten kept)
+        mixed = self.look == 'realistic' and self.style == 'cyber' and self.count == 4
+        turn, variants = turn_of(history, job_id), None
+        if mixed:
+            try:
+                variants, timings = run_mixed(self.ollama, self.model, self.comfy, doc, document_sha256, turn, self.style, self.prefer, extra_names,
+                                              topic, policy, context_keys, history, job_id, attacked)
+            except Exception as e:  # noqa: BLE001 - an article never waits for a picture and never fails because of one
+                why = '%s %s' % (type(e).__name__, e) if isinstance(e, StoryRefused) else type(e).__name__
+                problems = getattr(e, 'problems', None)
+                log.warning('cover pictures of job %s: no story scenes (%s), four old shots', job_id, why)
+        if variants is None:
+            variants, timings = run(self.ollama, self.model, self.comfy, doc, document_sha256, self.style, self.count,
+                                    self.prefer, extra_names, look=self.look, topic=topic, policy=policy, context_keys=context_keys,
+                                    recent=recent_settings(history, job_id), shots=old_shots(history, job_id, 4) if mixed else None)
+            if mixed:
+                timings.update(story_failed=why, story_problems=problems)
+        if self.look == 'realistic' and hasattr(self.store, 'note_scenes'):
+            # local history, one entry per article: the circle, the old shots that were shown, the objects and places of the scenes
             entry = {'job_id': job_id, 'product_type': timings.get('scenes', {}).get('product_type'),
                      'settings': [v['local'].get('setting') for v in variants]}
-            self.store.put_scene_history([h for h in history if h.get('job_id') != job_id][-9:] + [entry])
+            if mixed:
+                entry.update(turn=turn, cover=cover_of({'settings': entry['settings'][:1]}),
+                             scenes=[{'kind': v['local']['scene_type'], 'object': v['local']['main_object'], 'place': v['local']['place']}
+                                     for v in variants if v['local'].get('main_object')],
+                             triangle=(timings.get('story') or {}).get('triangle', False), cables=(timings.get('story') or {}).get('cables', False))
+            self.store.note_scenes(entry)
         self.keep(job_id, version, document_sha256, variants, timings, policy)
         return variants, timings
 
