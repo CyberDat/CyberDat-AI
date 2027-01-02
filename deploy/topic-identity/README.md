@@ -18,6 +18,8 @@ reported as `CHANGED` and nothing is written.
 
 ## Install
 
+First `wp --path=SITE option get cdca_c2_investigation_publishers`. If this option does not exist, stop and ask the owner: then the new default applies and only ten publishers are read.
+
 ```sh
 git init -q topic-identity && cd topic-identity
 git fetch -q --depth 1 https://github.com/CyberDat/CyberDat-AI.git <commit> && git -c core.autocrlf=false checkout -q FETCH_HEAD
@@ -40,7 +42,7 @@ php -l GATE.new.php && diff GATE.php GATE.new.php                            # o
 
 Keep a copy of the old file, then put the new one in its place with the same owner and mode. `STAGING_SAFETY_BASE_DRIFT` means the file is not the known one: stop.
 
-Then the menu "Story sources": switch on `github-advisory` and `cisa-csaf`, leave every other box as it is, save. Start the timer again:
+Then the menu "Story sources": switch on `github-advisory` and `cisa-csaf`, leave every other box as it is, save. `cve-program` has to be on already; without it no name is confirmed. Start the timer again:
 `sudo systemctl start cyberdat-content-c2-import.timer`.
 
 ## Check
