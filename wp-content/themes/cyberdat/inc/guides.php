@@ -264,6 +264,7 @@ foreach ( array( 'facebook', 'twitter' ) as $cyberdat_network ) {
 }
 unset( $cyberdat_network );
 add_filter( 'rank_math/opengraph/facebook/article_section', static fn( $name ) => cyberdat_is_guide_page() ? __( 'Guides', 'cyberdat' ) : $name );
+add_filter( 'rank_math/frontend/canonical', static fn( $url ) => cyberdat_is_guides_hub() ? home_url( '/guides/' ) : $url, 99 ); // Whatever address the format has elsewhere.
 add_filter( 'rank_math/opengraph/type', static fn( $type ) => cyberdat_is_guides_hub() ? 'website' : $type );
 
 /** The path to this page, for search engines: Home, Guides and, on a guide, its headline. */
