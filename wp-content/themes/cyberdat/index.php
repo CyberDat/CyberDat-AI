@@ -24,6 +24,10 @@ get_header();
 	</header>
 <?php endif; ?>
 
+<?php if ( is_search() ) : ?>
+	<section class="search-part" aria-labelledby="search-articles" data-search-articles>
+	<?php cyberdat_section_head( __( 'Articles', 'cyberdat' ), 'search-articles' ); ?>
+<?php endif; ?>
 <?php if ( have_posts() ) : ?>
 	<?php if ( is_tax( 'editorial_format' ) || is_category() ) : ?>
 		<?php cyberdat_section_stories( $wp_query->posts, ! is_paged() ); ?>
@@ -42,11 +46,22 @@ get_header();
 		the_posts_pagination( array( 'mid_size' => 1, 'prev_text' => __( 'Previous', 'cyberdat' ), 'next_text' => __( 'Next', 'cyberdat' ) ) );
 	}
 	?>
+<?php elseif ( is_search() ) : ?>
+	<p class="exposure-none" data-no-articles><?php esc_html_e( 'No articles about this yet.', 'cyberdat' ); ?></p>
 <?php else : ?>
 	<section class="empty-state prose">
 		<h2><?php esc_html_e( 'No articles to display', 'cyberdat' ); ?></h2>
 		<p><?php esc_html_e( 'Explore another section or search the site.', 'cyberdat' ); ?></p>
 		<?php get_search_form(); ?>
 	</section>
+<?php endif; ?>
+<?php if ( is_search() ) : ?>
+	</section>
+	<?php if ( 'search' === cyberdat_exposure_place() ) : ?>
+		<section class="search-part" aria-labelledby="search-vulnerabilities">
+			<?php cyberdat_section_head( __( 'Vulnerabilities', 'cyberdat' ), 'search-vulnerabilities' ); ?>
+			<?php get_template_part( 'template-parts/home/exposure', null, array( 'place' => 'search' ) ); ?>
+		</section>
+	<?php endif; ?>
 <?php endif; ?>
 <?php get_footer(); ?>

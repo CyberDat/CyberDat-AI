@@ -1,0 +1,158 @@
+{
+ "package": "site-search-20270102",
+ "base": "71ab32197120f01fa5d6a934c0416408bf55069a",
+ "bases": [
+  "71ab32197120f01fa5d6a934c0416408bf55069a"
+ ],
+ "files": [
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/exposure.css",
+   "known": [
+    null
+   ],
+   "sha256": "a2be8ae2bea9548963ad506372a38447c402ecfcc8a335c1f2bfffac1edc2d13"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/css/home.css",
+   "known": [
+    "2353474b0bb5c50f2f9f060ff0aba06dc42803e324260fa1a14a614ddd949838"
+   ],
+   "sha256": "725342db7153d8ecc08fdf984b9fee90afd42a1a6504b379ff993515bc762482"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/exposure-start.js",
+   "known": [
+    null
+   ],
+   "sha256": "e818e2728157294e32f8337487c52365e7b91b84dae017fe373016a38a469841"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/assets/js/exposure.js",
+   "known": [
+    "4cde6896c0a61f399164347b8e84b2349d9469cfa7c43eb35a1402bcd378f09a"
+   ],
+   "sha256": "8caad28b32953b8bd4246b746d9612d2b998c681521df482256f9ff39ef72d5c"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/exposure.php",
+   "known": [
+    "0562d7499ef04372ce45f5864b731f7b0961352b8693f712828be671dcfba07f"
+   ],
+   "sha256": "1d22a6921b4326fc7ab6271ac2c57cbd46d45e7f8e97cb3a6718f56f8c026294"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/home-signals.php",
+   "known": [
+    "f263de0b499768fdf93a2303bc4c209c667ea2d9d7297e8b12a6441a094e9940"
+   ],
+   "sha256": "374080b12b2a2c55c0474a7add420d08a5b76b7876e289c5e02ee07a365c349e"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/redesign.php",
+   "known": [
+    "b4c919b850c47fcea55c95425fb9e239cfce6a78d43705116c95218bd4aa1ef1"
+   ],
+   "sha256": "2354276f7103b260a97105af537cd3ce6c15e6958b01f5b8338fdc84088dfe50"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/index.php",
+   "known": [
+    "276923d66a60bde402926710201922afd374d4269566d45452d6e2c459be74f7"
+   ],
+   "sha256": "beb3419d88b639e0cf3bb8f799dbad3f9d93b7b43e07909f20557eea3998476f"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/page-templates/threat-intelligence.php",
+   "known": [
+    "0c8a264c0e4450156f1020a12eb53e652e5578556be98fcb874a99073b1d0dc8"
+   ],
+   "sha256": "7ad2a6df738b58d38ec968888a24acfabe52c4af2989ffcad5cec7595a64f24a"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/searchform.php",
+   "known": [
+    "f07bca3c7ad19eecd41ccc2c6d88967a3174599fb7bcbfc469ad7ecae313c3d0"
+   ],
+   "sha256": "7ef3f18791e9b911b4fe839e70ccd33be64decbede414397254fbc5acb03e9a0"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/style.css",
+   "known": [
+    "35edb7b00c0010d8326bfece705c13ca8269f0c755287fbbeb2768afef7fc2b8"
+   ],
+   "sha256": "ae53234e0b0c42d9d51f02af590cb8b63319871190820a65c09104bcdfa79260"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/content.php",
+   "known": [
+    "410c1fce6668b2f1244447122fc073a9f5e362e4ea13cb1b472ce922c6efe362"
+   ],
+   "sha256": "d63f9e6f4ddef9ca75c0571476a5fb603a6f1219e1ef5ef7b0f25116d0f32831"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/home/exposure.php",
+   "known": [
+    "7569022352dc9dc5ec0d5ff1b9ab5469e8c86a6a214fae8528b67e0d0242b9b9"
+   ],
+   "sha256": "ae128f2ac26e17fc68386a40f9101f8d381c8c8a779990c5ebc1043ef3a9bf6d"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/home/threat-dashboard.php",
+   "known": [
+    "11635e4917d3daf8fd84e0b5d42d78ec7f5298dbb617eae6e0466cf65673ab74"
+   ],
+   "sha256": "2be7592068b677ae2cbbf018017007d542ed8259050a4f548e05c16a53d08cb2"
+  }
+ ],
+ "same": [
+  {
+   "path": "wp-content/themes/cyberdat/header.php",
+   "sha256": "a80b59082e3be16200fe5aa7ff5537decc66dac9d029a1567a15737edd29f4a7"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/footer.php",
+   "sha256": "68b5e90b2a763fbaf7096ce3af9c501ebbaf468c9762c4d807db9c36af237aa9"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/template-parts/components/logo.php",
+   "sha256": "8c0e39bdf9486a2fa13b3c453f04b73c0966a3a31cefff5c4da941f94d1a1f1d"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/tools.php",
+   "sha256": "8af4a3375e83ad66e5d4f0ad152d22d18883b4539047706ecd7bd2589f4f7adf"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/legal.php",
+   "sha256": "91348f3c9c81caa14a4f92000183f1034c4d9b2dc7bafbea7e3481232220bdc7"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/visitors.php",
+   "sha256": "06d843ee90326bcc2585881c21be9b28804c025889b832d243d289219850c204"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/news.php",
+   "sha256": "eaac24ba9bff3f9d403ffa4c8add8d9f4b1283acca3f635314293b94fdaefcbc"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/sections.php",
+   "sha256": "791a44e838f79ec407d2a70e5067d601c677ab7ed3b7dd06b2dab3570c7c93a0"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/guides.php",
+   "sha256": "93866a86d3bf9a1a078196210eefa5365dd9480a713daec7b0ec2903a904bce0"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/preview-guard.php",
+   "sha256": "9be5f99fb8b0047802b05f12560335b6a175e22d9d7fdc4f2df7e2bacaa34a48"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/cvss-lookup.php",
+   "sha256": "b40803661bfbc653f2d4326d0085088937de926c67d3b7c89595977c66c82a14"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/inc/tool-cvss-calculator.php",
+   "sha256": "2f7938f6e9a16a94a5f066cfebb78c2e4bfa3262110bd36754f58c4e15bb078b"
+  }
+ ],
+ "untouched": []
+}

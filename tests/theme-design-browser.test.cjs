@@ -33,13 +33,13 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
     let page = await open('/');
     const requests = [];
     page.on('request', r => requests.push(r.url() + ' ' + (r.postData() || '')));
-    const ask = async text => { await page.fill('#exposure-query', text); await page.press('#exposure-query', 'Enter'); await page.waitForFunction(() => { const r = document.querySelector('[data-exposure-results]'); return r.childElementCount && !r.hasAttribute('aria-busy'); }); await page.waitForTimeout(50); return page.locator('[data-exposure-results]').innerText(); };
+    const ask = async text => { await page.fill('#exposure-query', text); await page.press('#exposure-query', 'Enter'); await page.waitForFunction(() => document.querySelector('[data-exposure-summary]').textContent && document.querySelector('[data-exposure-results]').getAttribute('aria-busy') === null); await page.waitForTimeout(50); return await page.locator('[data-exposure-summary]').innerText() + '\n' + await page.locator('[data-exposure-results]').innerText(); };
     let text = await ask('Exchange Server 2019');
-    check(/known exploited vulnerabilities match in CISA KEV 2026\.11\.06 \(1,769 entries/.test(text) && /Microsoft Exchange Server: CVE-/.test(text), 'a product finds its KEV entries');
-    check(text.includes('“2019” was not compared'), 'a version is openly reported as not compared');
-    check((await page.locator('.exposure-list .cd-badge--alert').count()) === 5 && text.includes('Showing the 5 most recent'), 'long results are cut and say so');
+    check(/\d+ matches: \d+ known exploited \(CISA KEV\)/.test(text) && /Microsoft Exchange Server: CVE-/.test(text), 'a product finds its KEV entries');
+    check(text.includes('We do not compare versions, so “2019” was not checked.'), 'a version is openly reported as not compared');
+    check((await page.locator('.exposure-list .cd-badge--alert').count()) === 5 && /Showing 5 of \d+/.test(text), 'long results are cut and say so');
     text = await ask('cve-2026-19868');
-    check(/1 known exploited vulnerability matches/.test(text) && text.includes('SonicWall'), 'a CVE id finds its entry');
+    check(/1 known exploited \(CISA KEV\)/.test(text) && text.includes('SonicWall'), 'a CVE id finds its entry');
     text = await ask('Zzqx Frobnicator');
     check(text.includes('No match') && text.includes('does not mean you are safe'), 'no match is not reported as safe');
     text = await ask('11.4.9');
@@ -56,11 +56,11 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
   } else {
     const page = await open('/');
     const text = await page.locator('main').innerText();
-    check(text.includes('No daily data right now') && text.includes('Verified Research Agent data is unavailable') && text.includes('data is unavailable at the moment'), 'missing data is named in every block');
+    check(text.includes('No daily data right now') && text.includes('Verified Research Agent data is unavailable'), 'missing data is named in every block');
     check(await page.locator('.cd-bars').count() === 0 && await page.locator('.tp-number').count() === 0, 'no invented chart or number');
     await page.fill('#exposure-query', 'exchange'); await page.press('#exposure-query', 'Enter');
-    await page.waitForSelector('.exposure-summary');
-    check((await page.locator('.exposure-summary').innerText()).includes('cannot tell'), 'without a catalogue the check gives no verdict');
+    await page.waitForFunction(() => !/^(Loading.*)?$/.test(document.querySelector('[data-exposure-summary]').textContent));
+    check(/cannot (tell|say)/.test(await page.locator('[data-exposure]').innerText()), 'without a catalogue the check gives no verdict');
     check(await page.locator('.cd-badge--alert').count() === 0, 'no exploited badge without the catalogue');
     await browser.close(); console.log(passed + ' checks (empty)'); return;
   }
@@ -117,7 +117,7 @@ const check = (ok, name) => { assert.ok(ok, name); passed++; console.log('PASS: 
   check(true, 'every drawing ends as the finished one');
 
   await page.click('[data-tools-filter="ai-security"]');
-  check(await page.locator('.tools-roadmap-card:visible').count() === 6 && (await page.locator('[data-tools-count]').innerText()).startsWith('6 / 11'), 'category filter');
+  check(await page.locator('.tools-roadmap-card:visible').count() === 6 && (await page.locator('[data-tools-count]').innerText()).startsWith('6 / 12'), 'category filter');
   for (const href of await page.locator('.tools-card-link').evaluateAll(a => a.map(x => x.href))) { const r = await page.request.get(href); assert.equal(r.status(), 200, href); }
   check(true, 'every tool page answers 200');
 

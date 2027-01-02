@@ -40,6 +40,13 @@ check(str_contains($html,'data-threat-dashboard="2.0"')&&str_contains($html,'Sec
 check(!str_contains($html,'<script>TEST')&&!str_contains($html,'<img src=x')&&str_contains($html,'&lt;script&gt;'),'external titles and summaries safely escaped');
 check(str_contains($html,'method="get"')&&str_contains($html,'name="ti_source"')&&!str_contains($html,'<script'),'server HTML filters require no JavaScript');
 file_put_contents('/tmp/cyberdat-dashboard-fixture.html',$html);
+// The feed names who scored, and a description the Research plugin cut after 600 characters ends with a whole word.
+$uuid=row('nvd','CVE-2020-0011',5.3,'3.1');$uuid['assessment']['source']='91579145-5d7b-4cc5-b925-a0262ff19630';$uuid['summary']=mb_substr(str_repeat('Überlauf in einem Gerätetreiber ',30),0,600);
+$mail=row('nvd','CVE-2020-0012',5.3,'3.1');$mail['assessment']['source']='cna@vuldb.com';$mail['summary']='Short, and whole.';
+$GLOBALS['model']=cdra_dashboard_model([$uuid,$mail],$catalog,$state,$now);ob_start();require __DIR__.'/../wp-content/themes/cyberdat/template-parts/home/threat-dashboard.php';$feed=ob_get_clean();$GLOBALS['model']=$m;
+$names=json_decode(file_get_contents(__DIR__.'/../wp-content/themes/cyberdat/inc/cvss-sources.json'),true)['names'];$name=static fn($id)=>$names[substr(hash('sha256',$id),0,16)];
+check(!str_contains($feed,'91579145-')&&!str_contains($feed,'cna@vuldb.com')&&str_contains($feed,' · '.esc_html($name('91579145-5d7b-4cc5-b925-a0262ff19630')))&&str_contains($feed,' · '.esc_html($name('cna@vuldb.com'))),'the feed shows the names of the sources, no code and no address');
+check((bool)preg_match('~<p>(Überlauf in einem Gerätetreiber (?:Überlauf|in|einem|Gerätetreiber| )+…)</p>~u',$feed,$cut)&&mb_strlen($cut[1])<=600&&mb_strlen($cut[1])>570&&str_contains($feed,'<p>Short, and whole.</p>'),'a cut description ends with a whole word and a sign, a whole one stays as it is');
 check(count($m['chart_series']['kev'])===90&&count($m['chart_series']['nvd'])===90&&array_sum($m['chart_series']['kev'])===1&&array_sum($m['chart_series']['nvd'])===3,'90-day series uses source dates and does not import old CVEs into publication trends');
 check(substr_count($html,'data-chart-id=')===6&&str_contains($html,'stroke-dasharray')&&str_contains($html,'data-period="90"'),'all six real-data charts and native SVG controls rendered');
 echo "PASS: Dashboard offline tests; no network, database or production writes\n";

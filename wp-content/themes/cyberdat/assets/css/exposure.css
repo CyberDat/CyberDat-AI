@@ -1,0 +1,37 @@
+/* "Am I affected?" on the home page, on Threat Intelligence and on the page of search results. */
+.home-exposure { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding: 1.375rem; }
+.home-exposure :is(h2, h3) { margin: 0 0 .5rem; font-size: clamp(1.5rem, 2.8vw, 2rem); }
+.home-exposure p { margin: 0; color: var(--cd-muted); }
+.exposure-form label { display: block; margin-bottom: .4rem; font-size: .875rem; }
+.exposure-field { display: flex; gap: .5rem; }
+.exposure-field input { flex: 1; min-width: 0; min-height: 52px; border-color: #00d9f573; border-radius: .75rem; background: #050e1acc; font-size: 1rem; }
+.exposure-field button { min-height: 52px; border-radius: .75rem; }
+.home-exposure :is(.exposure-results > *, .exposure-summary:not(:empty)) { margin-top: .75rem; }
+.home-exposure .exposure-summary { color: var(--cd-text); overflow-wrap: anywhere; }
+.exposure-note { margin: 0; color: var(--cd-muted); font-size: .875rem; }
+.exposure-list { display: grid; gap: .5rem; margin-block: 0; padding: 0; list-style: none; }
+.exposure-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .75rem; align-items: start; padding: .6rem .75rem; border: 1px solid var(--cd-line); border-radius: .6rem; font-size: .9375rem; line-height: 1.4; }
+.exposure-list li > .cd-badge { min-width: 2.75rem; text-align: center; }
+.exposure-list a { color: var(--cd-text); overflow-wrap: anywhere; }
+.exposure-list .exposure-text { margin: .1rem 0 0; color: var(--cd-muted); font-size: .875rem; overflow-wrap: anywhere; }
+.exposure-list .cd-meta { margin-top: .15rem; }
+.exposure-more { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin-top: .75rem; }
+.exposure-more [hidden] { display: none; }
+
+/* The other two places */
+.td-search { margin-bottom: 2.25rem; }
+.search-part + .search-part { margin-top: 2.5rem; }
+.search-part .exposure-none { margin: 0; color: var(--cd-muted); }
+@media (scripting: enabled) {
+	.search-part:has(> .home-exposure) { min-height: 75svh; } /* The list comes by itself here: the footer waits below it and does not jump. */
+}
+
+@media (min-width: 48rem) {
+	.home-exposure { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; }
+	.home-exposure:has(.exposure-list) { align-items: start; }
+}
+@media (max-width: 39.99rem) {
+	.home-exposure { gap: .9rem; padding: 1.1rem; }
+	.home-exposure :is(h2, h3) { font-size: 1.25rem; }
+	.home-exposure > div > p:not(.exposure-summary) { font-size: .9375rem; }
+}

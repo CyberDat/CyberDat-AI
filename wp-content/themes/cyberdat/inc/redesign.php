@@ -1,6 +1,6 @@
 <?php
 /**
- * Redesign 1.0: styles, reusable components, home signals and the in-browser exposure index.
+ * Redesign 1.0: styles, reusable components, home signals and the in-browser search for products and CVEs.
  * The only hook into the older bootstrap is one require in functions.php; inc/assets.php is not changed.
  */
 defined( 'ABSPATH' ) || exit;
@@ -48,8 +48,11 @@ function cyberdat_design_assets() {
 		// The full dashboard and its map live on /threat-intelligence/ only.
 		wp_dequeue_style( 'cyberdat-threat-geo' );
 		wp_dequeue_style( 'cyberdat-threat-dashboard' );
-		cyberdat_design_script( 'cyberdat-exposure', '/assets/js/exposure.js' );
 		cyberdat_live_feed_assets();
+	}
+	if ( '' !== cyberdat_exposure_place() ) {
+		cyberdat_design_style( 'cyberdat-exposure', '/assets/css/exposure.css', array( 'cyberdat-design' ) );
+		cyberdat_design_script( 'cyberdat-exposure', '/assets/js/exposure-start.js' );
 	}
 	if ( $home || is_page_template( 'page-templates/tools.php' ) ) {
 		cyberdat_design_style( 'cyberdat-tool-card', '/assets/css/tool-card.css', array( 'cyberdat-design' ) );

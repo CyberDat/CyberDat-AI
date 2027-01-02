@@ -37,6 +37,10 @@ function cdra_dashboard_feed($model,$filters){return array_values(array_filter($
 
 function cdra_nvd_catchup_label( $d ) { return 'Not available'; }
 
+/** The state of the stand is no data of the site: the kept search index would not notice it. */
+add_action( 'update_option_cd_local_state', static function () { delete_option( 'cyberdat_exposure_index' ); } );
+add_action( 'add_option_cd_local_state', static function () { delete_option( 'cyberdat_exposure_index' ); } );
+
 /** As on staging, the theme then reads KEV through the plugin. Status follows cd_local_state (full, stale, empty). */
 function cyberdat_research_active() { return true; }
 function cyberdat_research_kev_view( $now = null ) {

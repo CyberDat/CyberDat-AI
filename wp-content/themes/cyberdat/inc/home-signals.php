@@ -24,6 +24,11 @@ function cyberdat_signal_cut( $text, $most ) {
 	return mb_strlen( $text ) <= $most ? $text : rtrim( preg_replace( '/\s+\S*$/u', '', mb_substr( $text, 0, $most ) ), ' ,;:.(' ) . '…';
 }
 
+/** A description of the feed. The Research plugin cuts it after 600 characters wherever that is: then it ends with the last whole word. */
+function cyberdat_feed_summary( $text ) {
+	return mb_strlen( (string) $text ) < 600 ? (string) $text : cyberdat_signal_cut( $text, 599 );
+}
+
 /** "Cisco Secure Firewall": the vendor and the product, the vendor only once. */
 function cyberdat_signal_name( $vendor, $product ) {
 	return 0 === stripos( $product, $vendor ) ? $product : $vendor . ' ' . $product;

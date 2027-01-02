@@ -26,22 +26,6 @@
 .home-signals .cd-live__text { font-size: .875rem; }
 .home-signals .cd-live__text span { color: #c7daf4; }
 
-/* Am I affected? */
-.home-exposure { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding: 1.375rem; }
-.home-exposure h2 { margin: 0 0 .5rem; font-size: clamp(1.5rem, 2.8vw, 2rem); }
-.home-exposure p { margin: 0; color: var(--cd-muted); }
-.exposure-form label { display: block; margin-bottom: .4rem; font-size: .875rem; }
-.exposure-field { display: flex; gap: .5rem; }
-.exposure-field input { flex: 1; min-width: 0; min-height: 52px; border-color: #00d9f573; border-radius: .75rem; background: #050e1acc; font-size: 1rem; }
-.exposure-field button { min-height: 52px; border-radius: .75rem; }
-.exposure-results > * { margin-top: .75rem; }
-.home-exposure .exposure-summary { color: var(--cd-text); }
-.home-exposure .exposure-note { font-size: .875rem; }
-.exposure-list { display: grid; gap: .5rem; margin-bottom: 0; padding: 0; list-style: none; }
-.exposure-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .75rem; align-items: start; padding: .6rem .75rem; border: 1px solid var(--cd-line); border-radius: .6rem; font-size: .9375rem; line-height: 1.4; }
-.exposure-list a { color: var(--cd-text); }
-.exposure-list .cd-meta { display: block; }
-
 /* Fourteen days: the chart takes the height Threat Pulse leaves beside it */
 .home-timeline { display: flex; flex-direction: column; }
 .cd-bars { display: flex; flex: 1; min-height: 150px; max-height: 22rem; border-bottom: 1px solid var(--cd-line); }
@@ -77,7 +61,6 @@ button.cd-bars__day:is(:hover, :focus-visible) i { filter: brightness(1.35); }
 	.home-method li:first-child { border-inline-start: 0; }
 	.home-reading { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.home-reading.is-single { grid-template-columns: minmax(0, 1fr); }
-	.home-exposure { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; }
 }
 @media (min-width: 60rem) {
 	.home-hero { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
@@ -92,7 +75,7 @@ button.cd-bars__day:is(:hover, :focus-visible) i { filter: brightness(1.35); }
 @media (max-width: 39.99rem) {
 	.home .site-main { gap: 1.6rem; padding-block: 1rem 2rem; }
 	.cd-section-head { margin-bottom: .6rem; }
-	.cd-section-head h2, .home-exposure h2 { font-size: 1.25rem; }
+	.cd-section-head h2 { font-size: 1.25rem; }
 	.home-hero, .home-activity, .home-reading { gap: .9rem; }
 	.cd-panel { padding: 1rem; }
 	.home-lead h2 { font-size: 1.5rem; }
@@ -101,8 +84,6 @@ button.cd-bars__day:is(:hover, :focus-visible) i { filter: brightness(1.35); }
 	.home-section .cd-card__excerpt { -webkit-line-clamp: 2; }
 	:is(.home-lead, .home-section) .cd-card__excerpt { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; }
 	.home-signals .cd-live { --rows: 3; }
-	.home-exposure { gap: .9rem; padding: 1.1rem; }
-	.home-exposure > div > p { font-size: .9375rem; }
 	.cd-bars { min-height: 90px; margin-inline: -.9rem; } /* a day is wide enough for a finger */
 	.home-timeline__summary { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
