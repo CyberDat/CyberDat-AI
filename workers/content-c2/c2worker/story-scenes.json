@@ -60,6 +60,18 @@
  },
  {
   "number": 5,
+  "id": "spread_boxes",
+  "kind": "attack",
+  "family": "network_box",
+  "systems": ["network_device", "vpn_firewall", "virtualization", "iot"],
+  "attacks": ["spread", "takeover"],
+  "label": "one device infects the next ones",
+  "alt": "AI-generated illustration of a network.",
+  "prompt": "Four identical small grey steel network boxes stand in one row on a dark wooden table, seen from the front at a low angle, in the right half of the frame, and one thick clear cable lies on the table in front of them and joins each box to the next. Every box has one wide lamp strip across its front. On the three boxes on the right the strip burns {glow}, smoke rises from them, and the cable between them is filled with the same {glow} light. The {glow} light in the cable has just reached the last box on the left, which is still dark with a calm teal strip.",
+  "light": "the {glow} light of three boxes and of the cable, weak teal light on the last box"
+ },
+ {
+  "number": 6,
   "id": "shop_printer",
   "kind": "attack",
   "family": "printer",
@@ -71,7 +83,7 @@
   "light": "the {glow} glow of the cable on the paper and weak teal light from the room"
  },
  {
-  "number": 6,
+  "number": 7,
   "id": "plotter",
   "kind": "attack",
   "family": "printer",
@@ -83,7 +95,7 @@
   "light": "the {glow} glow of the one cable, calm teal light from far monitors"
  },
  {
-  "number": 7,
+  "number": 8,
   "id": "appliance_burst",
   "kind": "attack",
   "family": "appliance",
@@ -95,7 +107,7 @@
   "light": "{glow} light from inside the torn appliance, a faint teal light from the side"
  },
  {
-  "number": 8,
+  "number": 9,
   "id": "phone_row",
   "kind": "attack",
   "family": "phone",
@@ -107,7 +119,7 @@
   "light": "the {glow} light of the one telephone, a faint teal light along the dark row"
  },
  {
-  "number": 9,
+  "number": 10,
   "id": "card_drawer",
   "kind": "attack",
   "family": "paper",
@@ -119,7 +131,7 @@
   "light": "{glow} light from inside the one open drawer, weak teal light on the cabinet"
  },
  {
-  "number": 10,
+  "number": 11,
   "id": "tape_unwound",
   "kind": "attack",
   "family": "storage",
@@ -131,7 +143,7 @@
   "light": "the {glow} glow of one stretch of the tape, weak teal light on the closed cartridges"
  },
  {
-  "number": 11,
+  "number": 12,
   "id": "disk_scratch",
   "kind": "attack",
   "family": "storage",
@@ -143,7 +155,7 @@
   "light": "the {glow} glow of the scratch and a cool teal reflection on the platter"
  },
  {
-  "number": 12,
+  "number": 13,
   "id": "access_point",
   "kind": "attack",
   "family": "wireless",
@@ -155,7 +167,7 @@
   "light": "the strong {glow} cone of light from the access point on the ceiling"
  },
  {
-  "number": 13,
+  "number": 14,
   "id": "monitor_wave",
   "kind": "attack",
   "family": "screen",
@@ -167,7 +179,7 @@
   "light": "the plain {glow} light of the near screens and the teal light of the far ones"
  },
  {
-  "number": 14,
+  "number": 15,
   "id": "reader_bridged",
   "kind": "attack",
   "family": "reader",
@@ -179,7 +191,7 @@
   "light": "the {glow} glow of the twisted wires and of the lamp in the open reader, weak teal light on the wall"
  },
  {
-  "number": 15,
+  "number": 16,
   "id": "burning_chip",
   "kind": "attack",
   "family": "board",
@@ -191,7 +203,7 @@
   "light": "the {glow} glow of the cracked chip and its tracks, calm teal light at the edge of the board"
  },
  {
-  "number": 16,
+  "number": 17,
   "id": "cash_drawer",
   "kind": "attack",
   "family": "till",
@@ -203,7 +215,7 @@
   "light": "{glow} light from inside the open cash drawer, weak teal light from the dark shop"
  },
  {
-  "number": 17,
+  "number": 18,
   "id": "fibre_tap",
   "kind": "attack",
   "family": "cable",
@@ -213,18 +225,6 @@
   "alt": "AI-generated illustration of a network.",
   "prompt": "A thick black data cable lies across a dark workshop table in the right half of the frame, seen very close. Its rubber jacket is slit open along the top, and a bundle of many thin glass fibres shines teal inside the cut. One single fibre has been pulled out of the bundle in a long loop and leads into a small cheap unmarked plastic box lying beside the cable; this one fibre glows {glow} along its whole length, and a lamp on the box has the same colour. Cut scraps of black rubber lie around.",
   "light": "the {glow} glow of the one stolen fibre, teal light from the bundle inside the cable"
- },
- {
-  "number": 18,
-  "id": "computer_stack",
-  "kind": "attack",
-  "family": "computers",
-  "systems": ["virtualization", "cloud", "os_endpoint", "web_cms", "email"],
-  "attacks": ["spread", "takeover"],
-  "label": "the trouble climbs up a stack of computers",
-  "alt": "AI-generated abstract illustration.",
-  "prompt": "A stack of seven identical small flat grey office computers, one on top of the other, stands on a dark table right of the centre of the frame, seen close from a low angle. Each computer has one horizontal slot of light on its front. The four lowest computers glow {glow} from their slots and from every gap in the case, the casing of the lowest one is bent and bulged by heat, and thin smoke comes out of it; the three upper ones are still calm teal. The stack leans a little to one side.",
-  "light": "the {glow} light from the lower computers and the teal light of the upper ones"
  },
  {
   "number": 19,
