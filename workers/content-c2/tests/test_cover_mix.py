@@ -268,6 +268,7 @@ class Rules(unittest.TestCase):
     def test_one_person_from_behind_without_a_face_a_hood_or_a_torch(self):
         p = person()['prompt']
         for text, why in ((' A colleague stands beside.', 'one person only'), (' The face is lit.', 'face is never'), (' A black hoodie.', 'everyday clothes'),
+                          (' A guard in uniform.', 'guard: leave this word out'), (' It is the work of an attacker.', 'attacker: leave this word out'),
                           (' One hand holds a torch.', 'weapon'), (' A barcode scanner hangs there.', 'weapon'), (' A cable glows.', 'no cables')):
             self.assertIn(why, check(person(prompt=p + text), 'person'), text)
         self.assertIn('seen from behind', check(person(prompt=p.replace('seen from behind', 'standing')), 'person'))

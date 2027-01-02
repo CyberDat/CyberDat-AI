@@ -604,7 +604,8 @@ ARMED = re.compile(r'\b(?:torch(?:es)?|flashlights?|guns?|pistols?|rifles?|weapo
 CROWD = re.compile(r"\b(?:people|persons|men|women|colleagues?|co-?workers?|crowds?|teams?|customers|visitors|guests|workers|employees|"
                    r"technicians|operators|engineers|passengers|patients|students|(?:an)?other (?:person|man|woman)|someone else)\b", re.I)
 FACE = re.compile(r'\b(?:faces?|eyes?|smil\w+|cheeks?|mouth|forehead|beard|in profile|toward(?:s)? the camera|at the camera)\b', re.I)
-HOOD = re.compile(r'\b(?:hood(?:s|ed|ie|ies)?|balaclavas?|hackers?|attackers?|gloves?)\b', re.I)
+HOOD = re.compile(r'\b(?:hood(?:s|ed|ie|ies)?|balaclavas?|hackers?|attackers?|gloves?|uniforms?|guards?|police\w*|officers?|soldiers?|holsters?|'
+                  r'(?:tool|utility|duty) belts?)\b', re.I)
 BRIGHT = re.compile(r'\b(?:white|bright|beige|cream|sunlit|light)(?:[- ]\w+){0,2} walls?\b', re.I)
 SCREEN = re.compile(r'\b(?:screens?|monitors?|displays?|tablets?|laptops?|kiosks?|dashboards?|signage|phones?|smartphones?|projectors?|panels?|boards?)\b', re.I)
 CABLES = re.compile(r'\b(?:cables?|wires?|cabling)\b', re.I)
@@ -677,7 +678,7 @@ KIND_TEXT = {
               'changed or started there, without any cable; a desk with a monitor is the last choice. Say what the person was doing, the posture, plain '
               'everyday clothes. The person is alone and seen from behind (write: seen from behind); never describe the face. What has gone wrong '
               'stands to the right of the person in full view and is not covered. Nothing in the hands that could look like a weapon or a torch; '
-              'no hood, no gloves.'}
+              'no hood, no gloves, no uniform, nothing on the belt.'}
 SCENE_FIELDS = (
     'main_object: the thing the picture is about, one to three words, and the same words stand in the prompt. place: where it stands, one to three '
     'words. what_happens: one plain sentence, what a reader sees going wrong. label: three to six plain words. prompt: 65 to 110 words in English, '
@@ -806,7 +807,7 @@ def story_problems(s, kind, banned_words, rules):
     if kind == 'person':
         no(CROWD, 'one person only, alone')
         no(FACE, 'the face is never seen and never described')
-        no(HOOD, 'an ordinary person in everyday clothes')
+        no(HOOD, 'leave this word out of every field; the person is an ordinary one in everyday clothes, without a uniform')
         no(CABLES, 'no cables in the scene with the person: show what stopped, changed or started in the place itself')
         if not BEHIND.search(p):
             out.append('write that the person is seen from behind')
@@ -926,13 +927,14 @@ LOOK = ('A photograph from a news site. Nobody tells you its caption. Take it as
         'seen: what is in the picture, two sentences. goes_wrong: what is happening to the thing in the middle of the event, what is not as it should be '
         'in this place, one sentence; write nothing if everything is normal. people: how many people are in the picture. face_visible: the eyes, the nose '
         'or the mouth of a person can be seen; the back of a head, an ear or the edge of a cheek is not a face. arms: how many arms one person has here, '
-        'an arm that is hidden does not count. weapon_like: somebody holds a thing that looks like a gun or another weapon. readable: words or numbers in '
+        'an arm that is hidden does not count. weapon_like: somebody holds a thing that looks like a gun, a baton or another weapon, or wears one or a holster on the belt. readable: words or numbers in '
         'the picture that can really be read, copied letter for letter; leave it empty when there are only strokes, blocks or blurred signs. triangle: a '
         'warning triangle is in the picture. server_racks: tall racks or cabinets full of network equipment stand in the picture.')
 TELLS_SCHEMA = {'type': 'object', 'additionalProperties': False, 'required': ['same'], 'properties': {'same': {'type': 'boolean'}}}
 TELLS = ('A news photograph was made to show this:\n%s\n\nA reader who saw only the picture wrote:\n%s\nWhat goes wrong in it, in their words: %s\n\n'
-         'Did the reader understand the event? same is true when they saw the same trouble with the same thing, in whatever words; it is false when they '
-         'saw nothing wrong, or something else.')
+         'Did the reader understand the event? same is true when they saw the same trouble with the same thing, in whatever words: another name for a similar '
+         'machine does not matter, and extra remarks about smoke or light do not either. It is false when they saw nothing wrong with the thing, or only smoke '
+         'or light, or another trouble.')
 
 
 def look_at(ollama, model, im, scene, triangle, timeout_s=120):
