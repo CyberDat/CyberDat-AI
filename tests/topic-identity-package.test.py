@@ -39,7 +39,7 @@ p.installer.write=broken;sys.argv=['package.py','apply','--site',%r,'--backup',%
 # The gate.
 def load(name,path):spec=importlib.util.spec_from_file_location(name,R/path);x=importlib.util.module_from_spec(spec);spec.loader.exec_module(x);return x
 G=load('topic_gate','deploy/topic-identity/gate_patch.py');AI=load('ai_gate','deploy/ai-news-full/gate_patch.py');CV=load('cvss_gate','deploy/calculator-and-news/gate_patch.py');E=AI.EGRESS
-synthetic="<?php\n$enrich = PHP_SAPI === 'cli' && class_exists('WP_CLI', false) "+E.GATE.NEW_COMMAND+" && ($args['cyberdat_c2_enrichment'] ?? false) === true;\n    $c2caller = $enrich && $caller;\n$c2allowed = $enrich && $c2caller && is_array($u) && ($u['scheme'] ?? '') === 'https' "+E.CURRENT_HOSTS+";\n    // Owner-approved C2 branding\n"
+synthetic="<?php\n$enrich = PHP_SAPI === 'cli' && class_exists('WP_CLI', false) "+E.GATE.NEW_COMMAND+" && ($args['cyberdat_c2_enrichment'] ?? false) === true;\n    $c2caller = $enrich && $caller;\n$c2allowed = $enrich && $c2caller && is_array($u) && ($u['scheme'] ?? '') === 'https' && !isset($u['user']) && !isset($u['pass']) && !isset($u['query']) && !isset($u['fragment']) && (!isset($u['port']) || $u['port'] === 443) "+E.CURRENT_HOSTS+";\n    // Owner-approved C2 branding\n"
 old=pathlib.Path(sys.argv[1]).read_text(encoding='utf-8') if len(sys.argv)>1 else synthetic
 new,changed=G.patch(old);ok(changed and G.patch(new)==(new,False),'a second run changes nothing');ok(new.replace(G.BLOCK,'',1)==old,'every other byte stays')
 if len(sys.argv)<2:
@@ -59,6 +59,7 @@ $out[]=$c2allowed;}echo json_encode($out);''',encoding='utf-8')
  got=json.loads(subprocess.run(['php',str(f)],input=json.dumps(cases),capture_output=True,text=True,check=True).stdout)
  wrong=[(c,g) for c,g in zip(cases,got) if g is not c[1]];ok(not wrong,wrong[:4])
  p=pathlib.Path(t)/'new.php';p.write_text(new,encoding='utf-8');subprocess.run(['php','-l',str(p)],check=True,capture_output=True)
+ok(all('condition' not in e or not set(e['path_prefixes'])&set(E.addresses()[e['hosts'][0]]) for e in json.loads((R/RES/'identity/source-domains.json').read_text(encoding='utf-8'))['entries']),'the older patch does not open a whole host')
 # The gate and the plugin name the same addresses.
 pattern={e['id']:e['path_pattern'] for e in json.loads((R/RES/'identity/source-domains.json').read_text(encoding='utf-8'))['entries'] if 'path_pattern' in e}
 ok(set(pattern)=={'github-advisory','cisa-csaf'},'two general rules')

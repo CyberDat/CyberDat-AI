@@ -33,7 +33,7 @@ OLD_HOSTS = ('msrc.microsoft.com', 'api.msrc.microsoft.com', 'drupal.org', 'www.
 def addresses():
     out = {}
     for e in json.loads((ROOT / 'schemas/content-agent-c2/identity/source-domains.json').read_text(encoding='utf-8'))['entries']:
-        if e['role'] in ('vendor_advisory', 'cve_record'):
+        if e['role'] in ('vendor_advisory', 'cve_record') and 'condition' not in e:  # the two with a condition: deploy/topic-identity/gate_patch.py
             for host in e['hosts']:
                 if host in OLD_HOSTS:
                     continue
