@@ -352,21 +352,21 @@ def run(ollama, model, comfy, doc, document_sha256, style='cyber', count=4, pref
 
 def run_mixed(ollama, model, comfy, doc, document_sha256, turn, style='cyber', prefer='image/webp', extra_names=(), topic=None,
               policy=ILLUSTRATIONS_POLICY, context_keys=(), history=(), job_id=None, attacked=False):
-    """Two old shots and two story scenes, the picture whose turn it is first. Gemma looks at the story pictures; a faulty one is
-    drawn once more with another seed. Still faulty: an old shot comes first and the faulty one last.
+    """Two old shots and two scenes of the catalogue, the picture whose turn it is first. Gemma looks at the two scenes; a faulty one
+    is drawn once more with another seed. Still faulty: an old shot comes first and the faulty one last.
     Returns (variants, timings); any error goes to the caller, who draws the four old shots."""
-    from . import realistic
+    from . import realistic, stories
     doc = illustration_view(doc)
     t, t0 = {}, time.monotonic()
 
     def timed(name, since):
         t[name] = round(t.get(name, 0) + time.monotonic() - since, 1)
-    story, told = realistic.plan_story(ollama, model, doc, attacked, history, job_id, extra_names)
     old, t['scenes'] = realistic.plan_scenes(ollama, model, doc, style, topic=topic, extra_names=extra_names, context_keys=context_keys,
-                                             shots=realistic.old_shots(history, job_id),
-                                             parameters=dict(realistic.TECH_PARAMETERS, num_ctx=realistic.STORY_PARAMETERS['num_ctx']))
+                                             shots=stories.old_shots(history, job_id),
+                                             parameters=dict(realistic.TECH_PARAMETERS, num_ctx=stories.PARAMETERS['num_ctx']))
+    chosen, said = stories.choose(ollama, model, doc, t['scenes']['system_type'] or t['scenes']['product_type'], history, job_id)
     timed('scenes_s', t0)
-    plan = [dict(s, seed_index=i) for i, s in enumerate(old + story)]
+    plan = [dict(s, seed_index=i) for i, s in enumerate(old + [stories.drawing(s, attacked) for s in chosen])]
 
     def draw(scenes):
         t1 = time.monotonic()
@@ -385,27 +385,24 @@ def run_mixed(ollama, model, comfy, doc, document_sha256, turn, style='cyber', p
             timed('comfy_stop_s', t3)
         return got
 
-    def look(v, scene, attempt):
-        t4 = time.monotonic()
-        seen = realistic.look_at(ollama, model, v['local']['full'], scene, told['triangle_allowed'])
-        if not (v['local'].get('plate') or {}).get('ok'):
+    def look(v):
+        t4, here = time.monotonic(), v['local']
+        seen = stories.look_at(ollama, model, here['full'], here['scene_type'])
+        if not (here.get('plate') or {}).get('ok'):
             seen['faults'].append('plate')
         timed('review_s', t4)
-        v['local'].update(main_object=scene['main_object'], place=scene['place'], faults=seen['faults'],
-                          looks=[dict(seen, attempt=attempt, seed=v['local']['seed'])])
+        here.update(faults=seen['faults'], looks=[dict(seen, seed=here['seed'])])
         return v
     variants = draw(plan)
-    for i in (2, 3):
-        look(variants[i], plan[i], 1)
+    for v in variants[2:]:
+        look(v)
     again = [i for i in (2, 3) if variants[i]['local']['faults']]
     if again:
         try:
-            second = draw([dict(plan[i], seed_shift=2 * realistic.REDRAW_SEED) for i in again])
-            for i, v in zip(again, second):
-                look(v, plan[i], 2)
-                first = variants[i]
-                looks = first['local']['looks'] + v['local']['looks']
-                if len(v['local']['faults']) < len(first['local']['faults']):
+            for i, v in zip(again, draw([dict(plan[i], seed_shift=2 * realistic.REDRAW_SEED) for i in again])):
+                look(v)
+                looks = variants[i]['local']['looks'] + v['local']['looks']
+                if len(v['local']['faults']) < len(variants[i]['local']['faults']):
                     variants[i] = v
                 variants[i]['local']['looks'] = looks
         except Exception as e:  # noqa: BLE001 - the four pictures are there: the faulty ones stay faulty and go to the end
@@ -415,14 +412,13 @@ def run_mixed(ollama, model, comfy, doc, document_sha256, turn, style='cyber', p
                 ollama.warm(model)
             except Exception:  # noqa: BLE001 - the next text job loads it
                 t['gemma_warm_failed'] = True
-    wanted = realistic.CIRCLE[turn % len(realistic.CIRCLE)]
+    wanted = stories.CIRCLE[turn % len(stories.CIRCLE)]
     good = [v for v in variants if not v['local'].get('faults')]
     first = next((v for v in good if v['local']['scene_type'] == wanted), good[0])     # good[0] is the first old shot
     order = [first] + [v for v in good if v is not first] + [v for v in variants if v['local'].get('faults')]
     t['plate_redraws'] = sum(1 for v in variants if (v['local'].get('plate') or {}).get('redrawn'))
-    t['story'] = dict(told, turn=turn, wanted=wanted, cables=any(s['cables'] for s in story), redrawn=[plan[i]['scene_type'] for i in again],
-                      faulty=[v['local']['scene_type'] for v in variants if v['local'].get('faults')],
-                      triangle=any(s['triangle'] for s in story) or any(x['triangle'] for v in variants for x in v['local'].get('looks', [])[-1:]))
+    t['story'] = dict(said, turn=turn, wanted=wanted, attacked=bool(attacked), redrawn=[plan[i]['setting'] for i in again],
+                      faulty=[v['local']['setting'] for v in variants if v['local'].get('faults')], triangle=any(s.get('triangle') for s in plan))
     t['total_s'] = round(time.monotonic() - t0, 1)
     return order, t
 
@@ -460,7 +456,8 @@ class Illustrator:
                 all(v[r]['bytes'] <= cap for v in got[0] for r in ('hero', 'social')):
             return got[0], dict(got[1]['timings'], reused_local_files=True)
         # (files drawn for the 2 MiB profile that no longer fit after the VPS fell back to 1.5 MiB are drawn again)
-        from .realistic import StoryRefused, cover_of, old_shots, recent_settings, turn_of
+        from .realistic import recent_settings
+        from .stories import old_shots, turn_of
         history = self.store.scene_history() if hasattr(self.store, 'scene_history') else []
         mixed = self.look == 'realistic' and self.style == 'cyber' and self.count == 4
         turn, variants = turn_of(history, job_id), None
@@ -469,24 +466,20 @@ class Illustrator:
                 variants, timings = run_mixed(self.ollama, self.model, self.comfy, doc, document_sha256, turn, self.style, self.prefer, extra_names,
                                               topic, policy, context_keys, history, job_id, attacked)
             except Exception as e:  # noqa: BLE001 - an article never waits for a picture and never fails because of one
-                why = '%s %s' % (type(e).__name__, e) if isinstance(e, StoryRefused) else type(e).__name__
-                problems = getattr(e, 'problems', None)
-                log.warning('cover pictures of job %s: no story scenes (%s), four old shots', job_id, why)
+                failed = type(e).__name__
+                log.warning('cover pictures of job %s: no story scenes (%s), four old shots', job_id, failed)
         if variants is None:
             variants, timings = run(self.ollama, self.model, self.comfy, doc, document_sha256, self.style, self.count,
                                     self.prefer, extra_names, look=self.look, topic=topic, policy=policy, context_keys=context_keys,
                                     recent=recent_settings(history, job_id), shots=old_shots(history, job_id, 4) if mixed else None)
             if mixed:
-                timings.update(story_failed=why, story_problems=problems)
+                timings['story_failed'] = failed
         if self.look == 'realistic' and hasattr(self.store, 'note_scenes'):
-            # local history, one entry per article: the circle, the old shots that were shown, the objects and places of the scenes
+            # local history, one entry per article: the circle, the shots and scenes that were shown, the first one is the cover
             entry = {'job_id': job_id, 'product_type': timings.get('scenes', {}).get('product_type'),
                      'settings': [v['local'].get('setting') for v in variants]}
             if mixed:
-                entry.update(turn=turn, cover=cover_of({'settings': entry['settings'][:1]}),
-                             scenes=[{'kind': v['local']['scene_type'], 'object': v['local']['main_object'], 'place': v['local']['place']}
-                                     for v in variants if v['local'].get('main_object')],
-                             triangle=(timings.get('story') or {}).get('triangle', False), cables=(timings.get('story') or {}).get('cables', False))
+                entry.update(turn=turn, triangle=(timings.get('story') or {}).get('triangle', False))
             self.store.note_scenes(entry)
         self.keep(job_id, version, document_sha256, variants, timings, policy)
         return variants, timings
