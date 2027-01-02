@@ -172,7 +172,7 @@ class CDCA_C2_Store extends CDCA_Store {
         $this->schema->validate('job.schema.json',$wire);if($this->schema->protocol()!=='2.1'){CDCA_C2_Error::need(strlen(CDCA_C2_JSON::canonical($wire))<=CDCA_C2_Limits::get('job_bytes'),'JOB_TOO_LARGE');}
         // An investigation has no CVE, no ledger and no group: its own contract checks the frozen report (c2-investigation/2).
         $investigation=$this->schema->protocol()==='2.5'&&CDCA_C2_Investigation::is($input);
-        if($investigation){CDCA_C2_Investigation::input($input,CDCA_C2_Investigation_Publishers::all());}elseif($this->schema->protocol()==='2.5'){CDCA_C2_Group::validate($input);}elseif($this->schema->protocol()==='2.4'){CDCA_C2_Story_Input::validate($input);}elseif(in_array($this->schema->protocol(),['2.3','2.4','2.5'],true)){CDCA_C2_Input31::validateBrief($input);}
+        if($investigation){CDCA_C2_Investigation::input($input,CDCA_C2_Investigation_Publishers::listed());}elseif($this->schema->protocol()==='2.5'){CDCA_C2_Group::validate($input);}elseif($this->schema->protocol()==='2.4'){CDCA_C2_Story_Input::validate($input);}elseif(in_array($this->schema->protocol(),['2.3','2.4','2.5'],true)){CDCA_C2_Input31::validateBrief($input);}
         $snapshot=new CDCA_C2_Snapshot($this->schema,$this->facts);CDCA_C2_Error::need(CDCA_C2_JSON::canonical($input->brief->target)===CDCA_C2_JSON::canonical($input->evidence_snapshot->scope->target),'INPUT_CHANGED');if(!$investigation){$snapshot->validate($input->evidence_snapshot,$fixture);}
         CDCA_C2_Error::need($input->job_id===$id&&hash_equals(CDCA_C2_JSON::hash($input->evidence_snapshot),$input->evidence_sha256),'INPUT_CHANGED');
         CDCA_C2_Error::need(CDCA_C2_JSON::canonical($input->generation->allowed_models)===CDCA_C2_JSON::canonical($this->config->models()),'MODEL_NOT_ALLOWED');
@@ -285,7 +285,7 @@ class CDCA_C2_Store extends CDCA_Store {
         try{$this->whole($j,$m);}catch(CDCA_C2_Error $e){$this->update('c2_jobs',['blocked'=>$e->getMessage()],['job_id'=>$id]);return $e;}
         try{
             $in=$this->input($m);$this->schema->validate('job.schema.json#/properties/input',$in);
-            if(CDCA_C2_Investigation::is($in)){CDCA_C2_Investigation::input($in,CDCA_C2_Investigation_Publishers::all());}
+            if(CDCA_C2_Investigation::is($in)){CDCA_C2_Investigation::input($in,CDCA_C2_Investigation_Publishers::listed());}
             else{(new CDCA_C2_Snapshot($this->schema,$this->facts))->validate($in->evidence_snapshot,defined('CDCA_C2_ISOLATED_TEST')&&CDCA_C2_ISOLATED_TEST&&PHP_SAPI==='cli');}
         }catch(CDCA_C2_Error $e){
             // Commit the block/audit without allocating a lease, incrementing attempts or returning invalid evidence.

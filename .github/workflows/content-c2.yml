@@ -1,7 +1,7 @@
 name: Content C2 isolated acceptance
 on:
   push:
-    branches: [feat/legal-pages, fix/tools-check, feat/clean-telegram, fix/queue-order, feat/section-headers, feat/news-logos, feat/small-fixes, feat/telegram-approval, feat/one-button, fix/source-changed, feat/cover-logos, feat/news-list, feat/cvss-calculator, feat/ai-news-full, feat/fresh-and-bulletins, feat/article-explained, feat/queue-rewrite, feat/queue-edit, feat/writer-style, fix/c2-gate-current, feat/writer-final, feat/simple-writer, feat/article-page, feat/c2-investigations-dates, feat/c2-investigations-one-attack, feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import, feat/content-agent-c2-identity-flow, fix/c2-import-coverage, fix/c2-draft-accuracy, fix/c2-draft-useful, fix/c2-draft-final, fix/c2-one-prompt, fix/c2-one-prompt-2, feat/c2-vendor-investigations]
+    branches: [fix/topic-identity, feat/legal-pages, fix/tools-check, feat/clean-telegram, fix/queue-order, feat/section-headers, feat/news-logos, feat/small-fixes, feat/telegram-approval, feat/one-button, fix/source-changed, feat/cover-logos, feat/news-list, feat/cvss-calculator, feat/ai-news-full, feat/fresh-and-bulletins, feat/article-explained, feat/queue-rewrite, feat/queue-edit, feat/writer-style, fix/c2-gate-current, feat/writer-final, feat/simple-writer, feat/article-page, feat/c2-investigations-dates, feat/c2-investigations-one-attack, feat/content-agent-c2-vps-3, feat/content-agent-c2-vps-21, feat/content-agent-c2-vps-v3, feat/content-agent-c2-auto-import, feat/content-agent-c2-identity-flow, fix/c2-import-coverage, fix/c2-draft-accuracy, fix/c2-draft-useful, fix/c2-draft-final, fix/c2-one-prompt, fix/c2-one-prompt-2, feat/c2-vendor-investigations]
   workflow_dispatch:
 permissions:
   contents: read
@@ -80,6 +80,7 @@ jobs:
           python tests/clean-telegram-package.test.py
           python tests/tools-check-package.test.py
           python tests/legal-pages-package.test.py
+          python tests/topic-identity-package.test.py
           for t in atlas-mapper container-hardening-audit cvss-calculator email-header-analyzer leak-inspector log-anonymizer lotl-analyzer mcp-checker prompt-injection-detector yara-sigma-validator; do php "tests/$t.test.php"; done
           php tests/section-hero.test.php
           php tests/content-c2-telegram-texts.test.php
@@ -145,7 +146,9 @@ jobs:
           echo "0d1d0e6e9c135452641b5a518ba41f6907e67ac668d27d5e38690f53e846527e  $CDCA_C2_TEST_WP_UPGRADE" | sha256sum --check
           php tests/content-c2-migrations.test.php
           php tests/content-c2-auto-migrations.test.php
-          php tests/content-c2-auto-store.test.php
+          mkdir -m 700 /tmp/ti-inputs
+          CDCA_TI_INPUTS=/tmp/ti-inputs php tests/content-c2-auto-store.test.php
+          python tests/content-c2-topic-identity-worker.test.py /tmp/ti-inputs
           php tests/content-c2-source-change.test.php
           php tests/content-c2-investigation.test.php
           php tests/content-c2-page.test.php

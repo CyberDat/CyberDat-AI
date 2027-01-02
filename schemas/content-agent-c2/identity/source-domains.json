@@ -1972,6 +1972,58 @@
       "redirect_policy": "same_exact_host_only"
     },
     {
+      "id": "github-advisory",
+      "independence_group": "github-advisory",
+      "role": "vendor_advisory",
+      "hosts": [
+        "github.com"
+      ],
+      "path_prefixes": [
+        "/"
+      ],
+      "path_pattern": "^/[A-Za-z0-9-]+/[A-Za-z0-9._-]+/security/advisories/GHSA(?:-[23456789cfghjmpqrvwx]{4}){3}$",
+      "condition": {
+        "cna_org_ids": [
+          "a0819718-46f1-4df5-94e2-005712e83aaa"
+        ],
+        "linked_in_record": true,
+        "affected_is_path": true
+      },
+      "catalog_url": "https://github.com/advisories",
+      "formats": [
+        "html",
+        "text"
+      ],
+      "reviewed_by": "owner decision 2027-01-02, advisories of the project itself",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
+      "id": "cisa-csaf",
+      "independence_group": "us-cisa",
+      "role": "cert_advisory",
+      "hosts": [
+        "raw.githubusercontent.com"
+      ],
+      "path_prefixes": [
+        "/cisagov/CSAF/develop/csaf_files/"
+      ],
+      "path_pattern": "^/cisagov/CSAF/develop/csaf_files/(?:IT|OT)/white/[0-9]{4}/[a-z0-9-]+\\.json$",
+      "condition": {
+        "cna_org_ids": [
+          "7d14cffa-0d7d-4270-9dc0-52cabd5a23a6",
+          "9119a7d8-5eab-497f-8521-727c672e3725"
+        ],
+        "linked_in_record": true,
+        "affected_is_path": false
+      },
+      "catalog_url": "https://github.com/cisagov/CSAF",
+      "formats": [
+        "csaf_json"
+      ],
+      "reviewed_by": "owner decision 2027-01-02, the organization of the KEV catalog",
+      "redirect_policy": "same_exact_host_only"
+    },
+    {
       "id": "apache-tomcat",
       "independence_group": "apache",
       "role": "vendor_advisory",

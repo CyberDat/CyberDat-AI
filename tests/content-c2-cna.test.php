@@ -10,7 +10,7 @@ $table=CDCA_C2_CNA::table();$registry=CDCA_C2_Story::data('source-domains')['ent
 // The table: one owner per orgId, checked against two official lists, and the same organization as in the bulletin registry.
 $ids=array_column($table['owners'],'org_id');check('one-row-per-cna',count($ids)===count(array_unique($ids))&&count($ids)>=70);
 foreach($table['owners'] as $o){check('verified-'.$o['org_id'],preg_match('/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/D',$o['org_id'])===1&&preg_match('/^CNA-[0-9]{4}-[0-9]{4}$/D',$o['verified']['cna_list'])===1&&is_string($o['verified']['nvd_source'])&&$o['vendor_names']&&$o['short_names']);
- foreach($registry as $e){if($e['role']==='vendor_advisory'&&array_intersect(array_map($norm,$e['vendor_names']),array_map($norm,$o['vendor_names']))){check('same-organization-as-the-bulletin-'.$e['id'],$e['independence_group']===$o['independence_group']);}}}
+ foreach($registry as $e){if($e['role']==='vendor_advisory'&&array_intersect(array_map($norm,$e['vendor_names']??[]),array_map($norm,$o['vendor_names']))){check('same-organization-as-the-bulletin-'.$e['id'],$e['independence_group']===$o['independence_group']);}}}
 $third=['mitre'=>'8254265b-2729-46b6-b9e3-3dfca2d5bfca','VulnCheck'=>'83251b91-4cc7-4094-a5c7-464a1b83ea10','GitHub_M'=>'a0819718-46f1-4df5-94e2-005712e83aaa','hackerone'=>'36234546-b8fa-4601-9d6f-f4e334aa8ea1','icscert'=>'7d14cffa-0d7d-4270-9dc0-52cabd5a23a6'];
 foreach($third as $k=>$id){check('third-party-is-no-owner-'.$k,!in_array($id,$ids,true));}
 check('owner-only-for-its-own-vendor',CDCA_C2_CNA::owner('9dacffd4-cb11-413f-8451-fbbfd4ddc0ab','F5')!==null&&CDCA_C2_CNA::owner('9dacffd4-cb11-413f-8451-fbbfd4ddc0ab','Cisco')===null);

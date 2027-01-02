@@ -180,3 +180,19 @@ Owner task of 25 December 2026, not installed. `c2-story-derivation/6` replaces 
 **New lines from frozen facts.** CISA's sentence that names a setting is quoted with its name (`setting`). The line about what the attacker needs has four wordings, so that articles in a row do not repeat it.
 
 **Freezing.** "... application ... that allows ..." and "when configured with ..." are conditions. A fix that points to a "column", "matrix" or "table below" is dropped when the CVE record names the releases itself. A line may begin with a name like ".NET".
+
+## Same name amendment, 2 January 2027
+
+Owner decision of 2 January 2027. Revision: identity `c2-product-identity/4`. Snapshots frozen under `/2` and `/3` stay valid. Protocol 2.5, its job schema and the text of a story do not change.
+
+**The record of the CVE decides whose product it is.** When KEV and CPE disagree, the KEV product is provisional. It is admitted when `affected` of the published record of this exact number, from `CVEProject/cvelistV5`, holds the same product, whoever assigned the number. The vendor may be spelled differently. Two names are the same only if they are equal after: case, spaces, `_` and `-`; the vendor name in front; an abbreviation in brackets at the end; one general word at the end (`policy.json.same_name`). No similarity, no substring, no acronym. `prepareScoped` uses the same comparison. Reason code of a confirmed name: `CVE_RECORD_SCOPE`. A record that is withdrawn, unavailable or of another number confirms nothing, and the refusal `PRODUCT_IDENTITY_CONFLICT` stays. An owner decision always wins.
+
+A record of a CNA that is not in `cna-owners.json` for this product confirms the name and nothing else: it is no source of the article, no organization and no statement of the vendor.
+
+**A silent page is no bulletin.** A vendor page without the CVE number forms no group and blocks nothing; the topic is assessed without it. The page is not asked again for a day. Two topics with the same product and the same KEV date, without a common bulletin, give one article; the second one is `DUPLICATE_14_DAYS` with the field `same_product_same_day`.
+
+**Sources with a condition.** See `SOURCE-DOMAINS-5.md`: `github-advisory` and `cisa-csaf` are read only for a CVE whose record names them.
+
+**A row that waits.** `waits_for_worker` in `cna-owners.json` marks an owner of numbers the running worker does not know yet. Its topics stay cards with `CNA_WAITS_FOR_WORKER` and no request is made, until the option `cdca_c2_cna_ready` names the group.
+
+**Another look.** Attempts, requests and refusals count for the identity revision they were made under. A new revision looks at refused topics in the next cycle. Journal and decisions of the owner stay.

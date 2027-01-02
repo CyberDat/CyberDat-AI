@@ -13,7 +13,7 @@ final class CDCA_C2_Auto_Plan {
  }
 
  /** Exact proof; domains identify organizations but cannot prove originality alone. */
- public static function proof(array $source,array $target,?array $groupCves=null): array {
+ public static function proof(array $source,array $target,?array $groupCves=null,array $records=[]): array {
   $allowed=$groupCves??($target['cve']===null?[]:[$target['cve']]);$entry=null;$proof=null;$verified=false;$role='other_official';$org=null;$report=null;$text='';
   if(($source['source']??'')==='kev'&&($source['active']??null)===true&&($source['kev_confirmed']??null)===true&&count($source['cves']??[])===1&&!array_diff($source['cves'],$allowed)&&is_array($source['cisa_original']??null)){
    $url=parse_url($source['url']??'');$o=$source['cisa_original'];
@@ -30,7 +30,9 @@ final class CDCA_C2_Auto_Plan {
    try{$row=CDCA_C2_Story_HTTP::entry($source['url']);$entry=$row['id'];$org=$row['independence_group'];$role=$row['role'];$p=$source['vendor_bulletin']??$source['story_retrieval'];
     // Only the existing extractor can mint these sealed artifacts. No proof from an arbitrary Research URL.
     $verified=($p['final_url']??null)===$source['url']&&preg_match('/^[a-f0-9]{64}$/D',$p['response_sha256']??'')===1&&hash_equals($p['text_sha256']??'',hash('sha256',$source['extracted_text']??''))&&($p['detector']['finding_count']??null)===0;
-    if($verified&&(($role==='vendor_advisory'&&CDCA_C2_Story_HTTP::vendorMatches($row,$target['vendor']))||($role!=='vendor_advisory'&&CDCA_C2_Auto_Policy::originalStatement($source['extracted_text']??'')))){$proof='fetched_first_party';$report=CDCA_C2_Auto_Policy::reportId($source['extracted_text']);}
+    // An entry with a condition is proved by the record of a CVE of this topic, read again here, and by nothing else.
+    $fits=isset($row['condition'])?(bool)array_filter($records,static fn($r)=>in_array($r['cve'],$allowed,true)&&CDCA_C2_CNA::permits($row,$source['url'],$r)):($role==='vendor_advisory'?CDCA_C2_Story_HTTP::vendorMatches($row,$target['vendor']):CDCA_C2_Auto_Policy::originalStatement($source['extracted_text']??''));
+    if($verified&&$fits){$proof='fetched_first_party';$report=CDCA_C2_Auto_Policy::reportId($source['extracted_text']);}
     else{$verified=false;}
    }catch(Throwable $e){/* A link is not an original-report proof. */}
   }
@@ -270,8 +272,12 @@ final class CDCA_C2_Auto_Plan {
   $run=static fn()=>self::prepareScoped($legacy,$target,$job,$config,$facts,$uuid,$now,$topic);return isset($legacy['c2_group'])?CDCA_C2_Facts::groupScope($run):$run();
  }
  private static function prepareScoped(array $legacy,array $target,array $job,CDCA_C2_Config $config,CDCA_C2_Facts $facts,string $uuid,int $now,?array $topic=null):array {
-  $family=null;foreach($legacy['c2_identity']??[] as $identity){$family??=$identity['selection']['family']??null;}$forms=CDCA_C2_Identity_Policy::productForms($target['product'],$family);
-  foreach($legacy['c2_identity']??[] as $identity){if(($identity['selection']['vendor_confirmation_required']??false)!==true){continue;}$asked=$identity['selection']['reason']==='VENDOR_RECORD_SCOPE';$confirmed=false;foreach($legacy['evidence']['sources'] as $source){if(!isset($source['vendor_bulletin'])||($source['vendor_bulletin']['detector']['decision']??'')!=='clear'||($asked&&!isset($source['cna_record']))){continue;}foreach($legacy['evidence']['fragments'] as $f){if($f['source_id']===$source['id']&&($asked?$source['cna_record']['cve']===($identity['cve']??$target['cve']):in_array($identity['cve']??$target['cve'],CDCA_C2_Scope::cves($f['text']),true))&&(CDCA_C2_Identity_Policy::namesProduct($f['text'],$target['product'],$family)||(!$asked&&isset($source['cna_record'])&&count($family['members']??[])<2))){$confirmed=true;break 2;}}}CDCA_C2_Auto_Error::need($confirmed,$asked?'PRODUCT_IDENTITY_CONFLICT':'BULLETIN_SCOPE_UNVERIFIED');}
+  $records=$legacy['c2_identity_records']??[];unset($legacy['c2_identity_records']);$family=null;foreach($legacy['c2_identity']??[] as $identity){$family??=$identity['selection']['family']??null;}$forms=CDCA_C2_Identity_Policy::productForms($target['product'],$family);
+  foreach($legacy['c2_identity']??[] as $identity){if(($identity['selection']['vendor_confirmation_required']??false)!==true){continue;}$reason=$identity['selection']['reason'];$named=$reason===CDCA_C2_Identity_Policy::policy()['same_name']['reason'];$asked=$named||$reason==='VENDOR_RECORD_SCOPE';$confirmed=false;
+   // One product: the same name in the record of this CVE settles it, whoever assigned the number.
+   if(count($family['members']??[])<2){foreach($records as $r){if($r['cve']===($identity['cve']??$target['cve'])&&CDCA_C2_Identity_Policy::recordNames((string)$target['vendor'],$family['literal']??$target['product'],$r['affected'])){$confirmed=true;}}}
+   foreach($confirmed||$named?[]:$legacy['evidence']['sources'] as $source){if(!isset($source['vendor_bulletin'])||($source['vendor_bulletin']['detector']['decision']??'')!=='clear'||($asked&&!isset($source['cna_record']))){continue;}foreach($legacy['evidence']['fragments'] as $f){if($f['source_id']===$source['id']&&($asked?$source['cna_record']['cve']===($identity['cve']??$target['cve']):in_array($identity['cve']??$target['cve'],CDCA_C2_Scope::cves($f['text']),true))&&(CDCA_C2_Identity_Policy::namesProduct($f['text'],$target['product'],$family)||(!$asked&&isset($source['cna_record'])&&count($family['members']??[])<2))){$confirmed=true;break 2;}}}CDCA_C2_Auto_Error::need($confirmed,$asked?'PRODUCT_IDENTITY_CONFLICT':'BULLETIN_SCOPE_UNVERIFIED');}
+  foreach($legacy['evidence']['sources'] as $source){CDCA_C2_Auto_Error::need(!isset($source['cna_record'])||!CDCA_C2_CNA::waits($source['cna_record']['org_id']),'CNA_WAITS_FOR_WORKER');}
   $proofs=[];$units=[];$annotations=[];$omitted=[];$allowed=$legacy['c2_group']['cves']??($target['cve']===null?[]:[$target['cve']]);
   foreach($legacy['evidence']['sources'] as &$received){
    if(!isset($received['vendor_bulletin'])&&!isset($received['story_retrieval'])){continue;}
@@ -284,7 +290,7 @@ final class CDCA_C2_Auto_Plan {
   foreach($legacy['evidence']['sources'] as $source){if(($source['source']??'')==='kev'&&($source['active']??false)&&($source['kev_confirmed']??false)&&is_string($source['cisa_notes_statement']??null)){$legacy['evidence']['fragments'][]=['source_id'=>$source['id'],'text'=>$source['cisa_notes_statement'],'locator'=>'research.payload.cisa_original.notes','evidence_type'=>'official_excerpt','verification_status'=>'source_reported'];}}
   $unverified=[];
   foreach($legacy['evidence']['sources'] as $i=>$source){
-   $proof=self::proof($source,$target,$allowed);if($proof['proof_verified']&&isset($source['story_registry_entry'])&&$proof['role']!=='vendor_advisory'){$legacy['evidence']['sources'][$i]['publisher']=$proof['organization'];$proof['publisher_origin']='owner_registry:'.$proof['registry_entry'];}$proofs[$source['id']]=$proof;
+   $proof=self::proof($source,$target,$allowed,$records);if($proof['proof_verified']&&isset($source['story_registry_entry'])&&$proof['role']!=='vendor_advisory'){$legacy['evidence']['sources'][$i]['publisher']=$proof['organization'];$proof['publisher_origin']='owner_registry:'.$proof['registry_entry'];}$proofs[$source['id']]=$proof;
    // A KEV record belongs to its own cveID. "This vulnerability can be chained with CVE-..." costs that sentence, not the date, the deadline and the action.
    $record=$proof['proof']==='official_kev';
    if(!$proof['proof_verified']||(!$proof['scope_certain']&&!$record&&!isset($source['vendor_bulletin'])&&!isset($source['story_retrieval']))){$omitted[]=['source_id'=>$source['id'],'reason'=>$proof['scope_certain']?'ORIGIN_UNCERTAIN':'AMBIGUOUS_SCOPE'];if(!$proof['proof_verified']){$unverified[$source['id']]='ORIGIN_UNCERTAIN';}continue;}

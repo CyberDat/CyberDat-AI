@@ -2,6 +2,18 @@
   "policy": "c2-investigation/2",
   "approved_on": "2026-12-25",
   "rule": "One source is enough only for the publisher's own investigation, and only for a publisher of the list. Every other topic keeps the two independent organisations of c2-auto-import/1.",
+  "on_by_default": [
+    "microsoft",
+    "google-threat-intelligence",
+    "eset",
+    "zscaler-threatlabz",
+    "cloudflare",
+    "bitdefender-labs",
+    "ibm-x-force",
+    "netskope-threat-labs",
+    "huntress",
+    "volexity"
+  ],
   "publishers": [
     {
       "id": "microsoft",

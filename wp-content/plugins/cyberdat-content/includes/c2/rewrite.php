@@ -54,7 +54,7 @@ final class CDCA_C2_Rewrite {
    // The worker writes with the models of today. The browser may not read the settings with the secrets, so they come from the newest input of this format.
    $newest=$s->db->get_var($s->db->prepare("SELECT input_json FROM {$s->p}c2_snapshots WHERE JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(input_json) THEN input_json ELSE '{}' END,'$.brief.schema')) IN (%s,%s) ORDER BY created DESC,job_id DESC LIMIT 1",self::BRIEF,CDCA_C2_Investigation::BRIEF));if($newest){$in->generation->allowed_models=json_decode($newest)->generation->allowed_models;}
    $schema=CDCA_C2_Schema::group();$schema->validate('job.schema.json#/properties/input',$in);
-   if(CDCA_C2_Investigation::is($in)){CDCA_C2_Investigation::input($in,CDCA_C2_Investigation_Publishers::all());}else{CDCA_C2_Group::validate($in);(new CDCA_C2_Snapshot($schema,new CDCA_C2_Facts($schema->caps())))->validate($in->evidence_snapshot);}
+   if(CDCA_C2_Investigation::is($in)){CDCA_C2_Investigation::input($in,CDCA_C2_Investigation_Publishers::listed());}else{CDCA_C2_Group::validate($in);(new CDCA_C2_Snapshot($schema,new CDCA_C2_Facts($schema->caps())))->validate($in->evidence_snapshot);}
    return $in;
   }catch(CDCA_C2_Error|JsonException|TypeError $e){return null;}
  }

@@ -1,5 +1,5 @@
 {
-  "revision": "c2-product-identity/3",
+  "revision": "c2-product-identity/4",
   "registry": "c2-product-aliases/1",
   "owner_decision": "2026-12-20",
   "authorities": [
@@ -57,5 +57,19 @@
     "placeholder_pattern": "^(?:multiple|various|several|all)\\b",
     "split_pattern": "\\s*,\\s*(?:and\\s+|&\\s+)?|\\s+(?:and|&)\\s+|\\s*/\\s*",
     "rule": "one KEV vendor; every CPE vendor equals it or an owner-reviewed spelling of the same registry entry; the official bulletin of the CVE names the literal KEV product or every member; a name over name_max is contracted only through its verified parenthesized acronyms"
+  },
+  "same_name": {
+    "reason": "CVE_RECORD_SCOPE",
+    "last_words": [
+      "appliance",
+      "appliances",
+      "software",
+      "firmware",
+      "device",
+      "devices",
+      "series",
+      "products"
+    ],
+    "rule": "KEV names one product and CPE another: the KEV product stands provisionally until the CVE record of this CVE, whoever assigned the number, lists the same product in affected. Two names are the same only when they are equal after case, spaces, \"_\" and \"-\", the vendor in front of the product, a bracketed abbreviation at the end and one of last_words at the end. The vendor may be spelled differently. A record of a foreign CNA confirms the name and nothing else"
   }
 }

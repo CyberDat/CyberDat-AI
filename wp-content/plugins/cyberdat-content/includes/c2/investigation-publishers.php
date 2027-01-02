@@ -6,11 +6,15 @@ require_once __DIR__.'/investigation-source.php';
 final class CDCA_C2_Investigation_Publishers {
  public const OPTION='cdca_c2_investigation_publishers';
  private static function need(bool $ok,string $code): void {if(!$ok){throw new RuntimeException($code);}}
- /** The list in force: the owner's setting, else the five publishers approved on 25 December 2026. */
- public static function all(): array {return self::setting()['publishers'];}
+ /** The publishers that are read: the list without those switched off. Without a setting of the owner these are the ten of 2 January 2027. */
+ public static function all(): array {$s=self::setting();return array_values(array_filter($s['publishers'],static fn($p)=>!in_array($p['id'],$s['off'],true)));}
+ /** Every publisher of the list. An article about a report of a publisher that was switched off later stays as it is. */
+ public static function listed(): array {return self::setting()['publishers'];}
  public static function setting(): array {
-  $v=function_exists('get_option')?get_option(self::OPTION,null):null;if($v===null||$v===false){return ['revision'=>0,'publishers'=>CDCA_C2_Investigation_Source::policy()['publishers']];}
-  $v=is_string($v)?json_decode($v,true):$v;self::need(is_array($v)&&is_int($v['revision']??null)&&is_array($v['publishers']??null),'CAPACITY_UNAVAILABLE');foreach($v['publishers'] as $p){self::entry($p);}return $v;
+  $v=function_exists('get_option')?get_option(self::OPTION,null):null;if($v===null||$v===false){$p=CDCA_C2_Investigation_Source::policy();return ['revision'=>0,'publishers'=>$p['publishers'],'off'=>array_values(array_diff(array_column($p['publishers'],'id'),$p['on_by_default']))];}
+  $v=is_string($v)?json_decode($v,true):$v;self::need(is_array($v)&&is_int($v['revision']??null)&&is_array($v['publishers']??null),'CAPACITY_UNAVAILABLE');foreach($v['publishers'] as $p){self::entry($p);}
+  // A setting saved before the switch existed has every publisher on.
+  $v['off']??=[];self::need(is_array($v['off'])&&!array_diff($v['off'],array_column($v['publishers'],'id')),'CAPACITY_UNAVAILABLE');return $v;
  }
  /** One entry of the list, or an error: public HTTPS addresses without a query, and names to recognise the publisher by. */
  public static function entry(array $p): array {

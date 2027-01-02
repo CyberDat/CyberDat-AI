@@ -1152,6 +1152,23 @@
       }
     },
     {
+      "org_id": "01626437-bf8f-4d1c-912a-893b5eb04808",
+      "short_names": [
+        "trellix"
+      ],
+      "organization": "Trellix",
+      "vendor_names": [
+        "Trellix"
+      ],
+      "independence_group": "trellix",
+      "verified": {
+        "cna_list": "CNA-2016-0022",
+        "nvd_source": "Trellix",
+        "sample": "CVE-2026-107101"
+      },
+      "waits_for_worker": true
+    },
+    {
       "org_id": "7f7bd7df-cffe-4fdb-ab6d-859363b89272",
       "short_names": [
         "trendmicro"
@@ -1265,5 +1282,6 @@
         "sample": "CVE-2022-0342"
       }
     }
-  ]
+  ],
+  "rule_waiting": "waits_for_worker: the worker checks a vendor record against its own copy of this table. Until the owner says that the worker knows the row (option cdca_c2_cna_ready), no article is ordered from such a record."
 }

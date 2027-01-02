@@ -1,0 +1,221 @@
+{
+ "package": "topic-identity-20270102",
+ "base": "cceb05635aafb2e73e593d357663b3a7daa357ea",
+ "bases": [
+  "cceb05635aafb2e73e593d357663b3a7daa357ea"
+ ],
+ "files": [
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/bulletin-reason.php",
+   "known": [
+    "7bf18c89b7079b0afcee13aa5da4262bca6ee89c9621da78a26ff2dcaf991d07"
+   ],
+   "sha256": "6416bcf0ee5aa38cec0b4d2f342239efb4c4d5e697a150747872ccc9f31edd4c"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/auto-assess.php",
+   "known": [
+    "2253f2a8d84c450e4c8391e69770fdeb04ec264c3aa75895f8a1e433523deaed"
+   ],
+   "sha256": "5fd6b74de0a0e213c74a16253e07dadeca70d537fb384eea568a52ddc31b1ddf"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/auto-import.php",
+   "known": [
+    "c491a6128f6466a9560e64063db3b992d2b6087800251d6750140ac32fd4b2b8"
+   ],
+   "sha256": "9ebfe022b00b84bdefcfb58f3ad5ad16792d4e8ed18b17a7c55456ad1bf3504b"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/auto-plan.php",
+   "known": [
+    "165190b5698f09f934d9bfda627b95b46f5fabced0cc4dca26bd9c8c8a04fbb7"
+   ],
+   "sha256": "4550768a4c31734345b4b695fee86312f76dd70a5b78179cbcfc13ad3da1c33c"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/bulletin-text.php",
+   "known": [
+    "9482e8c93425a86297e1fd0edf6c1fe690db450dffe31f8aeb5d0c317eb4ccf2"
+   ],
+   "sha256": "04dda324b28949661affff8c056bf0a6661156a6284a1c15f27842863e8c5e09"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/cna.php",
+   "known": [
+    "0826759c4fc8fb3858a0fdfdf797ae30bd1080ab3dcefed179aff3ce73e29235"
+   ],
+   "sha256": "03b98884f1dacc787230ddc9bb397d4db57d75263af2f257b6584160e7cf93f2"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/context31.php",
+   "known": [
+    "9726968b546ba250b71fe7ddecf6a8ed76fb0daaf91bd10dd10b836a47026cc5"
+   ],
+   "sha256": "3719582bc34b1e2e080000f5c6a5a784d3ea5116e328bed4772ede2e4f40bba9"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/editorial-data.php",
+   "known": [
+    "3e49181113328696ccfe18966b079bc3607f24f53a83d200967c2385618ac3c5"
+   ],
+   "sha256": "202ec531e5769e076ecae17586fdebc0dac518f7cff513467595becdb0422f9f"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/enrichment.php",
+   "known": [
+    "58d278ee3fc120ba34fc739ab2b303c30fd7a9256052fd4524f8c1b6e8ddfd81"
+   ],
+   "sha256": "fbbdf93fd9ff6f8779372e5a0b42cf5d2974c1d82e6bdd45d056af30f7f17c6d"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/identity-batch.php",
+   "known": [
+    "cc58d6bd65e4ff5105b43e816f1b2947d910ce8480857e236dcb94908d468583"
+   ],
+   "sha256": "31c81a81d598734378a49676bbd638b1785fdfddd4ef99c0e4062ea3d3ee7228"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/identity-policy.php",
+   "known": [
+    "3ec8227a715cc3834fd3cf7d6e09e388d71ea13f26e59ea73257632cbf31aeac"
+   ],
+   "sha256": "320284f5e26963086d0a17f44e2831bbb5a7106f09f29cf3d40d8e8caf365e4c"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/identity-runtime.php",
+   "known": [
+    "a44ee617f45b5b57cc2c2884ad7917ee483de4a42a3d3def341b643ac2cbcbb5"
+   ],
+   "sha256": "87fe4ccea07629410f7e953c45e84c70eec5243649be1baad130c3c1656c5ac2"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/investigation-admin.php",
+   "known": [
+    "669bbba1d5d1fb92f705181061c16aa8194d8ad456c80254f19e48234430710d"
+   ],
+   "sha256": "6deb175330c8b896fa7c087c1779eeacfcd180c73edea80efabbb0f36580a27c"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/investigation-import.php",
+   "known": [
+    "e1c4e2611060cc53685f693bebe6d8f36bc0b93514d8355e822fbabe782b6fe0"
+   ],
+   "sha256": "db4bc1133e06c4514f132ff17831fd3d24e1320435637e688704619f0139407e"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/investigation-publishers.php",
+   "known": [
+    "f97b243594088b570f6a656b65038e55a95206341ddfdc076d9fe3974bf6bf8b"
+   ],
+   "sha256": "976442815b299b7dd772b633782e3099dda7de8b35845d31bc4c808e6832e247"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/rewrite.php",
+   "known": [
+    "40df5e1244f0522dc436ec8fa17d896f7e6b89abc553ef57aee19cb0d187e915"
+   ],
+   "sha256": "a34b8b95c469b0d3d02446ca9a3f78772ae94bf6ed5c67cc5e19a34f71192475"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/store.php",
+   "known": [
+    "2c1ecff59c4fa90be67a047d0086704b03d9372598b60fb8cdc0e7a01da62a45"
+   ],
+   "sha256": "4c85fad1c0abe224c8ca31b52c954fceacb80209d28d782d1019690051a418b7"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/story-enrichment.php",
+   "known": [
+    "5a6586a200baf215658b90c58a6145bcda6009e0d1e15fdaf18be8fce75478f8"
+   ],
+   "sha256": "89d2a97d1584f19e2df686c28a287495d2bcf32b72a18eb20f337c7eae24d0fb"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/source-change.php",
+   "known": [
+    "e4609a84b383b82b1e2e977b863bf07a14bb8cb372083cf9776d7a59ee8b7768"
+   ],
+   "sha256": "b1ea5ba1d4e97a93cafe9a5f58cf2c255aab68e54b58ee6a829c097d6aea8657"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/c2/group/investigation-policy.json",
+   "known": [
+    "891a2da5d685bb792c85b9067e6d846780e4dd7968b46a61720502c3a2a88289"
+   ],
+   "sha256": "36c4842d61b07b08831786cfaf798caef38210877088e127cf8e4500902399f4"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/c2/group/manifest.json",
+   "known": [
+    "ffaa26356f6787669ed0e1c8678a9926e7aab0bd78df6a29ddfcf0579dbc074a"
+   ],
+   "sha256": "4e629b2f3733749c4c86f2fbe1db279b50995287f7d4172e0668010617057c2f"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/c2/group/profile.json",
+   "known": [
+    "385d8e766dd5bf7d07233c245944533fe1a8d05c27288292fdec86c3c47e8615"
+   ],
+   "sha256": "b8ac0b7c380efd2f524ce616036bfb3f4e364104567b1af0a7d6f9c531b06c2c"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/c2/group/source-registry.schema.json",
+   "known": [
+    "1d3f12cafffeaae0c23676e9fb33939cfb3147b0c99455c9f5808d2c39c068c9"
+   ],
+   "sha256": "e55b05031ba2189b4fffe82eda086756c2b3269e93cdf5c868381db9006c1e21"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/c2/identity/cna-owners.json",
+   "known": [
+    "aa972c43e207abbe02bb812055daadb87adc1c788cda206747dabeec0275cfe0"
+   ],
+   "sha256": "b8fbd5120b0b6339b6e9bba555e29377e4e64968f5c8ca3aed7ee176877cd082"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/c2/identity/manifest.json",
+   "known": [
+    "b24be28728a2e86ea42937a43421fbc2263590808c543ab7d9dc236c730fde1e"
+   ],
+   "sha256": "d942f1cb9da54b23ace1a325b51ae85a201a959f44d929ecd65f21464f740e11"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/c2/identity/policy.json",
+   "known": [
+    "29418ee246efc76ec275dbbc89c3ea0f68c348eb421b6f66e88f27158ac13500"
+   ],
+   "sha256": "7a09e541f1b3e0e76b0833ab4e7ee8987d9a7804df83858bf64e4a05fca4995f"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/resources/c2/identity/source-domains.json",
+   "known": [
+    "6a3c6a0050155c3129c3cbe13b08b0a543a48ae1349f1721fe7ed2fe5b518ece"
+   ],
+   "sha256": "5b052025d25585cfbd8916a92389ede10de7863b030bd4fd9a4c8f6735f545d4"
+  }
+ ],
+ "same": [
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/auto-policy.php",
+   "sha256": "76f6d13fde98e7af48a5648b214bf8f022df97a841ef9b0c273bac318ca75e00"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/group.php",
+   "sha256": "e28ed0662bbb31746513136dd44bfb2549f719abb31b2bb099f228f7d4ba280f"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/vendor-http.php",
+   "sha256": "996e48985ff13d0f556ce546fbfb9040a26a0a59120eedb768818979521a385e"
+  },
+  {
+   "path": "wp-content/plugins/cyberdat-content/includes/c2/bootstrap.php",
+   "sha256": "16c45769fe54cdf39b6d72075d2a13e959c2548c119d12ebf735627451d24492"
+  },
+  {
+   "path": "wp-content/themes/cyberdat/style.css",
+   "sha256": "1b96166d80a61b798f2d3b78a6971525bfdd5a7c095702ea8d028d40e49fc331"
+  }
+ ],
+ "untouched": []
+}

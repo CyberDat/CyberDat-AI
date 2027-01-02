@@ -1,5 +1,5 @@
 {
-  "policy": "c2-product-identity/3",
+  "policy": "c2-product-identity/4",
   "cases": [
     {
       "id": "kev-target-independent-of-primary-feed",
@@ -23,7 +23,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -110,7 +110,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -216,7 +216,7 @@
         "primary_source": "kev"
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -280,7 +280,7 @@
         "primary_source": "nvd"
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -344,7 +344,7 @@
         "primary_source": "news"
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -408,7 +408,7 @@
         "primary_source": "untrusted"
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -471,7 +471,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -534,7 +534,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -597,7 +597,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -628,7 +628,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -659,7 +659,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -690,7 +690,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -721,7 +721,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -752,7 +752,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -783,7 +783,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -814,7 +814,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -845,7 +845,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -876,7 +876,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -907,7 +907,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -938,7 +938,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -969,7 +969,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -1000,7 +1000,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -1031,7 +1031,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -1062,7 +1062,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -1093,7 +1093,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -1124,7 +1124,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1187,7 +1187,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1250,7 +1250,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1313,7 +1313,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1376,7 +1376,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1440,7 +1440,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "MULTIPLE_PRODUCTS",
         "target": null,
@@ -1503,7 +1503,7 @@
       }
     },
     {
-      "id": "conflicting-cpe-card",
+      "id": "conflicting-cpe-waits-for-the-cve-record",
       "action": "resolve",
       "input": {
         "cve": "CVE-2026-10001",
@@ -1548,16 +1548,15 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
-        "decision": "card",
-        "code": "PRODUCT_IDENTITY_CONFLICT",
-        "target": null,
+        "policy": "c2-product-identity/4",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+          "vendor": "Mitel",
+          "product": "MiCollab"
+        },
         "candidates": [
-          {
-            "identity_sha256": "359e08f46f252054b236a066b46b6fc56af8acbeb67e69cd4eed2cd6c1df38c3",
-            "vendor": "evil",
-            "product": "unrelated"
-          },
           {
             "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
             "vendor": "Mitel",
@@ -1571,32 +1570,40 @@
             "authority": "cisa_kev",
             "locator": "/payload/cisa_original/products/0",
             "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
-          },
-          {
-            "record_id": 2,
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "authority": "nvd_cpe",
-            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
-            "candidate_sha256": "359e08f46f252054b236a066b46b6fc56af8acbeb67e69cd4eed2cd6c1df38c3",
-            "criteria": "cpe:2.3:a:evil:unrelated:*:*:*:*:*:*:*:*",
-            "conditions": [
-              {
-                "path": "/configurations/0",
-                "operator": "OR"
-              },
-              {
-                "path": "/configurations/0/nodes/0",
-                "operator": "OR"
-              }
-            ]
           }
         ],
         "aliases": [
           {
-            "value": "unrelated",
-            "vendor": "evil",
-            "candidate_sha256": "359e08f46f252054b236a066b46b6fc56af8acbeb67e69cd4eed2cd6c1df38c3",
+            "value": "MiCollab",
+            "vendor": "Mitel",
+            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
             "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/products/0",
+              "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ],
+        "selection": {
+          "policy": "c2-product-identity/4",
+          "selected_identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+          "excluded_identity_sha256": [
+            "359e08f46f252054b236a066b46b6fc56af8acbeb67e69cd4eed2cd6c1df38c3"
+          ],
+          "reason": "CVE_RECORD_SCOPE",
+          "vendor_confirmation_required": true,
+          "excluded_candidates": [
+            {
+              "identity_sha256": "359e08f46f252054b236a066b46b6fc56af8acbeb67e69cd4eed2cd6c1df38c3",
+              "vendor": "evil",
+              "product": "unrelated"
+            }
+          ],
+          "excluded_proofs": [
+            {
               "record_id": 2,
               "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
               "authority": "nvd_cpe",
@@ -1613,23 +1620,9 @@
                   "operator": "OR"
                 }
               ]
-            },
-            "approval": "automatic_authoritative"
-          },
-          {
-            "value": "MiCollab",
-            "vendor": "Mitel",
-            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
-            "proof": {
-              "record_id": 1,
-              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-              "authority": "cisa_kev",
-              "locator": "/payload/cisa_original/products/0",
-              "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
-            },
-            "approval": "automatic_authoritative"
-          }
-        ]
+            }
+          ]
+        }
       }
     },
     {
@@ -1679,7 +1672,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "SOURCE_REJECTED",
         "target": null,
@@ -1748,7 +1741,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1822,7 +1815,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -1918,7 +1911,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -1960,7 +1953,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2002,7 +1995,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2044,7 +2037,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2086,7 +2079,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2132,7 +2125,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2232,7 +2225,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2332,7 +2325,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2375,7 +2368,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2418,7 +2411,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2461,7 +2454,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2504,7 +2497,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2532,7 +2525,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -2562,7 +2555,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2592,7 +2585,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2620,7 +2613,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2652,7 +2645,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2688,7 +2681,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "SOURCE_APPLICABILITY_INVALID",
         "target": null,
@@ -2719,7 +2712,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2782,7 +2775,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2845,7 +2838,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2908,7 +2901,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -2971,7 +2964,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3034,7 +3027,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3110,7 +3103,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3173,7 +3166,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3236,7 +3229,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3299,7 +3292,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3371,7 +3364,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -3443,7 +3436,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -6721,7 +6714,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "IDENTITY_UNCERTAIN",
         "target": null,
@@ -6758,7 +6751,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -8970,7 +8963,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -9052,7 +9045,7 @@
           }
         ],
         "selection": {
-          "policy": "c2-product-identity/3",
+          "policy": "c2-product-identity/4",
           "selected_identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
           "excluded_identity_sha256": [
             "a356c98b315375469afd76555f3152da10499655d2600ba6aa97e6872fd76517"
@@ -9383,7 +9376,7 @@
       }
     },
     {
-      "id": "true-kev-cpe-product-conflict-stays-card",
+      "id": "true-kev-cpe-product-conflict-waits-for-the-cve-record",
       "action": "resolve",
       "input": {
         "cve": "CVE-2026-10001",
@@ -9428,20 +9421,19 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
-        "decision": "card",
-        "code": "PRODUCT_IDENTITY_CONFLICT",
-        "target": null,
+        "policy": "c2-product-identity/4",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "1e2d03e707247b916f1dcd5c69a4c587b4e347af5cb6d1abf3ec16cca4152100",
+          "vendor": "Mitel",
+          "product": "Other Product"
+        },
         "candidates": [
           {
             "identity_sha256": "1e2d03e707247b916f1dcd5c69a4c587b4e347af5cb6d1abf3ec16cca4152100",
             "vendor": "Mitel",
             "product": "Other Product"
-          },
-          {
-            "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
-            "vendor": "mitel",
-            "product": "micollab"
           }
         ],
         "proofs": [
@@ -9451,24 +9443,6 @@
             "authority": "cisa_kev",
             "locator": "/payload/cisa_original/products/0",
             "candidate_sha256": "1e2d03e707247b916f1dcd5c69a4c587b4e347af5cb6d1abf3ec16cca4152100"
-          },
-          {
-            "record_id": 2,
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "authority": "nvd_cpe",
-            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
-            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
-            "criteria": "cpe:2.3:a:mitel:micollab:*:*:*:*:*:*:*:*",
-            "conditions": [
-              {
-                "path": "/configurations/0",
-                "operator": "OR"
-              },
-              {
-                "path": "/configurations/0/nodes/0",
-                "operator": "OR"
-              }
-            ]
           }
         ],
         "aliases": [
@@ -9484,12 +9458,25 @@
               "candidate_sha256": "1e2d03e707247b916f1dcd5c69a4c587b4e347af5cb6d1abf3ec16cca4152100"
             },
             "approval": "automatic_authoritative"
-          },
-          {
-            "value": "micollab",
-            "vendor": "mitel",
-            "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
-            "proof": {
+          }
+        ],
+        "selection": {
+          "policy": "c2-product-identity/4",
+          "selected_identity_sha256": "1e2d03e707247b916f1dcd5c69a4c587b4e347af5cb6d1abf3ec16cca4152100",
+          "excluded_identity_sha256": [
+            "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
+          ],
+          "reason": "CVE_RECORD_SCOPE",
+          "vendor_confirmation_required": true,
+          "excluded_candidates": [
+            {
+              "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+              "vendor": "mitel",
+              "product": "micollab"
+            }
+          ],
+          "excluded_proofs": [
+            {
               "record_id": 2,
               "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
               "authority": "nvd_cpe",
@@ -9506,10 +9493,9 @@
                   "operator": "OR"
                 }
               ]
-            },
-            "approval": "automatic_authoritative"
-          }
-        ]
+            }
+          ]
+        }
       }
     },
     {
@@ -9534,7 +9520,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -9610,7 +9596,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -9686,7 +9672,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -9749,7 +9735,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -10280,7 +10266,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -10417,7 +10403,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -10549,7 +10535,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -10662,7 +10648,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -10702,7 +10688,7 @@
           }
         ],
         "selection": {
-          "policy": "c2-product-identity/3",
+          "policy": "c2-product-identity/4",
           "selected_identity_sha256": "4b7301be6b81e34690ede6bca7931f2a417e579a20f87ddbd0c208a60a983206",
           "excluded_identity_sha256": [],
           "reason": "SAME_VENDOR_FAMILY",
@@ -10808,7 +10794,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -10848,7 +10834,7 @@
           }
         ],
         "selection": {
-          "policy": "c2-product-identity/3",
+          "policy": "c2-product-identity/4",
           "selected_identity_sha256": "4b7301be6b81e34690ede6bca7931f2a417e579a20f87ddbd0c208a60a983206",
           "excluded_identity_sha256": [],
           "reason": "SAME_VENDOR_FAMILY",
@@ -11014,7 +11000,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "PRODUCT_IDENTITY_CONFLICT",
         "target": null,
@@ -11221,7 +11207,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -11261,7 +11247,7 @@
           }
         ],
         "selection": {
-          "policy": "c2-product-identity/3",
+          "policy": "c2-product-identity/4",
           "selected_identity_sha256": "9fd70911f9a0e315074fd72510f4d9fe3f0e887799089fa2bf18b7fb77e55880",
           "excluded_identity_sha256": [],
           "reason": "SAME_VENDOR_FAMILY",
@@ -11317,7 +11303,7 @@
       }
     },
     {
-      "id": "family/vendor-spelling-needs-review",
+      "id": "family/vendor-spelling-waits-for-the-cve-record",
       "action": "resolve",
       "input": {
         "cve": "CVE-2026-10001",
@@ -11367,16 +11353,15 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
-        "decision": "card",
-        "code": "PRODUCT_IDENTITY_CONFLICT",
-        "target": null,
+        "policy": "c2-product-identity/4",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f",
+          "vendor": "Quill Project",
+          "product": "QuillCD"
+        },
         "candidates": [
-          {
-            "identity_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
-            "vendor": "quillproj",
-            "product": "quill_cd"
-          },
           {
             "identity_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f",
             "vendor": "Quill Project",
@@ -11390,32 +11375,40 @@
             "authority": "cisa_kev",
             "locator": "/payload/cisa_original/product",
             "candidate_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f"
-          },
-          {
-            "record_id": 2,
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "authority": "nvd_cpe",
-            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
-            "candidate_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
-            "criteria": "cpe:2.3:a:quillproj:quill_cd:*:*:*:*:*:*:*:*",
-            "conditions": [
-              {
-                "path": "/configurations/0",
-                "operator": "OR"
-              },
-              {
-                "path": "/configurations/0/nodes/0",
-                "operator": "OR"
-              }
-            ]
           }
         ],
         "aliases": [
           {
-            "value": "quill_cd",
-            "vendor": "quillproj",
-            "candidate_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
+            "value": "QuillCD",
+            "vendor": "Quill Project",
+            "candidate_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f",
             "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ],
+        "selection": {
+          "policy": "c2-product-identity/4",
+          "selected_identity_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f",
+          "excluded_identity_sha256": [
+            "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320"
+          ],
+          "reason": "CVE_RECORD_SCOPE",
+          "vendor_confirmation_required": true,
+          "excluded_candidates": [
+            {
+              "identity_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
+              "vendor": "quillproj",
+              "product": "quill_cd"
+            }
+          ],
+          "excluded_proofs": [
+            {
               "record_id": 2,
               "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
               "authority": "nvd_cpe",
@@ -11432,23 +11425,9 @@
                   "operator": "OR"
                 }
               ]
-            },
-            "approval": "automatic_authoritative"
-          },
-          {
-            "value": "QuillCD",
-            "vendor": "Quill Project",
-            "candidate_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f",
-            "proof": {
-              "record_id": 1,
-              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-              "authority": "cisa_kev",
-              "locator": "/payload/cisa_original/product",
-              "candidate_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f"
-            },
-            "approval": "automatic_authoritative"
-          }
-        ]
+            }
+          ]
+        }
       }
     },
     {
@@ -11508,7 +11487,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -11548,7 +11527,7 @@
           }
         ],
         "selection": {
-          "policy": "c2-product-identity/3",
+          "policy": "c2-product-identity/4",
           "selected_identity_sha256": "f514244c17dcb3ea74d74bf0e7ddddd58ebdc0c585c061240b0a462c7663760f",
           "excluded_identity_sha256": [],
           "reason": "SAME_VENDOR_FAMILY",
@@ -11604,7 +11583,7 @@
       }
     },
     {
-      "id": "family/reviewed-spelling-of-another-vendor-does-not-help",
+      "id": "family/reviewed-spelling-of-another-vendor-leaves-it-to-the-cve-record",
       "action": "resolve",
       "input": {
         "cve": "CVE-2026-10001",
@@ -11660,16 +11639,15 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
-        "decision": "card",
-        "code": "PRODUCT_IDENTITY_CONFLICT",
-        "target": null,
+        "policy": "c2-product-identity/4",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "ee123fa46bd12ef551389c54aeb209ea839d57041e34b9e34ccc891d1076a7a3",
+          "vendor": "QuillCorp",
+          "product": "QuillCD"
+        },
         "candidates": [
-          {
-            "identity_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
-            "vendor": "quillproj",
-            "product": "quill_cd"
-          },
           {
             "identity_sha256": "ee123fa46bd12ef551389c54aeb209ea839d57041e34b9e34ccc891d1076a7a3",
             "vendor": "QuillCorp",
@@ -11683,32 +11661,40 @@
             "authority": "cisa_kev",
             "locator": "/payload/cisa_original/product",
             "candidate_sha256": "ee123fa46bd12ef551389c54aeb209ea839d57041e34b9e34ccc891d1076a7a3"
-          },
-          {
-            "record_id": 2,
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "authority": "nvd_cpe",
-            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
-            "candidate_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
-            "criteria": "cpe:2.3:a:quillproj:quill_cd:*:*:*:*:*:*:*:*",
-            "conditions": [
-              {
-                "path": "/configurations/0",
-                "operator": "OR"
-              },
-              {
-                "path": "/configurations/0/nodes/0",
-                "operator": "OR"
-              }
-            ]
           }
         ],
         "aliases": [
           {
-            "value": "quill_cd",
-            "vendor": "quillproj",
-            "candidate_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
+            "value": "QuillCD",
+            "vendor": "QuillCorp",
+            "candidate_sha256": "ee123fa46bd12ef551389c54aeb209ea839d57041e34b9e34ccc891d1076a7a3",
             "proof": {
+              "record_id": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "authority": "cisa_kev",
+              "locator": "/payload/cisa_original/product",
+              "candidate_sha256": "ee123fa46bd12ef551389c54aeb209ea839d57041e34b9e34ccc891d1076a7a3"
+            },
+            "approval": "automatic_authoritative"
+          }
+        ],
+        "selection": {
+          "policy": "c2-product-identity/4",
+          "selected_identity_sha256": "ee123fa46bd12ef551389c54aeb209ea839d57041e34b9e34ccc891d1076a7a3",
+          "excluded_identity_sha256": [
+            "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320"
+          ],
+          "reason": "CVE_RECORD_SCOPE",
+          "vendor_confirmation_required": true,
+          "excluded_candidates": [
+            {
+              "identity_sha256": "da3f935396840e8f909f2717da6130b4c29cd4d087a445b8fc5378b78385a320",
+              "vendor": "quillproj",
+              "product": "quill_cd"
+            }
+          ],
+          "excluded_proofs": [
+            {
               "record_id": 2,
               "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
               "authority": "nvd_cpe",
@@ -11725,23 +11711,9 @@
                   "operator": "OR"
                 }
               ]
-            },
-            "approval": "automatic_authoritative"
-          },
-          {
-            "value": "QuillCD",
-            "vendor": "QuillCorp",
-            "candidate_sha256": "ee123fa46bd12ef551389c54aeb209ea839d57041e34b9e34ccc891d1076a7a3",
-            "proof": {
-              "record_id": 1,
-              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-              "authority": "cisa_kev",
-              "locator": "/payload/cisa_original/product",
-              "candidate_sha256": "ee123fa46bd12ef551389c54aeb209ea839d57041e34b9e34ccc891d1076a7a3"
-            },
-            "approval": "automatic_authoritative"
-          }
-        ]
+            }
+          ]
+        }
       }
     },
     {
@@ -11799,7 +11771,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "MULTIPLE_PRODUCTS",
         "target": null,
@@ -11960,7 +11932,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -12000,7 +11972,7 @@
           }
         ],
         "selection": {
-          "policy": "c2-product-identity/3",
+          "policy": "c2-product-identity/4",
           "selected_identity_sha256": "dafb17008af4c2d9cf09aff4f0ca3e920e3ac918e8995f0f926786218ff079a7",
           "excluded_identity_sha256": [],
           "reason": "SAME_VENDOR_FAMILY",
@@ -12086,7 +12058,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -12126,7 +12098,7 @@
           }
         ],
         "selection": {
-          "policy": "c2-product-identity/3",
+          "policy": "c2-product-identity/4",
           "selected_identity_sha256": "2946d8966cb42ada0918eec4544b856d97d87a2918e7e7cf95a1c6eb2a410f25",
           "excluded_identity_sha256": [],
           "reason": "SAME_VENDOR_FAMILY",
@@ -12199,7 +12171,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -12239,7 +12211,7 @@
           }
         ],
         "selection": {
-          "policy": "c2-product-identity/3",
+          "policy": "c2-product-identity/4",
           "selected_identity_sha256": "1cc3fb47bcc9e001d95ccdbbfe07c530db9475d4bd3c30a6dcab60f82f35d0f9",
           "excluded_identity_sha256": [],
           "reason": "SAME_VENDOR_FAMILY",
@@ -12312,7 +12284,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "PRODUCT_NAME_TOO_LONG",
         "target": null,
@@ -12400,7 +12372,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "MULTIPLE_PRODUCTS",
         "target": null,
@@ -12482,7 +12454,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "MULTIPLE_PRODUCTS",
         "target": null,
@@ -12624,7 +12596,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -12706,7 +12678,7 @@
           }
         ],
         "selection": {
-          "policy": "c2-product-identity/3",
+          "policy": "c2-product-identity/4",
           "selected_identity_sha256": "07c343c56df7fc995a93de0ec4c1182a47e17ba64dd47bb7fb9b96f9d5e9864c",
           "excluded_identity_sha256": [
             "9c0f7e2f392b0f4a6855be3b22f8d227107538f4b0c9fc762ec707f78e96cabe"
@@ -12770,7 +12742,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "MULTIPLE_PRODUCTS",
         "target": null,
@@ -12954,7 +12926,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -12994,7 +12966,7 @@
           }
         ],
         "selection": {
-          "policy": "c2-product-identity/3",
+          "policy": "c2-product-identity/4",
           "selected_identity_sha256": "16181d3c7952bad78bbb54b46e6c95a33966ac06928adba1c72e8a36ab1ab2bc",
           "excluded_identity_sha256": [
             "a30ec289fc00f1f15c95911a013360df19a36f88657d5da183f77c23f77e6351"
@@ -13077,7 +13049,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "resolved",
         "code": "IDENTITY_CONFIRMED",
         "target": {
@@ -13117,7 +13089,7 @@
           }
         ],
         "selection": {
-          "policy": "c2-product-identity/3",
+          "policy": "c2-product-identity/4",
           "selected_identity_sha256": "908d3ccbac3da7d089e94a1d703b6a63bfe265850f2e142a327a7c6856f429f0",
           "excluded_identity_sha256": [
             "5c5e1cd5cf0e89438d74c1cb3ef57215ffed6fef5ec091a074e68cb32c4c5d89"
@@ -13155,7 +13127,7 @@
       }
     },
     {
-      "id": "vendor-record/no-own-cna",
+      "id": "vendor-record/no-own-cna-waits-for-the-cve-record",
       "action": "resolve",
       "input": {
         "cve": "CVE-2026-10001",
@@ -13200,20 +13172,19 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
-        "decision": "card",
-        "code": "PRODUCT_IDENTITY_CONFLICT",
-        "target": null,
+        "policy": "c2-product-identity/4",
+        "decision": "resolved",
+        "code": "IDENTITY_CONFIRMED",
+        "target": {
+          "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+          "vendor": "Mitel",
+          "product": "MiCollab"
+        },
         "candidates": [
           {
             "identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
             "vendor": "Mitel",
             "product": "MiCollab"
-          },
-          {
-            "identity_sha256": "714c58a82c09eae7dc514bd41f3587a75994df22ecb0d13803ca8fc8eff66f3a",
-            "vendor": "mitel",
-            "product": "micollab_client"
           }
         ],
         "proofs": [
@@ -13223,24 +13194,6 @@
             "authority": "cisa_kev",
             "locator": "/payload/cisa_original/products/0",
             "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
-          },
-          {
-            "record_id": 2,
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            "authority": "nvd_cpe",
-            "locator": "/payload/nvd_applicability/configurations/0/nodes/0/cpeMatch/0/criteria",
-            "candidate_sha256": "714c58a82c09eae7dc514bd41f3587a75994df22ecb0d13803ca8fc8eff66f3a",
-            "criteria": "cpe:2.3:a:mitel:micollab_client:*:*:*:*:*:*:*:*",
-            "conditions": [
-              {
-                "path": "/configurations/0",
-                "operator": "OR"
-              },
-              {
-                "path": "/configurations/0/nodes/0",
-                "operator": "OR"
-              }
-            ]
           }
         ],
         "aliases": [
@@ -13256,12 +13209,25 @@
               "candidate_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983"
             },
             "approval": "automatic_authoritative"
-          },
-          {
-            "value": "micollab_client",
-            "vendor": "mitel",
-            "candidate_sha256": "714c58a82c09eae7dc514bd41f3587a75994df22ecb0d13803ca8fc8eff66f3a",
-            "proof": {
+          }
+        ],
+        "selection": {
+          "policy": "c2-product-identity/4",
+          "selected_identity_sha256": "59d46fbdd3810ac3d2cfea400438b1f54476739691414147778a92773fa98983",
+          "excluded_identity_sha256": [
+            "714c58a82c09eae7dc514bd41f3587a75994df22ecb0d13803ca8fc8eff66f3a"
+          ],
+          "reason": "CVE_RECORD_SCOPE",
+          "vendor_confirmation_required": true,
+          "excluded_candidates": [
+            {
+              "identity_sha256": "714c58a82c09eae7dc514bd41f3587a75994df22ecb0d13803ca8fc8eff66f3a",
+              "vendor": "mitel",
+              "product": "micollab_client"
+            }
+          ],
+          "excluded_proofs": [
+            {
               "record_id": 2,
               "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
               "authority": "nvd_cpe",
@@ -13278,10 +13244,9 @@
                   "operator": "OR"
                 }
               ]
-            },
-            "approval": "automatic_authoritative"
-          }
-        ]
+            }
+          ]
+        }
       }
     },
     {
@@ -13331,7 +13296,7 @@
         ]
       },
       "expected": {
-        "policy": "c2-product-identity/3",
+        "policy": "c2-product-identity/4",
         "decision": "card",
         "code": "PRODUCT_IDENTITY_CONFLICT",
         "target": null,
@@ -13438,6 +13403,441 @@
             "approval": "automatic_authoritative"
           }
         ]
+      }
+    },
+    {
+      "id": "cve-record/same-name-other-spelling-of-the-vendor",
+      "action": "record_names",
+      "input": {
+        "vendor": "Halo Service Solutions",
+        "product": "HaloPSA",
+        "affected": [
+          [
+            "Halo",
+            "HaloPSA"
+          ]
+        ]
+      },
+      "expected": {
+        "named": true
+      }
+    },
+    {
+      "id": "cve-record/letter-case",
+      "action": "record_names",
+      "input": {
+        "vendor": "GLPI Project / Teclib",
+        "product": "GLPI",
+        "affected": [
+          [
+            "glpi-project",
+            "glpi"
+          ]
+        ]
+      },
+      "expected": {
+        "named": true
+      }
+    },
+    {
+      "id": "cve-record/appliances-is-a-common-word",
+      "action": "record_names",
+      "input": {
+        "vendor": "SonicWall",
+        "product": "SMA1000 Appliances",
+        "affected": [
+          [
+            "SonicWall",
+            "SMA1000"
+          ]
+        ]
+      },
+      "expected": {
+        "named": true
+      }
+    },
+    {
+      "id": "cve-record/common-word-in-the-record",
+      "action": "record_names",
+      "input": {
+        "vendor": "Example",
+        "product": "Gate",
+        "affected": [
+          [
+            "Example",
+            "Gate Firmware"
+          ]
+        ]
+      },
+      "expected": {
+        "named": true
+      }
+    },
+    {
+      "id": "cve-record/only-one-common-word-is-dropped",
+      "action": "record_names",
+      "input": {
+        "vendor": "Example",
+        "product": "Gate Software Series",
+        "affected": [
+          [
+            "Example",
+            "Gate"
+          ]
+        ]
+      },
+      "expected": {
+        "named": false
+      }
+    },
+    {
+      "id": "cve-record/vendor-before-the-product",
+      "action": "record_names",
+      "input": {
+        "vendor": "Adobe",
+        "product": "Experience Manager",
+        "affected": [
+          [
+            "Adobe",
+            "Adobe Experience Manager"
+          ]
+        ]
+      },
+      "expected": {
+        "named": true
+      }
+    },
+    {
+      "id": "cve-record/vendor-before-the-product-in-kev",
+      "action": "record_names",
+      "input": {
+        "vendor": "Trellix",
+        "product": "Trellix HX Console",
+        "affected": [
+          [
+            "Trellix",
+            "HX Console"
+          ]
+        ]
+      },
+      "expected": {
+        "named": true
+      }
+    },
+    {
+      "id": "cve-record/abbreviation-in-brackets",
+      "action": "record_names",
+      "input": {
+        "vendor": "Microsoft",
+        "product": "Azure API Management (APIM)",
+        "affected": [
+          [
+            "Microsoft",
+            "Azure API Management"
+          ]
+        ]
+      },
+      "expected": {
+        "named": true
+      }
+    },
+    {
+      "id": "cve-record/brackets-with-a-real-difference",
+      "action": "record_names",
+      "input": {
+        "vendor": "Example",
+        "product": "Gateway (Cloud)",
+        "affected": [
+          [
+            "Example",
+            "Gateway"
+          ]
+        ]
+      },
+      "expected": {
+        "named": false
+      }
+    },
+    {
+      "id": "cve-record/hyphen-and-underscore",
+      "action": "record_names",
+      "input": {
+        "vendor": "Example",
+        "product": "Out Gate_way",
+        "affected": [
+          [
+            "example",
+            "out-gate-way"
+          ]
+        ]
+      },
+      "expected": {
+        "named": true
+      }
+    },
+    {
+      "id": "cve-record/spaces-do-not-count",
+      "action": "record_names",
+      "input": {
+        "vendor": "Example",
+        "product": "Out Gate",
+        "affected": [
+          [
+            "Example",
+            "OutGate"
+          ]
+        ]
+      },
+      "expected": {
+        "named": true
+      }
+    },
+    {
+      "id": "cve-record/apple-multiple-products",
+      "action": "record_names",
+      "input": {
+        "vendor": "Apple",
+        "product": "Multiple Products",
+        "affected": [
+          [
+            "Apple",
+            "iOS and iPadOS"
+          ],
+          [
+            "Apple",
+            "macOS"
+          ]
+        ]
+      },
+      "expected": {
+        "named": false
+      }
+    },
+    {
+      "id": "cve-record/microsoft-windows-beside-its-releases",
+      "action": "record_names",
+      "input": {
+        "vendor": "Microsoft",
+        "product": "Windows",
+        "affected": [
+          [
+            "Microsoft",
+            "Windows 11 Version 24H2"
+          ],
+          [
+            "Microsoft",
+            "Windows Server 2025"
+          ]
+        ]
+      },
+      "expected": {
+        "named": false
+      }
+    },
+    {
+      "id": "cve-record/google-chromium-is-not-chrome",
+      "action": "record_names",
+      "input": {
+        "vendor": "Google",
+        "product": "Chromium",
+        "affected": [
+          [
+            "Google",
+            "Chrome"
+          ]
+        ]
+      },
+      "expected": {
+        "named": false
+      }
+    },
+    {
+      "id": "cve-record/chromium-v8-is-not-chrome",
+      "action": "record_names",
+      "input": {
+        "vendor": "Google",
+        "product": "Chromium V8",
+        "affected": [
+          [
+            "Google",
+            "Chrome"
+          ]
+        ]
+      },
+      "expected": {
+        "named": false
+      }
+    },
+    {
+      "id": "cve-record/pan-os-beside-cloud-ngfw",
+      "action": "record_names",
+      "input": {
+        "vendor": "Palo Alto Networks",
+        "product": "PAN-OS",
+        "affected": [
+          [
+            "Palo Alto Networks",
+            "Cloud NGFW"
+          ],
+          [
+            "Palo Alto Networks",
+            "PAN-OS"
+          ],
+          [
+            "Palo Alto Networks",
+            "Prisma Access"
+          ]
+        ]
+      },
+      "expected": {
+        "named": true
+      }
+    },
+    {
+      "id": "cve-record/cloud-ngfw-alone",
+      "action": "record_names",
+      "input": {
+        "vendor": "Palo Alto Networks",
+        "product": "PAN-OS",
+        "affected": [
+          [
+            "Palo Alto Networks",
+            "Cloud NGFW"
+          ]
+        ]
+      },
+      "expected": {
+        "named": false
+      }
+    },
+    {
+      "id": "cve-record/zyxel-multiple-firewalls",
+      "action": "record_names",
+      "input": {
+        "vendor": "Zyxel",
+        "product": "Multiple Firewalls",
+        "affected": [
+          [
+            "Zyxel",
+            "ATP series firmware"
+          ],
+          [
+            "Zyxel",
+            "USG FLEX series firmware"
+          ]
+        ]
+      },
+      "expected": {
+        "named": false
+      }
+    },
+    {
+      "id": "cve-record/acronis-backup-is-not-its-plugin",
+      "action": "record_names",
+      "input": {
+        "vendor": "Acronis",
+        "product": "Backup",
+        "affected": [
+          [
+            "Acronis",
+            "Acronis Backup plugin for cPanel & WHM"
+          ],
+          [
+            "Acronis",
+            "Acronis Backup extension for Plesk"
+          ]
+        ]
+      },
+      "expected": {
+        "named": false
+      }
+    },
+    {
+      "id": "cve-record/acronis-plugin-is-not-the-backup",
+      "action": "record_names",
+      "input": {
+        "vendor": "Acronis",
+        "product": "Acronis Backup plugin for cPanel & WHM",
+        "affected": [
+          [
+            "Acronis",
+            "Acronis Backup"
+          ]
+        ]
+      },
+      "expected": {
+        "named": false
+      }
+    },
+    {
+      "id": "cve-record/two-other-names",
+      "action": "record_names",
+      "input": {
+        "vendor": "Rocket Software",
+        "product": "Rocket Terminal Emulator",
+        "affected": [
+          [
+            "Rocket Software",
+            "Rocket TE Web Edition"
+          ],
+          [
+            "Rocket Software",
+            "Rocket TE Server"
+          ]
+        ]
+      },
+      "expected": {
+        "named": false
+      }
+    },
+    {
+      "id": "cve-record/name-inside-a-longer-name",
+      "action": "record_names",
+      "input": {
+        "vendor": "Validator",
+        "product": "Nu.Validator",
+        "affected": [
+          [
+            "validator",
+            "validator"
+          ],
+          [
+            "validator",
+            "vnu-jar"
+          ]
+        ]
+      },
+      "expected": {
+        "named": false
+      }
+    },
+    {
+      "id": "cve-record/empty-record",
+      "action": "record_names",
+      "input": {
+        "vendor": "Example",
+        "product": "Gate",
+        "affected": []
+      },
+      "expected": {
+        "named": false
+      }
+    },
+    {
+      "id": "cve-record/a-common-word-is-no-name",
+      "action": "record_names",
+      "input": {
+        "vendor": "Example",
+        "product": "Software",
+        "affected": [
+          [
+            "Example",
+            "Firmware"
+          ]
+        ]
+      },
+      "expected": {
+        "named": false
       }
     }
   ]

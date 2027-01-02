@@ -41,7 +41,11 @@ final class CDCA_C2_Enrichment {
     }
     /** Vendor CSAF 2.0 at an address the registry lists for it. */
     public static function csafUrl(string $url): bool {
-        $p=parse_url($url);return ($p['scheme']??'')==='https'&&(($p['host']??'')==='api.msrc.microsoft.com'&&preg_match('~^/csaf/advisories/[0-9]{4}/msrc_cve-[0-9]{4}-[0-9]{4,}\.json$~D',$p['path']??'')===1||($p['host']??'')==='www.cisco.com'&&preg_match('~^/\.well-known/csaf/[0-9]{4}/cisco-sa-[a-z0-9-]+\.json$~D',$p['path']??'')===1);
+        $p=parse_url($url);return ($p['scheme']??'')==='https'&&(($p['host']??'')==='api.msrc.microsoft.com'&&preg_match('~^/csaf/advisories/[0-9]{4}/msrc_cve-[0-9]{4}-[0-9]{4,}\.json$~D',$p['path']??'')===1||($p['host']??'')==='www.cisco.com'&&preg_match('~^/\.well-known/csaf/[0-9]{4}/cisco-sa-[a-z0-9-]+\.json$~D',$p['path']??'')===1||self::cisaCsaf($url));
+    }
+    /** The repository of CISA serves its files as plain text; the publisher of such a file is a coordinator, not the vendor. */
+    private static function cisaCsaf(string $url): bool {
+        $p=parse_url($url);return ($p['scheme']??'')==='https'&&($p['host']??'')==='raw.githubusercontent.com'&&preg_match('~^/cisagov/CSAF/develop/csaf_files/(?:IT|OT)/white/[0-9]{4}/[a-z0-9-]+\.json$~D',$p['path']??'')===1;
     }
     public static function bulletin(array $response,array $target,string $advisory): array {
         CDCA_C2_Error::need(!isset($response['error']),'EVIDENCE_INSUFFICIENT');$body=$response['body'];$keep=true;
@@ -52,8 +56,8 @@ final class CDCA_C2_Enrichment {
         $type=strtolower(trim(explode(';',$response['headers']['content-type']??'')[0]));$host=parse_url($response['url'],PHP_URL_HOST);
         if($host==='api.msrc.microsoft.com'&&!self::csafUrl($response['url'])){
             CDCA_C2_Error::need(in_array($type,['application/json','text/json'],true),'EVIDENCE_INSUFFICIENT');$extracted=self::msrcText(CDCA_C2_Source_JSON::decode($body),$target);
-        }elseif(self::csafUrl($response['url'])){
-            CDCA_C2_Error::need(in_array($type,['application/json','text/json'],true),'EVIDENCE_INSUFFICIENT');$extracted=CDCA_C2_Bulletin_Text::csaf(CDCA_C2_Source_JSON::decode($body),$target);self::clean($extracted['text'],256000);
+        }elseif(self::csafUrl($response['url'])){$cisa=self::cisaCsaf($response['url']);
+            CDCA_C2_Error::need(in_array($type,['application/json','text/json',...($cisa?['text/plain']:[])],true),'EVIDENCE_INSUFFICIENT');$extracted=CDCA_C2_Bulletin_Text::csaf(CDCA_C2_Source_JSON::decode($body),$target,$cisa?'coordinator':'vendor');self::clean($extracted['text'],256000);
         }elseif(($record=CDCA_C2_CNA::cve($response['url']))!==null){
             // The raw record also names finders in its credits: only its hash is kept, and only the used fields go on.
             CDCA_C2_Error::need(in_array($type,['text/plain','application/json'],true),'EVIDENCE_INSUFFICIENT');$extracted=CDCA_C2_CNA::extract(CDCA_C2_Source_JSON::decode($body),$record,$target);self::clean($extracted['text'],256000);$keep=false;

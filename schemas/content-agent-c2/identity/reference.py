@@ -87,6 +87,32 @@ def named(text,target,family=None):
  if not family:return False
  return boundary_literal(text,family['literal']) or all(any(boundary_literal(text,f) for f in dict.fromkeys([m,*acronym(m)])) for m in family['members'])
 
+def words(s):return [w for w in re.split(r'[\s_-]+',unicodedata.normalize('NFC',s).casefold()) if w]
+
+def without_abbreviation(s):
+ """'DiskStation Manager (DSM)': one word of at least two capitals whose letters stand in the name in this order."""
+ s=s.strip();m=re.fullmatch(r'(.*\S)\s*\(([A-Z][A-Za-z0-9-]{1,9})\)',s)
+ if not m or len(re.findall('[A-Z]',m[2]))<2:return s
+ name=m[1].lower();at=0
+ for c in re.sub('[^a-z]','',m[2].lower()):
+  found=name.find(c,at)
+  if found<0:return s
+  at=found+1
+ return m[1]
+
+def plain_name(product,vendors=()):
+ """The one strict form two spellings of a product are compared in (policy same_name). Nothing similar, nothing approximate."""
+ name=without_abbreviation(product);m=re.fullmatch(r'(.*\S)[\s_-]+(?:'+'|'.join(P['same_name']['last_words'])+')',name,re.I)
+ if m:name=without_abbreviation(m[1])
+ rows=words(name)
+ for front in sorted((w for w in map(words,vendors) if w),key=lambda w:(-len(w),w)):
+  if len(rows)>len(front) and rows[:len(front)]==front:rows=rows[len(front):];break
+ return ''.join(rows)
+
+def record_names(value):
+ """The CVE record lists this product in affected; its vendor may be spelled differently, the CVE number is the same."""
+ return {'named':any(plain_name(value['product'],[value['vendor'],v])!='' and plain_name(value['product'],[value['vendor'],v])==plain_name(p,[value['vendor'],v]) for v,p in value['affected'])}
+
 def joint_name(value):
  return any(r.get('cve')==value.get('cve') and r.get('authority')=='cisa_kev' and isinstance(r.get('original_product'),str) and len(family_members(r['original_product']))>1 for r in value.get('records',[]))
 
@@ -165,10 +191,15 @@ def resolve(value):
   if isinstance(joint,dict):return joint
   # KEV and CPE name different products. The catalog's one product is kept for now when its vendor assigns its own CVE
   # numbers: the vendor's record decides, and it has to name that product (owner, 24.12.2026).
-  scoped=per_authority.get('cisa_kev',set()) if not common and joint is None else set();asked=len(scoped)==1 and own_cna(candidates[next(iter(scoped))]['vendor'])
+  scoped=per_authority.get('cisa_kev',set()) if not common and joint is None else set();one=len(scoped)==1;asked=one and own_cna(candidates[next(iter(scoped))]['vendor']);reason='VENDOR_RECORD_SCOPE' if asked else 'CVE_TARGET_SCOPE'
+  # Any other vendor: names of one vendor are a family as before; else the one product of the catalog waits for the CVE record (owner, 02.01.2027).
+  if one and not asked and error is None and not joint_name(value):
+   joint=family(value,candidates,proofs)
+   if isinstance(joint,dict):return joint
+   if joint is None:asked=True;reason=P['same_name']['reason']
   if (len(common)==1 or asked) and error is None and joint is None:
    chosen=next(iter(scoped if asked else common));excluded=sorted(k for k in candidates if k!=chosen)
-   selection={'policy':P['revision'],'selected_identity_sha256':chosen,'excluded_identity_sha256':excluded,'reason':'VENDOR_RECORD_SCOPE' if asked else 'CVE_TARGET_SCOPE','vendor_confirmation_required':True,'excluded_candidates':sorted([candidates[k] for k in excluded],key=lambda x:x['identity_sha256']),'excluded_proofs':sorted([p for p in proofs if p['candidate_sha256']!=chosen],key=lambda x:(x['record_id'],x['locator'],x['candidate_sha256']))}
+   selection={'policy':P['revision'],'selected_identity_sha256':chosen,'excluded_identity_sha256':excluded,'reason':reason,'vendor_confirmation_required':True,'excluded_candidates':sorted([candidates[k] for k in excluded],key=lambda x:x['identity_sha256']),'excluded_proofs':sorted([p for p in proofs if p['candidate_sha256']!=chosen],key=lambda x:(x['record_id'],x['locator'],x['candidate_sha256']))}
    candidates={chosen:candidates[chosen]};proofs=[p for p in proofs if p['candidate_sha256']==chosen];aliases=[a for a in aliases if a['candidate_sha256']==chosen]
   elif error is None:
    joint=joint or family(value,candidates,proofs)

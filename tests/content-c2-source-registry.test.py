@@ -12,6 +12,9 @@ for e in d['entries']:
  for host in e['hosts']:
   ok(re.fullmatch(r'(?:[a-z0-9-]+\.)+[a-z]{2,}',host) and not aggregators.search(host),e['id']+' host')
   for prefix in e['path_prefixes']:ok(prefix.startswith('/') and '//' not in prefix and '..' not in prefix,e['id']+' prefix');ok((host,prefix) not in pairs or e['role']!='vendor_advisory',e['id']+' address is unique');pairs.add((host,prefix))
+ if 'condition' in e:
+  # A general rule instead of a vendor: an exact form of address, and the record of the CVE has to allow every single one.
+  ok(not e.get('vendor_names') and not e.get('official_json') and e['path_pattern'].startswith('^/') and e['path_pattern'].endswith('$') and '.*' not in e['path_pattern'] and e['condition']['linked_in_record'] is True and e['condition']['cna_org_ids'],e['id']+' condition');ok('| `'+e['id']+'` |' in doc,e['id']+' is listed for the owner');continue
  if e['role']!='vendor_advisory':ok(not e.get('vendor_names') and not e.get('official_json'),e['id']+' is not a vendor');continue
  ok(e['vendor_names'],e['id']+' vendor names');ok('| `'+e['id']+'` |' in doc,e['id']+' is listed for the owner')
  if 'github.com' in e['hosts']:ok(e['hosts']==['github.com'] and all(re.fullmatch(r'/[A-Za-z0-9-]+/[A-Za-z0-9._-]+/security/advisories/',p) for p in e['path_prefixes']),e['id']+' github address')

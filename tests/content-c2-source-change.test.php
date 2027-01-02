@@ -32,8 +32,8 @@ $nvd=static function(string $cve,int $id,array $with=[])use($db,$research,&$now)
 };
 $score=static fn(float $n)=>['assessment'=>['version'=>'3.1','vector'=>'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H','score'=>$n,'severity'=>'Critical']];
 $range=static fn(string $from,string $to)=>['nvd_applicability'=>['status'=>'usable','configurations'=>[['nodes'=>[['operator'=>'OR','cpeMatch'=>[['vulnerable'=>true,'criteria'=>'cpe:2.3:a:drupal:drupal_core:*:*:*:*:*:*:*:*','versionStartIncluding'=>$from,'versionEndExcluding'=>$to]]]]]]]];
-$make=static function(array $cves,int $id)use($kev,$row,$auto,$collect,$html,&$body,$db,$prefix,$research,$s): int {
- $url=count($cves)>1?'https://www.drupal.org/sa-core-synthetic-group-'.$id:null;foreach($cves as $i=>$cve){$kev($cve,$id+$i,$url);}$body=$html($cves);$auto->configure(true,6,'08:00',(int)$auto->control()['revision'],'user:1');$db->query("UPDATE {$prefix}c2_imports SET local_day='2026-01-01'");
+$make=static function(array $cves,int $id)use(&$now,$kev,$row,$auto,$collect,$html,&$body,$db,$prefix,$research,$s): int {
+ $url=count($cves)>1?'https://www.drupal.org/sa-core-synthetic-group-'.$id:null;foreach($cves as $i=>$cve){$kev($cve,$id+$i,$url);}$body=$html($cves);$auto->configure(true,6,'08:00',(int)$auto->control()['revision'],'user:1');$db->query("UPDATE {$prefix}c2_imports SET local_day='2026-01-01',created=LEAST(created,".($now-15*86400).")");/* earlier articles are older than two weeks: one product on one day without a common bulletin is one article */
  $tick=$auto->tick(false,null,$collect);foreach($cves as $i=>$cve){$db->update($research.'items',['first_seen'=>gmdate('Y-m-d H:i:s',(int)$row($id+$i)['first_seen'])],['id'=>$id+$i]);}ok('fixture-'.$cves[0].' '.json_encode($tick['cards']??[]),count($tick['created'])===1);$job=$tick['created'][0]['job_id'];$in=json_decode($db->get_var("SELECT input_json FROM {$prefix}c2_snapshots WHERE job_id=$job"));
  ok('fixture-covers-its-cves-'.$cves[0].' '.json_encode($in->brief->covered_cves??$in->brief->schema),$in->brief->schema===CDCA_C2_Rewrite::BRIEF&&($in->brief->covered_cves??[])===$cves);return $job;
 };

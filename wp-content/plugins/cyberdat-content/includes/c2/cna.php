@@ -20,6 +20,27 @@ final class CDCA_C2_CNA {
  /** The owner row of a CNA when it belongs to this vendor. */
  public static function owner(string $org,string $vendor):?array {$v=CDCA_C2_Identity_Policy::norm($vendor);foreach(self::table()['owners'] as $o){if($o['org_id']===$org&&in_array($v,array_map([CDCA_C2_Identity_Policy::class,'norm'],$o['vendor_names']),true)){return $o;}}return null;}
  public static function known(string $vendor):bool {$v=CDCA_C2_Identity_Policy::norm($vendor);foreach(self::table()['owners'] as $o){if(in_array($v,array_map([CDCA_C2_Identity_Policy::class,'norm'],$o['vendor_names']),true)){return true;}}return false;}
+ /** The worker checks a vendor record against its own copy of the table; a row it does not know yet orders no article. The owner names it in the option once the worker is updated. */
+ public static function waits(string $org):bool {foreach(self::table()['owners'] as $o){if($o['org_id']===$org&&($o['waits_for_worker']??false)){return !in_array($o['independence_group'],self::ready(),true);}}return false;}
+ /** The same question before anything is asked for: the vendor's own record would be the bulletin of this topic. */
+ public static function waitsFor(?array $group,string $vendor):bool {$k=CDCA_C2_Identity_Policy::norm($vendor);if($group===null||self::cve($group['bulletin_url'])===null){return false;}foreach(self::table()['owners'] as $o){if(in_array($k,array_map([CDCA_C2_Identity_Policy::class,'norm'],$o['vendor_names']),true)){return self::waits($o['org_id']);}}return false;}
+ public static function ready():array {$v=function_exists('get_option')?get_option('cdca_c2_cna_ready',''):'';return is_string($v)?array_values(array_filter(array_map('trim',explode(',',$v)))):[];}
+ /**
+  * What the record of any CNA may be asked for: which products it lists and which of these addresses it links. It confirms a name and
+  * opens a conditional address of the registry. It is no source of a story and no statement of the vendor (extract() is).
+  */
+ public static function listed(array $doc,string $cve,array $links):array {
+  self::need(($doc['dataType']??'')==='CVE_RECORD'&&($doc['cveMetadata']['cveId']??'')===$cve&&($doc['cveMetadata']['state']??'')==='PUBLISHED'&&is_array($doc['containers']['cna']??null));$c=$doc['containers']['cna'];
+  $org=$c['providerMetadata']['orgId']??null;self::need(is_string($org)&&strtolower($org)===strtolower((string)($doc['cveMetadata']['assignerOrgId']??$org)),'SOURCE_ORIGIN_INVALID');$affected=[];
+  foreach($c['affected']??[] as $a){if(!is_array($a)||!is_string($a['product']??null)){continue;}$v=self::flat(is_string($a['vendor']??null)?$a['vendor']:'');$n=self::flat($a['product']);if(in_array(mb_strtolower($n),self::NONE,true)||mb_strlen($n)>200||mb_strlen($v)>200){continue;}$affected[$v."\0".$n]=[$v,$n];if(count($affected)>=200){break;}}
+  self::need((bool)$affected);$linked=[];foreach($c['references']??[] as $r){if(is_array($r)&&is_string($r['url']??null)&&in_array($r['url'],$links,true)){$linked[]=$r['url'];}}
+  return ['cve'=>$cve,'org_id'=>strtolower($org),'affected'=>array_values($affected),'links'=>array_values(array_unique($linked))];
+ }
+ /** May this address be used for this CVE? Only an entry with a condition asks; $record is listed() of the CVE. */
+ public static function permits(array $entry,string $url,?array $record):bool {
+  $c=$entry['condition']??null;if($c===null){return true;}if($record===null||!in_array($record['org_id'],$c['cna_org_ids'],true)||!in_array($url,$record['links'],true)){return false;}if(!$c['affected_is_path']){return true;}
+  $path=array_map('mb_strtolower',array_slice(explode('/',(string)parse_url($url,PHP_URL_PATH)),1,2));foreach($record['affected'] as [$v,$p]){if([mb_strtolower($v),mb_strtolower($p)]===$path){return true;}}return false;
+ }
  private static function flat(string $s):string {return trim(preg_replace('/\s+/u',' ',$s));}
  /** The value fields are plain text: "<detail>" is a word of the vendor, not markup, and is never removed. */
  private static function plain(mixed $s):string {self::need(is_string($s));return html_entity_decode($s,ENT_QUOTES|ENT_HTML5,'UTF-8');}

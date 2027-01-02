@@ -67,6 +67,22 @@ final class CDCA_C2_Identity_Policy {
  public static function productForms(string $product,?array $family=null):array {
   $out=[$product];if($family!==null){$out[]=$family['literal'];foreach($family['members'] as $m){$out=array_merge($out,[$m],self::acronym($m));}}return array_values(array_unique($out));
  }
+ private static function words(string $s):array {return preg_split('/[\s_-]+/u',mb_convert_case(Normalizer::normalize($s,Normalizer::FORM_C),MB_CASE_FOLD,'UTF-8'),-1,PREG_SPLIT_NO_EMPTY);}
+ /** "DiskStation Manager (DSM)": one word of at least two capitals whose letters stand in the name in this order. */
+ private static function withoutAbbreviation(string $s):string {
+  $s=trim($s);if(preg_match('/^(.*\S)\s*\(([A-Z][A-Za-z0-9-]{1,9})\)$/uD',$s,$m)!==1||preg_match_all('/[A-Z]/',$m[2])<2){return $s;}
+  $name=mb_strtolower($m[1]);$at=0;foreach(str_split(preg_replace('/[^a-z]/','',strtolower($m[2]))) as $c){$found=mb_strpos($name,$c,$at);if($found===false){return $s;}$at=$found+1;}return $m[1];
+ }
+ /** The one strict form two spellings of a product are compared in (policy same_name). Nothing similar, nothing approximate. */
+ public static function plainName(string $product,array $vendors=[]):string {
+  $last='/^(.*\S)[\s_-]+(?:'.implode('|',self::policy()['same_name']['last_words']).')$/iuD';$name=self::withoutAbbreviation($product);if(preg_match($last,$name,$m)===1){$name=self::withoutAbbreviation($m[1]);}$words=self::words($name);
+  $fronts=array_values(array_filter(array_map([self::class,'words'],$vendors)));usort($fronts,static fn($a,$b)=>[count($b),$a]<=>[count($a),$b]);
+  foreach($fronts as $front){if(count($words)>count($front)&&array_slice($words,0,count($front))===$front){$words=array_slice($words,count($front));break;}}return implode('',$words);
+ }
+ /** The CVE record lists this product in affected; its vendor may be spelled differently, the CVE number is the same. $affected: [vendor, product] pairs. */
+ public static function recordNames(string $vendor,string $product,array $affected):bool {
+  foreach($affected as [$v,$p]){if(self::plainName($product,[$vendor,$v])!==''&&self::plainName($product,[$vendor,$v])===self::plainName($p,[$vendor,$v])){return true;}}return false;
+ }
  private static function jointName(array $v):bool {foreach($v['records']??[] as $r){if(($r['cve']??null)===$v['cve']&&($r['authority']??null)==='cisa_kev'&&is_string($r['original_product']??null)&&count(self::familyMembers($r['original_product']))>1){return true;}}return false;}
  /** One vendor, several product names. Provisional until the vendor bulletin of this CVE names every product; null: the old refusal stands. */
  private static function family(array $v,array $candidates,array $proofs):array|string|null {
@@ -99,8 +115,10 @@ final class CDCA_C2_Identity_Policy {
    $joint=$error===null&&self::jointName($v)?self::family($v,$candidates,$proofs):null;if(is_array($joint)){return $joint;}
    // KEV and CPE name different products. The catalog's one product is kept for now when its vendor assigns its own CVE
    // numbers: the vendor's record decides, and it has to name that product (owner, 24.12.2026).
-   $scoped=!$common&&$joint===null?($authorities['cisa_kev']??[]):[];$asked=count($scoped)===1&&self::ownCna($candidates[$scoped[0]]['vendor']);
-   if((count($common)===1||$asked)&&$error===null&&$joint===null){$chosen=$asked?$scoped[0]:$common[0];$excluded=array_values(array_diff(array_keys($candidates),[$chosen]));sort($excluded,SORT_STRING);$selection=['policy'=>$policy['revision'],'selected_identity_sha256'=>$chosen,'excluded_identity_sha256'=>$excluded,'reason'=>$asked?'VENDOR_RECORD_SCOPE':'CVE_TARGET_SCOPE','vendor_confirmation_required'=>true,'excluded_candidates'=>array_values(array_intersect_key($candidates,array_fill_keys($excluded,true))),'excluded_proofs'=>array_values(array_filter($proofs,static fn($p)=>$p['candidate_sha256']!==$chosen))];usort($selection['excluded_candidates'],static fn($a,$b)=>strcmp($a['identity_sha256'],$b['identity_sha256']));usort($selection['excluded_proofs'],static fn($a,$b)=>[$a['record_id'],$a['locator'],$a['candidate_sha256']]<=>[$b['record_id'],$b['locator'],$b['candidate_sha256']]);$candidates=[$chosen=>$candidates[$chosen]];$proofs=array_values(array_filter($proofs,static fn($p)=>$p['candidate_sha256']===$chosen));$aliases=array_values(array_filter($aliases,static fn($a)=>$a['candidate_sha256']===$chosen));}elseif($error===null){$joint??=self::family($v,$candidates,$proofs);if(is_array($joint)){return $joint;}$error=$joint??(count($common)>1?'MULTIPLE_PRODUCTS':'PRODUCT_IDENTITY_CONFLICT');}}
+   $scoped=!$common&&$joint===null?($authorities['cisa_kev']??[]):[];$one=count($scoped)===1;$asked=$one&&self::ownCna($candidates[$scoped[0]]['vendor']);$reason=$asked?'VENDOR_RECORD_SCOPE':'CVE_TARGET_SCOPE';
+   // Any other vendor: names of one vendor are a family as before; else the one product of the catalog waits for the CVE record (owner, 02.01.2027).
+   if($one&&!$asked&&$error===null&&!self::jointName($v)){$joint=self::family($v,$candidates,$proofs);if(is_array($joint)){return $joint;}if($joint===null){$asked=true;$reason=$policy['same_name']['reason'];}}
+   if((count($common)===1||$asked)&&$error===null&&$joint===null){$chosen=$asked?$scoped[0]:$common[0];$excluded=array_values(array_diff(array_keys($candidates),[$chosen]));sort($excluded,SORT_STRING);$selection=['policy'=>$policy['revision'],'selected_identity_sha256'=>$chosen,'excluded_identity_sha256'=>$excluded,'reason'=>$reason,'vendor_confirmation_required'=>true,'excluded_candidates'=>array_values(array_intersect_key($candidates,array_fill_keys($excluded,true))),'excluded_proofs'=>array_values(array_filter($proofs,static fn($p)=>$p['candidate_sha256']!==$chosen))];usort($selection['excluded_candidates'],static fn($a,$b)=>strcmp($a['identity_sha256'],$b['identity_sha256']));usort($selection['excluded_proofs'],static fn($a,$b)=>[$a['record_id'],$a['locator'],$a['candidate_sha256']]<=>[$b['record_id'],$b['locator'],$b['candidate_sha256']]);$candidates=[$chosen=>$candidates[$chosen]];$proofs=array_values(array_filter($proofs,static fn($p)=>$p['candidate_sha256']===$chosen));$aliases=array_values(array_filter($aliases,static fn($a)=>$a['candidate_sha256']===$chosen));}elseif($error===null){$joint??=self::family($v,$candidates,$proofs);if(is_array($joint)){return $joint;}$error=$joint??(count($common)>1?'MULTIPLE_PRODUCTS':'PRODUCT_IDENTITY_CONFLICT');}}
   $list=array_values($candidates);if($error!==null){return self::result($error,$list,$proofs,$aliases);}if(!$list){return self::result('IDENTITY_UNCERTAIN',[],$proofs,$aliases);}if(count($list)>1){$joint=self::family($v,$candidates,$proofs);if(is_array($joint)){return $joint;}if($joint!==null){return self::result($joint,$list,$proofs,$aliases);}return self::result('MULTIPLE_PRODUCTS',$list,$proofs,$aliases);}$out=self::result('IDENTITY_CONFIRMED',$list,$proofs,$aliases);if($selection!==null){$out['selection']=$selection;}return $out;
  }
  public static function group(array $v):array {

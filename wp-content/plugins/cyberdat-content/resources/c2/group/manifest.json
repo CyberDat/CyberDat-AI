@@ -76,7 +76,7 @@
     },
     {
       "path": "investigation-policy.json",
-      "sha256": "891a2da5d685bb792c85b9067e6d846780e4dd7968b46a61720502c3a2a88289"
+      "sha256": "36c4842d61b07b08831786cfaf798caef38210877088e127cf8e4500902399f4"
     },
     {
       "path": "investigation.schema.json",
@@ -96,7 +96,7 @@
     },
     {
       "path": "profile.json",
-      "sha256": "385d8e766dd5bf7d07233c245944533fe1a8d05c27288292fdec86c3c47e8615"
+      "sha256": "b8ac0b7c380efd2f524ce616036bfb3f4e364104567b1af0a7d6f9c531b06c2c"
     },
     {
       "path": "result.schema.json",
@@ -108,7 +108,7 @@
     },
     {
       "path": "source-registry.schema.json",
-      "sha256": "1d3f12cafffeaae0c23676e9fb33939cfb3147b0c99455c9f5808d2c39c068c9"
+      "sha256": "e55b05031ba2189b4fffe82eda086756c2b3269e93cdf5c868381db9006c1e21"
     },
     {
       "path": "status.schema.json",

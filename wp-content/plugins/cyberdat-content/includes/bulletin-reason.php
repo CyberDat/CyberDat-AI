@@ -13,6 +13,7 @@ function cdca_bulletin_reason(array $line): string {
  if($http>=400){return "Сайт производителя не отдаёт страницу программе (ответ $http).";}
  return match($code){
   'NOT_LISTED'=>'Этого сайта нет в списке разрешённых источников.',
+  'CONDITION_NOT_MET'=>'Такую страницу программа берёт, только если номер CVE выдала сама эта организация, а ссылка и продукт стоят в записи CVE. Здесь это не так.',
   'NO_LINK'=>'В записи CVE и в каталоге CISA нет ссылки на бюллетень производителя.',
   'NOT_RECORDED'=>'Материал собран раньше, чем программа начала записывать причину.',
   'NOT_ASKED'=>'Программа не дошла до этого адреса: лимит запросов на одну тему закончился.',
@@ -39,7 +40,7 @@ function cdca_bulletin_missing(array $snapshot,?array $journal): array {
  require_once __DIR__.'/c2/story.php';require_once __DIR__.'/c2/editorial-data.php';$links=[];foreach($snapshot['reference_links']??[] as $r){$u=cdca_source_page($r['url']??'');if(is_string($u)&&str_starts_with($u,'https://')){$links[$plain($u)]=$u;}}
  foreach($links as $key=>$u){if(isset($asked[$key])||preg_match('~^(?:git\.|(?:.*\.)?(?:cisa\.gov|nist\.gov|cve\.org|githubusercontent\.com)$)~D',(string)parse_url($u,PHP_URL_HOST))||preg_match('~/(?:commit|commits|c|pull|merge_requests|compare|blob|tree)/~',(string)parse_url($u,PHP_URL_PATH))){continue;}
   $listed=null;try{$listed=CDCA_C2_Story_HTTP::matchEntry($u,array_column(CDCA_C2_Story::data('source-domains')['entries'],'id'));}catch(Exception $e){/* not one of the reviewed sites */}
-  if($listed===null||$listed['role']==='vendor_advisory'){return [[$u,cdca_bulletin_reason(['result'=>$listed===null?'NOT_LISTED':($journal===null?'NOT_RECORDED':'NOT_ASKED')])]];}}
+  if(isset($listed['condition'])){continue;}if($listed===null||$listed['role']==='vendor_advisory'){return [[$u,cdca_bulletin_reason(['result'=>$listed===null?'NOT_LISTED':($journal===null?'NOT_RECORDED':'NOT_ASKED')])]];}}
  return [['',cdca_bulletin_reason(['result'=>'NO_LINK'])]];
 }
 /** The journal of one job: what its last collection asked; null when the material is older than the journal. */

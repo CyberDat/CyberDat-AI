@@ -8,11 +8,11 @@
     },
     {
       "path": "cna-owners.json",
-      "sha256": "aa972c43e207abbe02bb812055daadb87adc1c788cda206747dabeec0275cfe0"
+      "sha256": "b8fbd5120b0b6339b6e9bba555e29377e4e64968f5c8ca3aed7ee176877cd082"
     },
     {
       "path": "policy.json",
-      "sha256": "29418ee246efc76ec275dbbc89c3ea0f68c348eb421b6f66e88f27158ac13500"
+      "sha256": "7a09e541f1b3e0e76b0833ab4e7ee8987d9a7804df83858bf64e4a05fca4995f"
     },
     {
       "path": "retrieval-policy.json",
@@ -20,7 +20,7 @@
     },
     {
       "path": "source-domains.json",
-      "sha256": "6a3c6a0050155c3129c3cbe13b08b0a543a48ae1349f1721fe7ed2fe5b518ece"
+      "sha256": "5b052025d25585cfbd8916a92389ede10de7863b030bd4fd9a4c8f6735f545d4"
     }
   ]
 }

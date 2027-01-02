@@ -11,7 +11,7 @@ require_once __DIR__.'/investigation-publishers.php';
 class CDCA_C2_Investigation_HTTP extends CDCA_C2_Vendor_HTTP {
  /** Feeds are read by the vendor transport: HTTPS, robots.txt, public addresses, five seconds between requests, six requests, no cookies. */
  public function __construct(private array $publisher,?callable $admission=null){parent::__construct(self::hosts([$publisher]),$admission);}
- protected static function permittedHosts(): array {return self::hosts(CDCA_C2_Investigation_Publishers::all());}
+ protected static function permittedHosts(): array {return self::hosts(CDCA_C2_Investigation_Publishers::listed());}
  public static function hosts(array $publishers): array {$out=[];foreach($publishers as $p){foreach(['feed','article_prefix'] as $k){$out[]=(string)parse_url($p[$k],PHP_URL_HOST);}}return array_values(array_unique($out));}
  public static function allowed(string $url,array $publisher): bool {return $url===$publisher['feed']||str_starts_with($url,$publisher['article_prefix'])&&!preg_match('~[?#%\\\\]|/\.\.?(?:/|$)~',$url);}
  protected function policy(string $url): void {if(parse_url($url,PHP_URL_PATH)!=='/robots.txt'){CDCA_C2_Error::need(self::allowed($url,$this->publisher),'SOURCE_PATH_DENIED');}parent::policy($url);}
@@ -33,11 +33,11 @@ final class CDCA_C2_Investigation_Import {
  private static function need(bool $ok,string $code): void {CDCA_C2_Auto_Error::need($ok,$code);}
 
  // ---- the owner's list, changed by the owner only
- public function savePublishers(array $publishers,int $revision,string $actor): array {
+ public function savePublishers(array $publishers,int $revision,string $actor,array $off=[]): array {
   self::need(cdca_stage()&&current_user_can('manage_options'),'EDITOR_FORBIDDEN');$publishers=array_values(array_map([CDCA_C2_Investigation_Publishers::class,'entry'],$publishers));
-  self::need(count($publishers)>=1&&count($publishers)<=self::p()['publisher_limit']&&count(array_unique(array_column($publishers,'id')))===count($publishers),'INVESTIGATION_PUBLISHER_INVALID');
-  $old=CDCA_C2_Investigation_Publishers::setting();self::need($old['revision']===$revision,'INPUT_CHANGED');$new=['revision'=>$revision+1,'publishers'=>$publishers];self::need(update_option(CDCA_C2_Investigation_Publishers::OPTION,cdca_json($new),false)!==false,'DATABASE_UNAVAILABLE');
-  $this->audit('','configure','PUBLISHERS_CHANGED',['before'=>array_column($old['publishers'],'id'),'after'=>array_column($publishers,'id'),'revision'=>$revision+1],$actor);return CDCA_C2_Investigation_Publishers::setting();
+  self::need(count($publishers)>=1&&count($publishers)<=self::p()['publisher_limit']&&count(array_unique(array_column($publishers,'id')))===count($publishers),'INVESTIGATION_PUBLISHER_INVALID');$off=array_values(array_intersect(array_column($publishers,'id'),$off));
+  $old=CDCA_C2_Investigation_Publishers::setting();self::need($old['revision']===$revision,'INPUT_CHANGED');$new=['revision'=>$revision+1,'publishers'=>$publishers,'off'=>$off];self::need(update_option(CDCA_C2_Investigation_Publishers::OPTION,cdca_json($new),false)!==false,'DATABASE_UNAVAILABLE');
+  $this->audit('','configure','PUBLISHERS_CHANGED',['before'=>array_column($old['publishers'],'id'),'after'=>array_column($publishers,'id'),'off_before'=>$old['off'],'off'=>$off,'revision'=>$revision+1],$actor);return CDCA_C2_Investigation_Publishers::setting();
  }
 
  // ---- the switch
@@ -62,7 +62,7 @@ final class CDCA_C2_Investigation_Import {
   $row=$wpdb->get_row($wpdb->prepare("SELECT source_hash,assessment FROM {$t} WHERE job_id=%d AND research_item=0",$job['id']),ARRAY_A);return $row&&hash_equals($row['source_hash'],$job['source_hash'])?(json_decode($row['assessment'],true)?:null):null;
  }
  /** The publisher is still in the owner's list; a frozen report does not change by itself. */
- public static function current(array $job): bool {$a=self::registered($job);return $a!==null&&($a['stream']??'')==='investigations'&&in_array($a['publisher']??'',array_column(CDCA_C2_Investigation_Publishers::all(),'id'),true);}
+ public static function current(array $job): bool {$a=self::registered($job);return $a!==null&&($a['stream']??'')==='investigations'&&in_array($a['publisher']??'',array_column(CDCA_C2_Investigation_Publishers::listed(),'id'),true);}
 
  // ---- one topic, one article
  /** The reason why this report would tell a story again: an article about its flaw, or an investigation of the same attack. */

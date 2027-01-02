@@ -267,8 +267,8 @@ final class CDCA_C2_Bulletin_Text {
  /** The text of a cell: two lines of it are never glued into one word. */
  private static function cell(DOMNode $n):string {return self::flat(str_replace("\x1F",' ',self::lines($n)));}
  /** CSAF 2.0 of the vendor: the notes and remediations of the target CVE; document notes only when it is the only one. */
- public static function csaf(array $doc,array $target):array {
-  $allowed=self::allowed($target);self::need($allowed&&is_array($doc['document']??null)&&is_array($doc['vulnerabilities']??null)&&array_is_list($doc['vulnerabilities'])&&($doc['document']['csaf_version']??null)==='2.0'&&($doc['document']['publisher']['category']??null)==='vendor');
+ public static function csaf(array $doc,array $target,string $publisher='vendor'):array {
+  $allowed=self::allowed($target);self::need($allowed&&is_array($doc['document']??null)&&is_array($doc['vulnerabilities']??null)&&array_is_list($doc['vulnerabilities'])&&($doc['document']['csaf_version']??null)==='2.0'&&($doc['document']['publisher']['category']??null)===$publisher);
   $plain=static function(mixed $s):string {self::need(is_string($s));/* a raised number is a footnote, never a part of the release beside it */$s=preg_replace('~\(?<sup>\s*[0-9a-z*†‡]{1,2}\s*</sup>\)?~iu','',$s);return trim(html_entity_decode(strip_tags(preg_replace('~<(?:br|/p|/li|/tr)[^>]*>~i',"\n",$s)),ENT_QUOTES|ENT_HTML5,'UTF-8'));};
   $rows=[];$whole=[];$dropped=[];
   // A note under the target CVE belongs to it by its place. Where it mentions another CVE only that sentence is left out.

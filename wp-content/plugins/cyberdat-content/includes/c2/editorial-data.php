@@ -26,7 +26,9 @@ class CDCA_C2_Story_HTTP extends CDCA_C2_Vendor_HTTP {
   $entries=CDCA_C2_Story::data('source-domains')['entries'];$hosts=[];foreach($entries as $e){if(in_array($e['id'],$ids,true)){$hosts=array_merge($hosts,$e['hosts']);}}
   try{$p=parent::url($url,array_values(array_unique($hosts)));}catch(Throwable $e){throw new CDCA_C2_Error('SOURCE_URL_DENIED');}
   CDCA_C2_Error::need(!preg_match('~%2[ef]|%5c|\\\\|(?:^|/)\.\.(?:/|$)~i',$p['path']??'/'),'SOURCE_URL_DENIED');$matched=[];if($p['host']==='classic.drupal.org'){CDCA_C2_Error::need(preg_match('~'.CDCA_C2_HTTP_Codec::policy()['drupal_redirect']['path_pattern'].'~D',$p['path']??'')===1,'SOURCE_PATH_DENIED');}
-  foreach($entries as $e){if(!in_array($e['id'],$ids,true)||!in_array($p['host'],$e['hosts'],true)){continue;}foreach($e['path_prefixes'] as $prefix){if(str_starts_with($p['path']??'/',$prefix)){$matched[]=$e;break;}}}CDCA_C2_Error::need(count($matched)===1,'SOURCE_PATH_DENIED');return $matched[0];
+  // An entry with a condition is a general rule: a site or project with an entry of its own, also one the owner switched off, is never read through it.
+  $named=false;foreach($entries as $e){if(!in_array($p['host'],$e['hosts'],true)||!array_filter($e['path_prefixes'],static fn($prefix)=>str_starts_with($p['path']??'/',$prefix))||(isset($e['path_pattern'])&&preg_match('~'.$e['path_pattern'].'~D',$p['path']??'/')!==1)){continue;}$named=$named||!isset($e['condition']);if(in_array($e['id'],$ids,true)){$matched[]=$e;}}
+  if($named){$matched=array_values(array_filter($matched,static fn($e)=>!isset($e['condition'])));}CDCA_C2_Error::need(count($matched)===1,'SOURCE_PATH_DENIED');return $matched[0];
  }
  /** The vendor's own machine-readable copy of the same advisory, where the approved entry lists one; otherwise the address itself. */
  public static function official(string $url,?string $cve): string {
