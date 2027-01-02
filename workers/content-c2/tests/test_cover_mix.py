@@ -114,12 +114,12 @@ class Catalogue(unittest.TestCase):
         self.assertLessEqual(family['printer'], 4)
         self.assertLessEqual(family['screen'], 4)
 
-    def test_every_kind_of_product_has_four_attacks_and_three_persons(self):
+    def test_every_kind_of_product_has_five_attacks_and_four_persons_left(self):
         self.assertEqual(sorted(SYSTEMS), sorted(set(realistic.system_types()) - {'ai'}))
         for system in SYSTEMS:
-            n = Counter(s['kind'] for s in SCENES if system in s['systems'])
-            self.assertGreaterEqual(n['attack'], 4, system)
-            self.assertGreaterEqual(n['person'], 3, system)
+            n = Counter(s['kind'] for s in SCENES if system in s['systems'] and s['number'] not in stories.CATALOGUE['off'])
+            self.assertGreaterEqual(n['attack'], 5, system)
+            self.assertGreaterEqual(n['person'], 4, system)
         for a in ATTACKS:
             self.assertTrue([s for s in SCENES if a in s['attacks']], a)
         for s in SCENES:
@@ -162,6 +162,12 @@ class Catalogue(unittest.TestCase):
             p = stories.drawing(s, True)['prompt']
             self.assertIn(realistic.STYLE_TECH, p)
             self.assertIn(realistic.COMPOSITION_TECH, p)
+
+    def test_what_the_owner_crossed_out_is_never_offered(self):
+        self.assertEqual(stories.CATALOGUE['off'], [7, 27, 29])
+        with mock.patch.object(stories, 'OFFER', 99):
+            there = {s['number'] for system in SYSTEMS for kind in stories.KINDS for s in stories.offered([], 1, kind, system)}
+        self.assertEqual(there, set(range(1, 33)) - {7, 27, 29})
 
     def test_a_number_in_the_line_off_switches_a_scene_off(self):
         s = next(s for s in SCENES if s['kind'] == 'attack')
